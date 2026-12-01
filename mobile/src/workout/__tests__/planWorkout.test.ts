@@ -1,0 +1,99 @@
+import { describe, expect, it } from "@jest/globals";
+import { defaultSegments, planFromTemplate, resolveEventPreset } from "../planWorkout";
+
+const preset = (id: number, title: string, archived = false) => ({
+  id,
+  title,
+  archived,
+  color: "#000",
+  locked: false,
+  pinned: false,
+  position: 0,
+});
+
+describe("planFromTemplate", () => {
+  it("copies targets and carries the last note, falling back to the template note", () => {
+    let n = 0;
+    const rows = planFromTemplate(
+      "w1",
+      [
+        {
+          id: "t1",
+          presetId: 1,
+          exerciseId: "pull",
+          position: 0,
+          section: "main",
+          supersetGroup: "A",
+          sets: 3,
+          targetMin: 6,
+          targetMax: 8,
+          restSec: 180,
+          note: "template note",
+        },
+        {
+          id: "t2",
+          presetId: 1,
+          exerciseId: "dip",
+          position: 1,
+          section: "main",
+          supersetGroup: null,
+          sets: 2,
+          targetMin: null,
+          targetMax: null,
+          restSec: null,
+          note: "rings 7",
+        },
+      ],
+      new Map([["pull", "last time: slow negatives"]]),
+      () => `id${++n}`
+    );
+    expect(rows).toEqual([
+      {
+        id: "id1",
+        workoutId: "w1",
+        exerciseId: "pull",
+        position: 0,
+        section: "main",
+        supersetGroup: "A",
+        plannedSets: 3,
+        targetMin: 6,
+        targetMax: 8,
+        restSec: 180,
+        status: "planned",
+        note: "last time: slow negatives",
+      },
+      {
+        id: "id2",
+        workoutId: "w1",
+        exerciseId: "dip",
+        position: 1,
+        section: "main",
+        supersetGroup: null,
+        plannedSets: 2,
+        targetMin: null,
+        targetMax: null,
+        restSec: null,
+        status: "planned",
+        note: "rings 7",
+      },
+    ]);
+  });
+});
+
+describe("resolveEventPreset", () => {
+  const presets = [preset(1, "Push"), preset(2, "Pull", true), preset(3, "Pull")];
+  it("uses presetId, archived or not", () => {
+    expect(resolveEventPreset({ presetId: 2, title: "x" }, presets)?.id).toBe(2);
+  });
+  it("falls back to a non-archived preset with the same title for old events", () => {
+    expect(resolveEventPreset({ presetId: null, title: "Pull" }, presets)?.id).toBe(3);
+    expect(resolveEventPreset({ presetId: null, title: "Nope" }, presets)).toBeNull();
+  });
+});
+
+describe("defaultSegments", () => {
+  it("gives L and R for per-side exercises", () => {
+    expect(defaultSegments(true).map(s => s.side)).toEqual(["left", "right"]);
+    expect(defaultSegments(false).map(s => s.side)).toEqual(["both"]);
+  });
+});
