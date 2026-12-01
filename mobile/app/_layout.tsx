@@ -14,10 +14,11 @@ import migrations from "../src/drizzle/migrations";
 import { ModalProvider } from "../src/hooks/ModalContext";
 import { presetsTable } from "../src/db/schema";
 import { seedExercises } from "../src/db/seed/seedExercises";
-import { EventProvider } from "../src/hooks/EventContext";
+import { EventProvider, useEvent } from "../src/hooks/EventContext";
 import { SelectProvider } from "../src/hooks/SelectContext";
 import { rescheduleDailyDigest, setupNotifications } from "../src/notifications/dailyDigest";
 import { uploadSnapshot } from "../src/sync/upload";
+import { useRestTimer } from "../src/workout/useRestTimer";
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -95,6 +96,19 @@ export default function RootLayout() {
   return <RootLayoutNav />;
 }
 
+const WorkoutStatusLoader = () => {
+  const { reloadWorkoutStatus } = useEvent();
+  useEffect(() => {
+    reloadWorkoutStatus();
+  }, []);
+  return null;
+};
+
+const RestTimerWatcher = () => {
+  useRestTimer(true);
+  return null;
+};
+
 function RootLayoutNav() {
   useEffect(() => {
     (async () => {
@@ -117,6 +131,8 @@ function RootLayoutNav() {
     <>
       <GestureHandlerRootView>
         <EventProvider>
+          <WorkoutStatusLoader />
+          <RestTimerWatcher />
           <ModalProvider>
             <SelectProvider>
               <Stack>
@@ -125,6 +141,10 @@ function RootLayoutNav() {
                 <Stack.Screen name="equipment" options={{ headerShown: false }} />
                 <Stack.Screen name="exercises" options={{ headerShown: false }} />
                 <Stack.Screen name="presets/[id]" options={{ headerShown: false }} />
+                <Stack.Screen
+                  name="workout/[id]"
+                  options={{ headerShown: false, gestureEnabled: false }}
+                />
               </Stack>
             </SelectProvider>
           </ModalProvider>

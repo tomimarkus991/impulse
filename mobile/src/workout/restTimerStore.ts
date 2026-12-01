@@ -1,14 +1,27 @@
 import * as Notifications from "expo-notifications";
 import { Storage } from "expo-sqlite/kv-store";
+import { Platform } from "react-native";
+import { extendEndsAt } from "./restTimer";
 
 export const REST_TIMER_KEY = "workout.restTimer";
 export const REST_NOTIFICATION_TYPE = "rest";
+export const REST_CHANNEL_ID = "rest";
 
 export type StoredRestTimer = {
   endsAt: string;
   notificationId: string | null;
   workoutExerciseId: string;
+  body?: string;
 };
+
+const listeners = new Set<() => void>();
+export const subscribeRestTimer = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+const emit = () => listeners.forEach(l => l());
 
 export const getStoredRestTimer = (): StoredRestTimer | null => {
   try {
@@ -23,7 +36,64 @@ export const getStoredRestTimer = (): StoredRestTimer | null => {
 export const clearRestTimer = async () => {
   const timer = getStoredRestTimer();
   Storage.removeItemSync(REST_TIMER_KEY);
+  emit();
   if (timer?.notificationId) {
     await Notifications.cancelScheduledNotificationAsync(timer.notificationId).catch(() => {});
+  }
+};
+
+const schedule = async (endsAt: string, body: string) => {
+  try {
+    const { granted } = await Notifications.getPermissionsAsync();
+    if (!granted) return null;
+    return await Notifications.scheduleNotificationAsync({
+      content: { title: "Rest over", body, data: { type: REST_NOTIFICATION_TYPE } },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: new Date(endsAt),
+        ...(Platform.OS === "android" ? { channelId: REST_CHANNEL_ID } : {}),
+      },
+    });
+  } catch (error) {
+    console.warn("Failed to schedule rest notification", error);
+    return null;
+  }
+};
+
+/** Starts (or restarts) the rest countdown; `body` names what comes next. */
+export const startRestTimer = async (seconds: number, workoutExerciseId: string, body: string) => {
+  await clearRestTimer();
+  const endsAt = new Date(Date.now() + seconds * 1000).toISOString();
+  Storage.setItemSync(
+    REST_TIMER_KEY,
+    JSON.stringify({ endsAt, notificationId: null, workoutExerciseId, body })
+  );
+  emit();
+  const notificationId = await schedule(endsAt, body);
+  const current = getStoredRestTimer();
+  // Skipped while scheduling: don't resurrect it
+  if (current?.endsAt === endsAt) {
+    Storage.setItemSync(REST_TIMER_KEY, JSON.stringify({ ...current, notificationId }));
+  } else if (notificationId) {
+    await Notifications.cancelScheduledNotificationAsync(notificationId).catch(() => {});
+  }
+};
+
+export const extendRestTimer = async (seconds: number) => {
+  const current = getStoredRestTimer();
+  if (!current) return;
+  const endsAt = extendEndsAt(current.endsAt, new Date(), seconds);
+  if (current.notificationId) {
+    await Notifications.cancelScheduledNotificationAsync(current.notificationId).catch(() => {});
+  }
+  Storage.setItemSync(REST_TIMER_KEY, JSON.stringify({ ...current, endsAt, notificationId: null }));
+  emit();
+  const notificationId = await schedule(endsAt, current.body ?? "");
+  const latest = getStoredRestTimer();
+  if (latest?.endsAt === endsAt) {
+    Storage.setItemSync(REST_TIMER_KEY, JSON.stringify({ ...latest, notificationId }));
+  } else if (notificationId) {
+    // Extended again or skipped while scheduling: this notification is stale
+    await Notifications.cancelScheduledNotificationAsync(notificationId).catch(() => {});
   }
 };

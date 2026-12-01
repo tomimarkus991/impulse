@@ -1,0 +1,510 @@
+import { add } from "date-fns";
+import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { db } from "../../app/_layout";
+import { onDataChanged } from "../data/onDataChanged";
+import { markDataChanged } from "../sync/upload";
+import { planFromTemplate } from "../workout/planWorkout";
+import { DiffLine, toSkip } from "../workout/templateDiff";
+import { totalKg } from "../workout/totalKg";
+import type { HistoryEntry, SetDraft } from "../workout/types";
+import { newId } from "./ids";
+import {
+  eventsTable,
+  exercisesTable,
+  templateItemsTable,
+  workoutExercisesTable,
+  workoutSetSegmentsTable,
+  workoutSetsTable,
+  workoutsTable,
+} from "./schema";
+import type {
+  BandUse,
+  LoadStyle,
+  SelectEvent,
+  SelectExercise,
+  SelectPreset,
+  SelectWorkout,
+  SelectWorkoutExercise,
+  SelectWorkoutSet,
+  SelectWorkoutSetSegment,
+} from "./types";
+
+export type LoggedSet = SelectWorkoutSet & { segments: SelectWorkoutSetSegment[] };
+export type SessionExercise = SelectWorkoutExercise & {
+  exercise: SelectExercise;
+  sets: LoggedSet[];
+};
+export type SessionDetail = { workout: SelectWorkout; exercises: SessionExercise[] };
+
+const toDraft = (s: LoggedSet): SetDraft => ({
+  warmup: s.warmup,
+  segments: s.segments.map(g => ({
+    kind: g.kind as SetDraft["segments"][number]["kind"],
+    side: g.side as SetDraft["segments"][number]["side"],
+    reps: g.reps,
+    seconds: g.seconds,
+    loadKg: g.loadKg,
+    bands: JSON.parse(g.bands) as BandUse[],
+  })),
+});
+export { toDraft };
+
+// ---------- reads ----------
+
+export const getActiveWorkout = async () =>
+  (await db.select().from(workoutsTable).where(eq(workoutsTable.status, "active")).limit(1))[0] ??
+  null;
+
+export const getWorkoutForEvent = async (eventId: number) =>
+  (await db.select().from(workoutsTable).where(eq(workoutsTable.eventId, eventId)).limit(1))[0] ??
+  null;
+
+export const loadWorkoutStatuses = async () => {
+  const rows = await db
+    .select({ eventId: workoutsTable.eventId, status: workoutsTable.status })
+    .from(workoutsTable)
+    .where(isNotNull(workoutsTable.eventId));
+  return new Map(rows.map(r => [r.eventId as number, r.status]));
+};
+
+export const hasTemplate = async (presetId: number) =>
+  (
+    await db
+      .select({ id: templateItemsTable.id })
+      .from(templateItemsTable)
+      .where(eq(templateItemsTable.presetId, presetId))
+      .limit(1)
+  ).length > 0;
+
+/** Prefills for the start sheet: last finished bodyweight (any preset), last label of this preset. */
+export const loadStartDefaults = async (presetId: number) => {
+  const [lastAny] = await db
+    .select({ bodyweightKg: workoutsTable.bodyweightKg })
+    .from(workoutsTable)
+    .where(and(eq(workoutsTable.status, "finished"), isNotNull(workoutsTable.bodyweightKg)))
+    .orderBy(desc(workoutsTable.startedAt))
+    .limit(1);
+  const [lastPreset] = await db
+    .select({ programLabel: workoutsTable.programLabel })
+    .from(workoutsTable)
+    // A "Didn't train" row has no label; it mustn't wipe the prefill
+    .where(and(eq(workoutsTable.presetId, presetId), isNotNull(workoutsTable.programLabel)))
+    .orderBy(desc(workoutsTable.startedAt))
+    .limit(1);
+  return {
+    bodyweightKg: lastAny?.bodyweightKg ?? null,
+    programLabel: lastPreset?.programLabel ?? null,
+  };
+};
+
+const loadSets = async (workoutExerciseIds: string[]): Promise<Map<string, LoggedSet[]>> => {
+  const result = new Map<string, LoggedSet[]>();
+  if (!workoutExerciseIds.length) return result;
+
+  const sets = await db
+    .select()
+    .from(workoutSetsTable)
+    .where(inArray(workoutSetsTable.workoutExerciseId, workoutExerciseIds))
+    .orderBy(asc(workoutSetsTable.position));
+  const segments = sets.length
+    ? await db
+        .select()
+        .from(workoutSetSegmentsTable)
+        .where(
+          inArray(
+            workoutSetSegmentsTable.workoutSetId,
+            sets.map(s => s.id)
+          )
+        )
+        .orderBy(asc(workoutSetSegmentsTable.position))
+    : [];
+
+  for (const s of sets) {
+    const list = result.get(s.workoutExerciseId) ?? [];
+    list.push({ ...s, segments: segments.filter(g => g.workoutSetId === s.id) });
+    result.set(s.workoutExerciseId, list);
+  }
+  return result;
+};
+
+export const loadSession = async (workoutId: string): Promise<SessionDetail | null> => {
+  const [workout] = await db.select().from(workoutsTable).where(eq(workoutsTable.id, workoutId));
+  if (!workout) return null;
+
+  const rows = await db
+    .select({ we: workoutExercisesTable, exercise: exercisesTable })
+    .from(workoutExercisesTable)
+    .innerJoin(exercisesTable, eq(exercisesTable.id, workoutExercisesTable.exerciseId))
+    .where(eq(workoutExercisesTable.workoutId, workoutId));
+  const sets = await loadSets(rows.map(r => r.we.id));
+
+  return {
+    workout,
+    exercises: rows.map(r => ({ ...r.we, exercise: r.exercise, sets: sets.get(r.we.id) ?? [] })),
+  };
+};
+
+/** Finished history per exercise, for ghost values (excluding the current session). */
+export const loadHistory = async (exerciseIds: string[], excludeWorkoutId: string) => {
+  const result = new Map<string, HistoryEntry[]>();
+  if (!exerciseIds.length) return result;
+
+  const rows = await db
+    .select({
+      id: workoutExercisesTable.id,
+      exerciseId: workoutExercisesTable.exerciseId,
+      presetId: workoutsTable.presetId,
+      startedAt: workoutsTable.startedAt,
+      workoutId: workoutsTable.id,
+    })
+    .from(workoutExercisesTable)
+    .innerJoin(workoutsTable, eq(workoutsTable.id, workoutExercisesTable.workoutId))
+    .where(
+      and(
+        inArray(workoutExercisesTable.exerciseId, exerciseIds),
+        eq(workoutsTable.status, "finished")
+      )
+    )
+    .orderBy(desc(workoutsTable.startedAt));
+
+  // Only the latest few per exercise matter; cap to keep the set query small
+  const recent = rows.filter(r => r.workoutId !== excludeWorkoutId);
+  const perExercise = new Map<string, typeof recent>();
+  for (const r of recent) {
+    const list = perExercise.get(r.exerciseId) ?? [];
+    if (list.length < 10) list.push(r);
+    perExercise.set(r.exerciseId, list);
+  }
+  const kept = [...perExercise.values()].flat();
+  const sets = await loadSets(kept.map(r => r.id));
+
+  for (const r of kept) {
+    const list = result.get(r.exerciseId) ?? [];
+    list.push({
+      workoutExerciseId: r.id,
+      presetId: r.presetId,
+      startedAt: r.startedAt,
+      sets: (sets.get(r.id) ?? []).map(toDraft),
+    });
+    result.set(r.exerciseId, list);
+  }
+  return result;
+};
+
+// ---------- start ----------
+
+/** Creates the workout and copies the template into workout_exercise rows. Returns the workout id. */
+export const startWorkout = (input: {
+  eventId: number | null;
+  presetId: number;
+  bodyweightKg: number | null;
+  programLabel: string | null;
+}) => {
+  const id = newId();
+
+  db.transaction(tx => {
+    tx.insert(workoutsTable)
+      .values({ id, ...input, status: "active", startedAt: new Date().toISOString() })
+      .run();
+
+    const template = tx
+      .select()
+      .from(templateItemsTable)
+      .where(eq(templateItemsTable.presetId, input.presetId))
+      .orderBy(asc(templateItemsTable.position))
+      .all();
+
+    // Last note per exercise in this preset (latest session first)
+    const noteRows = tx
+      .select({ exerciseId: workoutExercisesTable.exerciseId, note: workoutExercisesTable.note })
+      .from(workoutExercisesTable)
+      .innerJoin(workoutsTable, eq(workoutsTable.id, workoutExercisesTable.workoutId))
+      .where(and(eq(workoutsTable.presetId, input.presetId), eq(workoutsTable.status, "finished")))
+      .orderBy(desc(workoutsTable.startedAt))
+      .all();
+    const lastNotes = new Map<string, string | null>();
+    for (const r of noteRows) if (!lastNotes.has(r.exerciseId)) lastNotes.set(r.exerciseId, r.note);
+
+    const rows = planFromTemplate(id, template, lastNotes, newId);
+    if (rows.length) tx.insert(workoutExercisesTable).values(rows).run();
+  });
+
+  markDataChanged();
+  return id;
+};
+
+/** "Start now": today's event first, then the session. */
+export const startWorkoutNow = async (
+  preset: SelectPreset,
+  defaults: { bodyweightKg: number | null; programLabel: string | null }
+) => {
+  const now = new Date();
+  const [event] = await db
+    .insert(eventsTable)
+    .values({
+      title: preset.title,
+      color: preset.color,
+      presetId: preset.id,
+      start: now.toISOString(),
+      end: add(now, { hours: 2 }).toISOString(),
+      locked: false,
+    })
+    .returning();
+  onDataChanged();
+  return {
+    event,
+    workoutId: startWorkout({ eventId: event.id, presetId: preset.id, ...defaults }),
+  };
+};
+
+/** "Didn't train": a cancelled session with a note and no exercises. */
+export const cancelTraining = async (event: SelectEvent, presetId: number | null, note: string) => {
+  await db.insert(workoutsTable).values({
+    id: newId(),
+    eventId: event.id,
+    presetId,
+    status: "cancelled",
+    startedAt: event.start,
+    note: note.trim() || null,
+  });
+  markDataChanged();
+};
+
+// ---------- sets ----------
+
+const insertSegments = (
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  setId: string,
+  draft: SetDraft,
+  loadStyle: LoadStyle,
+  bodyweightKg: number | null
+) => {
+  tx.insert(workoutSetSegmentsTable)
+    .values(
+      draft.segments.map((s, i) => ({
+        id: newId(),
+        workoutSetId: setId,
+        position: i,
+        kind: s.kind,
+        side: s.side,
+        reps: s.reps,
+        seconds: s.seconds,
+        loadKg: s.loadKg,
+        bands: JSON.stringify(s.bands),
+        totalKg: totalKg(loadStyle, bodyweightKg, s.loadKg),
+      }))
+    )
+    .run();
+};
+
+/** Confirms a set (✓ or editor save). totalKg uses today's bodyweight. */
+export const confirmSet = (
+  workoutExerciseId: string,
+  draft: SetDraft,
+  loadStyle: LoadStyle,
+  bodyweightKg: number | null
+) => {
+  db.transaction(tx => {
+    const last = tx
+      .select({ position: workoutSetsTable.position })
+      .from(workoutSetsTable)
+      .where(eq(workoutSetsTable.workoutExerciseId, workoutExerciseId))
+      .orderBy(desc(workoutSetsTable.position))
+      .limit(1)
+      .all()[0];
+    const setId = newId();
+    tx.insert(workoutSetsTable)
+      .values({
+        id: setId,
+        workoutExerciseId,
+        position: (last?.position ?? -1) + 1,
+        warmup: draft.warmup,
+        completedAt: new Date().toISOString(),
+      })
+      .run();
+    insertSegments(tx, setId, draft, loadStyle, bodyweightKg);
+  });
+  markDataChanged();
+};
+
+export const updateSet = (
+  setId: string,
+  draft: SetDraft,
+  loadStyle: LoadStyle,
+  bodyweightKg: number | null
+) => {
+  db.transaction(tx => {
+    tx.update(workoutSetsTable)
+      .set({ warmup: draft.warmup })
+      .where(eq(workoutSetsTable.id, setId))
+      .run();
+    tx.delete(workoutSetSegmentsTable).where(eq(workoutSetSegmentsTable.workoutSetId, setId)).run();
+    insertSegments(tx, setId, draft, loadStyle, bodyweightKg);
+  });
+  markDataChanged();
+};
+
+export const deleteSet = (setId: string) => {
+  db.transaction(tx => {
+    tx.delete(workoutSetSegmentsTable).where(eq(workoutSetSegmentsTable.workoutSetId, setId)).run();
+    tx.delete(workoutSetsTable).where(eq(workoutSetsTable.id, setId)).run();
+  });
+  markDataChanged();
+};
+
+// ---------- exercises ----------
+
+export const addSessionExercise = async (
+  workoutId: string,
+  exerciseId: string,
+  position: number
+) => {
+  await db.insert(workoutExercisesTable).values({
+    id: newId(),
+    workoutId,
+    exerciseId,
+    position,
+    section: "main",
+    supersetGroup: null,
+    plannedSets: 0,
+    status: "added",
+  });
+  markDataChanged();
+};
+
+export const skipSessionExercise = async (id: string, reason: string) => {
+  await db
+    .update(workoutExercisesTable)
+    .set({ status: "skipped", ...(reason.trim() ? { note: reason.trim() } : {}) })
+    .where(eq(workoutExercisesTable.id, id));
+  markDataChanged();
+};
+
+export const updateSessionExerciseNote = async (id: string, note: string) => {
+  await db
+    .update(workoutExercisesTable)
+    .set({ note: note.trim() || null })
+    .where(eq(workoutExercisesTable.id, id));
+  markDataChanged();
+};
+
+// ---------- workout ----------
+
+export const updateWorkout = async (
+  id: string,
+  changes: Partial<Pick<SelectWorkout, "note" | "programLabel">>
+) => {
+  await db.update(workoutsTable).set(changes).where(eq(workoutsTable.id, id));
+  markDataChanged();
+};
+
+/** Changes bodyweight and recomputes totalKg of this session's bodyweight-style segments. */
+export const updateWorkoutBodyweight = async (
+  detail: SessionDetail,
+  bodyweightKg: number | null
+) => {
+  db.transaction(tx => {
+    tx.update(workoutsTable)
+      .set({ bodyweightKg })
+      .where(eq(workoutsTable.id, detail.workout.id))
+      .run();
+    for (const we of detail.exercises) {
+      if (we.exercise.loadStyle !== "bodyweight") continue;
+      for (const s of we.sets) {
+        for (const g of s.segments) {
+          tx.update(workoutSetSegmentsTable)
+            .set({ totalKg: totalKg("bodyweight", bodyweightKg, g.loadKg) })
+            .where(eq(workoutSetSegmentsTable.id, g.id))
+            .run();
+        }
+      }
+    }
+  });
+  markDataChanged();
+};
+
+/** Counts used by the finish flow. */
+export const finishCounts = (detail: SessionDetail) =>
+  detail.exercises.map(we => ({
+    id: we.id,
+    exerciseId: we.exerciseId,
+    status: we.status,
+    plannedSets: we.plannedSets,
+    workSets: we.sets.filter(s => !s.warmup).length,
+    confirmedSets: we.sets.length,
+  }));
+
+/** Counts as they will be after finishing: unconfirmed planned exercises become skipped (in memory only). */
+export const finalCounts = (detail: SessionDetail) => {
+  const counts = finishCounts(detail);
+  const skip = new Set(toSkip(counts));
+  return counts.map(c => (skip.has(c.id) ? { ...c, status: "skipped" } : c));
+};
+
+/** Writes the skips, applies checked template changes and closes the session, all at once. */
+export const finishWorkout = (detail: SessionDetail, lines: DiffLine[]) => {
+  const presetId = detail.workout.presetId;
+  const skipIds = toSkip(finishCounts(detail));
+
+  db.transaction(tx => {
+    // Only here, at finish: closing the finish sheet must leave every exercise as it was
+    if (skipIds.length) {
+      tx.update(workoutExercisesTable)
+        .set({ status: "skipped" })
+        .where(inArray(workoutExercisesTable.id, skipIds))
+        .run();
+    }
+    if (presetId != null) {
+      const template = tx
+        .select()
+        .from(templateItemsTable)
+        .where(eq(templateItemsTable.presetId, presetId))
+        .all();
+      let nextMain =
+        Math.max(-1, ...template.filter(t => t.section === "main").map(t => t.position)) + 1;
+
+      for (const line of lines.filter(l => l.checked)) {
+        if (line.type === "add") {
+          const we = detail.exercises.find(e => e.id === line.workoutExerciseId)!;
+          tx.insert(templateItemsTable)
+            .values({
+              id: newId(),
+              presetId,
+              exerciseId: line.exerciseId,
+              position: nextMain++,
+              section: "main",
+              supersetGroup: null,
+              sets: line.sets,
+              targetMin: we.targetMin,
+              targetMax: we.targetMax,
+              restSec: we.restSec,
+              note: we.note,
+            })
+            .run();
+        } else if (line.type === "remove") {
+          tx.delete(templateItemsTable).where(eq(templateItemsTable.id, line.templateItemId)).run();
+        } else {
+          tx.update(templateItemsTable)
+            .set({ sets: line.to })
+            .where(eq(templateItemsTable.id, line.templateItemId))
+            .run();
+        }
+      }
+    }
+    tx.update(workoutsTable)
+      .set({ status: "finished", finishedAt: new Date().toISOString() })
+      .where(eq(workoutsTable.id, detail.workout.id))
+      .run();
+  });
+  markDataChanged();
+};
+
+export const loadTemplateRefs = (presetId: number) =>
+  db
+    .select({
+      id: templateItemsTable.id,
+      exerciseId: templateItemsTable.exerciseId,
+      sets: templateItemsTable.sets,
+    })
+    .from(templateItemsTable)
+    .where(eq(templateItemsTable.presetId, presetId));

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, ReactNode } from "react";
 import { SelectEvent, SelectPreset } from "../db/types";
+import { loadWorkoutStatuses } from "../db/workoutSession";
 
 type ContextType = {
   events: Map<string, SelectEvent[]>;
@@ -9,6 +10,9 @@ type ContextType = {
   /** Bumped when the whole database is replaced, so loaders refetch */
   dataVersion: number;
   reloadEvents: () => void;
+  /** eventId → workout status, for the ✓ mark and the event modal */
+  workoutStatus: Map<number, string>;
+  reloadWorkoutStatus: () => Promise<void>;
 };
 
 const Context = createContext<ContextType | undefined>(undefined);
@@ -17,10 +21,14 @@ export const EventProvider = ({ children }: { children: ReactNode }) => {
   const [events, setEvents] = useState<Map<string, SelectEvent[]>>(new Map());
   const [presets, setPresets] = useState<SelectPreset[]>([]);
   const [dataVersion, setDataVersion] = useState(0);
+  const [workoutStatus, setWorkoutStatus] = useState<Map<number, string>>(new Map());
+
+  const reloadWorkoutStatus = async () => setWorkoutStatus(await loadWorkoutStatuses());
 
   const reloadEvents = () => {
     setEvents(new Map());
     setDataVersion(version => version + 1);
+    reloadWorkoutStatus();
   };
 
   return (
@@ -32,6 +40,8 @@ export const EventProvider = ({ children }: { children: ReactNode }) => {
         setPresets,
         dataVersion,
         reloadEvents,
+        workoutStatus,
+        reloadWorkoutStatus,
       }}
     >
       {children}
