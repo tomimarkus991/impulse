@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -9,6 +9,8 @@ import { P } from "../../src/components/P";
 import { TemplateItemCard } from "../../src/components/templates/TemplateItemCard";
 import { ScreenHeader } from "../../src/components/ui/ScreenHeader";
 import { Sheet } from "../../src/components/ui/Sheet";
+import { StartWorkoutSheet } from "../../src/components/workout/StartWorkoutSheet";
+import { ensureNoActiveWorkout } from "../../src/components/workout/useStartWorkout";
 import { createExercise, loadExercises } from "../../src/db/exercises";
 import {
   addTemplateItem,
@@ -18,6 +20,7 @@ import {
   updateTemplateItem,
 } from "../../src/db/templates";
 import type { SelectExercise, SelectTemplateItem } from "../../src/db/types";
+import { startWorkoutNow } from "../../src/db/workoutSession";
 import { useEvent } from "../../src/hooks/EventContext";
 import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
 import {
@@ -30,7 +33,7 @@ import {
 
 export default function TemplateEditorScreen() {
   const presetId = Number(useLocalSearchParams<{ id: string }>().id);
-  const { presets } = useEvent();
+  const { presets, reloadEvents, reloadWorkoutStatus } = useEvent();
   const preset = presets.find(p => p.id === presetId);
 
   const [items, setItems] = useState<SelectTemplateItem[]>([]);
@@ -38,6 +41,7 @@ export default function TemplateEditorScreen() {
   const [selected, setSelected] = useState<string[]>([]);
   const [picking, setPicking] = useState(false);
   const [creatingName, setCreatingName] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
 
   const reload = useCallback(async () => {
     const [t, e] = await Promise.all([loadTemplate(presetId), loadExercises()]);
@@ -99,7 +103,23 @@ export default function TemplateEditorScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
-      <ScreenHeader title={preset?.title ?? "Template"} />
+      <ScreenHeader
+        title={preset?.title ?? "Template"}
+        right={
+          items.length > 0 && preset ? (
+            <Pressable
+              onPress={async () =>
+                (await ensureNoActiveWorkout(reloadWorkoutStatus)) && setStarting(true)
+              }
+              className="px-3.5 h-11 justify-center rounded-full bg-primary"
+            >
+              <P className="text-base text-white" fontFamily="Rubik-SemiBold">
+                Start now
+              </P>
+            </Pressable>
+          ) : undefined
+        }
+      />
       <ScrollView contentContainerClassName="gap-3 px-5 pt-4 pb-32">
         {sorted.length === 0 && (
           <P className="text-center text-[#a1a1a6]">
@@ -196,6 +216,22 @@ export default function TemplateEditorScreen() {
           </View>
         )}
       </Sheet>
+
+      {preset && (
+        <StartWorkoutSheet
+          presetId={preset.id}
+          title={preset.title}
+          visible={starting}
+          onClose={() => setStarting(false)}
+          onStart={async values => {
+            const { workoutId } = await startWorkoutNow(preset, values);
+            setStarting(false);
+            reloadEvents();
+            reloadWorkoutStatus();
+            router.replace(`/workout/${workoutId}`);
+          }}
+        />
+      )}
     </SafeAreaView>
   );
 }
