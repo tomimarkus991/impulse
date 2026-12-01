@@ -12,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -42,6 +43,7 @@ public class DataSeeder implements CommandLineRunner {
     private final AuthService authService;
     private final SnapshotService snapshotService;
     private final EventRepository eventRepository;
+    private final JsonMapper jsonMapper;
 
     @Override
     public void run(String... args) {
@@ -54,7 +56,8 @@ public class DataSeeder implements CommandLineRunner {
         log.info("[DataSeeder] Seeding dev data...");
 
         List<SnapshotEventDto> events = seedEvents();
-        snapshotService.replace(devUser.getId(), new SnapshotDto(SnapshotService.APP, SnapshotService.VERSION, null, events, PRESETS));
+        snapshotService.replace(devUser.getId(),
+                jsonMapper.valueToTree(new SnapshotDto(SnapshotService.APP, 1, null, events, PRESETS)));
 
         log.info("[DataSeeder] Done. Seeded {} events, {} presets.", events.size(), PRESETS.size());
     }

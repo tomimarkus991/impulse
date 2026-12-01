@@ -2,7 +2,9 @@ package com.impulse.api.controller;
 
 import com.impulse.api.IntegrationTest;
 import com.impulse.api.model.AppUser;
+import com.impulse.api.model.Event;
 import com.impulse.api.repository.AppUserRepository;
+import com.impulse.api.repository.EventRepository;
 import com.impulse.api.service.TokenService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,8 +47,32 @@ class SnapshotControllerTest extends IntegrationTest {
             }
             """;
 
+    private static final String SNAPSHOT_V2 = """
+            {
+              "app": "impulse",
+              "version": 2,
+              "exportedAt": "2026-12-02T09:00:00.000Z",
+              "events": [
+                { "id": 7, "title": "Push", "color": "#312e81", "start": "2026-10-09T08:00:00.000Z", "end": "2026-10-09T10:00:00.000Z", "locked": false, "presetId": 1 }
+              ],
+              "presets": [
+                { "id": 1, "title": "Push", "color": "#312e81", "locked": false, "pinned": true, "position": 1, "archived": false }
+              ],
+              "equipment": [],
+              "exercises": [ { "id": "ex1", "name": "Pull-up", "kind": "reps", "pattern": "vertical_pull" } ],
+              "templateItems": [],
+              "workouts": [ { "id": "w1", "eventId": 7, "status": "finished", "startedAt": "2026-10-09T08:00:00.000Z" } ],
+              "workoutExercises": [],
+              "workoutSets": [],
+              "workoutSetSegments": []
+            }
+            """;
+
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private EventRepository eventRepository;
 
     @Autowired
     private AppUserRepository userRepository;
@@ -72,32 +98,73 @@ class SnapshotControllerTest extends IntegrationTest {
                 .andExpect(jsonPath("$.presets").value(1))
                 .andExpect(jsonPath("$.receivedAt").isNotEmpty());
 
+        // GET returns the uploaded body as-is, in the phone's order
         mockMvc.perform(get(PATH).header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.app").value("impulse"))
-                .andExpect(jsonPath("$.version").value(1))
-                // Ordered by the phone's id
-                .andExpect(jsonPath("$.events[0].id").value(3))
-                .andExpect(jsonPath("$.events[0].title").value(""))
-                .andExpect(jsonPath("$.events[0].locked").value(true))
-                .andExpect(jsonPath("$.events[1].id").value(7))
-                .andExpect(jsonPath("$.events[1].title").value("Push"))
-                .andExpect(jsonPath("$.events[1].color").value("#312e81"))
-                .andExpect(jsonPath("$.events[1].start").value("2026-10-09T08:00:00.000Z"))
-                .andExpect(jsonPath("$.events[1].end").value("2026-10-09T10:00:00.000Z"))
-                .andExpect(jsonPath("$.events[1].locked").value(false))
-                .andExpect(jsonPath("$.presets[0].id").value(1))
-                .andExpect(jsonPath("$.presets[0].pinned").value(true))
-                .andExpect(jsonPath("$.presets[0].locked").value(false))
-                .andExpect(jsonPath("$.presets[0].position").value(0));
+                .andExpect(jsonPath("$.events[0].id").value(7))
+                .andExpect(jsonPath("$.events[0].locked").isEmpty())
+                .andExpect(jsonPath("$.events[1].id").value(3))
+                .andExpect(jsonPath("$.presets[0].pinned").value(true));
     }
 
     @Test
     void get_returnsEmptyArraysForANewAccount() throws Exception {
         mockMvc.perform(get(PATH).header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(1))
                 .andExpect(jsonPath("$.events").isEmpty())
                 .andExpect(jsonPath("$.presets").isEmpty());
+    }
+
+    @Test
+    void get_rebuildsV1FromTheTablesWhenNoBodyIsStored() throws Exception {
+        AppUser user = newUser();
+        eventRepository.save(Event.builder()
+                .userId(user.getId())
+                .localId(5)
+                .title("Legs")
+                .color("#4c1d95")
+                .startAt(Instant.parse("2026-10-01T08:00:00Z"))
+                .endAt(Instant.parse("2026-10-01T10:00:00Z"))
+                .locked(false)
+                .build());
+
+        mockMvc.perform(get(PATH).header("Authorization", "Bearer " + tokenFor(user)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(1))
+                .andExpect(jsonPath("$.events[0].id").value(5));
+    }
+
+    @Test
+    void putV2ThenGet_returnsTheSameBody() throws Exception {
+        putSnapshot(token, SNAPSHOT_V2)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.events").value(1))
+                .andExpect(jsonPath("$.presets").value(1));
+
+        mockMvc.perform(get(PATH).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(2))
+                .andExpect(jsonPath("$.exercises[0].name").value("Pull-up"))
+                .andExpect(jsonPath("$.workouts[0].id").value("w1"))
+                .andExpect(jsonPath("$.events[0].presetId").value(1))
+                .andExpect(jsonPath("$.presets[0].archived").value(false));
+    }
+
+    @Test
+    void putV1_isStillAcceptedAndReturnedAsUploaded() throws Exception {
+        putSnapshot(token, SNAPSHOT).andExpect(status().isOk());
+
+        mockMvc.perform(get(PATH).header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.version").value(1))
+                .andExpect(jsonPath("$.events.length()").value(2));
+    }
+
+    @Test
+    void put_rejectsAV2BodyWithoutWorkoutLists() throws Exception {
+        putSnapshot(token, SNAPSHOT_V2.replace("\"workoutSets\": [],", ""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("workoutSets must be an array"));
     }
 
     @Test
@@ -119,9 +186,9 @@ class SnapshotControllerTest extends IntegrationTest {
 
     @Test
     void put_rejectsAWrongVersion() throws Exception {
-        putSnapshot(token, SNAPSHOT.replace("\"version\": 1", "\"version\": 2"))
+        putSnapshot(token, SNAPSHOT.replace("\"version\": 1", "\"version\": 3"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("version must be 1"));
+                .andExpect(jsonPath("$.error").value("version must be 1 or 2"));
     }
 
     @Test
@@ -151,12 +218,12 @@ class SnapshotControllerTest extends IntegrationTest {
     }
 
     @Test
-    void put_rejectsSnapshotsOver5Mb() throws Exception {
-        String huge = SNAPSHOT.replace("\"exportedAt\": \"", "\"exportedAt\": \"" + "x".repeat(5 * 1024 * 1024));
+    void put_rejectsSnapshotsOver20Mb() throws Exception {
+        String huge = SNAPSHOT.replace("\"exportedAt\": \"", "\"exportedAt\": \"" + "x".repeat(20 * 1024 * 1024));
 
         putSnapshot(token, huge)
                 .andExpect(status().isContentTooLarge())
-                .andExpect(jsonPath("$.error").value("Snapshot is larger than 5 MB"));
+                .andExpect(jsonPath("$.error").value("Snapshot is larger than 20 MB"));
     }
 
     @Test

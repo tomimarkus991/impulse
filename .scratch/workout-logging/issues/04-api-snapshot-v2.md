@@ -4,10 +4,10 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Source:** plan 1 (`docs/superpowers/plans/2026-12-02-workout-logging-1-data.md`), Task 6. Follow it step by step.
 
-- [ ] All API tests pass (`./mvnw test` in api/)
-- [ ] Version 3 and missing v2 lists rejected with 400
-- [ ] DataSeeder compiles and runs in dev
+- [x] All API tests pass (`./mvnw test` in api/)
+- [x] Version 3 and missing v2 lists rejected with 400
+- [x] DataSeeder compiles and runs in dev
