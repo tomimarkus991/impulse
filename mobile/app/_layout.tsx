@@ -18,6 +18,7 @@ import { EventProvider, useEvent } from "../src/hooks/EventContext";
 import { SelectProvider } from "../src/hooks/SelectContext";
 import { rescheduleDailyDigest, setupNotifications } from "../src/notifications/dailyDigest";
 import { uploadSnapshot } from "../src/sync/upload";
+import { useRestTimer } from "../src/workout/useRestTimer";
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -103,6 +104,11 @@ const WorkoutStatusLoader = () => {
   return null;
 };
 
+const RestTimerWatcher = () => {
+  useRestTimer(true);
+  return null;
+};
+
 function RootLayoutNav() {
   useEffect(() => {
     (async () => {
@@ -126,6 +132,7 @@ function RootLayoutNav() {
       <GestureHandlerRootView>
         <EventProvider>
           <WorkoutStatusLoader />
+          <RestTimerWatcher />
           <ModalProvider>
             <SelectProvider>
               <Stack>

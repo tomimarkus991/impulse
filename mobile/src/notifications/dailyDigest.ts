@@ -4,6 +4,7 @@ import { Platform } from "react-native";
 import { db } from "../../app/_layout";
 import { eventsTable } from "../db/schema";
 import { getNotificationSettings } from "../settings/notificationSettings";
+import { REST_CHANNEL_ID, REST_NOTIFICATION_TYPE } from "../workout/restTimerStore";
 import { buildDigests, getDigestWindow } from "./digest";
 
 const ANDROID_CHANNEL_ID = "daily-digest";
@@ -11,18 +12,27 @@ const DIGEST_DATA_TYPE = "daily-digest";
 
 export const setupNotifications = async () => {
   Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: true,
-      shouldSetBadge: false,
-    }),
+    // In the app the rest bar vibrates instead, so rest notifications aren't shown
+    handleNotification: async notification => {
+      const isRest = notification.request.content.data?.type === REST_NOTIFICATION_TYPE;
+      return {
+        shouldShowBanner: !isRest,
+        shouldShowList: !isRest,
+        shouldPlaySound: !isRest,
+        shouldSetBadge: false,
+      };
+    },
   });
 
   if (Platform.OS === "android") {
     await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
       name: "Daily summary",
       importance: Notifications.AndroidImportance.DEFAULT,
+    });
+    await Notifications.setNotificationChannelAsync(REST_CHANNEL_ID, {
+      name: "Rest timer",
+      importance: Notifications.AndroidImportance.HIGH,
+      vibrationPattern: [0, 400, 200, 400],
     });
   }
 

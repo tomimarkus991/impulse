@@ -4,9 +4,9 @@
 
 **Blocked by:** 03, 09
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Source:** plan 3 (`docs/superpowers/plans/2026-12-02-workout-logging-3-session.md`), Tasks 3–4. Follow it step by step.
 
-- [ ] `npx tsc --noEmit` clean
+- [x] `npx tsc --noEmit` clean
 - [ ] Rest notifications hidden in the foreground; digest unaffected
