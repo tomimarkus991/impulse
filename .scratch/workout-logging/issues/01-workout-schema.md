@@ -4,11 +4,11 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Source:** plan 1 (`docs/superpowers/plans/2026-12-02-workout-logging-1-data.md`), Tasks 1–2. Follow it step by step.
 
-- [ ] Migration generated and applies on an existing install with no data loss
-- [ ] Existing backup/preset/digest tests updated and passing
-- [ ] totalKg tests pass
-- [ ] `npx tsc --noEmit` clean
+- [x] Migration generated and applies on an existing install with no data loss
+- [x] Existing backup/preset/digest tests updated and passing
+- [x] totalKg tests pass
+- [x] `npx tsc --noEmit` clean
