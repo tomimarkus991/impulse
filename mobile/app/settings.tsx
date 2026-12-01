@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { format, set } from "date-fns";
 import * as Notifications from "expo-notifications";
+import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { Alert, Linking, Platform, Pressable, ScrollView, Switch } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -197,6 +198,22 @@ export default function SettingsScreen() {
             </P>
           </Pressable>
         )}
+
+        <Section title="Training">
+          <Row
+            icon="barbell-outline"
+            title="Exercises"
+            subtitle="Your exercise library"
+            onPress={() => router.push("/exercises")}
+          />
+          <Divider />
+          <Row
+            icon="git-commit-outline"
+            title="Equipment"
+            subtitle="Your bands"
+            onPress={() => router.push("/equipment")}
+          />
+        </Section>
 
         <Section title="Data">
           <Row
