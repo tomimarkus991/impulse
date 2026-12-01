@@ -1,0 +1,995 @@
+[
+  {
+    "id": "9b41d6e8-b97a-4ce0-8553-d35f21b20e7e",
+    "name": "Pull-up",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "vertical_pull",
+    "areas": [
+      "elbow",
+      "shoulder"
+    ]
+  },
+  {
+    "id": "75317289-2da4-4bc0-b605-857314b7e965",
+    "name": "Chin-up",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "vertical_pull",
+    "areas": [
+      "elbow",
+      "shoulder"
+    ]
+  },
+  {
+    "id": "53367f45-dbb7-40a7-b5df-ef20e956c27c",
+    "name": "Explosive pull-up",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "vertical_pull",
+    "areas": [
+      "elbow",
+      "shoulder"
+    ]
+  },
+  {
+    "id": "c4afcd04-fdd6-4811-89fa-c32c1437e9f3",
+    "name": "Scapula pull-up",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "vertical_pull",
+    "areas": [
+      "elbow",
+      "shoulder"
+    ]
+  },
+  {
+    "id": "cbae36bd-fad7-4ed1-8097-5c636a474f29",
+    "name": "Pull-up negative",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "vertical_pull",
+    "areas": [
+      "elbow",
+      "shoulder"
+    ]
+  },
+  {
+    "id": "28ca69fd-5561-4148-be5a-139a14835567",
+    "name": "Australian pull-up",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "horizontal_pull",
+    "areas": [
+      "elbow",
+      "shoulder"
+    ]
+  },
+  {
+    "id": "a20d1063-2d3d-4888-aaa4-a8406751a783",
+    "name": "Elevated Australian pull-up (belly to bar)",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "horizontal_pull",
+    "areas": [
+      "elbow",
+      "shoulder"
+    ]
+  },
+  {
+    "id": "d73e1182-98a7-4535-9eab-07008db3f93a",
+    "name": "False-grip Australian pull-up",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "horizontal_pull",
+    "areas": [
+      "elbow",
+      "shoulder"
+    ]
+  },
+  {
+    "id": "4ab31639-1bc7-41c4-90f3-b3242c43f1d1",
+    "name": "Dumbbell row",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "external",
+    "pattern": "horizontal_pull",
+    "areas": [
+      "elbow",
+      "shoulder"
+    ]
+  },
+  {
+    "id": "dc1ed98b-c4ee-47c2-ab00-cbc08930c646",
+    "name": "Face pull on rings",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "horizontal_pull",
+    "areas": [
+      "elbow",
+      "shoulder"
+    ]
+  },
+  {
+    "id": "37b46e03-7ab0-48a6-a5f3-2327424d1d53",
+    "name": "Band row",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "horizontal_pull",
+    "areas": [
+      "elbow",
+      "shoulder"
+    ]
+  },
+  {
+    "id": "856014e0-273f-4d45-867b-5b9bbbc2afe0",
+    "name": "Tuck front lever",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "straight_arm",
+    "areas": [
+      "elbow",
+      "shoulder",
+      "wrist"
+    ]
+  },
+  {
+    "id": "83afbb99-5c62-473f-bb37-62e1f32b382a",
+    "name": "Advanced tuck front lever",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "straight_arm",
+    "areas": [
+      "elbow",
+      "shoulder",
+      "wrist"
+    ]
+  },
+  {
+    "id": "228b46cf-5ecd-4797-830c-3b2078cbcd58",
+    "name": "Tuck front lever raise",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "straight_arm",
+    "areas": [
+      "elbow",
+      "shoulder",
+      "wrist"
+    ]
+  },
+  {
+    "id": "3854ea4d-e749-4fd1-85c2-5a64591f65e4",
+    "name": "Tuck-to-advanced pushout",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "straight_arm",
+    "areas": [
+      "elbow",
+      "shoulder",
+      "wrist"
+    ]
+  },
+  {
+    "id": "c6a5434f-fa36-4470-922e-2020a9e6fb06",
+    "name": "Reverse deadlift on rings",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "straight_arm",
+    "areas": [
+      "elbow",
+      "shoulder",
+      "wrist"
+    ]
+  },
+  {
+    "id": "60480deb-9b99-4836-b13e-ac17d46df0c2",
+    "name": "Arm raise on stomach",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "external",
+    "pattern": "straight_arm",
+    "areas": [
+      "elbow",
+      "shoulder",
+      "wrist"
+    ]
+  },
+  {
+    "id": "5fe2c3db-d0c5-42a6-a278-bf34df8900a4",
+    "name": "Straight-arm band lat pulldown",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "straight_arm",
+    "areas": [
+      "elbow",
+      "shoulder",
+      "wrist"
+    ]
+  },
+  {
+    "id": "9fa6aaad-e670-4c57-b07b-7ee000ee6c27",
+    "name": "Planche lean",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "straight_arm",
+    "areas": [
+      "elbow",
+      "shoulder",
+      "wrist"
+    ]
+  },
+  {
+    "id": "a491ba92-bda8-4cfc-aa71-3ce117dcefe0",
+    "name": "Bent-arm hold",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "straight_arm",
+    "areas": [
+      "elbow",
+      "shoulder",
+      "wrist"
+    ]
+  },
+  {
+    "id": "fd05f807-02b7-4d1b-aa6e-052b4e931800",
+    "name": "Straight-arm raise",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "external",
+    "pattern": "straight_arm",
+    "areas": [
+      "elbow",
+      "shoulder",
+      "wrist"
+    ]
+  },
+  {
+    "id": "91d82bf7-0271-4618-9343-c17e6b1c1c45",
+    "name": "Reverse plank",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "straight_arm",
+    "areas": [
+      "elbow",
+      "shoulder",
+      "wrist"
+    ]
+  },
+  {
+    "id": "ece56377-6ca9-4d3f-af9d-efebc2771ec1",
+    "name": "Wall handstand",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "vertical_push",
+    "areas": [
+      "wrist",
+      "shoulder",
+      "trapezius_neck"
+    ]
+  },
+  {
+    "id": "e0db4e43-f2ef-4f69-960a-7fa8010bc36f",
+    "name": "Back-to-wall handstand hold",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "vertical_push",
+    "areas": [
+      "wrist",
+      "shoulder",
+      "trapezius_neck"
+    ]
+  },
+  {
+    "id": "d08062cf-e767-496c-ab5f-312aeb47c5eb",
+    "name": "Tuck handstand hold",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "vertical_push",
+    "areas": [
+      "wrist",
+      "shoulder",
+      "trapezius_neck"
+    ]
+  },
+  {
+    "id": "ec2f7509-3cc7-47eb-a85f-9d4b29152543",
+    "name": "Freestanding handstand",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "vertical_push",
+    "areas": [
+      "wrist",
+      "shoulder",
+      "trapezius_neck"
+    ]
+  },
+  {
+    "id": "58d80055-d140-40a4-b9dc-25fbf7c07342",
+    "name": "Pike push-up on low parallettes",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "vertical_push",
+    "areas": [
+      "wrist",
+      "shoulder",
+      "trapezius_neck"
+    ]
+  },
+  {
+    "id": "94092952-0467-46c6-b956-781162ef6151",
+    "name": "Explosive pike push-up",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "vertical_push",
+    "areas": [
+      "wrist",
+      "shoulder",
+      "trapezius_neck"
+    ]
+  },
+  {
+    "id": "e143f04f-82aa-42fd-ac0b-899fa782b163",
+    "name": "Elevated deep pike push-up",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "vertical_push",
+    "areas": [
+      "wrist",
+      "shoulder",
+      "trapezius_neck"
+    ]
+  },
+  {
+    "id": "0d1419cc-b9d2-413d-bbfe-3e9908a17a8f",
+    "name": "Wall HSPU",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "vertical_push",
+    "areas": [
+      "wrist",
+      "shoulder",
+      "trapezius_neck"
+    ]
+  },
+  {
+    "id": "3fc68072-c2bc-4c5c-9e94-df459df9ea79",
+    "name": "Freestanding HSPU",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "vertical_push",
+    "areas": [
+      "wrist",
+      "shoulder",
+      "trapezius_neck"
+    ]
+  },
+  {
+    "id": "f505f946-e562-4e31-8b4e-fb7d0cd163dc",
+    "name": "Banded HSPU",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "vertical_push",
+    "areas": [
+      "wrist",
+      "shoulder",
+      "trapezius_neck"
+    ]
+  },
+  {
+    "id": "af2add43-5530-4fbf-b3ee-9d2f6a8faf3f",
+    "name": "Ring dip",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "vertical_push",
+    "areas": [
+      "shoulder",
+      "elbow",
+      "wrist"
+    ]
+  },
+  {
+    "id": "4fe5cf00-ac7e-4f09-9257-981be6ab5567",
+    "name": "Dip",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "vertical_push",
+    "areas": [
+      "shoulder",
+      "elbow",
+      "wrist"
+    ]
+  },
+  {
+    "id": "4afb475b-ac3a-4518-89ec-4093ae953fc6",
+    "name": "Shoulder press",
+    "kind": "reps",
+    "perSide": true,
+    "loadStyle": "external",
+    "pattern": "vertical_push",
+    "areas": [
+      "shoulder",
+      "elbow",
+      "wrist"
+    ]
+  },
+  {
+    "id": "b251c0be-5b58-488e-855c-dd8c68fd417c",
+    "name": "Push-up",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "horizontal_push",
+    "areas": [
+      "shoulder",
+      "elbow",
+      "wrist"
+    ]
+  },
+  {
+    "id": "35b1ec4a-4040-4ce3-9fbb-e188b22c3500",
+    "name": "Push-up on parallettes",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "horizontal_push",
+    "areas": [
+      "shoulder",
+      "elbow",
+      "wrist"
+    ]
+  },
+  {
+    "id": "f9b97e86-9e90-4459-9adb-4a0b31d51c7f",
+    "name": "Diamond push-up",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "horizontal_push",
+    "areas": [
+      "shoulder",
+      "elbow",
+      "wrist"
+    ]
+  },
+  {
+    "id": "00b8b5d8-5a32-41ab-a29d-4dd9f4de488d",
+    "name": "Pseudo planche push-up",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "horizontal_push",
+    "areas": [
+      "shoulder",
+      "elbow",
+      "wrist"
+    ]
+  },
+  {
+    "id": "53d50e94-f2e1-4103-8a28-a242ec350274",
+    "name": "Bicep curl",
+    "kind": "reps",
+    "perSide": true,
+    "loadStyle": "external",
+    "pattern": "arms",
+    "areas": [
+      "elbow"
+    ]
+  },
+  {
+    "id": "3ad14afc-a222-45e2-b4df-d19525f3c630",
+    "name": "Reverse grip curl",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "external",
+    "pattern": "arms",
+    "areas": [
+      "elbow",
+      "wrist"
+    ]
+  },
+  {
+    "id": "0e414929-f410-4f7a-9023-512d608837bd",
+    "name": "Tricep extension",
+    "kind": "reps",
+    "perSide": true,
+    "loadStyle": "external",
+    "pattern": "arms",
+    "areas": [
+      "elbow"
+    ]
+  },
+  {
+    "id": "8b2c5b74-843c-46a1-859b-5f17113f20e1",
+    "name": "Skull crusher",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "arms",
+    "areas": [
+      "elbow"
+    ]
+  },
+  {
+    "id": "b364f20d-4d67-4e87-82f0-6bf9561ef65a",
+    "name": "Bench dip",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "arms",
+    "areas": [
+      "shoulder",
+      "elbow"
+    ]
+  },
+  {
+    "id": "63a935a3-7b54-430b-90e1-ba6b3f61b16f",
+    "name": "Wrist curl",
+    "kind": "reps",
+    "perSide": true,
+    "loadStyle": "external",
+    "pattern": "wrist_forearm",
+    "areas": [
+      "wrist",
+      "fingers"
+    ]
+  },
+  {
+    "id": "95c9c0bd-bbba-4d87-b679-9a4361bf9145",
+    "name": "Wrist extension",
+    "kind": "reps",
+    "perSide": true,
+    "loadStyle": "external",
+    "pattern": "wrist_forearm",
+    "areas": [
+      "wrist",
+      "fingers"
+    ]
+  },
+  {
+    "id": "a0c1c000-bd43-4d7a-8123-279fdbc46d17",
+    "name": "Sideways wrist curl",
+    "kind": "reps",
+    "perSide": true,
+    "loadStyle": "external",
+    "pattern": "wrist_forearm",
+    "areas": [
+      "wrist",
+      "fingers"
+    ]
+  },
+  {
+    "id": "9949a80a-1409-4b7a-a85c-0bad89125ce0",
+    "name": "Standing sideways wrist curl",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "external",
+    "pattern": "wrist_forearm",
+    "areas": [
+      "wrist",
+      "fingers"
+    ]
+  },
+  {
+    "id": "49cf488e-2e55-40a8-aa32-a69035b0cb95",
+    "name": "Wrist pronation/supination",
+    "kind": "reps",
+    "perSide": true,
+    "loadStyle": "external",
+    "pattern": "wrist_forearm",
+    "areas": [
+      "wrist",
+      "fingers"
+    ]
+  },
+  {
+    "id": "d8e9029d-c4ae-440f-a80d-715255967d36",
+    "name": "Wrist roller",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "external",
+    "pattern": "wrist_forearm",
+    "areas": [
+      "wrist",
+      "fingers"
+    ]
+  },
+  {
+    "id": "560bf655-201f-4ecc-8ae0-11cb9bb6da5a",
+    "name": "Palm raise",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "wrist_forearm",
+    "areas": [
+      "wrist",
+      "fingers"
+    ]
+  },
+  {
+    "id": "0708cc7a-b36c-4d55-ae4a-04d56b680b40",
+    "name": "Finger lean",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "wrist_forearm",
+    "areas": [
+      "wrist",
+      "fingers"
+    ]
+  },
+  {
+    "id": "a1658cb7-27d8-4e4a-adb5-6ff990c952e7",
+    "name": "False-grip hang",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "wrist_forearm",
+    "areas": [
+      "wrist",
+      "fingers"
+    ]
+  },
+  {
+    "id": "202b484c-7c67-4219-b2d8-77e928d193b7",
+    "name": "Plate pinch",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "external",
+    "pattern": "wrist_forearm",
+    "areas": [
+      "wrist",
+      "fingers"
+    ]
+  },
+  {
+    "id": "12f30d2e-05b8-4327-ab2c-6d69c3d160ac",
+    "name": "Index finger plate curl",
+    "kind": "reps",
+    "perSide": true,
+    "loadStyle": "external",
+    "pattern": "wrist_forearm",
+    "areas": [
+      "wrist",
+      "fingers"
+    ]
+  },
+  {
+    "id": "f96723d5-4560-4bef-a10b-bca966d3e14f",
+    "name": "Rice bucket",
+    "kind": "duration",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "wrist_forearm",
+    "areas": [
+      "wrist",
+      "fingers"
+    ]
+  },
+  {
+    "id": "f4fe8034-b4ec-4b0c-be8b-3d77727f9ba9",
+    "name": "Hollow body raise",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "core",
+    "areas": []
+  },
+  {
+    "id": "910ec5cd-f763-41cc-af68-24f2d988981e",
+    "name": "Hollow body hold",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "core",
+    "areas": []
+  },
+  {
+    "id": "022795d2-fb0a-454a-a753-c2df59291317",
+    "name": "L-sit",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "core",
+    "areas": [
+      "wrist"
+    ]
+  },
+  {
+    "id": "6518fe3c-3277-4f4d-95ea-6abed41a82d6",
+    "name": "Leg raise",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "core",
+    "areas": []
+  },
+  {
+    "id": "05a710c5-5929-419b-b0d9-3645622fef71",
+    "name": "Hanging leg raise",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "core",
+    "areas": [
+      "shoulder"
+    ]
+  },
+  {
+    "id": "8478b37e-6eb7-4082-8e09-1f3e916e36b7",
+    "name": "Dragon flag",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "core",
+    "areas": [
+      "lower_back"
+    ]
+  },
+  {
+    "id": "91a9fc72-dcbe-42a2-b808-a104548c5b50",
+    "name": "Compact leg lift",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "core",
+    "areas": []
+  },
+  {
+    "id": "f58f6be6-93e1-4b9c-8b1e-adacdc17396b",
+    "name": "Seated straddle leg lift-off",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "core",
+    "areas": []
+  },
+  {
+    "id": "c67dab97-7a09-4253-886b-4549189dea91",
+    "name": "Pike leg lift",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "core",
+    "areas": []
+  },
+  {
+    "id": "781c2e65-3c64-480f-a9b0-5d26446a2698",
+    "name": "Bridge hold",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "core",
+    "areas": [
+      "shoulder",
+      "lower_back",
+      "wrist"
+    ]
+  },
+  {
+    "id": "41eff370-23c7-45c5-a9e6-402f2cf8e7f1",
+    "name": "Hyperextension",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "core",
+    "areas": [
+      "lower_back"
+    ]
+  },
+  {
+    "id": "9b7b8035-b6c0-48ca-a4ef-7d38cbe2b309",
+    "name": "Lower-back leg raise on bench",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "core",
+    "areas": [
+      "lower_back"
+    ]
+  },
+  {
+    "id": "d6d4e589-9336-41b7-824f-019bc6b389e3",
+    "name": "Pistol squat",
+    "kind": "reps",
+    "perSide": true,
+    "loadStyle": "bodyweight",
+    "pattern": "legs",
+    "areas": [
+      "knee",
+      "ankle"
+    ]
+  },
+  {
+    "id": "3bfe5efd-84f9-48f9-92b4-b3b72a442804",
+    "name": "Squat",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "external",
+    "pattern": "legs",
+    "areas": [
+      "knee"
+    ]
+  },
+  {
+    "id": "cf17f057-501c-4c84-bd7c-9659ba9c413e",
+    "name": "Hip thrust",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "external",
+    "pattern": "legs",
+    "areas": [
+      "lower_back"
+    ]
+  },
+  {
+    "id": "96496f1f-74ba-4e03-825c-dbe2cff52573",
+    "name": "Jefferson curl",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "external",
+    "pattern": "legs",
+    "areas": [
+      "lower_back"
+    ]
+  },
+  {
+    "id": "4b636e9e-e262-4c69-9625-8ae1bfd257e7",
+    "name": "Kettlebell shin raise",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "external",
+    "pattern": "legs",
+    "areas": [
+      "ankle"
+    ]
+  },
+  {
+    "id": "769ae86f-5064-4452-8863-a2f9f01e12c8",
+    "name": "Calf raise",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "external",
+    "pattern": "legs",
+    "areas": [
+      "ankle"
+    ]
+  },
+  {
+    "id": "1558930a-f18d-4914-afbf-d8ac34912721",
+    "name": "Dragon hip adduction",
+    "kind": "reps",
+    "perSide": true,
+    "loadStyle": "bodyweight",
+    "pattern": "legs",
+    "areas": [
+      "knee"
+    ]
+  },
+  {
+    "id": "652c942e-ba45-4e75-950f-5f9e5be483fc",
+    "name": "Standing pancake hinge",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": []
+  },
+  {
+    "id": "b2cb58c2-31a8-4759-8382-2e84e4fd2f99",
+    "name": "90/90 hip switch",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": []
+  },
+  {
+    "id": "0596e349-29aa-4073-b3b5-6b5721501e21",
+    "name": "Butcher's block",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "shoulder"
+    ]
+  },
+  {
+    "id": "2db27582-9732-46d0-a8f4-3f4a15ea476b",
+    "name": "Overhead lift-over drill",
+    "kind": "reps",
+    "perSide": true,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "shoulder"
+    ]
+  },
+  {
+    "id": "09f793cd-1806-4406-9e30-f81cff4f8bde",
+    "name": "Forearm extensor & flexor stretch",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "wrist",
+      "fingers"
+    ]
+  },
+  {
+    "id": "9c244dda-f93c-47a9-8a6a-24fa6d4e2003",
+    "name": "Triceps nerve glides",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "elbow"
+    ]
+  },
+  {
+    "id": "eed28558-06cf-4b1c-afe4-cab6342bbf54",
+    "name": "Climbing",
+    "kind": "duration",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "fingers",
+      "elbow"
+    ]
+  },
+  {
+    "id": "6c94b2d5-8176-42e4-bdbe-7be8a1ac14eb",
+    "name": "Elliptical",
+    "kind": "duration",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": []
+  },
+  {
+    "id": "91205755-c5c2-43a9-ba70-1cdad4168037",
+    "name": "Running",
+    "kind": "duration",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "knee",
+      "ankle"
+    ]
+  }
+]

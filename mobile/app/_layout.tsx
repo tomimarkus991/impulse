@@ -13,6 +13,7 @@ import "../global.css";
 import migrations from "../src/drizzle/migrations";
 import { ModalProvider } from "../src/hooks/ModalContext";
 import { presetsTable } from "../src/db/schema";
+import { seedExercises } from "../src/db/seed/seedExercises";
 import { EventProvider } from "../src/hooks/EventContext";
 import { SelectProvider } from "../src/hooks/SelectContext";
 import { rescheduleDailyDigest, setupNotifications } from "../src/notifications/dailyDigest";
@@ -48,6 +49,7 @@ export default function RootLayout() {
           { id: 4, title: "Rest", color: "#14532D", pinned: true, position: 4 },
         ]);
       }
+      await seedExercises();
       setInitialized(true);
     })();
   }, [success]);
