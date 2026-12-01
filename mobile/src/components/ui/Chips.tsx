@@ -31,12 +31,15 @@ export const ChoiceChips = <T extends string>({
   options,
   value,
   onChange,
+  wrap = true,
 }: {
   options: Option<T>[];
   value: T | null;
   onChange: (value: T) => void;
+  /** false keeps one row, e.g. inside a horizontal ScrollView */
+  wrap?: boolean;
 }) => (
-  <View className="flex-row flex-wrap gap-2">
+  <View className={clsx("flex-row gap-2", wrap ? "flex-wrap" : "flex-nowrap")}>
     {options.map(o => (
       <Chip
         key={o.value}

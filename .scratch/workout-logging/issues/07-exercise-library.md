@@ -4,7 +4,7 @@
 
 **Blocked by:** 03, 05
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Source:** plan 2 (`docs/superpowers/plans/2026-12-02-workout-logging-2-library.md`), Task 5. Follow it step by step.
 
