@@ -18,6 +18,7 @@ const preset = (id: number, title: string, pinned = false, position = 0): Select
   locked: false,
   pinned,
   position,
+  archived: false,
 });
 
 const presets = [

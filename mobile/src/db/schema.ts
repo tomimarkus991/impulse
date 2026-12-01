@@ -1,4 +1,4 @@
-import { int, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { int, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const eventsTable = sqliteTable("event", {
   id: int().primaryKey({ autoIncrement: true }),
@@ -7,6 +7,8 @@ export const eventsTable = sqliteTable("event", {
   start: text().notNull(),
   end: text().notNull(),
   title: text().notNull(),
+  // Set when the event was created from a preset. Null for older events (title fallback)
+  presetId: int(),
 });
 
 export const presetsTable = sqliteTable("preset", {
@@ -17,4 +19,92 @@ export const presetsTable = sqliteTable("preset", {
   // Pinned presets show as tiles in the add sheet, ordered by position
   pinned: int({ mode: "boolean" }).notNull().default(false),
   position: int().notNull().default(0),
+  // Presets with workout history are archived instead of deleted
+  archived: int({ mode: "boolean" }).notNull().default(false),
+});
+
+export const equipmentTable = sqliteTable("equipment", {
+  id: text().primaryKey(),
+  type: text().notNull().default("band"),
+  name: text().notNull(),
+  brand: text(),
+  strength: text().notNull(), // light | medium | heavy | extra_heavy
+  color: text().notNull(),
+  image: text().notNull(), // band-thin | band-medium | band-thick | band-extra-thick
+  assistKg: real(),
+  position: int().notNull().default(0),
+  archived: int({ mode: "boolean" }).notNull().default(false),
+});
+
+export const exercisesTable = sqliteTable("exercise", {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  kind: text().notNull(), // reps | time | duration
+  perSide: int({ mode: "boolean" }).notNull().default(false),
+  loadStyle: text().notNull().default("bodyweight"), // bodyweight | external
+  pattern: text().notNull(),
+  areas: text().notNull().default("[]"), // JSON array of body areas
+  archived: int({ mode: "boolean" }).notNull().default(false),
+});
+
+export const templateItemsTable = sqliteTable("template_item", {
+  id: text().primaryKey(),
+  presetId: int().notNull(),
+  exerciseId: text().notNull(),
+  position: int().notNull(),
+  section: text().notNull().default("main"), // warmup | main | accessory
+  supersetGroup: text(),
+  sets: int().notNull(),
+  targetMin: int(),
+  targetMax: int(),
+  restSec: int(),
+  note: text(),
+});
+
+export const workoutsTable = sqliteTable("workout", {
+  id: text().primaryKey(),
+  eventId: int().unique(),
+  presetId: int(),
+  status: text().notNull(), // active | finished | cancelled
+  startedAt: text().notNull(),
+  finishedAt: text(),
+  bodyweightKg: real(),
+  programLabel: text(),
+  note: text(),
+});
+
+export const workoutExercisesTable = sqliteTable("workout_exercise", {
+  id: text().primaryKey(),
+  workoutId: text().notNull(),
+  exerciseId: text().notNull(),
+  position: int().notNull(),
+  section: text().notNull().default("main"),
+  supersetGroup: text(),
+  plannedSets: int().notNull().default(0),
+  targetMin: int(),
+  targetMax: int(),
+  restSec: int(),
+  status: text().notNull(), // planned | skipped | added
+  note: text(),
+});
+
+export const workoutSetsTable = sqliteTable("workout_set", {
+  id: text().primaryKey(),
+  workoutExerciseId: text().notNull(),
+  position: int().notNull(),
+  warmup: int({ mode: "boolean" }).notNull().default(false),
+  completedAt: text().notNull(),
+});
+
+export const workoutSetSegmentsTable = sqliteTable("workout_set_segment", {
+  id: text().primaryKey(),
+  workoutSetId: text().notNull(),
+  position: int().notNull(),
+  kind: text().notNull().default("full"), // full | partial | negative
+  side: text().notNull().default("both"), // both | left | right
+  reps: int(),
+  seconds: int(),
+  loadKg: real(),
+  bands: text().notNull().default("[]"), // JSON [{ equipmentId, wraps }]
+  totalKg: real(),
 });

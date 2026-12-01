@@ -35,7 +35,7 @@ const fail = (message: string): never => {
 const parseEvent = (value: unknown, index: number): SelectEvent => {
   if (!isRecord(value)) return fail(`Event ${index + 1} is not an object`);
 
-  const { id, color, locked, start, end, title } = value;
+  const { id, color, locked, start, end, title, presetId } = value;
 
   if (typeof id !== "number") return fail(`Event ${index + 1} has no id`);
   if (typeof color !== "string") return fail(`Event ${index + 1} has no colour`);
@@ -47,13 +47,21 @@ const parseEvent = (value: unknown, index: number): SelectEvent => {
     return fail(`Event ${index + 1} has an invalid end`);
   }
 
-  return { id, color, locked: locked === true, start, end, title };
+  return {
+    id,
+    color,
+    locked: locked === true,
+    start,
+    end,
+    title,
+    presetId: typeof presetId === "number" ? presetId : null,
+  };
 };
 
 const parsePreset = (value: unknown, index: number): SelectPreset => {
   if (!isRecord(value)) return fail(`Preset ${index + 1} is not an object`);
 
-  const { id, title, color, locked, pinned, position } = value;
+  const { id, title, color, locked, pinned, position, archived } = value;
 
   if (typeof id !== "number") return fail(`Preset ${index + 1} has no id`);
   if (typeof title !== "string") return fail(`Preset ${index + 1} has no title`);
@@ -66,6 +74,7 @@ const parsePreset = (value: unknown, index: number): SelectPreset => {
     locked: locked === true,
     pinned: pinned === true,
     position: typeof position === "number" ? position : 0,
+    archived: archived === true,
   };
 };
 
