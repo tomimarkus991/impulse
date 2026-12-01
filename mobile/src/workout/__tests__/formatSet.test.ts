@@ -1,0 +1,85 @@
+import { describe, expect, it } from "@jest/globals";
+import { formatSet } from "../formatSet";
+import type { SegmentDraft } from "../types";
+
+const seg = (s: Partial<SegmentDraft>): SegmentDraft => ({
+  kind: "full",
+  side: "both",
+  reps: null,
+  seconds: null,
+  loadKg: null,
+  bands: [],
+  ...s,
+});
+const names = new Map([["b1", "Gornation heavy"]]);
+
+describe("formatSet", () => {
+  it("shows reps and added load", () => {
+    expect(formatSet([seg({ reps: 8, loadKg: 14 })], "reps", "bodyweight", names)).toBe(
+      "8 · +14 kg"
+    );
+  });
+  it("shows held load without a plus", () => {
+    expect(formatSet([seg({ reps: 10, loadKg: 12 })], "reps", "external", names)).toBe(
+      "10 · 12 kg"
+    );
+  });
+  it("shows bands with wraps", () => {
+    expect(
+      formatSet(
+        [seg({ reps: 12, bands: [{ equipmentId: "b1", wraps: 2 }] })],
+        "reps",
+        "bodyweight",
+        names
+      )
+    ).toBe("12 · Gornation heavy ×2");
+    expect(
+      formatSet(
+        [seg({ reps: 5, bands: [{ equipmentId: "b1", wraps: 1 }] })],
+        "reps",
+        "bodyweight",
+        names
+      )
+    ).toBe("5 · Gornation heavy");
+  });
+  it("shows sides when the load is the same", () => {
+    expect(
+      formatSet(
+        [seg({ reps: 5, side: "left" }), seg({ reps: 5, side: "right" })],
+        "reps",
+        "bodyweight",
+        names
+      )
+    ).toBe("5L 5R");
+  });
+  it("shows per-segment load when it differs", () => {
+    expect(
+      formatSet(
+        [seg({ reps: 9 }), seg({ reps: 3, bands: [{ equipmentId: "b1", wraps: 1 }] })],
+        "reps",
+        "bodyweight",
+        names
+      )
+    ).toBe("9 + 3 (Gornation heavy)");
+  });
+  it("marks partials and negatives, and formats time and duration", () => {
+    expect(
+      formatSet([seg({ reps: 6 }), seg({ reps: 3, kind: "partial" })], "reps", "bodyweight", names)
+    ).toBe("6 + 3 partial");
+    expect(formatSet([seg({ reps: 2, kind: "negative" })], "reps", "bodyweight", names)).toBe(
+      "2 negative"
+    );
+    expect(formatSet([seg({ seconds: 20 })], "time", "bodyweight", names)).toBe("20 s");
+    expect(formatSet([seg({ seconds: 1800 })], "duration", "bodyweight", names)).toBe("30 min");
+  });
+  it("names unknown bands generically", () => {
+    expect(
+      formatSet(
+        [seg({ reps: 4, bands: [{ equipmentId: "zz", wraps: 1 }] })],
+        "reps",
+        "bodyweight",
+        names
+      )
+    ).toBe("4 · band");
+  });
+});

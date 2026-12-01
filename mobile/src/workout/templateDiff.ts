@@ -1,0 +1,77 @@
+type TemplateRef = { id: string; exerciseId: string; sets: number };
+/** workSets = confirmed non-warm-up sets; confirmedSets (optional) = all confirmed sets. */
+type DoneRef = {
+  id: string;
+  exerciseId: string;
+  status: string;
+  plannedSets: number;
+  workSets: number;
+  confirmedSets?: number;
+};
+
+export type DiffLine =
+  | { type: "add"; workoutExerciseId: string; exerciseId: string; sets: number; checked: boolean }
+  | { type: "remove"; templateItemId: string; exerciseId: string; checked: boolean }
+  | {
+      type: "sets";
+      templateItemId: string;
+      exerciseId: string;
+      from: number;
+      to: number;
+      checked: boolean;
+    };
+
+/** Differences from the template, in the order: added, skipped, more sets. Run after toSkip is applied. */
+export const templateDiff = (template: TemplateRef[], done: DoneRef[]): DiffLine[] => {
+  const itemFor = (exerciseId: string) => template.find(t => t.exerciseId === exerciseId);
+
+  const added: DiffLine[] = done
+    .filter(d => d.status === "added" && d.workSets > 0 && !itemFor(d.exerciseId))
+    .map(d => ({
+      type: "add",
+      workoutExerciseId: d.id,
+      exerciseId: d.exerciseId,
+      sets: d.workSets,
+      checked: true,
+    }));
+
+  const removed: DiffLine[] = done
+    .filter(d => d.status === "skipped")
+    .flatMap(d => {
+      const t = itemFor(d.exerciseId);
+      return t
+        ? [
+            {
+              type: "remove" as const,
+              templateItemId: t.id,
+              exerciseId: d.exerciseId,
+              checked: false,
+            },
+          ]
+        : [];
+    });
+
+  const more: DiffLine[] = done
+    .filter(d => d.status === "planned" && d.workSets > d.plannedSets)
+    .flatMap(d => {
+      const t = itemFor(d.exerciseId);
+      return t
+        ? [
+            {
+              type: "sets" as const,
+              templateItemId: t.id,
+              exerciseId: d.exerciseId,
+              from: t.sets,
+              to: d.workSets,
+              checked: false,
+            },
+          ]
+        : [];
+    });
+
+  return [...added, ...removed, ...more];
+};
+
+/** Planned exercises with zero confirmed sets (warm-ups count) become `skipped` at finish. */
+export const toSkip = (done: DoneRef[]) =>
+  done.filter(d => d.status === "planned" && (d.confirmedSets ?? d.workSets) === 0).map(d => d.id);
