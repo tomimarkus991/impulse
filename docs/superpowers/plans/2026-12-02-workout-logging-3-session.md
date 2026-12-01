@@ -656,7 +656,8 @@ export const loadStartDefaults = async (presetId: number) => {
   const [lastPreset] = await db
     .select({ programLabel: workoutsTable.programLabel })
     .from(workoutsTable)
-    .where(eq(workoutsTable.presetId, presetId))
+    // A "Didn't train" row has no label; it mustn't wipe the prefill
+    .where(and(eq(workoutsTable.presetId, presetId), isNotNull(workoutsTable.programLabel)))
     .orderBy(desc(workoutsTable.startedAt))
     .limit(1);
   return { bodyweightKg: lastAny?.bodyweightKg ?? null, programLabel: lastPreset?.programLabel ?? null };
@@ -965,21 +966,23 @@ export const finishCounts = (detail: SessionDetail) =>
     confirmedSets: we.sets.length,
   }));
 
-/** Marks unconfirmed planned exercises skipped. Call before computing the template diff. */
-export const applySkips = async (detail: SessionDetail) => {
-  const ids = toSkip(finishCounts(detail));
-  if (ids.length) {
-    await db.update(workoutExercisesTable).set({ status: "skipped" }).where(inArray(workoutExercisesTable.id, ids));
-    markDataChanged();
-  }
-  return ids;
+/** Counts as they will be after finishing: unconfirmed planned exercises become skipped (in memory only). */
+export const finalCounts = (detail: SessionDetail) => {
+  const counts = finishCounts(detail);
+  const skip = new Set(toSkip(counts));
+  return counts.map(c => (skip.has(c.id) ? { ...c, status: "skipped" } : c));
 };
 
-/** Applies checked template changes and closes the session. */
+/** Writes the skips, applies checked template changes and closes the session, all at once. */
 export const finishWorkout = (detail: SessionDetail, lines: DiffLine[]) => {
   const presetId = detail.workout.presetId;
+  const skipIds = toSkip(finishCounts(detail));
 
   db.transaction(tx => {
+    // Only here, at finish: closing the finish sheet must leave every exercise as it was
+    if (skipIds.length) {
+      tx.update(workoutExercisesTable).set({ status: "skipped" }).where(inArray(workoutExercisesTable.id, skipIds)).run();
+    }
     if (presetId != null) {
       const template = tx.select().from(templateItemsTable).where(eq(templateItemsTable.presetId, presetId)).all();
       let nextMain = Math.max(-1, ...template.filter(t => t.section === "main").map(t => t.position)) + 1;
@@ -1074,7 +1077,9 @@ export const REST_CHANNEL_ID = "rest";
 const listeners = new Set<() => void>();
 export const subscribeRestTimer = (listener: () => void) => {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 };
 const emit = () => listeners.forEach(l => l());
 
@@ -1123,7 +1128,12 @@ export const extendRestTimer = async (seconds: number) => {
   emit();
   const notificationId = await schedule(endsAt, current.body ?? "");
   const latest = getStoredRestTimer();
-  if (latest?.endsAt === endsAt) Storage.setItemSync(REST_TIMER_KEY, JSON.stringify({ ...latest, notificationId }));
+  if (latest?.endsAt === endsAt) {
+    Storage.setItemSync(REST_TIMER_KEY, JSON.stringify({ ...latest, notificationId }));
+  } else if (notificationId) {
+    // Extended again or skipped while scheduling: this notification is stale
+    await Notifications.cancelScheduledNotificationAsync(notificationId).catch(() => {});
+  }
 };
 ```
 
@@ -1165,8 +1175,11 @@ import { AppState, Vibration } from "react-native";
 import { remainingSec } from "./restTimer";
 import { clearRestTimer, getStoredRestTimer, StoredRestTimer, subscribeRestTimer } from "./restTimerStore";
 
-/** The stored rest timer as a ticking countdown. Vibrates and clears itself at 0 while the app is open. */
-export const useRestTimer = () => {
+/**
+ * The stored rest timer as a ticking countdown. With `watch`, it also vibrates and clears the timer at 0.
+ * Only the app-wide RestTimerWatcher passes `watch`, so the buzz happens on any screen, once.
+ */
+export const useRestTimer = (watch = false) => {
   const [timer, setTimer] = useState<StoredRestTimer | null>(getStoredRestTimer);
   const [now, setNow] = useState(() => new Date());
 
@@ -1181,18 +1194,31 @@ export const useRestTimer = () => {
   const left = timer ? remainingSec(timer.endsAt, now) : 0;
 
   useEffect(() => {
-    if (timer && left === 0) {
-      // In the background the notification fires instead; only buzz when the app is open
-      if (AppState.currentState === "active") Vibration.vibrate([0, 400, 200, 400]);
-      clearRestTimer();
-    }
-  }, [timer, left]);
+    if (!watch || !timer || left > 0) return;
+    // Buzz only when it just ran out with the app open; a timer that expired while closed clears silently
+    const justEnded = Date.now() - Date.parse(timer.endsAt) < 2000;
+    if (justEnded && AppState.currentState === "active") Vibration.vibrate([0, 400, 200, 400]);
+    clearRestTimer();
+  }, [watch, timer, left]);
 
   return { timer, secondsLeft: left };
 };
 ```
 
-- [ ] **Step 4: Typecheck** → clean. **Commit** (`feat(mobile): Add rest timer with notification`, `Changelog: Feature`).
+- [ ] **Step 4: App-wide watcher** (`mobile/app/_layout.tsx`)
+
+The handler hides rest notifications in the foreground, so the phone must buzz on whatever screen is open. Next to `WorkoutStatusLoader` (Task 3), add and render inside `<EventProvider>`:
+
+```tsx
+const RestTimerWatcher = () => {
+  useRestTimer(true);
+  return null;
+};
+```
+
+Import `useRestTimer` from `../src/workout/useRestTimer`.
+
+- [ ] **Step 5: Typecheck** → clean. **Commit** (`feat(mobile): Add rest timer with notification`, `Changelog: Feature`).
 
 ---
 
@@ -1211,8 +1237,11 @@ import { deleteWorkout } from "../../db/workouts";
 import { getActiveWorkout } from "../../db/workoutSession";
 import { clearRestTimer } from "../../workout/restTimerStore";
 
-/** Resolves true when no other session is active. Otherwise offers Resume or Discard and resolves false. */
-export const ensureNoActiveWorkout = async (onChanged: () => void) => {
+/**
+ * Resolves true when no other session is active. Otherwise offers Open or Discard and resolves false.
+ * `beforeOpen` runs before navigating (the event modal closes itself there, or it stays on top).
+ */
+export const ensureNoActiveWorkout = async (onChanged: () => void, beforeOpen?: () => void) => {
   const active = await getActiveWorkout();
   if (!active) return true;
 
@@ -1232,11 +1261,12 @@ export const ensureNoActiveWorkout = async (onChanged: () => void) => {
       {
         text: "Open it",
         onPress: () => {
+          beforeOpen?.();
           router.push(`/workout/${active.id}`);
           resolve(false);
         },
       },
-    ])
+    ], { cancelable: true, onDismiss: () => resolve(false) })
   );
 };
 ```
@@ -1258,13 +1288,15 @@ export const StartWorkoutSheet = ({
   title: string;
   visible: boolean;
   onClose: () => void;
-  onStart: (values: { bodyweightKg: number | null; programLabel: string | null }) => void;
+  onStart: (values: { bodyweightKg: number | null; programLabel: string | null }) => void | Promise<void>;
 }) => {
   const [bodyweight, setBodyweight] = useState("");
   const [label, setLabel] = useState("");
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!visible) return;
+    setBusy(false);
     loadStartDefaults(presetId).then(d => {
       setBodyweight(d.bodyweightKg?.toString() ?? "");
       setLabel(d.programLabel ?? "");
@@ -1277,7 +1309,11 @@ export const StartWorkoutSheet = ({
       <Field label="Bodyweight kg" keyboardType="decimal-pad" value={bodyweight} onChangeText={setBodyweight} placeholder="e.g. 80" />
       <Field label="Program (optional)" value={label} onChangeText={setLabel} placeholder="e.g. Simon phase 3 wk 1" />
       <Pressable
-        onPress={() => onStart({ bodyweightKg: toNumber(bodyweight), programLabel: label.trim() || null })}
+        disabled={busy}
+        onPress={async () => {
+          setBusy(true); // a double tap would insert a second workout for the same event
+          await onStart({ bodyweightKg: toNumber(bodyweight), programLabel: label.trim() || null });
+        }}
         className="items-center justify-center h-[52px] rounded-[14px] bg-primary"
       >
         <P className="text-base text-white" fontFamily="Rubik-SemiBold">Start workout</P>
@@ -1289,7 +1325,7 @@ export const StartWorkoutSheet = ({
 
 - [ ] **Step 3: Workout actions in `EditEventModal.tsx`**
 
-Add the state and loading near the top of the component. Hooks must run before the `if (!selectedEvent) return` early return at line 24, so move that return below the new hooks:
+Add the state and loading near the top of the component. Reset `workout`, `canStart` and `cancelling` at the start of the effect so the previous event's buttons don't flash. Hooks must run before the `if (!selectedEvent) return` early return at line 24, so move that return below the new hooks:
 
 ```tsx
   const { events, setEvents, presets, workoutStatus, reloadWorkoutStatus } = useEvent();
@@ -1303,6 +1339,9 @@ Add the state and loading near the top of the component. Hooks must run before t
 
   useEffect(() => {
     if (!selectedEvent || !isEditEventModalVisible) return;
+    setWorkout(null);
+    setCanStart(false);
+    setCancelling(false);
     getWorkoutForEvent(selectedEvent.id).then(setWorkout);
     if (preset) hasTemplate(preset.id).then(setCanStart);
     else setCanStart(false);
@@ -1314,7 +1353,7 @@ Add the state and loading near the top of the component. Hooks must run before t
 ```tsx
         <View className="gap-2.5 mt-8">
           {!workout && canStart && (
-            <Pressable onPress={async () => (await ensureNoActiveWorkout(reloadWorkoutStatus)) && setStarting(true)} className="items-center justify-center h-[52px] rounded-[14px] bg-primary">
+            <Pressable onPress={async () => (await ensureNoActiveWorkout(reloadWorkoutStatus, closeModal)) && setStarting(true)} className="items-center justify-center h-[52px] rounded-[14px] bg-primary">
               <P className="text-base text-white" fontFamily="Rubik-SemiBold">Start workout</P>
             </Pressable>
           )}
@@ -1360,7 +1399,9 @@ Add the state and loading near the top of the component. Hooks must run before t
             visible={starting}
             onClose={() => setStarting(false)}
             onStart={values => {
+              if (workout) return; // double tap: the first start already created it
               const id = startWorkout({ eventId: event.id, presetId: preset.id, ...values });
+              setWorkout({ id } as SelectWorkout);
               setStarting(false);
               closeModal();
               reloadWorkoutStatus();
@@ -1437,7 +1478,7 @@ The editor is a `Sheet` for one set, holding the reps/seconds stepper, load fiel
 
 ```tsx
 import Ionicons from "@expo/vector-icons/Ionicons";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Pressable, Switch, TextInput, View } from "react-native";
 import type { BandUse, ExerciseKind, SegmentKind, SelectEquipment, Side } from "../../db/types";
 import { defaultSegments, emptySegment } from "../../workout/planWorkout";
@@ -1565,11 +1606,12 @@ export const SetEditor = ({
   onClose: () => void;
   onAddBands: () => void;
 }) => {
-  const [draft, setDraft] = useState<SetDraft>({ warmup: false, segments: defaultSegments(perSide) });
-
-  useEffect(() => {
-    if (visible) setDraft(initial ?? { warmup: false, segments: defaultSegments(perSide) });
-  }, [visible]);
+  // The screen mounts a fresh editor per edit, so the initial state is read once here.
+  // (An effect would run after SegmentEditor already captured an empty load text.)
+  const [draft, setDraft] = useState<SetDraft>(() => initial ?? { warmup: false, segments: defaultSegments(perSide) });
+  // Stable keys, so removing a middle segment doesn't move another segment's load text
+  const [keys, setKeys] = useState(() => draft.segments.map((_, i) => i));
+  const [nextKey, setNextKey] = useState(draft.segments.length);
 
   const setSegment = (i: number, s: SegmentDraft) =>
     setDraft(d => ({ ...d, segments: d.segments.map((x, j) => (j === i ? s : x)) }));
@@ -1579,17 +1621,28 @@ export const SetEditor = ({
       <P className="text-xl" fontFamily="Rubik-SemiBold">{title}</P>
       {draft.segments.map((s, i) => (
         <SegmentEditor
-          key={i}
+          key={keys[i]}
           segment={s}
           kind={kind}
           bands={bands}
           onChange={next => setSegment(i, next)}
-          onRemove={draft.segments.length > 1 ? () => setDraft(d => ({ ...d, segments: d.segments.filter((_, j) => j !== i) })) : undefined}
+          onRemove={
+            draft.segments.length > 1
+              ? () => {
+                  setDraft(d => ({ ...d, segments: d.segments.filter((_, j) => j !== i) }));
+                  setKeys(k => k.filter((_, j) => j !== i));
+                }
+              : undefined
+          }
           onAddBands={onAddBands}
         />
       ))}
       <Pressable
-        onPress={() => setDraft(d => ({ ...d, segments: [...d.segments, { ...emptySegment(), loadKg: d.segments.at(-1)?.loadKg ?? null }] }))}
+        onPress={() => {
+          setDraft(d => ({ ...d, segments: [...d.segments, { ...emptySegment(), loadKg: d.segments.at(-1)?.loadKg ?? null }] }));
+          setKeys(k => [...k, nextKey]);
+          setNextKey(n => n + 1);
+        }}
         className="flex-row items-center justify-center gap-2 h-12 rounded-[14px] border-2 border-dashed border-[#48484a]"
       >
         <Ionicons name="add" size={18} color="#E5E5E7" />
@@ -1614,7 +1667,7 @@ export const SetEditor = ({
 };
 ```
 
-`SegmentEditor` keeps its own `load` text, so when the editor reopens with a different set, the `key` must change. In the `draft.segments.map`, use the key `` `${visible}-${i}` ``.
+`SegmentEditor` keeps its own `load` text, read once on mount. That's why the screen renders `{editing && <SetEditor … />}`: each edit mounts a fresh editor with the right initial values.
 
 - [ ] **Step 2: Typecheck** → clean. **Commit** (`feat(mobile): Add set editor with segments and bands`, `Changelog: Feature`).
 
@@ -1783,7 +1836,7 @@ export const ExerciseCard = ({
 
 ```tsx
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ActionSheetIOS, Alert, Platform, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -1842,9 +1895,15 @@ export default function WorkoutScreen() {
 
   useEffect(() => {
     reload();
-    loadEquipment().then(setBands);
-    loadExercises().then(setExercises);
   }, [reload]);
+
+  // Also after coming back from the library, where "+ Exercise → Create" sends the user
+  useFocusEffect(
+    useCallback(() => {
+      loadEquipment().then(setBands);
+      loadExercises().then(setExercises);
+    }, [])
+  );
 
   const activeBands = bands.filter(b => !b.archived);
   const bandNames = useMemo(() => new Map(bands.map(b => [b.id, b.name])), [bands]);
@@ -2121,9 +2180,9 @@ Notes for the implementer:
 ```tsx
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { differenceInMinutes } from "date-fns";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Pressable, View } from "react-native";
-import { applySkips, finishCounts, finishWorkout, loadSession, loadTemplateRefs, SessionDetail } from "../../db/workoutSession";
+import { finalCounts, finishWorkout, loadTemplateRefs, SessionDetail } from "../../db/workoutSession";
 import { DiffLine, templateDiff } from "../../workout/templateDiff";
 import { P } from "../P";
 import { Sheet } from "../ui/Sheet";
@@ -2140,24 +2199,25 @@ export const FinishSheet = ({
 }: { detail: SessionDetail; onClose: () => void; onFinished: () => void }) => {
   const [step, setStep] = useState<"summary" | "template">("summary");
   const [lines, setLines] = useState<DiffLine[]>([]);
-  const [current, setCurrent] = useState(detail);
+  const [busy, setBusy] = useState(false);
+  const current = detail;
 
   const name = (exerciseId: string) => current.exercises.find(e => e.exerciseId === exerciseId)?.exercise.name ?? "Exercise";
   const minutes = differenceInMinutes(new Date(), new Date(current.workout.startedAt));
-  const counts = finishCounts(current);
+  // Final statuses in memory; nothing is written until finishWorkout
+  const counts = finalCounts(current);
+
+  const finish = (chosen: DiffLine[]) => {
+    if (busy) return; // a double tap would add template items twice
+    setBusy(true);
+    finishWorkout(current, chosen);
+    onFinished();
+  };
 
   const toTemplateStep = async () => {
-    // Skips are written first, so the diff and summary see final statuses
-    await applySkips(current);
-    const fresh = (await loadSession(current.workout.id)) ?? current;
-    setCurrent(fresh);
-    const template = fresh.workout.presetId != null ? await loadTemplateRefs(fresh.workout.presetId) : [];
-    const diff = templateDiff(template, finishCounts(fresh));
-    if (diff.length === 0) {
-      finishWorkout(fresh, []);
-      onFinished();
-      return;
-    }
+    const template = current.workout.presetId != null ? await loadTemplateRefs(current.workout.presetId) : [];
+    const diff = templateDiff(template, counts);
+    if (diff.length === 0) return finish([]);
     setLines(diff);
     setStep("template");
   };
@@ -2170,7 +2230,7 @@ export const FinishSheet = ({
           <P className="text-[#a1a1a6]">{minutes} min</P>
           {current.exercises.map(we => {
             const c = counts.find(x => x.id === we.id)!;
-            const skipped = we.status === "skipped" || (we.status === "planned" && c.confirmedSets === 0);
+            const skipped = c.status === "skipped";
             return (
               <View key={we.id} className="flex-row justify-between">
                 <P className="flex-1 text-[17px]" style={{ opacity: skipped ? 0.5 : 1 }}>{we.exercise.name}</P>
@@ -2197,10 +2257,7 @@ export const FinishSheet = ({
             </Pressable>
           ))}
           <Pressable
-            onPress={() => {
-              finishWorkout(current, lines);
-              onFinished();
-            }}
+            onPress={() => finish(lines)}
             className="items-center justify-center h-[52px] rounded-[14px] bg-primary"
           >
             <P className="text-base text-white" fontFamily="Rubik-SemiBold">Done</P>
@@ -2212,7 +2269,7 @@ export const FinishSheet = ({
 };
 ```
 
-Closing the sheet in the template step leaves the session `active`, with the skips already written. Pressing Finish again recomputes the diff, so nothing is lost.
+Closing the sheet at either step writes nothing: the session stays `active` with every exercise as it was, and the user can keep logging. Skips are written only inside `finishWorkout`'s transaction (spec: "at finish").
 
 - [ ] **Step 2: Typecheck** → clean (remove the Task 7 stub if you used one).
 
@@ -2328,8 +2385,8 @@ export const CalendarEvent = ({ id, color, title, onPress }: Props) => {
 | Ghost values: finished only, has sets, same preset preferred, extras repeat last | 1, 3 (`loadHistory`), 7 |
 | ✓ confirms the ghost with today's bodyweight; row tap opens the editor (stepper, load, bands, side, segments, warm-up) | 6, 7 |
 | Card actions: + set, edit/delete set, skip with reason, note; screen: + exercise, finish, discard | 7 |
-| Rest timer: superset rule, no rest → none, +30 s, Skip, next ✓ cancels it (startRestTimer clears first), notification, foreground vibrate, kv restore, `data.type = "rest"` | 2, 4, 7 |
+| Rest timer: superset rule, no rest → none, +30 s, Skip, next ✓ cancels it (startRestTimer clears first), notification, foreground vibrate on any screen (RestTimerWatcher), kv restore, `data.type = "rest"` | 2, 4, 7 |
 | Writes immediately; banner with 6 h "unfinished" | 3, 9 |
-| Finish: summary, skip rule, checklist defaults, apply, ✓ on calendar | 2, 3, 8, 9 |
+| Finish: summary, skip rule (written only at finish), checklist defaults, apply, ✓ on calendar | 2, 3, 8, 9 |
 | Finished sessions editable; bodyweight edit recomputes totals | 3, 7 |
 | §3 Start now, §2 Add your bands | 5, 7 |
