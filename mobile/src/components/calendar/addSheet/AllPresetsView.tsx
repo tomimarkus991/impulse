@@ -18,6 +18,7 @@ interface Props {
   onTogglePin: (preset: SelectPreset) => void;
   onDelete: (preset: SelectPreset) => void;
   onCreate: (title: string, color: string) => void;
+  onOpenTemplate: (preset: SelectPreset) => void;
 }
 
 const SectionLabel = ({ children }: { children: string }) => (
@@ -29,11 +30,13 @@ const PresetRow = ({
   onSelect,
   onTogglePin,
   onDelete,
+  onOpenTemplate,
 }: {
   preset: SelectPreset;
   onSelect: () => void;
   onTogglePin: () => void;
   onDelete: () => void;
+  onOpenTemplate: () => void;
 }) => (
   <View className="flex-row items-center h-[52px] border-b border-[#2f2f2e]">
     <Pressable onPress={onSelect} className="flex-row items-center flex-1 h-full gap-3.5">
@@ -41,6 +44,13 @@ const PresetRow = ({
       <P className="flex-1 text-[17px]" numberOfLines={1}>
         {preset.title}
       </P>
+    </Pressable>
+    <Pressable
+      accessibilityLabel={`Exercises for ${preset.title}`}
+      onPress={onOpenTemplate}
+      className="items-center justify-center size-11"
+    >
+      <Ionicons name="barbell-outline" size={20} color="#8e8e93" />
     </Pressable>
     <Pressable
       accessibilityLabel={`${preset.pinned ? "Unpin" : "Pin"} ${preset.title}`}
@@ -128,6 +138,7 @@ export const AllPresetsView = ({
   onTogglePin,
   onDelete,
   onCreate,
+  onOpenTemplate,
 }: Props) => {
   const [query, setQuery] = useState("");
   const [isCreating, setIsCreating] = useState(startCreating);
@@ -141,6 +152,7 @@ export const AllPresetsView = ({
       onSelect={() => onSelect(preset.id)}
       onTogglePin={() => onTogglePin(preset)}
       onDelete={() => onDelete(preset)}
+      onOpenTemplate={() => onOpenTemplate(preset)}
     />
   );
 

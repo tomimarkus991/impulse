@@ -17,6 +17,7 @@ interface Props {
   onDelete: (preset: SelectPreset) => void;
   onNew: () => void;
   onOpenAll: () => void;
+  onOpenTemplate: (preset: SelectPreset) => void;
 }
 
 const IconButton = ({
@@ -52,6 +53,7 @@ export const EditPresetsView = ({
   onDelete,
   onNew,
   onOpenAll,
+  onOpenTemplate,
 }: Props) => {
   const pinned = pinnedPresets(presets);
   const [editingId, setEditingId] = useState<number | null>(pinned[0]?.id ?? null);
@@ -173,6 +175,19 @@ export const EditPresetsView = ({
                 </IconButton>
               </>
             )}
+            <Pressable
+              accessibilityLabel={`Exercises for ${editing.title}`}
+              onPress={() => {
+                commitTitle();
+                onOpenTemplate(editing);
+              }}
+              className="flex-row items-center gap-1.5 px-3.5 h-11 rounded-full bg-[#2c2c2b]"
+            >
+              <Ionicons name="barbell-outline" size={18} color="#E5E5E7" />
+              <P className="text-base" fontFamily="Rubik-Medium">
+                Exercises
+              </P>
+            </Pressable>
             <View className="flex-1" />
             <Pressable
               accessibilityLabel={`Delete ${editing.title}`}

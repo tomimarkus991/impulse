@@ -1,4 +1,5 @@
 import { add, addDays, format } from "date-fns";
+import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { Alert, KeyboardAvoidingView, Modal, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -65,6 +66,11 @@ export const AddSheet = () => {
   }, [visible]);
 
   const close = () => setIsCreateEventModalVisible(false);
+
+  const openTemplate = (preset: SelectPreset) => {
+    close();
+    router.push(`/presets/${preset.id}`);
+  };
 
   const selectedPreset = presets.find(p => p.id === selectedPresetId);
   const target = selectedPreset
@@ -230,6 +236,7 @@ export const AddSheet = () => {
                   setCustomTitle("");
                   setView("add");
                 }}
+                onOpenTemplate={openTemplate}
               />
             )}
 
@@ -253,6 +260,7 @@ export const AddSheet = () => {
                 onDelete={confirmDelete}
                 onNew={() => openAll("edit", true)}
                 onOpenAll={() => openAll("edit")}
+                onOpenTemplate={openTemplate}
               />
             )}
           </View>
