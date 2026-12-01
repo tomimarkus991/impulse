@@ -14,7 +14,7 @@ import migrations from "../src/drizzle/migrations";
 import { ModalProvider } from "../src/hooks/ModalContext";
 import { presetsTable } from "../src/db/schema";
 import { seedExercises } from "../src/db/seed/seedExercises";
-import { EventProvider } from "../src/hooks/EventContext";
+import { EventProvider, useEvent } from "../src/hooks/EventContext";
 import { SelectProvider } from "../src/hooks/SelectContext";
 import { rescheduleDailyDigest, setupNotifications } from "../src/notifications/dailyDigest";
 import { uploadSnapshot } from "../src/sync/upload";
@@ -95,6 +95,14 @@ export default function RootLayout() {
   return <RootLayoutNav />;
 }
 
+const WorkoutStatusLoader = () => {
+  const { reloadWorkoutStatus } = useEvent();
+  useEffect(() => {
+    reloadWorkoutStatus();
+  }, []);
+  return null;
+};
+
 function RootLayoutNav() {
   useEffect(() => {
     (async () => {
@@ -117,11 +125,16 @@ function RootLayoutNav() {
     <>
       <GestureHandlerRootView>
         <EventProvider>
+          <WorkoutStatusLoader />
           <ModalProvider>
             <SelectProvider>
               <Stack>
                 <Stack.Screen name="(tabs)/index" options={{ headerShown: false }} />
                 <Stack.Screen name="settings" options={{ headerShown: false }} />
+                <Stack.Screen
+                  name="workout/[id]"
+                  options={{ headerShown: false, gestureEnabled: false }}
+                />
               </Stack>
             </SelectProvider>
           </ModalProvider>
