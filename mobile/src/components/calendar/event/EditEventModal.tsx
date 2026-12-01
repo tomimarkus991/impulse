@@ -2,11 +2,23 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import clsx from "clsx";
 import { format } from "date-fns";
 import { eq } from "drizzle-orm";
+import { router } from "expo-router";
+import { useEffect, useState } from "react";
 import { Modal, Pressable, View } from "react-native";
 import { db } from "../../../../app/_layout";
 import { deleteEvent } from "../../../db/events";
 import { eventsTable } from "../../../db/schema";
-import { SelectEvent } from "../../../db/types";
+import { SelectEvent, SelectWorkout } from "../../../db/types";
+import {
+  cancelTraining,
+  getWorkoutForEvent,
+  hasTemplate,
+  startWorkout,
+} from "../../../db/workoutSession";
+import { resolveEventPreset } from "../../../workout/planWorkout";
+import { Field } from "../../ui/Field";
+import { StartWorkoutSheet } from "../../workout/StartWorkoutSheet";
+import { ensureNoActiveWorkout } from "../../workout/useStartWorkout";
 import { useModal } from "../../../hooks/ModalContext";
 import { P } from "../../P";
 import { ColorPicker } from "../ColorPicker";
@@ -20,7 +32,24 @@ interface Props {
 export const EditEventModal = ({ selectedEvent }: Props) => {
   const { isEditEventModalVisible, setIsEditEventModalVisible, setIsColorPickerModalVisible } =
     useModal();
-  const { events, setEvents } = useEvent();
+  const { events, setEvents, presets, workoutStatus, reloadWorkoutStatus } = useEvent();
+  const [workout, setWorkout] = useState<SelectWorkout | null>(null);
+  const [canStart, setCanStart] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelNote, setCancelNote] = useState("");
+
+  const preset = selectedEvent ? resolveEventPreset(selectedEvent, presets) : null;
+
+  useEffect(() => {
+    if (!selectedEvent || !isEditEventModalVisible) return;
+    setWorkout(null);
+    setCanStart(false);
+    setCancelling(false);
+    getWorkoutForEvent(selectedEvent.id).then(setWorkout);
+    if (preset) hasTemplate(preset.id).then(setCanStart);
+    else setCanStart(false);
+  }, [selectedEvent?.id, isEditEventModalVisible, workoutStatus]);
 
   if (!selectedEvent) {
     return <></>;
@@ -122,6 +151,98 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
             }}
           />
         </View>
+        <View className="gap-2.5 mt-8">
+          {!workout && canStart && (
+            <Pressable
+              onPress={async () =>
+                (await ensureNoActiveWorkout(reloadWorkoutStatus, closeModal)) && setStarting(true)
+              }
+              className="items-center justify-center h-[52px] rounded-[14px] bg-primary"
+            >
+              <P className="text-base text-white" fontFamily="Rubik-SemiBold">
+                Start workout
+              </P>
+            </Pressable>
+          )}
+          {workout?.status === "active" && (
+            <Pressable
+              onPress={() => {
+                closeModal();
+                router.push(`/workout/${workout.id}`);
+              }}
+              className="items-center justify-center h-[52px] rounded-[14px] bg-primary"
+            >
+              <P className="text-base text-white" fontFamily="Rubik-SemiBold">
+                Resume
+              </P>
+            </Pressable>
+          )}
+          {workout?.status === "finished" && (
+            <Pressable
+              onPress={() => {
+                closeModal();
+                router.push(`/workout/${workout.id}`);
+              }}
+              className="items-center justify-center h-[52px] rounded-[14px] bg-[#2c2c2b]"
+            >
+              <P className="text-base" fontFamily="Rubik-Medium">
+                View workout
+              </P>
+            </Pressable>
+          )}
+          {workout?.status === "cancelled" && (
+            <P className="text-center text-[#a1a1a6]">
+              Didn't train{workout.note ? `: ${workout.note}` : ""}
+            </P>
+          )}
+          {!workout &&
+            (cancelling ? (
+              <View className="gap-2">
+                <Field
+                  label="Why? (optional)"
+                  value={cancelNote}
+                  onChangeText={setCancelNote}
+                  placeholder="e.g. sick"
+                  autoFocus
+                />
+                <Pressable
+                  onPress={async () => {
+                    await cancelTraining(event, preset?.id ?? null, cancelNote);
+                    setCancelling(false);
+                    setCancelNote("");
+                    reloadWorkoutStatus();
+                  }}
+                  className="items-center justify-center h-11 rounded-[14px] bg-[#3a2321]"
+                >
+                  <P className="text-base text-[#ff6961]">Save as not trained</P>
+                </Pressable>
+              </View>
+            ) : (
+              <Pressable
+                onPress={() => setCancelling(true)}
+                className="items-center justify-center h-11"
+              >
+                <P className="text-base text-[#a1a1a6]">Didn't train</P>
+              </Pressable>
+            ))}
+        </View>
+        {preset && (
+          <StartWorkoutSheet
+            presetId={preset.id}
+            title={preset.title}
+            visible={starting}
+            onClose={() => setStarting(false)}
+            onStart={values => {
+              if (workout) return; // double tap: the first start already created it
+              const id = startWorkout({ eventId: event.id, presetId: preset.id, ...values });
+              setWorkout({ id } as SelectWorkout);
+              setStarting(false);
+              closeModal();
+              reloadWorkoutStatus();
+              router.push(`/workout/${id}`);
+            }}
+          />
+        )}
       </View>
     </Modal>
   );
