@@ -1,0 +1,79 @@
+import React, { useCallback, useEffect, useState } from "react";
+import { Alert, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { ExerciseForm } from "../src/components/exercises/ExerciseForm";
+import { ExercisePicker } from "../src/components/exercises/ExercisePicker";
+import { ScreenHeader } from "../src/components/ui/ScreenHeader";
+import { Sheet } from "../src/components/ui/Sheet";
+import {
+  createExercise,
+  ExerciseInput,
+  loadExercises,
+  removeExercise,
+  updateExercise,
+} from "../src/db/exercises";
+import type { SelectExercise } from "../src/db/types";
+
+export default function ExercisesScreen() {
+  const [exercises, setExercises] = useState<SelectExercise[]>([]);
+  const [editing, setEditing] = useState<SelectExercise | { newName: string } | null>(null);
+
+  const reload = useCallback(async () => setExercises(await loadExercises()), []);
+  useEffect(() => {
+    reload();
+  }, [reload]);
+
+  const isNew = editing !== null && "newName" in editing;
+
+  const save = async (input: ExerciseInput) => {
+    if (!editing) return;
+    // Narrow in the condition itself; a separate boolean doesn't narrow `editing`
+    if ("newName" in editing) await createExercise(input);
+    else await updateExercise(editing.id, { ...input, archived: false });
+    setEditing(null);
+    reload();
+  };
+
+  const remove = (exercise: SelectExercise) =>
+    Alert.alert(
+      `Remove ${exercise.name}?`,
+      "If it has history it is archived instead, and old workouts keep it.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Remove",
+          style: "destructive",
+          onPress: async () => {
+            await removeExercise(exercise.id);
+            setEditing(null);
+            reload();
+          },
+        },
+      ]
+    );
+
+  return (
+    <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
+      <ScreenHeader title="Exercises" />
+      <View className="flex-1 px-5 pt-2">
+        <ExercisePicker
+          exercises={exercises}
+          includeArchived
+          onPick={setEditing}
+          onCreate={name => setEditing({ newName: name })}
+        />
+      </View>
+      <Sheet visible={editing !== null} onClose={() => setEditing(null)} tall>
+        {editing !== null && (
+          <ExerciseForm
+            initial={isNew ? undefined : (editing as SelectExercise)}
+            initialName={isNew ? (editing as { newName: string }).newName : ""}
+            onSave={save}
+            onCancel={() => setEditing(null)}
+            onRemove={isNew ? undefined : () => remove(editing as SelectExercise)}
+          />
+        )}
+      </Sheet>
+    </SafeAreaView>
+  );
+}
