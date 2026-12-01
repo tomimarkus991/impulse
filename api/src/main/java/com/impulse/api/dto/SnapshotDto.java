@@ -8,10 +8,10 @@ import jakarta.validation.constraints.Pattern;
 
 import java.util.List;
 
-/** The mobile app's backup format v1. Uploaded as a whole and returned the same way. */
+/** The mobile app's backup format (v1 or v2). Only the fields stored in tables are mapped; the rest stays in the raw body. */
 public record SnapshotDto(
         @NotNull @Pattern(regexp = "impulse", message = "must be \"impulse\"") String app,
-        @NotNull @Min(value = 1, message = "must be 1") @Max(value = 1, message = "must be 1") Integer version,
+        @NotNull @Min(value = 1, message = "must be 1 or 2") @Max(value = 2, message = "must be 1 or 2") Integer version,
         String exportedAt,
         @NotNull List<@Valid @NotNull SnapshotEventDto> events,
         @NotNull List<@Valid @NotNull SnapshotPresetDto> presets

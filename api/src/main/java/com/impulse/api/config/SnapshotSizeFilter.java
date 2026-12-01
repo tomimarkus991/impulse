@@ -18,7 +18,7 @@ import java.io.IOException;
 @Component
 public class SnapshotSizeFilter extends OncePerRequestFilter {
 
-    public static final long MAX_BYTES = 5 * 1024 * 1024;
+    public static final long MAX_BYTES = 20 * 1024 * 1024;
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
@@ -33,7 +33,7 @@ public class SnapshotSizeFilter extends OncePerRequestFilter {
         if (length < 0 || length > MAX_BYTES) {
             response.setStatus(HttpStatus.CONTENT_TOO_LARGE.value());
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-            response.getWriter().write("{\"error\":\"Snapshot is larger than 5 MB\"}");
+            response.getWriter().write("{\"error\":\"Snapshot is larger than 20 MB\"}");
             return;
         }
         chain.doFilter(request, response);
