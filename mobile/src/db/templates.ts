@@ -1,0 +1,47 @@
+import { asc, eq } from "drizzle-orm";
+import { db } from "../../app/_layout";
+import { markDataChanged } from "../sync/upload";
+import { newId } from "./ids";
+import { templateItemsTable } from "./schema";
+import type { SelectTemplateItem } from "./types";
+
+export type TemplateItemInput = Omit<SelectTemplateItem, "id">;
+
+export const loadTemplate = (presetId: number) =>
+  db
+    .select()
+    .from(templateItemsTable)
+    .where(eq(templateItemsTable.presetId, presetId))
+    .orderBy(asc(templateItemsTable.position));
+
+export const addTemplateItem = async (input: TemplateItemInput) => {
+  const [row] = await db
+    .insert(templateItemsTable)
+    .values({ ...input, id: newId() })
+    .returning();
+  markDataChanged();
+  return row;
+};
+
+export const updateTemplateItem = async (id: string, changes: Partial<TemplateItemInput>) => {
+  await db.update(templateItemsTable).set(changes).where(eq(templateItemsTable.id, id));
+  markDataChanged();
+};
+
+/** Never touches sessions: they copied their targets at start. */
+export const removeTemplateItem = async (id: string) => {
+  await db.delete(templateItemsTable).where(eq(templateItemsTable.id, id));
+  markDataChanged();
+};
+
+/** Writes many position/section/group changes at once (reorder, group, ungroup). */
+export const saveTemplateLayout = (
+  changes: { id: string; position: number; section: string; supersetGroup: string | null }[]
+) => {
+  db.transaction(tx => {
+    for (const { id, ...rest } of changes) {
+      tx.update(templateItemsTable).set(rest).where(eq(templateItemsTable.id, id)).run();
+    }
+  });
+  markDataChanged();
+};

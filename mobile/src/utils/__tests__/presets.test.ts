@@ -9,6 +9,7 @@ import {
   nextPresetId,
   otherPresets,
   pinnedPresets,
+  visiblePresets,
 } from "../presets";
 
 const preset = (id: number, title: string, pinned = false, position = 0): SelectPreset => ({
@@ -86,5 +87,33 @@ describe("filterPresets", () => {
 
   it("returns everything for an empty query", () => {
     expect(filterPresets(presets, "  ").matches).toHaveLength(presets.length);
+  });
+});
+
+describe("visiblePresets", () => {
+  it("drops archived presets but keeps them for id allocation", () => {
+    const presets = [
+      {
+        id: 1,
+        title: "Push",
+        color: "#000",
+        locked: false,
+        pinned: true,
+        position: 1,
+        archived: false,
+      },
+      {
+        id: 9,
+        title: "Old",
+        color: "#000",
+        locked: false,
+        pinned: false,
+        position: 0,
+        archived: true,
+      },
+    ];
+
+    expect(visiblePresets(presets).map(p => p.id)).toEqual([1]);
+    expect(nextPresetId(presets)).toBe(10);
   });
 });

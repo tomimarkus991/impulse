@@ -4,10 +4,10 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Source:** plan 1 (`docs/superpowers/plans/2026-12-02-workout-logging-1-data.md`), Task 5. Follow it step by step.
 
-- [ ] visiblePresets tests pass
-- [ ] Deleting an event goes through deleteEvent
-- [ ] Archived presets hidden from the add sheet but still loaded
+- [x] visiblePresets tests pass
+- [x] Deleting an event goes through deleteEvent
+- [x] Archived presets hidden from the add sheet but still loaded
