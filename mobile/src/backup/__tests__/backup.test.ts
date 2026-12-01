@@ -1,6 +1,16 @@
 import { describe, expect, it } from "@jest/globals";
-import type { SelectEvent, SelectPreset } from "../../db/types";
-import { BackupError, createBackup, parseBackup } from "../backup";
+import type {
+  SelectEquipment,
+  SelectEvent,
+  SelectExercise,
+  SelectPreset,
+  SelectTemplateItem,
+  SelectWorkout,
+  SelectWorkoutExercise,
+  SelectWorkoutSet,
+  SelectWorkoutSetSegment,
+} from "../../db/types";
+import { BackupError, createBackup, emptyWorkoutData, parseBackup } from "../backup";
 
 const event: SelectEvent = {
   id: 7,
@@ -56,7 +66,7 @@ describe("createBackup / parseBackup", () => {
   it.each([
     ["not JSON", "{oops"],
     ["another app", JSON.stringify({ app: "other", version: 1, events: [], presets: [] })],
-    ["a newer version", JSON.stringify({ app: "impulse", version: 2, events: [], presets: [] })],
+    ["a newer version", JSON.stringify({ app: "impulse", version: 3, events: [], presets: [] })],
     ["missing events", JSON.stringify({ app: "impulse", version: 1, presets: [] })],
     [
       "an event with a bad date",
@@ -78,5 +88,153 @@ describe("createBackup / parseBackup", () => {
     ],
   ])("rejects %s", (_, text) => {
     expect(() => parseBackup(text)).toThrow(BackupError);
+  });
+});
+
+const workoutData = {
+  equipment: [
+    {
+      id: "eq1",
+      type: "band",
+      name: "Gornation heavy",
+      brand: "Gornation",
+      strength: "heavy",
+      color: "#22c55e",
+      image: "band-thick",
+      assistKg: null,
+      position: 0,
+      archived: false,
+    } satisfies SelectEquipment,
+  ],
+  exercises: [
+    {
+      id: "ex1",
+      name: "Pull-up",
+      kind: "reps",
+      perSide: false,
+      loadStyle: "bodyweight",
+      pattern: "vertical_pull",
+      areas: '["elbow","shoulder"]',
+      archived: false,
+    } satisfies SelectExercise,
+  ],
+  templateItems: [
+    {
+      id: "ti1",
+      presetId: 2,
+      exerciseId: "ex1",
+      position: 0,
+      section: "main",
+      supersetGroup: null,
+      sets: 3,
+      targetMin: 6,
+      targetMax: 8,
+      restSec: 180,
+      note: null,
+    } satisfies SelectTemplateItem,
+  ],
+  workouts: [
+    {
+      id: "w1",
+      eventId: 7,
+      presetId: 2,
+      status: "finished",
+      startedAt: "2026-10-09T08:00:00.000Z",
+      finishedAt: "2026-10-09T09:10:00.000Z",
+      bodyweightKg: 80,
+      programLabel: null,
+      note: null,
+    } satisfies SelectWorkout,
+  ],
+  workoutExercises: [
+    {
+      id: "we1",
+      workoutId: "w1",
+      exerciseId: "ex1",
+      position: 0,
+      section: "main",
+      supersetGroup: null,
+      plannedSets: 3,
+      targetMin: 6,
+      targetMax: 8,
+      restSec: 180,
+      status: "planned",
+      note: null,
+    } satisfies SelectWorkoutExercise,
+  ],
+  workoutSets: [
+    {
+      id: "s1",
+      workoutExerciseId: "we1",
+      position: 0,
+      warmup: false,
+      completedAt: "2026-10-09T08:20:00.000Z",
+    } satisfies SelectWorkoutSet,
+  ],
+  workoutSetSegments: [
+    {
+      id: "g1",
+      workoutSetId: "s1",
+      position: 0,
+      kind: "full",
+      side: "both",
+      reps: 8,
+      seconds: null,
+      loadKg: 14,
+      bands: "[]",
+      totalKg: 94,
+    } satisfies SelectWorkoutSetSegment,
+  ],
+};
+
+describe("backup v2", () => {
+  it("round-trips all workout tables", () => {
+    const backup = createBackup([event], [preset], now, workoutData);
+
+    expect(backup.version).toBe(2);
+    expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
+  });
+
+  it("reads a v1 file into the v2 shape with empty workout lists", () => {
+    const text = JSON.stringify({
+      app: "impulse",
+      version: 1,
+      events: [{ ...event, presetId: undefined }],
+      presets: [{ ...preset, archived: undefined }],
+    });
+
+    const backup = parseBackup(text);
+
+    expect(backup.sourceVersion).toBe(1);
+    expect(backup.events[0].presetId).toBeNull();
+    expect(backup.presets[0].archived).toBe(false);
+    expect({ ...backup, events: [], presets: [] }).toMatchObject(emptyWorkoutData());
+  });
+
+  it.each([
+    ["exercises", "exercise 1 has no name", { ...workoutData.exercises[0], name: 5 }],
+    [
+      "workouts",
+      "workout 1 has an invalid startedAt",
+      { ...workoutData.workouts[0], startedAt: "x" },
+    ],
+    [
+      "workoutSets",
+      "set 1 has no workoutExerciseId",
+      { ...workoutData.workoutSets[0], workoutExerciseId: null },
+    ],
+  ])("rejects bad %s rows", (key, message, row) => {
+    const backup = createBackup([event], [preset], now, { ...workoutData, [key]: [row] });
+
+    expect(() => parseBackup(JSON.stringify(backup))).toThrow(new RegExp(message, "i"));
+  });
+
+  it("rejects a v2 file missing a workout list", () => {
+    const backup: Record<string, unknown> = {
+      ...createBackup([event], [preset], now, workoutData),
+    };
+    delete backup.workoutSets;
+
+    expect(() => parseBackup(JSON.stringify(backup))).toThrow(BackupError);
   });
 });
