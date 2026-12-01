@@ -4,7 +4,7 @@
 
 **Blocked by:** 08, 10
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Source:** plan 3 (`docs/superpowers/plans/2026-12-02-workout-logging-3-session.md`), Tasks 5–6. Follow it step by step.
 
