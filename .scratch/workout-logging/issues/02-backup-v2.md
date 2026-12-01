@@ -4,10 +4,10 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Source:** plan 1 (`docs/superpowers/plans/2026-12-02-workout-logging-1-data.md`), Tasks 3–4. Follow it step by step.
 
-- [ ] v1 and v2 backups parse; invalid rows are rejected with tests
-- [ ] Restore clears the rest timer and re-seeds after a v1 restore
-- [ ] 84 seed exercises present on a fresh install
+- [x] v1 and v2 backups parse; invalid rows are rejected with tests
+- [x] Restore clears the rest timer and re-seeds after a v1 restore
+- [x] 84 seed exercises present on a fresh install

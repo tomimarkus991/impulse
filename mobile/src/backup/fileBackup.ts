@@ -2,8 +2,20 @@ import { format } from "date-fns";
 import * as DocumentPicker from "expo-document-picker";
 import { Directory, File } from "expo-file-system";
 import { db } from "../../app/_layout";
-import { eventsTable, presetsTable } from "../db/schema";
+import {
+  equipmentTable,
+  eventsTable,
+  exercisesTable,
+  presetsTable,
+  templateItemsTable,
+  workoutExercisesTable,
+  workoutSetSegmentsTable,
+  workoutSetsTable,
+  workoutsTable,
+} from "../db/schema";
+import { seedExercises } from "../db/seed/seedExercises";
 import { buildLocalSnapshot } from "../sync/localSnapshot";
+import { clearRestTimer } from "../workout/restTimerStore";
 import { Backup, parseBackup } from "./backup";
 
 // Keeps each insert well under SQLite's bound-parameter limit
@@ -62,13 +74,36 @@ export const pickBackup = async (): Promise<Backup | null> => {
   return parseBackup(await new File(result.assets[0].uri).text());
 };
 
-/** Replaces every event and preset with the backup's contents in one transaction. */
-export const restoreBackup = (backup: Backup) => {
-  db.transaction(tx => {
-    tx.delete(eventsTable).run();
-    tx.delete(presetsTable).run();
+// Parents before children on insert; children before parents on delete
+const TABLES = [
+  [presetsTable, "presets"],
+  [eventsTable, "events"],
+  [equipmentTable, "equipment"],
+  [exercisesTable, "exercises"],
+  [templateItemsTable, "templateItems"],
+  [workoutsTable, "workouts"],
+  [workoutExercisesTable, "workoutExercises"],
+  [workoutSetsTable, "workoutSets"],
+  [workoutSetSegmentsTable, "workoutSetSegments"],
+] as const;
 
-    for (const chunk of chunks(backup.presets)) tx.insert(presetsTable).values(chunk).run();
-    for (const chunk of chunks(backup.events)) tx.insert(eventsTable).values(chunk).run();
+/** Replaces all local data with the backup's contents in one transaction. */
+export const restoreBackup = async (backup: Backup) => {
+  await clearRestTimer();
+
+  db.transaction(tx => {
+    for (const [table] of [...TABLES].reverse()) tx.delete(table).run();
+
+    for (const [table, key] of TABLES) {
+      const rows = backup[key] as Record<string, unknown>[];
+      // drizzle can't infer a union of tables here, so the row type is widened
+      for (const chunk of chunks(rows))
+        tx.insert(table)
+          .values(chunk as never)
+          .run();
+    }
   });
+
+  // A v1 file has no exercises, so the library would be empty
+  if (backup.sourceVersion === 1) await seedExercises({ force: true });
 };

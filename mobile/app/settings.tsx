@@ -77,7 +77,7 @@ export default function SettingsScreen() {
   const replaceWith = async (backup: Backup, source: "file" | "server") => {
     setBusy("import");
     try {
-      restoreBackup(backup);
+      await restoreBackup(backup);
       setPresets(await loadPresets());
       reloadEvents();
       if (source === "file") {
