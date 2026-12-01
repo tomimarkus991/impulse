@@ -4,6 +4,7 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { AddSheet } from "../../src/components/calendar/addSheet/AddSheet";
 import { EditEventModal } from "../../src/components/calendar/event/EditEventModal";
 import { RestModal } from "../../src/components/calendar/modals/RestModal";
+import { ResumeBanner } from "../../src/components/workout/ResumeBanner";
 import { MonthPager } from "../../src/components/calendar/MonthPager";
 import { DynamicHeader } from "../../src/components/ScrollHeader";
 import { SelectEvent } from "../../src/db/types";
@@ -23,6 +24,7 @@ export default function TabOneScreen() {
     <SafeAreaProvider>
       <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
         <DynamicHeader month={currentMonth} />
+        <ResumeBanner />
         <MonthPager
           anchorMonth={anchorMonth}
           monthIndex={monthIndex}
