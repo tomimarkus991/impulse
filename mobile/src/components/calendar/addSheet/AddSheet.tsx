@@ -1,5 +1,4 @@
 import { add, addDays, format } from "date-fns";
-import { eq } from "drizzle-orm";
 import React, { useEffect, useState } from "react";
 import { Alert, KeyboardAvoidingView, Modal, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -13,13 +12,14 @@ import {
   setPresetPinned,
   updatePreset,
 } from "../../../db/presets";
+import { deleteEvent } from "../../../db/events";
 import { eventsTable } from "../../../db/schema";
 import { SelectEvent, SelectPreset } from "../../../db/types";
 import { useEvent } from "../../../hooks/EventContext";
 import { useModal } from "../../../hooks/ModalContext";
 import { useSelect } from "../../../hooks/SelectContext";
 import { onDataChanged } from "../../../data/onDataChanged";
-import { MAX_PINNED } from "../../../utils/presets";
+import { MAX_PINNED, visiblePresets } from "../../../utils/presets";
 import { AddedToast } from "./AddedToast";
 import { AddView } from "./AddView";
 import { AllPresetsView } from "./AllPresetsView";
@@ -68,9 +68,9 @@ export const AddSheet = () => {
 
   const selectedPreset = presets.find(p => p.id === selectedPresetId);
   const target = selectedPreset
-    ? { title: selectedPreset.title, color: selectedPreset.color }
+    ? { title: selectedPreset.title, color: selectedPreset.color, presetId: selectedPreset.id }
     : customTitle.trim()
-      ? { title: customTitle.trim(), color: customColor }
+      ? { title: customTitle.trim(), color: customColor, presetId: null }
       : null;
 
   const addEvent = async () => {
@@ -100,7 +100,7 @@ export const AddSheet = () => {
 
   const undoAdd = async (event: SelectEvent) => {
     setAddedEvent(null);
-    await db.delete(eventsTable).where(eq(eventsTable.id, event.id));
+    deleteEvent(event.id);
 
     setEvents(prev => {
       const next = new Map(prev);
@@ -137,7 +137,13 @@ export const AddSheet = () => {
         text: "Delete",
         style: "destructive",
         onPress: async () => {
-          await deletePreset(preset.id);
+          const result = await deletePreset(preset.id);
+          if (result === "archived") {
+            Alert.alert(
+              "Preset archived",
+              "It has workout history, so it was hidden instead of deleted."
+            );
+          }
           if (selectedPresetId === preset.id) setSelectedPresetId(null);
           refreshPresets();
         },
@@ -179,7 +185,7 @@ export const AddSheet = () => {
 
             {view === "add" && (
               <AddView
-                presets={presets}
+                presets={visiblePresets(presets)}
                 date={date}
                 onChangeDay={delta => setSelectedDate(addDays(date, delta))}
                 selectedPresetId={selectedPresetId}
@@ -206,7 +212,7 @@ export const AddSheet = () => {
 
             {view === "all" && (
               <AllPresetsView
-                presets={presets}
+                presets={visiblePresets(presets)}
                 date={date}
                 startCreating={allStartsCreating}
                 onBack={goBack}
@@ -229,7 +235,7 @@ export const AddSheet = () => {
 
             {view === "edit" && (
               <EditPresetsView
-                presets={presets}
+                presets={visiblePresets(presets)}
                 onDone={() => setView("add")}
                 onRename={async (id, title) => {
                   await updatePreset(id, { title });

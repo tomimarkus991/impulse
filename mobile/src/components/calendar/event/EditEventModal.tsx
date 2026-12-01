@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import { eq } from "drizzle-orm";
 import { Modal, Pressable, View } from "react-native";
 import { db } from "../../../../app/_layout";
+import { deleteEvent } from "../../../db/events";
 import { eventsTable } from "../../../db/schema";
 import { SelectEvent } from "../../../db/types";
 import { useModal } from "../../../hooks/ModalContext";
@@ -75,7 +76,7 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
         <View className="flex-row justify-around mt-16">
           <Pressable
             onPress={async () => {
-              await db.delete(eventsTable).where(eq(eventsTable.id, id));
+              deleteEvent(id);
 
               setEvents(prev => {
                 const next = new Map(prev);

@@ -6,13 +6,17 @@ export const MAX_PINNED = 5;
 const byTitle = (a: SelectPreset, b: SelectPreset) =>
   a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
 
+/** Presets the UI shows. Archived ones stay loaded so nextPresetId never reuses their id. */
+export const visiblePresets = (presets: SelectPreset[]) => presets.filter(p => !p.archived);
+
 export const pinnedPresets = (presets: SelectPreset[]) =>
   presets.filter(p => p.pinned).sort((a, b) => a.position - b.position);
 
 export const otherPresets = (presets: SelectPreset[]) =>
   presets.filter(p => !p.pinned).sort(byTitle);
 
-export const canPin = (presets: SelectPreset[]) => pinnedPresets(presets).length < MAX_PINNED;
+export const canPin = (presets: SelectPreset[]) =>
+  pinnedPresets(visiblePresets(presets)).length < MAX_PINNED;
 
 // Preset ids aren't auto-incremented, so new ones continue after the highest id
 export const nextPresetId = (presets: SelectPreset[]) => Math.max(0, ...presets.map(p => p.id)) + 1;
