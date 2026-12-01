@@ -4,9 +4,9 @@
 
 **Blocked by:** 12
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Source:** plan 3 (`docs/superpowers/plans/2026-12-02-workout-logging-3-session.md`), Task 9. Follow it step by step.
 
 - [ ] Device check list in Task 9 passes
-- [ ] All tests and tsc clean
+- [x] All tests and tsc clean

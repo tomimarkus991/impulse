@@ -1,6 +1,8 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { GestureResponderEvent, Pressable } from "react-native";
 import { SelectEvent } from "../../db/types";
 import { clsx } from "clsx";
+import { useEvent } from "../../hooks/EventContext";
 import { P } from "../P";
 
 interface Props extends SelectEvent {
@@ -8,21 +10,19 @@ interface Props extends SelectEvent {
 }
 
 export const CalendarEvent = ({ id, color, title, onPress }: Props) => {
+  const { workoutStatus } = useEvent();
+  const textColor = color === "#eab308" ? "#121212" : "#FFFFFF";
+  const done = workoutStatus.get(id) === "finished";
   return (
     <Pressable
       onPress={onPress}
       key={id}
-      className={clsx("px-[0.3rem] rounded-md mb-1 justify-center items-center")}
+      className={clsx("px-[0.3rem] rounded-md mb-1 justify-center items-center flex-row gap-0.5")}
       style={{ backgroundColor: color }}
       android_ripple={{ color: "transparent" }}
     >
-      <P
-        className="text-sm"
-        fontFamily="Rubik-Medium"
-        style={{
-          color: color === "#eab308" ? "#121212" : "#FFFFFF",
-        }}
-      >
+      {done && <Ionicons name="checkmark" size={12} color={textColor} />}
+      <P className="text-sm" fontFamily="Rubik-Medium" style={{ color: textColor }}>
         {title}
       </P>
     </Pressable>
