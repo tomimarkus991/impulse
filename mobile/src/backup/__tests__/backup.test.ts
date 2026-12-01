@@ -9,6 +9,7 @@ const event: SelectEvent = {
   start: "2026-10-09T08:00:00.000Z",
   end: "2026-10-09T10:00:00.000Z",
   title: "Push",
+  presetId: null,
 };
 
 const preset: SelectPreset = {
@@ -18,6 +19,7 @@ const preset: SelectPreset = {
   locked: false,
   pinned: true,
   position: 1,
+  archived: false,
 };
 
 const now = new Date("2026-10-09T12:00:00.000Z");
@@ -47,6 +49,7 @@ describe("createBackup / parseBackup", () => {
       locked: false,
       pinned: false,
       position: 0,
+      archived: false,
     });
   });
 
