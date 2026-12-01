@@ -14,10 +14,16 @@ interface Props {
   selected: string;
   onSelect: (color: string) => void;
   size?: number;
+  palette?: Record<string, string>;
 }
 
-export const ColorSwatches = ({ selected, onSelect, size = 32 }: Props) => {
-  const swatches = Object.entries(colors.events);
+export const ColorSwatches = ({
+  selected,
+  onSelect,
+  size = 32,
+  palette = colors.events,
+}: Props) => {
+  const swatches = Object.entries(palette);
   const rows = [swatches.slice(0, PER_ROW), swatches.slice(PER_ROW)];
 
   return (

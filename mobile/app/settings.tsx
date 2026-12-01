@@ -2,13 +2,13 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { format, set } from "date-fns";
 import * as Notifications from "expo-notifications";
-import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { Alert, Linking, Platform, Pressable, ScrollView, Switch, View } from "react-native";
+import { Alert, Linking, Platform, Pressable, ScrollView, Switch } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Backup, BackupError } from "../src/backup/backup";
 import { pickBackup, restoreBackup, saveBackupToFolder } from "../src/backup/fileBackup";
 import { P } from "../src/components/P";
+import { ScreenHeader } from "../src/components/ui/ScreenHeader";
 import { onDataChanged } from "../src/data/onDataChanged";
 import { loadPresets } from "../src/db/presets";
 import { useEvent } from "../src/hooks/EventContext";
@@ -129,19 +129,7 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
-      <View className="flex-row items-center px-5 pt-4 pb-2">
-        <Pressable
-          accessibilityLabel="Back"
-          onPress={() => router.back()}
-          className="items-center justify-center rounded-full size-11 bg-[#2c2c2b]"
-        >
-          <Ionicons name="chevron-back" size={20} color="#E5E5E7" />
-        </Pressable>
-        <P className="flex-1 text-xl text-center" fontFamily="Rubik-SemiBold">
-          Settings
-        </P>
-        <View className="size-11" />
-      </View>
+      <ScreenHeader title="Settings" />
 
       <ScrollView contentContainerClassName="gap-7 px-5 pt-4 pb-10">
         <AccountSection onRestore={confirmReplace} />

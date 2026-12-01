@@ -1,0 +1,55 @@
+import type { Area, ExerciseKind, LoadStyle, Pattern, Section } from "../db/types";
+
+export const PATTERN_LABEL: Record<Pattern, string> = {
+  vertical_pull: "Vertical pull",
+  horizontal_pull: "Horizontal pull",
+  vertical_push: "Vertical push",
+  horizontal_push: "Horizontal push",
+  straight_arm: "Straight arm",
+  arms: "Arms",
+  legs: "Legs",
+  core: "Core",
+  wrist_forearm: "Wrist & forearm",
+  mobility: "Mobility",
+  cardio: "Cardio",
+};
+
+export const AREA_LABEL: Record<Area, string> = {
+  wrist: "Wrist",
+  fingers: "Fingers",
+  elbow: "Elbow",
+  shoulder: "Shoulder",
+  trapezius_neck: "Trapezius / neck",
+  lower_back: "Lower back",
+  knee: "Knee",
+  ankle: "Ankle",
+};
+
+export const KIND_LABEL: Record<ExerciseKind, string> = {
+  reps: "Reps",
+  time: "Hold (seconds)",
+  duration: "Duration (minutes)",
+};
+
+export const LOAD_STYLE_LABEL: Record<LoadStyle, string> = {
+  bodyweight: "Bodyweight (+ added kg, bands)",
+  external: "Weight held (kg)",
+};
+
+export const SECTIONS: Section[] = ["warmup", "main", "accessory"];
+export const SECTION_LABEL: Record<Section, string> = {
+  warmup: "Warm-up",
+  main: "Main",
+  accessory: "Accessory",
+};
+
+export const STRENGTHS = ["light", "medium", "heavy", "extra_heavy"] as const;
+export const STRENGTH_LABEL: Record<(typeof STRENGTHS)[number], string> = {
+  light: "Light",
+  medium: "Medium",
+  heavy: "Heavy",
+  extra_heavy: "Extra heavy",
+};
+
+export const BAND_IMAGES = ["band-thin", "band-medium", "band-thick", "band-extra-thick"] as const;
+export type BandImage = (typeof BAND_IMAGES)[number];
