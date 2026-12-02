@@ -5,6 +5,7 @@ import { useEvent } from "../../../hooks/EventContext";
 import { eventSubline } from "../../../utils/week";
 import { resolveEventPreset } from "../../../workout/planWorkout";
 import { P } from "../../P";
+import { HeroBackdrop } from "../../presets/PresetHero";
 import { cardLift } from "../../ui/RealButton";
 import { StartEventWorkoutButton } from "./StartEventWorkoutButton";
 
@@ -35,6 +36,9 @@ export const WeekEventCard = ({ event, isToday, templateCounts, durations, onPre
 
   const [pressed, setPressed] = useState(false);
 
+  // Yellow is too light for white text, as on the calendar pill
+  const onColor = event.color === "#eab308" ? "#121212" : "#FFFFFF";
+
   return (
     // Static styles on a solid card (as TemplateItemCard does): a pressed-state style function
     // rendered without background on Android. Today is marked by the blue weekday only.
@@ -44,36 +48,41 @@ export const WeekEventCard = ({ event, isToday, templateCounts, durations, onPre
       onPress={onPress}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
-      className="flex-row rounded-[16px]"
+      className="rounded-[16px]"
       style={{
-        backgroundColor: "#262625",
+        backgroundColor: event.color,
         borderBottomWidth: pressed ? LIP - SINK : LIP,
-        borderBottomColor: "#121212",
+        borderBottomColor: "rgba(0,0,0,0.35)",
         transform: [{ translateY: pressed ? SINK : 0 }],
         ...cardLift,
       }}
     >
-      {/* Colour edge with its own left corners, so the card needs no overflow clipping */}
-      <View
-        className="w-1.5"
-        style={{
-          backgroundColor: event.color,
-          borderTopLeftRadius: 14,
-          borderBottomLeftRadius: 14,
-        }}
-      />
-      <View className="flex-row items-center flex-1 gap-3 py-3 pl-3.5 pr-3">
-        <View className="flex-1">
-          <P className="text-base" fontFamily="Rubik-SemiBold" numberOfLines={1}>
-            {event.title}
-          </P>
-          {subline && (
-            <P className="text-sm mt-0.5" style={{ color: "#8e8e93" }} numberOfLines={1}>
-              {subline}
+      {/* The event's colour with the preset page's shading and drifting bubbles, clipped to the card */}
+      <View className="overflow-hidden rounded-[16px]">
+        <HeroBackdrop />
+        <View className="flex-row items-center gap-3 px-4 py-3">
+          <View className="flex-1">
+            <P
+              className="text-[17px]"
+              fontFamily="Rubik-SemiBold"
+              numberOfLines={1}
+              style={{ color: onColor }}
+            >
+              {event.title}
             </P>
-          )}
+            {subline && (
+              <P
+                className="text-sm mt-0.5"
+                fontFamily="Rubik-Medium"
+                style={{ color: onColor, opacity: 0.8 }}
+                numberOfLines={1}
+              >
+                {subline}
+              </P>
+            )}
+          </View>
+          {showStart && <StartEventWorkoutButton event={event} preset={preset} />}
         </View>
-        {showStart && <StartEventWorkoutButton event={event} preset={preset} />}
       </View>
     </Pressable>
   );
