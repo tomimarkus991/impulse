@@ -27,7 +27,6 @@ import { resolveEventPreset } from "../../../workout/planWorkout";
 import { sortLayout } from "../../../workout/templateLayout";
 import { Field } from "../../ui/Field";
 import { Sheet } from "../../ui/Sheet";
-import { StartWorkoutSheet } from "../../workout/StartWorkoutSheet";
 import { ensureNoActiveWorkout } from "../../workout/useStartWorkout";
 import { useModal } from "../../../hooks/ModalContext";
 import { P } from "../../P";
@@ -93,7 +92,6 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
   const { events, setEvents, presets, workoutStatus, reloadWorkoutStatus } = useEvent();
   const [workout, setWorkout] = useState<SelectWorkout | null>(null);
   const [canStart, setCanStart] = useState(false);
-  const [starting, setStarting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [cancelNote, setCancelNote] = useState("");
   const [items, setItems] = useState<SelectTemplateItem[]>([]);
@@ -265,9 +263,16 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
         {!workout && canStart && (
           <RealButton
             title="Start workout"
-            onPress={async () =>
-              (await ensureNoActiveWorkout(reloadWorkoutStatus, closeModal)) && setStarting(true)
-            }
+            onPress={async () => {
+              if (!preset || !(await ensureNoActiveWorkout(reloadWorkoutStatus, closeModal)))
+                return;
+              if (workout) return; // double tap: the first start already created it
+              const id = startWorkout({ eventId: event.id, presetId: preset.id });
+              setWorkout({ id } as SelectWorkout);
+              closeModal();
+              reloadWorkoutStatus();
+              router.push(`/workout/${id}`);
+            }}
           />
         )}
         {workout?.status === "active" && (
@@ -324,23 +329,6 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
             </Pressable>
           ))}
       </View>
-      {preset && (
-        <StartWorkoutSheet
-          presetId={preset.id}
-          title={preset.title}
-          visible={starting}
-          onClose={() => setStarting(false)}
-          onStart={values => {
-            if (workout) return; // double tap: the first start already created it
-            const id = startWorkout({ eventId: event.id, presetId: preset.id, ...values });
-            setWorkout({ id } as SelectWorkout);
-            setStarting(false);
-            closeModal();
-            reloadWorkoutStatus();
-            router.push(`/workout/${id}`);
-          }}
-        />
-      )}
     </Sheet>
   );
 };

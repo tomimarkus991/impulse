@@ -89,8 +89,8 @@ Add `presetId int null`. Events created from a preset (`mobile/src/components/ca
 | `status` | text | `active` \| `finished` \| `cancelled` |
 | `startedAt` | text | **source of truth for the session's date.** Moving the event doesn't change it |
 | `finishedAt` | text, null | |
-| `bodyweightKg` | real, null | prefilled from the last finished session; editable at start |
-| `programLabel` | text, null | free text, e.g. "Simon phase 3 wk 1". Prefilled from the preset's last session |
+| `bodyweightKg` | real, null | copied from the last finished session at start; editable in the workout |
+| `programLabel` | text, null | not set by the app (the preset is the program); kept so backups round-trip |
 | `note` | text, null | |
 
 `cancelled` sessions come from the event's "Didn't train" action with a note (e.g. illness). They have no exercises.
@@ -185,7 +185,7 @@ Route: `app/workout/[id].tsx` (full screen).
   - **Didn't train** (note → `cancelled` session)
 
   An event's preset is `event.presetId`. Only when that is null (events created before this spec) does it fall back to the non-archived preset with the same title.
-- The start sheet confirms `bodyweightKg` and `programLabel`. Starting copies the template into `workout_exercise` rows (§1).
+- Start opens the session at once, with no start sheet. `bodyweightKg` is copied from the last finished session and can be changed in the workout. Starting copies the template into `workout_exercise` rows (§1).
 - Only one session can be `active`. Starting another asks the user to finish or discard the active one first.
 
 ### The screen

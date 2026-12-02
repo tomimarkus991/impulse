@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, View } from "react-native";
 import Animated, {
   Easing,
@@ -18,7 +18,6 @@ import { PopoverMenu, type PopoverMenuItem } from "../../src/components/ui/Popov
 import { RealButton } from "../../src/components/ui/RealButton";
 import { TemplateItemCard } from "../../src/components/templates/TemplateItemCard";
 import { Sheet } from "../../src/components/ui/Sheet";
-import { StartWorkoutSheet } from "../../src/components/workout/StartWorkoutSheet";
 import { ensureNoActiveWorkout } from "../../src/components/workout/useStartWorkout";
 import { createExercise, loadExercises } from "../../src/db/exercises";
 import {
@@ -56,7 +55,8 @@ export default function TemplateEditorScreen() {
     setOpenIds(o => (o.includes(id) ? o.filter(x => x !== id) : [...o, id]));
   const [picking, setPicking] = useState(false);
   const [creatingName, setCreatingName] = useState<string | null>(null);
-  const [starting, setStarting] = useState(false);
+  // Guards a double tap: the first tap already created the session
+  const starting = useRef(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const reduceMotion = useReducedMotion();
   // The bottom bar would ride up on the keyboard and cover the field being typed in
@@ -283,9 +283,18 @@ export default function TemplateEditorScreen() {
                 variant="outline"
                 icon="play"
                 title="Start workout"
-                onPress={async () =>
-                  (await ensureNoActiveWorkout(reloadWorkoutStatus)) && setStarting(true)
-                }
+                onPress={async () => {
+                  if (!preset || starting.current) return;
+                  starting.current = true;
+                  if (!(await ensureNoActiveWorkout(reloadWorkoutStatus))) {
+                    starting.current = false;
+                    return;
+                  }
+                  const { workoutId } = await startWorkoutNow(preset);
+                  reloadEvents();
+                  reloadWorkoutStatus();
+                  router.replace(`/workout/${workoutId}`);
+                }}
               />
             )}
           </View>
@@ -316,22 +325,6 @@ export default function TemplateEditorScreen() {
           <ExercisePicker exercises={exercises} onPick={add} onCreate={setCreatingName} />
         )}
       </Sheet>
-
-      {preset && (
-        <StartWorkoutSheet
-          presetId={preset.id}
-          title={preset.title}
-          visible={starting}
-          onClose={() => setStarting(false)}
-          onStart={async values => {
-            const { workoutId } = await startWorkoutNow(preset, values);
-            setStarting(false);
-            reloadEvents();
-            reloadWorkoutStatus();
-            router.replace(`/workout/${workoutId}`);
-          }}
-        />
-      )}
 
       <PopoverMenu visible={menuOpen} onClose={() => setMenuOpen(false)} items={menuItems} />
     </SafeAreaView>

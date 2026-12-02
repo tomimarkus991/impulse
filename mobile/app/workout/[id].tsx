@@ -190,28 +190,15 @@ export default function WorkoutScreen() {
         contentContainerClassName="gap-3 px-5 pt-2 pb-10"
         keyboardShouldPersistTaps="handled"
       >
-        <View className="flex-row gap-2">
-          <View className="flex-1">
-            <Field
-              label="Bodyweight kg"
-              keyboardType="decimal-pad"
-              defaultValue={workout.bodyweightKg?.toString() ?? ""}
-              onEndEditing={async e => {
-                await updateWorkoutBodyweight(detail, toNumber(e.nativeEvent.text));
-                reload();
-              }}
-            />
-          </View>
-          <View className="flex-[2]">
-            <Field
-              label="Program"
-              defaultValue={workout.programLabel ?? ""}
-              onEndEditing={e =>
-                updateWorkout(workout.id, { programLabel: e.nativeEvent.text.trim() || null })
-              }
-            />
-          </View>
-        </View>
+        <Field
+          label="Bodyweight kg"
+          keyboardType="decimal-pad"
+          defaultValue={workout.bodyweightKg?.toString() ?? ""}
+          onEndEditing={async e => {
+            await updateWorkoutBodyweight(detail, toNumber(e.nativeEvent.text));
+            reload();
+          }}
+        />
 
         {SECTIONS.map(section => {
           const sectionCards = cards.filter(c => c[0].section === section);

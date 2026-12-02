@@ -76,27 +76,6 @@ export const hasTemplate = async (presetId: number) =>
       .limit(1)
   ).length > 0;
 
-/** Prefills for the start sheet: last finished bodyweight (any preset), last label of this preset. */
-export const loadStartDefaults = async (presetId: number) => {
-  const [lastAny] = await db
-    .select({ bodyweightKg: workoutsTable.bodyweightKg })
-    .from(workoutsTable)
-    .where(and(eq(workoutsTable.status, "finished"), isNotNull(workoutsTable.bodyweightKg)))
-    .orderBy(desc(workoutsTable.startedAt))
-    .limit(1);
-  const [lastPreset] = await db
-    .select({ programLabel: workoutsTable.programLabel })
-    .from(workoutsTable)
-    // A "Didn't train" row has no label; it mustn't wipe the prefill
-    .where(and(eq(workoutsTable.presetId, presetId), isNotNull(workoutsTable.programLabel)))
-    .orderBy(desc(workoutsTable.startedAt))
-    .limit(1);
-  return {
-    bodyweightKg: lastAny?.bodyweightKg ?? null,
-    programLabel: lastPreset?.programLabel ?? null,
-  };
-};
-
 const loadSets = async (workoutExerciseIds: string[]): Promise<Map<string, LoggedSet[]>> => {
   const result = new Map<string, LoggedSet[]>();
   if (!workoutExerciseIds.length) return result;
@@ -193,18 +172,30 @@ export const loadHistory = async (exerciseIds: string[], excludeWorkoutId: strin
 
 // ---------- start ----------
 
-/** Creates the workout and copies the template into workout_exercise rows. Returns the workout id. */
-export const startWorkout = (input: {
-  eventId: number | null;
-  presetId: number;
-  bodyweightKg: number | null;
-  programLabel: string | null;
-}) => {
+/**
+ * Creates the workout and copies the template into workout_exercise rows. Returns the workout id.
+ * Bodyweight starts as the last finished session's (any preset); it can be changed in the workout.
+ */
+export const startWorkout = (input: { eventId: number | null; presetId: number }) => {
   const id = newId();
 
   db.transaction(tx => {
+    const [last] = tx
+      .select({ bodyweightKg: workoutsTable.bodyweightKg })
+      .from(workoutsTable)
+      .where(and(eq(workoutsTable.status, "finished"), isNotNull(workoutsTable.bodyweightKg)))
+      .orderBy(desc(workoutsTable.startedAt))
+      .limit(1)
+      .all();
+
     tx.insert(workoutsTable)
-      .values({ id, ...input, status: "active", startedAt: new Date().toISOString() })
+      .values({
+        id,
+        ...input,
+        bodyweightKg: last?.bodyweightKg ?? null,
+        status: "active",
+        startedAt: new Date().toISOString(),
+      })
       .run();
 
     const template = tx
@@ -234,10 +225,7 @@ export const startWorkout = (input: {
 };
 
 /** "Start now": today's event first, then the session. */
-export const startWorkoutNow = async (
-  preset: SelectPreset,
-  defaults: { bodyweightKg: number | null; programLabel: string | null }
-) => {
+export const startWorkoutNow = async (preset: SelectPreset) => {
   const now = new Date();
   const [event] = await db
     .insert(eventsTable)
@@ -253,7 +241,7 @@ export const startWorkoutNow = async (
   onDataChanged();
   return {
     event,
-    workoutId: startWorkout({ eventId: event.id, presetId: preset.id, ...defaults }),
+    workoutId: startWorkout({ eventId: event.id, presetId: preset.id }),
   };
 };
 
