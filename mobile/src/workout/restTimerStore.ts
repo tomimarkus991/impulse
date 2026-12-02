@@ -5,9 +5,10 @@ import { extendEndsAt } from "./restTimer";
 
 export const REST_TIMER_KEY = "workout.restTimer";
 export const REST_NOTIFICATION_TYPE = "rest";
-// Android fixes a channel's sound when it's created, so the countdown sound needs a new channel
-export const REST_CHANNEL_ID = "rest-countdown";
-export const OLD_REST_CHANNEL_ID = "rest";
+// Android fixes a channel's sound and audio stream when it's created, so each change needs a new
+// channel: "rest" had the default sound, "rest-countdown" played on the notification volume
+export const REST_CHANNEL_ID = "rest-alarm";
+export const OLD_REST_CHANNEL_IDS = ["rest", "rest-countdown"];
 export const REST_SOUND = "rest_countdown.wav";
 // The sound's beeps land on 3, 2, 1 and 0 seconds left, so the notification fires 3 s early
 const SOUND_LEAD_MS = 3000;

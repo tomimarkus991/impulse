@@ -5,7 +5,7 @@ import { db } from "../../app/_layout";
 import { eventsTable } from "../db/schema";
 import { getNotificationSettings } from "../settings/notificationSettings";
 import {
-  OLD_REST_CHANNEL_ID,
+  OLD_REST_CHANNEL_IDS,
   REST_CHANNEL_ID,
   REST_NOTIFICATION_TYPE,
   REST_SOUND,
@@ -35,12 +35,20 @@ export const setupNotifications = async () => {
       name: "Daily summary",
       importance: Notifications.AndroidImportance.DEFAULT,
     });
-    // The old rest channel had the default sound, which can't be changed after creation
-    await Notifications.deleteNotificationChannelAsync(OLD_REST_CHANNEL_ID).catch(() => {});
+    // Sound and stream can't change after creation, so older rest channels are replaced
+    for (const id of OLD_REST_CHANNEL_IDS) {
+      await Notifications.deleteNotificationChannelAsync(id).catch(() => {});
+    }
     await Notifications.setNotificationChannelAsync(REST_CHANNEL_ID, {
       name: "Rest timer",
       importance: Notifications.AndroidImportance.HIGH,
       sound: REST_SOUND,
+      // On the alarm volume, like a timer: many people keep notification volume at 0, and alarms
+      // still sound with the phone on vibrate
+      audioAttributes: {
+        usage: Notifications.AndroidAudioUsage.ALARM,
+        contentType: Notifications.AndroidAudioContentType.SONIFICATION,
+      },
       vibrationPattern: [0, 400, 200, 400],
     });
     await Notifications.setNotificationChannelAsync(UNFINISHED_CHANNEL_ID, {
