@@ -7,6 +7,7 @@ import { PATTERN_LABEL } from "../../workout/labels";
 import { inputTextStyle } from "../calendar/addSheet/ColorSwatches";
 import { P } from "../P";
 import { ChoiceChips } from "../ui/Chips";
+import { SheetScrollView } from "../ui/Sheet";
 
 export const ExercisePicker = ({
   exercises,
@@ -50,7 +51,7 @@ export const ExercisePicker = ({
           onChange={v => setPattern(v === "all" ? null : (v as Pattern))}
         />
       </ScrollView>
-      <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
+      <SheetScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled">
         {trimmed && !exact && (
           <Pressable
             onPress={() => onCreate(trimmed)}
@@ -83,7 +84,7 @@ export const ExercisePicker = ({
             ))}
           </View>
         ))}
-      </ScrollView>
+      </SheetScrollView>
     </View>
   );
 };

@@ -1,10 +1,17 @@
-import React, { ReactNode, useEffect } from "react";
-import { KeyboardAvoidingView, Modal, Pressable, View } from "react-native";
-import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
+import React, { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef } from "react";
+import { Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollViewProps, View } from "react-native";
+import {
+  Gesture,
+  GestureDetector,
+  GestureHandlerRootView,
+  GestureType,
+} from "react-native-gesture-handler";
 import Animated, {
   runOnJS,
+  SharedValue,
   useAnimatedScrollHandler,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
@@ -14,23 +21,81 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 const CLOSE_DISTANCE = 120;
 const CLOSE_VELOCITY = 800;
 
+/**
+ * What an inner scroll list needs to cooperate with the sheet's drag: the drag gesture to run
+ * alongside, and a shared value to report its scroll offset into.
+ */
+type SheetScroll = { drag: GestureType; innerY: SharedValue<number> };
+const SheetScrollContext = createContext<SheetScroll | null>(null);
+
+/**
+ * A vertical ScrollView for lists inside a Sheet (e.g. ExercisePicker). Inside a sheet it scrolls
+ * together with the sheet's drag and reports its offset, so a downward drag scrolls the list back
+ * to the top first and only then pulls the sheet down. Outside a sheet it is a plain ScrollView.
+ */
+export const SheetScrollView = ({ children, ...props }: ScrollViewProps & { children: ReactNode }) => {
+  const sheet = useContext(SheetScrollContext);
+  const fallbackY = useSharedValue(0);
+  const innerY = sheet?.innerY ?? fallbackY;
+
+  useEffect(
+    // An unmounted list must not keep the sheet thinking it is scrolled
+    () => () => {
+      innerY.value = 0;
+    },
+    [innerY]
+  );
+
+  const onScroll = useAnimatedScrollHandler(e => {
+    innerY.value = e.contentOffset.y;
+  });
+
+  const native = useMemo(
+    () => (sheet ? Gesture.Native().simultaneousWithExternalGesture(sheet.drag) : Gesture.Native()),
+    [sheet]
+  );
+
+  const list = (
+    <Animated.ScrollView
+      {...props}
+      onScroll={onScroll}
+      scrollEventThrottle={16}
+      nestedScrollEnabled
+      // A bounce at the top would swallow the drag that should move the sheet
+      bounces={sheet ? false : props.bounces}
+      overScrollMode={sheet ? "never" : props.overScrollMode}
+    >
+      {children}
+    </Animated.ScrollView>
+  );
+  return sheet ? <GestureDetector gesture={native}>{list}</GestureDetector> : list;
+};
+
+/**
+ * Bottom sheet that closes by dragging down from anywhere on it (handle, header or content),
+ * by tapping the backdrop, or with the Android back button. The drag only takes over when every
+ * scroll view under it is at the top and the finger moves down; otherwise the content scrolls.
+ * `locked` keeps it open while an action runs (no drag, backdrop or back button).
+ */
 export const Sheet = ({
   visible,
   onClose,
   children,
   tall = false,
-  swipeToClose = false,
+  locked = false,
 }: {
   visible: boolean;
   onClose: () => void;
   children: ReactNode;
   tall?: boolean;
-  /** Drag down from the top of the content to close; off for sheets with their own inner scroll lists */
-  swipeToClose?: boolean;
+  locked?: boolean;
 }) => {
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReducedMotion();
   const translateY = useSharedValue(0);
+  // Offsets of the sheet's own ScrollView and of an inner SheetScrollView (if any)
   const scrollY = useSharedValue(0);
+  const innerY = useSharedValue(0);
   // Finger travel spent scrolling the content back to the top; the sheet follows only what comes after
   const dragStart = useSharedValue(0);
 
@@ -38,37 +103,53 @@ export const Sheet = ({
     if (visible) translateY.value = 0;
   }, [visible, translateY]);
 
+  const close = () => {
+    if (!locked) onClose();
+  };
+  // Callers pass a fresh onClose each render; a ref keeps the gesture from being rebuilt for it
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const closeFromDrag = useCallback(() => onCloseRef.current(), []);
+
   const onScroll = useAnimatedScrollHandler(e => {
     scrollY.value = e.contentOffset.y;
   });
 
-  const scroll = Gesture.Native();
-  const drag = Gesture.Pan()
-    .enabled(swipeToClose)
-    // Only a downward drag activates; upward and sideways moves stay with the ScrollView and controls
-    .activeOffsetY(10)
-    .failOffsetX([-20, 20])
-    .simultaneousWithExternalGesture(scroll)
-    .onStart(() => {
-      dragStart.value = 0;
-    })
-    .onUpdate(e => {
-      if (scrollY.value > 0) {
-        dragStart.value = e.translationY;
-        return;
-      }
-      translateY.value = Math.max(0, e.translationY - dragStart.value);
-    })
-    .onEnd(e => {
-      const flicked = translateY.value > 0 && e.velocityY > CLOSE_VELOCITY;
-      if (translateY.value > CLOSE_DISTANCE || flicked) {
-        translateY.value = withTiming(1000, { duration: 200 }, finished => {
-          if (finished) runOnJS(onClose)();
-        });
-      } else {
-        translateY.value = withTiming(0, { duration: 200 });
-      }
-    });
+  const settle = reduceMotion ? 0 : 200;
+  const drag = useMemo(
+    () =>
+      Gesture.Pan()
+        .enabled(!locked)
+        // Only a downward drag activates; upward and sideways moves stay with the lists and controls
+        .activeOffsetY(10)
+        .failOffsetX([-20, 20])
+        .onStart(() => {
+          dragStart.value = 0;
+        })
+        .onUpdate(e => {
+          // While any list is still scrolled, the finger scrolls it; the sheet waits for the top
+          if (scrollY.value > 0 || innerY.value > 0) {
+            dragStart.value = e.translationY;
+            return;
+          }
+          const next = Math.max(0, e.translationY - dragStart.value);
+          if (translateY.value === 0 && next > 0) runOnJS(Keyboard.dismiss)();
+          translateY.value = next;
+        })
+        .onEnd(e => {
+          const flicked = translateY.value > 0 && e.velocityY > CLOSE_VELOCITY;
+          if (translateY.value > CLOSE_DISTANCE || flicked) {
+            translateY.value = withTiming(1000, { duration: settle }, finished => {
+              if (finished) runOnJS(closeFromDrag)();
+            });
+          } else {
+            translateY.value = withTiming(0, { duration: settle });
+          }
+        }),
+    [locked, closeFromDrag, settle, dragStart, scrollY, innerY, translateY]
+  );
+  const scroll = useMemo(() => Gesture.Native().simultaneousWithExternalGesture(drag), [drag]);
+  const context = useMemo(() => ({ drag, innerY }), [drag, innerY]);
 
   const sheetStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: translateY.value }],
@@ -77,7 +158,7 @@ export const Sheet = ({
   return (
     <Modal
       visible={visible}
-      onRequestClose={onClose}
+      onRequestClose={close}
       transparent
       animationType="slide"
       statusBarTranslucent
@@ -88,7 +169,7 @@ export const Sheet = ({
         <KeyboardAvoidingView behavior="padding" className="justify-end flex-1">
           <Pressable
             accessibilityLabel="Close"
-            onPress={onClose}
+            onPress={close}
             className="absolute inset-0 bg-neutral-950/80"
           />
           <GestureDetector gesture={drag}>
@@ -96,7 +177,6 @@ export const Sheet = ({
               style={[
                 {
                   paddingHorizontal: 20,
-                  paddingTop: 10,
                   borderTopLeftRadius: 28,
                   borderTopRightRadius: 28,
                   backgroundColor: "#222221",
@@ -107,20 +187,36 @@ export const Sheet = ({
                 sheetStyle,
               ]}
             >
-              <View className="self-center w-9 h-[5px] mb-5 rounded-full bg-[#48484a]" />
-              <GestureDetector gesture={scroll}>
-                <Animated.ScrollView
-                  keyboardShouldPersistTaps="handled"
-                  contentContainerStyle={{ gap: 16 }}
-                  onScroll={onScroll}
-                  scrollEventThrottle={16}
-                  // A bounce at the top would swallow the drag that should move the sheet
-                  bounces={!swipeToClose}
-                  overScrollMode={swipeToClose ? "never" : "auto"}
-                >
-                  {children}
-                </Animated.ScrollView>
-              </GestureDetector>
+              {/* Grab handle: a tall touch strip with a visible bar, so the drag has an obvious home */}
+              <View
+                accessible
+                accessibilityRole="button"
+                accessibilityLabel="Close sheet"
+                accessibilityHint="Drag down to close"
+                accessibilityState={{ disabled: locked }}
+                accessibilityActions={[{ name: "activate" }, { name: "escape" }]}
+                onAccessibilityAction={close}
+                className="items-center pt-3 pb-4"
+              >
+                <View
+                  className="w-12 h-[6px] rounded-full bg-[#5a5a5e]"
+                  style={{ opacity: locked ? 0.4 : 1 }}
+                />
+              </View>
+              <SheetScrollContext.Provider value={context}>
+                <GestureDetector gesture={scroll}>
+                  <Animated.ScrollView
+                    keyboardShouldPersistTaps="handled"
+                    contentContainerStyle={{ gap: 16 }}
+                    onScroll={onScroll}
+                    scrollEventThrottle={16}
+                    bounces={false}
+                    overScrollMode="never"
+                  >
+                    {children}
+                  </Animated.ScrollView>
+                </GestureDetector>
+              </SheetScrollContext.Provider>
             </Animated.View>
           </GestureDetector>
         </KeyboardAvoidingView>

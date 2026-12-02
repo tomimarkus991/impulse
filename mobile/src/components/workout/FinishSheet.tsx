@@ -58,7 +58,7 @@ export const FinishSheet = ({
   };
 
   return (
-    <Sheet visible onClose={onClose} tall>
+    <Sheet visible onClose={onClose} tall locked={busy}>
       {step === "summary" ? (
         <>
           <P className="text-xl" fontFamily="Rubik-SemiBold">

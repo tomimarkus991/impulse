@@ -35,7 +35,7 @@ export const StartWorkoutSheet = ({
   }, [visible, presetId]);
 
   return (
-    <Sheet visible={visible} onClose={onClose}>
+    <Sheet visible={visible} onClose={onClose} locked={busy}>
       <P className="text-xl" fontFamily="Rubik-SemiBold">
         Start {title}
       </P>
@@ -57,7 +57,12 @@ export const StartWorkoutSheet = ({
         disabled={busy}
         onPress={async () => {
           setBusy(true); // a double tap would insert a second workout for the same event
-          await onStart({ bodyweightKg: toNumber(bodyweight), programLabel: label.trim() || null });
+          try {
+            await onStart({ bodyweightKg: toNumber(bodyweight), programLabel: label.trim() || null });
+          } catch (e) {
+            setBusy(false); // the sheet is locked while busy; a failed start must not trap it open
+            throw e;
+          }
         }}
       />
     </Sheet>

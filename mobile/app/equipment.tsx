@@ -186,7 +186,7 @@ export default function EquipmentScreen() {
           </Section>
         </ScrollView>
       )}
-      <Sheet visible={editing !== null} onClose={() => setEditing(null)} swipeToClose>
+      <Sheet visible={editing !== null} onClose={() => setEditing(null)}>
         {editing !== null && (
           <EquipmentForm
             initial={editing === "new" ? undefined : editing}
