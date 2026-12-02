@@ -3,11 +3,9 @@ import { Pressable, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { P } from "./P";
 
-import AntDesign from "@expo/vector-icons/AntDesign";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { format } from "date-fns";
 import { router } from "expo-router";
-import { generateData } from "../db/generateData";
 
 interface WeekDayProps {
   text: string;
@@ -84,17 +82,7 @@ export const DynamicHeader = ({
             <StepButton icon="chevron-forward" label="Next week" onPress={onNext} />
           </View>
         )}
-        {/* Dev-only: fills the calendar with generated test events */}
         <View className="flex-row items-center gap-4">
-          {__DEV__ && (
-            <Pressable
-              onPress={async () => {
-                await generateData(1, 2025);
-              }}
-            >
-              <AntDesign name="question-circle" size={24} color="white" />
-            </Pressable>
-          )}
           <Pressable
             accessibilityLabel="Settings"
             onPress={() => router.push("/settings")}
