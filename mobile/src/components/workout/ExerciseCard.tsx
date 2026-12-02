@@ -138,6 +138,8 @@ const SetRow = ({
   const labels = set ? tagLabels(parseSetTags(set.tags)) : [];
   const note = set?.note ?? null;
   const openNote = set && editable ? () => h.onNote(set.id) : undefined;
+  // The exercise's latest set: its ✓ undoes it, and it offers "Tag or note" until it has one
+  const latest = !!set && row.index === we.sets.length - 1;
 
   const body = (
     <View
@@ -190,7 +192,7 @@ const SetRow = ({
             )}
           </P>
         </Pressable>
-        {set && editable && row.index === we.sets.length - 1 ? (
+        {set && editable && latest ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Undo ${tag ?? `set ${row.label}`}`}
@@ -219,8 +221,14 @@ const SetRow = ({
         ) : null}
       </View>
       {labels.length > 0 || note ? (
-        // Under the set, lined up with its text: coloured tags, then the note
-        <View className="flex-row flex-wrap items-center gap-1.5 pb-2.5 pl-11 -mt-1">
+        // Under the set, lined up with its text: coloured tags, then the note; tap to change them
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Edit tags and note"
+          disabled={!openNote}
+          onPress={openNote}
+          className="flex-row flex-wrap items-center gap-1.5 pb-2.5 pl-11 -mt-1"
+        >
           {labels.map(l => (
             <View
               key={l.text}
@@ -233,7 +241,21 @@ const SetRow = ({
             </View>
           ))}
           {note ? <P className="flex-shrink text-[14px] text-[#a1a1a6]">{note}</P> : null}
-        </View>
+        </Pressable>
+      ) : openNote && latest ? (
+        // Holding a set opens the same sheet, but nothing shows that; this line does
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add a tag or note to this set"
+          onPress={openNote}
+          hitSlop={6}
+          className="flex-row items-center self-start gap-1 pb-2.5 pl-11 -mt-1 active:opacity-60"
+        >
+          <Ionicons name="add" size={15} color="#8e8e93" />
+          <P className="text-[13px] text-[#8e8e93]" fontFamily="Rubik-Medium">
+            Tag or note
+          </P>
+        </Pressable>
       ) : null}
     </View>
   );
