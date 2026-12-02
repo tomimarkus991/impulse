@@ -1,12 +1,14 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import React, { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
+import Animated from "react-native-reanimated";
 import type { BandUse, LoadStyle, SelectEquipment } from "../../db/types";
 import type { Load } from "../../workout/setBlocks";
 import { inputTextStyle } from "../calendar/addSheet/ColorSwatches";
 import { BandPicture } from "../equipment/BandPicture";
 import { P } from "../P";
 import { toNumber } from "../ui/Field";
+import { useStepNudge } from "../ui/RollingNumber";
 import { StepButton } from "../ui/StepButton";
 
 // Tapping a band chip cycles off → ×1 → ×2 → off
@@ -41,7 +43,9 @@ export const LoadPanel = ({
   onAddBands: () => void;
 }) => {
   const [text, setText] = useState(value.loadKg?.toString() ?? "");
+  const { style: nudgeStyle, nudge } = useStepNudge(6);
   const step = (delta: number) => {
+    nudge(delta > 0 ? 1 : -1);
     const next = Math.max(0, round((value.loadKg ?? 0) + delta));
     setText(next ? next.toString() : "");
     onChange({ ...value, loadKg: next || null });
@@ -61,19 +65,21 @@ export const LoadPanel = ({
         <StepButton icon="remove" label="1 kg less" onStep={() => step(-1)} />
         <View className="flex-row items-center flex-1 h-11 px-3 rounded-[14px] bg-[#222221]">
           {loadStyle === "bodyweight" && <P className="text-lg text-[#a1a1a6]">+</P>}
-          <TextInput
-            accessibilityLabel={loadStyle === "bodyweight" ? "Added kg" : "Weight kg"}
-            keyboardType="decimal-pad"
-            placeholder="0"
-            placeholderTextColor="#6b6b6e"
-            value={text}
-            onChangeText={t => {
-              setText(t);
-              onChange({ ...value, loadKg: toNumber(t) || null });
-            }}
-            className="flex-1 text-lg text-center text-white"
-            style={[inputTextStyle, { fontFamily: "Rubik-SemiBold" }]}
-          />
+          <Animated.View style={[{ flex: 1 }, nudgeStyle]}>
+            <TextInput
+              accessibilityLabel={loadStyle === "bodyweight" ? "Added kg" : "Weight kg"}
+              keyboardType="decimal-pad"
+              placeholder="0"
+              placeholderTextColor="#6b6b6e"
+              value={text}
+              onChangeText={t => {
+                setText(t);
+                onChange({ ...value, loadKg: toNumber(t) || null });
+              }}
+              className="flex-1 text-lg text-center text-white"
+              style={[inputTextStyle, { fontFamily: "Rubik-SemiBold" }]}
+            />
+          </Animated.View>
           <P className="text-lg text-[#a1a1a6]">kg</P>
         </View>
         <StepButton icon="add" label="1 kg more" onStep={() => step(1)} />

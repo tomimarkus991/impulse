@@ -26,6 +26,7 @@ import {
 import type { SetDraft } from "../../workout/types";
 import { P } from "../P";
 import { RealButton } from "../ui/RealButton";
+import { RollingNumber } from "../ui/RollingNumber";
 import { Sheet } from "../ui/Sheet";
 import { StepButton } from "../ui/StepButton";
 import { LoadPanel } from "./LoadPanel";
@@ -88,9 +89,13 @@ const NegativeSeconds = ({
   <View className={`flex-row items-center gap-2 ${inset ? "justify-end pr-9" : "justify-center"}`}>
     <P className="text-[13px] text-[#a1a1a6]">seconds per rep</P>
     <StepButton icon="remove" label="Fewer seconds" size={30} onStep={() => onStepSeconds(-1)} />
-    <P className="text-base min-w-[44px] text-center" fontFamily="Rubik-Medium">
-      {block.seconds ? `${block.seconds} s` : "—"}
-    </P>
+    <RollingNumber value={block.seconds ? `${block.seconds} s` : "—"} distance={8}>
+      {v => (
+        <P className="text-base min-w-[44px] text-center" fontFamily="Rubik-Medium">
+          {v}
+        </P>
+      )}
+    </RollingNumber>
     <StepButton icon="add" label="More seconds" size={30} onStep={() => onStepSeconds(1)} />
   </View>
 );
@@ -119,13 +124,17 @@ const BigBlock = ({
       <View className="flex-row items-center justify-between py-1">
         <StepButton icon="remove" label="Less" size={56} onStep={() => onStep(-1)} />
         <View className="items-center flex-1">
-          <P
-            className="text-[56px] leading-[64px] text-white"
-            fontFamily="Rubik-ExtraBold"
-            style={{ fontVariant: ["tabular-nums"] }}
-          >
-            {valueText(block, kind)}
-          </P>
+          <RollingNumber value={valueText(block, kind)} distance={20}>
+            {v => (
+              <P
+                className="text-[56px] leading-[64px] text-white text-center"
+                fontFamily="Rubik-ExtraBold"
+                style={{ fontVariant: ["tabular-nums"] }}
+              >
+                {v}
+              </P>
+            )}
+          </RollingNumber>
           <View className="flex-row items-center gap-1.5">
             <P className="text-[14px]" fontFamily="Rubik-SemiBold" style={{ color }}>
               {label}
@@ -196,9 +205,13 @@ const BlockRow = ({
           )}
         </View>
         <StepButton icon="remove" label="Less" size={36} onStep={() => onStep(-1)} />
-        <P className="text-xl min-w-[56px] text-center" fontFamily="Rubik-SemiBold">
-          {valueText(block, kind)}
-        </P>
+        <RollingNumber value={valueText(block, kind)} distance={10}>
+          {v => (
+            <P className="text-xl min-w-[56px] text-center" fontFamily="Rubik-SemiBold">
+              {v}
+            </P>
+          )}
+        </RollingNumber>
         <StepButton icon="add" label="More" size={36} onStep={() => onStep(1)} />
         <Pressable
           accessibilityRole="button"
