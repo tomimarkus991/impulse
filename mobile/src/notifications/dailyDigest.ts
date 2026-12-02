@@ -43,10 +43,10 @@ export const setupNotifications = async () => {
       name: "Rest timer",
       importance: Notifications.AndroidImportance.HIGH,
       sound: REST_SOUND,
-      // On the alarm volume, like a timer: many people keep notification volume at 0, and alarms
-      // still sound with the phone on vibrate
+      // On the media volume, like the in-app beeps: many people keep notification volume at 0,
+      // media still plays with the phone on vibrate, and it reaches earbuds
       audioAttributes: {
-        usage: Notifications.AndroidAudioUsage.ALARM,
+        usage: Notifications.AndroidAudioUsage.MEDIA,
         contentType: Notifications.AndroidAudioContentType.SONIFICATION,
       },
       vibrationPattern: [0, 400, 200, 400],
