@@ -293,28 +293,26 @@ export default function WorkoutScreen() {
         />
       </Sheet>
 
-      <Sheet visible={picking} onClose={() => setPicking(false)} tall>
-        <View className="h-[600px]">
-          <ExercisePicker
-            exercises={exercises}
-            onPick={async e => {
-              await addSessionExercise(
-                workout.id,
-                e.id,
-                Math.max(
-                  -1,
-                  ...detail.exercises.filter(x => x.section === "main").map(x => x.position)
-                ) + 1
-              );
-              setPicking(false);
-              reload();
-            }}
-            onCreate={() => {
-              setPicking(false);
-              router.push("/exercises");
-            }}
-          />
-        </View>
+      <Sheet visible={picking} onClose={() => setPicking(false)} tall fill>
+        <ExercisePicker
+          exercises={exercises}
+          onPick={async e => {
+            await addSessionExercise(
+              workout.id,
+              e.id,
+              Math.max(
+                -1,
+                ...detail.exercises.filter(x => x.section === "main").map(x => x.position)
+              ) + 1
+            );
+            setPicking(false);
+            reload();
+          }}
+          onCreate={() => {
+            setPicking(false);
+            router.push("/exercises");
+          }}
+        />
       </Sheet>
 
       <Sheet visible={noteFor !== null} onClose={() => setNoteFor(null)}>

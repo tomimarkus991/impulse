@@ -299,6 +299,8 @@ export default function TemplateEditorScreen() {
           setCreatingName(null);
         }}
         tall
+        // The picker list scrolls itself; the create form needs the sheet's scroll
+        fill={creatingName === null}
       >
         {creatingName !== null ? (
           <ExerciseForm
@@ -311,9 +313,7 @@ export default function TemplateEditorScreen() {
             }}
           />
         ) : (
-          <View className="h-[600px]">
-            <ExercisePicker exercises={exercises} onPick={add} onCreate={setCreatingName} />
-          </View>
+          <ExercisePicker exercises={exercises} onPick={add} onCreate={setCreatingName} />
         )}
       </Sheet>
 
