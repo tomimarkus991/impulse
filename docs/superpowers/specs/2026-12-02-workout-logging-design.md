@@ -212,7 +212,7 @@ Route: `app/workout/[id].tsx` (full screen).
 - **Negative** blocks of a `reps` exercise hold reps plus optional seconds per rep (`2 × 5 s`, stored in `seconds`). For `time` and `duration` exercises every block, negatives included, counts only seconds (minutes on screen for `duration`).
 - **Sides follow the exercise:** no side control. For a `perSide` exercise the set is a LEFT group then a RIGHT group of blocks (no `both`). Each group has its own weight card under its big reps, and its blocks inherit from it. RIGHT starts as a copy of LEFT, starting load included, and mirrors LEFT's edits until RIGHT's own load or blocks are edited (a ghost whose sides differ starts unmirrored). Ghost text shows differing side loads after the sides: `5L 5R · 10/12 kg` (`+10/12 kg` for bodyweight exercises, `heavy band / —` with bands). Old per-side data with `both` segments opens as LEFT with a RIGHT copy.
 - **Prefill:** the editor opens with the row's ghost (blocks and load), or with one Full block at the bottom of the target range (8 for 8–12; the top when there is no bottom, else 0) when there is no history. A confirmed row opens with its saved set.
-- A small **Warm-up** chip (off by default) and a full-width **Save set** RealButton. Saving confirms the set.
+- A small **Warm-up** chip (off by default) and a full-width **Save set** RealButton. Warm-ups come before work sets, so the chip only shows while every earlier set of the exercise is a warm-up (`canWarmupAt`); a set that is already a warm-up keeps it, so it can be turned off. Saving confirms the set.
 
 ### Rest timer
 
@@ -285,7 +285,7 @@ Finished sessions stay editable from **View workout**: sets, segments, notes and
 - `templateDiff`: added, skipped and extra-set cases, and no differences.
 - `restTimer`: start rules for single exercises and for superset members (last vs not last), no rest set, skip/+30 s.
 - `setBlocks`: block inheritance, drops, per-side copy and mirroring, default/ghost prefill, round trip to segments.
-- `sessionFlow`: done detection, card state, superset row order and next row, progress, collapsed summary.
+- `sessionFlow`: done detection, card state, superset row order and next row, progress, collapsed summary, and when a set can be a warm-up.
 - `bubblePosition`: snap to the nearest side edge, clamped to the screen.
 - `unfinished`: the six-hour check, and when to schedule or cancel the reminder.
 - `overlayBubble`: what the bubble over other apps gets (clock, rest split into next exercise and set, ratio clamped), nothing without a workout or when off, and asking only once.

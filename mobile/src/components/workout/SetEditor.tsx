@@ -334,6 +334,7 @@ export const SetEditor = ({
   onSave,
   onClose,
   onAddBands,
+  canWarmup = true,
 }: {
   title: string;
   kind: ExerciseKind;
@@ -348,6 +349,8 @@ export const SetEditor = ({
   onSave: (draft: SetDraft) => void;
   onClose: () => void;
   onAddBands: () => void;
+  /** Warm-ups come first: false once a work set comes before this one */
+  canWarmup?: boolean;
 }) => {
   // The screen mounts a fresh editor per edit, so the initial state is read once here
   const [state, setState] = useState<BlockSet>(() =>
@@ -420,7 +423,10 @@ export const SetEditor = ({
         <P className="flex-1 text-xl" fontFamily="Rubik-SemiBold" numberOfLines={1}>
           {title}
         </P>
-        <WarmupChip on={state.warmup} onPress={() => setState(s => setWarmup(s, !s.warmup))} />
+        {/* Still shown on a set that is already a warm-up, so it can be turned off */}
+        {(canWarmup || state.warmup) && (
+          <WarmupChip on={state.warmup} onPress={() => setState(s => setWarmup(s, !s.warmup))} />
+        )}
       </View>
 
       <MixBar state={state} />

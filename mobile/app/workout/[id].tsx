@@ -67,6 +67,7 @@ import {
   startRestTimer,
 } from "../../src/workout/restTimerStore";
 import {
+  canWarmupAt,
   CardState,
   cardState,
   exerciseRows,
@@ -426,6 +427,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           onSave={draft => save(editing.we, draft, editing.setId)}
           onClose={() => setEditing(null)}
           onAddBands={() => setAddingBands(true)}
+          canWarmup={canWarmupAt(editing.we.sets, editing.setId)}
         />
       )}
 

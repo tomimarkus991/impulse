@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import {
+  canWarmupAt,
   cardState,
   exerciseRows,
   isDone,
@@ -186,5 +187,24 @@ describe("nextUp", () => {
     expect(nextUp([[ex("Chin-up", 3, 3)]], 0)).toBeNull();
     expect(nextUpText(null)).toBe("Last set done");
     expect(nextUpText({ name: "Chin-up", set: 3 })).toBe("Next: Chin-up · set 3");
+  });
+});
+
+describe("canWarmupAt", () => {
+  const w = (id: string, warmup: boolean) => ({ id, warmup });
+
+  it("allows a warm-up while only warm-ups came before", () => {
+    expect(canWarmupAt([])).toBe(true);
+    expect(canWarmupAt([w("a", true), w("b", true)])).toBe(true);
+    expect(canWarmupAt([w("a", true), w("b", false)], "b")).toBe(true);
+  });
+
+  it("refuses one after a work set", () => {
+    expect(canWarmupAt([w("a", false)])).toBe(false);
+    expect(canWarmupAt([w("a", true), w("b", false), w("c", false)], "c")).toBe(false);
+  });
+
+  it("allows the first set to become a warm-up", () => {
+    expect(canWarmupAt([w("a", false), w("b", false)], "a")).toBe(true);
   });
 });

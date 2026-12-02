@@ -166,3 +166,12 @@ export const nextUp = (
 /** The rest timer's line: "Next: Chin-up · set 3", or "Last set done" when nothing is left. */
 export const nextUpText = (up: { name: string; set: number } | null) =>
   up ? `Next: ${up.name} · set ${up.set}` : "Last set done";
+
+/**
+ * Warm-ups come before work sets: a set can be a warm-up only while every set before it is
+ * one. `setId` is the set being edited; without it, a new set after the last.
+ */
+export const canWarmupAt = (sets: { id: string; warmup: boolean }[], setId?: string) => {
+  const index = setId ? sets.findIndex(s => s.id === setId) : sets.length;
+  return sets.slice(0, index < 0 ? sets.length : index).every(s => s.warmup);
+};
