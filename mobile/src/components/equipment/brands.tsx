@@ -13,7 +13,8 @@ type Brand = {
   /** tint for the logo on a neutral surface; undefined keeps its own colours */
   tint?: string;
   selected: { bg: string; lip: string; text: string; logoTint?: string; glow: string; outline?: string };
-  badge: { bg: string; lip: string; text: string };
+  /** no lip = a flat pill */
+  badge: { bg: string; lip?: string; text: string };
 };
 
 export const BRANDS: Brand[] = [
@@ -23,7 +24,7 @@ export const BRANDS: Brand[] = [
     tint: "#FFFFFF",
     // Gornation: the grey pill with a white mark, white text and a white outline
     selected: { bg: "#4a4a49", lip: "#262625", text: "#FFFFFF", logoTint: "#FFFFFF", glow: "#FFFFFF", outline: "#FFFFFF" },
-    badge: { bg: "#3a3a39", lip: "#1f1f1e", text: "#FFFFFF" },
+    badge: { bg: "#3a3a39", text: "#FFFFFF" },
   },
   {
     name: "Decathlon",
@@ -112,9 +113,9 @@ export const BrandBadge = ({ name }: { name: string }) => {
         paddingLeft: brand ? 7 : 10,
         paddingRight: 10,
         paddingTop: 4,
-        paddingBottom: 3,
+        paddingBottom: look.lip ? 3 : 4,
         backgroundColor: look.bg,
-        borderBottomWidth: 3,
+        borderBottomWidth: look.lip ? 3 : 0,
         borderBottomColor: look.lip,
       }}
     >
