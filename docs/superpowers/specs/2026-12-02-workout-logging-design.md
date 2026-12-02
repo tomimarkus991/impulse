@@ -190,36 +190,40 @@ Route: `app/workout/[id].tsx` (full screen).
 
 ### The screen
 
-- Exercises are grouped by section (Warm-up → Main → Accessory). Superset members are joined into one card.
-- An exercise card shows:
-  - the name, and the carried note (`workout_exercise.note`, prefilled from this exercise's last workout_exercise in this preset, otherwise from `template_item.note`)
-  - the target, e.g. `3 × 6–8 · rest 3 min`
-  - one row per planned set
-- **Ghost values:** set *n* shows set *n* of this exercise's most recent `workout_exercise` that belongs to a **finished** session and has at least one confirmed set (skipped rows are passed over). The same preset is preferred, falling back to any preset. When this session plans more sets than last time had, the extras repeat last time's final set. Ghost text looks like `8 · +14 kg` or `12 · Gornation heavy ×2` or `5L 5R`. With no history the row is empty.
-- **✓** confirms the ghost as-is: it creates the set and copies its segments, recomputing `totalKg` with today's bodyweight. **Tapping the row** opens the editor:
-  - reps/seconds stepper
-  - load field
-  - band chips
-  - side
-  - **+ segment** (partial / negative / extra)
-  - warm-up toggle
+- **Hero** in the preset colour with `HeroBackdrop` (shade bands + drifting bubbles): back, title, a ••• menu (Discard, active only), a green **Finish** button top right (active only), the workout clock, a bodyweight chip `78.5 kg ✎`, and a progress bar (confirmed work sets / planned sets; skipped exercises don't count, and sets beyond the plan raise both sides so it never passes 100 %). A finished workout shows its duration instead of a running clock and has no Finish or Discard.
+- **Slim bar:** scrolling past the hero pins a slim bar in the preset colour with the progress bar, the clock and a small green ✓ (Finish).
+- **Timeline:** one dot per card on a line down the left; a superset is one dot and one card. Exercises keep their section order (Warm-up → Main → Accessory). Every card starts open.
+- **Done:** an exercise is done once its confirmed non-warm-up sets reach `plannedSets` (exercises added in the session, with 0 planned, never auto-complete). A done card shows a green ✓ dot and is collapsed to one line, e.g. `Chin-up · 10, 9, 8` (each work set's blocks joined with `+`, per-side sets as `5/5`); tapping it reopens it. When an exercise becomes done during the session, confetti bursts from the dot first (none with reduced motion); on opening a workout, cards that are already done are simply collapsed. A skipped exercise collapses the same way with a grey dot and no confetti.
+- **Superset card:** rows run in the order performed (A1, A2, A1, A2…) with A1/A2 tags. The next row to do is outlined in the preset colour. The card is done when every non-skipped member is done.
+- An exercise card shows the name, the target (e.g. `3 × 6–8 · rest 3 min`), the carried note as a grey line under the target (`workout_exercise.note`, prefilled from this exercise's last workout_exercise in this preset, otherwise from `template_item.note`), and one row per planned set. Rows map to confirmed sets in the order they were confirmed (as today); a warm-up set adds a row, so the planned work rows stay.
+- **Ghost values:** set *n* shows set *n* of this exercise's most recent `workout_exercise` that belongs to a **finished** session and has at least one confirmed set (skipped rows are passed over). The same preset is preferred, falling back to any preset. When this session plans more sets than last time had, the extras repeat last time's final set. Ghost text looks like `8 · +14 kg` or `12 · Gornation heavy ×2` or `5L 5R`. With no history the row is empty and its ✓ is disabled; tapping it opens the editor with the default.
+- **Rows:** the ✓ RealButton confirms the ghost as-is (it copies its segments and recomputes `totalKg` with today's bodyweight). Tapping a row opens the set editor (with the saved set on a confirmed row). Swiping a confirmed row left reveals Delete.
+- **Card ••• menu:** Skip (optional reason, saved to `note`), Edit note, Remove from workout (deletes the row and its sets, after a confirmation when it has sets; the template is untouched and the finish checklist doesn't offer a change for it). A small **+ Set** link stays under the rows.
+- **End of the timeline:** a dashed **+ Exercise** row (status `added`), then the session note.
+- **Bodyweight:** the chip shows `— kg ✎` when unknown. Tapping it opens a small sheet with a big number (starting at 70.0 when unknown), − / + in 0.1 kg steps (hold to repeat) and the line "With clothes, during training". Saving calls `updateWorkoutBodyweight`, which recomputes `totalKg`. This is the clothed in-session weight, kept apart from spec 8's morning weigh-ins.
 
-  Saving the editor confirms the set.
-- **Card actions:** + set, edit or delete a confirmed set, skip (asks for an optional reason, saved to `note`), edit note.
-- **Screen actions:** + exercise (status `added`), finish, discard (deletes the session after a confirmation).
+### Set editor
+
+- A set is a stack of coloured **blocks** (segments): Full, Partial, Negative and Drop. A Full block whose load differs from the block above is coloured as a Drop, also when a saved set is reopened. A thin bar above them shows the mix (each block's width = its reps or seconds).
+- Each block has its own − / + stepper and a remove ×; the last block can't be removed. **+ Partial**, **+ Negative** and **+ Drop** append a block.
+- **Load:** the set's starting load and bands are one line under the title, e.g. `+20 kg · medium band ✎`; tapping it opens an inline load panel (kg field with − / +, band chips that cycle off → ×1 → ×2). Every block inherits load and bands from the block above. **+ Drop** adds a Full block with the inherited load and opens the panel for it; a block whose load differs from the one above shows it, e.g. `Full 5 · ↓ +10 kg` (band drops the same). A drop is stored as a `full` segment with its own `loadKg`/`bands`; no new columns.
+- **Negative** blocks of a `reps` exercise hold reps plus optional seconds per rep (`2 × 5 s`, stored in `seconds`). For `time` and `duration` exercises every block, negatives included, counts only seconds (minutes on screen for `duration`).
+- **Sides follow the exercise:** no side control. For a `perSide` exercise the set is a LEFT group then a RIGHT group of blocks (no `both`); each group's first block inherits the starting load. RIGHT starts as a copy of LEFT and mirrors LEFT's edits until RIGHT itself is edited (a ghost whose sides differ starts unmirrored). Old per-side data with `both` segments opens as LEFT with a RIGHT copy.
+- **Prefill:** the editor opens with the row's ghost (blocks and load), or with one Full block at the bottom of the target range (8 for 8–12; the top when there is no bottom, else 0) when there is no history. A confirmed row opens with its saved set.
+- A small **Warm-up** chip (off by default) and a full-width **Save set** RealButton. Saving confirms the set.
 
 ### Rest timer
 
-- Confirming a set starts a countdown from `workout_exercise.restSec`. For a superset member that isn't the group's last exercise, there is no timer; the next member is highlighted instead. With no rest set, there is no timer.
-- A bottom bar shows the time left, **+30 s** and **Skip**. Confirming the next set cancels the timer.
+- Confirming a set starts a countdown from `workout_exercise.restSec`. In a superset there is no timer until the last member of the round (the last member that still has a row in that round); the next row is outlined instead. The superset's rest is its last member's `restSec`. With no rest set, there is no timer.
+- During rest the slim bar (and the hero, when it is in view) shows the time left, **+30 s** and **Skip**, replacing the bottom bar. Confirming the next set cancels the timer.
 - When the timer starts, a local notification is scheduled for its end time with `expo-notifications` (already set up in `mobile/src/notifications/dailyDigest.ts`). It is cancelled on skip, cancel or finish. In the foreground the phone vibrates instead of showing a notification.
-- The timer's `endsAt` and notification id are kept in the kv-store, so the bar is restored after the app restarts.
+- The timer's `endsAt` and notification id are kept in the kv-store, so the countdown is restored after the app restarts.
 - Rest notifications use `data.type = "rest"`. The digest only cancels its own type (`mobile/src/notifications/dailyDigest.ts:41-44`), so the two don't interfere.
 
 ### Interruptions
 
 - Every confirm or edit is written to SQLite immediately.
-- On app start, an `active` session shows a banner on the calendar ("Push · started 14:10 · Resume / Finish"). After 6 hours the banner says "unfinished".
+- **Workout bubble:** while a session is `active`, a round bubble in the preset colour floats over every screen except the workout screen (it replaces the calendar banner and its 6-hour "unfinished" label). It shows the workout clock; during rest, a ring counts the rest down around it. Tapping it opens the workout. It can be dragged anywhere, snaps to the nearest side edge on release, and remembers its position in the kv-store (`workout.bubble`).
 
 ### Finishing
 
@@ -240,7 +244,7 @@ Finished sessions stay editable from **View workout**: sets, segments, notes and
 
 - `BACKUP_VERSION = 2` (`mobile/src/backup/backup.ts`). Version 2 adds `equipment`, `exercises`, `templateItems`, `workouts`, `workoutExercises`, `workoutSets` and `workoutSetSegments` to the top-level object, plus `archived` on presets and `presetId` on events. Field names match the drizzle column names.
 - `parseBackup` accepts v1 (new lists empty, new fields default) and v2, validating each new row's required fields the same way events and presets are checked today.
-- Restore wipes and reinserts every table in one transaction, parents before children. After a **v1** restore (no workout data), the exercise seed runs again so the library isn't empty. Every restore (file or server) first cancels the rest timer: its notification is cancelled and its kv-store entry cleared. A restored `active` workout shows the normal resume banner.
+- Restore wipes and reinserts every table in one transaction, parents before children. After a **v1** restore (no workout data), the exercise seed runs again so the library isn't empty. Every restore (file or server) first cancels the rest timer: its notification is cancelled and its kv-store entry cleared. A restored `active` workout shows the normal workout bubble.
 - `buildLocalSnapshot` (`mobile/src/sync/localSnapshot.ts`) reads all tables. File export writes v2.
 - One drizzle migration (`npm run drizzle` generates `0010_*`) creates the new tables and adds `event.presetId` and `preset.archived`.
 
@@ -265,7 +269,9 @@ Finished sessions stay editable from **View workout**: sets, segments, notes and
 - `totalKg`: bodyweight style with and without added load, unknown bodyweight, external style, recompute on bodyweight edit.
 - `templateDiff`: added, skipped and extra-set cases, and no differences.
 - `restTimer`: start rules for single exercises and for superset members (last vs not last), no rest set, skip/+30 s.
-- `sessionResume`: active banner, the 6-hour "unfinished" threshold.
+- `setBlocks`: block inheritance, drops, per-side copy and mirroring, default/ghost prefill, round trip to segments.
+- `sessionFlow`: done detection, card state, superset row order and next row, progress, collapsed summary.
+- `bubblePosition`: snap to the nearest side edge, clamped to the screen.
 - Backup: v1 parses into v2 shape, v2 round-trip, invalid rows rejected.
 
 ### API (JUnit + Testcontainers)
