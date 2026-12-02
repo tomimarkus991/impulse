@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import React, { useCallback, useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, View } from "react-native";
 import Animated, {
+  Easing,
   FadeIn,
   FadeOut,
   LinearTransition,
@@ -73,7 +74,7 @@ export default function EquipmentScreen() {
   const motion = reduceMotion
     ? {}
     : {
-        layout: LinearTransition.springify().damping(20).stiffness(220),
+        layout: LinearTransition.duration(220).easing(Easing.out(Easing.cubic)),
         entering: FadeIn.duration(200),
         exiting: FadeOut.duration(150),
       };
