@@ -25,6 +25,7 @@ import {
 } from "../../workout/setBlocks";
 import type { SetDraft } from "../../workout/types";
 import { P } from "../P";
+import { Lip } from "../ui/Lip";
 import { RealButton } from "../ui/RealButton";
 import { RollingNumber } from "../ui/RollingNumber";
 import { Sheet } from "../ui/Sheet";
@@ -261,13 +262,14 @@ const AddTile = ({
       onPressOut={() => setPressed(false)}
       className="flex-1"
     >
-      <View
-        className="gap-1 p-2.5 rounded-[13px] bg-[#2c2c2b]"
-        style={{
-          borderBottomWidth: pressed ? 2 : 4,
-          borderBottomColor: "#1a1a19",
-          transform: [{ translateY: pressed ? 2 : 0 }],
-        }}
+      <Lip
+        pressed={pressed}
+        lip={4}
+        sink={2}
+        color="#2c2c2b"
+        lipColor="#1a1a19"
+        radius={13}
+        faceClassName="gap-1 p-2.5"
       >
         <View
           className="items-center justify-center rounded-[7px] size-6"
@@ -289,7 +291,7 @@ const AddTile = ({
           {label}
         </P>
         <P className="text-[12px] leading-[15px] text-[#8e8e93]">{hint}</P>
-      </View>
+      </Lip>
     </Pressable>
   );
 };

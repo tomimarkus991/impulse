@@ -12,6 +12,7 @@ import {
 } from "../../workout/setTags";
 import { P } from "../P";
 import { Field } from "../ui/Field";
+import { Lip } from "../ui/Lip";
 import { RealButton } from "../ui/RealButton";
 import { Sheet } from "../ui/Sheet";
 
@@ -32,21 +33,27 @@ const TagChip = ({
     accessibilityState={{ checked: selected }}
     accessibilityLabel={label}
     onPress={onPress}
-    className="items-center justify-center px-3.5 h-10 rounded-[10px]"
-    style={({ pressed }) => ({
-      backgroundColor: selected ? color : "#3a3a39",
-      borderBottomWidth: pressed ? 1 : 3,
-      borderBottomColor: "rgba(0,0,0,0.35)",
-      transform: [{ translateY: pressed ? 2 : 0 }],
-    })}
   >
-    <P
-      className="text-[15px]"
-      fontFamily="Rubik-SemiBold"
-      style={{ color: selected ? "#111" : "#E5E5E7" }}
-    >
-      {label}
-    </P>
+    {({ pressed }) => (
+      <Lip
+        pressed={pressed}
+        lip={3}
+        sink={2}
+        color={selected ? color : "#3a3a39"}
+        lipColor="rgba(0,0,0,0.35)"
+        radius={10}
+        height={40}
+        faceStyle={{ alignItems: "center", justifyContent: "center", paddingHorizontal: 14 }}
+      >
+        <P
+          className="text-[15px]"
+          fontFamily="Rubik-SemiBold"
+          style={{ color: selected ? "#111" : "#E5E5E7" }}
+        >
+          {label}
+        </P>
+      </Lip>
+    )}
   </Pressable>
 );
 

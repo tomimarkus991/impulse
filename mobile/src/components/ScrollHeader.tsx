@@ -10,6 +10,7 @@ import Animated, {
   FadeOutRight,
 } from "react-native-reanimated";
 import { P } from "./P";
+import { Lip } from "./ui/Lip";
 
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { format } from "date-fns";
@@ -60,15 +61,20 @@ const StepButton = ({
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
       hitSlop={6}
-      className="items-center justify-center rounded-[10px] size-9"
-      style={{
-        backgroundColor: pressed ? "#4a4a49" : "#3a3a39",
-        borderBottomWidth: pressed ? 1 : 3,
-        borderBottomColor: "#1f1f1e",
-        transform: [{ translateY: pressed ? 2 : 0 }],
-      }}
     >
-      <Ionicons name={icon} size={18} color="#E5E5E7" />
+      <Lip
+        pressed={pressed}
+        lip={3}
+        sink={2}
+        color={pressed ? "#4a4a49" : "#3a3a39"}
+        lipColor="#1f1f1e"
+        radius={10}
+        height={36}
+        width={36}
+        faceStyle={{ alignItems: "center", justifyContent: "center" }}
+      >
+        <Ionicons name={icon} size={18} color="#E5E5E7" />
+      </Lip>
     </Pressable>
   );
 };
@@ -84,17 +90,21 @@ const TodayButton = ({ onPress }: { onPress: () => void }) => {
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
       hitSlop={6}
-      className="items-center justify-center h-9 px-3 rounded-[10px]"
-      style={{
-        backgroundColor: pressed ? "#4a4a49" : "#3a3a39",
-        borderBottomWidth: pressed ? 1 : 3,
-        borderBottomColor: "#1f1f1e",
-        transform: [{ translateY: pressed ? 2 : 0 }],
-      }}
     >
-      <P className="text-[14px]" fontFamily="Rubik-SemiBold">
-        {format(new Date(), "d MMM")}
-      </P>
+      <Lip
+        pressed={pressed}
+        lip={3}
+        sink={2}
+        color={pressed ? "#4a4a49" : "#3a3a39"}
+        lipColor="#1f1f1e"
+        radius={10}
+        height={36}
+        faceStyle={{ alignItems: "center", justifyContent: "center", paddingHorizontal: 12 }}
+      >
+        <P className="text-[14px]" fontFamily="Rubik-SemiBold">
+          {format(new Date(), "d MMM")}
+        </P>
+      </Lip>
     </Pressable>
   );
 };

@@ -177,11 +177,12 @@ export const SlidingTabs = <T extends string>({
               left: PAD,
               width: pillWidth,
               borderRadius: 10,
-              backgroundColor: primary ? "#0A84FF" : "#3a3a39",
+              backgroundColor: primary ? "#0060c0" : "#3a3a39",
             },
+            // The primary pill gets a lip: its darker colour shows under the face (not a bottom
+            // border, which thins out at the corners on Android)
             primary && {
-              borderBottomWidth: 3,
-              borderBottomColor: "#0060c0",
+              paddingBottom: 3,
               shadowColor: "#0A84FF",
               shadowOpacity: 0.5,
               shadowRadius: 8,
@@ -190,7 +191,9 @@ export const SlidingTabs = <T extends string>({
             },
             pillStyle,
           ]}
-        />
+        >
+          {primary && <View style={{ flex: 1, borderRadius: 10, backgroundColor: "#0A84FF" }} />}
+        </Animated.View>
       )}
       {options.map(o => (
         <Item

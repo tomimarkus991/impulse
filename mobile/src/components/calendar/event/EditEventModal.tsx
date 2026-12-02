@@ -26,6 +26,7 @@ import { formatTarget } from "../../../workout/formatTarget";
 import { resolveEventPreset } from "../../../workout/planWorkout";
 import { sortLayout } from "../../../workout/templateLayout";
 import { Field } from "../../ui/Field";
+import { Lip } from "../../ui/Lip";
 import { Sheet } from "../../ui/Sheet";
 import { ensureNoActiveWorkout } from "../../workout/useStartWorkout";
 import { useModal } from "../../../hooks/ModalContext";
@@ -58,27 +59,35 @@ const ActionChip = ({
     accessibilityLabel={label}
     accessibilityState={{ selected: active }}
     onPress={onPress}
-    className="items-center flex-1 gap-1.5 py-3 rounded-[16px]"
-    style={({ pressed }) => ({
-      backgroundColor: active ? "#3a3a39" : "#2c2c2b",
-      borderBottomWidth: pressed ? 2 : 4,
-      borderBottomColor: "#121212",
-      transform: [{ translateY: pressed ? 2 : 0 }],
-      shadowColor: "#000",
-      shadowOpacity: 0.4,
-      shadowRadius: 5,
-      shadowOffset: { width: 0, height: 3 },
-      elevation: pressed ? 1 : 4,
-    })}
+    className="flex-1"
   >
-    {icon}
-    <P
-      className="text-[13px]"
-      fontFamily="Rubik-Medium"
-      style={{ color: danger ? "#ff6b6b" : "#E5E5E7" }}
-    >
-      {label}
-    </P>
+    {({ pressed }) => (
+      <Lip
+        pressed={pressed}
+        lip={4}
+        sink={2}
+        color={active ? "#3a3a39" : "#2c2c2b"}
+        lipColor="#121212"
+        radius={16}
+        style={{
+          shadowColor: "#000",
+          shadowOpacity: 0.4,
+          shadowRadius: 5,
+          shadowOffset: { width: 0, height: 3 },
+          elevation: pressed ? 1 : 4,
+        }}
+        faceClassName="items-center gap-1.5 py-3"
+      >
+        {icon}
+        <P
+          className="text-[13px]"
+          fontFamily="Rubik-Medium"
+          style={{ color: danger ? "#ff6b6b" : "#E5E5E7" }}
+        >
+          {label}
+        </P>
+      </Lip>
+    )}
   </Pressable>
 );
 
@@ -151,13 +160,12 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
   return (
     <Sheet visible={isEditEventModalVisible} onClose={closeModal}>
       {/* Header in the event's colour with the preset page's drifting bubbles */}
-      <View
-        className="overflow-hidden rounded-[22px] px-5 pt-4 pb-5"
-        style={{
-          backgroundColor: event.color,
-          borderBottomWidth: 5,
-          borderBottomColor: "rgba(0,0,0,0.35)",
-        }}
+      <Lip
+        lip={5}
+        color={event.color}
+        lipColor="rgba(0,0,0,0.35)"
+        radius={22}
+        faceClassName="overflow-hidden px-5 pt-4 pb-5"
       >
         <HeroBackdrop />
         <P
@@ -183,7 +191,7 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
         >
           {subtitle}
         </P>
-      </View>
+      </Lip>
 
       {items.length > 0 && (
         <View>

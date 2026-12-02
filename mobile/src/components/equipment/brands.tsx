@@ -1,6 +1,7 @@
 import React from "react";
 import { Image, Pressable, View } from "react-native";
 import { P } from "../P";
+import { Lip } from "../ui/Lip";
 import { SelectRing } from "../ui/SelectRing";
 
 /**
@@ -93,38 +94,48 @@ export const BrandChip = ({
         accessibilityLabel={brand.name}
         accessibilityState={{ selected }}
         onPress={onPress}
-        className="flex-row items-center gap-2.5 pl-2.5 pr-5 h-12 rounded-full"
-        style={({ pressed }) => ({
-          backgroundColor: selected ? s.bg : "#3a3a39",
-          borderBottomWidth: pressed ? 2 : 5,
-          borderBottomColor: selected ? s.lip : "#1f1f1e",
-          transform: [{ translateY: pressed ? 3 : 0 }],
-          borderWidth: selected && s.outline ? 1.5 : 0,
-          borderColor: s.outline,
-          shadowColor: selected ? s.glow : "#000",
-          shadowOpacity: selected ? (s.outline ? 0.25 : 0.45) : 0.4,
-          shadowRadius: selected ? 12 : 5,
-          shadowOffset: { width: 0, height: 4 },
-          elevation: pressed ? 1 : 5,
-        })}
       >
-        <View
-          className="items-center justify-center rounded-full size-8"
-          style={{ backgroundColor: selected ? "transparent" : "#262625" }}
-        >
-          <Logo
-            brand={brand}
-            size={brand.tint ? 18 : 26}
-            tint={selected ? s.logoTint : brand.tint}
-          />
-        </View>
-        <P
-          className="text-[15px]"
-          fontFamily="Rubik-Medium"
-          style={{ color: selected ? s.text : "#E5E5E7" }}
-        >
-          {brand.name}
-        </P>
+        {({ pressed }) => (
+          <Lip
+            pressed={pressed}
+            lip={5}
+            sink={3}
+            color={selected ? s.bg : "#3a3a39"}
+            lipColor={selected ? s.lip : "#1f1f1e"}
+            radius={24}
+            height={48}
+            style={{
+              shadowColor: selected ? s.glow : "#000",
+              shadowOpacity: selected ? (s.outline ? 0.25 : 0.45) : 0.4,
+              shadowRadius: selected ? 12 : 5,
+              shadowOffset: { width: 0, height: 4 },
+              elevation: pressed ? 1 : 5,
+            }}
+            faceStyle={{
+              borderWidth: selected && s.outline ? 1.5 : 0,
+              borderColor: s.outline,
+            }}
+            faceClassName="flex-row items-center gap-2.5 pl-2.5 pr-5"
+          >
+            <View
+              className="items-center justify-center rounded-full size-8"
+              style={{ backgroundColor: selected ? "transparent" : "#262625" }}
+            >
+              <Logo
+                brand={brand}
+                size={brand.tint ? 18 : 26}
+                tint={selected ? s.logoTint : brand.tint}
+              />
+            </View>
+            <P
+              className="text-[15px]"
+              fontFamily="Rubik-Medium"
+              style={{ color: selected ? s.text : "#E5E5E7" }}
+            >
+              {brand.name}
+            </P>
+          </Lip>
+        )}
       </Pressable>
     </View>
   );
@@ -135,22 +146,24 @@ export const BrandBadge = ({ name }: { name: string }) => {
   const brand = brandOf(name);
   const look = brand?.badge ?? { bg: "#3a3a39", lip: "#1f1f1e", text: "#E5E5E7" };
   return (
-    <View
-      className="flex-row items-center self-start gap-1.5 rounded-full"
-      style={{
+    <Lip
+      lip={look.lip ? 3 : 0}
+      color={look.bg}
+      lipColor={look.lip ?? look.bg}
+      radius={999}
+      style={{ alignSelf: "flex-start" }}
+      faceClassName="flex-row items-center gap-1.5"
+      faceStyle={{
         paddingLeft: brand ? 7 : 10,
         paddingRight: 10,
         paddingTop: 4,
         paddingBottom: look.lip ? 3 : 4,
-        backgroundColor: look.bg,
-        borderBottomWidth: look.lip ? 3 : 0,
-        borderBottomColor: look.lip,
       }}
     >
       {brand && <Logo brand={brand} size={brand.tint ? 12 : 16} tint={brand.tint} />}
       <P className="text-[12px]" fontFamily="Rubik-Medium" style={{ color: look.text }}>
         {brand?.name ?? name}
       </P>
-    </View>
+    </Lip>
   );
 };

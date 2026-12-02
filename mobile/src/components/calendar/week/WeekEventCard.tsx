@@ -6,6 +6,7 @@ import { eventSubline } from "../../../utils/week";
 import { resolveEventPreset } from "../../../workout/planWorkout";
 import { P } from "../../P";
 import { HeroBackdrop } from "../../presets/PresetHero";
+import { Lip } from "../../ui/Lip";
 import { cardLift } from "../../ui/RealButton";
 import { StartEventWorkoutButton } from "./StartEventWorkoutButton";
 
@@ -59,17 +60,18 @@ export const WeekEventCard = ({
       onPress={onPress}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
-      className="rounded-[16px]"
-      style={{
-        backgroundColor: event.color,
-        borderBottomWidth: pressed ? LIP - SINK : LIP,
-        borderBottomColor: "rgba(0,0,0,0.35)",
-        transform: [{ translateY: pressed ? SINK : 0 }],
-        ...cardLift,
-      }}
     >
-      {/* The event's colour with the preset page's shading and drifting bubbles, clipped to the card */}
-      <View className="overflow-hidden rounded-[16px]">
+      {/* The event's colour with the preset page's shading and drifting bubbles, clipped to the face */}
+      <Lip
+        pressed={pressed}
+        lip={LIP}
+        sink={SINK}
+        color={event.color}
+        lipColor="rgba(0,0,0,0.35)"
+        radius={16}
+        style={cardLift}
+        faceClassName="overflow-hidden"
+      >
         <HeroBackdrop seed={event.id} bubbles={CARD_BUBBLES} still={!active} />
         <View className="flex-row items-center gap-3 px-4 py-3">
           <View className="flex-1">
@@ -94,7 +96,7 @@ export const WeekEventCard = ({
           </View>
           {showStart && <StartEventWorkoutButton event={event} preset={preset} />}
         </View>
-      </View>
+      </Lip>
     </Pressable>
   );
 };

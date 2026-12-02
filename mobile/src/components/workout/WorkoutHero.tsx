@@ -19,6 +19,7 @@ import { clearRestTimer, extendRestTimer } from "../../workout/restTimerStore";
 import { useRestTimer } from "../../workout/useRestTimer";
 import { P } from "../P";
 import { HeroBackdrop, HeroIconButton } from "../presets/PresetHero";
+import { Lip } from "../ui/Lip";
 import { RealButton } from "../ui/RealButton";
 
 /** Elapsed time since `startedAt`, ticking each second until `finishedAt` is set. */
@@ -99,19 +100,22 @@ const BarPill = ({
       onPressOut={() => setPressed(false)}
       hitSlop={4}
     >
-      <View
-        className="items-center justify-center px-3 h-8 rounded-[10px]"
-        style={{
-          backgroundColor: `rgba(255,255,255,${pressed ? 0.32 : 0.2})`,
-          borderBottomWidth: pressed ? 1 : 3,
-          borderBottomColor: "rgba(0,0,0,0.25)",
-          transform: [{ translateY: pressed ? 2 : 0 }],
-        }}
+      {/* See-through over the hero colour: the dark lip sits under the whole face */}
+      <Lip
+        pressed={pressed}
+        lip={3}
+        sink={2}
+        color={`rgba(255,255,255,${pressed ? 0.4 : 0.28})`}
+        lipColor="rgba(0,0,0,0.25)"
+        under="transparent"
+        radius={10}
+        height={32}
+        faceStyle={{ alignItems: "center", justifyContent: "center", paddingHorizontal: 12 }}
       >
         <P className="text-[14px] text-white" fontFamily="Rubik-SemiBold">
           {title}
         </P>
-      </View>
+      </Lip>
     </Pressable>
   );
 };

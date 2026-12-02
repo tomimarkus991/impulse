@@ -1,6 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
+import { Lip } from "./Lip";
 
 const HOLD_DELAY = 400;
 const REPEAT_EVERY = 80;
@@ -67,23 +68,21 @@ export const StepButton = ({
         repeat.onPressOut();
       }}
     >
-      <View
-        style={{
-          width: size,
-          height: size,
-          // Square like the week arrows; a lip on a circle looks off
-          borderRadius: Math.round(size * 0.28),
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: "#3a3a39",
-          borderBottomWidth: pressed ? lip - 2 : lip,
-          borderBottomColor: "#1f1f1e",
-          transform: [{ translateY: pressed ? 2 : 0 }],
-          opacity: disabled ? 0.4 : 1,
-        }}
+      {/* Square like the week arrows; a lip on a circle looks off */}
+      <Lip
+        pressed={pressed}
+        lip={lip}
+        sink={2}
+        color="#3a3a39"
+        lipColor="#1f1f1e"
+        radius={Math.round(size * 0.28)}
+        height={size}
+        width={size}
+        style={{ opacity: disabled ? 0.4 : 1 }}
+        faceStyle={{ alignItems: "center", justifyContent: "center" }}
       >
         <Ionicons name={icon} size={size * 0.5} color="#fff" />
-      </View>
+      </Lip>
     </Pressable>
   );
 };

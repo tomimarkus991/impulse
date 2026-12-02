@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import React from "react";
 import { Pressable, View } from "react-native";
 import { P } from "../P";
+import { Lip } from "./Lip";
 
 /**
  * The pressable button (design-library RealButton, ported to React Native): a solid colour
@@ -115,17 +116,17 @@ export const RealButton = ({
       {({ pressed }) => {
         const down = pressed && !disabled;
         return (
-          // Two layers: the lip is a solid block in the darker colour, with the face on top of it.
-          // A bottom border on a rounded view thins out at the corners on Android, so it read as a
-          // thin line instead of a lip. Pressing slides the face down over the lip.
-          <View
+          // The look lives in Lip: a solid lip layer under the face (see Lip for why)
+          <Lip
+            pressed={down}
+            lip={outline ? 0 : s.lip}
+            sink={outline ? 0 : s.sink}
+            color={colors.bg}
+            lipColor={outline ? "transparent" : colors.lip}
+            radius={s.radius}
+            height={s.height}
+            width={iconOnly ? s.height : undefined}
             style={{
-              height: s.height,
-              width: iconOnly ? s.height : undefined,
-              borderRadius: s.radius,
-              backgroundColor: outline ? "transparent" : colors.lip,
-              paddingTop: down ? s.sink : 0,
-              paddingBottom: outline ? 0 : down ? s.lip - s.sink : s.lip,
               opacity: disabled ? 0.6 : 1,
               ...(!disabled && {
                 shadowColor: v.glow,
@@ -135,43 +136,38 @@ export const RealButton = ({
                 elevation: outline ? 0 : down ? 1 : 5,
               }),
             }}
+            faceStyle={{
+              paddingHorizontal: iconOnly ? 0 : s.px,
+              alignItems: "center",
+              justifyContent: "center",
+              // The outline has no fill to stack on, so its thicker bottom rim stays its lip
+              ...(outline && {
+                borderWidth: 2,
+                borderColor: colors.lip,
+                borderBottomWidth: down ? s.lip - s.sink : s.lip,
+                transform: [{ translateY: down ? s.sink : 0 }],
+              }),
+            }}
           >
-            <View
-              style={{
-                flex: 1,
-                borderRadius: s.radius,
-                backgroundColor: colors.bg,
-                paddingHorizontal: iconOnly ? 0 : s.px,
-                alignItems: "center",
-                justifyContent: "center",
-                // The outline has no fill to stack on, so its thicker bottom rim stays its lip
-                ...(outline && {
-                  borderWidth: 2,
-                  borderColor: colors.lip,
-                  borderBottomWidth: down ? s.lip - s.sink : s.lip,
-                }),
-              }}
-            >
-              {children ?? (
-                <View className="flex-row items-center gap-2">
-                  {icon && <Ionicons name={icon} size={18} color={textColor} />}
-                  {title != null && (
-                    <P
-                      className={s.text}
-                      fontFamily={
-                        variant === "primary" || variant === "success" || outline
-                          ? "Rubik-SemiBold"
-                          : "Rubik-Medium"
-                      }
-                      style={{ color: textColor }}
-                    >
-                      {title}
-                    </P>
-                  )}
-                </View>
-              )}
-            </View>
-          </View>
+            {children ?? (
+              <View className="flex-row items-center gap-2">
+                {icon && <Ionicons name={icon} size={18} color={textColor} />}
+                {title != null && (
+                  <P
+                    className={s.text}
+                    fontFamily={
+                      variant === "primary" || variant === "success" || outline
+                        ? "Rubik-SemiBold"
+                        : "Rubik-Medium"
+                    }
+                    style={{ color: textColor }}
+                  >
+                    {title}
+                  </P>
+                )}
+              </View>
+            )}
+          </Lip>
         );
       }}
     </Pressable>

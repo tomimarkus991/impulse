@@ -1,7 +1,7 @@
 import { Alert, Modal, Pressable, View } from "react-native";
 import { useModal } from "../../../hooks/ModalContext";
 import { P } from "../../P";
-import clsx from "clsx";
+import { Lip } from "../../ui/Lip";
 import { format, isSameDay, startOfDay } from "date-fns";
 import { useEvent } from "../../../hooks/EventContext";
 
@@ -31,14 +31,6 @@ export const RestModal = ({}: Props) => {
 
         <View className="flex flex-row justify-between">
           <Pressable
-            className={clsx(
-              "py-2 px-8 rounded-lg",
-              "inline-flex items-center justify-center",
-              "border-b-[6px]",
-              "transition-all duration-300",
-              "active:translate-y-[0.2rem] active:duration-75 active:border-[#14532D]",
-              "bg-[#14532D] text-[#f3f2f0] border-[#0B411E]"
-            )}
             onPress={() => {
               const restDate = startOfDay("day");
 
@@ -91,22 +83,38 @@ export const RestModal = ({}: Props) => {
               setIsRestModalVisible(false);
             }}
           >
-            <P className="text-xl">Take a rest day</P>
+            {({ pressed }) => (
+              <Lip
+                pressed={pressed}
+                lip={6}
+                sink={3}
+                color="#14532D"
+                lipColor="#0B411E"
+                radius={8}
+                faceClassName="items-center justify-center px-8 py-2"
+              >
+                <P className="text-xl">Take a rest day</P>
+              </Lip>
+            )}
           </Pressable>
           <Pressable
-            className={clsx(
-              "py-2 px-4 rounded-lg",
-              "inline-flex items-center justify-center",
-              "border-b-[6px]",
-              "transition-all duration-300",
-              "active:translate-y-[0.2rem] active:duration-75 active:border-[#2A2B88]",
-              "bg-[#2A2B88] text-[#f3f2f0] border-[#151D64]"
-            )}
             onPress={() => {
               setIsRestModalVisible(false);
             }}
           >
-            <P className="text-xl">No</P>
+            {({ pressed }) => (
+              <Lip
+                pressed={pressed}
+                lip={6}
+                sink={3}
+                color="#2A2B88"
+                lipColor="#151D64"
+                radius={8}
+                faceClassName="items-center justify-center px-4 py-2"
+              >
+                <P className="text-xl">No</P>
+              </Lip>
+            )}
           </Pressable>
         </View>
       </View>
