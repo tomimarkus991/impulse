@@ -10,6 +10,9 @@ import { Field, toNumber } from "../ui/Field";
 import { SlidingTabs } from "../ui/SlidingTabs";
 import { BandPicture } from "./BandPicture";
 
+// Quick picks under the brand field; tapping the active one clears it
+const BRAND_SUGGESTIONS = ["Gornation", "Decathlon"];
+
 // Common band colours (Gornation and most brands colour-code by strength)
 export const BAND_COLORS = {
   yellow: "#eab308",
@@ -74,6 +77,26 @@ export const EquipmentForm = ({
         value={brand}
         onChangeText={setBrand}
       />
+      <View className="flex-row gap-2 -mt-2">
+        {BRAND_SUGGESTIONS.map(b => {
+          const active = brand.trim() === b;
+          return (
+            <Pressable
+              key={b}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              onPress={() => setBrand(active ? "" : b)}
+              className="px-3.5 h-9 items-center justify-center rounded-full"
+              style={({ pressed }) => ({
+                backgroundColor: active ? "#0A84FF" : "#3a3a39",
+                transform: [{ scale: pressed ? 0.9 : 1 }],
+              })}
+            >
+              <P className="text-[14px] text-white">{b}</P>
+            </Pressable>
+          );
+        })}
+      </View>
       <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">Strength</P>
       <SlidingTabs
         options={optionsOf(STRENGTH_LABEL)}
