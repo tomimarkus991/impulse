@@ -53,8 +53,6 @@ export const WeekEventCard = ({ event, isToday, templateCounts, durations, onPre
         transform: [{ translateY: pressed ? SINK : 0 }],
         ...(isToday
           ? {
-              borderWidth: 2,
-              borderColor: PRIMARY,
               shadowColor: PRIMARY,
               shadowOpacity: 0.45,
               shadowRadius: 10,
