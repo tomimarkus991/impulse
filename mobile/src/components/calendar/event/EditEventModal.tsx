@@ -257,6 +257,7 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
         {!workout && canStart && (
           <RealButton
             title="Start workout"
+            color={event.color}
             onPress={async () => {
               if (!preset || !(await ensureNoActiveWorkout(reloadWorkoutStatus, closeModal)))
                 return;
@@ -272,6 +273,7 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
         {workout?.status === "active" && (
           <RealButton
             title="Resume"
+            color={event.color}
             onPress={() => {
               closeModal();
               router.push(`/workout/${workout.id}`);

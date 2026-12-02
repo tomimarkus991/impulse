@@ -3,6 +3,7 @@ import React from "react";
 import { Pressable, View } from "react-native";
 import { P } from "../P";
 import { Lip } from "./Lip";
+import { textColorOn } from "../../utils/presets";
 
 /**
  * The pressable button (design-library RealButton, ported to React Native): a solid colour
@@ -83,6 +84,8 @@ export const RealButton = ({
   icon,
   className,
   accessibilityLabel,
+  color,
+  textColor: textOverride,
 }: {
   title?: string;
   children?: React.ReactNode;
@@ -93,8 +96,21 @@ export const RealButton = ({
   icon?: keyof typeof Ionicons.glyphMap;
   className?: string;
   accessibilityLabel?: string;
+  /** A preset colour in place of the variant's (e.g. Start workout); the lip is a darker shade of it */
+  color?: string;
+  /** Text and icon colour over `color`, when the default (white, dark on yellow) isn't wanted */
+  textColor?: string;
 }) => {
-  const v = VARIANTS[variant];
+  const v = color
+    ? {
+        bg: color,
+        lip: "rgba(0,0,0,0.35)",
+        text: textOverride ?? textColorOn(color),
+        glow: color,
+        glowOpacity: 0.45,
+        glowRadius: 10,
+      }
+    : VARIANTS[variant];
   const s = SIZES[size];
   const textColor = disabled ? DISABLED.text : v.text;
   // An icon on its own: a rounded square, never a circle (a lip on a circle looks off)
@@ -123,6 +139,8 @@ export const RealButton = ({
             sink={outline ? 0 : s.sink}
             color={colors.bg}
             lipColor={outline ? "transparent" : colors.lip}
+            // A translucent lip darkens the face colour under it
+            under={color && !disabled ? color : undefined}
             radius={s.radius}
             height={s.height}
             width={iconOnly ? s.height : undefined}
@@ -156,7 +174,7 @@ export const RealButton = ({
                   <P
                     className={s.text}
                     fontFamily={
-                      variant === "primary" || variant === "success" || outline
+                      color || variant === "primary" || variant === "success" || outline
                         ? "Rubik-SemiBold"
                         : "Rubik-Medium"
                     }

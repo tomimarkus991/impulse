@@ -318,9 +318,9 @@ export default function TemplateEditorScreen() {
               </>
             ) : (
               <RealButton
-                variant="outline"
                 icon="play"
                 title="Start workout"
+                color={preset?.color}
                 onPress={async () => {
                   if (!preset || starting.current) return;
                   starting.current = true;
@@ -381,6 +381,7 @@ export default function TemplateEditorScreen() {
         <P className="text-sm text-[#a1a1a6]">Events already on the calendar keep their colour.</P>
         <RealButton
           title={draftTitle.trim() ? "Save" : "Type a name"}
+          color={draftColor || undefined}
           disabled={!draftTitle.trim()}
           onPress={saveEdit}
         />

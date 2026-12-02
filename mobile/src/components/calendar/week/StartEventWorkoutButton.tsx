@@ -27,6 +27,8 @@ export const StartEventWorkoutButton = ({
       <RealButton
         size="pillSm"
         title="Resume"
+        color="#FFFFFF"
+        textColor={event.color}
         onPress={async () => {
           const workout = await getWorkoutForEvent(event.id);
           if (workout) router.push(`/workout/${workout.id}`);
@@ -41,6 +43,9 @@ export const StartEventWorkoutButton = ({
     <RealButton
       size="pillSm"
       title="Start"
+      // White on the preset-coloured card, with the card's colour as the text
+      color="#FFFFFF"
+      textColor={event.color}
       onPress={async () => {
         if (started.current) return;
         started.current = true;
