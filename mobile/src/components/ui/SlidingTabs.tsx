@@ -151,7 +151,14 @@ export const SlidingTabs = <T extends string>({
   return (
     <View
       accessibilityRole="tablist"
-      onLayout={e => setWidth(e.nativeEvent.layout.width)}
+      onLayout={e => {
+        // Place the pill before it is first drawn; otherwise it shows on the first option for a
+        // frame and then jumps to the selected one
+        const w = e.nativeEvent.layout.width;
+        x.value = index * ((w - PAD * 2) / options.length);
+        shownIndex.current = index;
+        setWidth(w);
+      }}
       style={{
         flexDirection: "row",
         padding: PAD,
