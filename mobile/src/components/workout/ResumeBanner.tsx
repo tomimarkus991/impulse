@@ -1,12 +1,13 @@
 import { useFocusEffect, router } from "expo-router";
 import { format } from "date-fns";
 import React, { useCallback, useState } from "react";
-import { AppState, Pressable, View } from "react-native";
+import { AppState, View } from "react-native";
 import type { SelectWorkout } from "../../db/types";
 import { getActiveWorkout } from "../../db/workoutSession";
 import { useEvent } from "../../hooks/EventContext";
 import { resumeState } from "../../workout/sessionResume";
 import { P } from "../P";
+import { RealButton } from "../ui/RealButton";
 
 export const ResumeBanner = () => {
   const { presets, workoutStatus } = useEvent();
@@ -35,14 +36,11 @@ export const ResumeBanner = () => {
       <P className="flex-1 text-[15px]">
         {title} · {state.unfinished ? "unfinished" : `started ${format(active.startedAt, "HH:mm")}`}
       </P>
-      <Pressable
+      <RealButton
+        size="pillSm"
+        title={state.unfinished ? "Open" : "Resume"}
         onPress={() => router.push(`/workout/${active.id}`)}
-        className="px-3.5 h-9 justify-center rounded-full bg-primary"
-      >
-        <P className="text-[15px] text-white" fontFamily="Rubik-SemiBold">
-          {state.unfinished ? "Open" : "Resume"}
-        </P>
-      </Pressable>
+      />
     </View>
   );
 };

@@ -7,6 +7,7 @@ import type { SegmentDraft, SetDraft } from "../../workout/types";
 import { inputTextStyle } from "../calendar/addSheet/ColorSwatches";
 import { BandPicture } from "../equipment/BandPicture";
 import { P } from "../P";
+import { RealButton, cardLift } from "../ui/RealButton";
 import { ChoiceChips } from "../ui/Chips";
 import { toNumber } from "../ui/Field";
 import { Sheet } from "../ui/Sheet";
@@ -77,7 +78,7 @@ const SegmentEditor = ({
   const [load, setLoad] = useState(segment.loadKg?.toString() ?? "");
 
   return (
-    <View className="gap-3 p-4 rounded-[18px] bg-[#2c2c2b]">
+    <View className="gap-3 p-4 rounded-[18px] bg-[#2c2c2b]" style={cardLift}>
       <View className="flex-row items-center justify-between">
         <ChoiceChips<SegmentKind>
           options={[
@@ -242,21 +243,9 @@ export const SetEditor = ({
       </View>
       <View className="flex-row gap-2.5">
         {onDelete && (
-          <Pressable
-            onPress={onDelete}
-            className="items-center justify-center px-4 h-[52px] rounded-[14px] bg-[#3a2321]"
-          >
-            <P className="text-base text-[#ff6961]">Delete</P>
-          </Pressable>
+          <RealButton variant="danger" title="Delete" onPress={onDelete} />
         )}
-        <Pressable
-          onPress={() => onSave(draft)}
-          className="items-center justify-center flex-1 h-[52px] rounded-[14px] bg-primary"
-        >
-          <P className="text-base text-white" fontFamily="Rubik-SemiBold">
-            Save set
-          </P>
-        </Pressable>
+        <RealButton title="Save set" className="flex-1" onPress={() => onSave(draft)} />
       </View>
     </Sheet>
   );

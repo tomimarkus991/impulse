@@ -9,6 +9,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Backup, BackupError } from "../src/backup/backup";
 import { pickBackup, restoreBackup, saveBackupToFolder } from "../src/backup/fileBackup";
 import { P } from "../src/components/P";
+import { cardLift } from "../src/components/ui/RealButton";
 import { ScreenHeader } from "../src/components/ui/ScreenHeader";
 import { onDataChanged } from "../src/data/onDataChanged";
 import { loadPresets } from "../src/db/presets";
@@ -191,6 +192,7 @@ export default function SettingsScreen() {
           <Pressable
             onPress={() => Linking.openSettings()}
             className="flex-row items-center gap-3 p-4 rounded-[18px] bg-[#3a2a12]"
+            style={cardLift}
           >
             <Ionicons name="warning-outline" size={20} color="#eab308" />
             <P className="flex-1 text-[15px]">

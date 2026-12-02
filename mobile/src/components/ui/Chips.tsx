@@ -1,31 +1,9 @@
 import clsx from "clsx";
 import React from "react";
-import { Pressable, View } from "react-native";
-import { P } from "../P";
+import { View } from "react-native";
+import { RealChip as Chip } from "./RealChip";
 
 type Option<T extends string> = { value: T; label: string };
-
-const Chip = ({
-  label,
-  selected,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-}) => (
-  <Pressable
-    accessibilityRole="button"
-    accessibilityState={{ selected }}
-    onPress={onPress}
-    className={clsx(
-      "px-3.5 h-9 justify-center rounded-full",
-      selected ? "bg-primary" : "bg-[#3a3a39]"
-    )}
-  >
-    <P className={clsx("text-[15px]", selected ? "text-white" : "text-[#E5E5E7]")}>{label}</P>
-  </Pressable>
-);
 
 export const ChoiceChips = <T extends string>({
   options,

@@ -21,6 +21,7 @@ import { StartWorkoutSheet } from "../../workout/StartWorkoutSheet";
 import { ensureNoActiveWorkout } from "../../workout/useStartWorkout";
 import { useModal } from "../../../hooks/ModalContext";
 import { P } from "../../P";
+import { RealButton } from "../../ui/RealButton";
 import { ColorPicker } from "../ColorPicker";
 import { useEvent } from "../../../hooks/EventContext";
 import { onDataChanged } from "../../../data/onDataChanged";
@@ -153,42 +154,31 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
         </View>
         <View className="gap-2.5 mt-8">
           {!workout && canStart && (
-            <Pressable
+            <RealButton
+              title="Start workout"
               onPress={async () =>
                 (await ensureNoActiveWorkout(reloadWorkoutStatus, closeModal)) && setStarting(true)
               }
-              className="items-center justify-center h-[52px] rounded-[14px] bg-primary"
-            >
-              <P className="text-base text-white" fontFamily="Rubik-SemiBold">
-                Start workout
-              </P>
-            </Pressable>
+            />
           )}
           {workout?.status === "active" && (
-            <Pressable
+            <RealButton
+              title="Resume"
               onPress={() => {
                 closeModal();
                 router.push(`/workout/${workout.id}`);
               }}
-              className="items-center justify-center h-[52px] rounded-[14px] bg-primary"
-            >
-              <P className="text-base text-white" fontFamily="Rubik-SemiBold">
-                Resume
-              </P>
-            </Pressable>
+            />
           )}
           {workout?.status === "finished" && (
-            <Pressable
+            <RealButton
+              variant="neutral"
+              title="View workout"
               onPress={() => {
                 closeModal();
                 router.push(`/workout/${workout.id}`);
               }}
-              className="items-center justify-center h-[52px] rounded-[14px] bg-[#2c2c2b]"
-            >
-              <P className="text-base" fontFamily="Rubik-Medium">
-                View workout
-              </P>
-            </Pressable>
+            />
           )}
           {workout?.status === "cancelled" && (
             <P className="text-center text-[#a1a1a6]">
@@ -205,17 +195,16 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
                   placeholder="e.g. sick"
                   autoFocus
                 />
-                <Pressable
+                <RealButton
+                  variant="danger"
+                  title="Save as not trained"
                   onPress={async () => {
                     await cancelTraining(event, preset?.id ?? null, cancelNote);
                     setCancelling(false);
                     setCancelNote("");
                     reloadWorkoutStatus();
                   }}
-                  className="items-center justify-center h-11 rounded-[14px] bg-[#3a2321]"
-                >
-                  <P className="text-base text-[#ff6961]">Save as not trained</P>
-                </Pressable>
+                />
               </View>
             ) : (
               <Pressable

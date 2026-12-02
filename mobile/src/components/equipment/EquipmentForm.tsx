@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { TextInput, View } from "react-native";
 import type { EquipmentInput } from "../../db/equipment";
 import type { SelectEquipment } from "../../db/types";
 import { STRENGTH_LABEL, STRENGTHS } from "../../workout/labels";
 import { ColorSwatches } from "../calendar/addSheet/ColorSwatches";
 import { P } from "../P";
+import { RealButton } from "../ui/RealButton";
 import { optionsOf } from "../ui/Chips";
 import { Field, toNumber } from "../ui/Field";
 import { RealChip } from "../ui/RealChip";
@@ -118,24 +119,12 @@ export const EquipmentForm = ({
       />
       <View className="flex-row gap-2.5">
         {onRemove && (
-          <Pressable
-            onPress={onRemove}
-            className="items-center justify-center px-4 h-[52px] rounded-[14px] bg-[#3a2321]"
-          >
-            <P className="text-base text-[#ff6961]" fontFamily="Rubik-Medium">
-              Remove
-            </P>
-          </Pressable>
+          <RealButton variant="danger" title="Remove" onPress={onRemove} />
         )}
-        <Pressable
-          onPress={onCancel}
-          className="items-center justify-center flex-1 h-[52px] rounded-[14px] bg-[#2c2c2b]"
-        >
-          <P className="text-base" fontFamily="Rubik-Medium">
-            Cancel
-          </P>
-        </Pressable>
-        <Pressable
+        <RealButton variant="neutral" title="Cancel" onPress={onCancel} className="flex-1" />
+        <RealButton
+          title="Save"
+          className="flex-1"
           disabled={!trimmed}
           onPress={() =>
             onSave({
@@ -147,13 +136,7 @@ export const EquipmentForm = ({
               assistKg: toNumber(assistKg),
             })
           }
-          className="items-center justify-center flex-1 h-[52px] rounded-[14px]"
-          style={{ backgroundColor: trimmed ? "#0A84FF" : "#3a3a39" }}
-        >
-          <P className="text-base text-white" fontFamily="Rubik-SemiBold">
-            Save
-          </P>
-        </Pressable>
+        />
       </View>
     </View>
   );

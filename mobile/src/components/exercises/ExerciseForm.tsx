@@ -1,10 +1,11 @@
 import React, { useState } from "react";
-import { Pressable, Switch, View } from "react-native";
+import { Switch, View } from "react-native";
 import type { ExerciseInput } from "../../db/exercises";
 import { parseAreas } from "../../db/exercises";
 import type { Area, ExerciseKind, LoadStyle, Pattern, SelectExercise } from "../../db/types";
 import { AREA_LABEL, KIND_LABEL, LOAD_STYLE_LABEL, PATTERN_LABEL } from "../../workout/labels";
 import { P } from "../P";
+import { RealButton } from "../ui/RealButton";
 import { ChoiceChips, MultiChips, optionsOf } from "../ui/Chips";
 import { Field } from "../ui/Field";
 
@@ -71,35 +72,17 @@ export const ExerciseForm = ({
       <MultiChips options={optionsOf(AREA_LABEL)} values={areas} onChange={setAreas} />
       <View className="flex-row gap-2.5">
         {onRemove && (
-          <Pressable
-            onPress={onRemove}
-            className="items-center justify-center px-4 h-[52px] rounded-[14px] bg-[#3a2321]"
-          >
-            <P className="text-base text-[#ff6961]" fontFamily="Rubik-Medium">
-              Remove
-            </P>
-          </Pressable>
+          <RealButton variant="danger" title="Remove" onPress={onRemove} />
         )}
-        <Pressable
-          onPress={onCancel}
-          className="items-center justify-center flex-1 h-[52px] rounded-[14px] bg-[#2c2c2b]"
-        >
-          <P className="text-base" fontFamily="Rubik-Medium">
-            Cancel
-          </P>
-        </Pressable>
-        <Pressable
+        <RealButton variant="neutral" title="Cancel" onPress={onCancel} className="flex-1" />
+        <RealButton
+          title="Save"
+          className="flex-1"
           disabled={!valid}
           onPress={() =>
             pattern && onSave({ name: trimmed, kind, perSide, loadStyle, pattern, areas })
           }
-          className="items-center justify-center flex-1 h-[52px] rounded-[14px]"
-          style={{ backgroundColor: valid ? "#0A84FF" : "#3a3a39" }}
-        >
-          <P className="text-base text-white" fontFamily="Rubik-SemiBold">
-            Save
-          </P>
-        </Pressable>
+        />
       </View>
     </View>
   );

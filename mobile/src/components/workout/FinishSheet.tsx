@@ -10,6 +10,7 @@ import {
 } from "../../db/workoutSession";
 import { DiffLine, templateDiff } from "../../workout/templateDiff";
 import { P } from "../P";
+import { RealButton } from "../ui/RealButton";
 import { Sheet } from "../ui/Sheet";
 
 const lineText = (line: DiffLine, name: (exerciseId: string) => string) =>
@@ -81,14 +82,7 @@ export const FinishSheet = ({
             );
           })}
           {current.workout.note && <P className="text-[#a1a1a6]">{current.workout.note}</P>}
-          <Pressable
-            onPress={toTemplateStep}
-            className="items-center justify-center h-[52px] rounded-[14px] bg-[#14532d]"
-          >
-            <P className="text-base text-white" fontFamily="Rubik-SemiBold">
-              Finish
-            </P>
-          </Pressable>
+          <RealButton variant="success" title="Finish" onPress={toTemplateStep} />
         </>
       ) : (
         <>
@@ -111,14 +105,7 @@ export const FinishSheet = ({
               <P className="flex-1 text-[17px]">{lineText(line, name)}</P>
             </Pressable>
           ))}
-          <Pressable
-            onPress={() => finish(lines)}
-            className="items-center justify-center h-[52px] rounded-[14px] bg-primary"
-          >
-            <P className="text-base text-white" fontFamily="Rubik-SemiBold">
-              Done
-            </P>
-          </Pressable>
+          <RealButton title="Done" onPress={() => finish(lines)} />
         </>
       )}
     </Sheet>

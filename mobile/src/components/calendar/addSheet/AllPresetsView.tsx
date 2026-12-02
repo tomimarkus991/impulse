@@ -6,6 +6,7 @@ import { colors } from "../../../config";
 import { SelectPreset } from "../../../db/types";
 import { filterPresets, otherPresets, pinnedPresets } from "../../../utils/presets";
 import { P } from "../../P";
+import { RealButton, cardLift } from "../../ui/RealButton";
 import { ColorSwatches, inputTextStyle } from "./ColorSwatches";
 import { textColorOn } from "./PresetTile";
 
@@ -87,7 +88,7 @@ const NewPresetForm = ({
   const trimmed = title.trim();
 
   return (
-    <View className="gap-4 p-4 rounded-[18px] bg-[#2c2c2b]">
+    <View className="gap-4 p-4 rounded-[18px] bg-[#2c2c2b]" style={cardLift}>
       <View className="flex-row items-center justify-between">
         <P className="text-lg" fontFamily="Rubik-SemiBold">
           New preset
@@ -172,16 +173,13 @@ export const AllPresetsView = ({
             All presets
           </P>
         </View>
-        <Pressable
+        <RealButton
+          size="pill"
+          icon="add"
+          title="New"
           accessibilityLabel="New preset"
           onPress={() => setIsCreating(true)}
-          className="flex-row items-center gap-1 px-3.5 rounded-full h-11 bg-primary"
-        >
-          <Ionicons name="add" size={20} color="#FFFFFF" />
-          <P className="text-base text-white" fontFamily="Rubik-SemiBold">
-            New
-          </P>
-        </Pressable>
+        />
       </View>
 
       {isCreating ? (

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { Pressable } from "react-native";
 import { loadStartDefaults } from "../../db/workoutSession";
 import { P } from "../P";
+import { RealButton } from "../ui/RealButton";
 import { Field, toNumber } from "../ui/Field";
 import { Sheet } from "../ui/Sheet";
 
@@ -52,18 +52,14 @@ export const StartWorkoutSheet = ({
         onChangeText={setLabel}
         placeholder="e.g. Simon phase 3 wk 1"
       />
-      <Pressable
+      <RealButton
+        title="Start workout"
         disabled={busy}
         onPress={async () => {
           setBusy(true); // a double tap would insert a second workout for the same event
           await onStart({ bodyweightKg: toNumber(bodyweight), programLabel: label.trim() || null });
         }}
-        className="items-center justify-center h-[52px] rounded-[14px] bg-primary"
-      >
-        <P className="text-base text-white" fontFamily="Rubik-SemiBold">
-          Start workout
-        </P>
-      </Pressable>
+      />
     </Sheet>
   );
 };

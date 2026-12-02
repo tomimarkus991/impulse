@@ -10,6 +10,7 @@ import { formatTarget } from "../../workout/formatTarget";
 import { ghostSets } from "../../workout/ghostValues";
 import type { SetDraft } from "../../workout/types";
 import { P } from "../P";
+import { cardLift } from "../ui/RealButton";
 
 export type CardHandlers = {
   onConfirmGhost: (we: SessionExercise, ghost: SetDraft) => void;
@@ -87,7 +88,7 @@ export const ExerciseCard = ({
   editable: boolean;
   handlers: CardHandlers;
 }) => (
-  <View className="gap-4 p-4 rounded-[18px] bg-[#2c2c2b]">
+  <View className="gap-4 p-4 rounded-[18px] bg-[#2c2c2b]" style={cardLift}>
     {members.map(we => (
       <View
         key={we.id}

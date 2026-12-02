@@ -1,4 +1,3 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ActionSheetIOS, Alert, Platform, Pressable, ScrollView, View } from "react-native";
@@ -6,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { EquipmentForm } from "../../src/components/equipment/EquipmentForm";
 import { ExercisePicker } from "../../src/components/exercises/ExercisePicker";
 import { P } from "../../src/components/P";
+import { RealButton } from "../../src/components/ui/RealButton";
 import { Field, toNumber } from "../../src/components/ui/Field";
 import { ScreenHeader } from "../../src/components/ui/ScreenHeader";
 import { Sheet } from "../../src/components/ui/Sheet";
@@ -245,20 +245,15 @@ export default function WorkoutScreen() {
 
         {editable && (
           <View className="flex-row gap-2.5">
-            <Pressable
+            <RealButton
+              variant="neutral"
+              icon="add"
+              title="Exercise"
+              className="flex-1"
               onPress={() => setPicking(true)}
-              className="flex-row items-center justify-center flex-1 gap-2 h-[52px] rounded-[14px] bg-[#2c2c2b]"
-            >
-              <Ionicons name="add" size={18} color="#E5E5E7" />
-              <P className="text-base">Exercise</P>
-            </Pressable>
+            />
             {isActive && (
-              <Pressable
-                onPress={discard}
-                className="items-center justify-center px-4 h-[52px] rounded-[14px] bg-[#3a2321]"
-              >
-                <P className="text-base text-[#ff6961]">Discard</P>
-              </Pressable>
+              <RealButton variant="danger" title="Discard" onPress={discard} />
             )}
           </View>
         )}
@@ -335,7 +330,8 @@ export default function WorkoutScreen() {
           autoFocus
           multiline
         />
-        <Pressable
+        <RealButton
+          title="Save"
           onPress={async () => {
             if (!noteFor) return;
             if (noteFor.mode === "skip") await skipSessionExercise(noteFor.we.id, noteText);
@@ -343,12 +339,7 @@ export default function WorkoutScreen() {
             setNoteFor(null);
             reload();
           }}
-          className="items-center justify-center h-[52px] rounded-[14px] bg-primary"
-        >
-          <P className="text-base text-white" fontFamily="Rubik-SemiBold">
-            Save
-          </P>
-        </Pressable>
+        />
       </Sheet>
 
       {finishing && (

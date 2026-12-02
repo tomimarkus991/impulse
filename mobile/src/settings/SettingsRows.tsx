@@ -2,11 +2,15 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import React, { ReactNode } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { P } from "../components/P";
+import { cardLift } from "../components/ui/RealButton";
 
 export const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <View className="gap-2">
     <P className="px-1 text-[13px] uppercase tracking-wider text-[#a1a1a6]">{title}</P>
-    <View className="overflow-hidden rounded-[18px] bg-[#2c2c2b]">{children}</View>
+    {/* shadow lives on the outer view: overflow-hidden would clip it on iOS */}
+    <View className="rounded-[18px] bg-[#2c2c2b]" style={cardLift}>
+      <View className="overflow-hidden rounded-[18px]">{children}</View>
+    </View>
   </View>
 );
 

@@ -1,9 +1,10 @@
 import React from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { formatRest } from "../../workout/formatTarget";
 import { clearRestTimer, extendRestTimer } from "../../workout/restTimerStore";
 import { useRestTimer } from "../../workout/useRestTimer";
 import { P } from "../P";
+import { RealButton } from "../ui/RealButton";
 
 export const RestBar = () => {
   const { timer, secondsLeft } = useRestTimer();
@@ -17,20 +18,13 @@ export const RestBar = () => {
           {formatRest(secondsLeft)}
         </P>
       </View>
-      <Pressable
+      <RealButton
+        variant="neutral"
+        size="pill"
+        title="+30 s"
         onPress={() => extendRestTimer(30)}
-        className="items-center justify-center px-4 h-11 rounded-full bg-[#2c2c2b]"
-      >
-        <P className="text-base">+30 s</P>
-      </Pressable>
-      <Pressable
-        onPress={() => clearRestTimer()}
-        className="items-center justify-center px-4 h-11 rounded-full bg-primary"
-      >
-        <P className="text-base text-white" fontFamily="Rubik-SemiBold">
-          Skip
-        </P>
-      </Pressable>
+      />
+      <RealButton size="pill" title="Skip" onPress={() => clearRestTimer()} />
     </View>
   );
 };

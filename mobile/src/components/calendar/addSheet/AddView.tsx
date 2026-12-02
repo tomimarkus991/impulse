@@ -5,6 +5,7 @@ import { Pressable, TextInput, View } from "react-native";
 import { SelectPreset } from "../../../db/types";
 import { otherPresets, pinnedPresets } from "../../../utils/presets";
 import { P } from "../../P";
+import { RealButton } from "../../ui/RealButton";
 import { ColorSwatches, inputTextStyle } from "./ColorSwatches";
 import { PresetTile, textColorOn } from "./PresetTile";
 
@@ -96,14 +97,7 @@ export const AddView = ({
           <P className="text-[15px] text-[#a1a1a6]" fontFamily="Rubik-Medium">
             Pick one
           </P>
-          <Pressable
-            onPress={onOpenEdit}
-            className="items-center justify-center px-4 rounded-full h-11 bg-primary"
-          >
-            <P className="text-base text-white" fontFamily="Rubik-SemiBold">
-              Edit
-            </P>
-          </Pressable>
+          <RealButton size="pill" title="Edit" onPress={onOpenEdit} />
         </View>
 
         <TileGrid>

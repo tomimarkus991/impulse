@@ -4,6 +4,7 @@ import { Pressable, TextInput, View } from "react-native";
 import { SelectPreset } from "../../../db/types";
 import { canPin, pinnedPresets } from "../../../utils/presets";
 import { P } from "../../P";
+import { RealButton, cardLift } from "../../ui/RealButton";
 import { ColorSwatches, inputTextStyle } from "./ColorSwatches";
 import { PresetTile, textColorOn } from "./PresetTile";
 
@@ -122,17 +123,14 @@ export const EditPresetsView = ({
           </P>
           <P className="text-sm text-[#a1a1a6]">Tap a tile to change it</P>
         </View>
-        <Pressable
+        <RealButton
+          size="pill"
+          title="Done"
           onPress={() => {
             commitTitle();
             onDone();
           }}
-          className="items-center justify-center h-11 px-4 rounded-full bg-primary"
-        >
-          <P className="text-base text-white" fontFamily="Rubik-SemiBold">
-            Done
-          </P>
-        </Pressable>
+        />
       </View>
 
       <View className="gap-2">
@@ -145,7 +143,7 @@ export const EditPresetsView = ({
       </View>
 
       {editing && (
-        <View className="gap-3 p-4 rounded-[18px] bg-[#2c2c2b]">
+        <View className="gap-3 p-4 rounded-[18px] bg-[#2c2c2b]" style={cardLift}>
           <TextInput
             accessibilityLabel="Preset name"
             value={draftTitle}
@@ -175,30 +173,26 @@ export const EditPresetsView = ({
                 </IconButton>
               </>
             )}
-            <Pressable
+            <RealButton
+              variant="neutral"
+              size="pill"
+              icon="barbell-outline"
+              title="Exercises"
               accessibilityLabel={`Exercises for ${editing.title}`}
               onPress={() => {
                 commitTitle();
                 onOpenTemplate(editing);
               }}
-              className="flex-row items-center gap-1.5 px-3.5 h-11 rounded-full bg-[#2c2c2b]"
-            >
-              <Ionicons name="barbell-outline" size={18} color="#E5E5E7" />
-              <P className="text-base" fontFamily="Rubik-Medium">
-                Exercises
-              </P>
-            </Pressable>
+            />
             <View className="flex-1" />
-            <Pressable
+            <RealButton
+              variant="danger"
+              size="pill"
+              icon="trash-outline"
+              title="Delete"
               accessibilityLabel={`Delete ${editing.title}`}
               onPress={() => onDelete(editing)}
-              className="flex-row items-center gap-1.5 px-3.5 h-11 rounded-full bg-[#3a2321]"
-            >
-              <Ionicons name="trash-outline" size={18} color="#ff6961" />
-              <P className="text-base text-[#ff6961]" fontFamily="Rubik-Medium">
-                Delete
-              </P>
-            </Pressable>
+            />
           </View>
           <ColorSwatches
             selected={editing.color}
@@ -220,17 +214,15 @@ export const EditPresetsView = ({
             New preset
           </P>
         </Pressable>
-        <Pressable
+        <RealButton
+          variant="neutral"
+          title={`All presets (${presets.length})`}
+          className="flex-1"
           onPress={() => {
             commitTitle();
             onOpenAll();
           }}
-          className="items-center justify-center flex-1 h-[52px] rounded-[14px] bg-[#2c2c2b]"
-        >
-          <P className="text-base" fontFamily="Rubik-Medium">
-            All presets ({presets.length})
-          </P>
-        </Pressable>
+        />
       </View>
     </View>
   );

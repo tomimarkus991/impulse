@@ -1,0 +1,138 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import clsx from "clsx";
+import React from "react";
+import { Pressable, View } from "react-native";
+import { P } from "../P";
+
+/**
+ * The pressable button (design-library RealButton, ported to React Native): a solid colour
+ * with a darker bottom lip. Pressing sinks it and thins the lip with an instant snap, so it
+ * feels physically pushed. Disabled buttons go flat grey, with no lip and no press.
+ */
+export type RealButtonVariant = "primary" | "neutral" | "danger" | "success";
+export type RealButtonSize = "lg" | "pill" | "pillSm";
+
+const VARIANTS: Record<
+  RealButtonVariant,
+  { bg: string; lip: string; text: string; glow: string; glowOpacity: number; glowRadius: number }
+> = {
+  primary: {
+    bg: "#0A84FF",
+    lip: "#0060c0",
+    text: "#FFFFFF",
+    glow: "#0A84FF",
+    glowOpacity: 0.5,
+    glowRadius: 10,
+  },
+  neutral: {
+    bg: "#3a3a39",
+    lip: "#1f1f1e",
+    text: "#E5E5E7",
+    glow: "#000",
+    glowOpacity: 0.4,
+    glowRadius: 6,
+  },
+  danger: {
+    bg: "#3a2321",
+    lip: "#22120f",
+    text: "#ff6961",
+    glow: "#000",
+    glowOpacity: 0.4,
+    glowRadius: 6,
+  },
+  success: {
+    bg: "#14532d",
+    lip: "#0b2e19",
+    text: "#FFFFFF",
+    glow: "#14532d",
+    glowOpacity: 0.55,
+    glowRadius: 10,
+  },
+};
+
+const SIZES: Record<RealButtonSize, { className: string; lip: number; sink: number; text: string }> =
+  {
+    // full-width action buttons (forms, sheets, bottom bars)
+    lg: { className: "h-[52px] px-4 rounded-[14px]", lip: 6, sink: 3, text: "text-base" },
+    // compact header / inline pills
+    pill: { className: "h-11 px-4 rounded-full", lip: 4, sink: 2, text: "text-base" },
+    // smaller inline pill (banners)
+    pillSm: { className: "h-9 px-3.5 rounded-full", lip: 4, sink: 2, text: "text-[15px]" },
+  };
+
+const DISABLED = { bg: "#3a3a39", text: "#8e8e93" };
+
+export const RealButton = ({
+  title,
+  children,
+  onPress,
+  variant = "primary",
+  size = "lg",
+  disabled,
+  icon,
+  className,
+  accessibilityLabel,
+}: {
+  title?: string;
+  children?: React.ReactNode;
+  onPress?: () => void;
+  variant?: RealButtonVariant;
+  size?: RealButtonSize;
+  disabled?: boolean;
+  icon?: keyof typeof Ionicons.glyphMap;
+  className?: string;
+  accessibilityLabel?: string;
+}) => {
+  const v = VARIANTS[variant];
+  const s = SIZES[size];
+  const textColor = disabled ? DISABLED.text : v.text;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      className={clsx("items-center justify-center", s.className, className)}
+      style={({ pressed }) =>
+        disabled
+          ? { backgroundColor: DISABLED.bg }
+          : {
+              backgroundColor: v.bg,
+              borderBottomWidth: pressed ? s.lip - s.sink : s.lip,
+              borderBottomColor: v.lip,
+              transform: [{ translateY: pressed ? s.sink : 0 }],
+              shadowColor: v.glow,
+              shadowOpacity: v.glowOpacity,
+              shadowRadius: v.glowRadius,
+              shadowOffset: { width: 0, height: 4 },
+              elevation: pressed ? 1 : 5,
+            }
+      }
+    >
+      {children ?? (
+        <View className="flex-row items-center gap-2">
+          {icon && <Ionicons name={icon} size={18} color={textColor} />}
+          {title != null && (
+            <P
+              className={s.text}
+              fontFamily={variant === "primary" || variant === "success" ? "Rubik-SemiBold" : "Rubik-Medium"}
+              style={{ color: textColor }}
+            >
+              {title}
+            </P>
+          )}
+        </View>
+      )}
+    </Pressable>
+  );
+};
+
+/** Subtle lift for static cards and panels: a drop shadow, no lip (they aren't buttons). */
+export const cardLift = {
+  shadowColor: "#000",
+  shadowOpacity: 0.35,
+  shadowRadius: 8,
+  shadowOffset: { width: 0, height: 4 },
+  elevation: 4,
+} as const;

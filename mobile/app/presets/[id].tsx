@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ExerciseForm } from "../../src/components/exercises/ExerciseForm";
 import { ExercisePicker } from "../../src/components/exercises/ExercisePicker";
 import { P } from "../../src/components/P";
+import { RealButton } from "../../src/components/ui/RealButton";
 import { TemplateItemCard } from "../../src/components/templates/TemplateItemCard";
 import { ScreenHeader } from "../../src/components/ui/ScreenHeader";
 import { Sheet } from "../../src/components/ui/Sheet";
@@ -116,17 +117,14 @@ export default function TemplateEditorScreen() {
         title={preset?.title ?? "Template"}
         right={
           items.length > 0 && preset ? (
-            <Pressable
+            <RealButton
+              size="pill"
+              title="Start now"
               onPress={async () =>
                 (await ensureNoActiveWorkout(reloadWorkoutStatus)) &&
                 setStarting(true)
               }
-              className="px-3.5 h-11 justify-center rounded-full bg-primary"
-            >
-              <P className="text-base text-white" fontFamily="Rubik-SemiBold">
-                Start now
-              </P>
-            </Pressable>
+            />
           ) : undefined
         }
       />
@@ -196,37 +194,30 @@ export default function TemplateEditorScreen() {
         )}
         <View className="flex-row gap-2.5">
           {selected.length >= 2 ? (
-            <Pressable
+            <RealButton
+              variant="neutral"
+              icon="link"
+              title={`Make superset ${nextGroupLetter(items)}`}
+              className="flex-1"
               onPress={() => applyLayout(group(items, selected))}
-              className="flex-row items-center justify-center flex-1 gap-2 h-[52px] rounded-[14px] bg-[#2c2c2b]"
-            >
-              <Ionicons name="link" size={18} color="#fff" />
-              <P className="text-base" fontFamily="Rubik-Medium">
-                Make superset {nextGroupLetter(items)}
-              </P>
-            </Pressable>
+            />
           ) : selectedGroups.length > 0 ? (
-            <Pressable
+            <RealButton
+              variant="neutral"
+              icon="unlink"
+              title={`Split superset ${selectedGroups.join(", ")}`}
+              className="flex-1"
               onPress={() =>
                 applyLayout(selectedGroups.flatMap((g) => ungroup(items, g)))
               }
-              className="flex-row items-center justify-center flex-1 gap-2 h-[52px] rounded-[14px] bg-[#2c2c2b]"
-            >
-              <Ionicons name="unlink" size={18} color="#fff" />
-              <P className="text-base" fontFamily="Rubik-Medium">
-                Split superset {selectedGroups.join(", ")}
-              </P>
-            </Pressable>
+            />
           ) : null}
-          <Pressable
+          <RealButton
+            icon="add"
+            title="Exercise"
+            className="flex-1"
             onPress={() => setPicking(true)}
-            className="flex-row items-center justify-center flex-1 gap-2 h-[52px] rounded-[14px] bg-primary"
-          >
-            <Ionicons name="add" size={20} color="#fff" />
-            <P className="text-base text-white" fontFamily="Rubik-SemiBold">
-              Exercise
-            </P>
-          </Pressable>
+          />
         </View>
       </View>
 
