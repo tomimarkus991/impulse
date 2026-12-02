@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
 import type { BandUse, LoadStyle, SelectEquipment } from "../../db/types";
@@ -12,7 +12,7 @@ import { useStepNudge } from "../ui/RollingNumber";
 import { StepButton } from "../ui/StepButton";
 
 // Tapping a band chip cycles off → ×1 → ×2 → off
-const cycleBand = (bands: BandUse[], id: string): BandUse[] => {
+export const cycleBand = (bands: BandUse[], id: string): BandUse[] => {
   const current = bands.find(b => b.equipmentId === id);
   if (!current) return [...bands, { equipmentId: id, wraps: 1 }];
   if (current.wraps === 1) return bands.map(b => (b.equipmentId === id ? { ...b, wraps: 2 } : b));
@@ -33,6 +33,7 @@ export const LoadPanel = ({
   onChange,
   onDone,
   onAddBands,
+  showBands = true,
 }: {
   title: string;
   value: Load;
@@ -41,8 +42,14 @@ export const LoadPanel = ({
   onChange: (load: Load) => void;
   onDone: () => void;
   onAddBands: () => void;
+  /** Off when the band chips already show next to it (the weight card). */
+  showBands?: boolean;
 }) => {
   const [text, setText] = useState(value.loadKg?.toString() ?? "");
+  // Follows kg changed from outside (the weight card's − / +); "12." while typing still matches 12
+  useEffect(() => {
+    if ((toNumber(text) || null) !== value.loadKg) setText(value.loadKg?.toString() ?? "");
+  }, [value.loadKg]);
   const { style: nudgeStyle, nudge } = useStepNudge(6);
   const step = (delta: number) => {
     nudge(delta > 0 ? 1 : -1);
@@ -84,38 +91,53 @@ export const LoadPanel = ({
         </View>
         <StepButton icon="add" label="1 kg more" onStep={() => step(1)} />
       </View>
-      {loadStyle === "bodyweight" &&
-        (bands.length === 0 ? (
-          <Pressable onPress={onAddBands} className="flex-row items-center gap-2 h-10">
-            <Ionicons name="add-circle-outline" size={20} color="#0A84FF" />
-            <P className="text-[15px] text-primary">Add your bands</P>
-          </Pressable>
-        ) : (
-          <View className="flex-row flex-wrap gap-2">
-            {bands.map(b => {
-              const use = value.bands.find(u => u.equipmentId === b.id);
-              return (
-                <Pressable
-                  key={b.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${b.name}${use ? ` ×${use.wraps}` : ""}`}
-                  onPress={() => onChange({ ...value, bands: cycleBand(value.bands, b.id) })}
-                >
-                  <View
-                    className="flex-row items-center gap-2 px-3 h-9 rounded-full"
-                    style={{ backgroundColor: use ? "#0A84FF" : "#3a3a39" }}
-                  >
-                    <BandPicture image={b.image} color={b.color} size={20} />
-                    <P className="text-[14px] text-white">
-                      {b.name}
-                      {use ? ` ×${use.wraps}` : ""}
-                    </P>
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
-        ))}
+      {showBands && loadStyle === "bodyweight" && (
+        <BandChips bands={bands} value={value} onChange={onChange} onAddBands={onAddBands} />
+      )}
     </View>
   );
 };
+
+/** The user's bands as chips (tap cycles off → ×1 → ×2 → off), or a link to add some. */
+export const BandChips = ({
+  bands,
+  value,
+  onChange,
+  onAddBands,
+}: {
+  bands: SelectEquipment[];
+  value: Load;
+  onChange: (load: Load) => void;
+  onAddBands: () => void;
+}) =>
+  bands.length === 0 ? (
+    <Pressable onPress={onAddBands} className="flex-row items-center gap-2 h-10">
+      <Ionicons name="add-circle-outline" size={20} color="#0A84FF" />
+      <P className="text-[15px] text-primary">Add your bands</P>
+    </Pressable>
+  ) : (
+    <View className="flex-row flex-wrap gap-2">
+      {bands.map(b => {
+        const use = value.bands.find(u => u.equipmentId === b.id);
+        return (
+          <Pressable
+            key={b.id}
+            accessibilityRole="button"
+            accessibilityLabel={`${b.name}${use ? ` ×${use.wraps}` : ""}`}
+            onPress={() => onChange({ ...value, bands: cycleBand(value.bands, b.id) })}
+          >
+            <View
+              className="flex-row items-center gap-2 px-3 h-9 rounded-full"
+              style={{ backgroundColor: use ? "#0A84FF" : "#3a3a39" }}
+            >
+              <BandPicture image={b.image} color={b.color} size={20} />
+              <P className="text-[14px] text-white">
+                {b.name}
+                {use ? ` ×${use.wraps}` : ""}
+              </P>
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );

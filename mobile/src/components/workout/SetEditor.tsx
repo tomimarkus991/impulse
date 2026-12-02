@@ -29,6 +29,8 @@ import { RealButton } from "../ui/RealButton";
 import { RollingNumber } from "../ui/RollingNumber";
 import { Sheet } from "../ui/Sheet";
 import { StepButton } from "../ui/StepButton";
+import { stepLoad } from "../../workout/loadCard";
+import { LoadCard } from "./LoadCard";
 import { LoadPanel } from "./LoadPanel";
 
 export const BLOCK_COLOR: Record<BlockType, string> = {
@@ -386,73 +388,70 @@ export const SetEditor = ({
       onChange={load => changeLoad(t, load)}
       onDone={() => setLoadTarget(null)}
       onAddBands={onAddBands}
+      showBands={t.type !== "start"}
     />
   );
   const isTarget = (side: Side, key: number) =>
     loadTarget?.type === "block" && loadTarget.side === side && loadTarget.key === key;
   const isStartTarget = (side: Side) => loadTarget?.type === "start" && loadTarget.side === side;
 
-  /** A side's starting load line: `+10 kg · Medium band ✎`. */
-  const startLine = (g: SideGroup) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={g.side === "both" ? "Edit load" : `Edit ${g.side} load`}
-      onPress={() => setLoadTarget(isStartTarget(g.side) ? null : { type: "start", side: g.side })}
-      hitSlop={6}
-      className="self-start"
-    >
-      <P className="text-[15px] text-[#c7c7cc]">{formatLoad(g.start, loadStyle, bandNames)} ✎</P>
-    </Pressable>
+  /** A side's starting load: the weight card under its big reps. */
+  const startCard = (g: SideGroup) => (
+    <LoadCard
+      value={g.start}
+      loadStyle={loadStyle}
+      bands={bands}
+      editing={isStartTarget(g.side)}
+      // Reads the latest start, so a held stepper keeps counting
+      onStep={dir => setState(s => setStartLoad(s, g.side, stepLoad(groupStart(s, g.side), dir)))}
+      onChange={load => setState(s => setStartLoad(s, g.side, load))}
+      onEdit={() => setLoadTarget(isStartTarget(g.side) ? null : { type: "start", side: g.side })}
+      onAddBands={onAddBands}
+    />
   );
   const startPanel = (g: SideGroup) => isStartTarget(g.side) && loadTarget && panel(loadTarget);
-  // A single group keeps its load line under the title; per-side groups get one each
-  const single = state.groups.length === 1 ? state.groups[0] : null;
 
   return (
     // As tall as what's in it: a plain set is one big stepper, the add-ons and Save
     <Sheet visible onClose={onClose}>
-      <View className="gap-1">
-        <View className="flex-row items-center justify-between gap-3">
-          <P className="flex-1 text-xl" fontFamily="Rubik-SemiBold" numberOfLines={1}>
-            {title}
-          </P>
-          <WarmupChip on={state.warmup} onPress={() => setState(s => setWarmup(s, !s.warmup))} />
-        </View>
-        {single && startLine(single)}
+      <View className="flex-row items-center justify-between gap-3">
+        <P className="flex-1 text-xl" fontFamily="Rubik-SemiBold" numberOfLines={1}>
+          {title}
+        </P>
+        <WarmupChip on={state.warmup} onPress={() => setState(s => setWarmup(s, !s.warmup))} />
       </View>
-      {single && startPanel(single)}
 
       <MixBar state={state} />
 
       {state.groups.map(g => (
         <View key={g.side} className="gap-2">
           {g.side !== "both" && (
-            <View className="gap-1">
-              <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">
-                {SIDE_LABEL[g.side]}
-              </P>
-              {startLine(g)}
-            </View>
+            <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">
+              {SIDE_LABEL[g.side]}
+            </P>
           )}
-          {g.side !== "both" && startPanel(g)}
           {g.blocks.map((b, i) => (
             <View key={b.key} className="gap-2">
               {i === 0 ? (
-                <BigBlock
-                  block={b}
-                  kind={kind}
-                  canRemove={g.blocks.length > 1}
-                  onStep={dir => stepBlock(g.side, b.key, cur => stepValue(cur, kind, dir))}
-                  onStepSeconds={dir =>
-                    stepBlock(g.side, b.key, cur => ({
-                      seconds: Math.max(0, (cur.seconds ?? 0) + dir) || null,
-                    }))
-                  }
-                  onRemove={() => {
-                    if (isTarget(g.side, b.key)) setLoadTarget(null);
-                    setState(s => removeBlock(s, g.side, b.key));
-                  }}
-                />
+                <>
+                  <BigBlock
+                    block={b}
+                    kind={kind}
+                    canRemove={g.blocks.length > 1}
+                    onStep={dir => stepBlock(g.side, b.key, cur => stepValue(cur, kind, dir))}
+                    onStepSeconds={dir =>
+                      stepBlock(g.side, b.key, cur => ({
+                        seconds: Math.max(0, (cur.seconds ?? 0) + dir) || null,
+                      }))
+                    }
+                    onRemove={() => {
+                      if (isTarget(g.side, b.key)) setLoadTarget(null);
+                      setState(s => removeBlock(s, g.side, b.key));
+                    }}
+                  />
+                  {startCard(g)}
+                  {startPanel(g)}
+                </>
               ) : (
                 <BlockRow
                   block={b}
