@@ -15,9 +15,8 @@ import { Pressable, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { P } from "../P";
 
-// Thin bands of rising black fake a vertical gradient without a native gradient module
-const SHADE_BANDS = 24;
-const SHADE_MAX = 0.22;
+// Darkens toward the bottom. A real gradient: the old stack of thin bands showed lines at the joins
+const SHADE = "linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.22) 100%)";
 
 // Translucent white circles bleeding off the right edge (service-permission-admin modal header).
 // Each drifts slowly on its own loop (design-library FloatingShapes); reduced motion keeps them still.
@@ -130,29 +129,21 @@ const HeroIconButton = ({
  */
 export const HeroBackdrop = ({
   seed,
-  bands = SHADE_BANDS,
   bubbles = BUBBLES.length,
   still = false,
 }: {
   seed?: number;
-  bands?: number;
   /** How many bubbles to draw, largest first */
   bubbles?: number;
   /** Holds the bubbles in place (week cards off screen don't run their animations) */
   still?: boolean;
 }) => (
   <>
-    <View pointerEvents="none" className="absolute inset-0">
-      {Array.from({ length: bands }, (_, i) => (
-        <View
-          key={i}
-          className="flex-1"
-          style={{
-            backgroundColor: `rgba(0,0,0,${((i + 1) / bands) * SHADE_MAX})`,
-          }}
-        />
-      ))}
-    </View>
+    <View
+      pointerEvents="none"
+      className="absolute inset-0"
+      style={{ experimental_backgroundImage: SHADE }}
+    />
     {BUBBLES.slice(0, bubbles).map((b, i) =>
       seed == null ? (
         <FloatingBubble key={i} {...b} still={still} />
