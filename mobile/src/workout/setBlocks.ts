@@ -186,6 +186,15 @@ export const defaultDraft = (
   };
 };
 
+/** What ✓ on an unconfirmed row saves: the ghost, or the default when there is no history. */
+export const confirmDraft = (
+  ghost: SetDraft | null,
+  kind: ExerciseKind,
+  perSide: boolean,
+  targetMin: number | null,
+  targetMax: number | null
+): SetDraft => ghost ?? defaultDraft(kind, perSide, targetMin, targetMax);
+
 /** What the editor opens with: the ghost (last time's set) when there is one, else the default. */
 export const editorInitial = (
   ghost: SetDraft | null,

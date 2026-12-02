@@ -7,6 +7,7 @@ import type { SessionExercise } from "../../db/workoutSession";
 import { toDraft } from "../../db/workoutSession";
 import { formatSet } from "../../workout/formatSet";
 import { formatTarget } from "../../workout/formatTarget";
+import { confirmDraft } from "../../workout/setBlocks";
 import {
   CardRow,
   CardState,
@@ -21,6 +22,7 @@ import { cardLift, RealButton } from "../ui/RealButton";
 import { Confetti } from "./Confetti";
 
 export type CardHandlers = {
+  /** ✓ on an unconfirmed row: the ghost, or the target when there is no history */
   onConfirmGhost: (we: SessionExercise, ghost: SetDraft) => void;
   onOpenRow: (we: SessionExercise, row: { setId?: string; draft: SetDraft | null }) => void;
   onAddSet: (we: SessionExercise) => void;
@@ -159,8 +161,12 @@ const SetRow = ({
           size="pillSm"
           icon="checkmark"
           accessibilityLabel={`Confirm ${tag ?? `set ${row.label}`}`}
-          disabled={!ghost}
-          onPress={() => ghost && h.onConfirmGhost(we, ghost)}
+          onPress={() =>
+            h.onConfirmGhost(
+              we,
+              confirmDraft(ghost, kind, we.exercise.perSide, we.targetMin, we.targetMax)
+            )
+          }
         />
       ) : null}
     </View>

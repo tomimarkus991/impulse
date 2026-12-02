@@ -3,6 +3,7 @@ import {
   addBlock,
   blockLoadChange,
   blockType,
+  confirmDraft,
   defaultDraft,
   editorInitial,
   fromDraft,
@@ -92,6 +93,16 @@ describe("defaultDraft / editorInitial", () => {
 
   it("gives per-side exercises LEFT and RIGHT", () => {
     expect(defaultDraft("reps", true, 5, 8).segments.map(s => s.side)).toEqual(["left", "right"]);
+  });
+
+  it("✓ saves the ghost, or the target with no load when there is no history", () => {
+    const ghost = set(seg({ reps: 11, loadKg: 5 }));
+    expect(confirmDraft(ghost, "reps", false, 8, 12)).toBe(ghost);
+    expect(confirmDraft(null, "reps", false, 8, 12)).toEqual(set(seg({ reps: 8 })));
+    expect(confirmDraft(null, "time", true, 30, 45).segments).toEqual([
+      seg({ side: "left", reps: null, seconds: 30 }),
+      seg({ side: "right", reps: null, seconds: 30 }),
+    ]);
   });
 
   it("prefers the ghost over the default", () => {
