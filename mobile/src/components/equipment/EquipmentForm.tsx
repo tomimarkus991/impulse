@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Pressable, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Pressable, TextInput, View } from "react-native";
 import type { EquipmentInput } from "../../db/equipment";
 import type { SelectEquipment } from "../../db/types";
 import { STRENGTH_LABEL, STRENGTHS } from "../../workout/labels";
@@ -46,6 +46,13 @@ export const EquipmentForm = ({
   onRemove?: () => void;
 }) => {
   const [name, setName] = useState(initial?.name ?? "");
+  // autoFocus doesn't stick inside the sliding Modal, so focus after the slide-in
+  const nameRef = useRef<TextInput>(null);
+  useEffect(() => {
+    if (initial) return;
+    const t = setTimeout(() => nameRef.current?.focus(), 350);
+    return () => clearTimeout(t);
+  }, [initial]);
   const [brand, setBrand] = useState(initial?.brand ?? "");
   const [strength, setStrength] = useState(initial?.strength ?? "medium");
   const [color, setColor] = useState(initial?.color ?? BAND_COLORS.red);
@@ -69,7 +76,7 @@ export const EquipmentForm = ({
         placeholder="e.g. Gornation heavy"
         value={name}
         onChangeText={setName}
-        autoFocus={!initial}
+        ref={nameRef}
       />
       <Field
         label="Brand (optional)"

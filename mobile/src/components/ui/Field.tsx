@@ -3,7 +3,10 @@ import { TextInput, TextInputProps, View } from "react-native";
 import { inputTextStyle } from "../calendar/addSheet/ColorSwatches";
 import { P } from "../P";
 
-export const Field = ({ label, ...props }: { label: string } & TextInputProps) => (
+export const Field = ({
+  label,
+  ...props
+}: { label: string; ref?: React.Ref<TextInput> } & TextInputProps) => (
   <View className="gap-1.5">
     <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">{label}</P>
     <TextInput
