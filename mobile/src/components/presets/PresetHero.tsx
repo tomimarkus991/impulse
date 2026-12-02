@@ -1,6 +1,15 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import React from "react";
+import React, { useEffect } from "react";
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
 import { Pressable, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { P } from "../P";
@@ -9,21 +18,48 @@ import { P } from "../P";
 const SHADE_BANDS = 24;
 const SHADE_MAX = 0.22;
 
-// Translucent white circles bleeding off the right edge (service-permission-admin modal header)
-const circle = (r: number, opacity: number, place: ViewStyle): ViewStyle => ({
-  position: "absolute",
-  width: r * 2,
-  height: r * 2,
-  borderRadius: r,
-  backgroundColor: `rgba(255,255,255,${opacity})`,
-  ...place,
-});
-const BUBBLES: ViewStyle[] = [
-  circle(90, 0.16, { right: -110, top: -120 }),
-  circle(46, 0.12, { right: 104, bottom: -63 }),
-  circle(9, 0.22, { right: 201, top: "22%", marginTop: -9 }),
-  circle(5, 0.14, { right: 255, top: "70%", marginTop: -5 }),
+// Translucent white circles bleeding off the right edge (service-permission-admin modal header).
+// Each drifts slowly on its own loop (design-library FloatingShapes); reduced motion keeps them still.
+type Bubble = { r: number; opacity: number; place: ViewStyle; dx: number; dy: number; ms: number };
+const BUBBLES: Bubble[] = [
+  { r: 90, opacity: 0.16, place: { right: -110, top: -120 }, dx: -14, dy: 12, ms: 9000 },
+  { r: 46, opacity: 0.12, place: { right: 104, bottom: -63 }, dx: 12, dy: -10, ms: 7000 },
+  { r: 28, opacity: 0.1, place: { right: 30, bottom: -20 }, dx: -10, dy: -8, ms: 8000 },
+  { r: 18, opacity: 0.14, place: { right: 150, top: 30 }, dx: 10, dy: 8, ms: 6500 },
+  { r: 9, opacity: 0.22, place: { right: 201, top: "22%", marginTop: -9 }, dx: -12, dy: 10, ms: 5000 },
+  { r: 7, opacity: 0.18, place: { right: 95, top: "55%" }, dx: 8, dy: -12, ms: 5500 },
+  { r: 5, opacity: 0.14, place: { right: 255, top: "70%", marginTop: -5 }, dx: 10, dy: -6, ms: 6000 },
+  { r: 4, opacity: 0.2, place: { right: 300, top: "35%" }, dx: -6, dy: 8, ms: 4500 },
 ];
+
+const FloatingBubble = ({ r, opacity, place, dx, dy, ms }: Bubble) => {
+  const reduceMotion = useReducedMotion();
+  const t = useSharedValue(0);
+  useEffect(() => {
+    if (reduceMotion) return;
+    t.value = withRepeat(withTiming(1, { duration: ms, easing: Easing.inOut(Easing.sin) }), -1, true);
+    return () => cancelAnimation(t);
+  }, [reduceMotion, ms, t]);
+  const drift = useAnimatedStyle(() => ({
+    transform: [{ translateX: t.value * dx }, { translateY: t.value * dy }],
+  }));
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        {
+          position: "absolute",
+          width: r * 2,
+          height: r * 2,
+          borderRadius: r,
+          backgroundColor: `rgba(255,255,255,${opacity})`,
+          ...place,
+        },
+        drift,
+      ]}
+    />
+  );
+};
 
 const HeroIconButton = ({
   icon,
@@ -78,8 +114,8 @@ export const PresetHero = ({
           />
         ))}
       </View>
-      {BUBBLES.map((style, i) => (
-        <View key={i} pointerEvents="none" style={style} />
+      {BUBBLES.map((b, i) => (
+        <FloatingBubble key={i} {...b} />
       ))}
 
       <View className="flex-row items-center justify-between">
