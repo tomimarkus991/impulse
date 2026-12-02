@@ -75,6 +75,82 @@ const MixBar = ({ state }: { state: BlockSet }) => (
   </View>
 );
 
+/** A negative's seconds per rep, under its reps. */
+const NegativeSeconds = ({
+  block,
+  onStepSeconds,
+  inset,
+}: {
+  block: Block;
+  onStepSeconds: (dir: 1 | -1) => void;
+  inset?: boolean;
+}) => (
+  <View className={`flex-row items-center gap-2 ${inset ? "justify-end pr-9" : "justify-center"}`}>
+    <P className="text-[13px] text-[#a1a1a6]">seconds per rep</P>
+    <StepButton icon="remove" label="Fewer seconds" size={30} onStep={() => onStepSeconds(-1)} />
+    <P className="text-base min-w-[44px] text-center" fontFamily="Rubik-Medium">
+      {block.seconds ? `${block.seconds} s` : "—"}
+    </P>
+    <StepButton icon="add" label="More seconds" size={30} onStep={() => onStepSeconds(1)} />
+  </View>
+);
+
+/** A side's first block: the number that matters most, big, with big − / +. */
+const BigBlock = ({
+  block,
+  kind,
+  canRemove,
+  onStep,
+  onStepSeconds,
+  onRemove,
+}: {
+  block: Block;
+  kind: ExerciseKind;
+  canRemove: boolean;
+  onStep: (dir: 1 | -1) => void;
+  onStepSeconds: (dir: 1 | -1) => void;
+  onRemove: () => void;
+}) => {
+  const color = BLOCK_COLOR[blockType(block)];
+  const label =
+    kind === "reps" ? `${BLOCK_LABEL[block.kind].toLowerCase()} reps` : BLOCK_LABEL[block.kind];
+  return (
+    <View className="gap-2">
+      <View className="flex-row items-center justify-between py-1">
+        <StepButton icon="remove" label="Less" size={56} onStep={() => onStep(-1)} />
+        <View className="items-center flex-1">
+          <P
+            className="text-[56px] leading-[64px] text-white"
+            fontFamily="Rubik-ExtraBold"
+            style={{ fontVariant: ["tabular-nums"] }}
+          >
+            {valueText(block, kind)}
+          </P>
+          <View className="flex-row items-center gap-1.5">
+            <P className="text-[14px]" fontFamily="Rubik-SemiBold" style={{ color }}>
+              {label}
+            </P>
+            {canRemove && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Remove block"
+                onPress={onRemove}
+                hitSlop={10}
+              >
+                <Ionicons name="close" size={16} color="#8e8e93" />
+              </Pressable>
+            )}
+          </View>
+        </View>
+        <StepButton icon="add" label="More" size={56} onStep={() => onStep(1)} />
+      </View>
+      {kind === "reps" && block.kind === "negative" && (
+        <NegativeSeconds block={block} onStepSeconds={onStepSeconds} />
+      )}
+    </View>
+  );
+};
+
 const BlockRow = ({
   block,
   kind,
@@ -136,48 +212,68 @@ const BlockRow = ({
           <Ionicons name="close" size={18} color="#8e8e93" />
         </Pressable>
       </View>
-      {perRep && (
-        <View className="flex-row items-center justify-end gap-2 pr-9">
-          <P className="text-[13px] text-[#a1a1a6]">seconds per rep</P>
-          <StepButton
-            icon="remove"
-            label="Fewer seconds"
-            size={30}
-            onStep={() => onStepSeconds(-1)}
-          />
-          <P className="text-base min-w-[44px] text-center" fontFamily="Rubik-Medium">
-            {block.seconds ? `${block.seconds} s` : "—"}
-          </P>
-          <StepButton icon="add" label="More seconds" size={30} onStep={() => onStepSeconds(1)} />
-        </View>
-      )}
+      {perRep && <NegativeSeconds block={block} onStepSeconds={onStepSeconds} inset />}
     </View>
   );
 };
 
-const AddChip = ({ type, onPress }: { type: BlockType; onPress: () => void }) => {
+const ADD_HINT: Record<Exclude<BlockType, "full">, { reps: string; timed: string }> = {
+  partial: { reps: "half reps after failure", timed: "shorter range" },
+  negative: { reps: "slow way down only", timed: "slow lowering" },
+  drop: { reps: "lighter, more reps", timed: "lighter, keep going" },
+};
+
+/** An add-on for the set: a lipped tile with its colour, name and what it means. */
+const AddTile = ({
+  type,
+  kind,
+  onPress,
+}: {
+  type: Exclude<BlockType, "full">;
+  kind: ExerciseKind;
+  onPress: () => void;
+}) => {
   const [pressed, setPressed] = useState(false);
   const label = type === "drop" ? "Drop" : BLOCK_LABEL[type];
+  const color = BLOCK_COLOR[type];
+  const hint = ADD_HINT[type][kind === "reps" ? "reps" : "timed"];
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Add ${label.toLowerCase()} block`}
+      accessibilityLabel={`Add ${label.toLowerCase()} block, ${hint}`}
       onPress={onPress}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
+      className="flex-1"
     >
       <View
-        className="flex-row items-center gap-1 px-3 h-8 rounded-[10px] bg-[#2c2c2b]"
+        className="gap-1 p-2.5 rounded-[13px] bg-[#2c2c2b]"
         style={{
-          borderBottomWidth: pressed ? 1 : 3,
+          borderBottomWidth: pressed ? 2 : 4,
           borderBottomColor: "#1a1a19",
           transform: [{ translateY: pressed ? 2 : 0 }],
         }}
       >
-        <View className="rounded-full size-2" style={{ backgroundColor: BLOCK_COLOR[type] }} />
-        <P className="text-[13px]" fontFamily="Rubik-Medium">
-          + {label}
+        <View
+          className="items-center justify-center rounded-[7px] size-6"
+          style={{ backgroundColor: color }}
+        >
+          {type === "partial" ? (
+            <P className="text-[13px] text-[#111]" fontFamily="Rubik-ExtraBold">
+              ½
+            </P>
+          ) : (
+            <Ionicons
+              name={type === "negative" ? "arrow-down" : "trending-down"}
+              size={15}
+              color="#111"
+            />
+          )}
+        </View>
+        <P className="text-[14px] text-white" fontFamily="Rubik-SemiBold">
+          {label}
         </P>
+        <P className="text-[12px] leading-[15px] text-[#8e8e93]">{hint}</P>
       </View>
     </Pressable>
   );
@@ -300,7 +396,8 @@ export const SetEditor = ({
   const single = state.groups.length === 1 ? state.groups[0] : null;
 
   return (
-    <Sheet visible onClose={onClose} tall>
+    // As tall as what's in it: a plain set is one big stepper, the add-ons and Save
+    <Sheet visible onClose={onClose}>
       <View className="gap-1">
         <View className="flex-row items-center justify-between gap-3">
           <P className="flex-1 text-xl" fontFamily="Rubik-SemiBold" numberOfLines={1}>
@@ -325,38 +422,64 @@ export const SetEditor = ({
             </View>
           )}
           {g.side !== "both" && startPanel(g)}
-          {g.blocks.map(b => (
+          {g.blocks.map((b, i) => (
             <View key={b.key} className="gap-2">
-              <BlockRow
-                block={b}
-                kind={kind}
-                loadChange={blockLoadChange(state, g.side, b.key)}
-                loadStyle={loadStyle}
-                bandNames={bandNames}
-                canRemove={g.blocks.length > 1}
-                onStep={dir => stepBlock(g.side, b.key, cur => stepValue(cur, kind, dir))}
-                onStepSeconds={dir =>
-                  stepBlock(g.side, b.key, cur => ({
-                    seconds: Math.max(0, (cur.seconds ?? 0) + dir) || null,
-                  }))
-                }
-                onEditLoad={() =>
-                  setLoadTarget(
-                    isTarget(g.side, b.key) ? null : { type: "block", side: g.side, key: b.key }
-                  )
-                }
-                onRemove={() => {
-                  if (isTarget(g.side, b.key)) setLoadTarget(null);
-                  setState(s => removeBlock(s, g.side, b.key));
-                }}
-              />
+              {i === 0 ? (
+                <BigBlock
+                  block={b}
+                  kind={kind}
+                  canRemove={g.blocks.length > 1}
+                  onStep={dir => stepBlock(g.side, b.key, cur => stepValue(cur, kind, dir))}
+                  onStepSeconds={dir =>
+                    stepBlock(g.side, b.key, cur => ({
+                      seconds: Math.max(0, (cur.seconds ?? 0) + dir) || null,
+                    }))
+                  }
+                  onRemove={() => {
+                    if (isTarget(g.side, b.key)) setLoadTarget(null);
+                    setState(s => removeBlock(s, g.side, b.key));
+                  }}
+                />
+              ) : (
+                <BlockRow
+                  block={b}
+                  kind={kind}
+                  loadChange={blockLoadChange(state, g.side, b.key)}
+                  loadStyle={loadStyle}
+                  bandNames={bandNames}
+                  canRemove={g.blocks.length > 1}
+                  onStep={dir => stepBlock(g.side, b.key, cur => stepValue(cur, kind, dir))}
+                  onStepSeconds={dir =>
+                    stepBlock(g.side, b.key, cur => ({
+                      seconds: Math.max(0, (cur.seconds ?? 0) + dir) || null,
+                    }))
+                  }
+                  onEditLoad={() =>
+                    setLoadTarget(
+                      isTarget(g.side, b.key) ? null : { type: "block", side: g.side, key: b.key }
+                    )
+                  }
+                  onRemove={() => {
+                    if (isTarget(g.side, b.key)) setLoadTarget(null);
+                    setState(s => removeBlock(s, g.side, b.key));
+                  }}
+                />
+              )}
               {isTarget(g.side, b.key) && loadTarget && panel(loadTarget)}
             </View>
           ))}
-          <View className="flex-row flex-wrap gap-2">
-            <AddChip type="partial" onPress={() => add(g.side, "partial")} />
-            <AddChip type="negative" onPress={() => add(g.side, "negative")} />
-            <AddChip type="drop" onPress={() => add(g.side, "drop")} />
+          <View className="gap-2">
+            <P
+              className="text-[12px] uppercase tracking-wider text-[#8e8e93]"
+              fontFamily="Rubik-Bold"
+            >
+              Keep going with
+            </P>
+            <View className="flex-row gap-2">
+              <AddTile type="partial" kind={kind} onPress={() => add(g.side, "partial")} />
+              <AddTile type="negative" kind={kind} onPress={() => add(g.side, "negative")} />
+              <AddTile type="drop" kind={kind} onPress={() => add(g.side, "drop")} />
+            </View>
           </View>
         </View>
       ))}
