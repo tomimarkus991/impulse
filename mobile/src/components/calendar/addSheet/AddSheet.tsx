@@ -1,6 +1,6 @@
 import { add, addDays, format } from "date-fns";
-import { router } from "expo-router";
-import React, { useEffect, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
 import { db } from "../../../../app/_layout";
 import { colors } from "../../../config";
@@ -8,7 +8,7 @@ import {
   createPreset,
   archivePreset,
   loadPresets,
-  movePinnedPreset,
+  applyPinOrder,
   setPresetPinned,
   updatePreset,
 } from "../../../db/presets";
@@ -19,21 +19,20 @@ import { useEvent } from "../../../hooks/EventContext";
 import { useModal } from "../../../hooks/ModalContext";
 import { useSelect } from "../../../hooks/SelectContext";
 import { onDataChanged } from "../../../data/onDataChanged";
-import { MAX_PINNED, visiblePresets } from "../../../utils/presets";
+import { MAX_PINNED, pinnedPresets, visiblePresets } from "../../../utils/presets";
 import { Sheet } from "../../ui/Sheet";
 import { AddedToast } from "./AddedToast";
 import { AddView } from "./AddView";
-import { AllPresetsView } from "./AllPresetsView";
-import { EditPresetsView } from "./EditPresetsView";
+import { AllPresetsView, PresetMenu } from "./AllPresetsView";
 
-type SheetView = "add" | "all" | "edit";
+type SheetView = "add" | "all";
 
 const DEFAULT_COLOR = colors.events.kollane;
 const DAY_KEY = "dd-MM-yyyy";
 
 export const AddSheet = () => {
   const { isCreateEventModalVisible: visible, setIsCreateEventModalVisible } = useModal();
-  const { presets, setPresets, setEvents } = useEvent();
+  const { presets, setPresets, setEvents, reloadEvents } = useEvent();
   const { selectedDate, setSelectedDate } = useSelect();
 
   const [view, setView] = useState<SheetView>("add");
@@ -43,6 +42,8 @@ export const AddSheet = () => {
   const [customTitle, setCustomTitle] = useState("");
   const [customColor, setCustomColor] = useState(DEFAULT_COLOR);
   const [addedEvent, setAddedEvent] = useState<SelectEvent | null>(null);
+  // A tile is being dragged in All presets: the sheet must not take the drag too
+  const [sorting, setSorting] = useState(false);
 
   const date = selectedDate ?? new Date();
 
@@ -52,11 +53,17 @@ export const AddSheet = () => {
     refreshPresets();
   }, []);
 
-  // Every open starts fresh on the add view
+  // A preset's exercises were opened from All presets: coming back reopens All presets
+  const reopenAll = useRef(false);
+  const [menuId, setMenuId] = useState<number | null>(null);
+
+  // Every open starts fresh on the add view (or on All presets when coming back to it)
   useEffect(() => {
     if (!visible) return;
 
-    setView("add");
+    setView(reopenAll.current ? "all" : "add");
+    reopenAll.current = false;
+    setMenuId(null);
     setSelectedPresetId(null);
     setCustomTitle("");
     setCustomColor(DEFAULT_COLOR);
@@ -65,9 +72,18 @@ export const AddSheet = () => {
   const close = () => setIsCreateEventModalVisible(false);
 
   const openTemplate = (preset: SelectPreset) => {
+    reopenAll.current = view === "all";
     close();
     router.push(`/presets/${preset.id}`);
   };
+
+  useFocusEffect(
+    useCallback(() => {
+      if (reopenAll.current) setIsCreateEventModalVisible(true);
+    }, [setIsCreateEventModalVisible])
+  );
+
+  const menuPreset = view === "all" ? (presets.find(p => p.id === menuId) ?? null) : null;
 
   const selectedPreset = presets.find(p => p.id === selectedPresetId);
   const target = selectedPreset
@@ -153,7 +169,6 @@ export const AddSheet = () => {
 
   const goBack = () => {
     if (view === "all") setView(allReturnsTo);
-    else if (view === "edit") setView("add");
     else close();
   };
 
@@ -163,7 +178,37 @@ export const AddSheet = () => {
       <Sheet
         visible={visible}
         onClose={close}
-        onBack={goBack}
+        onBack={menuPreset ? () => setMenuId(null) : goBack}
+        locked={sorting}
+        // The ⋯ menu covers the whole sheet, padding included, so no lighter edge shows around it
+        overlay={
+          menuPreset && (
+            <PresetMenu
+              preset={menuPreset}
+              canPinMore={pinnedPresets(visiblePresets(presets)).length < MAX_PINNED}
+              onClose={() => setMenuId(null)}
+              onEdit={async (title, color) => {
+                setMenuId(null);
+                await updatePreset(menuPreset.id, { title, color });
+                refreshPresets();
+                // Its calendar events were recoloured too
+                reloadEvents();
+              }}
+              onOpenTemplate={() => {
+                setMenuId(null);
+                openTemplate(menuPreset);
+              }}
+              onTogglePin={() => {
+                setMenuId(null);
+                togglePin(menuPreset);
+              }}
+              onDelete={() => {
+                setMenuId(null);
+                confirmDelete(menuPreset);
+              }}
+            />
+          )
+        }
         tall={view === "all"}
         fill={view === "all"}
       >
@@ -188,7 +233,7 @@ export const AddSheet = () => {
             addColor={target?.color ? target.color : null}
             onAdd={addEvent}
             onOpenAll={() => openAll("add")}
-            onOpenEdit={() => setView("edit")}
+            onOpenEdit={() => openAll("add")}
           />
         )}
 
@@ -203,8 +248,6 @@ export const AddSheet = () => {
               setCustomTitle("");
               setView("add");
             }}
-            onTogglePin={togglePin}
-            onDelete={confirmDelete}
             onCreate={async (title, color) => {
               const preset = await createPreset(presets, { title, color });
               await refreshPresets();
@@ -212,31 +255,12 @@ export const AddSheet = () => {
               setCustomTitle("");
               setView("add");
             }}
-            onOpenTemplate={openTemplate}
-          />
-        )}
-
-        {view === "edit" && (
-          <EditPresetsView
-            presets={visiblePresets(presets)}
-            onDone={() => setView("add")}
-            onRename={async (id, title) => {
-              await updatePreset(id, { title });
+            onReorder={async order => {
+              await applyPinOrder(visiblePresets(presets), order);
               refreshPresets();
             }}
-            onRecolor={async (id, color) => {
-              await updatePreset(id, { color });
-              refreshPresets();
-            }}
-            onMove={async (id, direction) => {
-              await movePinnedPreset(presets, id, direction);
-              refreshPresets();
-            }}
-            onUnpin={togglePin}
-            onDelete={confirmDelete}
-            onNew={() => openAll("edit", true)}
-            onOpenAll={() => openAll("edit")}
-            onOpenTemplate={openTemplate}
+            onDragging={setSorting}
+            onMenu={setMenuId}
           />
         )}
       </Sheet>

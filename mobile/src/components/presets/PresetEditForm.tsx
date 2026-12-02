@@ -1,0 +1,52 @@
+import React, { useState } from "react";
+import { TextInput, View } from "react-native";
+import { ColorSwatches, inputTextStyle } from "../calendar/addSheet/ColorSwatches";
+import { P } from "../P";
+import { RealButton } from "../ui/RealButton";
+
+/**
+ * A preset's name and colour with Save, as a draft until saved. The preset page's sheet and the
+ * All presets menu both use it.
+ */
+export const PresetEditForm = ({
+  title,
+  color,
+  onSave,
+  onCancel,
+}: {
+  title: string;
+  color: string;
+  onSave: (title: string, color: string) => void;
+  onCancel?: () => void;
+}) => {
+  const [draftTitle, setDraftTitle] = useState(title);
+  const [draftColor, setDraftColor] = useState(color);
+  const trimmed = draftTitle.trim();
+  const save = () => trimmed && onSave(trimmed, draftColor);
+
+  return (
+    <View className="gap-4">
+      <P className="text-[22px]" fontFamily="Rubik-SemiBold">
+        Edit preset
+      </P>
+      <TextInput
+        accessibilityLabel="Preset name"
+        value={draftTitle}
+        onChangeText={setDraftTitle}
+        onSubmitEditing={save}
+        cursorColor="#fff"
+        // Lighter than both the sheet and the menu card, so the field shows on either
+        className="h-[52px] px-4 rounded-[14px] text-lg text-white bg-[#3a3a39]"
+        style={[inputTextStyle, { fontFamily: "Rubik-Medium" }]}
+      />
+      <ColorSwatches selected={draftColor} onSelect={setDraftColor} />
+      <RealButton
+        title={trimmed ? "Save" : "Type a name"}
+        color={draftColor}
+        disabled={!trimmed}
+        onPress={save}
+      />
+      {onCancel && <RealButton variant="neutral" title="Cancel" onPress={onCancel} />}
+    </View>
+  );
+};

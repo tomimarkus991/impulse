@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { db } from "../../app/_layout";
-import { canPin, movePinned, nextPinnedPosition, nextPresetId } from "../utils/presets";
+import { canPin, movePinned, nextPinnedPosition, nextPresetId, pinUpdates } from "../utils/presets";
 import { markDataChanged } from "../sync/upload";
-import { presetsTable } from "./schema";
+import { eventsTable, presetsTable } from "./schema";
 import { SelectPreset } from "./types";
 
 export const loadPresets = () => db.select().from(presetsTable);
@@ -29,8 +29,12 @@ export const createPreset = async (
   return preset;
 };
 
+/** A new colour also recolours every calendar event made from the preset, past and future. */
 export const updatePreset = async (id: number, changes: { title?: string; color?: string }) => {
   await db.update(presetsTable).set(changes).where(eq(presetsTable.id, id));
+  if (changes.color) {
+    await db.update(eventsTable).set({ color: changes.color }).where(eq(eventsTable.presetId, id));
+  }
   markDataChanged();
 };
 
@@ -64,5 +68,18 @@ export const movePinnedPreset = async (presets: SelectPreset[], id: number, dire
     await db.update(presetsTable).set({ position }).where(eq(presetsTable.id, presetId));
   }
 
+  markDataChanged();
+};
+
+/** Saves the pins after a drag in All presets (see pinUpdates for the order format). */
+export const applyPinOrder = async (
+  presets: SelectPreset[],
+  order: Parameters<typeof pinUpdates>[1]
+) => {
+  const updates = pinUpdates(presets, order);
+  if (updates.length === 0) return;
+  for (const { id, pinned, position } of updates) {
+    await db.update(presetsTable).set({ pinned, position }).where(eq(presetsTable.id, id));
+  }
   markDataChanged();
 };

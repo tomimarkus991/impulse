@@ -8,6 +8,7 @@ import {
   nextPinnedPosition,
   nextPresetId,
   otherPresets,
+  pinUpdates,
   pinnedPresets,
   visiblePresets,
 } from "../presets";
@@ -37,6 +38,11 @@ describe("pinnedPresets / otherPresets", () => {
 
   it("orders the rest by title, ignoring case", () => {
     expect(otherPresets(presets).map(p => p.title)).toEqual(["Cardio", "yoga"]);
+  });
+
+  it("orders the rest by their dragged position before title", () => {
+    const dragged = [preset(3, "yoga", false, 1), preset(5, "Cardio", false, 2)];
+    expect(otherPresets(dragged).map(p => p.title)).toEqual(["yoga", "Cardio"]);
   });
 });
 
@@ -115,5 +121,41 @@ describe("visiblePresets", () => {
 
     expect(visiblePresets(presets).map(p => p.id)).toEqual([1]);
     expect(nextPresetId(presets)).toBe(10);
+  });
+});
+
+describe("pinUpdates", () => {
+  it("pins what sits before the divider, in that order, and unpins the rest", () => {
+    expect(pinUpdates(presets, [4, 1, "others", 2, 3, 5])).toEqual([
+      { id: 4, pinned: true, position: 1 },
+      // Push was already second
+      { id: 2, pinned: false, position: 1 },
+      { id: 3, pinned: false, position: 2 },
+      { id: 5, pinned: false, position: 3 },
+    ]);
+  });
+
+  it(`keeps only ${MAX_PINNED} pinned; the ones past it drop to the others`, () => {
+    const many = [1, 2, 3, 4, 5, 6].map(id => preset(id, `P${id}`, id <= MAX_PINNED, id));
+    const updates = pinUpdates(many, [6, 1, 2, 3, 4, 5, "others"]);
+    expect(updates.filter(u => u.pinned).map(u => u.id)).toEqual([6, 1, 2, 3, 4]);
+    expect(updates).toContainEqual({ id: 5, pinned: false, position: 1 });
+  });
+
+  it("keeps the order of the others", () => {
+    const dragged = [preset(3, "yoga", false, 1), preset(5, "Cardio", false, 2)];
+    expect(pinUpdates(dragged, ["others", 5, 3])).toEqual([
+      { id: 5, pinned: false, position: 1 },
+      { id: 3, pinned: false, position: 2 },
+    ]);
+  });
+
+  it("changes nothing when the order is the same", () => {
+    const settled = [
+      ...presets.filter(p => p.pinned),
+      preset(5, "Cardio", false, 1),
+      preset(3, "yoga", false, 2),
+    ];
+    expect(pinUpdates(settled, [2, 1, 4, "others", 5, 3])).toEqual([]);
   });
 });

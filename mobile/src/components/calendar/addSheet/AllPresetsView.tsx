@@ -2,14 +2,26 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { format } from "date-fns";
 import React, { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Sortable from "react-native-sortables";
 import { colors } from "../../../config";
 import { SelectPreset } from "../../../db/types";
-import { filterPresets, otherPresets, pinnedPresets } from "../../../utils/presets";
+import {
+  filterPresets,
+  MAX_PINNED,
+  OTHERS,
+  otherPresets,
+  pinnedPresets,
+  textColorOn,
+} from "../../../utils/presets";
 import { P } from "../../P";
+import { HeroBackdrop } from "../../presets/PresetHero";
+import { PresetEditForm } from "../../presets/PresetEditForm";
 import { RealButton, cardLift } from "../../ui/RealButton";
 import { SheetScrollView } from "../../ui/Sheet";
 import { ColorSwatches, inputTextStyle } from "./ColorSwatches";
-import { textColorOn } from "./PresetTile";
+
+type Order = (number | typeof OTHERS)[];
 
 interface Props {
   presets: SelectPreset[];
@@ -17,61 +29,73 @@ interface Props {
   startCreating?: boolean;
   onBack: () => void;
   onSelect: (id: number) => void;
-  onTogglePin: (preset: SelectPreset) => void;
-  onDelete: (preset: SelectPreset) => void;
   onCreate: (title: string, color: string) => void;
-  onOpenTemplate: (preset: SelectPreset) => void;
+  /** Ids in their new order with the OTHERS divider among them (see pinUpdates) */
+  onReorder: (order: Order) => void;
+  /** True while a tile is being dragged, so the sheet doesn't also take the drag */
+  onDragging: (dragging: boolean) => void;
+  /** ⋯ on a tile: the sheet shows that preset's menu over itself */
+  onMenu: (id: number) => void;
 }
 
-const SectionLabel = ({ children }: { children: string }) => (
-  <P className="pt-4 pb-1.5 text-[13px] uppercase tracking-wider text-[#a1a1a6]">{children}</P>
-);
+const GAP = 8;
+const TILE_HEIGHT = 72;
 
-const PresetRow = ({
+/** A preset tile: tap picks it, ⋯ opens its menu, hold and drag moves it (the whole tile is the handle). */
+const Tile = ({
   preset,
-  onSelect,
-  onTogglePin,
-  onDelete,
-  onOpenTemplate,
+  width,
+  onPick,
+  onMenu,
 }: {
   preset: SelectPreset;
-  onSelect: () => void;
-  onTogglePin: () => void;
-  onDelete: () => void;
-  onOpenTemplate: () => void;
-}) => (
-  <View className="flex-row items-center h-[52px] border-b border-[#2f2f2e]">
-    <Pressable onPress={onSelect} className="flex-row items-center flex-1 h-full gap-3.5">
-      <View className="rounded-full size-3.5" style={{ backgroundColor: preset.color }} />
-      <P className="flex-1 text-[17px]" numberOfLines={1}>
-        {preset.title}
-      </P>
-    </Pressable>
-    <Pressable
-      accessibilityLabel={`Exercises for ${preset.title}`}
-      onPress={onOpenTemplate}
-      className="items-center justify-center size-11"
-    >
-      <Ionicons name="barbell-outline" size={20} color="#8e8e93" />
-    </Pressable>
-    <Pressable
-      accessibilityLabel={`${preset.pinned ? "Unpin" : "Pin"} ${preset.title}`}
-      onPress={onTogglePin}
-      className="items-center justify-center size-11"
-    >
-      <Ionicons
-        name={preset.pinned ? "pin" : "pin-outline"}
-        size={20}
-        color={preset.pinned ? "#0A84FF" : "#8e8e93"}
-      />
-    </Pressable>
-    <Pressable
-      accessibilityLabel={`Delete ${preset.title}`}
-      onPress={onDelete}
-      className="items-center justify-center size-11"
-    >
-      <Ionicons name="trash-outline" size={20} color="#ff6961" />
-    </Pressable>
+  width: number;
+  onPick: () => void;
+  onMenu: () => void;
+}) => {
+  const text = textColorOn(preset.color);
+  return (
+    <Sortable.Handle>
+      <Sortable.Touchable onTap={onPick}>
+        <View
+          accessible
+          accessibilityRole="button"
+          accessibilityLabel={`${preset.title}, hold and drag to move`}
+          className="justify-end px-4 pb-3 overflow-hidden rounded-[18px]"
+          style={[{ width, height: TILE_HEIGHT, backgroundColor: preset.color }, cardLift]}
+        >
+          <HeroBackdrop seed={preset.id} bubbles={4} />
+          <P
+            className="pr-8 text-xl"
+            fontFamily="Rubik-SemiBold"
+            numberOfLines={1}
+            style={{ color: text }}
+          >
+            {preset.title}
+          </P>
+        </View>
+      </Sortable.Touchable>
+      <View className="absolute top-1.5 right-1.5">
+        <Sortable.Touchable onTap={onMenu}>
+          <View
+            accessible
+            accessibilityRole="button"
+            accessibilityLabel={`More for ${preset.title}`}
+            className="items-center justify-center rounded-[10px] size-8 bg-black/25"
+          >
+            <Ionicons name="ellipsis-horizontal" size={18} color={text} />
+          </View>
+        </Sortable.Touchable>
+      </View>
+    </Sortable.Handle>
+  );
+};
+
+/** The divider between pinned tiles and the rest. It can't be dragged; tiles move around it. */
+const OthersDivider = ({ width, empty }: { width: number; empty: boolean }) => (
+  <View style={{ width }} className="gap-1 pt-3">
+    <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">Others</P>
+    {empty && <P className="text-sm text-[#6b6b6e]">Drag a tile here to unpin it</P>}
   </View>
 );
 
@@ -111,22 +135,93 @@ export const NewPresetForm = ({
         style={[inputTextStyle, { fontFamily: "Rubik-Regular" }]}
       />
       <ColorSwatches selected={color} onSelect={setColor} />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !trimmed }}
+      <RealButton
+        title={trimmed ? `Create ${trimmed}` : "Type a name"}
+        color={trimmed ? color : undefined}
         disabled={!trimmed}
         onPress={() => onCreate(trimmed, color)}
-        className="items-center justify-center h-[52px] rounded-[14px]"
-        style={{ backgroundColor: trimmed ? color : "#3a3a39" }}
-      >
-        <P
-          className="text-[17px]"
-          fontFamily="Rubik-SemiBold"
-          style={{ color: trimmed ? textColorOn(color) : "#8e8e93" }}
-        >
-          {trimmed ? `Create ${trimmed}` : "Type a name"}
-        </P>
-      </Pressable>
+      />
+    </View>
+  );
+};
+
+/** One preset's actions, over the page: edit, exercises, pin or unpin, archive. */
+export const PresetMenu = ({
+  preset,
+  canPinMore,
+  onClose,
+  onEdit,
+  onOpenTemplate,
+  onTogglePin,
+  onDelete,
+}: {
+  preset: SelectPreset;
+  canPinMore: boolean;
+  onClose: () => void;
+  onEdit: (title: string, color: string) => void;
+  onOpenTemplate: () => void;
+  onTogglePin: () => void;
+  onDelete: () => void;
+}) => {
+  const [editing, setEditing] = useState(false);
+  const insets = useSafeAreaInsets();
+  return (
+    <View className="justify-end flex-1 px-3" style={{ paddingBottom: insets.bottom + 12 }}>
+      <Pressable
+        accessibilityLabel="Close menu"
+        onPress={onClose}
+        className="absolute inset-0 bg-black/60"
+      />
+      <View className="gap-2.5 p-4 rounded-[22px] bg-[#2c2c2b]" style={cardLift}>
+        {editing ? (
+          <PresetEditForm
+            title={preset.title}
+            color={preset.color}
+            onSave={onEdit}
+            onCancel={() => setEditing(false)}
+          />
+        ) : (
+          <>
+            <View className="flex-row items-center gap-2.5 pb-1">
+              <View className="rounded-full size-4" style={{ backgroundColor: preset.color }} />
+              <P className="flex-1 text-xl" fontFamily="Rubik-SemiBold" numberOfLines={1}>
+                {preset.title}
+              </P>
+            </View>
+            <RealButton
+              variant="neutral"
+              icon="color-palette-outline"
+              title="Edit name and colour"
+              onPress={() => setEditing(true)}
+            />
+            <RealButton
+              variant="neutral"
+              icon="barbell-outline"
+              title="Exercises"
+              onPress={onOpenTemplate}
+            />
+            <RealButton
+              variant="neutral"
+              icon={preset.pinned ? "pin" : "pin-outline"}
+              title={
+                preset.pinned
+                  ? "Unpin from Add training"
+                  : canPinMore
+                    ? "Pin to Add training"
+                    : `Pin (unpin one first, max ${MAX_PINNED})`
+              }
+              disabled={!preset.pinned && !canPinMore}
+              onPress={onTogglePin}
+            />
+            <RealButton
+              variant="danger"
+              icon="archive-outline"
+              title="Archive"
+              onPress={onDelete}
+            />
+          </>
+        )}
+      </View>
     </View>
   );
 };
@@ -137,24 +232,29 @@ export const AllPresetsView = ({
   startCreating = false,
   onBack,
   onSelect,
-  onTogglePin,
-  onDelete,
   onCreate,
-  onOpenTemplate,
+  onReorder,
+  onDragging,
+  onMenu,
 }: Props) => {
   const [query, setQuery] = useState("");
   const [isCreating, setIsCreating] = useState(startCreating);
+  const [width, setWidth] = useState(0);
   const { matches, exactMatch } = filterPresets(presets, query);
   const trimmed = query.trim();
 
-  const row = (preset: SelectPreset) => (
-    <PresetRow
+  const pinned = pinnedPresets(presets);
+  const others = otherPresets(presets);
+  const order: Order = [...pinned.map(p => p.id), OTHERS, ...others.map(p => p.id)];
+  const tileWidth = (width - GAP) / 2;
+
+  const tile = (preset: SelectPreset) => (
+    <Tile
       key={preset.id}
       preset={preset}
-      onSelect={() => onSelect(preset.id)}
-      onTogglePin={() => onTogglePin(preset)}
-      onDelete={() => onDelete(preset)}
-      onOpenTemplate={() => onOpenTemplate(preset)}
+      width={tileWidth}
+      onPick={() => onSelect(preset.id)}
+      onMenu={() => onMenu(preset.id)}
     />
   );
 
@@ -209,28 +309,63 @@ export const AllPresetsView = ({
 
       {/* Scrolls with the sheet: a pull down at the top of the list closes it */}
       <SheetScrollView className="flex-1" keyboardShouldPersistTaps="handled">
-        {!isCreating && trimmed && !exactMatch ? (
-          <Pressable
-            onPress={() => setIsCreating(true)}
-            className="flex-row items-center h-[52px] gap-3.5 border-b border-[#2f2f2e]"
-          >
-            <Ionicons name="add" size={20} color="#0A84FF" />
-            <P className="text-[17px] text-primary" numberOfLines={1}>
-              Create “{trimmed}”
-            </P>
-          </Pressable>
-        ) : null}
-
-        {trimmed && !isCreating ? (
-          matches.map(row)
-        ) : (
-          <>
-            <SectionLabel>Pinned · shown as tiles</SectionLabel>
-            {pinnedPresets(presets).map(row)}
-            {otherPresets(presets).length > 0 && <SectionLabel>Others</SectionLabel>}
-            {otherPresets(presets).map(row)}
-          </>
-        )}
+        <View onLayout={e => setWidth(e.nativeEvent.layout.width)} className="pb-4">
+          {trimmed && !isCreating ? (
+            // Searching: matching presets as plain rows, no dragging
+            <>
+              {!exactMatch && (
+                <Pressable
+                  onPress={() => setIsCreating(true)}
+                  className="flex-row items-center h-[52px] gap-3.5 border-b border-[#2f2f2e]"
+                >
+                  <Ionicons name="add" size={20} color="#0A84FF" />
+                  <P className="text-[17px] text-primary" numberOfLines={1}>
+                    Create “{trimmed}”
+                  </P>
+                </Pressable>
+              )}
+              {matches.map(preset => (
+                <Pressable
+                  key={preset.id}
+                  onPress={() => onSelect(preset.id)}
+                  className="flex-row items-center h-[52px] gap-3.5 border-b border-[#2f2f2e]"
+                >
+                  <View
+                    className="rounded-full size-3.5"
+                    style={{ backgroundColor: preset.color }}
+                  />
+                  <P className="flex-1 text-[17px]" numberOfLines={1}>
+                    {preset.title}
+                  </P>
+                </Pressable>
+              ))}
+            </>
+          ) : width > 0 ? (
+            <>
+              <View className="gap-0.5 pb-2">
+                <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">
+                  Pinned · on Add training
+                </P>
+                <P className="text-sm text-[#6b6b6e]">Hold a tile and drag it to move or pin it</P>
+              </View>
+              <Sortable.Flex
+                customHandle
+                flexDirection="row"
+                flexWrap="wrap"
+                gap={GAP}
+                onDragStart={() => onDragging(true)}
+                onDragEnd={({ order: reorder }) => {
+                  onDragging(false);
+                  onReorder(reorder(order));
+                }}
+              >
+                {pinned.map(tile)}
+                <OthersDivider key={OTHERS} width={width} empty={others.length === 0} />
+                {others.map(tile)}
+              </Sortable.Flex>
+            </>
+          ) : null}
+        </View>
       </SheetScrollView>
     </View>
   );

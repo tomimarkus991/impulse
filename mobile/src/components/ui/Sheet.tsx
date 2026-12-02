@@ -97,6 +97,7 @@ export const SheetScrollView = ({
  * by tapping the backdrop, or with the Android back button. The drag only takes over when every
  * scroll view under it is at the top and the finger moves down; otherwise the content scrolls.
  * `locked` keeps it open while an action runs (no drag, backdrop or back button).
+ * `overlay` is drawn over the whole sheet (handle and padding included), e.g. a dimmed menu.
  * `onBack` replaces closing on the Android back button, for sheets with views inside that it
  * should step back through first.
  * `fill` is for content that scrolls itself (a SheetScrollView list): it fills the sheet without
@@ -111,10 +112,12 @@ export const Sheet = ({
   locked = false,
   fill = false,
   onBack,
+  overlay,
 }: {
   visible: boolean;
   onClose: () => void;
   onBack?: () => void;
+  overlay?: ReactNode;
   children: ReactNode;
   tall?: boolean;
   locked?: boolean;
@@ -255,6 +258,22 @@ export const Sheet = ({
                   </GestureDetector>
                 )}
               </SheetScrollContext.Provider>
+              {overlay != null && (
+                <View
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    borderTopLeftRadius: 28,
+                    borderTopRightRadius: 28,
+                    overflow: "hidden",
+                  }}
+                >
+                  {overlay}
+                </View>
+              )}
             </Animated.View>
           </GestureDetector>
         </KeyboardAvoidingView>
