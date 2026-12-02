@@ -8,7 +8,6 @@ import { P } from "../../P";
 import { cardLift } from "../../ui/RealButton";
 import { StartEventWorkoutButton } from "./StartEventWorkoutButton";
 
-const PRIMARY = "#0A84FF";
 const LIP = 4;
 const SINK = 2;
 
@@ -38,7 +37,7 @@ export const WeekEventCard = ({ event, isToday, templateCounts, durations, onPre
 
   return (
     // Static styles on a solid card (as TemplateItemCard does): a pressed-state style function
-    // and a glow on a transparent wrapper both rendered wrong on Android
+    // rendered without background on Android. Today is marked by the blue weekday only.
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={subline ? `${event.title}, ${subline}` : event.title}
@@ -51,15 +50,7 @@ export const WeekEventCard = ({ event, isToday, templateCounts, durations, onPre
         borderBottomWidth: pressed ? LIP - SINK : LIP,
         borderBottomColor: "#121212",
         transform: [{ translateY: pressed ? SINK : 0 }],
-        ...(isToday
-          ? {
-              shadowColor: PRIMARY,
-              shadowOpacity: 0.45,
-              shadowRadius: 10,
-              shadowOffset: { width: 0, height: 0 },
-              elevation: 6,
-            }
-          : cardLift),
+        ...cardLift,
       }}
     >
       {/* Colour edge with its own left corners, so the card needs no overflow clipping */}
