@@ -20,6 +20,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 // Drag further than this, or flick down faster, and the sheet closes
 const CLOSE_DISTANCE = 120;
 const CLOSE_VELOCITY = 800;
+// A plain JS function for runOnJS: passing Keyboard.dismiss would capture the Keyboard object
+// in the worklet, and Reanimated cannot copy it to the UI thread
+const dismissKeyboard = () => Keyboard.dismiss();
 
 /**
  * What an inner scroll list needs to cooperate with the sheet's drag: the drag gesture to run
@@ -133,7 +136,7 @@ export const Sheet = ({
             return;
           }
           const next = Math.max(0, e.translationY - dragStart.value);
-          if (translateY.value === 0 && next > 0) runOnJS(Keyboard.dismiss)();
+          if (translateY.value === 0 && next > 0) runOnJS(dismissKeyboard)();
           translateY.value = next;
         })
         .onEnd(e => {
