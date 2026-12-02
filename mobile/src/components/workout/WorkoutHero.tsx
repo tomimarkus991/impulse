@@ -37,14 +37,20 @@ export const useWorkoutClock = (startedAt: string, finishedAt: string | null) =>
  * A bar that glides to its new value instead of jumping. `linear` suits a countdown that
  * updates every second (each step blends into the next); the default eases out for set progress.
  */
+// Rest is green everywhere, so it never reads as set progress (white)
+const REST_GREEN = "#30D158";
+
 const ProgressBar = ({
   ratio,
   height,
   linear,
+  rest,
 }: {
   ratio: number;
   height: number;
   linear?: boolean;
+  /** A rest countdown: green on a darker track */
+  rest?: boolean;
 }) => {
   const reduceMotion = useReducedMotion();
   const target = Math.min(1, Math.max(0, ratio)) * 100;
@@ -63,9 +69,12 @@ const ProgressBar = ({
   return (
     <View
       className="overflow-hidden rounded-full"
-      style={{ height, backgroundColor: "rgba(255,255,255,0.25)" }}
+      style={{ height, backgroundColor: rest ? "rgba(0,0,0,0.3)" : "rgba(255,255,255,0.25)" }}
     >
-      <Animated.View className="h-full rounded-full bg-white" style={fill} />
+      <Animated.View
+        className="h-full rounded-full"
+        style={[{ backgroundColor: rest ? REST_GREEN : "#fff" }, fill]}
+      />
     </View>
   );
 };
@@ -176,7 +185,7 @@ const RestStrip = ({ compact }: { compact?: boolean }) => {
         </P>
         {buttons}
       </View>
-      <ProgressBar ratio={ratio} height={6} linear />
+      <ProgressBar ratio={ratio} height={6} linear rest />
     </Animated.View>
   );
 };
@@ -318,7 +327,8 @@ export const SlimBar = ({
 }) => {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
-  const { timer } = useRestTimer();
+  const { timer, secondsLeft } = useRestTimer();
+  const resting = active && !!timer;
   const style = useAnimatedStyle(() => ({
     opacity: withTiming(visible ? 1 : 0, { duration: reduceMotion ? 0 : 160 }),
     transform: [{ translateY: withTiming(visible ? 0 : -8, { duration: reduceMotion ? 0 : 160 }) }],
@@ -371,7 +381,18 @@ export const SlimBar = ({
           />
         )}
       </View>
-      <ProgressBar ratio={ratio} height={3} />
+      {/* While resting the line is the rest countdown (green), otherwise set progress (white) */}
+      {resting ? (
+        <ProgressBar
+          key="rest"
+          ratio={timer.totalSec ? secondsLeft / timer.totalSec : 0}
+          height={4}
+          linear
+          rest
+        />
+      ) : (
+        <ProgressBar key="sets" ratio={ratio} height={3} />
+      )}
     </Animated.View>
   );
 };
