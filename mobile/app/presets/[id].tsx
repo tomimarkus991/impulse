@@ -1,7 +1,15 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, View } from "react-native";
+import {
+  Alert,
+  Keyboard,
+  KeyboardAvoidingView,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+} from "react-native";
 import Animated, {
   Easing,
   FadeIn,
@@ -14,6 +22,10 @@ import { ExerciseForm } from "../../src/components/exercises/ExerciseForm";
 import { ExercisePicker } from "../../src/components/exercises/ExercisePicker";
 import { P } from "../../src/components/P";
 import { PresetHero } from "../../src/components/presets/PresetHero";
+import {
+  ColorSwatches,
+  inputTextStyle,
+} from "../../src/components/calendar/addSheet/ColorSwatches";
 import { PopoverMenu, type PopoverMenuItem } from "../../src/components/ui/PopoverMenu";
 import { RealButton } from "../../src/components/ui/RealButton";
 import { TemplateItemCard } from "../../src/components/templates/TemplateItemCard";
@@ -28,7 +40,7 @@ import {
   updateTemplateItem,
 } from "../../src/db/templates";
 import type { SelectExercise, SelectTemplateItem } from "../../src/db/types";
-import { archivePreset } from "../../src/db/presets";
+import { archivePreset, updatePreset } from "../../src/db/presets";
 import { startWorkoutNow } from "../../src/db/workoutSession";
 import { useEvent } from "../../src/hooks/EventContext";
 import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
@@ -58,6 +70,10 @@ export default function TemplateEditorScreen() {
   // Guards a double tap: the first tap already created the session
   const starting = useRef(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  // The name and colour sheet: a draft until Save
+  const [editing, setEditing] = useState(false);
+  const [draftTitle, setDraftTitle] = useState("");
+  const [draftColor, setDraftColor] = useState("");
   const reduceMotion = useReducedMotion();
   // The bottom bar would ride up on the keyboard and cover the field being typed in
   const [typing, setTyping] = useState(false);
@@ -164,7 +180,29 @@ export default function TemplateEditorScreen() {
     );
   };
 
+  const openEdit = () => {
+    if (!preset) return;
+    setDraftTitle(preset.title);
+    setDraftColor(preset.color);
+    setEditing(true);
+  };
+
+  const saveEdit = async () => {
+    const title = draftTitle.trim();
+    if (!preset || !title) return;
+    await updatePreset(preset.id, { title, color: draftColor });
+    setPresets(all => all.map(p => (p.id === preset.id ? { ...p, title, color: draftColor } : p)));
+    setEditing(false);
+  };
+
   const menuItems: PopoverMenuItem[] = [];
+  if (preset && !preset.archived)
+    menuItems.push({
+      key: "edit",
+      label: "Edit name and colour",
+      icon: "color-palette-outline",
+      onPress: openEdit,
+    });
   if (preset && !preset.archived)
     menuItems.push({
       key: "archive",
@@ -324,6 +362,28 @@ export default function TemplateEditorScreen() {
         ) : (
           <ExercisePicker exercises={exercises} onPick={add} onCreate={setCreatingName} />
         )}
+      </Sheet>
+
+      <Sheet visible={editing} onClose={() => setEditing(false)}>
+        <P className="text-[22px]" fontFamily="Rubik-SemiBold">
+          Edit preset
+        </P>
+        <TextInput
+          accessibilityLabel="Preset name"
+          value={draftTitle}
+          onChangeText={setDraftTitle}
+          onSubmitEditing={saveEdit}
+          cursorColor="#fff"
+          className="h-[52px] px-4 rounded-[14px] text-lg text-white bg-[#2c2c2b]"
+          style={[inputTextStyle, { fontFamily: "Rubik-Medium" }]}
+        />
+        <ColorSwatches selected={draftColor} onSelect={setDraftColor} />
+        <P className="text-sm text-[#a1a1a6]">Events already on the calendar keep their colour.</P>
+        <RealButton
+          title={draftTitle.trim() ? "Save" : "Type a name"}
+          disabled={!draftTitle.trim()}
+          onPress={saveEdit}
+        />
       </Sheet>
 
       <PopoverMenu visible={menuOpen} onClose={() => setMenuOpen(false)} items={menuItems} />
