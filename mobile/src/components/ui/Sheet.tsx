@@ -1,5 +1,20 @@
-import React, { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef } from "react";
-import { Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollViewProps, View } from "react-native";
+import React, {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+} from "react";
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Modal,
+  Pressable,
+  ScrollViewProps,
+  View,
+} from "react-native";
 import {
   Gesture,
   GestureDetector,
@@ -36,7 +51,10 @@ const SheetScrollContext = createContext<SheetScroll | null>(null);
  * together with the sheet's drag and reports its offset, so a downward drag scrolls the list back
  * to the top first and only then pulls the sheet down. Outside a sheet it is a plain ScrollView.
  */
-export const SheetScrollView = ({ children, ...props }: ScrollViewProps & { children: ReactNode }) => {
+export const SheetScrollView = ({
+  children,
+  ...props
+}: ScrollViewProps & { children: ReactNode }) => {
   const sheet = useContext(SheetScrollContext);
   const fallbackY = useSharedValue(0);
   const innerY = sheet?.innerY ?? fallbackY;

@@ -18,12 +18,7 @@ export const RestBar = () => {
           {formatRest(secondsLeft)}
         </P>
       </View>
-      <RealButton
-        variant="neutral"
-        size="pill"
-        title="+30 s"
-        onPress={() => extendRestTimer(30)}
-      />
+      <RealButton variant="neutral" size="pill" title="+30 s" onPress={() => extendRestTimer(30)} />
       <RealButton size="pill" title="Skip" onPress={() => clearRestTimer()} />
     </View>
   );

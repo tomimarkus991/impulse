@@ -48,7 +48,9 @@ export const EquipmentForm = ({
 }) => {
   // Two fields: the name and its ending ("band"), joined on save; an edited band is split back
   const [name, setName] = useState(() => (initial ? splitBandName(initial.name).name : ""));
-  const [suffix, setSuffix] = useState(() => (initial ? splitBandName(initial.name).suffix : "band"));
+  const [suffix, setSuffix] = useState(() =>
+    initial ? splitBandName(initial.name).suffix : "band"
+  );
   // autoFocus doesn't stick inside the sliding Modal, so focus after the slide-in
   const nameRef = useRef<TextInput>(null);
   useEffect(() => {
@@ -142,9 +144,7 @@ export const EquipmentForm = ({
         </View>
       </View>
       <View className="flex-row gap-2.5">
-        {onRemove && (
-          <RealButton variant="danger" title="Remove" onPress={onRemove} />
-        )}
+        {onRemove && <RealButton variant="danger" title="Remove" onPress={onRemove} />}
         <RealButton variant="neutral" title="Cancel" onPress={onCancel} className="flex-1" />
         <RealButton
           title="Save"

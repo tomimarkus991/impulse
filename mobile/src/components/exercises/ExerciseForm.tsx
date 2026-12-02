@@ -70,7 +70,7 @@ export const ExerciseForm = ({
   const [kind, setKind] = useState<ExerciseKind>((initial?.kind as ExerciseKind) ?? "reps");
   const [perSide, setPerSide] = useState(initial?.perSide ?? false);
   const [loadStyle, setLoadStyle] = useState<LoadStyle>(
-    (initial?.loadStyle as LoadStyle) ?? "bodyweight",
+    (initial?.loadStyle as LoadStyle) ?? "bodyweight"
   );
   const [pattern, setPattern] = useState<Pattern | null>((initial?.pattern as Pattern) ?? null);
   const [areas, setAreas] = useState<Area[]>(initial ? parseAreas(initial) : []);

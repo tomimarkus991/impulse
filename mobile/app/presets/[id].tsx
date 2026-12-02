@@ -14,10 +14,7 @@ import { ExerciseForm } from "../../src/components/exercises/ExerciseForm";
 import { ExercisePicker } from "../../src/components/exercises/ExercisePicker";
 import { P } from "../../src/components/P";
 import { PresetHero } from "../../src/components/presets/PresetHero";
-import {
-  PopoverMenu,
-  type PopoverMenuItem,
-} from "../../src/components/ui/PopoverMenu";
+import { PopoverMenu, type PopoverMenuItem } from "../../src/components/ui/PopoverMenu";
 import { RealButton } from "../../src/components/ui/RealButton";
 import { TemplateItemCard } from "../../src/components/templates/TemplateItemCard";
 import { Sheet } from "../../src/components/ui/Sheet";
@@ -48,7 +45,7 @@ import {
 export default function TemplateEditorScreen() {
   const presetId = Number(useLocalSearchParams<{ id: string }>().id);
   const { presets, setPresets, reloadEvents, reloadWorkoutStatus } = useEvent();
-  const preset = presets.find((p) => p.id === presetId);
+  const preset = presets.find(p => p.id === presetId);
 
   const [items, setItems] = useState<SelectTemplateItem[]>([]);
   const [exercises, setExercises] = useState<SelectExercise[]>([]);
@@ -56,7 +53,7 @@ export default function TemplateEditorScreen() {
   // Open cards are tracked here, so a card stays open across reloads. A freshly added card opens.
   const [openIds, setOpenIds] = useState<string[]>([]);
   const toggleOpen = (id: string) =>
-    setOpenIds((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
+    setOpenIds(o => (o.includes(id) ? o.filter(x => x !== id) : [...o, id]));
   const [picking, setPicking] = useState(false);
   const [creatingName, setCreatingName] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
@@ -91,10 +88,7 @@ export default function TemplateEditorScreen() {
     reload();
   }, [reload]);
 
-  const byId = useMemo(
-    () => new Map(exercises.map((e) => [e.id, e])),
-    [exercises],
-  );
+  const byId = useMemo(() => new Map(exercises.map(e => [e.id, e])), [exercises]);
   const sorted = sortLayout(items);
 
   const add = async (exercise: SelectExercise) => {
@@ -110,7 +104,7 @@ export default function TemplateEditorScreen() {
       restSec: null,
       note: null,
     });
-    setOpenIds((o) => [...o, row.id]);
+    setOpenIds(o => [...o, row.id]);
     setPicking(false);
     reload();
   };
@@ -125,14 +119,14 @@ export default function TemplateEditorScreen() {
   // A section change puts the item at the end of its new section
   const change = async (
     item: SelectTemplateItem,
-    changes: Parameters<typeof updateTemplateItem>[1],
+    changes: Parameters<typeof updateTemplateItem>[1]
   ) => {
     const moved = changes.section && changes.section !== item.section;
     const update = moved
       ? { ...changes, position: nextPosition(items, changes.section!) }
       : changes;
     // Show the change at once; the save and reload follow
-    setItems((all) => all.map((i) => (i.id === item.id ? { ...i, ...update } : i)));
+    setItems(all => all.map(i => (i.id === item.id ? { ...i, ...update } : i)));
     await updateTemplateItem(item.id, update);
     reload();
   };
@@ -140,9 +134,9 @@ export default function TemplateEditorScreen() {
   const selectedGroups = [
     ...new Set(
       items
-        .filter((i) => selected.includes(i.id))
-        .map((i) => i.supersetGroup)
-        .filter(Boolean),
+        .filter(i => selected.includes(i.id))
+        .map(i => i.supersetGroup)
+        .filter(Boolean)
     ),
   ] as string[];
 
@@ -158,17 +152,15 @@ export default function TemplateEditorScreen() {
           style: "destructive",
           onPress: async () => {
             await archivePreset(preset.id);
-            setPresets((all) =>
-              all.map((p) =>
-                p.id === preset.id
-                  ? { ...p, archived: true, pinned: false, position: 0 }
-                  : p,
-              ),
+            setPresets(all =>
+              all.map(p =>
+                p.id === preset.id ? { ...p, archived: true, pinned: false, position: 0 } : p
+              )
             );
             router.back();
           },
         },
-      ],
+      ]
     );
   };
 
@@ -203,112 +195,101 @@ export default function TemplateEditorScreen() {
       />
       {/* Shrinks the list above the keyboard, so a focused field (e.g. rest) scrolls into view */}
       <KeyboardAvoidingView behavior="padding" className="flex-1">
-      <ScrollView
-        contentContainerClassName="gap-3 px-5 pt-4 pb-36"
-        keyboardShouldPersistTaps="handled"
-      >
-        {sorted.length === 0 && (
-          <P className="text-center text-[#a1a1a6]">
-            No exercises yet. Without exercises this preset stays a plain
-            calendar event.
-          </P>
-        )}
-        {/* One flat list of headers and cards, not a container per section: a card that changes
-            section keeps its place in the tree, so it glides over and its picker slides with it */}
-        {SECTIONS.flatMap((section) => {
-          const inSection = sorted.filter((i) => i.section === section);
-          if (!inSection.length) return [];
-          return [
-            <Animated.View key={`header-${section}`} {...motion}>
-              <P className="pt-3 text-[13px] uppercase tracking-wider text-[#a1a1a6]">
-                {SECTION_LABEL[section]}
-              </P>
-            </Animated.View>,
-            ...inSection.map((item, i) => (
-              <Animated.View key={item.id} {...motion}>
-                <TemplateItemCard
-                  item={item}
-                  exercise={byId.get(item.exerciseId)}
-                  selected={selected.includes(item.id)}
-                  open={openIds.includes(item.id)}
-                  onToggleOpen={() => toggleOpen(item.id)}
-                  onToggleSelect={() =>
-                    setSelected((s) =>
-                      s.includes(item.id)
-                        ? s.filter((x) => x !== item.id)
-                        : [...s, item.id],
-                    )
-                  }
-                  onChange={(c) => change(item, c)}
-                  onMove={(d) => applyLayout(moveItem(items, item.id, d))}
-                  onRemove={async () => {
-                    await removeTemplateItem(item.id);
-                    setSelected((s) => s.filter((x) => x !== item.id));
-                    reload();
-                  }}
-                  canMoveUp={i > 0}
-                  canMoveDown={i < inSection.length - 1}
-                />
-              </Animated.View>
-            )),
-          ];
-        })}
-        {addButton}
-      </ScrollView>
-
-      {!typing && (selected.length > 0 || (items.length > 0 && preset)) && (
-        <View className="absolute bottom-0 left-0 right-0 gap-2 px-5 pt-3 pb-8 bg-background">
-          {selected.length > 0 ? (
-            <>
-              <View className="flex-row items-center gap-2">
-                <Ionicons name="link" size={15} color="#0A84FF" />
-                <P className="flex-1 text-[13px] text-[#a1a1a6]">
-                  {selected.length === 1 && !selectedGroups.length
-                    ? "Select 2+ exercises to make a superset"
-                    : `${selected.length} selected for superset`}
-                </P>
-                <Pressable onPress={() => setSelected([])} hitSlop={8}>
-                  <P
-                    className="text-[13px] text-primary"
-                    fontFamily="Rubik-Medium"
-                  >
-                    Clear
-                  </P>
-                </Pressable>
-              </View>
-              {selected.length >= 2 ? (
-                <RealButton
-                  variant="neutral"
-                  icon="link"
-                  title={`Make superset ${nextGroupLetter(items)}`}
-                  onPress={() => applyLayout(group(items, selected))}
-                />
-              ) : selectedGroups.length > 0 ? (
-                <RealButton
-                  variant="neutral"
-                  icon="unlink"
-                  title={`Split superset ${selectedGroups.join(", ")}`}
-                  onPress={() =>
-                    applyLayout(
-                      selectedGroups.flatMap((g) => ungroup(items, g)),
-                    )
-                  }
-                />
-              ) : null}
-            </>
-          ) : (
-            <RealButton
-              variant="outline"
-              icon="play"
-              title="Start workout"
-              onPress={async () =>
-                (await ensureNoActiveWorkout(reloadWorkoutStatus)) &&
-                setStarting(true)
-              }
-            />
+        <ScrollView
+          contentContainerClassName="gap-3 px-5 pt-4 pb-36"
+          keyboardShouldPersistTaps="handled"
+        >
+          {sorted.length === 0 && (
+            <P className="text-center text-[#a1a1a6]">
+              No exercises yet. Without exercises this preset stays a plain calendar event.
+            </P>
           )}
-        </View>
-      )}
+          {/* One flat list of headers and cards, not a container per section: a card that changes
+            section keeps its place in the tree, so it glides over and its picker slides with it */}
+          {SECTIONS.flatMap(section => {
+            const inSection = sorted.filter(i => i.section === section);
+            if (!inSection.length) return [];
+            return [
+              <Animated.View key={`header-${section}`} {...motion}>
+                <P className="pt-3 text-[13px] uppercase tracking-wider text-[#a1a1a6]">
+                  {SECTION_LABEL[section]}
+                </P>
+              </Animated.View>,
+              ...inSection.map((item, i) => (
+                <Animated.View key={item.id} {...motion}>
+                  <TemplateItemCard
+                    item={item}
+                    exercise={byId.get(item.exerciseId)}
+                    selected={selected.includes(item.id)}
+                    open={openIds.includes(item.id)}
+                    onToggleOpen={() => toggleOpen(item.id)}
+                    onToggleSelect={() =>
+                      setSelected(s =>
+                        s.includes(item.id) ? s.filter(x => x !== item.id) : [...s, item.id]
+                      )
+                    }
+                    onChange={c => change(item, c)}
+                    onMove={d => applyLayout(moveItem(items, item.id, d))}
+                    onRemove={async () => {
+                      await removeTemplateItem(item.id);
+                      setSelected(s => s.filter(x => x !== item.id));
+                      reload();
+                    }}
+                    canMoveUp={i > 0}
+                    canMoveDown={i < inSection.length - 1}
+                  />
+                </Animated.View>
+              )),
+            ];
+          })}
+          {addButton}
+        </ScrollView>
+
+        {!typing && (selected.length > 0 || (items.length > 0 && preset)) && (
+          <View className="absolute bottom-0 left-0 right-0 gap-2 px-5 pt-3 pb-8 bg-background">
+            {selected.length > 0 ? (
+              <>
+                <View className="flex-row items-center gap-2">
+                  <Ionicons name="link" size={15} color="#0A84FF" />
+                  <P className="flex-1 text-[13px] text-[#a1a1a6]">
+                    {selected.length === 1 && !selectedGroups.length
+                      ? "Select 2+ exercises to make a superset"
+                      : `${selected.length} selected for superset`}
+                  </P>
+                  <Pressable onPress={() => setSelected([])} hitSlop={8}>
+                    <P className="text-[13px] text-primary" fontFamily="Rubik-Medium">
+                      Clear
+                    </P>
+                  </Pressable>
+                </View>
+                {selected.length >= 2 ? (
+                  <RealButton
+                    variant="neutral"
+                    icon="link"
+                    title={`Make superset ${nextGroupLetter(items)}`}
+                    onPress={() => applyLayout(group(items, selected))}
+                  />
+                ) : selectedGroups.length > 0 ? (
+                  <RealButton
+                    variant="neutral"
+                    icon="unlink"
+                    title={`Split superset ${selectedGroups.join(", ")}`}
+                    onPress={() => applyLayout(selectedGroups.flatMap(g => ungroup(items, g)))}
+                  />
+                ) : null}
+              </>
+            ) : (
+              <RealButton
+                variant="outline"
+                icon="play"
+                title="Start workout"
+                onPress={async () =>
+                  (await ensureNoActiveWorkout(reloadWorkoutStatus)) && setStarting(true)
+                }
+              />
+            )}
+          </View>
+        )}
       </KeyboardAvoidingView>
 
       <Sheet
@@ -323,7 +304,7 @@ export default function TemplateEditorScreen() {
           <ExerciseForm
             initialName={creatingName}
             onCancel={() => setCreatingName(null)}
-            onSave={async (input) => {
+            onSave={async input => {
               const created = await createExercise(input);
               setCreatingName(null);
               await add(created);
@@ -331,11 +312,7 @@ export default function TemplateEditorScreen() {
           />
         ) : (
           <View className="h-[600px]">
-            <ExercisePicker
-              exercises={exercises}
-              onPick={add}
-              onCreate={setCreatingName}
-            />
+            <ExercisePicker exercises={exercises} onPick={add} onCreate={setCreatingName} />
           </View>
         )}
       </Sheet>
@@ -346,7 +323,7 @@ export default function TemplateEditorScreen() {
           title={preset.title}
           visible={starting}
           onClose={() => setStarting(false)}
-          onStart={async (values) => {
+          onStart={async values => {
             const { workoutId } = await startWorkoutNow(preset, values);
             setStarting(false);
             reloadEvents();
@@ -356,11 +333,7 @@ export default function TemplateEditorScreen() {
         />
       )}
 
-      <PopoverMenu
-        visible={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        items={menuItems}
-      />
+      <PopoverMenu visible={menuOpen} onClose={() => setMenuOpen(false)} items={menuItems} />
     </SafeAreaView>
   );
 }

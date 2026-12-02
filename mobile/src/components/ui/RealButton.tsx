@@ -59,15 +59,17 @@ const VARIANTS: Record<
   },
 };
 
-const SIZES: Record<RealButtonSize, { className: string; lip: number; sink: number; text: string }> =
-  {
-    // full-width action buttons (forms, sheets, bottom bars)
-    lg: { className: "h-[52px] px-4 rounded-[14px]", lip: 6, sink: 3, text: "text-base" },
-    // compact header / inline pills
-    pill: { className: "h-11 px-4 rounded-full", lip: 4, sink: 2, text: "text-base" },
-    // smaller inline pill (banners)
-    pillSm: { className: "h-9 px-3.5 rounded-full", lip: 4, sink: 2, text: "text-[15px]" },
-  };
+const SIZES: Record<
+  RealButtonSize,
+  { className: string; lip: number; sink: number; text: string }
+> = {
+  // full-width action buttons (forms, sheets, bottom bars)
+  lg: { className: "h-[52px] px-4 rounded-[14px]", lip: 6, sink: 3, text: "text-base" },
+  // compact header / inline pills
+  pill: { className: "h-11 px-4 rounded-full", lip: 4, sink: 2, text: "text-base" },
+  // smaller inline pill (banners)
+  pillSm: { className: "h-9 px-3.5 rounded-full", lip: 4, sink: 2, text: "text-[15px]" },
+};
 
 const DISABLED = { bg: "#3a3a39", lip: "#1f1f1e", text: "#8e8e93" };
 
@@ -132,7 +134,11 @@ export const RealButton = ({
           {title != null && (
             <P
               className={s.text}
-              fontFamily={variant === "primary" || variant === "success" || variant === "outline" ? "Rubik-SemiBold" : "Rubik-Medium"}
+              fontFamily={
+                variant === "primary" || variant === "success" || variant === "outline"
+                  ? "Rubik-SemiBold"
+                  : "Rubik-Medium"
+              }
               style={{ color: textColor }}
             >
               {title}

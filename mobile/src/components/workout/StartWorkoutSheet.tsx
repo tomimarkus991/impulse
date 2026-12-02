@@ -58,7 +58,10 @@ export const StartWorkoutSheet = ({
         onPress={async () => {
           setBusy(true); // a double tap would insert a second workout for the same event
           try {
-            await onStart({ bodyweightKg: toNumber(bodyweight), programLabel: label.trim() || null });
+            await onStart({
+              bodyweightKg: toNumber(bodyweight),
+              programLabel: label.trim() || null,
+            });
           } catch (e) {
             setBusy(false); // the sheet is locked while busy; a failed start must not trap it open
             throw e;

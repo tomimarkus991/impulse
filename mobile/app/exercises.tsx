@@ -50,7 +50,7 @@ export default function ExercisesScreen() {
             reload();
           },
         },
-      ],
+      ]
     );
 
   return (

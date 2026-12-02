@@ -1,13 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import React, { useEffect, useRef, useState } from "react";
-import {
-  Image,
-  LayoutChangeEvent,
-  Pressable,
-  StyleSheet,
-  View,
-} from "react-native";
+import { Image, LayoutChangeEvent, Pressable, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -53,9 +47,7 @@ const TabButton = ({
   const shown = useSharedValue(selected ? 1 : 0);
 
   useEffect(() => {
-    shown.value = reduceMotion
-      ? Number(selected)
-      : withTiming(Number(selected), FADE);
+    shown.value = reduceMotion ? Number(selected) : withTiming(Number(selected), FADE);
   }, [selected, reduceMotion]);
 
   const press = (to: number) => {
@@ -84,11 +76,7 @@ const TabButton = ({
       style={styles.tab}
     >
       <Animated.View style={iconStyle}>
-        <Ionicons
-          name={icon}
-          size={ICON_SIZE}
-          color={selected ? "#FFFFFF" : "#E5E5E7"}
-        />
+        <Ionicons name={icon} size={ICON_SIZE} color={selected ? "#FFFFFF" : "#E5E5E7"} />
       </Animated.View>
       <Animated.Text style={[styles.label, labelStyle]} numberOfLines={1}>
         {label}
@@ -98,11 +86,7 @@ const TabButton = ({
 };
 
 /** Bottom tab bar where a soft chalk-dust cloud drifts behind the selected icon. */
-export const ChalkTabBar = ({
-  state,
-  navigation,
-  insets,
-}: BottomTabBarProps) => {
+export const ChalkTabBar = ({ state, navigation, insets }: BottomTabBarProps) => {
   const reduceMotion = useReducedMotion();
   const [width, setWidth] = useState(0);
   const cloudX = useSharedValue(0);
@@ -126,22 +110,14 @@ export const ChalkTabBar = ({
   return (
     <View
       accessibilityRole="tablist"
-      style={[
-        styles.bar,
-        { height: BAR_HEIGHT + insets.bottom, paddingBottom: insets.bottom },
-      ]}
+      style={[styles.bar, { height: BAR_HEIGHT + insets.bottom, paddingBottom: insets.bottom }]}
     >
       <View
         style={styles.row}
-        onLayout={(e: LayoutChangeEvent) =>
-          setWidth(e.nativeEvent.layout.width)
-        }
+        onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
       >
         {width > 0 && (
-          <Animated.View
-            pointerEvents="none"
-            style={[styles.cloud, cloudStyle]}
-          >
+          <Animated.View pointerEvents="none" style={[styles.cloud, cloudStyle]}>
             <Image source={chalkDust} style={styles.cloudImage} />
           </Animated.View>
         )}
@@ -169,9 +145,7 @@ export const ChalkTabBar = ({
                   navigation.navigate(route.name, route.params);
                 }
               }}
-              onLongPress={() =>
-                navigation.emit({ type: "tabLongPress", target: route.key })
-              }
+              onLongPress={() => navigation.emit({ type: "tabLongPress", target: route.key })}
             />
           );
         })}

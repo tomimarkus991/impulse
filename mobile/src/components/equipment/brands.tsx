@@ -13,7 +13,14 @@ type Brand = {
   logo: number;
   /** tint for the logo on a neutral surface; undefined keeps its own colours */
   tint?: string;
-  selected: { bg: string; lip: string; text: string; logoTint?: string; glow: string; outline?: string };
+  selected: {
+    bg: string;
+    lip: string;
+    text: string;
+    logoTint?: string;
+    glow: string;
+    outline?: string;
+  };
   /** no lip = a flat pill */
   badge: { bg: string; lip?: string; text: string };
 };
@@ -24,13 +31,26 @@ export const BRANDS: Brand[] = [
     logo: require("../../../assets/images/brands/gornation-mark.png"),
     tint: "#FFFFFF",
     // Gornation: the grey pill with a white mark, white text and a white outline
-    selected: { bg: "#4a4a49", lip: "#262625", text: "#FFFFFF", logoTint: "#FFFFFF", glow: "#FFFFFF", outline: "#FFFFFF" },
+    selected: {
+      bg: "#4a4a49",
+      lip: "#262625",
+      text: "#FFFFFF",
+      logoTint: "#FFFFFF",
+      glow: "#FFFFFF",
+      outline: "#FFFFFF",
+    },
     badge: { bg: "#3a3a39", text: "#FFFFFF" },
   },
   {
     name: "Decathlon",
     logo: require("../../../assets/images/brands/decathlon.png"),
-    selected: { bg: "#3540C0", lip: "#222a85", text: "#FFFFFF", glow: "#3540C0", outline: "#9AA2FF" },
+    selected: {
+      bg: "#3540C0",
+      lip: "#222a85",
+      text: "#FFFFFF",
+      glow: "#3540C0",
+      outline: "#9AA2FF",
+    },
     badge: { bg: "#3540C0", lip: "#222a85", text: "#FFFFFF" },
   },
 ];
@@ -92,7 +112,11 @@ export const BrandChip = ({
           className="items-center justify-center rounded-full size-8"
           style={{ backgroundColor: selected ? "transparent" : "#262625" }}
         >
-          <Logo brand={brand} size={brand.tint ? 18 : 26} tint={selected ? s.logoTint : brand.tint} />
+          <Logo
+            brand={brand}
+            size={brand.tint ? 18 : 26}
+            tint={selected ? s.logoTint : brand.tint}
+          />
         </View>
         <P
           className="text-[15px]"

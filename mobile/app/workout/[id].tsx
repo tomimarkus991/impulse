@@ -252,9 +252,7 @@ export default function WorkoutScreen() {
               className="flex-1"
               onPress={() => setPicking(true)}
             />
-            {isActive && (
-              <RealButton variant="danger" title="Discard" onPress={discard} />
-            )}
+            {isActive && <RealButton variant="danger" title="Discard" onPress={discard} />}
           </View>
         )}
       </ScrollView>

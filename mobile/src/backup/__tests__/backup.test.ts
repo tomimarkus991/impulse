@@ -241,7 +241,7 @@ describe("backup v2", () => {
     const text = JSON.stringify(
       createBackup([event], [preset], now, {
         ...workoutData,
-        equipment: [oldBand as typeof workoutData.equipment[number]],
+        equipment: [oldBand as (typeof workoutData.equipment)[number]],
       })
     );
 

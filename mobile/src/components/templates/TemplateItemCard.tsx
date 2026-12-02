@@ -1,12 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
-import type {
-  ExerciseKind,
-  SelectExercise,
-  SelectTemplateItem,
-  Section,
-} from "../../db/types";
+import type { ExerciseKind, SelectExercise, SelectTemplateItem, Section } from "../../db/types";
 import { formatTarget } from "../../workout/formatTarget";
 import { SECTION_LABEL } from "../../workout/labels";
 import { joinRest, splitRest } from "../../workout/restInput";
@@ -18,10 +13,7 @@ import { SlidingTabs } from "../ui/SlidingTabs";
 import { Field, toNumber } from "../ui/Field";
 
 type Changes = Partial<
-  Pick<
-    SelectTemplateItem,
-    "section" | "sets" | "targetMin" | "targetMax" | "restSec" | "note"
-  >
+  Pick<SelectTemplateItem, "section" | "sets" | "targetMin" | "targetMax" | "restSec" | "note">
 >;
 
 export const TemplateItemCard = ({
@@ -52,8 +44,7 @@ export const TemplateItemCard = ({
 }) => {
   const [rest, setRest] = useState(() => splitRest(item.restSec));
   const kind = (exercise?.kind ?? "reps") as ExerciseKind;
-  const unit =
-    kind === "reps" ? "reps" : kind === "time" ? "seconds" : "minutes";
+  const unit = kind === "reps" ? "reps" : kind === "time" ? "seconds" : "minutes";
 
   const commitRest = () => {
     const restSec = joinRest(rest.min, rest.sec);
@@ -108,24 +99,14 @@ export const TemplateItemCard = ({
                 {exercise?.name ?? "Unknown exercise"}
               </P>
               <P className="text-sm text-[#a1a1a6]">
-                {formatTarget(
-                  kind,
-                  item.sets,
-                  item.targetMin,
-                  item.targetMax,
-                  item.restSec,
-                )}
+                {formatTarget(kind, item.sets, item.targetMin, item.targetMax, item.restSec)}
               </P>
             </View>
             <View
               className="flex-row items-center gap-1 px-2.5 h-8 rounded-full"
               style={{ backgroundColor: open ? "#0A84FF" : "#3a3a39" }}
             >
-              <Ionicons
-                name={open ? "checkmark" : "create-outline"}
-                size={15}
-                color="#fff"
-              />
+              <Ionicons name={open ? "checkmark" : "create-outline"} size={15} color="#fff" />
               <P className="text-[14px] text-white" fontFamily="Rubik-Medium">
                 {open ? "Done" : "Edit"}
               </P>
@@ -161,7 +142,7 @@ export const TemplateItemCard = ({
               tone="primary"
               options={optionsOf(SECTION_LABEL)}
               value={item.section as Section}
-              onChange={(section) => onChange({ section })}
+              onChange={section => onChange({ section })}
             />
             <View className="flex-row gap-2">
               <View className="flex-1">
@@ -169,9 +150,7 @@ export const TemplateItemCard = ({
                   label="Sets"
                   keyboardType="number-pad"
                   defaultValue={String(item.sets)}
-                  onEndEditing={(e) =>
-                    onChange({ sets: toNumber(e.nativeEvent.text) ?? item.sets })
-                  }
+                  onEndEditing={e => onChange({ sets: toNumber(e.nativeEvent.text) ?? item.sets })}
                 />
               </View>
               <View className="flex-1">
@@ -179,9 +158,7 @@ export const TemplateItemCard = ({
                   label={`Min ${unit}`}
                   keyboardType="number-pad"
                   defaultValue={item.targetMin?.toString() ?? ""}
-                  onEndEditing={(e) =>
-                    onChange({ targetMin: toNumber(e.nativeEvent.text) })
-                  }
+                  onEndEditing={e => onChange({ targetMin: toNumber(e.nativeEvent.text) })}
                 />
               </View>
               <View className="flex-1">
@@ -189,17 +166,13 @@ export const TemplateItemCard = ({
                   label={`Max ${unit}`}
                   keyboardType="number-pad"
                   defaultValue={item.targetMax?.toString() ?? ""}
-                  onEndEditing={(e) =>
-                    onChange({ targetMax: toNumber(e.nativeEvent.text) })
-                  }
+                  onEndEditing={e => onChange({ targetMax: toNumber(e.nativeEvent.text) })}
                 />
               </View>
             </View>
             <View className="gap-1.5">
               <P className="text-[13px] text-[#a1a1a6]">
-                {item.supersetGroup
-                  ? "Rest after the group's last exercise"
-                  : "Rest between sets"}
+                {item.supersetGroup ? "Rest after the group's last exercise" : "Rest between sets"}
               </P>
               <View className="flex-row gap-2">
                 <View className="flex-1">
@@ -207,7 +180,7 @@ export const TemplateItemCard = ({
                     label="Min"
                     keyboardType="number-pad"
                     value={rest.min}
-                    onChangeText={(min) => setRest((r) => ({ ...r, min }))}
+                    onChangeText={min => setRest(r => ({ ...r, min }))}
                     onEndEditing={commitRest}
                   />
                 </View>
@@ -218,7 +191,7 @@ export const TemplateItemCard = ({
                     maxLength={2}
                     placeholder="0–59"
                     value={rest.sec}
-                    onChangeText={(sec) => setRest((r) => ({ ...r, sec }))}
+                    onChangeText={sec => setRest(r => ({ ...r, sec }))}
                     onEndEditing={commitRest}
                   />
                 </View>
@@ -228,9 +201,7 @@ export const TemplateItemCard = ({
               label="Note"
               placeholder="e.g. rings 7, 55 cm from wall"
               defaultValue={item.note ?? ""}
-              onEndEditing={(e) =>
-                onChange({ note: e.nativeEvent.text.trim() || null })
-              }
+              onEndEditing={e => onChange({ note: e.nativeEvent.text.trim() || null })}
             />
             <RealButton
               variant="danger"

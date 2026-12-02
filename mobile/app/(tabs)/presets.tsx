@@ -10,34 +10,19 @@ import { createPreset, loadPresets } from "../../src/db/presets";
 import { loadTemplateCounts } from "../../src/db/templates";
 import { SelectPreset } from "../../src/db/types";
 import { useEvent } from "../../src/hooks/EventContext";
-import {
-  otherPresets,
-  pinnedPresets,
-  visiblePresets,
-} from "../../src/utils/presets";
+import { otherPresets, pinnedPresets, visiblePresets } from "../../src/utils/presets";
 
 const exerciseCount = (total: number) =>
-  total === 0
-    ? "No exercises yet"
-    : `${total} exercise${total === 1 ? "" : "s"}`;
+  total === 0 ? "No exercises yet" : `${total} exercise${total === 1 ? "" : "s"}`;
 
-const PresetRow = ({
-  preset,
-  total,
-}: {
-  preset: SelectPreset;
-  total: number;
-}) => (
+const PresetRow = ({ preset, total }: { preset: SelectPreset; total: number }) => (
   <Pressable
     accessibilityRole="button"
     accessibilityLabel={`${preset.title}, ${exerciseCount(total)}`}
     onPress={() => router.push(`/presets/${preset.id}`)}
     className="flex-row items-center h-[60px] gap-3.5 border-b border-[#2f2f2e]"
   >
-    <View
-      className="rounded-full size-3.5"
-      style={{ backgroundColor: preset.color }}
-    />
+    <View className="rounded-full size-3.5" style={{ backgroundColor: preset.color }} />
     <P className="flex-1 text-[17px]" numberOfLines={1}>
       {preset.title}
     </P>
@@ -53,10 +38,7 @@ export default function PresetsScreen() {
   const [isCreating, setIsCreating] = useState(false);
 
   const reload = useCallback(async () => {
-    const [nextPresets, nextCounts] = await Promise.all([
-      loadPresets(),
-      loadTemplateCounts(),
-    ]);
+    const [nextPresets, nextCounts] = await Promise.all([loadPresets(), loadTemplateCounts()]);
     setPresets(nextPresets);
     setCounts(nextCounts);
   }, [setPresets]);
@@ -64,7 +46,7 @@ export default function PresetsScreen() {
   useFocusEffect(
     useCallback(() => {
       reload();
-    }, [reload]),
+    }, [reload])
   );
 
   const visible = visiblePresets(presets);
@@ -104,12 +86,8 @@ export default function PresetsScreen() {
           </View>
         )}
 
-        {ordered.map((preset) => (
-          <PresetRow
-            key={preset.id}
-            preset={preset}
-            total={counts.get(preset.id) ?? 0}
-          />
+        {ordered.map(preset => (
+          <PresetRow key={preset.id} preset={preset} total={counts.get(preset.id) ?? 0} />
         ))}
 
         {ordered.length === 0 && !isCreating && (

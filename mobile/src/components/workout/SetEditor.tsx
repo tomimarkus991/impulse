@@ -242,9 +242,7 @@ export const SetEditor = ({
         />
       </View>
       <View className="flex-row gap-2.5">
-        {onDelete && (
-          <RealButton variant="danger" title="Delete" onPress={onDelete} />
-        )}
+        {onDelete && <RealButton variant="danger" title="Delete" onPress={onDelete} />}
         <RealButton title="Save set" className="flex-1" onPress={() => onSave(draft)} />
       </View>
     </Sheet>

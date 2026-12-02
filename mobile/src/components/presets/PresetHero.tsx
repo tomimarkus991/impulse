@@ -26,9 +26,23 @@ const BUBBLES: Bubble[] = [
   { r: 46, opacity: 0.12, place: { right: 104, bottom: -63 }, dx: 12, dy: -10, ms: 7000 },
   { r: 28, opacity: 0.1, place: { right: 30, bottom: -20 }, dx: -10, dy: -8, ms: 8000 },
   { r: 18, opacity: 0.14, place: { right: 150, top: 30 }, dx: 10, dy: 8, ms: 6500 },
-  { r: 9, opacity: 0.22, place: { right: 201, top: "22%", marginTop: -9 }, dx: -12, dy: 10, ms: 5000 },
+  {
+    r: 9,
+    opacity: 0.22,
+    place: { right: 201, top: "22%", marginTop: -9 },
+    dx: -12,
+    dy: 10,
+    ms: 5000,
+  },
   { r: 7, opacity: 0.18, place: { right: 95, top: "55%" }, dx: 8, dy: -12, ms: 5500 },
-  { r: 5, opacity: 0.14, place: { right: 255, top: "70%", marginTop: -5 }, dx: 10, dy: -6, ms: 6000 },
+  {
+    r: 5,
+    opacity: 0.14,
+    place: { right: 255, top: "70%", marginTop: -5 },
+    dx: 10,
+    dy: -6,
+    ms: 6000,
+  },
   { r: 4, opacity: 0.2, place: { right: 300, top: "35%" }, dx: -6, dy: 8, ms: 4500 },
 ];
 
@@ -37,7 +51,11 @@ const FloatingBubble = ({ r, opacity, place, dx, dy, ms }: Bubble) => {
   const t = useSharedValue(0);
   useEffect(() => {
     if (reduceMotion) return;
-    t.value = withRepeat(withTiming(1, { duration: ms, easing: Easing.inOut(Easing.sin) }), -1, true);
+    t.value = withRepeat(
+      withTiming(1, { duration: ms, easing: Easing.inOut(Easing.sin) }),
+      -1,
+      true
+    );
     return () => cancelAnimation(t);
   }, [reduceMotion, ms, t]);
   const drift = useAnimatedStyle(() => ({
@@ -119,17 +137,9 @@ export const PresetHero = ({
       ))}
 
       <View className="flex-row items-center justify-between">
-        <HeroIconButton
-          icon="chevron-back"
-          label="Back"
-          onPress={() => router.back()}
-        />
+        <HeroIconButton icon="chevron-back" label="Back" onPress={() => router.back()} />
         {onMenu && (
-          <HeroIconButton
-            icon="ellipsis-horizontal"
-            label="More options"
-            onPress={onMenu}
-          />
+          <HeroIconButton icon="ellipsis-horizontal" label="More options" onPress={onMenu} />
         )}
       </View>
       <P

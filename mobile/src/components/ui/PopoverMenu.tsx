@@ -1,11 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import Animated, {
-  FadeIn,
-  useReducedMotion,
-  ZoomIn,
-} from "react-native-reanimated";
+import Animated, { FadeIn, useReducedMotion, ZoomIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { P } from "../P";
 import { cardLift } from "./RealButton";
@@ -90,11 +86,7 @@ export const PopoverMenu = ({
               })}
             >
               <Ionicons name={item.icon} size={19} color={color} />
-              <P
-                className="text-base"
-                fontFamily="Rubik-Medium"
-                style={{ color }}
-              >
+              <P className="text-base" fontFamily="Rubik-Medium" style={{ color }}>
                 {item.label}
               </P>
             </Pressable>

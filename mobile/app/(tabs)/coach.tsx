@@ -15,8 +15,7 @@ export default function CoachScreen() {
           Coach is coming
         </P>
         <P className="text-base text-center text-[#a1a1a6]">
-          It will answer questions about your training and warn you before you
-          overdo it.
+          It will answer questions about your training and warn you before you overdo it.
         </P>
       </View>
     </SafeAreaView>
