@@ -1,18 +1,30 @@
 import * as Notifications from "expo-notifications";
 import { Storage } from "expo-sqlite/kv-store";
 import { Platform } from "react-native";
+import {
+  cancelRestSound,
+  hasNativeRestSound,
+  scheduleRestSound,
+} from "../../modules/workout-notification";
 import { extendEndsAt } from "./restTimer";
 
 export const REST_TIMER_KEY = "workout.restTimer";
 export const REST_NOTIFICATION_TYPE = "rest";
 // Android fixes a channel's sound and audio stream when it's created, so each change needs a new
-// channel: "rest" had the default sound, "rest-countdown" played on the notification volume,
-// "rest-alarm" on the alarm volume
-export const REST_CHANNEL_ID = "rest-media";
-export const OLD_REST_CHANNEL_IDS = ["rest", "rest-countdown", "rest-alarm"];
+// channel. Earlier ones played the sound themselves ("rest" the default one, "rest-countdown",
+// "rest-alarm" and "rest-media" the beeps on various volumes), but phones skipped it; now the
+// native alarm plays the beeps and the channel is silent
+export const REST_CHANNEL_ID = "rest-quiet";
+export const OLD_REST_CHANNEL_IDS = ["rest", "rest-countdown", "rest-alarm", "rest-media"];
 export const REST_SOUND = "rest_countdown.wav";
-// The sound's three beeps land on 2, 1 and 0 seconds left, so the notification fires 2 s early
+// The sound's three beeps land on 2, 1 and 0 seconds left, so it starts 2 s early
 const SOUND_LEAD_MS = 2000;
+
+/** Android plays the beeps natively at the exact second; elsewhere the notification carries them. */
+const syncRestSound = (endsAt: string | null) => {
+  if (endsAt) scheduleRestSound(Date.parse(endsAt) - SOUND_LEAD_MS);
+  else cancelRestSound();
+};
 
 export type StoredRestTimer = {
   endsAt: string;
@@ -46,6 +58,7 @@ export const clearRestTimer = async () => {
   const timer = getStoredRestTimer();
   Storage.removeItemSync(REST_TIMER_KEY);
   emit();
+  syncRestSound(null);
   if (timer?.notificationId) {
     await Notifications.cancelScheduledNotificationAsync(timer.notificationId).catch(() => {});
   }
@@ -59,12 +72,13 @@ const schedule = async (endsAt: string, body: string) => {
       content: {
         title: "Rest over",
         body,
-        sound: REST_SOUND,
+        // On Android the native alarm plays the beeps (the channel is silent)
+        sound: hasNativeRestSound ? false : REST_SOUND,
         data: { type: REST_NOTIFICATION_TYPE },
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
-        // Never in the past: a rest under 2 s still gets its sound right away
+        // Never in the past: a rest under 2 s still shows right away
         date: new Date(Math.max(Date.parse(endsAt) - SOUND_LEAD_MS, Date.now() + 500)),
         ...(Platform.OS === "android" ? { channelId: REST_CHANNEL_ID } : {}),
       },
@@ -84,6 +98,7 @@ export const startRestTimer = async (seconds: number, workoutExerciseId: string,
     JSON.stringify({ endsAt, notificationId: null, workoutExerciseId, body, totalSec: seconds })
   );
   emit();
+  syncRestSound(endsAt);
   const notificationId = await schedule(endsAt, body);
   const current = getStoredRestTimer();
   // Skipped while scheduling: don't resurrect it
@@ -107,6 +122,7 @@ export const extendRestTimer = async (seconds: number) => {
     JSON.stringify({ ...current, endsAt, notificationId: null, totalSec })
   );
   emit();
+  syncRestSound(endsAt);
   const notificationId = await schedule(endsAt, current.body ?? "");
   const latest = getStoredRestTimer();
   if (latest?.endsAt === endsAt) {

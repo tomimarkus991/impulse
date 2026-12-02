@@ -8,7 +8,6 @@ import {
   OLD_REST_CHANNEL_IDS,
   REST_CHANNEL_ID,
   REST_NOTIFICATION_TYPE,
-  REST_SOUND,
 } from "../workout/restTimerStore";
 import { UNFINISHED_CHANNEL_ID } from "../workout/unfinishedReminder";
 import { buildDigests, getDigestWindow } from "./digest";
@@ -42,13 +41,8 @@ export const setupNotifications = async () => {
     await Notifications.setNotificationChannelAsync(REST_CHANNEL_ID, {
       name: "Rest timer",
       importance: Notifications.AndroidImportance.HIGH,
-      sound: REST_SOUND,
-      // On the media volume, like the in-app beeps: many people keep notification volume at 0,
-      // media still plays with the phone on vibrate, and it reaches earbuds
-      audioAttributes: {
-        usage: Notifications.AndroidAudioUsage.MEDIA,
-        contentType: Notifications.AndroidAudioContentType.SONIFICATION,
-      },
+      // Silent: the native rest alarm plays the beeps on the media volume at the exact second
+      sound: null,
       vibrationPattern: [0, 400, 200, 400],
     });
     await Notifications.setNotificationChannelAsync(UNFINISHED_CHANNEL_ID, {

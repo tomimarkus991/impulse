@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AppState, Vibration } from "react-native";
+import { hasNativeRestSound } from "../../modules/workout-notification";
 import { remainingSec } from "./restTimer";
 import { playRestCountdown, startsCountdown } from "./restSound";
 import {
@@ -34,7 +35,13 @@ export const useRestTimer = (watch = false) => {
     if (!watch) return;
     const before = previousLeft.current;
     previousLeft.current = timer ? left : null;
-    if (timer && startsCountdown(before, left) && AppState.currentState === "active") {
+    // Android's native alarm plays them (in the app too), so only other platforms play them here
+    if (
+      !hasNativeRestSound &&
+      timer &&
+      startsCountdown(before, left) &&
+      AppState.currentState === "active"
+    ) {
       playRestCountdown();
     }
   }, [watch, timer, left]);

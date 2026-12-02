@@ -54,6 +54,14 @@ class WorkoutNotificationModule : Module() {
       handler.postDelayed(switchBack, maxOf(0L, endsAt - System.currentTimeMillis()))
     }
 
+    Function("scheduleRestSound") { atMs: Double ->
+      RestSoundReceiver.schedule(context, atMs.toLong())
+    }
+
+    Function("cancelRestSound") {
+      RestSoundReceiver.cancel(context)
+    }
+
     Function("hide") {
       cancelSwitchBack()
       NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
