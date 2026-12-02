@@ -103,6 +103,29 @@ const HeroIconButton = ({
   </Pressable>
 );
 
+/**
+ * The shading and drifting bubbles behind a preset-coloured header. Render it as the first child
+ * of a coloured, overflow-hidden view; the preset page and the event sheet share it.
+ */
+export const HeroBackdrop = () => (
+  <>
+    <View pointerEvents="none" className="absolute inset-0">
+      {Array.from({ length: SHADE_BANDS }, (_, i) => (
+        <View
+          key={i}
+          className="flex-1"
+          style={{
+            backgroundColor: `rgba(0,0,0,${((i + 1) / SHADE_BANDS) * SHADE_MAX})`,
+          }}
+        />
+      ))}
+    </View>
+    {BUBBLES.map((b, i) => (
+      <FloatingBubble key={i} {...b} />
+    ))}
+  </>
+);
+
 /** The preset page header: a block in the preset's colour that runs under the status bar. */
 export const PresetHero = ({
   title,
@@ -121,20 +144,7 @@ export const PresetHero = ({
       className="overflow-hidden rounded-b-[28px] px-5 pb-6"
       style={{ backgroundColor: color, paddingTop: insets.top + 8 }}
     >
-      <View pointerEvents="none" className="absolute inset-0">
-        {Array.from({ length: SHADE_BANDS }, (_, i) => (
-          <View
-            key={i}
-            className="flex-1"
-            style={{
-              backgroundColor: `rgba(0,0,0,${((i + 1) / SHADE_BANDS) * SHADE_MAX})`,
-            }}
-          />
-        ))}
-      </View>
-      {BUBBLES.map((b, i) => (
-        <FloatingBubble key={i} {...b} />
-      ))}
+      <HeroBackdrop />
 
       <View className="flex-row items-center justify-between">
         <HeroIconButton icon="chevron-back" label="Back" onPress={() => router.back()} />
