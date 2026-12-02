@@ -2,7 +2,10 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import React from "react";
 import { Pressable, View } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
-import Animated, { FadeIn } from "react-native-reanimated";
+import Animated, { Easing, FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
+
+// The card's height glides between open and collapsed while its content cross-fades
+const CARD_GLIDE = LinearTransition.duration(450).easing(Easing.inOut(Easing.cubic));
 import type { ExerciseKind, LoadStyle } from "../../db/types";
 import type { SessionExercise } from "../../db/workoutSession";
 import { toDraft } from "../../db/workoutSession";
@@ -195,11 +198,14 @@ const MemberHeader = ({
   tag,
   editable,
   h,
+  onCollapse,
 }: {
   we: SessionExercise;
   tag?: string;
   editable: boolean;
   h: CardHandlers;
+  /** Shown on a done or skipped card that was opened, left of the actions button */
+  onCollapse?: () => void;
 }) => (
   <View className="gap-0.5" style={{ opacity: we.status === "skipped" ? 0.5 : 1 }}>
     <View className="flex-row items-center gap-2">
@@ -214,6 +220,17 @@ const MemberHeader = ({
         {we.exercise.name}
         {we.status === "skipped" ? " · skipped" : ""}
       </P>
+      {onCollapse && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Collapse"
+          onPress={onCollapse}
+          hitSlop={10}
+          className="items-center justify-center w-8 h-8"
+        >
+          <Ionicons name="chevron-up" size={18} color="#8e8e93" />
+        </Pressable>
+      )}
       {editable && (
         <Pressable
           accessibilityRole="button"
@@ -306,10 +323,14 @@ export const ExerciseCard = ({
   return (
     <View className="flex-row">
       <Gutter state={state} color={color} celebrate={celebrate} onCelebrated={onCelebrated} />
-      <View className="flex-1 pb-3 pl-1">
+      <Animated.View layout={CARD_GLIDE} className="flex-1 pb-3 pl-1">
         {collapsed ? (
           // Each state fades in while the list glides to the new height (see the workout screen)
-          <Animated.View key="collapsed" entering={FadeIn.duration(350)}>
+          <Animated.View
+            key="collapsed"
+            entering={FadeIn.duration(300).delay(120)}
+            exiting={FadeOut.duration(180)}
+          >
             <Pressable
               accessibilityRole="button"
               accessibilityHint="Opens the exercise"
@@ -336,23 +357,20 @@ export const ExerciseCard = ({
         ) : (
           <Animated.View
             key="open"
-            entering={FadeIn.duration(350)}
+            entering={FadeIn.duration(300).delay(120)}
+            exiting={FadeOut.duration(180)}
             className="gap-3 p-4 rounded-[18px] bg-[#222221]"
             style={cardLift}
           >
-            {state !== "open" && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Collapse"
-                onPress={onToggle}
-                hitSlop={8}
-                className="absolute z-10 items-center justify-center w-8 h-8 right-2 top-2"
-              >
-                <Ionicons name="chevron-up" size={18} color="#8e8e93" />
-              </Pressable>
-            )}
-            {members.map(we => (
-              <MemberHeader key={we.id} we={we} tag={tagOf(we)} editable={editable} h={handlers} />
+            {members.map((we, i) => (
+              <MemberHeader
+                key={we.id}
+                we={we}
+                tag={tagOf(we)}
+                editable={editable}
+                h={handlers}
+                onCollapse={state !== "open" && i === 0 ? onToggle : undefined}
+              />
             ))}
             <View className="gap-1.5">
               {order
@@ -401,7 +419,7 @@ export const ExerciseCard = ({
             )}
           </Animated.View>
         )}
-      </View>
+      </Animated.View>
     </View>
   );
 };

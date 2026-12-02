@@ -13,8 +13,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // Cards and rows below glide into place when a card collapses or the header resizes
 const GLIDE = LinearTransition.duration(450).easing(Easing.inOut(Easing.cubic));
-// A finished card stays open this long after its confetti, so all its ticks can be seen
-const HOLD_AFTER_CONFETTI_MS = 800;
 import { EquipmentForm } from "../../src/components/equipment/EquipmentForm";
 import { ExercisePicker } from "../../src/components/exercises/ExercisePicker";
 import { P } from "../../src/components/P";
@@ -285,8 +283,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                 <ExerciseCard
                   members={members}
                   state={state}
-                  // A card that just finished stays open until its confetti has burst
-                  collapsed={state !== "open" && !toggled.has(id) && !celebrating.has(id)}
+                  // A card closes the moment it's done; its confetti bursts in the gutter meanwhile
+                  collapsed={state !== "open" && !toggled.has(id)}
                   celebrate={celebrating.has(id)}
                   color={color}
                   ghostsByExercise={ghostsByExercise}
@@ -295,15 +293,11 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                   handlers={handlers}
                   onToggle={() => toggle(id)}
                   onCelebrated={() =>
-                    setTimeout(
-                      () =>
-                        setCelebrating(c => {
-                          const next = new Set(c);
-                          next.delete(id);
-                          return next;
-                        }),
-                      HOLD_AFTER_CONFETTI_MS
-                    )
+                    setCelebrating(c => {
+                      const next = new Set(c);
+                      next.delete(id);
+                      return next;
+                    })
                   }
                 />
               </Animated.View>
