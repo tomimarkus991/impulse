@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Pressable, ScrollView, View } from "react-native";
+import { Alert, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, View } from "react-native";
 import Animated, {
   Easing,
   FadeIn,
@@ -63,6 +63,16 @@ export default function TemplateEditorScreen() {
   const [starting, setStarting] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const reduceMotion = useReducedMotion();
+  // The bottom bar would ride up on the keyboard and cover the field being typed in
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardDidShow", () => setTyping(true));
+    const hide = Keyboard.addListener("keyboardDidHide", () => setTyping(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
   // Cards glide to their new slot on move/add/remove/group; reduced motion snaps instead
   const motion = reduceMotion
     ? {}
@@ -192,6 +202,8 @@ export default function TemplateEditorScreen() {
         color={preset?.color ?? "#3a3a39"}
         onMenu={menuItems.length ? () => setMenuOpen(true) : undefined}
       />
+      {/* Shrinks the list above the keyboard, so a focused field (e.g. rest) scrolls into view */}
+      <KeyboardAvoidingView behavior="padding" className="flex-1">
       <ScrollView
         contentContainerClassName="gap-3 px-5 pt-4 pb-36"
         keyboardShouldPersistTaps="handled"
@@ -243,7 +255,7 @@ export default function TemplateEditorScreen() {
         {addButton}
       </ScrollView>
 
-      {(selected.length > 0 || (items.length > 0 && preset)) && (
+      {!typing && (selected.length > 0 || (items.length > 0 && preset)) && (
         <View className="absolute bottom-0 left-0 right-0 gap-2 px-5 pt-3 pb-8 bg-background">
           {selected.length > 0 ? (
             <>
@@ -296,6 +308,7 @@ export default function TemplateEditorScreen() {
           )}
         </View>
       )}
+      </KeyboardAvoidingView>
 
       <Sheet
         visible={picking}
