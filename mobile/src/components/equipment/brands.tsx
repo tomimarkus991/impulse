@@ -1,5 +1,12 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { Image, Pressable, View } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { P } from "../P";
 
 /**
@@ -29,7 +36,7 @@ export const BRANDS: Brand[] = [
   {
     name: "Decathlon",
     logo: require("../../../assets/images/brands/decathlon.png"),
-    selected: { bg: "#3540C0", lip: "#222a85", text: "#FFFFFF", glow: "#3540C0" },
+    selected: { bg: "#3540C0", lip: "#222a85", text: "#FFFFFF", glow: "#3540C0", outline: "#9AA2FF" },
     badge: { bg: "#3540C0", lip: "#222a85", text: "#FFFFFF" },
   },
 ];
@@ -64,41 +71,69 @@ export const BrandChip = ({
   onPress: () => void;
 }) => {
   const s = brand.selected;
+  const reduceMotion = useReducedMotion();
+  // Picking a brand sends a ring out from the chip that fades (as the admin's filter chips do)
+  const pulse = useSharedValue(0);
+  const wasSelected = useRef(selected);
+  useEffect(() => {
+    if (selected && !wasSelected.current && !reduceMotion) {
+      pulse.value = 0;
+      pulse.value = withTiming(1, { duration: 450, easing: Easing.out(Easing.ease) });
+    }
+    wasSelected.current = selected;
+  }, [selected, reduceMotion, pulse]);
+  const ringStyle = useAnimatedStyle(() => {
+    const spread = 8 * pulse.value;
+    return {
+      top: -spread,
+      left: -spread,
+      right: -spread,
+      bottom: -spread,
+      borderWidth: spread,
+      opacity: pulse.value === 0 ? 0 : 0.45 * (1 - pulse.value),
+    };
+  });
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={brand.name}
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      className="flex-row items-center gap-2.5 pl-2.5 pr-5 h-12 rounded-full"
-      style={({ pressed }) => ({
-        backgroundColor: selected ? s.bg : "#3a3a39",
-        borderBottomWidth: pressed ? 2 : 5,
-        borderBottomColor: selected ? s.lip : "#1f1f1e",
-        transform: [{ translateY: pressed ? 3 : 0 }],
-        borderWidth: selected && s.outline ? 1.5 : 0,
-        borderColor: s.outline,
-        shadowColor: selected ? s.glow : "#000",
-        shadowOpacity: selected ? (s.outline ? 0.25 : 0.45) : 0.4,
-        shadowRadius: selected ? 12 : 5,
-        shadowOffset: { width: 0, height: 4 },
-        elevation: pressed ? 1 : 5,
-      })}
-    >
-      <View
-        className="items-center justify-center rounded-full size-8"
-        style={{ backgroundColor: selected ? "transparent" : "#262625" }}
+    <View>
+      <Animated.View
+        pointerEvents="none"
+        style={[{ position: "absolute", borderRadius: 999, borderColor: s.outline ?? s.glow }, ringStyle]}
+      />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={brand.name}
+        accessibilityState={{ selected }}
+        onPress={onPress}
+        className="flex-row items-center gap-2.5 pl-2.5 pr-5 h-12 rounded-full"
+        style={({ pressed }) => ({
+          backgroundColor: selected ? s.bg : "#3a3a39",
+          borderBottomWidth: pressed ? 2 : 5,
+          borderBottomColor: selected ? s.lip : "#1f1f1e",
+          transform: [{ translateY: pressed ? 3 : 0 }],
+          borderWidth: selected && s.outline ? 1.5 : 0,
+          borderColor: s.outline,
+          shadowColor: selected ? s.glow : "#000",
+          shadowOpacity: selected ? (s.outline ? 0.25 : 0.45) : 0.4,
+          shadowRadius: selected ? 12 : 5,
+          shadowOffset: { width: 0, height: 4 },
+          elevation: pressed ? 1 : 5,
+        })}
       >
-        <Logo brand={brand} size={brand.tint ? 18 : 26} tint={selected ? s.logoTint : brand.tint} />
-      </View>
-      <P
-        className="text-[15px]"
-        fontFamily="Rubik-Medium"
-        style={{ color: selected ? s.text : "#E5E5E7" }}
-      >
-        {brand.name}
-      </P>
-    </Pressable>
+        <View
+          className="items-center justify-center rounded-full size-8"
+          style={{ backgroundColor: selected ? "transparent" : "#262625" }}
+        >
+          <Logo brand={brand} size={brand.tint ? 18 : 26} tint={selected ? s.logoTint : brand.tint} />
+        </View>
+        <P
+          className="text-[15px]"
+          fontFamily="Rubik-Medium"
+          style={{ color: selected ? s.text : "#E5E5E7" }}
+        >
+          {brand.name}
+        </P>
+      </Pressable>
+    </View>
   );
 };
 
