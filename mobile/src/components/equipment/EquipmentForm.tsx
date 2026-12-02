@@ -8,12 +8,10 @@ import { P } from "../P";
 import { RealButton } from "../ui/RealButton";
 import { optionsOf } from "../ui/Chips";
 import { Field, toNumber } from "../ui/Field";
-import { RealChip } from "../ui/RealChip";
 import { SlidingTabs } from "../ui/SlidingTabs";
+import { orderAssist } from "../../workout/formatAssist";
 import { BandPicture } from "./BandPicture";
-
-// Quick picks under the brand field; tapping the active one clears it
-const BRAND_SUGGESTIONS = ["Gornation", "Decathlon"];
+import { BRANDS, BrandChip } from "./brands";
 
 // Common band colours (Gornation and most brands colour-code by strength)
 export const BAND_COLORS = {
@@ -62,7 +60,9 @@ export const EquipmentForm = ({
   const [image, setImage] = useState(
     initial?.image ?? IMAGE_FOR[strength as (typeof STRENGTHS)[number]] ?? "band-medium"
   );
+  // Bands are rated as a range, e.g. 10–15 kg; either end may be left empty
   const [assistKg, setAssistKg] = useState(initial?.assistKg?.toString() ?? "");
+  const [assistKgMax, setAssistKgMax] = useState(initial?.assistKgMax?.toString() ?? "");
   const trimmed = name.trim();
 
   return (
@@ -86,15 +86,16 @@ export const EquipmentForm = ({
         value={brand}
         onChangeText={setBrand}
       />
-      <View className="flex-row gap-2">
-        {BRAND_SUGGESTIONS.map(b => {
-          const active = brand.trim() === b;
+      {/* Quick picks under the brand field; tapping the active one clears it */}
+      <View className="flex-row gap-3">
+        {BRANDS.map(b => {
+          const active = brand.trim().toLowerCase() === b.name.toLowerCase();
           return (
-            <RealChip
-              key={b}
-              label={b}
+            <BrandChip
+              key={b.name}
+              brand={b}
               selected={active}
-              onPress={() => setBrand(active ? "" : b)}
+              onPress={() => setBrand(active ? "" : b.name)}
             />
           );
         })}
@@ -110,13 +111,26 @@ export const EquipmentForm = ({
       />
       <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">Colour</P>
       <ColorSwatches palette={BAND_COLORS} selected={color} onSelect={setColor} allowCustom />
-      <Field
-        label="Assistance kg (optional)"
-        placeholder="e.g. 25"
-        keyboardType="decimal-pad"
-        value={assistKg}
-        onChangeText={setAssistKg}
-      />
+      <View className="flex-row gap-3">
+        <View className="flex-1">
+          <Field
+            label="Assist kg from"
+            placeholder="e.g. 10"
+            keyboardType="decimal-pad"
+            value={assistKg}
+            onChangeText={setAssistKg}
+          />
+        </View>
+        <View className="flex-1">
+          <Field
+            label="to"
+            placeholder="e.g. 15"
+            keyboardType="decimal-pad"
+            value={assistKgMax}
+            onChangeText={setAssistKgMax}
+          />
+        </View>
+      </View>
       <View className="flex-row gap-2.5">
         {onRemove && (
           <RealButton variant="danger" title="Remove" onPress={onRemove} />
@@ -133,7 +147,7 @@ export const EquipmentForm = ({
               strength,
               color,
               image,
-              assistKg: toNumber(assistKg),
+              ...orderAssist(toNumber(assistKg), toNumber(assistKgMax)),
             })
           }
         />

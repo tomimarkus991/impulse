@@ -31,7 +31,9 @@ export const equipmentTable = sqliteTable("equipment", {
   strength: text().notNull(), // light | medium | heavy | extra_heavy
   color: text().notNull(),
   image: text().notNull(), // band-thin | band-medium | band-thick | band-extra-thick
+  // Bands are rated as a range ("10–15 kg"): assistKg is the low end, assistKgMax the high end
   assistKg: real(),
+  assistKgMax: real(),
   position: int().notNull().default(0),
   archived: int({ mode: "boolean" }).notNull().default(false),
 });

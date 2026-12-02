@@ -148,6 +148,8 @@ const parseEquipment = (value: unknown, i: number): SelectEquipment => {
     color: r.color as string,
     image: r.image as string,
     assistKg: num(r.assistKg),
+    // Absent in v2 backups made before bands had a range
+    assistKgMax: num(r.assistKgMax),
     position: num(r.position) ?? 0,
     archived: bool(r.archived),
   };

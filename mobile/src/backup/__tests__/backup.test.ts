@@ -101,7 +101,8 @@ const workoutData = {
       strength: "heavy",
       color: "#22c55e",
       image: "band-thick",
-      assistKg: null,
+      assistKg: 10,
+      assistKgMax: 15,
       position: 0,
       archived: false,
     } satisfies SelectEquipment,
@@ -227,6 +228,27 @@ describe("backup v2", () => {
     const backup = createBackup([event], [preset], now, { ...workoutData, [key]: [row] });
 
     expect(() => parseBackup(JSON.stringify(backup))).toThrow(new RegExp(message, "i"));
+  });
+
+  it("keeps a band's assist range", () => {
+    const backup = parseBackup(JSON.stringify(createBackup([event], [preset], now, workoutData)));
+
+    expect(backup.equipment[0]).toMatchObject({ assistKg: 10, assistKgMax: 15 });
+  });
+
+  it("reads equipment from older v2 files without assistKgMax as null", () => {
+    const { assistKgMax: _, ...oldBand } = workoutData.equipment[0];
+    const text = JSON.stringify(
+      createBackup([event], [preset], now, {
+        ...workoutData,
+        equipment: [oldBand as typeof workoutData.equipment[number]],
+      })
+    );
+
+    const band = parseBackup(text).equipment[0];
+
+    expect(band.assistKg).toBe(10);
+    expect(band.assistKgMax).toBeNull();
   });
 
   it("rejects a v2 file missing a workout list", () => {

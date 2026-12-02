@@ -12,6 +12,7 @@ import m0007 from './0007_mighty_jamie_braddock.sql';
 import m0008 from './0008_preset_pinning.sql';
 import m0009 from './0009_pin_existing_presets.sql';
 import m0010 from './0010_workout_logging.sql';
+import m0011 from './0011_equipment_assist_range.sql';
 
   export default {
     journal,
@@ -26,7 +27,8 @@ m0006,
 m0007,
 m0008,
 m0009,
-m0010
+m0010,
+m0011
     }
   }
   

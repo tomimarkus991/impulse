@@ -1,8 +1,15 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import React, { useCallback, useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, View } from "react-native";
+import Animated, {
+  FadeIn,
+  FadeOut,
+  LinearTransition,
+  useReducedMotion,
+} from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BandPicture } from "../src/components/equipment/BandPicture";
+import { BrandBadge } from "../src/components/equipment/brands";
 import { EquipmentForm } from "../src/components/equipment/EquipmentForm";
 import { P } from "../src/components/P";
 import { ScreenHeader } from "../src/components/ui/ScreenHeader";
@@ -16,13 +23,60 @@ import {
   updateEquipment,
 } from "../src/db/equipment";
 import type { SelectEquipment } from "../src/db/types";
+import { formatAssist } from "../src/workout/formatAssist";
 import { STRENGTH_LABEL } from "../src/workout/labels";
+
+// Same look as the reorder arrows on the preset page's exercise cards
+const MoveArrows = ({
+  canMoveUp,
+  canMoveDown,
+  onMove,
+}: {
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+  onMove: (direction: -1 | 1) => void;
+}) => (
+  <>
+    <View className="w-px h-8 bg-[#3a3a39]" />
+    <View className="items-center rounded-[10px] bg-[#222221] py-0.5">
+      <Pressable
+        accessibilityLabel="Move up"
+        disabled={!canMoveUp}
+        onPress={() => onMove(-1)}
+        hitSlop={{ left: 6, right: 6 }}
+        className="px-1.5"
+        style={{ opacity: canMoveUp ? 1 : 0.25 }}
+      >
+        <Ionicons name="arrow-up" size={16} color="#a1a1a6" />
+      </Pressable>
+      <Pressable
+        accessibilityLabel="Move down"
+        disabled={!canMoveDown}
+        onPress={() => onMove(1)}
+        hitSlop={{ left: 6, right: 6 }}
+        className="px-1.5"
+        style={{ opacity: canMoveDown ? 1 : 0.25 }}
+      >
+        <Ionicons name="arrow-down" size={16} color="#a1a1a6" />
+      </Pressable>
+    </View>
+  </>
+);
 
 export default function EquipmentScreen() {
   const [items, setItems] = useState<SelectEquipment[]>([]);
   const [editing, setEditing] = useState<SelectEquipment | "new" | null>(null);
   // Hides the empty state until the first load, so it doesn't flash before the bands appear
   const [loaded, setLoaded] = useState(false);
+  const reduceMotion = useReducedMotion();
+  // Rows glide to their new slot on move and fade on add/remove; reduced motion snaps instead
+  const motion = reduceMotion
+    ? {}
+    : {
+        layout: LinearTransition.springify().damping(20).stiffness(220),
+        entering: FadeIn.duration(200),
+        exiting: FadeOut.duration(150),
+      };
 
   const reload = useCallback(async () => {
     setItems(await loadEquipment());
@@ -97,7 +151,7 @@ export default function EquipmentScreen() {
         <ScrollView contentContainerClassName="gap-7 px-5 pt-4 pb-10">
           <Section title="Bands">
             {active.map((item, i) => (
-              <View key={item.id}>
+              <Animated.View key={item.id} {...motion}>
                 {i > 0 && <Divider />}
                 <View className="flex-row items-center gap-3.5 px-4 min-h-[64px]">
                   <Pressable
@@ -105,37 +159,28 @@ export default function EquipmentScreen() {
                     className="flex-row items-center flex-1 gap-3.5 py-3"
                   >
                     <BandPicture image={item.image} color={item.color} />
-                    <View className="flex-1">
+                    <View className="flex-1 gap-1">
                       <P className="text-[17px]">{item.name}</P>
-                      <P className="text-sm text-[#a1a1a6]">
-                        {[
-                          item.brand,
-                          STRENGTH_LABEL[item.strength as keyof typeof STRENGTH_LABEL],
-                          item.assistKg ? `~${item.assistKg} kg` : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </P>
+                      <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
+                        {item.brand && <BrandBadge name={item.brand} />}
+                        <P className="text-sm text-[#a1a1a6]">
+                          {[
+                            STRENGTH_LABEL[item.strength as keyof typeof STRENGTH_LABEL],
+                            formatAssist(item.assistKg, item.assistKgMax),
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </P>
+                      </View>
                     </View>
                   </Pressable>
-                  <Pressable
-                    accessibilityLabel="Move up"
-                    disabled={i === 0}
-                    onPress={() => move(i, -1)}
-                    style={{ opacity: i === 0 ? 0.3 : 1 }}
-                  >
-                    <Ionicons name="chevron-up" size={20} color="#E5E5E7" />
-                  </Pressable>
-                  <Pressable
-                    accessibilityLabel="Move down"
-                    disabled={i === active.length - 1}
-                    onPress={() => move(i, 1)}
-                    style={{ opacity: i === active.length - 1 ? 0.3 : 1 }}
-                  >
-                    <Ionicons name="chevron-down" size={20} color="#E5E5E7" />
-                  </Pressable>
+                  <MoveArrows
+                    canMoveUp={i > 0}
+                    canMoveDown={i < active.length - 1}
+                    onMove={d => move(i, d)}
+                  />
                 </View>
-              </View>
+              </Animated.View>
             ))}
           </Section>
         </ScrollView>

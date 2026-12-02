@@ -7,7 +7,7 @@ import type { SelectEquipment } from "./types";
 
 export type EquipmentInput = Pick<
   SelectEquipment,
-  "name" | "brand" | "strength" | "color" | "image" | "assistKg"
+  "name" | "brand" | "strength" | "color" | "image" | "assistKg" | "assistKgMax"
 >;
 
 export const loadEquipment = () =>
