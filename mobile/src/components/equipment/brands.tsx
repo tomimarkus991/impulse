@@ -114,7 +114,9 @@ export const BrandBadge = ({ name }: { name: string }) => {
         paddingTop: 4,
         paddingBottom: 3,
         backgroundColor: look.bg,
-        borderWidth: brand?.badge.outline ? 1 : 0,
+        // Outline on the sides only: a white top edge looked like a seam
+        borderLeftWidth: brand?.badge.outline ? 1 : 0,
+        borderRightWidth: brand?.badge.outline ? 1 : 0,
         borderColor: brand?.badge.outline,
         borderBottomWidth: 3,
         borderBottomColor: look.lip,

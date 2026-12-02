@@ -10,6 +10,7 @@ import { optionsOf } from "../ui/Chips";
 import { Field, toNumber } from "../ui/Field";
 import { SlidingTabs } from "../ui/SlidingTabs";
 import { orderAssist } from "../../workout/formatAssist";
+import { bandName, needsBandSuffix } from "../../workout/bandName";
 import { BandPicture } from "./BandPicture";
 import { BRANDS, BrandChip } from "./brands";
 
@@ -73,13 +74,29 @@ export const EquipmentForm = ({
           {initial ? "Edit band" : "New band"}
         </P>
       </View>
-      <Field
-        label="Name"
-        placeholder="e.g. Gornation heavy"
-        value={name}
-        onChangeText={setName}
-        ref={nameRef}
-      />
+      <View>
+        <Field
+          label="Name"
+          placeholder="e.g. Medium"
+          value={name}
+          onChangeText={setName}
+          ref={nameRef}
+        />
+        {/* Ghost ending: "medium" is saved as "medium band" */}
+        {needsBandSuffix(name) && (
+          <View
+            pointerEvents="none"
+            className="absolute left-4 right-4 bottom-0 h-[50px] flex-row items-center"
+          >
+            <P className="text-base opacity-0" fontFamily="Rubik-Regular" numberOfLines={1}>
+              {name}
+            </P>
+            <P className="text-base text-[#8e8e93]" fontFamily="Rubik-Regular">
+              {" band"}
+            </P>
+          </View>
+        )}
+      </View>
       <Field
         label="Brand (optional)"
         placeholder="e.g. Gornation"
@@ -142,7 +159,7 @@ export const EquipmentForm = ({
           disabled={!trimmed}
           onPress={() =>
             onSave({
-              name: trimmed,
+              name: bandName(trimmed),
               brand: brand.trim() || null,
               strength,
               color,
