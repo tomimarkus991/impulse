@@ -13,6 +13,7 @@ import { joinRest, splitRest } from "../../workout/restInput";
 import { P } from "../P";
 import { RealButton, cardLift } from "../ui/RealButton";
 import { optionsOf } from "../ui/Chips";
+import { SelectRipple } from "../ui/SelectRipple";
 import { SlidingTabs } from "../ui/SlidingTabs";
 import { Field, toNumber } from "../ui/Field";
 
@@ -63,6 +64,8 @@ export const TemplateItemCard = ({
   return (
     // Lift on an outer view: the card's overflow-hidden would clip the shadow on iOS
     <View className="rounded-[18px] bg-[#2c2c2b]" style={cardLift}>
+      {/* Selecting the card for a superset sends a ripple out from it */}
+      <SelectRipple selected={selected} color="#0A84FF" radius={18} />
       {/* Selected look via style, not a toggled className, with a constant border width */}
       <View
         className="rounded-[18px] overflow-hidden"

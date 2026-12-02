@@ -1,13 +1,7 @@
-import React, { useEffect, useRef } from "react";
+import React from "react";
 import { Image, Pressable, View } from "react-native";
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
 import { P } from "../P";
+import { SelectRipple } from "../ui/SelectRipple";
 
 /**
  * Known band brands with their logo and colours. The Gornation mark is a white-on-transparent
@@ -71,34 +65,9 @@ export const BrandChip = ({
   onPress: () => void;
 }) => {
   const s = brand.selected;
-  const reduceMotion = useReducedMotion();
-  // Picking a brand sends a ring out from the chip that fades (as the admin's filter chips do)
-  const pulse = useSharedValue(0);
-  const wasSelected = useRef(selected);
-  useEffect(() => {
-    if (selected && !wasSelected.current && !reduceMotion) {
-      pulse.value = 0;
-      pulse.value = withTiming(1, { duration: 450, easing: Easing.out(Easing.ease) });
-    }
-    wasSelected.current = selected;
-  }, [selected, reduceMotion, pulse]);
-  const ringStyle = useAnimatedStyle(() => {
-    const spread = 8 * pulse.value;
-    return {
-      top: -spread,
-      left: -spread,
-      right: -spread,
-      bottom: -spread,
-      borderWidth: spread,
-      opacity: pulse.value === 0 ? 0 : 0.45 * (1 - pulse.value),
-    };
-  });
   return (
     <View>
-      <Animated.View
-        pointerEvents="none"
-        style={[{ position: "absolute", borderRadius: 999, borderColor: s.outline ?? s.glow }, ringStyle]}
-      />
+      <SelectRipple selected={selected} color={s.outline ?? s.glow} radius={24} />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={brand.name}
