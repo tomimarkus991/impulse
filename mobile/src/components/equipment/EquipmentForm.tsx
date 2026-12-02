@@ -2,11 +2,12 @@ import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import type { EquipmentInput } from "../../db/equipment";
 import type { SelectEquipment } from "../../db/types";
-import { BAND_IMAGES, STRENGTH_LABEL, STRENGTHS } from "../../workout/labels";
+import { STRENGTH_LABEL, STRENGTHS } from "../../workout/labels";
 import { ColorSwatches } from "../calendar/addSheet/ColorSwatches";
 import { P } from "../P";
-import { ChoiceChips, optionsOf } from "../ui/Chips";
+import { optionsOf } from "../ui/Chips";
 import { Field, toNumber } from "../ui/Field";
+import { SlidingTabs } from "../ui/SlidingTabs";
 import { BandPicture } from "./BandPicture";
 
 // Common band colours (Gornation and most brands colour-code by strength)
@@ -19,9 +20,10 @@ export const BAND_COLORS = {
   blue: "#2563eb",
   orange: "#ea580c",
   grey: "#a1a1aa",
+  pink: "#ec4899",
 };
 
-// Default picture per strength; the user can still pick another
+// The picture follows the strength: a thicker loop for a stronger band
 const IMAGE_FOR: Record<(typeof STRENGTHS)[number], string> = {
   light: "band-thin",
   medium: "band-medium",
@@ -44,7 +46,10 @@ export const EquipmentForm = ({
   const [brand, setBrand] = useState(initial?.brand ?? "");
   const [strength, setStrength] = useState(initial?.strength ?? "medium");
   const [color, setColor] = useState(initial?.color ?? BAND_COLORS.red);
-  const [image, setImage] = useState(initial?.image ?? "band-medium");
+  // Existing bands keep their saved picture until the strength changes
+  const [image, setImage] = useState(
+    initial?.image ?? IMAGE_FOR[strength as (typeof STRENGTHS)[number]] ?? "band-medium"
+  );
   const [assistKg, setAssistKg] = useState(initial?.assistKg?.toString() ?? "");
   const trimmed = name.trim();
 
@@ -70,7 +75,7 @@ export const EquipmentForm = ({
         onChangeText={setBrand}
       />
       <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">Strength</P>
-      <ChoiceChips
+      <SlidingTabs
         options={optionsOf(STRENGTH_LABEL)}
         value={strength as (typeof STRENGTHS)[number]}
         onChange={s => {
@@ -78,23 +83,8 @@ export const EquipmentForm = ({
           setImage(IMAGE_FOR[s]);
         }}
       />
-      <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">Picture</P>
-      <View className="flex-row gap-3">
-        {BAND_IMAGES.map(img => (
-          <Pressable
-            key={img}
-            accessibilityLabel={img}
-            accessibilityState={{ selected: img === image }}
-            onPress={() => setImage(img)}
-            className="items-center justify-center p-2 rounded-[12px]"
-            style={{ borderWidth: 2, borderColor: img === image ? "#fff" : "transparent" }}
-          >
-            <BandPicture image={img} color={color} />
-          </Pressable>
-        ))}
-      </View>
       <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">Colour</P>
-      <ColorSwatches palette={BAND_COLORS} selected={color} onSelect={setColor} />
+      <ColorSwatches palette={BAND_COLORS} selected={color} onSelect={setColor} allowCustom />
       <Field
         label="Assistance kg (optional)"
         placeholder="e.g. 25"

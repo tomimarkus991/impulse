@@ -21,8 +21,13 @@ import { STRENGTH_LABEL } from "../src/workout/labels";
 export default function EquipmentScreen() {
   const [items, setItems] = useState<SelectEquipment[]>([]);
   const [editing, setEditing] = useState<SelectEquipment | "new" | null>(null);
+  // Hides the empty state until the first load, so it doesn't flash before the bands appear
+  const [loaded, setLoaded] = useState(false);
 
-  const reload = useCallback(async () => setItems(await loadEquipment()), []);
+  const reload = useCallback(async () => {
+    setItems(await loadEquipment());
+    setLoaded(true);
+  }, []);
   useEffect(() => {
     reload();
   }, [reload]);
@@ -66,21 +71,30 @@ export default function EquipmentScreen() {
       <ScreenHeader
         title="Equipment"
         right={
+          active.length > 0 && (
+            <Pressable
+              accessibilityLabel="Add band"
+              onPress={() => setEditing("new")}
+              className="items-center justify-center rounded-full size-11 bg-primary"
+            >
+              <Ionicons name="add" size={22} color="#fff" />
+            </Pressable>
+          )
+        }
+      />
+      {!loaded ? null : active.length === 0 ? (
+        <View className="items-center justify-center flex-1 gap-4 px-5">
           <Pressable
             accessibilityLabel="Add band"
             onPress={() => setEditing("new")}
-            className="items-center justify-center rounded-full size-11 bg-primary"
+            className="items-center justify-center rounded-full size-16 bg-primary"
           >
-            <Ionicons name="add" size={22} color="#fff" />
+            <Ionicons name="add" size={32} color="#fff" />
           </Pressable>
-        }
-      />
-      <ScrollView contentContainerClassName="gap-7 px-5 pt-4 pb-10">
-        {active.length === 0 ? (
-          <P className="text-center text-[#a1a1a6]">
-            No bands yet. Tap + to add the bands you train with.
-          </P>
-        ) : (
+          <P className="text-center text-[#a1a1a6]">Add your first band</P>
+        </View>
+      ) : (
+        <ScrollView contentContainerClassName="gap-7 px-5 pt-4 pb-10">
           <Section title="Bands">
             {active.map((item, i) => (
               <View key={item.id}>
@@ -124,9 +138,9 @@ export default function EquipmentScreen() {
               </View>
             ))}
           </Section>
-        )}
-      </ScrollView>
-      <Sheet visible={editing !== null} onClose={() => setEditing(null)}>
+        </ScrollView>
+      )}
+      <Sheet visible={editing !== null} onClose={() => setEditing(null)} swipeToClose>
         {editing !== null && (
           <EquipmentForm
             initial={editing === "new" ? undefined : editing}
