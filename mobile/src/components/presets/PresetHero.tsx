@@ -8,6 +8,7 @@ import Animated, {
   useReducedMotion,
   useSharedValue,
   withRepeat,
+  withSequence,
   withTiming,
 } from "react-native-reanimated";
 import { Pressable, View, type ViewStyle } from "react-native";
@@ -46,20 +47,37 @@ const BUBBLES: Bubble[] = [
   { r: 4, opacity: 0.2, place: { right: 300, top: "35%" }, dx: -6, dy: 8, ms: 4500 },
 ];
 
-const FloatingBubble = ({ r, opacity, place, dx, dy, ms }: Bubble) => {
+/** A repeatable 0..1 value from a seed, so one event always gets the same layout */
+const seeded = (seed: number, i: number) => {
+  const x = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+const FloatingBubble = ({
+  r,
+  opacity,
+  place,
+  dx,
+  dy,
+  ms,
+  shiftX = 0,
+  shiftY = 0,
+  phase = 0,
+}: Bubble & { shiftX?: number; shiftY?: number; phase?: number }) => {
   const reduceMotion = useReducedMotion();
-  const t = useSharedValue(0);
+  const t = useSharedValue(phase);
   useEffect(() => {
     if (reduceMotion) return;
-    t.value = withRepeat(
-      withTiming(1, { duration: ms, easing: Easing.inOut(Easing.sin) }),
-      -1,
-      true
+    // Start mid-drift at `phase`, finish that leg, then loop back and forth as usual
+    t.value = phase;
+    t.value = withSequence(
+      withTiming(1, { duration: ms * (1 - phase), easing: Easing.out(Easing.sin) }),
+      withRepeat(withTiming(0, { duration: ms, easing: Easing.inOut(Easing.sin) }), -1, true)
     );
     return () => cancelAnimation(t);
-  }, [reduceMotion, ms, t]);
+  }, [reduceMotion, ms, phase, t]);
   const drift = useAnimatedStyle(() => ({
-    transform: [{ translateX: t.value * dx }, { translateY: t.value * dy }],
+    transform: [{ translateX: shiftX + t.value * dx }, { translateY: shiftY + t.value * dy }],
   }));
   return (
     <Animated.View
@@ -106,8 +124,10 @@ const HeroIconButton = ({
 /**
  * The shading and drifting bubbles behind a preset-coloured header. Render it as the first child
  * of a coloured, overflow-hidden view; the preset page and the event sheet share it.
+ * A `seed` (the week cards pass the event id) moves each bubble and starts it at a different
+ * point of its drift, so cards next to each other don't look the same.
  */
-export const HeroBackdrop = () => (
+export const HeroBackdrop = ({ seed }: { seed?: number }) => (
   <>
     <View pointerEvents="none" className="absolute inset-0">
       {Array.from({ length: SHADE_BANDS }, (_, i) => (
@@ -120,9 +140,19 @@ export const HeroBackdrop = () => (
         />
       ))}
     </View>
-    {BUBBLES.map((b, i) => (
-      <FloatingBubble key={i} {...b} />
-    ))}
+    {BUBBLES.map((b, i) =>
+      seed == null ? (
+        <FloatingBubble key={i} {...b} />
+      ) : (
+        <FloatingBubble
+          key={i}
+          {...b}
+          shiftX={(seeded(seed, i) - 0.5) * 160}
+          shiftY={(seeded(seed, i + 8) - 0.5) * 40}
+          phase={seeded(seed, i + 16)}
+        />
+      )
+    )}
   </>
 );
 

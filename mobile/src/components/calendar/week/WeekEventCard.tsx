@@ -59,7 +59,7 @@ export const WeekEventCard = ({ event, isToday, templateCounts, durations, onPre
     >
       {/* The event's colour with the preset page's shading and drifting bubbles, clipped to the card */}
       <View className="overflow-hidden rounded-[16px]">
-        <HeroBackdrop />
+        <HeroBackdrop seed={event.id} />
         <View className="flex-row items-center gap-3 px-4 py-3">
           <View className="flex-1">
             <P

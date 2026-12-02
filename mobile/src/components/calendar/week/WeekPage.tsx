@@ -65,6 +65,13 @@ export const WeekPage = React.memo(
                 >
                   {format(day, "d")}
                 </P>
+                {/* A line down from the date ties several events to the same day */}
+                {eventsForDay.length > 1 && (
+                  <View
+                    className="flex-1 mt-1 mb-2 rounded-full"
+                    style={{ width: 3, backgroundColor: today ? PRIMARY : "#48484a" }}
+                  />
+                )}
               </View>
               <View className="flex-1 gap-2 ml-2">
                 {eventsForDay.length ? (

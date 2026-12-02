@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { P } from "./P";
@@ -25,18 +25,65 @@ interface Props {
   showWeekdays?: boolean;
   /** Shown between the title row and the weekday row (the Week / Month switch) */
   accessory?: React.ReactNode;
+  /** Previous / next arrows beside the title (the week view) */
+  onPrev?: () => void;
+  onNext?: () => void;
 }
 
-export const DynamicHeader = ({ month, title, showWeekdays = true, accessory }: Props) => {
+const StepButton = ({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: "chevron-back" | "chevron-forward";
+  label: string;
+  onPress: () => void;
+}) => {
+  const [pressed, setPressed] = useState(false);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      hitSlop={6}
+      className="items-center justify-center rounded-full size-9"
+      style={{
+        backgroundColor: pressed ? "#4a4a49" : "#3a3a39",
+        borderBottomWidth: pressed ? 1 : 3,
+        borderBottomColor: "#1f1f1e",
+        transform: [{ translateY: pressed ? 2 : 0 }],
+      }}
+    >
+      <Ionicons name={icon} size={18} color="#E5E5E7" />
+    </Pressable>
+  );
+};
+
+export const DynamicHeader = ({
+  month,
+  title,
+  showWeekdays = true,
+  accessory,
+  onPrev,
+  onNext,
+}: Props) => {
   const heading = title ?? format(month, "MMMM yy");
   return (
     <View className={accessory ? "pt-7 pb-3" : "h-28 pt-7"}>
-      <View className="flex-row justify-between mx-5 mb-3">
+      <View className="flex-row items-center justify-between mx-5 mb-3">
         <Animated.View key={heading} entering={FadeIn.duration(200)} style={{ flex: 1 }}>
-          <P className="text-2xl" fontFamily="Rubik-SemiBold">
+          <P className="text-2xl" fontFamily="Rubik-SemiBold" numberOfLines={1}>
             {heading}
           </P>
         </Animated.View>
+        {onPrev && onNext && (
+          <View className="flex-row gap-2 mr-4">
+            <StepButton icon="chevron-back" label="Previous week" onPress={onPrev} />
+            <StepButton icon="chevron-forward" label="Next week" onPress={onNext} />
+          </View>
+        )}
         {/* Dev-only: fills the calendar with generated test events */}
         <View className="flex-row items-center gap-4">
           {__DEV__ && (

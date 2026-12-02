@@ -102,6 +102,16 @@ export const WeekPager = ({ anchorWeek, weekIndex, setWeekIndex, setSelectedEven
     [width, setWeekIndex, reduceMotion]
   );
 
+  // The header arrows change the week from outside: slide to it like a swipe would
+  useEffect(() => {
+    if (index.value === weekIndex) return;
+    index.value = weekIndex;
+    offset.value = withTiming(-weekIndex * width, {
+      duration: reduceMotion ? 0 : 250,
+      easing: Easing.out(Easing.cubic),
+    });
+  }, [weekIndex]);
+
   return (
     <GestureDetector gesture={pan}>
       <View className="flex-1 overflow-hidden">
