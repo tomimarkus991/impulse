@@ -33,6 +33,8 @@ export type CardHandlers = {
   onAddSet: (we: SessionExercise) => void;
   onMenu: (we: SessionExercise) => void;
   onDeleteSet: (setId: string) => void;
+  /** Tap the green ✓ of the latest set: back to unconfirmed, for a set confirmed by mistake */
+  onUndoSet: (we: SessionExercise, setId: string) => void;
   /** Hold on a confirmed set: quick tags and a note */
   onNote: (setId: string) => void;
 };
@@ -188,7 +190,17 @@ const SetRow = ({
             )}
           </P>
         </Pressable>
-        {set ? (
+        {set && editable && row.index === we.sets.length - 1 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Undo ${tag ?? `set ${row.label}`}`}
+            onPress={() => h.onUndoSet(we, set.id)}
+            hitSlop={10}
+            className="active:opacity-60"
+          >
+            <Ionicons name="checkmark-circle" size={24} color={GREEN} />
+          </Pressable>
+        ) : set ? (
           <Ionicons name="checkmark-circle" size={24} color={GREEN} />
         ) : editable ? (
           // Grey until done: only a confirmed set turns green

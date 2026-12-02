@@ -61,7 +61,11 @@ import { formatSet } from "../../src/workout/formatSet";
 import { ghostSets, pickLastEntry } from "../../src/workout/ghostValues";
 import { SECTION_LABEL } from "../../src/workout/labels";
 import { afterConfirm } from "../../src/workout/restTimer";
-import { clearRestTimer, startRestTimer } from "../../src/workout/restTimerStore";
+import {
+  clearRestTimer,
+  getStoredRestTimer,
+  startRestTimer,
+} from "../../src/workout/restTimerStore";
 import {
   CardState,
   cardState,
@@ -264,6 +268,13 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     onDeleteSet: setId =>
       guard(() => {
         deleteSet(setId);
+        reload();
+      }),
+    onUndoSet: (we, setId) =>
+      guard(async () => {
+        deleteSet(setId);
+        // The rest it started goes too
+        if (getStoredRestTimer()?.workoutExerciseId === we.id) await clearRestTimer();
         reload();
       }),
     onNote: setId => setNotingSetId(setId),
