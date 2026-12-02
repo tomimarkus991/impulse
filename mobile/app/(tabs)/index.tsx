@@ -66,6 +66,7 @@ export default function TabOneScreen() {
           showWeekdays={view === "month"}
           onPrev={view === "week" ? () => setWeekIndex(i => i - 1) : undefined}
           onNext={view === "week" ? () => setWeekIndex(i => i + 1) : undefined}
+          step={view === "week" ? weekIndex : monthIndex}
           accessory={
             <SlidingTabs tone="primary" options={VIEWS} value={view} onChange={changeView} />
           }

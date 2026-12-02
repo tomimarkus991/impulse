@@ -1,6 +1,14 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Pressable, View } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeInLeft,
+  FadeInRight,
+  FadeOut,
+  FadeOutLeft,
+  FadeOutRight,
+} from "react-native-reanimated";
 import { P } from "./P";
 
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -26,7 +34,11 @@ interface Props {
   /** Previous / next arrows beside the title (the week view) */
   onPrev?: () => void;
   onNext?: () => void;
+  /** The week or month offset; when it grows the title slides in from the right, else the left */
+  step?: number;
 }
+
+const EASE = Easing.out(Easing.cubic);
 
 const StepButton = ({
   icon,
@@ -66,16 +78,41 @@ export const DynamicHeader = ({
   accessory,
   onPrev,
   onNext,
+  step,
 }: Props) => {
   const heading = title ?? format(month, "MMMM yy");
+  // Direction of the last change: 1 forward, -1 back, 0 for a Week / Month switch (fade only)
+  // (only the week view passes a title, so a change of `weekly` means the view switched)
+  const weekly = title != null;
+  const last = useRef({ heading, step, weekly, dir: 0 });
+  if (last.current.heading !== heading) {
+    const { step: prev, weekly: wasWeekly } = last.current;
+    const dir = wasWeekly === weekly && step != null && prev != null ? Math.sign(step - prev) : 0;
+    last.current = { heading, step, weekly, dir };
+  }
+  const { dir } = last.current;
+  const entering = (dir > 0 ? FadeInRight : dir < 0 ? FadeInLeft : FadeIn)
+    .duration(320)
+    .easing(EASE);
+  const exiting = (dir > 0 ? FadeOutLeft : dir < 0 ? FadeOutRight : FadeOut)
+    .duration(220)
+    .easing(EASE);
   return (
     <View className={accessory ? "pt-7 pb-3" : "h-28 pt-7"}>
       <View className="flex-row items-center justify-between mx-5 mb-3">
-        <Animated.View key={heading} entering={FadeIn.duration(200)} style={{ flex: 1 }}>
-          <P className="text-2xl" fontFamily="Rubik-SemiBold" numberOfLines={1}>
-            {heading}
-          </P>
-        </Animated.View>
+        {/* Old and new titles overlap while one slides out and the other slides in */}
+        <View className="flex-1 h-9 overflow-hidden">
+          <Animated.View
+            key={heading}
+            entering={entering}
+            exiting={exiting}
+            className="absolute inset-0 justify-center"
+          >
+            <P className="text-2xl" fontFamily="Rubik-SemiBold" numberOfLines={1}>
+              {heading}
+            </P>
+          </Animated.View>
+        </View>
         {onPrev && onNext && (
           <View className="flex-row gap-2 mr-4">
             <StepButton icon="chevron-back" label="Previous week" onPress={onPrev} />
