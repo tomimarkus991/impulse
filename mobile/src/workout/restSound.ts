@@ -1,11 +1,11 @@
 import { AudioPlayer, createAudioPlayer, setAudioModeAsync } from "expo-audio";
 
 /** The countdown sound's beeps land at 3, 2, 1 and 0 seconds left, so it starts this early. */
-export const COUNTDOWN_LEAD_SEC = 3;
+export const COUNTDOWN_LEAD_SEC = 2;
 
 /**
  * True on the tick where the countdown should start: the seconds left just reached 3 from above.
- * A rest that was already under 3 s when it started (or a reopened app) stays quiet.
+ * A rest that was already under 2 s when it started (or a reopened app) stays quiet.
  */
 export const startsCountdown = (previousLeft: number | null, left: number) =>
   previousLeft != null &&
@@ -15,7 +15,7 @@ export const startsCountdown = (previousLeft: number | null, left: number) =>
 
 let player: AudioPlayer | null = null;
 
-/** Plays the 3-2-1-0 beeps over any music (ducking it), also with the ringer on silent. */
+/** Plays the 2-1-0 beeps over any music (ducking it), also with the ringer on silent. */
 export const playRestCountdown = async () => {
   try {
     if (!player) {

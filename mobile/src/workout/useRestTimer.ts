@@ -10,7 +10,7 @@ import {
 } from "./restTimerStore";
 
 /**
- * The stored rest timer as a ticking countdown. With `watch`, it also plays the 3-2-1-0 beeps (app
+ * The stored rest timer as a ticking countdown. With `watch`, it also plays the 2-1-0 beeps (app
  * open only; when it's closed the rest notification plays them), vibrates and clears the timer at 0.
  * Only the app-wide RestTimerWatcher passes `watch`, so the buzz happens on any screen, once.
  */
@@ -28,7 +28,7 @@ export const useRestTimer = (watch = false) => {
 
   const left = timer ? remainingSec(timer.endsAt, now) : 0;
 
-  // The beeps start at 3 s left, so the last one lands on 0
+  // The beeps start at 2 s left, so the last one lands on 0
   const previousLeft = useRef<number | null>(null);
   useEffect(() => {
     if (!watch) return;
