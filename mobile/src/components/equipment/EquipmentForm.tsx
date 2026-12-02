@@ -7,6 +7,7 @@ import { ColorSwatches } from "../calendar/addSheet/ColorSwatches";
 import { P } from "../P";
 import { optionsOf } from "../ui/Chips";
 import { Field, toNumber } from "../ui/Field";
+import { RealChip } from "../ui/RealChip";
 import { SlidingTabs } from "../ui/SlidingTabs";
 import { BandPicture } from "./BandPicture";
 
@@ -84,23 +85,16 @@ export const EquipmentForm = ({
         value={brand}
         onChangeText={setBrand}
       />
-      <View className="flex-row gap-2 -mt-2">
+      <View className="flex-row gap-2">
         {BRAND_SUGGESTIONS.map(b => {
           const active = brand.trim() === b;
           return (
-            <Pressable
+            <RealChip
               key={b}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
+              label={b}
+              selected={active}
               onPress={() => setBrand(active ? "" : b)}
-              className="px-3.5 h-9 items-center justify-center rounded-full"
-              style={({ pressed }) => ({
-                backgroundColor: active ? "#0A84FF" : "#3a3a39",
-                transform: [{ scale: pressed ? 0.9 : 1 }],
-              })}
-            >
-              <P className="text-[14px] text-white">{b}</P>
-            </Pressable>
+            />
           );
         })}
       </View>
