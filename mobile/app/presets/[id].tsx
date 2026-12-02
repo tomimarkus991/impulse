@@ -53,8 +53,7 @@ export default function TemplateEditorScreen() {
   const [items, setItems] = useState<SelectTemplateItem[]>([]);
   const [exercises, setExercises] = useState<SelectExercise[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
-  // Open cards are tracked here, not in the card: changing a card's section moves it to
-  // another list and remounts it, which used to close it. A freshly added card opens.
+  // Open cards are tracked here, so a card stays open across reloads. A freshly added card opens.
   const [openIds, setOpenIds] = useState<string[]>([]);
   const toggleOpen = (id: string) =>
     setOpenIds((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
@@ -129,12 +128,12 @@ export default function TemplateEditorScreen() {
     changes: Parameters<typeof updateTemplateItem>[1],
   ) => {
     const moved = changes.section && changes.section !== item.section;
-    await updateTemplateItem(
-      item.id,
-      moved
-        ? { ...changes, position: nextPosition(items, changes.section!) }
-        : changes,
-    );
+    const update = moved
+      ? { ...changes, position: nextPosition(items, changes.section!) }
+      : changes;
+    // Show the change at once; the save and reload follow
+    setItems((all) => all.map((i) => (i.id === item.id ? { ...i, ...update } : i)));
+    await updateTemplateItem(item.id, update);
     reload();
   };
 
@@ -214,43 +213,45 @@ export default function TemplateEditorScreen() {
             calendar event.
           </P>
         )}
-        {SECTIONS.map((section) => {
+        {/* One flat list of headers and cards, not a container per section: a card that changes
+            section keeps its place in the tree, so it glides over and its picker slides with it */}
+        {SECTIONS.flatMap((section) => {
           const inSection = sorted.filter((i) => i.section === section);
-          if (!inSection.length) return null;
-          return (
-            <Animated.View key={section} {...motion} style={{ gap: 8 }}>
+          if (!inSection.length) return [];
+          return [
+            <Animated.View key={`header-${section}`} {...motion}>
               <P className="pt-3 text-[13px] uppercase tracking-wider text-[#a1a1a6]">
                 {SECTION_LABEL[section]}
               </P>
-              {inSection.map((item, i) => (
-                <Animated.View key={item.id} {...motion}>
-                  <TemplateItemCard
-                    item={item}
-                    exercise={byId.get(item.exerciseId)}
-                    selected={selected.includes(item.id)}
-                    open={openIds.includes(item.id)}
-                    onToggleOpen={() => toggleOpen(item.id)}
-                    onToggleSelect={() =>
-                      setSelected((s) =>
-                        s.includes(item.id)
-                          ? s.filter((x) => x !== item.id)
-                          : [...s, item.id],
-                      )
-                    }
-                    onChange={(c) => change(item, c)}
-                    onMove={(d) => applyLayout(moveItem(items, item.id, d))}
-                    onRemove={async () => {
-                      await removeTemplateItem(item.id);
-                      setSelected((s) => s.filter((x) => x !== item.id));
-                      reload();
-                    }}
-                    canMoveUp={i > 0}
-                    canMoveDown={i < inSection.length - 1}
-                  />
-                </Animated.View>
-              ))}
-            </Animated.View>
-          );
+            </Animated.View>,
+            ...inSection.map((item, i) => (
+              <Animated.View key={item.id} {...motion}>
+                <TemplateItemCard
+                  item={item}
+                  exercise={byId.get(item.exerciseId)}
+                  selected={selected.includes(item.id)}
+                  open={openIds.includes(item.id)}
+                  onToggleOpen={() => toggleOpen(item.id)}
+                  onToggleSelect={() =>
+                    setSelected((s) =>
+                      s.includes(item.id)
+                        ? s.filter((x) => x !== item.id)
+                        : [...s, item.id],
+                    )
+                  }
+                  onChange={(c) => change(item, c)}
+                  onMove={(d) => applyLayout(moveItem(items, item.id, d))}
+                  onRemove={async () => {
+                    await removeTemplateItem(item.id);
+                    setSelected((s) => s.filter((x) => x !== item.id));
+                    reload();
+                  }}
+                  canMoveUp={i > 0}
+                  canMoveDown={i < inSection.length - 1}
+                />
+              </Animated.View>
+            )),
+          ];
         })}
         {addButton}
       </ScrollView>
