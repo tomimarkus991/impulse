@@ -58,7 +58,7 @@ const StepButton = ({
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
       hitSlop={6}
-      className="items-center justify-center rounded-full size-9"
+      className="items-center justify-center rounded-[10px] size-9"
       style={{
         backgroundColor: pressed ? "#4a4a49" : "#3a3a39",
         borderBottomWidth: pressed ? 1 : 3,
