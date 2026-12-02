@@ -1,0 +1,96 @@
+import { addWeeks, format, isToday } from "date-fns";
+import React, { useMemo } from "react";
+import { Pressable, View } from "react-native";
+import { ScrollView } from "react-native-gesture-handler";
+import { SelectEvent } from "../../../db/types";
+import { useEvent } from "../../../hooks/EventContext";
+import { useModal } from "../../../hooks/ModalContext";
+import { useSelect } from "../../../hooks/SelectContext";
+import { weekDays } from "../../../utils/week";
+import { P } from "../../P";
+import { WeekEventCard } from "./WeekEventCard";
+
+const PRIMARY = "#0A84FF";
+
+interface Props {
+  anchorWeek: Date;
+  weekIndex: number;
+  setSelectedEvent: (event: SelectEvent) => void;
+  templateCounts: Map<number, number>;
+  durations: Map<number, number>;
+}
+
+/** One week as seven day rows, Monday to Sunday. Taps behave like the month grid's days. */
+export const WeekPage = React.memo(
+  ({ anchorWeek, weekIndex, setSelectedEvent, templateCounts, durations }: Props) => {
+    const { events } = useEvent();
+    const { setIsEditEventModalVisible, setIsCreateEventModalVisible } = useModal();
+    const { setSelectedDate } = useSelect();
+
+    const days = useMemo(() => weekDays(addWeeks(anchorWeek, weekIndex)), [anchorWeek, weekIndex]);
+
+    return (
+      <ScrollView
+        className="flex-1"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 4, paddingBottom: 32 }}
+      >
+        {days.map(day => {
+          const today = isToday(day);
+          const eventsForDay = events.get(format(day, "dd-MM-yyyy")) ?? [];
+
+          return (
+            <Pressable
+              key={day.toISOString()}
+              accessibilityLabel={`Add to ${format(day, "EEEE d MMMM")}`}
+              onPress={() => {
+                setSelectedDate(day);
+                setIsCreateEventModalVisible(true);
+              }}
+              className="flex-row py-2"
+              style={{ minHeight: 64 }}
+            >
+              <View className="items-center w-12 pt-1">
+                <P
+                  className="text-xs"
+                  fontFamily="Rubik-SemiBold"
+                  style={{ color: today ? PRIMARY : "#8e8e93", letterSpacing: 0.5 }}
+                >
+                  {format(day, "EEE").toUpperCase()}
+                </P>
+                <P
+                  className="text-2xl"
+                  fontFamily="Rubik-SemiBold"
+                  style={{ color: today ? PRIMARY : "#E5E5E7" }}
+                >
+                  {format(day, "d")}
+                </P>
+              </View>
+              <View className="flex-1 gap-2 ml-2">
+                {eventsForDay.length ? (
+                  eventsForDay.map(event => (
+                    <WeekEventCard
+                      key={event.id}
+                      event={event}
+                      isToday={today}
+                      templateCounts={templateCounts}
+                      durations={durations}
+                      onPress={() => {
+                        setSelectedEvent(event);
+                        setIsEditEventModalVisible(true);
+                      }}
+                    />
+                  ))
+                ) : (
+                  <View className="justify-center flex-1">
+                    <View style={{ height: 1, backgroundColor: "#262625" }} />
+                  </View>
+                )}
+              </View>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    );
+  }
+);
