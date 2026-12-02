@@ -459,60 +459,70 @@ export const finalCounts = (detail: SessionDetail) => {
   return counts.map(c => (skip.has(c.id) ? { ...c, status: "skipped" } : c));
 };
 
-/** Writes the skips, applies checked template changes and closes the session, all at once. */
-export const finishWorkout = (detail: SessionDetail, lines: DiffLine[]) => {
-  const presetId = detail.workout.presetId;
+/**
+ * Ends the workout: unconfirmed planned exercises become skipped and the session closes, in one
+ * transaction. Template changes come later, from the finish page (applyTemplateChanges).
+ */
+export const endWorkout = (detail: SessionDetail) => {
   const skipIds = toSkip(finishCounts(detail));
 
   db.transaction(tx => {
-    // Only here, at finish: closing the finish sheet must leave every exercise as it was
+    // Only here, at the end: before it every exercise stays as it was
     if (skipIds.length) {
       tx.update(workoutExercisesTable)
         .set({ status: "skipped" })
         .where(inArray(workoutExercisesTable.id, skipIds))
         .run();
     }
-    if (presetId != null) {
-      const template = tx
-        .select()
-        .from(templateItemsTable)
-        .where(eq(templateItemsTable.presetId, presetId))
-        .all();
-      let nextMain =
-        Math.max(-1, ...template.filter(t => t.section === "main").map(t => t.position)) + 1;
-
-      for (const line of lines.filter(l => l.checked)) {
-        if (line.type === "add") {
-          const we = detail.exercises.find(e => e.id === line.workoutExerciseId)!;
-          tx.insert(templateItemsTable)
-            .values({
-              id: newId(),
-              presetId,
-              exerciseId: line.exerciseId,
-              position: nextMain++,
-              section: "main",
-              supersetGroup: null,
-              sets: line.sets,
-              targetMin: we.targetMin,
-              targetMax: we.targetMax,
-              restSec: we.restSec,
-              note: we.note,
-            })
-            .run();
-        } else if (line.type === "remove") {
-          tx.delete(templateItemsTable).where(eq(templateItemsTable.id, line.templateItemId)).run();
-        } else {
-          tx.update(templateItemsTable)
-            .set({ sets: line.to })
-            .where(eq(templateItemsTable.id, line.templateItemId))
-            .run();
-        }
-      }
-    }
     tx.update(workoutsTable)
       .set({ status: "finished", finishedAt: new Date().toISOString() })
       .where(eq(workoutsTable.id, detail.workout.id))
       .run();
+  });
+  markDataChanged();
+};
+
+/** Applies the finish page's checked template changes to the workout's preset, all at once. */
+export const applyTemplateChanges = (detail: SessionDetail, lines: DiffLine[]) => {
+  const presetId = detail.workout.presetId;
+  if (presetId == null || !lines.some(l => l.checked)) return;
+
+  db.transaction(tx => {
+    const template = tx
+      .select()
+      .from(templateItemsTable)
+      .where(eq(templateItemsTable.presetId, presetId))
+      .all();
+    let nextMain =
+      Math.max(-1, ...template.filter(t => t.section === "main").map(t => t.position)) + 1;
+
+    for (const line of lines.filter(l => l.checked)) {
+      if (line.type === "add") {
+        const we = detail.exercises.find(e => e.id === line.workoutExerciseId)!;
+        tx.insert(templateItemsTable)
+          .values({
+            id: newId(),
+            presetId,
+            exerciseId: line.exerciseId,
+            position: nextMain++,
+            section: "main",
+            supersetGroup: null,
+            sets: line.sets,
+            targetMin: we.targetMin,
+            targetMax: we.targetMax,
+            restSec: we.restSec,
+            note: we.note,
+          })
+          .run();
+      } else if (line.type === "remove") {
+        tx.delete(templateItemsTable).where(eq(templateItemsTable.id, line.templateItemId)).run();
+      } else {
+        tx.update(templateItemsTable)
+          .set({ sets: line.to })
+          .where(eq(templateItemsTable.id, line.templateItemId))
+          .run();
+      }
+    }
   });
   markDataChanged();
 };

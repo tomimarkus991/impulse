@@ -26,6 +26,7 @@ import {
   ExerciseCard,
 } from "../../src/components/workout/ExerciseCard";
 import { ExerciseMenuSheet } from "../../src/components/workout/ExerciseMenuSheet";
+import { EndWorkoutSheet } from "../../src/components/workout/EndWorkoutSheet";
 import { FinishPage } from "../../src/components/workout/FinishPage";
 import { SetEditor } from "../../src/components/workout/SetEditor";
 import { SetNoteSheet } from "../../src/components/workout/SetNoteSheet";
@@ -55,6 +56,7 @@ import {
   updateSetNote,
   updateWorkout,
   updateWorkoutBodyweight,
+  endWorkout,
 } from "../../src/db/workoutSession";
 import { useEvent } from "../../src/hooks/EventContext";
 import { formatSet } from "../../src/workout/formatSet";
@@ -119,6 +121,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const [addingBands, setAddingBands] = useState(false);
   const [picking, setPicking] = useState(false);
   const [finishing, setFinishing] = useState(false);
+  const [confirmingEnd, setConfirmingEnd] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuFor, setMenuFor] = useState<SessionExercise | null>(null);
   const [weighing, setWeighing] = useState(false);
@@ -334,7 +337,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             finishedAt={workout.status === "finished" ? workout.finishedAt : null}
             bodyweightKg={workout.bodyweightKg}
             progress={progress}
-            onFinish={() => setFinishing(true)}
+            onFinish={() => setConfirmingEnd(true)}
             onMenu={() => setMenuOpen(true)}
             onBodyweight={() => editable && setWeighing(true)}
           />
@@ -393,6 +396,13 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         </Animated.View>
       </Animated.ScrollView>
 
+      {/* The status bar is see-through: without this, the list showed behind the clock and battery
+        once the hero scrolled up. The slim bar covers it when pinned. */}
+      <View
+        pointerEvents="none"
+        className="absolute top-0 left-0 right-0"
+        style={{ height: insets.top, backgroundColor: color }}
+      />
       <SlimBar
         visible={pinned}
         title={title}
@@ -523,6 +533,29 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         />
       </Sheet>
 
+      {confirmingEnd && (
+        <EndWorkoutSheet
+          detail={detail}
+          onCancel={() => setConfirmingEnd(false)}
+          onEnd={async () => {
+            setConfirmingEnd(false);
+            try {
+              endWorkout(detail);
+            } catch (e) {
+              // The transaction rolled back, so the workout still runs; say why
+              Alert.alert("Couldn't end the workout", e instanceof Error ? e.message : String(e));
+              return;
+            }
+            // Ended: the clock stops. Clear the rest without waiting, since cancelling its
+            // notification can hang, then show how it went over the finished workout.
+            clearRestTimer();
+            reloadWorkoutStatus();
+            await reload();
+            setFinishing(true);
+          }}
+        />
+      )}
+
       {finishing && (
         <FinishPage
           detail={detail}
@@ -530,15 +563,9 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           color={color}
           lastByWe={lastByWe}
           bandNames={bandNames}
-          onClose={() => setFinishing(false)}
-          onFinished={() => {
-            // The workout is saved. Clear the rest without waiting: cancelling its notification
-            // can hang, and nothing after it may wait on that. Then back to where it was opened.
+          onDone={() => {
             setFinishing(false);
-            clearRestTimer();
-            reloadWorkoutStatus();
-            if (router.canGoBack()) router.back();
-            else router.replace("/");
+            reload();
           }}
         />
       )}

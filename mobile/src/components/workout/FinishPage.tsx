@@ -7,7 +7,7 @@ import type { ExerciseKind, LoadStyle } from "../../db/types";
 import {
   countPastAdds,
   finalCounts,
-  finishWorkout,
+  applyTemplateChanges,
   loadTemplateRefs,
   SessionDetail,
   toDraft,
@@ -79,9 +79,10 @@ const VsBadge = ({ vs }: { vs: VsLast }) => {
 };
 
 /**
- * The end of a workout as one full page: a preset-coloured header with confetti, time / sets /
- * volume, each exercise against last time on the workout's timeline, then the template changes
- * and one Finish button. Nothing is saved until Finish; closing leaves the workout running.
+ * How the workout went, as one full page, shown once it has ended: a preset-coloured header with
+ * confetti, time / sets / volume, each exercise against last time on the workout's timeline, then
+ * the template changes. Head back (or ⌄, or the back button) applies the ticked template changes
+ * and returns to the finished workout; nothing asks again, the workout already ended.
  */
 export const FinishPage = ({
   detail,
@@ -89,8 +90,7 @@ export const FinishPage = ({
   color,
   lastByWe,
   bandNames,
-  onClose,
-  onFinished,
+  onDone,
 }: {
   detail: SessionDetail;
   title: string;
@@ -98,12 +98,11 @@ export const FinishPage = ({
   /** Last time's work sets per workout exercise (the same ones the ghosts use) */
   lastByWe: Map<string, SetDraft[]>;
   bandNames: Map<string, string>;
-  onClose: () => void;
-  onFinished: () => void;
+  onDone: () => void;
 }) => {
   const insets = useSafeAreaInsets();
   const { workout } = detail;
-  const clock = useWorkoutClock(workout.startedAt, null);
+  const clock = useWorkoutClock(workout.startedAt, workout.finishedAt);
   const [lines, setLines] = useState<DiffLine[]>([]);
   const [templateNames, setTemplateNames] = useState<Map<string, string>>(new Map());
   const [pastAdds, setPastAdds] = useState<Map<string, number>>(new Map());
@@ -111,15 +110,15 @@ export const FinishPage = ({
   const [busy, setBusy] = useState(false);
   const [celebrate, setCelebrate] = useState(true);
 
-  // Final statuses in memory; nothing is written until finishWorkout
+  // Final statuses (already written when the workout ended)
   const counts = finalCounts(detail);
   const countById = new Map(counts.map(c => [c.id, c]));
 
   useEffect(() => {
     let live = true;
     (async () => {
-      // No preset means no template to update (finishWorkout would ignore the lines)
-      // A failed checklist must never leave Finish disabled: finish without template changes
+      // No preset means no template to update (applyTemplateChanges would ignore the lines)
+      // A failed checklist must never trap the page: Head back then applies no template changes
       if (workout.presetId != null) {
         try {
           const template = await loadTemplateRefs(workout.presetId);
@@ -163,38 +162,19 @@ export const FinishPage = ({
     detail.exercises.map(we => ({ kind: we.exercise.kind as ExerciseKind, sets: we.sets }))
   );
 
-  const finish = () => {
-    if (busy || !ready) return; // a double tap would add template items twice
+  const headBack = () => {
+    if (busy) return; // a double tap would add template items twice
     setBusy(true);
     try {
-      finishWorkout(detail, lines);
+      // Still loading the checklist: leave without template changes rather than wait
+      if (ready) applyTemplateChanges(detail, lines);
     } catch (e) {
-      // The transaction rolled back, so nothing was saved; say why and let them try again
+      // The transaction rolled back, so the template is as it was; say why and let them try again
       setBusy(false);
-      Alert.alert("Couldn't finish the workout", e instanceof Error ? e.message : String(e));
+      Alert.alert("Couldn't update the template", e instanceof Error ? e.message : String(e));
       return;
     }
-    onFinished();
-  };
-
-  // Planned exercises without a set, which finishing turns into skipped ones
-  const undone = detail.exercises
-    .filter(we => we.status !== "skipped" && countById.get(we.id)?.status === "skipped")
-    .map(we => we.exercise.name);
-  const confirmFinish = () => {
-    if (busy || !ready) return;
-    const listed =
-      undone.length > 1 ? `${undone.slice(0, -1).join(", ")} and ${undone.at(-1)}` : undone[0];
-    Alert.alert(
-      "Finish workout?",
-      undone.length
-        ? `${listed} ${undone.length > 1 ? "aren't" : "isn't"} done and will be marked skipped.`
-        : undefined,
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "Finish", onPress: finish },
-      ]
-    );
+    onDone();
   };
 
   const timeline = (
@@ -299,7 +279,7 @@ export const FinishPage = ({
       animationType="slide"
       presentationStyle="fullScreen"
       statusBarTranslucent
-      onRequestClose={() => !busy && onClose()}
+      onRequestClose={headBack}
     >
       <View className="flex-1 bg-background">
         <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
@@ -309,11 +289,7 @@ export const FinishPage = ({
           >
             <HeroBackdrop />
             <View className="flex-row">
-              <HeroIconButton
-                icon="chevron-down"
-                label="Back to the workout"
-                onPress={() => !busy && onClose()}
-              />
+              <HeroIconButton icon="chevron-down" label="Back to the workout" onPress={headBack} />
             </View>
             <P
               className="mt-4 text-[13px] uppercase tracking-wider text-white/85"
@@ -348,13 +324,19 @@ export const FinishPage = ({
               ))}
           </View>
         </ScrollView>
+        {/* The status bar is see-through: keep the page from scrolling visibly behind it */}
+        <View
+          pointerEvents="none"
+          className="absolute top-0 left-0 right-0"
+          style={{ height: insets.top, backgroundColor: color }}
+        />
         <View className="px-4 pt-3" style={{ paddingBottom: insets.bottom + 12 }}>
           <RealButton
             variant="success"
-            icon="checkmark"
-            title="Finish"
-            disabled={!ready || busy}
-            onPress={confirmFinish}
+            icon="arrow-back"
+            title="Head back"
+            disabled={busy}
+            onPress={headBack}
           />
         </View>
       </View>
