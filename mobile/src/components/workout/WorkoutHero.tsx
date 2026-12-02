@@ -2,7 +2,16 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
-import Animated, { useAnimatedStyle, useReducedMotion, withTiming } from "react-native-reanimated";
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeOut,
+  LinearTransition,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatClock } from "../../workout/formatClock";
 import { clearRestTimer, extendRestTimer } from "../../workout/restTimerStore";
@@ -23,17 +32,42 @@ export const useWorkoutClock = (startedAt: string, finishedAt: string | null) =>
   return formatClock(end - Date.parse(startedAt));
 };
 
-const ProgressBar = ({ ratio, height }: { ratio: number; height: number }) => (
-  <View
-    className="overflow-hidden rounded-full"
-    style={{ height, backgroundColor: "rgba(255,255,255,0.25)" }}
-  >
+/**
+ * A bar that glides to its new value instead of jumping. `linear` suits a countdown that
+ * updates every second (each step blends into the next); the default eases out for set progress.
+ */
+const ProgressBar = ({
+  ratio,
+  height,
+  linear,
+}: {
+  ratio: number;
+  height: number;
+  linear?: boolean;
+}) => {
+  const reduceMotion = useReducedMotion();
+  const target = Math.min(1, Math.max(0, ratio)) * 100;
+  const width = useSharedValue(target);
+  useEffect(() => {
+    width.value = reduceMotion
+      ? target
+      : withTiming(
+          target,
+          linear
+            ? { duration: 1000, easing: Easing.linear }
+            : { duration: 450, easing: Easing.out(Easing.cubic) }
+        );
+  }, [target, linear, reduceMotion, width]);
+  const fill = useAnimatedStyle(() => ({ width: `${width.value}%` }));
+  return (
     <View
-      className="h-full rounded-full bg-white"
-      style={{ width: `${Math.min(1, Math.max(0, ratio)) * 100}%` }}
-    />
-  </View>
-);
+      className="overflow-hidden rounded-full"
+      style={{ height, backgroundColor: "rgba(255,255,255,0.25)" }}
+    >
+      <Animated.View className="h-full rounded-full bg-white" style={fill} />
+    </View>
+  );
+};
 
 /** A translucent pill button for the preset-coloured bars. */
 const BarPill = ({
@@ -91,7 +125,8 @@ const RestStrip = ({ compact }: { compact?: boolean }) => {
 
   if (compact) {
     return (
-      <View
+      <Animated.View
+        entering={FadeIn.duration(200)}
         className="flex-row items-center gap-2"
         accessibilityLiveRegion="polite"
         accessibilityLabel={restLabel(secondsLeft)}
@@ -105,13 +140,15 @@ const RestStrip = ({ compact }: { compact?: boolean }) => {
           {left}
         </P>
         {buttons}
-      </View>
+      </Animated.View>
     );
   }
 
   const ratio = timer.totalSec ? secondsLeft / timer.totalSec : 0;
   return (
-    <View
+    <Animated.View
+      entering={FadeIn.duration(250)}
+      exiting={FadeOut.duration(200)}
       className="gap-2 p-4 mt-4 rounded-[18px]"
       style={{ backgroundColor: "rgba(0,0,0,0.22)" }}
       accessibilityLiveRegion="polite"
@@ -138,8 +175,8 @@ const RestStrip = ({ compact }: { compact?: boolean }) => {
         </P>
         {buttons}
       </View>
-      <ProgressBar ratio={ratio} height={6} />
-    </View>
+      <ProgressBar ratio={ratio} height={6} linear />
+    </Animated.View>
   );
 };
 
@@ -172,7 +209,9 @@ export const WorkoutHero = ({
   const { timer } = useRestTimer();
   const resting = active && !!timer;
   return (
-    <View
+    // Glides to its new height when the rest panel comes and goes
+    <Animated.View
+      layout={LinearTransition.duration(250)}
       className="overflow-hidden rounded-b-[28px] px-5 pb-5"
       style={{ backgroundColor: color, paddingTop: insets.top + 8 }}
     >
@@ -236,7 +275,7 @@ export const WorkoutHero = ({
         </P>
       </View>
       {active && <RestStrip />}
-    </View>
+    </Animated.View>
   );
 };
 

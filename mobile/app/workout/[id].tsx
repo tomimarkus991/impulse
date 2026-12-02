@@ -2,12 +2,16 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, View } from "react-native";
 import Animated, {
+  LinearTransition,
   runOnJS,
   useAnimatedReaction,
   useAnimatedScrollHandler,
   useSharedValue,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+// Cards and rows below glide into place when a card collapses or the header resizes
+const GLIDE = LinearTransition.duration(250);
 import { EquipmentForm } from "../../src/components/equipment/EquipmentForm";
 import { ExercisePicker } from "../../src/components/exercises/ExercisePicker";
 import { P } from "../../src/components/P";
@@ -262,14 +266,14 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           />
         </View>
 
-        <View className="px-4 pt-5">
+        <Animated.View layout={GLIDE} className="px-4 pt-5">
           {cards.map(members => {
             const id = members[0].id;
             const state = states.get(id) ?? "open";
             const header = members[0].section !== lastSection ? members[0].section : null;
             lastSection = members[0].section;
             return (
-              <View key={id}>
+              <Animated.View key={id} layout={GLIDE}>
                 {header && (
                   <P className="pb-2 pl-9 text-[13px] uppercase tracking-wider text-[#a1a1a6]">
                     {SECTION_LABEL[header as keyof typeof SECTION_LABEL] ?? header}
@@ -295,12 +299,14 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                     })
                   }
                 />
-              </View>
+              </Animated.View>
             );
           })}
-          {editable && <AddExerciseRow onPress={() => setPicking(true)} />}
+          <Animated.View layout={GLIDE}>
+            {editable && <AddExerciseRow onPress={() => setPicking(true)} />}
+          </Animated.View>
 
-          <View className="mt-6">
+          <Animated.View layout={GLIDE} className="mt-6">
             <Field
               label="Session note"
               multiline
@@ -309,8 +315,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                 updateWorkout(workout.id, { note: e.nativeEvent.text.trim() || null })
               }
             />
-          </View>
-        </View>
+          </Animated.View>
+        </Animated.View>
       </Animated.ScrollView>
 
       <SlimBar

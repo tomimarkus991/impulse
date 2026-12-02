@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import React from "react";
 import { Pressable, View } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
+import Animated, { FadeIn } from "react-native-reanimated";
 import type { ExerciseKind, LoadStyle } from "../../db/types";
 import type { SessionExercise } from "../../db/workoutSession";
 import { toDraft } from "../../db/workoutSession";
@@ -307,30 +308,38 @@ export const ExerciseCard = ({
       <Gutter state={state} color={color} celebrate={celebrate} onCelebrated={onCelebrated} />
       <View className="flex-1 pb-3 pl-1">
         {collapsed ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityHint="Opens the exercise"
-            onPress={onToggle}
-            className="flex-row items-center gap-2 px-4 h-12 rounded-[18px] bg-[#222221]"
-          >
-            <P
-              className={state === "skipped" ? "flex-1 text-[#8e8e93]" : "flex-1 text-[16px]"}
-              fontFamily="Rubik-Medium"
-              numberOfLines={1}
+          // Each state fades in while the list glides to the new height (see the workout screen)
+          <Animated.View key="collapsed" entering={FadeIn.duration(220)}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityHint="Opens the exercise"
+              onPress={onToggle}
+              className="flex-row items-center gap-2 px-4 h-12 rounded-[18px] bg-[#222221]"
             >
-              {summaryLine(
-                members.map(m => ({
-                  name: m.exercise.name,
-                  kind: m.exercise.kind as ExerciseKind,
-                  status: m.status,
-                  sets: m.sets.map(toDraft),
-                }))
-              )}
-            </P>
-            <Ionicons name="chevron-down" size={18} color="#8e8e93" />
-          </Pressable>
+              <P
+                className={state === "skipped" ? "flex-1 text-[#8e8e93]" : "flex-1 text-[16px]"}
+                fontFamily="Rubik-Medium"
+                numberOfLines={1}
+              >
+                {summaryLine(
+                  members.map(m => ({
+                    name: m.exercise.name,
+                    kind: m.exercise.kind as ExerciseKind,
+                    status: m.status,
+                    sets: m.sets.map(toDraft),
+                  }))
+                )}
+              </P>
+              <Ionicons name="chevron-down" size={18} color="#8e8e93" />
+            </Pressable>
+          </Animated.View>
         ) : (
-          <View className="gap-3 p-4 rounded-[18px] bg-[#222221]" style={cardLift}>
+          <Animated.View
+            key="open"
+            entering={FadeIn.duration(220)}
+            className="gap-3 p-4 rounded-[18px] bg-[#222221]"
+            style={cardLift}
+          >
             {state !== "open" && (
               <Pressable
                 accessibilityRole="button"
@@ -390,7 +399,7 @@ export const ExerciseCard = ({
                   ))}
               </View>
             )}
-          </View>
+          </Animated.View>
         )}
       </View>
     </View>
