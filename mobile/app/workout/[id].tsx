@@ -515,8 +515,9 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           bandNames={bandNames}
           onClose={() => setFinishing(false)}
           onFinished={async () => {
-            await clearRestTimer();
+            // Close first: the page must never wait on the notification call below
             setFinishing(false);
+            await clearRestTimer();
             reloadWorkoutStatus();
             reload();
           }}

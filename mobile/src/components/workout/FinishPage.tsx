@@ -119,17 +119,24 @@ export const FinishPage = ({
     let live = true;
     (async () => {
       // No preset means no template to update (finishWorkout would ignore the lines)
+      // A failed checklist must never leave Finish disabled: finish without template changes
       if (workout.presetId != null) {
-        const template = await loadTemplateRefs(workout.presetId);
-        const diff = templateDiff(template, counts);
-        const addedIds = diff.flatMap(l => (l.type === "add" ? [l.exerciseId] : []));
-        const adds = addedIds.length
-          ? await countPastAdds(workout.presetId, addedIds, workout.id)
-          : new Map<string, number>();
-        if (!live) return;
-        setPastAdds(adds);
-        setTemplateNames(new Map(template.flatMap(t => (t.name ? [[t.exerciseId, t.name]] : []))));
-        setLines(diff);
+        try {
+          const template = await loadTemplateRefs(workout.presetId);
+          const diff = templateDiff(template, counts);
+          const addedIds = diff.flatMap(l => (l.type === "add" ? [l.exerciseId] : []));
+          const adds = addedIds.length
+            ? await countPastAdds(workout.presetId, addedIds, workout.id)
+            : new Map<string, number>();
+          if (!live) return;
+          setPastAdds(adds);
+          setTemplateNames(
+            new Map(template.flatMap(t => (t.name ? [[t.exerciseId, t.name]] : [])))
+          );
+          setLines(diff);
+        } catch (e) {
+          console.warn("Finish page: template checklist failed to load", e);
+        }
       }
       if (live) setReady(true);
     })();
@@ -159,7 +166,14 @@ export const FinishPage = ({
   const finish = () => {
     if (busy || !ready) return; // a double tap would add template items twice
     setBusy(true);
-    finishWorkout(detail, lines);
+    try {
+      finishWorkout(detail, lines);
+    } catch (e) {
+      // The transaction rolled back, so nothing was saved; say why and let them try again
+      setBusy(false);
+      Alert.alert("Couldn't finish the workout", e instanceof Error ? e.message : String(e));
+      return;
+    }
     onFinished();
   };
 
