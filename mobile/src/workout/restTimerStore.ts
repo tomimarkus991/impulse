@@ -12,6 +12,8 @@ export type StoredRestTimer = {
   notificationId: string | null;
   workoutExerciseId: string;
   body?: string;
+  /** Full length in seconds (with any +30 s), for the bubble's countdown ring */
+  totalSec?: number;
 };
 
 const listeners = new Set<() => void>();
@@ -66,7 +68,7 @@ export const startRestTimer = async (seconds: number, workoutExerciseId: string,
   const endsAt = new Date(Date.now() + seconds * 1000).toISOString();
   Storage.setItemSync(
     REST_TIMER_KEY,
-    JSON.stringify({ endsAt, notificationId: null, workoutExerciseId, body })
+    JSON.stringify({ endsAt, notificationId: null, workoutExerciseId, body, totalSec: seconds })
   );
   emit();
   const notificationId = await schedule(endsAt, body);
@@ -86,7 +88,11 @@ export const extendRestTimer = async (seconds: number) => {
   if (current.notificationId) {
     await Notifications.cancelScheduledNotificationAsync(current.notificationId).catch(() => {});
   }
-  Storage.setItemSync(REST_TIMER_KEY, JSON.stringify({ ...current, endsAt, notificationId: null }));
+  const totalSec = current.totalSec != null ? current.totalSec + seconds : undefined;
+  Storage.setItemSync(
+    REST_TIMER_KEY,
+    JSON.stringify({ ...current, endsAt, notificationId: null, totalSec })
+  );
   emit();
   const notificationId = await schedule(endsAt, current.body ?? "");
   const latest = getStoredRestTimer();

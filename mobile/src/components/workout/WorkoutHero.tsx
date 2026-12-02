@@ -5,7 +5,6 @@ import { Pressable, View } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatClock } from "../../workout/formatClock";
-import { formatRest } from "../../workout/formatTarget";
 import { clearRestTimer, extendRestTimer } from "../../workout/restTimerStore";
 import { useRestTimer } from "../../workout/useRestTimer";
 import { P } from "../P";
@@ -89,7 +88,7 @@ const RestStrip = ({ compact }: { compact?: boolean }) => {
         fontFamily="Rubik-SemiBold"
         style={{ fontVariant: ["tabular-nums"] }}
       >
-        Rest {formatRest(secondsLeft)}
+        Rest {formatClock(secondsLeft * 1000)}
       </P>
       <BarPill title="+30 s" label="Add 30 seconds" onPress={() => extendRestTimer(30)} />
       <BarPill title="Skip" label="Skip rest" onPress={() => clearRestTimer()} />

@@ -11,6 +11,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
 import "../global.css";
 import migrations from "../src/drizzle/migrations";
+import { WorkoutBubble } from "../src/components/workout/WorkoutBubble";
 import { ModalProvider } from "../src/hooks/ModalContext";
 import { presetsTable } from "../src/db/schema";
 import { seedExercises } from "../src/db/seed/seedExercises";
@@ -146,6 +147,7 @@ function RootLayoutNav() {
                   options={{ headerShown: false, gestureEnabled: false }}
                 />
               </Stack>
+              <WorkoutBubble />
             </SelectProvider>
           </ModalProvider>
         </EventProvider>

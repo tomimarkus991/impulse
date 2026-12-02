@@ -13,7 +13,6 @@ import { EditEventModal } from "../../src/components/calendar/event/EditEventMod
 import { RestModal } from "../../src/components/calendar/modals/RestModal";
 import { WeekPager } from "../../src/components/calendar/week/WeekPager";
 import { PagerHandle } from "../../src/components/calendar/slideTo";
-import { ResumeBanner } from "../../src/components/workout/ResumeBanner";
 import { MonthPager } from "../../src/components/calendar/MonthPager";
 import { DynamicHeader } from "../../src/components/ScrollHeader";
 import { SlidingTabs } from "../../src/components/ui/SlidingTabs";
@@ -86,7 +85,6 @@ export default function TabOneScreen() {
             <SlidingTabs tone="primary" options={VIEWS} value={tab} onChange={changeView} />
           }
         />
-        <ResumeBanner />
         {view === "week" ? (
           <WeekPager
             controlRef={weekPager}
