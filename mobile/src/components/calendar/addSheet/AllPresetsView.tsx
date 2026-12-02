@@ -74,7 +74,7 @@ const PresetRow = ({
   </View>
 );
 
-const NewPresetForm = ({
+export const NewPresetForm = ({
   initialTitle,
   onCancel,
   onCreate,

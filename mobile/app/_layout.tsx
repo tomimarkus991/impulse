@@ -136,7 +136,7 @@ function RootLayoutNav() {
           <ModalProvider>
             <SelectProvider>
               <Stack>
-                <Stack.Screen name="(tabs)/index" options={{ headerShown: false }} />
+                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
                 <Stack.Screen name="settings" options={{ headerShown: false }} />
                 <Stack.Screen name="equipment" options={{ headerShown: false }} />
                 <Stack.Screen name="exercises" options={{ headerShown: false }} />

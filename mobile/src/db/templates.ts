@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, count, eq } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import { markDataChanged } from "../sync/upload";
 import { newId } from "./ids";
@@ -13,6 +13,16 @@ export const loadTemplate = (presetId: number) =>
     .from(templateItemsTable)
     .where(eq(templateItemsTable.presetId, presetId))
     .orderBy(asc(templateItemsTable.position));
+
+/** How many exercises each preset's template has, keyed by preset id. */
+export const loadTemplateCounts = async () => {
+  const rows = await db
+    .select({ presetId: templateItemsTable.presetId, total: count() })
+    .from(templateItemsTable)
+    .groupBy(templateItemsTable.presetId);
+
+  return new Map(rows.map(row => [row.presetId, row.total]));
+};
 
 export const addTemplateItem = async (input: TemplateItemInput) => {
   const [row] = await db
