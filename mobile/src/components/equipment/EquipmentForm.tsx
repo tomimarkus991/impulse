@@ -18,7 +18,7 @@ import { BRANDS, BrandChip } from "./brands";
 export const BAND_COLORS = {
   yellow: "#eab308",
   red: "#dc2626",
-  black: "#27272a",
+  black: "#52525b",
   purple: "#7c3aed",
   green: "#16a34a",
   blue: "#2563eb",
