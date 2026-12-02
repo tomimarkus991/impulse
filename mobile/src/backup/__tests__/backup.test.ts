@@ -170,6 +170,8 @@ const workoutData = {
       position: 0,
       warmup: false,
       completedAt: "2026-10-09T08:20:00.000Z",
+      tags: '["hard","pain:elbow"]',
+      note: "slow negatives",
     } satisfies SelectWorkoutSet,
   ],
   workoutSetSegments: [
@@ -249,6 +251,23 @@ describe("backup v2", () => {
 
     expect(band.assistKg).toBe(10);
     expect(band.assistKgMax).toBeNull();
+  });
+
+  it("keeps set tags and notes, and reads older sets without them as empty", () => {
+    const { tags: _t, note: _n, ...oldSet } = workoutData.workoutSets[0];
+    const current = parseBackup(JSON.stringify(createBackup([event], [preset], now, workoutData)))
+      .workoutSets[0];
+    const old = parseBackup(
+      JSON.stringify(
+        createBackup([event], [preset], now, {
+          ...workoutData,
+          workoutSets: [oldSet as (typeof workoutData.workoutSets)[number]],
+        })
+      )
+    ).workoutSets[0];
+
+    expect(current).toMatchObject({ tags: '["hard","pain:elbow"]', note: "slow negatives" });
+    expect(old).toMatchObject({ tags: "[]", note: null });
   });
 
   it("rejects a v2 file missing a workout list", () => {

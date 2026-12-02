@@ -253,6 +253,8 @@ const parseWorkoutSet = (value: unknown, i: number): SelectWorkoutSet => {
     position: r.position as number,
     warmup: bool(r.warmup),
     completedAt: r.completedAt as string,
+    tags: str(r.tags) ?? "[]",
+    note: str(r.note),
   };
 };
 

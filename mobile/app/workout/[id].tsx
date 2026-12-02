@@ -28,6 +28,7 @@ import {
 import { ExerciseMenuSheet } from "../../src/components/workout/ExerciseMenuSheet";
 import { FinishSheet } from "../../src/components/workout/FinishSheet";
 import { SetEditor } from "../../src/components/workout/SetEditor";
+import { SetNoteSheet } from "../../src/components/workout/SetNoteSheet";
 import {
   SLIM_BAR_HEIGHT,
   SlimBar,
@@ -50,10 +51,13 @@ import {
   skipSessionExercise,
   updateSessionExerciseNote,
   updateSet,
+  toDraft,
+  updateSetNote,
   updateWorkout,
   updateWorkoutBodyweight,
 } from "../../src/db/workoutSession";
 import { useEvent } from "../../src/hooks/EventContext";
+import { formatSet } from "../../src/workout/formatSet";
 import { ghostSets, pickLastEntry } from "../../src/workout/ghostValues";
 import { SECTION_LABEL } from "../../src/workout/labels";
 import { afterConfirm } from "../../src/workout/restTimer";
@@ -106,6 +110,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuFor, setMenuFor] = useState<SessionExercise | null>(null);
   const [weighing, setWeighing] = useState(false);
+  const [notingSetId, setNotingSetId] = useState<string | null>(null);
   // Cards the user opened or closed by hand, against their default (done/skipped = collapsed)
   const [toggled, setToggled] = useState<Set<string>>(new Set());
   const [celebrating, setCelebrating] = useState<Set<string>>(new Set());
@@ -218,7 +223,15 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       deleteSet(setId);
       reload();
     },
+    onNote: setId => setNotingSetId(setId),
   };
+
+  const noting = notingSetId
+    ? detail.exercises.flatMap(we => {
+        const set = we.sets.find(s => s.id === notingSetId);
+        return set ? [{ we, set }] : [];
+      })[0]
+    : undefined;
 
   const discard = () =>
     Alert.alert("Discard this workout?", "All its sets are deleted. The calendar event stays.", [
@@ -358,6 +371,26 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           onSave={draft => save(editing.we, draft, editing.setId)}
           onClose={() => setEditing(null)}
           onAddBands={() => setAddingBands(true)}
+        />
+      )}
+
+      {noting && (
+        <SetNoteSheet
+          title={noting.we.exercise.name}
+          subtitle={formatSet(
+            toDraft(noting.set).segments,
+            noting.we.exercise.kind as ExerciseKind,
+            noting.we.exercise.loadStyle as LoadStyle,
+            bandNames
+          )}
+          initialTags={noting.set.tags}
+          initialNote={noting.set.note}
+          onClose={() => setNotingSetId(null)}
+          onSave={(tags, note) => {
+            updateSetNote(noting.set.id, tags, note);
+            setNotingSetId(null);
+            reload();
+          }}
         />
       )}
 

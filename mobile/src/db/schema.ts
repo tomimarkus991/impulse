@@ -96,6 +96,9 @@ export const workoutSetsTable = sqliteTable("workout_set", {
   position: int().notNull(),
   warmup: int({ mode: "boolean" }).notNull().default(false),
   completedAt: text().notNull(),
+  // JSON array of set tags, e.g. ["hard","pain:elbow"]; see workout/setTags.ts
+  tags: text().notNull().default("[]"),
+  note: text(),
 });
 
 export const workoutSetSegmentsTable = sqliteTable("workout_set_segment", {

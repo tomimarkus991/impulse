@@ -11,6 +11,7 @@ import type { SessionExercise } from "../../db/workoutSession";
 import { toDraft } from "../../db/workoutSession";
 import { formatSet } from "../../workout/formatSet";
 import { formatTarget } from "../../workout/formatTarget";
+import { parseSetTags, tagLabels } from "../../workout/setTags";
 import { confirmDraft } from "../../workout/setBlocks";
 import {
   CardRow,
@@ -32,6 +33,8 @@ export type CardHandlers = {
   onAddSet: (we: SessionExercise) => void;
   onMenu: (we: SessionExercise) => void;
   onDeleteSet: (setId: string) => void;
+  /** Hold on a confirmed set: quick tags and a note */
+  onNote: (setId: string) => void;
 };
 
 const GREEN = "#30D158";
@@ -128,54 +131,83 @@ const SetRow = ({
     (editable ? confirmDraft(null, kind, we.exercise.perSide, we.targetMin, we.targetMax) : null);
   const text = shown ? formatSet(shown.segments, kind, loadStyle, bandNames) : "—";
 
+  const labels = set ? tagLabels(parseSetTags(set.tags)) : [];
+  const note = set?.note ?? null;
+  const openNote = set && editable ? () => h.onNote(set.id) : undefined;
+
   const body = (
     <View
-      className="flex-row items-center gap-3 px-2 h-12 rounded-xl bg-[#2c2c2b]"
+      className="px-2 rounded-xl bg-[#2c2c2b]"
       style={{ borderWidth: 2, borderColor: outlined ? color : "transparent" }}
     >
-      <View className="items-center w-8">
-        {tag ? (
-          <View className="items-center justify-center px-1.5 h-6 rounded-md bg-[#3a3a39]">
-            <P className="text-[12px]" fontFamily="Rubik-SemiBold">
-              {tag}
+      <View className="flex-row items-center gap-3 h-12">
+        <View className="items-center w-8">
+          {tag ? (
+            <View className="items-center justify-center px-1.5 h-6 rounded-md bg-[#3a3a39]">
+              <P className="text-[12px]" fontFamily="Rubik-SemiBold">
+                {tag}
+              </P>
+            </View>
+          ) : (
+            <P className="text-[#8e8e93]" fontFamily="Rubik-Medium">
+              {row.label}
             </P>
-          </View>
-        ) : (
-          <P className="text-[#8e8e93]" fontFamily="Rubik-Medium">
-            {row.label}
-          </P>
-        )}
-      </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${tag ?? `Set ${row.label}`}: ${text}, edit`}
-        disabled={!editable}
-        onPress={() => h.onOpenRow(we, { setId: set?.id, draft })}
-        className="justify-center flex-1 h-full"
-      >
-        <P
-          className={set ? "text-[17px] text-white" : "text-[17px] text-[#6b6b6e]"}
-          numberOfLines={1}
-        >
-          {tag && set?.warmup ? "W · " : ""}
-          {text}
-        </P>
-      </Pressable>
-      {set ? (
-        <Ionicons name="checkmark-circle" size={24} color={GREEN} />
-      ) : editable ? (
-        <RealButton
-          variant="success"
-          size="pillSm"
-          icon="checkmark"
-          accessibilityLabel={`Confirm ${tag ?? `set ${row.label}`}`}
-          onPress={() =>
-            h.onConfirmGhost(
-              we,
-              confirmDraft(ghost, kind, we.exercise.perSide, we.targetMin, we.targetMax)
-            )
+          )}
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${tag ?? `Set ${row.label}`}: ${text}, edit`}
+          disabled={!editable}
+          onPress={() => h.onOpenRow(we, { setId: set?.id, draft })}
+          onLongPress={openNote}
+          accessibilityHint={openNote ? "Hold to tag the set or add a note" : undefined}
+          accessibilityActions={
+            openNote ? [{ name: "longpress", label: "Tag or note" }] : undefined
           }
-        />
+          onAccessibilityAction={e => e.nativeEvent.actionName === "longpress" && openNote?.()}
+          className="justify-center flex-1 h-full"
+        >
+          <P
+            className={set ? "text-[17px] text-white" : "text-[17px] text-[#6b6b6e]"}
+            numberOfLines={1}
+          >
+            {tag && set?.warmup ? "W · " : ""}
+            {text}
+          </P>
+        </Pressable>
+        {set ? (
+          <Ionicons name="checkmark-circle" size={24} color={GREEN} />
+        ) : editable ? (
+          <RealButton
+            variant="success"
+            size="pillSm"
+            icon="checkmark"
+            accessibilityLabel={`Confirm ${tag ?? `set ${row.label}`}`}
+            onPress={() =>
+              h.onConfirmGhost(
+                we,
+                confirmDraft(ghost, kind, we.exercise.perSide, we.targetMin, we.targetMax)
+              )
+            }
+          />
+        ) : null}
+      </View>
+      {labels.length > 0 || note ? (
+        // Under the set, lined up with its text: coloured tags, then the note
+        <View className="flex-row flex-wrap items-center gap-1.5 pb-2.5 pl-11 -mt-1">
+          {labels.map(l => (
+            <View
+              key={l.text}
+              className="justify-center px-2 h-6 rounded-[7px]"
+              style={{ backgroundColor: `${l.color}2E` }}
+            >
+              <P className="text-[13px]" fontFamily="Rubik-SemiBold" style={{ color: l.color }}>
+                {l.text}
+              </P>
+            </View>
+          ))}
+          {note ? <P className="flex-shrink text-[14px] text-[#a1a1a6]">{note}</P> : null}
+        </View>
       ) : null}
     </View>
   );

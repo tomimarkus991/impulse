@@ -4,6 +4,7 @@ import { db } from "../../app/_layout";
 import { onDataChanged } from "../data/onDataChanged";
 import { markDataChanged } from "../sync/upload";
 import { planFromTemplate } from "../workout/planWorkout";
+import { SetTags, serializeSetTags } from "../workout/setTags";
 import { DiffLine, toSkip } from "../workout/templateDiff";
 import { totalKg } from "../workout/totalKg";
 import type { HistoryEntry, SetDraft } from "../workout/types";
@@ -329,6 +330,15 @@ export const updateSet = (
     tx.delete(workoutSetSegmentsTable).where(eq(workoutSetSegmentsTable.workoutSetId, setId)).run();
     insertSegments(tx, setId, draft, loadStyle, bodyweightKg);
   });
+  markDataChanged();
+};
+
+/** Saves a set's quick tags and note; an empty note is stored as none. */
+export const updateSetNote = (setId: string, tags: SetTags, note: string) => {
+  db.update(workoutSetsTable)
+    .set({ tags: serializeSetTags(tags), note: note.trim() || null })
+    .where(eq(workoutSetsTable.id, setId))
+    .run();
   markDataChanged();
 };
 
