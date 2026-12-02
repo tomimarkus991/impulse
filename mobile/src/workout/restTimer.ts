@@ -26,16 +26,14 @@ export const afterConfirm = (exercises: RestItem[], id: string, round = 0): Afte
   let rest = current.restSec;
   if (current.supersetGroup) {
     const group = exercises
-      .filter(
-        e =>
-          e.supersetGroup === current.supersetGroup &&
-          e.section === current.section &&
-          (e.status !== "skipped" || e.id === id)
-      )
+      .filter(e => e.supersetGroup === current.supersetGroup && e.section === current.section)
       .sort((a, b) => a.position - b.position);
     const index = group.findIndex(e => e.id === id);
-    const next = group.slice(index + 1).find(e => (e.rows ?? Infinity) > round);
+    const next = group
+      .slice(index + 1)
+      .find(e => e.status !== "skipped" && (e.rows ?? Infinity) > round);
     if (next) return { kind: "next", workoutExerciseId: next.id };
+    // The template keeps the group's rest on its last member, even when that one is skipped
     rest = group.at(-1)?.restSec ?? current.restSec;
   }
   return rest ? { kind: "timer", seconds: rest } : { kind: "none" };

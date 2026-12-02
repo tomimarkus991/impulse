@@ -172,7 +172,7 @@ const Bubble = ({ workout, color }: { workout: SelectWorkout; color: string }) =
           fontFamily="Rubik-SemiBold"
           style={{ fontVariant: ["tabular-nums"] }}
         >
-          {resting ? formatClock(secondsLeft * 1000) : clock}
+          {clock}
         </P>
       </Animated.View>
     </GestureDetector>

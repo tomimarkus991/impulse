@@ -38,9 +38,9 @@ describe("afterConfirm", () => {
     expect(afterConfirm(list, "a", 2)).toEqual({ kind: "next", workoutExerciseId: "b" });
     expect(afterConfirm(list, "a", 3)).toEqual({ kind: "timer", seconds: 120 });
   });
-  it("passes over skipped members", () => {
-    const list = [we("a", 0, "A", 60), { ...we("b", 1, "A", 120), status: "skipped" }];
-    expect(afterConfirm(list, "a")).toEqual({ kind: "timer", seconds: 60 });
+  it("passes over a skipped last member but keeps its rest", () => {
+    const list = [we("a", 0, "A", null), { ...we("b", 1, "A", 120), status: "skipped" }];
+    expect(afterConfirm(list, "a")).toEqual({ kind: "timer", seconds: 120 });
   });
   it("treats the same letter in another section as another group", () => {
     const list = [we("a", 0, "A", 60, "warmup"), we("b", 0, "A", 120)];

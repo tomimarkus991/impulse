@@ -117,7 +117,10 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         new Map(
           detail.exercises.map(we => [
             we.id,
-            pickLastEntry(history.get(we.exerciseId) ?? [], workout.presetId)?.sets ?? [],
+            // Ghosts follow last time's work sets; warm-ups get their own rows when logged
+            (pickLastEntry(history.get(we.exerciseId) ?? [], workout.presetId)?.sets ?? []).filter(
+              s => !s.warmup
+            ),
           ])
         )
       )
@@ -275,7 +278,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                 <ExerciseCard
                   members={members}
                   state={state}
-                  collapsed={state !== "open" && !toggled.has(id)}
+                  // A card that just finished stays open until its confetti has burst
+                  collapsed={state !== "open" && !toggled.has(id) && !celebrating.has(id)}
                   celebrate={celebrating.has(id)}
                   color={color}
                   ghostsByExercise={ghostsByExercise}

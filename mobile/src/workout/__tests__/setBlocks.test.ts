@@ -56,6 +56,11 @@ describe("fromDraft / toDraft", () => {
     ]);
   });
 
+  it("keeps 'both' segments next to sided ones in old data", () => {
+    const state = fromDraft(set(seg({ reps: 6 }), seg({ side: "left", reps: 2 })), true);
+    expect(state.groups[0].blocks.map(b => b.reps)).toEqual([6, 2]);
+  });
+
   it("does not mirror when LEFT and RIGHT differ", () => {
     const state = fromDraft(
       set(seg({ side: "left", reps: 6 }), seg({ side: "right", reps: 5 })),
@@ -120,6 +125,17 @@ describe("blocks", () => {
     const dropped = setBlockLoad(state, "both", key, { loadKg: 10, bands: [] });
     expect(blockLoadChange(dropped, "both", key)).toEqual({ loadKg: 10, bands: [] });
     expect(toDraft(dropped).segments.map(s => s.loadKg)).toEqual([20, 10]);
+  });
+
+  it("does not copy a negative's seconds per rep into a drop", () => {
+    let state = addBlock(base(), "both", "negative", "reps").state;
+    const neg = state.groups[0].blocks[1].key;
+    state = updateBlock(state, "both", neg, { reps: 2, seconds: 5 });
+    const { state: dropped, key } = addBlock(state, "both", "drop", "reps");
+    expect(dropped.groups[0].blocks.find(b => b.key === key)).toMatchObject({
+      reps: 2,
+      seconds: null,
+    });
   });
 
   it("lets blocks below a drop inherit the dropped load", () => {

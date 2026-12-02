@@ -109,11 +109,10 @@ export const fromDraft = (draft: SetDraft, perSide: boolean): BlockSet => {
     };
   }
 
-  const leftSegs = segments.filter(s => s.side === "left");
+  // Old per-side data logged as "both" opens as LEFT, with RIGHT a copy of it when it has none
+  const leftSegs = segments.filter(s => s.side !== "right");
   const rightSegs = segments.filter(s => s.side === "right");
-  const bothSegs = segments.filter(s => s.side === "both");
-  // Old per-side data logged as "both" opens as LEFT, with RIGHT a copy of it
-  const left = leftSegs.length ? leftSegs : bothSegs.length ? bothSegs : rightSegs;
+  const left = leftSegs.length ? leftSegs : rightSegs;
   const right = rightSegs.length ? rightSegs : left;
   const leftBlocks = toBlocks(left, start, 0);
   const rightBlocks = toBlocks(right, start, 0);
@@ -205,8 +204,9 @@ export const addBlock = (
       ? {
           key,
           kind: "full",
-          reps: above?.reps ?? (timed ? null : 0),
-          seconds: above?.seconds ?? (timed ? 0 : null),
+          reps: timed ? null : (above?.reps ?? 0),
+          // A negative's seconds per rep don't carry over to a Full block
+          seconds: timed ? (above?.seconds ?? 0) : null,
           load: { ...aboveLoad, bands: [...aboveLoad.bands] },
         }
       : {
