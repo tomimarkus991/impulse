@@ -7,7 +7,7 @@ import { P } from "../P";
 /**
  * The pressable button (design-library RealButton, ported to React Native): a solid colour
  * with a darker bottom lip. Pressing sinks it and thins the lip with an instant snap, so it
- * feels physically pushed. Disabled buttons go flat grey, with no lip and no press.
+ * feels physically pushed. Disabled buttons stay raised but turn muted grey and do not press.
  */
 export type RealButtonVariant = "primary" | "neutral" | "danger" | "success" | "outline";
 export type RealButtonSize = "lg" | "pill" | "pillSm";
@@ -69,7 +69,7 @@ const SIZES: Record<RealButtonSize, { className: string; lip: number; sink: numb
     pillSm: { className: "h-9 px-3.5 rounded-full", lip: 4, sink: 2, text: "text-[15px]" },
   };
 
-const DISABLED = { bg: "#3a3a39", text: "#8e8e93" };
+const DISABLED = { bg: "#3a3a39", lip: "#1f1f1e", text: "#8e8e93" };
 
 export const RealButton = ({
   title,
@@ -105,7 +105,13 @@ export const RealButton = ({
       className={clsx("items-center justify-center", s.className, className)}
       style={({ pressed }) =>
         disabled
-          ? { backgroundColor: DISABLED.bg }
+          ? {
+              // Keeps its raised shape so it still reads as a button, just muted and unpressable
+              backgroundColor: DISABLED.bg,
+              borderBottomWidth: s.lip,
+              borderBottomColor: DISABLED.lip,
+              opacity: 0.6,
+            }
           : {
               backgroundColor: v.bg,
               borderBottomWidth: pressed ? s.lip - s.sink : s.lip,
