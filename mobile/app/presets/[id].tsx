@@ -2,13 +2,23 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Pressable, ScrollView, View } from "react-native";
+import Animated, {
+  FadeIn,
+  FadeOut,
+  LinearTransition,
+  useReducedMotion,
+} from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ExerciseForm } from "../../src/components/exercises/ExerciseForm";
 import { ExercisePicker } from "../../src/components/exercises/ExercisePicker";
 import { P } from "../../src/components/P";
+import { PresetHero } from "../../src/components/presets/PresetHero";
+import {
+  PopoverMenu,
+  type PopoverMenuItem,
+} from "../../src/components/ui/PopoverMenu";
 import { RealButton } from "../../src/components/ui/RealButton";
 import { TemplateItemCard } from "../../src/components/templates/TemplateItemCard";
-import { ScreenHeader } from "../../src/components/ui/ScreenHeader";
 import { Sheet } from "../../src/components/ui/Sheet";
 import { StartWorkoutSheet } from "../../src/components/workout/StartWorkoutSheet";
 import { ensureNoActiveWorkout } from "../../src/components/workout/useStartWorkout";
@@ -47,6 +57,16 @@ export default function TemplateEditorScreen() {
   const [picking, setPicking] = useState(false);
   const [creatingName, setCreatingName] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const reduceMotion = useReducedMotion();
+  // Cards glide to their new slot on move/add/remove/group; reduced motion snaps instead
+  const motion = reduceMotion
+    ? {}
+    : {
+        layout: LinearTransition.springify().damping(20).stiffness(220),
+        entering: FadeIn.duration(200),
+        exiting: FadeOut.duration(150),
+      };
 
   const reload = useCallback(async () => {
     const [t, e] = await Promise.all([loadTemplate(presetId), loadExercises()]);
@@ -112,25 +132,63 @@ export default function TemplateEditorScreen() {
     ),
   ] as string[];
 
+  const archive = () => {
+    if (!preset) return;
+    Alert.alert(
+      `Archive ${preset.title}?`,
+      "It disappears from your presets. Calendar events, workout history and its template stay.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Archive",
+          style: "destructive",
+          onPress: async () => {
+            await archivePreset(preset.id);
+            setPresets((all) =>
+              all.map((p) =>
+                p.id === preset.id
+                  ? { ...p, archived: true, pinned: false, position: 0 }
+                  : p,
+              ),
+            );
+            router.back();
+          },
+        },
+      ],
+    );
+  };
+
+  const menuItems: PopoverMenuItem[] = [];
+  if (preset && !preset.archived)
+    menuItems.push({
+      key: "archive",
+      label: "Archive preset",
+      icon: "archive-outline",
+      destructive: true,
+      onPress: archive,
+    });
+
+  const addButton = (
+    <Animated.View key="add" {...motion} style={{ paddingTop: 8 }}>
+      <RealButton
+        variant={sorted.length ? "neutral" : "primary"}
+        icon="add"
+        title="Add exercise"
+        onPress={() => setPicking(true)}
+      />
+    </Animated.View>
+  );
+
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
-      <ScreenHeader
+    <SafeAreaView className="flex-1 bg-background" edges={["bottom"]}>
+      <PresetHero
         title={preset?.title ?? "Template"}
-        right={
-          items.length > 0 && preset ? (
-            <RealButton
-              size="pill"
-              title="Start now"
-              onPress={async () =>
-                (await ensureNoActiveWorkout(reloadWorkoutStatus)) &&
-                setStarting(true)
-              }
-            />
-          ) : undefined
-        }
+        subtitle={`${items.length} ${items.length === 1 ? "exercise" : "exercises"}`}
+        color={preset?.color ?? "#3a3a39"}
+        onMenu={menuItems.length ? () => setMenuOpen(true) : undefined}
       />
       <ScrollView
-        contentContainerClassName="gap-3 px-5 pt-4 pb-44"
+        contentContainerClassName="gap-3 px-5 pt-4 pb-36"
         keyboardShouldPersistTaps="handled"
       >
         {sorted.length === 0 && (
@@ -143,116 +201,95 @@ export default function TemplateEditorScreen() {
           const inSection = sorted.filter((i) => i.section === section);
           if (!inSection.length) return null;
           return (
-            <View key={section} className="gap-2">
+            <Animated.View key={section} {...motion} style={{ gap: 8 }}>
               <P className="pt-3 text-[13px] uppercase tracking-wider text-[#a1a1a6]">
                 {SECTION_LABEL[section]}
               </P>
               {inSection.map((item, i) => (
-                <TemplateItemCard
-                  key={item.id}
-                  item={item}
-                  exercise={byId.get(item.exerciseId)}
-                  selected={selected.includes(item.id)}
-                  initiallyOpen={item.id === justAdded}
-                  onToggleSelect={() =>
-                    setSelected((s) =>
-                      s.includes(item.id)
-                        ? s.filter((x) => x !== item.id)
-                        : [...s, item.id],
-                    )
-                  }
-                  onChange={(c) => change(item, c)}
-                  onMove={(d) => applyLayout(moveItem(items, item.id, d))}
-                  onRemove={async () => {
-                    await removeTemplateItem(item.id);
-                    setSelected((s) => s.filter((x) => x !== item.id));
-                    reload();
-                  }}
-                  canMoveUp={i > 0}
-                  canMoveDown={i < inSection.length - 1}
-                />
+                <Animated.View key={item.id} {...motion}>
+                  <TemplateItemCard
+                    item={item}
+                    exercise={byId.get(item.exerciseId)}
+                    selected={selected.includes(item.id)}
+                    initiallyOpen={item.id === justAdded}
+                    onToggleSelect={() =>
+                      setSelected((s) =>
+                        s.includes(item.id)
+                          ? s.filter((x) => x !== item.id)
+                          : [...s, item.id],
+                      )
+                    }
+                    onChange={(c) => change(item, c)}
+                    onMove={(d) => applyLayout(moveItem(items, item.id, d))}
+                    onRemove={async () => {
+                      await removeTemplateItem(item.id);
+                      setSelected((s) => s.filter((x) => x !== item.id));
+                      reload();
+                    }}
+                    canMoveUp={i > 0}
+                    canMoveDown={i < inSection.length - 1}
+                  />
+                </Animated.View>
               ))}
-            </View>
+            </Animated.View>
           );
         })}
-        {preset && !preset.archived && (
-          <RealButton
-            variant="danger"
-            size="pill"
-            icon="archive-outline"
-            title="Archive preset"
-            className="self-center mt-6"
-            accessibilityLabel={`Archive ${preset.title}`}
-            onPress={() =>
-              Alert.alert(
-                `Archive ${preset.title}?`,
-                "It disappears from your presets. Calendar events and workout history stay.",
-                [
-                  { text: "Cancel", style: "cancel" },
-                  {
-                    text: "Archive",
-                    style: "destructive",
-                    onPress: async () => {
-                      await archivePreset(preset.id);
-                      setPresets((all) =>
-                        all.map((p) =>
-                          p.id === preset.id ? { ...p, archived: true, pinned: false, position: 0 } : p,
-                        ),
-                      );
-                      router.back();
-                    },
-                  },
-                ],
-              )
-            }
-          />
-        )}
+        {addButton}
       </ScrollView>
 
-      <View className="absolute bottom-0 left-0 right-0 gap-2 px-5 pt-3 pb-8 bg-background">
-        {selected.length > 0 && (
-          <View className="flex-row items-center gap-2">
-            <Ionicons name="link" size={15} color="#0A84FF" />
-            <P className="flex-1 text-[13px] text-[#a1a1a6]">
-              {selected.length === 1 && !selectedGroups.length
-                ? "Select 2+ exercises to make a superset"
-                : `${selected.length} selected for superset`}
-            </P>
-            <Pressable onPress={() => setSelected([])} hitSlop={8}>
-              <P className="text-[13px] text-primary" fontFamily="Rubik-Medium">
-                Clear
-              </P>
-            </Pressable>
-          </View>
-        )}
-        <View className="flex-row gap-2.5">
-          {selected.length >= 2 ? (
+      {(selected.length > 0 || (items.length > 0 && preset)) && (
+        <View className="absolute bottom-0 left-0 right-0 gap-2 px-5 pt-3 pb-8 bg-background">
+          {selected.length > 0 ? (
+            <>
+              <View className="flex-row items-center gap-2">
+                <Ionicons name="link" size={15} color="#0A84FF" />
+                <P className="flex-1 text-[13px] text-[#a1a1a6]">
+                  {selected.length === 1 && !selectedGroups.length
+                    ? "Select 2+ exercises to make a superset"
+                    : `${selected.length} selected for superset`}
+                </P>
+                <Pressable onPress={() => setSelected([])} hitSlop={8}>
+                  <P
+                    className="text-[13px] text-primary"
+                    fontFamily="Rubik-Medium"
+                  >
+                    Clear
+                  </P>
+                </Pressable>
+              </View>
+              {selected.length >= 2 ? (
+                <RealButton
+                  variant="neutral"
+                  icon="link"
+                  title={`Make superset ${nextGroupLetter(items)}`}
+                  onPress={() => applyLayout(group(items, selected))}
+                />
+              ) : selectedGroups.length > 0 ? (
+                <RealButton
+                  variant="neutral"
+                  icon="unlink"
+                  title={`Split superset ${selectedGroups.join(", ")}`}
+                  onPress={() =>
+                    applyLayout(
+                      selectedGroups.flatMap((g) => ungroup(items, g)),
+                    )
+                  }
+                />
+              ) : null}
+            </>
+          ) : (
             <RealButton
-              variant="neutral"
-              icon="link"
-              title={`Make superset ${nextGroupLetter(items)}`}
-              className="flex-1"
-              onPress={() => applyLayout(group(items, selected))}
-            />
-          ) : selectedGroups.length > 0 ? (
-            <RealButton
-              variant="neutral"
-              icon="unlink"
-              title={`Split superset ${selectedGroups.join(", ")}`}
-              className="flex-1"
-              onPress={() =>
-                applyLayout(selectedGroups.flatMap((g) => ungroup(items, g)))
+              variant="outline"
+              icon="play"
+              title="Start workout"
+              onPress={async () =>
+                (await ensureNoActiveWorkout(reloadWorkoutStatus)) &&
+                setStarting(true)
               }
             />
-          ) : null}
-          <RealButton
-            icon="add"
-            title="Exercise"
-            className="flex-1"
-            onPress={() => setPicking(true)}
-          />
+          )}
         </View>
-      </View>
+      )}
 
       <Sheet
         visible={picking}
@@ -298,6 +335,12 @@ export default function TemplateEditorScreen() {
           }}
         />
       )}
+
+      <PopoverMenu
+        visible={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        items={menuItems}
+      />
     </SafeAreaView>
   );
 }

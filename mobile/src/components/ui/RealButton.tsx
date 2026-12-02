@@ -9,7 +9,7 @@ import { P } from "../P";
  * with a darker bottom lip. Pressing sinks it and thins the lip with an instant snap, so it
  * feels physically pushed. Disabled buttons go flat grey, with no lip and no press.
  */
-export type RealButtonVariant = "primary" | "neutral" | "danger" | "success";
+export type RealButtonVariant = "primary" | "neutral" | "danger" | "success" | "outline";
 export type RealButtonSize = "lg" | "pill" | "pillSm";
 
 const VARIANTS: Record<
@@ -39,6 +39,15 @@ const VARIANTS: Record<
     glow: "#000",
     glowOpacity: 0.4,
     glowRadius: 6,
+  },
+  // Transparent fill with a primary rim; the thicker bottom rim is its lip
+  outline: {
+    bg: "transparent",
+    lip: "#0A84FF",
+    text: "#0A84FF",
+    glow: "#000",
+    glowOpacity: 0,
+    glowRadius: 0,
   },
   success: {
     bg: "#14532d",
@@ -101,12 +110,13 @@ export const RealButton = ({
               backgroundColor: v.bg,
               borderBottomWidth: pressed ? s.lip - s.sink : s.lip,
               borderBottomColor: v.lip,
+              ...(variant === "outline" && { borderWidth: 2, borderColor: v.lip }),
               transform: [{ translateY: pressed ? s.sink : 0 }],
               shadowColor: v.glow,
               shadowOpacity: v.glowOpacity,
               shadowRadius: v.glowRadius,
               shadowOffset: { width: 0, height: 4 },
-              elevation: pressed ? 1 : 5,
+              elevation: variant === "outline" ? 0 : pressed ? 1 : 5,
             }
       }
     >
@@ -116,7 +126,7 @@ export const RealButton = ({
           {title != null && (
             <P
               className={s.text}
-              fontFamily={variant === "primary" || variant === "success" ? "Rubik-SemiBold" : "Rubik-Medium"}
+              fontFamily={variant === "primary" || variant === "success" || variant === "outline" ? "Rubik-SemiBold" : "Rubik-Medium"}
               style={{ color: textColor }}
             >
               {title}
