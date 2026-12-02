@@ -507,12 +507,15 @@ export const finishWorkout = (detail: SessionDetail, lines: DiffLine[]) => {
   markDataChanged();
 };
 
+/** Template items for the finish checklist, with exercise names (a removed exercise has no session row). */
 export const loadTemplateRefs = (presetId: number) =>
   db
     .select({
       id: templateItemsTable.id,
       exerciseId: templateItemsTable.exerciseId,
       sets: templateItemsTable.sets,
+      name: exercisesTable.name,
     })
     .from(templateItemsTable)
+    .leftJoin(exercisesTable, eq(exercisesTable.id, templateItemsTable.exerciseId))
     .where(eq(templateItemsTable.presetId, presetId));

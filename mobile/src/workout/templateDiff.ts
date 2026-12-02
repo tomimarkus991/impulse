@@ -21,7 +21,10 @@ export type DiffLine =
       checked: boolean;
     };
 
-/** Differences from the template, in the order: added, skipped, more sets. Run after toSkip is applied. */
+/**
+ * Differences from the template, in the order: added, skipped, removed from the workout, more sets.
+ * Run after toSkip is applied.
+ */
 export const templateDiff = (template: TemplateRef[], done: DoneRef[]): DiffLine[] => {
   const itemFor = (exerciseId: string) => template.find(t => t.exerciseId === exerciseId);
 
@@ -51,6 +54,11 @@ export const templateDiff = (template: TemplateRef[], done: DoneRef[]): DiffLine
         : [];
     });
 
+  // "Remove from workout" deletes the session row, so its template item has no row left
+  const removedFromWorkout: DiffLine[] = template
+    .filter(t => !done.some(d => d.exerciseId === t.exerciseId))
+    .map(t => ({ type: "remove", templateItemId: t.id, exerciseId: t.exerciseId, checked: false }));
+
   const more: DiffLine[] = done
     .filter(d => d.status === "planned" && d.workSets > d.plannedSets)
     .flatMap(d => {
@@ -69,7 +77,7 @@ export const templateDiff = (template: TemplateRef[], done: DoneRef[]): DiffLine
         : [];
     });
 
-  return [...added, ...removed, ...more];
+  return [...added, ...removed, ...removedFromWorkout, ...more];
 };
 
 /** Planned exercises with zero confirmed sets (warm-ups count) become `skipped` at finish. */

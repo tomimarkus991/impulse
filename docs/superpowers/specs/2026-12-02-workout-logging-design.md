@@ -198,7 +198,7 @@ Route: `app/workout/[id].tsx` (full screen).
 - An exercise card shows the name, the target (e.g. `3 × 6–8 · rest 3 min`), the carried note as a grey line under the target (`workout_exercise.note`, prefilled from this exercise's last workout_exercise in this preset, otherwise from `template_item.note`), and one row per planned set. Rows map to confirmed sets in the order they were confirmed (as today); a warm-up set adds a row, so the planned work rows stay.
 - **Ghost values:** work set *n* shows work set *n* (warm-ups left out) of this exercise's most recent `workout_exercise` that belongs to a **finished** session and has at least one confirmed set (skipped rows are passed over). The same preset is preferred, falling back to any preset. When this session plans more sets than last time had, the extras repeat last time's final set. Ghost text looks like `8 · +14 kg` or `12 · Gornation heavy ×2` or `5L 5R`. With no history the row is empty and its ✓ is disabled; tapping it opens the editor with the default.
 - **Rows:** the ✓ RealButton confirms the ghost as-is (it copies its segments and recomputes `totalKg` with today's bodyweight). Tapping a row opens the set editor (with the saved set on a confirmed row). Swiping a confirmed row left reveals Delete.
-- **Card ••• menu:** Skip (optional reason, saved to `note`), Edit note, Remove from workout (deletes the row and its sets, after a confirmation when it has sets; the template is untouched and the finish checklist doesn't offer a change for it). A small **+ Set** link stays under the rows.
+- **Card ••• menu:** Skip (optional reason, saved to `note`), Edit note, Remove from workout (deletes the row and its sets, after a confirmation when it has sets; the template is untouched until finishing, where the checklist offers "Remove X from template", unchecked, as for a skipped exercise). A small **+ Set** link stays under the rows.
 - **End of the timeline:** a dashed **+ Exercise** row (status `added`), then the session note.
 - **Bodyweight:** the chip shows `— kg ✎` when unknown. Tapping it opens a small sheet with a big number (starting at 70.0 when unknown), − / + in 0.1 kg steps (hold to repeat) and the line "With clothes, during training". Saving calls `updateWorkoutBodyweight`, which recomputes `totalKg`. This is the clothed in-session weight, kept apart from spec 8's morning weigh-ins.
 
@@ -230,7 +230,7 @@ Route: `app/workout/[id].tsx` (full screen).
 1. **Summary:** duration, sets done vs planned per exercise, skipped exercises, and the session note.
 2. **Template update checklist.** One line per difference from the template:
    - an added exercise → "Add X to template" (checked by default)
-   - a skipped exercise → "Remove X from template" (unchecked)
+   - a skipped exercise, or one removed from the workout (a template item with no session row) → "Remove X from template" (unchecked)
    - more confirmed non-warm-up sets than planned → "X: 3 → 4 sets" (unchecked)
 
    Checked lines are applied to `template_item`. With no differences, the step is skipped.

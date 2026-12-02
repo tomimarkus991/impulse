@@ -31,11 +31,14 @@ export const FinishSheet = ({
 }) => {
   const [step, setStep] = useState<"summary" | "template">("summary");
   const [lines, setLines] = useState<DiffLine[]>([]);
+  const [templateNames, setTemplateNames] = useState<Map<string, string>>(new Map());
   const [busy, setBusy] = useState(false);
   const current = detail;
 
   const name = (exerciseId: string) =>
-    current.exercises.find(e => e.exerciseId === exerciseId)?.exercise.name ?? "Exercise";
+    current.exercises.find(e => e.exerciseId === exerciseId)?.exercise.name ??
+    templateNames.get(exerciseId) ??
+    "Exercise";
   const minutes = differenceInMinutes(new Date(), new Date(current.workout.startedAt));
   // Final statuses in memory; nothing is written until finishWorkout
   const counts = finalCounts(current);
@@ -53,6 +56,7 @@ export const FinishSheet = ({
     const template = await loadTemplateRefs(current.workout.presetId);
     const diff = templateDiff(template, counts);
     if (diff.length === 0) return finish([]);
+    setTemplateNames(new Map(template.flatMap(t => (t.name ? [[t.exerciseId, t.name]] : []))));
     setLines(diff);
     setStep("template");
   };

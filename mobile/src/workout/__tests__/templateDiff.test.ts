@@ -27,6 +27,16 @@ describe("templateDiff", () => {
       { type: "sets", templateItemId: "t1", exerciseId: "pull", from: 3, to: 4, checked: false },
     ]);
   });
+  it("offers to remove an exercise removed from the workout, unchecked, after skipped ones", () => {
+    const lines = templateDiff(
+      [item("t1", "pull", 3), item("t2", "row", 3), item("t3", "dip", 3)],
+      [done("pull", "planned", 3, 3), done("dip", "skipped", 3, 0)]
+    );
+    expect(lines).toEqual([
+      { type: "remove", templateItemId: "t3", exerciseId: "dip", checked: false },
+      { type: "remove", templateItemId: "t2", exerciseId: "row", checked: false },
+    ]);
+  });
   it("is empty when the session matched the template", () => {
     expect(templateDiff([item("t1", "pull", 3)], [done("pull", "planned", 3, 3)])).toEqual([]);
   });
