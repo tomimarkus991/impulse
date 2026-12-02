@@ -360,6 +360,26 @@ export const addSessionExercise = async (
   markDataChanged();
 };
 
+/** "Remove from workout": deletes the exercise and its sets from this session; the template stays. */
+export const removeSessionExercise = (id: string) => {
+  db.transaction(tx => {
+    const setIds = tx
+      .select({ id: workoutSetsTable.id })
+      .from(workoutSetsTable)
+      .where(eq(workoutSetsTable.workoutExerciseId, id))
+      .all()
+      .map(s => s.id);
+    if (setIds.length) {
+      tx.delete(workoutSetSegmentsTable)
+        .where(inArray(workoutSetSegmentsTable.workoutSetId, setIds))
+        .run();
+      tx.delete(workoutSetsTable).where(inArray(workoutSetsTable.id, setIds)).run();
+    }
+    tx.delete(workoutExercisesTable).where(eq(workoutExercisesTable.id, id)).run();
+  });
+  markDataChanged();
+};
+
 export const skipSessionExercise = async (id: string, reason: string) => {
   await db
     .update(workoutExercisesTable)

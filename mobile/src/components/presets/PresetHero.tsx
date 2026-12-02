@@ -97,7 +97,7 @@ const FloatingBubble = ({
   );
 };
 
-const HeroIconButton = ({
+export const HeroIconButton = ({
   icon,
   label,
   onPress,

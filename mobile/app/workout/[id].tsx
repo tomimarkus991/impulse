@@ -1,18 +1,34 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ActionSheetIOS, Alert, Platform, Pressable, ScrollView, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Alert, View } from "react-native";
+import Animated, {
+  runOnJS,
+  useAnimatedReaction,
+  useAnimatedScrollHandler,
+  useSharedValue,
+} from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EquipmentForm } from "../../src/components/equipment/EquipmentForm";
 import { ExercisePicker } from "../../src/components/exercises/ExercisePicker";
 import { P } from "../../src/components/P";
-import { RealButton } from "../../src/components/ui/RealButton";
-import { Field, toNumber } from "../../src/components/ui/Field";
-import { ScreenHeader } from "../../src/components/ui/ScreenHeader";
+import { Field } from "../../src/components/ui/Field";
+import { PopoverMenu } from "../../src/components/ui/PopoverMenu";
 import { Sheet } from "../../src/components/ui/Sheet";
-import { CardHandlers, ExerciseCard } from "../../src/components/workout/ExerciseCard";
+import { BodyweightSheet } from "../../src/components/workout/BodyweightSheet";
+import {
+  AddExerciseRow,
+  CardHandlers,
+  ExerciseCard,
+} from "../../src/components/workout/ExerciseCard";
+import { ExerciseMenuSheet } from "../../src/components/workout/ExerciseMenuSheet";
 import { FinishSheet } from "../../src/components/workout/FinishSheet";
-import { RestBar } from "../../src/components/workout/RestBar";
 import { SetEditor } from "../../src/components/workout/SetEditor";
+import {
+  SLIM_BAR_HEIGHT,
+  SlimBar,
+  useWorkoutClock,
+  WorkoutHero,
+} from "../../src/components/workout/WorkoutHero";
 import { createEquipment, loadEquipment } from "../../src/db/equipment";
 import { loadExercises } from "../../src/db/exercises";
 import type { ExerciseKind, LoadStyle, SelectEquipment, SelectExercise } from "../../src/db/types";
@@ -23,6 +39,7 @@ import {
   deleteSet,
   loadHistory,
   loadSession,
+  removeSessionExercise,
   SessionDetail,
   SessionExercise,
   skipSessionExercise,
@@ -32,115 +49,20 @@ import {
   updateWorkoutBodyweight,
 } from "../../src/db/workoutSession";
 import { useEvent } from "../../src/hooks/EventContext";
-import { pickLastEntry } from "../../src/workout/ghostValues";
+import { ghostSets, pickLastEntry } from "../../src/workout/ghostValues";
+import { SECTION_LABEL } from "../../src/workout/labels";
 import { afterConfirm } from "../../src/workout/restTimer";
 import { clearRestTimer, startRestTimer } from "../../src/workout/restTimerStore";
+import { CardState, cardState, exerciseRows, workoutProgress } from "../../src/workout/sessionFlow";
 import { sortLayout } from "../../src/workout/templateLayout";
-import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
 import type { SetDraft } from "../../src/workout/types";
 
 type Editing = { we: SessionExercise; setId?: string; draft: SetDraft | null };
 
-export default function WorkoutScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { presets, reloadWorkoutStatus } = useEvent();
-  const [detail, setDetail] = useState<SessionDetail | null>(null);
-  const [lastByWe, setLastByWe] = useState<Map<string, SetDraft[]>>(new Map());
-  const [bands, setBands] = useState<SelectEquipment[]>([]);
-  const [exercises, setExercises] = useState<SelectExercise[]>([]);
-  const [highlighted, setHighlighted] = useState<string | null>(null);
-  const [editing, setEditing] = useState<Editing | null>(null);
-  const [addingBands, setAddingBands] = useState(false);
-  const [picking, setPicking] = useState(false);
-  const [finishing, setFinishing] = useState(false);
-  const [noteFor, setNoteFor] = useState<{ we: SessionExercise; mode: "note" | "skip" } | null>(
-    null
-  );
-  const [noteText, setNoteText] = useState("");
+const FALLBACK_COLOR = "#0A84FF";
 
-  const reload = useCallback(async () => {
-    const d = await loadSession(id);
-    setDetail(d);
-    if (!d) return;
-    const history = await loadHistory(
-      [...new Set(d.exercises.map(e => e.exerciseId))],
-      d.workout.id
-    );
-    setLastByWe(
-      new Map(
-        d.exercises.map(we => [
-          we.id,
-          pickLastEntry(history.get(we.exerciseId) ?? [], d.workout.presetId)?.sets ?? [],
-        ])
-      )
-    );
-  }, [id]);
-
-  useEffect(() => {
-    reload();
-  }, [reload]);
-
-  // Also after coming back from the library, where "+ Exercise → Create" sends the user
-  useFocusEffect(
-    useCallback(() => {
-      loadEquipment().then(setBands);
-      loadExercises().then(setExercises);
-    }, [])
-  );
-
-  const activeBands = bands.filter(b => !b.archived);
-  const bandNames = useMemo(() => new Map(bands.map(b => [b.id, b.name])), [bands]);
-
-  if (!detail) return <SafeAreaView className="flex-1 bg-background" />;
-  const { workout } = detail;
-  const editable = workout.status !== "cancelled";
-  const isActive = workout.status === "active";
-  const title = presets.find(p => p.id === workout.presetId)?.title ?? "Workout";
-  const sorted = sortLayout(detail.exercises);
-
-  const save = async (we: SessionExercise, draft: SetDraft, setId?: string) => {
-    const loadStyle = we.exercise.loadStyle as LoadStyle;
-    if (setId) {
-      updateSet(setId, draft, loadStyle, workout.bodyweightKg);
-    } else {
-      confirmSet(we.id, draft, loadStyle, workout.bodyweightKg);
-      if (isActive) {
-        const next = afterConfirm(detail.exercises, we.id);
-        setHighlighted(next.kind === "next" ? next.workoutExerciseId : null);
-        if (next.kind === "timer")
-          await startRestTimer(next.seconds, we.id, `Next: ${we.exercise.name}`);
-        else await clearRestTimer();
-      }
-    }
-    setEditing(null);
-    reload();
-  };
-
-  const handlers: CardHandlers = {
-    onConfirmGhost: (we, ghost) => save(we, ghost),
-    onOpenRow: (we, row) => setEditing({ we, setId: row.setId, draft: row.draft }),
-    onAddSet: we =>
-      setEditing({ we, draft: we.sets.length ? null : (lastByWe.get(we.id)?.[0] ?? null) }),
-    onMenu: we => {
-      const actions = ["Edit note", "Skip exercise", "Cancel"];
-      const pick = (i: number) => {
-        if (i === 0 || i === 1) {
-          setNoteText(i === 0 ? (we.note ?? "") : "");
-          setNoteFor({ we, mode: i === 0 ? "note" : "skip" });
-        }
-      };
-      if (Platform.OS === "ios")
-        ActionSheetIOS.showActionSheetWithOptions({ options: actions, cancelButtonIndex: 2 }, pick);
-      else
-        Alert.alert(we.exercise.name, undefined, [
-          { text: actions[0], onPress: () => pick(0) },
-          { text: actions[1], onPress: () => pick(1) },
-          { text: actions[2], style: "cancel" },
-        ]);
-    },
-  };
-
-  // Group cards: consecutive members of one superset in one section share a card
+/** Consecutive members of one superset in one section share a card. */
+const toCards = (sorted: SessionExercise[]) => {
   const cards: SessionExercise[][] = [];
   for (const we of sorted) {
     const prev = cards.at(-1);
@@ -153,6 +75,142 @@ export default function WorkoutScreen() {
       prev.push(we);
     else cards.push([we]);
   }
+  return cards;
+};
+
+const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promise<void> }) => {
+  const { presets, reloadWorkoutStatus } = useEvent();
+  const insets = useSafeAreaInsets();
+  const { workout } = detail;
+  const preset = presets.find(p => p.id === workout.presetId);
+  const title = preset?.title ?? "Workout";
+  const color = preset?.color ?? FALLBACK_COLOR;
+  const editable = workout.status !== "cancelled";
+  const isActive = workout.status === "active";
+  const elapsed = useWorkoutClock(workout.startedAt, isActive ? null : workout.finishedAt);
+  // A cancelled session has no span to show
+  const clock = isActive || workout.finishedAt ? elapsed : "";
+
+  const [lastByWe, setLastByWe] = useState<Map<string, SetDraft[]>>(new Map());
+  const [bands, setBands] = useState<SelectEquipment[]>([]);
+  const [exercises, setExercises] = useState<SelectExercise[]>([]);
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const [addingBands, setAddingBands] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [finishing, setFinishing] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuFor, setMenuFor] = useState<SessionExercise | null>(null);
+  const [weighing, setWeighing] = useState(false);
+  // Cards the user opened or closed by hand, against their default (done/skipped = collapsed)
+  const [toggled, setToggled] = useState<Set<string>>(new Set());
+  const [celebrating, setCelebrating] = useState<Set<string>>(new Set());
+  const [pinned, setPinned] = useState(false);
+  const [heroHeight, setHeroHeight] = useState(0);
+
+  const exerciseIds = useMemo(
+    () => [...new Set(detail.exercises.map(e => e.exerciseId))].sort().join(","),
+    [detail.exercises]
+  );
+  useEffect(() => {
+    loadHistory(exerciseIds ? exerciseIds.split(",") : [], workout.id).then(history =>
+      setLastByWe(
+        new Map(
+          detail.exercises.map(we => [
+            we.id,
+            pickLastEntry(history.get(we.exerciseId) ?? [], workout.presetId)?.sets ?? [],
+          ])
+        )
+      )
+    );
+    // History only changes with the set of exercises, not with each confirmed set
+  }, [exerciseIds, workout.id, workout.presetId]);
+
+  // Also after coming back from the library, where "+ Exercise → Create" sends the user
+  useFocusEffect(
+    useCallback(() => {
+      loadEquipment().then(setBands);
+      loadExercises().then(setExercises);
+    }, [])
+  );
+
+  const activeBands = bands.filter(b => !b.archived);
+  const bandNames = useMemo(() => new Map(bands.map(b => [b.id, b.name])), [bands]);
+  const ghostsByExercise = useMemo(
+    () =>
+      new Map(
+        detail.exercises.map(we => [we.id, ghostSets(lastByWe.get(we.id) ?? [], we.plannedSets)])
+      ),
+    [detail.exercises, lastByWe]
+  );
+  const rowCount = (we: SessionExercise) =>
+    exerciseRows(we.sets, ghostsByExercise.get(we.id)?.length ?? 0).length;
+
+  const cards = useMemo(() => toCards(sortLayout(detail.exercises)), [detail.exercises]);
+  const states = new Map(cards.map(c => [c[0].id, cardState(c)]));
+  const progress = workoutProgress(detail.exercises);
+
+  // Confetti when a card becomes done during this visit; cards already done on open just collapse
+  const seen = useRef<Map<string, CardState> | null>(null);
+  useEffect(() => {
+    const prev = seen.current;
+    seen.current = states;
+    if (!prev || !isActive) return;
+    const fresh = [...states].filter(([id, s]) => s === "done" && prev.get(id) === "open");
+    if (!fresh.length) return;
+    setCelebrating(c => new Set([...c, ...fresh.map(([id]) => id)]));
+    setToggled(t => {
+      const next = new Set(t);
+      fresh.forEach(([id]) => next.delete(id));
+      return next;
+    });
+    // `states` is rebuilt every render; the detail it comes from is the real dependency
+  }, [detail]);
+
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler(e => {
+    scrollY.value = e.contentOffset.y;
+  });
+  const pinAt = Math.max(1, heroHeight - insets.top - SLIM_BAR_HEIGHT);
+  useAnimatedReaction(
+    () => scrollY.value > pinAt,
+    (now, before) => {
+      if (now !== before) runOnJS(setPinned)(now);
+    },
+    [pinAt]
+  );
+
+  const save = async (we: SessionExercise, draft: SetDraft, setId?: string) => {
+    const loadStyle = we.exercise.loadStyle as LoadStyle;
+    if (setId) {
+      updateSet(setId, draft, loadStyle, workout.bodyweightKg);
+    } else {
+      const round = we.sets.length;
+      confirmSet(we.id, draft, loadStyle, workout.bodyweightKg);
+      if (isActive) {
+        const next = afterConfirm(
+          detail.exercises.map(e => ({ ...e, rows: rowCount(e) })),
+          we.id,
+          round
+        );
+        if (next.kind === "timer")
+          await startRestTimer(next.seconds, we.id, `Next: ${we.exercise.name}`);
+        else await clearRestTimer();
+      }
+    }
+    setEditing(null);
+    reload();
+  };
+
+  const handlers: CardHandlers = {
+    onConfirmGhost: (we, ghost) => save(we, ghost),
+    onOpenRow: (we, row) => setEditing({ we, setId: row.setId, draft: row.draft }),
+    onAddSet: we => setEditing({ we, draft: lastByWe.get(we.id)?.at(-1) ?? null }),
+    onMenu: we => setMenuFor(we),
+    onDeleteSet: setId => {
+      deleteSet(setId);
+      reload();
+    },
+  };
 
   const discard = () =>
     Alert.alert("Discard this workout?", "All its sets are deleted. The calendar event stays.", [
@@ -169,82 +227,111 @@ export default function WorkoutScreen() {
       },
     ]);
 
+  const toggle = (id: string) =>
+    setToggled(t => {
+      const next = new Set(t);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  let lastSection: string | null = null;
+
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
-      <ScreenHeader
-        title={title}
-        right={
-          isActive ? (
-            <Pressable
-              onPress={() => setFinishing(true)}
-              className="px-3.5 h-11 justify-center rounded-full bg-[#14532d]"
-            >
-              <P className="text-base text-white" fontFamily="Rubik-SemiBold">
-                Finish
-              </P>
-            </Pressable>
-          ) : undefined
-        }
-      />
-      <ScrollView
-        contentContainerClassName="gap-3 px-5 pt-2 pb-10"
+    <View className="flex-1 bg-background">
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
         keyboardShouldPersistTaps="handled"
       >
-        <Field
-          label="Bodyweight kg"
-          keyboardType="decimal-pad"
-          defaultValue={workout.bodyweightKg?.toString() ?? ""}
-          onEndEditing={async e => {
-            await updateWorkoutBodyweight(detail, toNumber(e.nativeEvent.text));
-            reload();
-          }}
-        />
+        <View onLayout={e => setHeroHeight(e.nativeEvent.layout.height)}>
+          <WorkoutHero
+            title={title}
+            color={color}
+            clock={clock}
+            active={isActive}
+            bodyweightKg={workout.bodyweightKg}
+            progress={progress}
+            onFinish={() => setFinishing(true)}
+            onMenu={() => setMenuOpen(true)}
+            onBodyweight={() => editable && setWeighing(true)}
+          />
+        </View>
 
-        {SECTIONS.map(section => {
-          const sectionCards = cards.filter(c => c[0].section === section);
-          if (!sectionCards.length) return null;
-          return (
-            <View key={section} className="gap-2">
-              <P className="pt-3 text-[13px] uppercase tracking-wider text-[#a1a1a6]">
-                {SECTION_LABEL[section]}
-              </P>
-              {sectionCards.map(members => (
+        <View className="px-4 pt-5">
+          {cards.map(members => {
+            const id = members[0].id;
+            const state = states.get(id) ?? "open";
+            const header = members[0].section !== lastSection ? members[0].section : null;
+            lastSection = members[0].section;
+            return (
+              <View key={id}>
+                {header && (
+                  <P className="pb-2 pl-9 text-[13px] uppercase tracking-wider text-[#a1a1a6]">
+                    {SECTION_LABEL[header as keyof typeof SECTION_LABEL] ?? header}
+                  </P>
+                )}
                 <ExerciseCard
-                  key={members[0].id}
                   members={members}
-                  lastByExercise={lastByWe}
+                  state={state}
+                  collapsed={state !== "open" && !toggled.has(id)}
+                  celebrate={celebrating.has(id)}
+                  color={color}
+                  ghostsByExercise={ghostsByExercise}
                   bandNames={bandNames}
-                  highlightedId={highlighted}
                   editable={editable}
                   handlers={handlers}
+                  onToggle={() => toggle(id)}
+                  onCelebrated={() =>
+                    setCelebrating(c => {
+                      const next = new Set(c);
+                      next.delete(id);
+                      return next;
+                    })
+                  }
                 />
-              ))}
-            </View>
-          );
-        })}
+              </View>
+            );
+          })}
+          {editable && <AddExerciseRow onPress={() => setPicking(true)} />}
 
-        <Field
-          label="Session note"
-          multiline
-          defaultValue={workout.note ?? ""}
-          onEndEditing={e => updateWorkout(workout.id, { note: e.nativeEvent.text.trim() || null })}
-        />
-
-        {editable && (
-          <View className="flex-row gap-2.5">
-            <RealButton
-              variant="neutral"
-              icon="add"
-              title="Exercise"
-              className="flex-1"
-              onPress={() => setPicking(true)}
+          <View className="mt-6">
+            <Field
+              label="Session note"
+              multiline
+              defaultValue={workout.note ?? ""}
+              onEndEditing={e =>
+                updateWorkout(workout.id, { note: e.nativeEvent.text.trim() || null })
+              }
             />
-            {isActive && <RealButton variant="danger" title="Discard" onPress={discard} />}
           </View>
-        )}
-      </ScrollView>
+        </View>
+      </Animated.ScrollView>
 
-      {isActive && <RestBar />}
+      <SlimBar
+        visible={pinned}
+        title={title}
+        color={color}
+        clock={clock}
+        active={isActive}
+        ratio={progress.ratio}
+        onFinish={() => setFinishing(true)}
+      />
+
+      <PopoverMenu
+        visible={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        items={[
+          {
+            key: "discard",
+            label: "Discard workout",
+            icon: "trash-outline",
+            destructive: true,
+            onPress: discard,
+          },
+        ]}
+      />
 
       {editing && (
         <SetEditor
@@ -260,6 +347,40 @@ export default function WorkoutScreen() {
           onSave={draft => save(editing.we, draft, editing.setId)}
           onClose={() => setEditing(null)}
           onAddBands={() => setAddingBands(true)}
+        />
+      )}
+
+      {weighing && (
+        <BodyweightSheet
+          initial={workout.bodyweightKg}
+          onClose={() => setWeighing(false)}
+          onSave={async kg => {
+            await updateWorkoutBodyweight(detail, kg);
+            setWeighing(false);
+            reload();
+          }}
+        />
+      )}
+
+      {menuFor && (
+        <ExerciseMenuSheet
+          we={menuFor}
+          onClose={() => setMenuFor(null)}
+          onSkip={async reason => {
+            await skipSessionExercise(menuFor.id, reason);
+            setMenuFor(null);
+            reload();
+          }}
+          onNote={async note => {
+            await updateSessionExerciseNote(menuFor.id, note);
+            setMenuFor(null);
+            reload();
+          }}
+          onRemove={() => {
+            removeSessionExercise(menuFor.id);
+            setMenuFor(null);
+            reload();
+          }}
         />
       )}
 
@@ -296,29 +417,6 @@ export default function WorkoutScreen() {
         />
       </Sheet>
 
-      <Sheet visible={noteFor !== null} onClose={() => setNoteFor(null)}>
-        <P className="text-xl" fontFamily="Rubik-SemiBold">
-          {noteFor?.mode === "skip" ? `Skip ${noteFor.we.exercise.name}` : "Note"}
-        </P>
-        <Field
-          label={noteFor?.mode === "skip" ? "Reason (optional)" : "Note"}
-          value={noteText}
-          onChangeText={setNoteText}
-          autoFocus
-          multiline
-        />
-        <RealButton
-          title="Save"
-          onPress={async () => {
-            if (!noteFor) return;
-            if (noteFor.mode === "skip") await skipSessionExercise(noteFor.we.id, noteText);
-            else await updateSessionExerciseNote(noteFor.we.id, noteText);
-            setNoteFor(null);
-            reload();
-          }}
-        />
-      </Sheet>
-
       {finishing && (
         <FinishSheet
           detail={detail}
@@ -331,6 +429,22 @@ export default function WorkoutScreen() {
           }}
         />
       )}
-    </SafeAreaView>
+    </View>
   );
+};
+
+export default function WorkoutScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const [detail, setDetail] = useState<SessionDetail | null>(null);
+
+  const reload = useCallback(async () => {
+    setDetail(await loadSession(id));
+  }, [id]);
+
+  useEffect(() => {
+    reload();
+  }, [reload]);
+
+  if (!detail) return <View className="flex-1 bg-background" />;
+  return <Loaded detail={detail} reload={reload} />;
 }
