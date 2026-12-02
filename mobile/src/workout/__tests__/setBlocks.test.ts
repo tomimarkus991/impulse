@@ -30,7 +30,7 @@ describe("fromDraft / toDraft", () => {
   it("round-trips a drop set: the second block keeps its own load", () => {
     const draft = set(seg({ reps: 8, loadKg: 20 }), seg({ reps: 5, loadKg: 10 }));
     const state = fromDraft(draft, false);
-    expect(state.start).toEqual({ loadKg: 20, bands: [] });
+    expect(state.groups[0].start).toEqual({ loadKg: 20, bands: [] });
     expect(state.groups[0].blocks.map(blockType)).toEqual(["full", "drop"]);
     expect(toDraft(state)).toEqual(draft);
   });
@@ -149,7 +149,7 @@ describe("blocks", () => {
     let { state, key } = addBlock(base(), "both", "drop", "reps");
     state = setBlockLoad(state, "both", key, { loadKg: 10, bands: [] });
     state = addBlock(state, "both", "partial", "reps").state;
-    state = setStartLoad(state, { loadKg: 25, bands: [band] });
+    state = setStartLoad(state, "both", { loadKg: 25, bands: [band] });
     expect(toDraft(state).segments.map(s => [s.loadKg, s.bands.length])).toEqual([
       [25, 1],
       [10, 0],
@@ -202,9 +202,53 @@ describe("per side", () => {
     expect(toDraft(state).segments.map(s => s.reps)).toEqual([6, 4]);
   });
 
-  it("starts each side group from the starting load", () => {
+  it("RIGHT starts with LEFT's load and follows it while mirroring", () => {
     let state = sided();
-    state = setStartLoad(state, { loadKg: 12, bands: [] });
+    state = setStartLoad(state, "left", { loadKg: 12, bands: [] });
     expect(toDraft(state).segments.map(s => s.loadKg)).toEqual([12, 12]);
+  });
+
+  it("gives RIGHT its own starting load once it is edited", () => {
+    let state = sided();
+    state = setStartLoad(state, "right", { loadKg: 12, bands: [band] });
+    expect(state.mirror).toBe(false);
+    state = setStartLoad(state, "left", { loadKg: 10, bands: [] });
+    state = addBlock(state, "right", "partial", "reps").state;
+    expect(toDraft(state).segments.map(s => [s.side, s.loadKg, s.bands.length])).toEqual([
+      ["left", 10, 0],
+      ["right", 12, 1],
+      ["right", 12, 1],
+    ]);
+  });
+
+  it("stops RIGHT following LEFT's load once RIGHT's blocks are edited", () => {
+    let state = sided();
+    state = updateBlock(state, "right", state.groups[1].blocks[0].key, { reps: 4 });
+    state = setStartLoad(state, "left", { loadKg: 10, bands: [] });
+    expect(toDraft(state).segments.map(s => s.loadKg)).toEqual([10, null]);
+  });
+
+  it("opens a set with differing side loads with a starting load per side", () => {
+    const state = fromDraft(
+      set(seg({ side: "left", reps: 5, loadKg: 10 }), seg({ side: "right", reps: 5, loadKg: 12 })),
+      true
+    );
+    expect(state.groups.map(g => g.start.loadKg)).toEqual([10, 12]);
+    expect(state.groups.flatMap(g => g.blocks.map(blockType))).toEqual(["full", "full"]);
+    expect(state.mirror).toBe(false);
+  });
+
+  it("shows a drop against its own side's starting load", () => {
+    const state = fromDraft(
+      set(
+        seg({ side: "left", reps: 5, loadKg: 10 }),
+        seg({ side: "right", reps: 5, loadKg: 12 }),
+        seg({ side: "right", reps: 3, loadKg: 10 })
+      ),
+      true
+    );
+    const right = state.groups[1];
+    expect(blockLoadChange(state, "right", right.blocks[0].key)).toBeNull();
+    expect(blockLoadChange(state, "right", right.blocks[1].key)?.loadKg).toBe(10);
   });
 });

@@ -12,12 +12,14 @@ import {
   blockType,
   BlockType,
   editorInitial,
+  groupStart,
   Load,
   removeBlock,
   resolvedLoads,
   setBlockLoad,
   setStartLoad,
   setWarmup,
+  SideGroup,
   toDraft,
   updateBlock,
 } from "../../workout/setBlocks";
@@ -43,8 +45,8 @@ const SIDE_LABEL: Record<Side, string> = { both: "", left: "Left", right: "Right
 
 type BlockPatch = Partial<Pick<Block, "reps" | "seconds">>;
 
-/** Which load the inline panel edits: the set's start, or one block's own load (a drop). */
-type LoadTarget = { type: "start" } | { type: "block"; side: Side; key: number };
+/** Which load the inline panel edits: a side's starting load, or one block's own load (a drop). */
+type LoadTarget = { type: "start"; side: Side } | { type: "block"; side: Side; key: number };
 
 const valueText = (b: Block, kind: ExerciseKind) =>
   kind === "reps"
@@ -241,14 +243,15 @@ export const SetEditor = ({
   const [loadTarget, setLoadTarget] = useState<LoadTarget | null>(null);
 
   const targetLoad = (t: LoadTarget): Load => {
-    if (t.type === "start") return state.start;
+    const start = groupStart(state, t.side);
+    if (t.type === "start") return start;
     const group = state.groups.find(g => g.side === t.side)!;
     const i = group.blocks.findIndex(b => b.key === t.key);
-    return resolvedLoads(state.start, group.blocks)[i] ?? state.start;
+    return resolvedLoads(start, group.blocks)[i] ?? start;
   };
   const changeLoad = (t: LoadTarget, load: Load) =>
     setState(s =>
-      t.type === "start" ? setStartLoad(s, load) : setBlockLoad(s, t.side, t.key, load)
+      t.type === "start" ? setStartLoad(s, t.side, load) : setBlockLoad(s, t.side, t.key, load)
     );
 
   // Reads the block from the latest state, so a held stepper keeps counting
@@ -266,7 +269,7 @@ export const SetEditor = ({
 
   const panel = (t: LoadTarget) => (
     <LoadPanel
-      key={t.type === "start" ? "start" : `${t.side}-${t.key}`}
+      key={t.type === "start" ? `start-${t.side}` : `${t.side}-${t.key}`}
       title={t.type === "start" ? "Load" : "Drop to"}
       value={targetLoad(t)}
       loadStyle={loadStyle}
@@ -278,6 +281,23 @@ export const SetEditor = ({
   );
   const isTarget = (side: Side, key: number) =>
     loadTarget?.type === "block" && loadTarget.side === side && loadTarget.key === key;
+  const isStartTarget = (side: Side) => loadTarget?.type === "start" && loadTarget.side === side;
+
+  /** A side's starting load line: `+10 kg · Medium band ✎`. */
+  const startLine = (g: SideGroup) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={g.side === "both" ? "Edit load" : `Edit ${g.side} load`}
+      onPress={() => setLoadTarget(isStartTarget(g.side) ? null : { type: "start", side: g.side })}
+      hitSlop={6}
+      className="self-start"
+    >
+      <P className="text-[15px] text-[#c7c7cc]">{formatLoad(g.start, loadStyle, bandNames)} ✎</P>
+    </Pressable>
+  );
+  const startPanel = (g: SideGroup) => isStartTarget(g.side) && loadTarget && panel(loadTarget);
+  // A single group keeps its load line under the title; per-side groups get one each
+  const single = state.groups.length === 1 ? state.groups[0] : null;
 
   return (
     <Sheet visible onClose={onClose} tall>
@@ -288,29 +308,23 @@ export const SetEditor = ({
           </P>
           <WarmupChip on={state.warmup} onPress={() => setState(s => setWarmup(s, !s.warmup))} />
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Edit load"
-          onPress={() => setLoadTarget(t => (t?.type === "start" ? null : { type: "start" }))}
-          hitSlop={6}
-          className="self-start"
-        >
-          <P className="text-[15px] text-[#c7c7cc]">
-            {formatLoad(state.start, loadStyle, bandNames)} ✎
-          </P>
-        </Pressable>
+        {single && startLine(single)}
       </View>
-      {loadTarget?.type === "start" && panel(loadTarget)}
+      {single && startPanel(single)}
 
       <MixBar state={state} />
 
       {state.groups.map(g => (
         <View key={g.side} className="gap-2">
           {g.side !== "both" && (
-            <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">
-              {SIDE_LABEL[g.side]}
-            </P>
+            <View className="gap-1">
+              <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">
+                {SIDE_LABEL[g.side]}
+              </P>
+              {startLine(g)}
+            </View>
           )}
+          {g.side !== "both" && startPanel(g)}
           {g.blocks.map(b => (
             <View key={b.key} className="gap-2">
               <BlockRow

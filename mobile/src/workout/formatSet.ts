@@ -32,7 +32,30 @@ const loadParts = (
 const load = (s: SegmentDraft, loadStyle: LoadStyle, bandNames: Map<string, string>) =>
   loadParts(s, loadStyle, bandNames).join(" + ");
 
-/** Ghost/confirmed set text: "8 · +14 kg", "12 · Gornation heavy ×2", "5L 5R", "9 + 3 (Gornation heavy)". */
+/**
+ * Differing loads of a per-side set, LEFT then RIGHT: "10/12 kg", "+10/12 kg", "Gornation heavy / —".
+ * Null unless each side has one load throughout.
+ */
+const sideLoads = (
+  segments: SegmentDraft[],
+  loadStyle: LoadStyle,
+  bandNames: Map<string, string>
+) => {
+  const [left, right] = (["left", "right"] as const).map(side => {
+    const own = segments.filter(s => s.side === side);
+    const loads = own.map(s => load(s, loadStyle, bandNames));
+    return own.length && loads.every(l => l === loads[0]) ? own[0] : null;
+  });
+  if (!left || !right) return null;
+  if (left.loadKg && right.loadKg && !left.bands.length && !right.bands.length) {
+    const plus = loadStyle === "bodyweight" ? "+" : "";
+    return `${plus}${left.loadKg}/${right.loadKg} kg`;
+  }
+  const text = (s: SegmentDraft) => load(s, loadStyle, bandNames) || "—";
+  return `${text(left)} / ${text(right)}`;
+};
+
+/** Ghost/confirmed set text: "8 · +14 kg", "12 · Gornation heavy ×2", "5L 5R", "5L 5R · 10/12 kg", "9 + 3 (Gornation heavy)". */
 export const formatSet = (
   segments: SegmentDraft[],
   kind: ExerciseKind,
@@ -48,6 +71,8 @@ export const formatSet = (
     const values = segments.map(s => value(s, kind)).join(sideBySide ? " " : " + ");
     return loads[0] ? `${values} · ${loads[0]}` : values;
   }
+  const sides = sideBySide ? sideLoads(segments, loadStyle, bandNames) : null;
+  if (sides) return `${segments.map(s => value(s, kind)).join(" ")} · ${sides}`;
   return segments
     .map((s, i) => (loads[i] ? `${value(s, kind)} (${loads[i]})` : value(s, kind)))
     .join(" + ");

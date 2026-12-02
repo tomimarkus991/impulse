@@ -1,7 +1,7 @@
 import type { BandUse, ExerciseKind, SegmentKind, Side } from "../db/types";
 import type { SegmentDraft, SetDraft } from "./types";
 
-/** Load and bands of a block (or of the set's start). */
+/** Load and bands of a block (or of a side group's start). */
 export type Load = { loadKg: number | null; bands: BandUse[] };
 
 /** One coloured block of the set editor. `load: null` inherits from the block above. */
@@ -13,15 +13,15 @@ export type Block = {
   load: Load | null;
 };
 
-export type SideGroup = { side: Side; blocks: Block[] };
+/** One side's blocks; its first block inherits `start`, the side's starting load. */
+export type SideGroup = { side: Side; start: Load; blocks: Block[] };
 
 /**
  * Set editor state. `groups` is one `both` group, or LEFT then RIGHT for per-side exercises.
- * While `mirror` is true, RIGHT is a copy of LEFT and follows LEFT's edits.
+ * While `mirror` is true, RIGHT is a copy of LEFT (starting load and blocks) and follows LEFT's edits.
  */
 export type BlockSet = {
   warmup: boolean;
-  start: Load;
   groups: SideGroup[];
   mirror: boolean;
   nextKey: number;
@@ -52,16 +52,27 @@ const withSide = (groups: SideGroup[], side: Side, f: (g: SideGroup) => SideGrou
   groups.map(g => (g.side === side ? f(g) : g));
 
 /** Applies an edit to one side group, keeping RIGHT a copy of LEFT while mirroring. */
-const editGroup = (s: BlockSet, side: Side, f: (blocks: Block[]) => Block[]): BlockSet => {
-  let groups = withSide(s.groups, side, g => ({ ...g, blocks: f(g.blocks) }));
+const editSide = (s: BlockSet, side: Side, f: (g: SideGroup) => SideGroup): BlockSet => {
+  let groups = withSide(s.groups, side, f);
   let mirror = s.mirror;
   if (side === "right") mirror = false;
   if (mirror && side === "left") {
     const left = groups.find(g => g.side === "left")!;
-    groups = withSide(groups, "right", g => ({ ...g, blocks: left.blocks.map(b => ({ ...b })) }));
+    groups = withSide(groups, "right", g => ({
+      ...g,
+      start: { ...left.start, bands: [...left.start.bands] },
+      blocks: left.blocks.map(b => ({ ...b })),
+    }));
   }
   return { ...s, groups, mirror };
 };
+
+const editGroup = (s: BlockSet, side: Side, f: (blocks: Block[]) => Block[]): BlockSet =>
+  editSide(s, side, g => ({ ...g, blocks: f(g.blocks) }));
+
+/** A side's starting load; the first group's when the side isn't there. */
+export const groupStart = (s: BlockSet, side: Side): Load =>
+  (s.groups.find(g => g.side === side) ?? s.groups[0]).start;
 
 const toBlocks = (segments: SegmentDraft[], start: Load, firstKey: number): Block[] => {
   let prev = start;
@@ -79,33 +90,36 @@ const toBlocks = (segments: SegmentDraft[], start: Load, firstKey: number): Bloc
   });
 };
 
-const sameBlocks = (a: Block[], b: Block[], start: Load) => {
-  if (a.length !== b.length) return false;
-  const la = resolvedLoads(start, a);
-  const lb = resolvedLoads(start, b);
-  return a.every(
+const sameGroups = (a: SideGroup, b: SideGroup) => {
+  if (a.blocks.length !== b.blocks.length || !sameLoad(a.start, b.start)) return false;
+  const la = resolvedLoads(a.start, a.blocks);
+  const lb = resolvedLoads(b.start, b.blocks);
+  return a.blocks.every(
     (x, i) =>
-      x.kind === b[i].kind &&
-      x.reps === b[i].reps &&
-      x.seconds === b[i].seconds &&
+      x.kind === b.blocks[i].kind &&
+      x.reps === b.blocks[i].reps &&
+      x.seconds === b.blocks[i].seconds &&
       sameLoad(la[i], lb[i])
   );
+};
+
+const toGroup = (side: Side, segments: SegmentDraft[]): SideGroup => {
+  const start = loadOf(segments[0]);
+  return { side, start, blocks: toBlocks(segments, start, 0) };
 };
 
 /** Editor state from a ghost or a confirmed set. */
 export const fromDraft = (draft: SetDraft, perSide: boolean): BlockSet => {
   const segments = draft.segments.length ? draft.segments : [emptyBlockSegment("both")];
-  const start = loadOf(segments[0]);
   const sided = perSide || segments.some(s => s.side !== "both");
 
   if (!sided) {
-    const blocks = toBlocks(segments, start, 0);
+    const group = toGroup("both", segments);
     return {
       warmup: draft.warmup,
-      start,
-      groups: [{ side: "both", blocks }],
+      groups: [group],
       mirror: false,
-      nextKey: blocks.length,
+      nextKey: group.blocks.length,
     };
   }
 
@@ -114,17 +128,14 @@ export const fromDraft = (draft: SetDraft, perSide: boolean): BlockSet => {
   const rightSegs = segments.filter(s => s.side === "right");
   const left = leftSegs.length ? leftSegs : rightSegs;
   const right = rightSegs.length ? rightSegs : left;
-  const leftBlocks = toBlocks(left, start, 0);
-  const rightBlocks = toBlocks(right, start, 0);
+  // Each side starts from its own first segment's load (10/12 kg per side)
+  const leftGroup = toGroup("left", left);
+  const rightGroup = toGroup("right", right);
   return {
     warmup: draft.warmup,
-    start,
-    groups: [
-      { side: "left", blocks: leftBlocks },
-      { side: "right", blocks: rightBlocks },
-    ],
-    mirror: sameBlocks(leftBlocks, rightBlocks, start),
-    nextKey: Math.max(leftBlocks.length, rightBlocks.length),
+    groups: [leftGroup, rightGroup],
+    mirror: sameGroups(leftGroup, rightGroup),
+    nextKey: Math.max(leftGroup.blocks.length, rightGroup.blocks.length),
   };
 };
 
@@ -132,7 +143,7 @@ export const fromDraft = (draft: SetDraft, perSide: boolean): BlockSet => {
 export const toDraft = (s: BlockSet): SetDraft => ({
   warmup: s.warmup,
   segments: s.groups.flatMap(g => {
-    const loads = resolvedLoads(s.start, g.blocks);
+    const loads = resolvedLoads(g.start, g.blocks);
     return g.blocks.map((b, i) => ({
       kind: b.kind,
       side: g.side,
@@ -197,7 +208,7 @@ export const addBlock = (
   const key = s.nextKey;
   const group = s.groups.find(g => g.side === side)!;
   const above = group.blocks.at(-1);
-  const aboveLoad = resolvedLoads(s.start, group.blocks).at(-1) ?? s.start;
+  const aboveLoad = resolvedLoads(group.start, group.blocks).at(-1) ?? group.start;
   const timed = kind !== "reps";
   const block: Block =
     type === "drop"
@@ -235,8 +246,12 @@ export const removeBlock = (s: BlockSet, side: Side, key: number): BlockSet => {
   return editGroup(s, side, blocks => blocks.filter(b => b.key !== key));
 };
 
-/** Changes the set's starting load; blocks that inherit follow it. */
-export const setStartLoad = (s: BlockSet, load: Load): BlockSet => ({ ...s, start: load });
+/**
+ * Changes one side's starting load; its blocks that inherit follow it. While mirroring, RIGHT
+ * follows LEFT's start too; editing RIGHT's start stops the mirror.
+ */
+export const setStartLoad = (s: BlockSet, side: Side, load: Load): BlockSet =>
+  editSide(s, side, g => ({ ...g, start: load }));
 
 /**
  * Gives one block its own load (a drop). The editor keeps it even when it equals the load above;
@@ -253,8 +268,8 @@ export const blockLoadChange = (s: BlockSet, side: Side, key: number): Load | nu
   if (!group) return null;
   const i = group.blocks.findIndex(b => b.key === key);
   if (i < 0) return null;
-  const loads = resolvedLoads(s.start, group.blocks);
-  const above = i === 0 ? s.start : loads[i - 1];
+  const loads = resolvedLoads(group.start, group.blocks);
+  const above = i === 0 ? group.start : loads[i - 1];
   return sameLoad(loads[i], above) ? null : loads[i];
 };
 

@@ -52,6 +52,24 @@ describe("formatSet", () => {
       )
     ).toBe("5L 5R");
   });
+  it("shows differing side loads after the sides", () => {
+    const l = (loadKg: number | null, side: "left" | "right", bands: SegmentDraft["bands"] = []) =>
+      seg({ reps: 5, side, loadKg, bands });
+    expect(formatSet([l(10, "left"), l(12, "right")], "reps", "external", names)).toBe(
+      "5L 5R · 10/12 kg"
+    );
+    expect(formatSet([l(10, "left"), l(12, "right")], "reps", "bodyweight", names)).toBe(
+      "5L 5R · +10/12 kg"
+    );
+    expect(
+      formatSet(
+        [l(null, "left", [{ equipmentId: "b1", wraps: 1 }]), l(null, "right")],
+        "reps",
+        "bodyweight",
+        names
+      )
+    ).toBe("5L 5R · Gornation heavy / —");
+  });
   it("shows per-segment load when it differs", () => {
     expect(
       formatSet(
