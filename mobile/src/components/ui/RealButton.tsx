@@ -1,5 +1,4 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import clsx from "clsx";
 import React from "react";
 import { Pressable, View } from "react-native";
 import { P } from "../P";
@@ -61,21 +60,14 @@ const VARIANTS: Record<
 
 const SIZES: Record<
   RealButtonSize,
-  { className: string; lip: number; sink: number; text: string }
+  { height: number; radius: number; px: number; lip: number; sink: number; text: string }
 > = {
   // full-width action buttons (forms, sheets, bottom bars)
-  lg: { className: "h-[52px] px-4 rounded-[14px]", lip: 6, sink: 3, text: "text-base" },
+  lg: { height: 52, radius: 14, px: 16, lip: 6, sink: 3, text: "text-base" },
   // compact header / inline pills
-  pill: { className: "h-11 px-4 rounded-[12px]", lip: 4, sink: 2, text: "text-base" },
+  pill: { height: 44, radius: 12, px: 16, lip: 4, sink: 2, text: "text-base" },
   // smaller inline pill (banners)
-  pillSm: { className: "h-9 px-3.5 rounded-[10px]", lip: 4, sink: 2, text: "text-[15px]" },
-};
-
-// An icon on its own: a rounded square, never a circle (a lip on a circle looks off)
-const ICON_ONLY: Record<RealButtonSize, string> = {
-  lg: "size-[52px] rounded-[14px]",
-  pill: "size-11 rounded-[12px]",
-  pillSm: "size-9 rounded-[10px]",
+  pillSm: { height: 36, radius: 10, px: 14, lip: 4, sink: 2, text: "text-[15px]" },
 };
 
 const DISABLED = { bg: "#3a3a39", lip: "#1f1f1e", text: "#8e8e93" };
@@ -104,11 +96,14 @@ export const RealButton = ({
   const v = VARIANTS[variant];
   const s = SIZES[size];
   const textColor = disabled ? DISABLED.text : v.text;
+  // An icon on its own: a rounded square, never a circle (a lip on a circle looks off)
   const iconOnly = !!icon && title == null && children == null;
+  const outline = variant === "outline";
+  const colors = disabled ? DISABLED : v;
   return (
     // NativeWind turns `className` + a style callback into a style array, and Pressable only calls
-    // a callback, not one inside an array: the colour and lip were dropped. So the look lives on an
-    // inner View with a plain style object, rendered from Pressable's `pressed` state.
+    // a callback, not one inside an array: the colour and lip were dropped. So the look lives on
+    // inner Views with plain style objects, rendered from Pressable's `pressed` state.
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
@@ -117,52 +112,68 @@ export const RealButton = ({
       onPress={onPress}
       className={className}
     >
-      {({ pressed }) => (
-        <View
-          className={clsx("items-center justify-center", iconOnly ? ICON_ONLY[size] : s.className)}
-          style={
-            disabled
-              ? {
-                  // Keeps its raised shape so it still reads as a button, just muted and unpressable
-                  backgroundColor: DISABLED.bg,
-                  borderBottomWidth: s.lip,
-                  borderBottomColor: DISABLED.lip,
-                  opacity: 0.6,
-                }
-              : {
-                  backgroundColor: v.bg,
-                  borderBottomWidth: pressed ? s.lip - s.sink : s.lip,
-                  borderBottomColor: v.lip,
-                  ...(variant === "outline" && { borderWidth: 2, borderColor: v.lip }),
-                  transform: [{ translateY: pressed ? s.sink : 0 }],
-                  shadowColor: v.glow,
-                  shadowOpacity: v.glowOpacity,
-                  shadowRadius: v.glowRadius,
-                  shadowOffset: { width: 0, height: 4 },
-                  elevation: variant === "outline" ? 0 : pressed ? 1 : 5,
-                }
-          }
-        >
-          {children ?? (
-            <View className="flex-row items-center gap-2">
-              {icon && <Ionicons name={icon} size={18} color={textColor} />}
-              {title != null && (
-                <P
-                  className={s.text}
-                  fontFamily={
-                    variant === "primary" || variant === "success" || variant === "outline"
-                      ? "Rubik-SemiBold"
-                      : "Rubik-Medium"
-                  }
-                  style={{ color: textColor }}
-                >
-                  {title}
-                </P>
+      {({ pressed }) => {
+        const down = pressed && !disabled;
+        return (
+          // Two layers: the lip is a solid block in the darker colour, with the face on top of it.
+          // A bottom border on a rounded view thins out at the corners on Android, so it read as a
+          // thin line instead of a lip. Pressing slides the face down over the lip.
+          <View
+            style={{
+              height: s.height,
+              width: iconOnly ? s.height : undefined,
+              borderRadius: s.radius,
+              backgroundColor: outline ? "transparent" : colors.lip,
+              paddingTop: down ? s.sink : 0,
+              paddingBottom: outline ? 0 : down ? s.lip - s.sink : s.lip,
+              opacity: disabled ? 0.6 : 1,
+              ...(!disabled && {
+                shadowColor: v.glow,
+                shadowOpacity: v.glowOpacity,
+                shadowRadius: v.glowRadius,
+                shadowOffset: { width: 0, height: 4 },
+                elevation: outline ? 0 : down ? 1 : 5,
+              }),
+            }}
+          >
+            <View
+              style={{
+                flex: 1,
+                borderRadius: s.radius,
+                backgroundColor: colors.bg,
+                paddingHorizontal: iconOnly ? 0 : s.px,
+                alignItems: "center",
+                justifyContent: "center",
+                // The outline has no fill to stack on, so its thicker bottom rim stays its lip
+                ...(outline && {
+                  borderWidth: 2,
+                  borderColor: colors.lip,
+                  borderBottomWidth: down ? s.lip - s.sink : s.lip,
+                }),
+              }}
+            >
+              {children ?? (
+                <View className="flex-row items-center gap-2">
+                  {icon && <Ionicons name={icon} size={18} color={textColor} />}
+                  {title != null && (
+                    <P
+                      className={s.text}
+                      fontFamily={
+                        variant === "primary" || variant === "success" || outline
+                          ? "Rubik-SemiBold"
+                          : "Rubik-Medium"
+                      }
+                      style={{ color: textColor }}
+                    >
+                      {title}
+                    </P>
+                  )}
+                </View>
               )}
             </View>
-          )}
-        </View>
-      )}
+          </View>
+        );
+      }}
     </Pressable>
   );
 };
