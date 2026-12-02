@@ -1,0 +1,38 @@
+import { describe, expect, it } from "@jest/globals";
+import { ongoingFor } from "../ongoingNotification";
+
+const active = { id: "w1", startedAt: "2026-12-02T18:00:00.000Z" };
+const start = Date.parse(active.startedAt);
+const url = "impulse://workout/w1";
+
+describe("ongoingFor", () => {
+  it("hides without an active workout", () => {
+    expect(ongoingFor(null, "Pull", null, url, start)).toEqual({ kind: "hide" });
+  });
+
+  it("shows the workout clock from the start", () => {
+    expect(ongoingFor(active, "Pull", null, url, start + 60_000)).toEqual({
+      kind: "workout",
+      title: "Pull",
+      startedAtMs: start,
+      url,
+    });
+  });
+
+  it("shows the rest countdown with what's next", () => {
+    const timer = { endsAt: "2026-12-02T18:10:00.000Z", body: "Next: Chin-up · set 3" };
+    expect(ongoingFor(active, "Pull", timer, url, start + 9 * 60_000)).toEqual({
+      kind: "rest",
+      title: "Pull",
+      body: "Next: Chin-up · set 3",
+      endsAtMs: Date.parse(timer.endsAt),
+      startedAtMs: start,
+      url,
+    });
+  });
+
+  it("goes back to the workout clock once rest has run out", () => {
+    const timer = { endsAt: "2026-12-02T18:10:00.000Z" };
+    expect(ongoingFor(active, "Pull", timer, url, start + 11 * 60_000).kind).toBe("workout");
+  });
+});

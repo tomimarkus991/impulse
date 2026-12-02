@@ -12,6 +12,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
 import "../global.css";
 import migrations from "../src/drizzle/migrations";
+import { OngoingWorkoutNotification } from "../src/components/workout/OngoingWorkoutNotification";
 import { WorkoutBubble } from "../src/components/workout/WorkoutBubble";
 import { ModalProvider } from "../src/hooks/ModalContext";
 import { presetsTable } from "../src/db/schema";
@@ -160,6 +161,7 @@ function RootLayoutNav() {
         <EventProvider>
           <WorkoutStatusLoader />
           <RestTimerWatcher />
+          <OngoingWorkoutNotification />
           <ModalProvider>
             <SelectProvider>
               <Stack>

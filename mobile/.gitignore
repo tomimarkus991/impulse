@@ -9,8 +9,8 @@ dist/
 web-build/
 expo-env.d.ts
 
-android
-ios
+/android
+/ios
 .env
 
 # Native
@@ -38,3 +38,6 @@ yarn-error.*
 
 # typescript
 *.tsbuildinfo
+
+# Local Expo modules: native sources are hand-written, only their build output is generated
+modules/*/android/build
