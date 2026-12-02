@@ -1,5 +1,5 @@
 import { useFocusEffect } from "expo-router";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useImperativeHandle, useMemo, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -22,6 +22,12 @@ interface Props {
   weekIndex: number;
   setWeekIndex: (index: number) => void;
   setSelectedEvent: (event: SelectEvent) => void;
+  /** Lets the header arrows step a week */
+  controlRef?: React.Ref<WeekPagerHandle>;
+}
+
+export interface WeekPagerHandle {
+  step: (delta: number) => void;
 }
 
 // Same swipe feel as MonthPager
@@ -51,7 +57,13 @@ const Page = ({
 };
 
 /** Horizontal week pager, built like MonthPager: the previous and next weeks stay mounted. */
-export const WeekPager = ({ anchorWeek, weekIndex, setWeekIndex, setSelectedEvent }: Props) => {
+export const WeekPager = ({
+  anchorWeek,
+  weekIndex,
+  setWeekIndex,
+  setSelectedEvent,
+  controlRef,
+}: Props) => {
   const { width } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
   const { workoutStatus, dataVersion } = useEvent();
@@ -102,7 +114,21 @@ export const WeekPager = ({ anchorWeek, weekIndex, setWeekIndex, setSelectedEven
     [width, setWeekIndex, reduceMotion]
   );
 
-  // The header arrows change the week from outside: slide to it like a swipe would
+  // An arrow starts the slide first and updates React after, like a swipe does. The next week is
+  // already mounted, so it slides in at once while React mounts the week after it.
+  useImperativeHandle(controlRef, () => ({
+    step: delta => {
+      const target = index.value + delta;
+      index.value = target;
+      offset.value = withTiming(-target * width, {
+        duration: reduceMotion ? 0 : 250,
+        easing: Easing.out(Easing.cubic),
+      });
+      setWeekIndex(target);
+    },
+  }));
+
+  // Other week changes from outside (none today) still slide to it
   useEffect(() => {
     if (index.value === weekIndex) return;
     index.value = weekIndex;

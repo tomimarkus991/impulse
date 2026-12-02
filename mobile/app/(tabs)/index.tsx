@@ -6,12 +6,12 @@ import {
   isSameMonth,
   startOfMonth,
 } from "date-fns";
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { AddSheet } from "../../src/components/calendar/addSheet/AddSheet";
 import { EditEventModal } from "../../src/components/calendar/event/EditEventModal";
 import { RestModal } from "../../src/components/calendar/modals/RestModal";
-import { WeekPager } from "../../src/components/calendar/week/WeekPager";
+import { WeekPager, WeekPagerHandle } from "../../src/components/calendar/week/WeekPager";
 import { ResumeBanner } from "../../src/components/workout/ResumeBanner";
 import { MonthPager } from "../../src/components/calendar/MonthPager";
 import { DynamicHeader } from "../../src/components/ScrollHeader";
@@ -37,6 +37,7 @@ export default function TabOneScreen() {
   const [anchorWeek] = useState(() => weekStartOf(new Date()));
   const [monthIndex, setMonthIndex] = useState(0);
   const [weekIndex, setWeekIndex] = useState(0);
+  const weekPager = useRef<WeekPagerHandle>(null);
 
   const currentMonth = useMemo(() => addMonths(anchorMonth, monthIndex), [anchorMonth, monthIndex]);
   const currentWeek = useMemo(() => addWeeks(anchorWeek, weekIndex), [anchorWeek, weekIndex]);
@@ -64,8 +65,8 @@ export default function TabOneScreen() {
           month={currentMonth}
           title={view === "week" ? weekTitle(currentWeek) : undefined}
           showWeekdays={view === "month"}
-          onPrev={view === "week" ? () => setWeekIndex(i => i - 1) : undefined}
-          onNext={view === "week" ? () => setWeekIndex(i => i + 1) : undefined}
+          onPrev={view === "week" ? () => weekPager.current?.step(-1) : undefined}
+          onNext={view === "week" ? () => weekPager.current?.step(1) : undefined}
           step={view === "week" ? weekIndex : monthIndex}
           accessory={
             <SlidingTabs tone="primary" options={VIEWS} value={view} onChange={changeView} />
@@ -74,6 +75,7 @@ export default function TabOneScreen() {
         <ResumeBanner />
         {view === "week" ? (
           <WeekPager
+            controlRef={weekPager}
             anchorWeek={anchorWeek}
             weekIndex={weekIndex}
             setWeekIndex={setWeekIndex}

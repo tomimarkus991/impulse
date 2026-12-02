@@ -127,15 +127,15 @@ const HeroIconButton = ({
  * A `seed` (the week cards pass the event id) moves each bubble and starts it at a different
  * point of its drift, so cards next to each other don't look the same.
  */
-export const HeroBackdrop = ({ seed }: { seed?: number }) => (
+export const HeroBackdrop = ({ seed, bands = SHADE_BANDS }: { seed?: number; bands?: number }) => (
   <>
     <View pointerEvents="none" className="absolute inset-0">
-      {Array.from({ length: SHADE_BANDS }, (_, i) => (
+      {Array.from({ length: bands }, (_, i) => (
         <View
           key={i}
           className="flex-1"
           style={{
-            backgroundColor: `rgba(0,0,0,${((i + 1) / SHADE_BANDS) * SHADE_MAX})`,
+            backgroundColor: `rgba(0,0,0,${((i + 1) / bands) * SHADE_MAX})`,
           }}
         />
       ))}
