@@ -80,14 +80,31 @@ const ProgressBar = ({
   );
 };
 
-/** A translucent pill button for the preset-coloured bars. */
+/** `hex` with `over` laid on top at `alpha`, as one solid colour */
+const mix = (hex: string, over: [number, number, number], alpha: number) => {
+  const n = parseInt(hex.replace("#", "").slice(0, 6), 16);
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c, i) =>
+    Math.round(c * (1 - alpha) + over[i] * alpha)
+  );
+  return `rgb(${ch.join(",")})`;
+};
+const WHITE: [number, number, number] = [255, 255, 255];
+const BLACK: [number, number, number] = [0, 0, 0];
+
+/**
+ * A pill button for the preset-coloured bars: a lighter shade of the colour under it, solid so
+ * the drifting balls don't show through.
+ */
 const BarPill = ({
   title,
   label,
+  base,
   onPress,
 }: {
   title: string;
   label?: string;
+  /** The colour the pill sits on */
+  base: string;
   onPress: () => void;
 }) => {
   const [pressed, setPressed] = useState(false);
@@ -100,14 +117,12 @@ const BarPill = ({
       onPressOut={() => setPressed(false)}
       hitSlop={4}
     >
-      {/* See-through over the hero colour: the dark lip sits under the whole face */}
       <Lip
         pressed={pressed}
         lip={3}
         sink={2}
-        color={`rgba(255,255,255,${pressed ? 0.4 : 0.28})`}
-        lipColor="rgba(0,0,0,0.25)"
-        under="transparent"
+        color={mix(base, WHITE, pressed ? 0.4 : 0.28)}
+        lipColor={mix(base, BLACK, 0.25)}
         radius={10}
         height={32}
         faceStyle={{ alignItems: "center", justifyContent: "center", paddingHorizontal: 12 }}
@@ -126,14 +141,21 @@ const restLabel = (secondsLeft: number) => `Rest ${formatClock(secondsLeft * 100
  * The rest countdown with +30 s and Skip; nothing when no timer runs. In the hero it is the
  * biggest thing on screen: a large countdown, what's next, and a bar that drains.
  */
-const RestStrip = ({ compact }: { compact?: boolean }) => {
+const RestStrip = ({ compact, color }: { compact?: boolean; color: string }) => {
   const { timer, secondsLeft } = useRestTimer();
   if (!timer) return null;
   const left = formatClock(secondsLeft * 1000);
+  // The hero's rest panel darkens the colour by 22 %; the slim bar is the plain colour
+  const base = compact ? color : mix(color, BLACK, 0.22);
   const buttons = (
     <>
-      <BarPill title="+30 s" label="Add 30 seconds" onPress={() => extendRestTimer(30)} />
-      <BarPill title="Skip" label="Skip rest" onPress={() => clearRestTimer()} />
+      <BarPill
+        title="+30 s"
+        label="Add 30 seconds"
+        base={base}
+        onPress={() => extendRestTimer(30)}
+      />
+      <BarPill title="Skip" label="Skip rest" base={base} onPress={() => clearRestTimer()} />
     </>
   );
 
@@ -244,7 +266,9 @@ export const WorkoutHero = ({
             variant="success"
             size="pill"
             icon="checkmark"
-            title="End workout"
+            // Opens the finish page; the workout only ends when Finish is pressed there
+            title="Finish"
+            accessibilityLabel="Finish workout"
             onPress={onFinish}
           />
         )}
@@ -260,7 +284,7 @@ export const WorkoutHero = ({
       {finishedAt && (
         <View
           className="flex-row items-center self-start gap-1.5 px-2.5 mt-2 h-8 rounded-[10px]"
-          // The app's dark success green (as on the End workout button), not the bright one
+          // The app's dark success green (as on the Finish button), not the bright one
           style={{ backgroundColor: "#14532d" }}
         >
           <Ionicons name="checkmark-circle" size={18} color="#30D158" />
@@ -303,14 +327,34 @@ export const WorkoutHero = ({
           {progress.done} / {progress.planned} sets
         </P>
       </View>
-      {active && <RestStrip />}
+      {active && <RestStrip color={color} />}
     </Animated.View>
   );
 };
 
 export const SLIM_BAR_HEIGHT = 56;
 
-/** The pinned bar shown once the hero has scrolled away: colour, clock, progress, rest. */
+// Past this many planned sets the ticks get too thin to read; a fill bar with "5/24" replaces them
+const MAX_TICKS = 20;
+
+/** One tick per planned set, filled white once done */
+const SetTicks = ({ done, planned }: { done: number; planned: number }) => (
+  <View className="flex-row gap-[3px]">
+    {Array.from({ length: planned }, (_, i) => (
+      <View
+        key={i}
+        className="flex-1 h-[5px] rounded-full"
+        style={{ backgroundColor: i < done ? "#fff" : "rgba(0,0,0,0.25)" }}
+      />
+    ))}
+  </View>
+);
+
+/**
+ * The pinned bar shown once the hero has scrolled away: the preset colour with a few drifting
+ * balls, the title, the workout clock, and a tick per planned set. During rest the countdown with +30 s and Skip
+ * takes the title's place and a green bar drains under it.
+ */
 export const SlimBar = ({
   visible,
   title,
@@ -318,7 +362,8 @@ export const SlimBar = ({
   clock,
   active,
   finished,
-  ratio,
+  done,
+  planned,
 }: {
   visible: boolean;
   title: string;
@@ -326,7 +371,8 @@ export const SlimBar = ({
   clock: string;
   active: boolean;
   finished: boolean;
-  ratio: number;
+  done: number;
+  planned: number;
 }) => {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
@@ -343,50 +389,66 @@ export const SlimBar = ({
       style={[{ backgroundColor: color, paddingTop: insets.top }, style]}
     >
       <HeroBackdrop bubbles={3} />
-      <View className="flex-row items-center gap-3 px-4" style={{ height: SLIM_BAR_HEIGHT }}>
-        {active && timer ? (
-          <View className="flex-1">
-            <RestStrip compact />
+      <View className="justify-center gap-1.5 px-4" style={{ height: SLIM_BAR_HEIGHT }}>
+        <View className="flex-row items-center gap-3 h-[34px]">
+          {resting ? (
+            <View className="flex-1">
+              <RestStrip compact color={color} />
+            </View>
+          ) : (
+            <P
+              className="flex-1 text-[17px] text-white"
+              fontFamily="Rubik-SemiBold"
+              numberOfLines={1}
+            >
+              {title}
+            </P>
+          )}
+          {finished && (
+            <View className="flex-row items-center gap-1">
+              <Ionicons name="checkmark-circle" size={18} color="#fff" />
+              <P className="text-[15px] text-white" fontFamily="Rubik-SemiBold">
+                Finished
+              </P>
+            </View>
+          )}
+          {!resting && !finished && planned > MAX_TICKS && (
+            <P
+              className="text-[15px] text-white/90"
+              fontFamily="Rubik-Medium"
+              style={{ fontVariant: ["tabular-nums"] }}
+            >
+              {done}/{planned}
+            </P>
+          )}
+          {!resting && !finished && (
+            <P
+              className="text-[15px] text-white/90"
+              fontFamily="Rubik-Medium"
+              style={{ fontVariant: ["tabular-nums"] }}
+              accessibilityLabel={`Elapsed ${clock}`}
+            >
+              {clock}
+            </P>
+          )}
+        </View>
+        {/* While resting the line is the rest countdown (green), otherwise set progress (white) */}
+        {resting ? (
+          <ProgressBar
+            key="rest"
+            ratio={timer.totalSec ? secondsLeft / timer.totalSec : 0}
+            height={5}
+            linear
+            rest
+          />
+        ) : planned > 0 && planned <= MAX_TICKS ? (
+          <View accessible accessibilityLabel={`${done} of ${planned} sets done`}>
+            <SetTicks done={Math.min(done, planned)} planned={planned} />
           </View>
         ) : (
-          <P
-            className="flex-1 text-[17px] text-white"
-            fontFamily="Rubik-SemiBold"
-            numberOfLines={1}
-          >
-            {title}
-          </P>
-        )}
-        {finished && (
-          <View className="flex-row items-center gap-1">
-            <Ionicons name="checkmark-circle" size={18} color="#fff" />
-            <P className="text-[15px] text-white" fontFamily="Rubik-SemiBold">
-              Finished
-            </P>
-          </View>
-        )}
-        {!(active && timer) && !finished && (
-          <P
-            className="text-[15px] text-white/90"
-            fontFamily="Rubik-Medium"
-            style={{ fontVariant: ["tabular-nums"] }}
-          >
-            {clock}
-          </P>
+          <ProgressBar key="sets" ratio={planned ? done / planned : 0} height={5} />
         )}
       </View>
-      {/* While resting the line is the rest countdown (green), otherwise set progress (white) */}
-      {resting ? (
-        <ProgressBar
-          key="rest"
-          ratio={timer.totalSec ? secondsLeft / timer.totalSec : 0}
-          height={4}
-          linear
-          rest
-        />
-      ) : (
-        <ProgressBar key="sets" ratio={ratio} height={3} />
-      )}
     </Animated.View>
   );
 };

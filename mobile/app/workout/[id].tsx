@@ -400,7 +400,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         clock={clock}
         active={isActive}
         finished={workout.status === "finished"}
-        ratio={progress.ratio}
+        done={progress.done}
+        planned={progress.planned}
       />
 
       <PopoverMenu
