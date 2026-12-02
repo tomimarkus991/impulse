@@ -11,13 +11,11 @@ import { toNumber } from "../ui/Field";
 import { useStepNudge } from "../ui/RollingNumber";
 import { StepButton } from "../ui/StepButton";
 
-// Tapping a band chip cycles off → ×1 → ×2 → off
-export const cycleBand = (bands: BandUse[], id: string): BandUse[] => {
-  const current = bands.find(b => b.equipmentId === id);
-  if (!current) return [...bands, { equipmentId: id, wraps: 1 }];
-  if (current.wraps === 1) return bands.map(b => (b.equipmentId === id ? { ...b, wraps: 2 } : b));
-  return bands.filter(b => b.equipmentId !== id);
-};
+// Tapping a band chip turns it on or off: a band is used or it isn't (no doubled wraps)
+export const toggleBand = (bands: BandUse[], id: string): BandUse[] =>
+  bands.some(b => b.equipmentId === id)
+    ? bands.filter(b => b.equipmentId !== id)
+    : [...bands, { equipmentId: id, wraps: 1 }];
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
@@ -98,7 +96,7 @@ export const LoadPanel = ({
   );
 };
 
-/** The user's bands as chips (tap cycles off → ×1 → ×2 → off), or a link to add some. */
+/** The user's bands as chips (tap to use or drop one), or a link to add some. */
 export const BandChips = ({
   bands,
   value,
@@ -122,19 +120,17 @@ export const BandChips = ({
         return (
           <Pressable
             key={b.id}
-            accessibilityRole="button"
-            accessibilityLabel={`${b.name}${use ? ` ×${use.wraps}` : ""}`}
-            onPress={() => onChange({ ...value, bands: cycleBand(value.bands, b.id) })}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: !!use }}
+            accessibilityLabel={b.name}
+            onPress={() => onChange({ ...value, bands: toggleBand(value.bands, b.id) })}
           >
             <View
               className="flex-row items-center gap-2 px-3 h-9 rounded-full"
               style={{ backgroundColor: use ? "#0A84FF" : "#3a3a39" }}
             >
               <BandPicture image={b.image} color={b.color} size={20} />
-              <P className="text-[14px] text-white">
-                {b.name}
-                {use ? ` ×${use.wraps}` : ""}
-              </P>
+              <P className="text-[14px] text-white">{b.name}</P>
             </View>
           </Pressable>
         );
