@@ -32,7 +32,8 @@ import { P } from "../P";
 import { GlowRing } from "./GlowRing";
 import { useWorkoutClock } from "./WorkoutHero";
 
-const SIZE = 76;
+// Roomy enough that the three lines inside don't touch the ring
+const SIZE = 84;
 const STROKE = 4;
 const CENTER = "#141414";
 const REST_GREEN = "#30D158";
@@ -75,11 +76,11 @@ const StaleBadge = () => (
 /** Slowly breathes the glow in and out; holds it steady with Reduce Motion on. */
 const useGlow = () => {
   const reduceMotion = useReducedMotion();
-  const glow = useSharedValue(0.55);
+  const glow = useSharedValue(0.75);
   useEffect(() => {
     if (reduceMotion) return;
     glow.value = withRepeat(
-      withTiming(0.9, { duration: 1400, easing: Easing.inOut(Easing.sin) }),
+      withTiming(1, { duration: 1400, easing: Easing.inOut(Easing.sin) }),
       -1,
       true
     );
@@ -199,7 +200,7 @@ const Bubble = ({
             backgroundColor: CENTER,
             // The glow: a soft shadow in the ring's colour, breathing via shadowOpacity
             shadowColor: ringColor,
-            shadowRadius: 14,
+            shadowRadius: 22,
             shadowOffset: { width: 0, height: 0 },
             elevation: 10,
           },
@@ -218,7 +219,7 @@ const Bubble = ({
             className="text-[10px] leading-[12px] uppercase tracking-wider"
             fontFamily="Rubik-Bold"
             numberOfLines={1}
-            style={{ color: ringColor, maxWidth: SIZE - 18 }}
+            style={{ color: ringColor, maxWidth: SIZE - 26 }}
           >
             {resting ? "Rest" : title}
           </P>
@@ -232,7 +233,7 @@ const Bubble = ({
           <P
             className="text-[9px] leading-[11px] text-[#8e8e93]"
             numberOfLines={1}
-            style={{ maxWidth: SIZE - 16 }}
+            style={{ maxWidth: SIZE - 24 }}
           >
             {resting ? (restNext ?? "") : "still going"}
           </P>
