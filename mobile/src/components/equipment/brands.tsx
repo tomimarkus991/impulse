@@ -21,9 +21,9 @@ export const BRANDS: Brand[] = [
     name: "Gornation",
     logo: require("../../../assets/images/brands/gornation-mark.png"),
     tint: "#FFFFFF",
-    // Gornation's own look: black with a white mark, text and outline
-    selected: { bg: "#0b0b0b", lip: "#000000", text: "#FFFFFF", logoTint: "#FFFFFF", glow: "#FFFFFF", outline: "#FFFFFF" },
-    badge: { bg: "#0b0b0b", lip: "#000000", text: "#FFFFFF", outline: "#FFFFFF" },
+    // Gornation: the grey pill with a white mark, white text and a white outline
+    selected: { bg: "#4a4a49", lip: "#262625", text: "#FFFFFF", logoTint: "#FFFFFF", glow: "#FFFFFF", outline: "#FFFFFF" },
+    badge: { bg: "#3a3a39", lip: "#1f1f1e", text: "#FFFFFF", outline: "#FFFFFF" },
   },
   {
     name: "Decathlon",
