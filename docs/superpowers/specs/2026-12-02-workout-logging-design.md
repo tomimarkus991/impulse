@@ -192,8 +192,8 @@ Route: `app/workout/[id].tsx` (full screen).
 
 ### The screen
 
-- **Hero** in the preset colour with `HeroBackdrop` (shade bands + drifting bubbles): back, title, a ••• menu (Discard, active only), a green **Finish** button top right (active only), the workout clock, a bodyweight chip `78.5 kg ✎`, and a progress bar (confirmed work sets / planned sets; skipped exercises don't count, and sets beyond the plan raise both sides so it never passes 100 %). A finished workout shows its duration instead of a running clock and has no Finish or Discard.
-- **Slim bar:** scrolling past the hero pins a slim bar in the preset colour with the progress bar, the clock and a small green ✓ (Finish).
+- **Hero** in the preset colour with `HeroBackdrop` (shade bands + drifting bubbles): back, title, a ••• menu (Discard, active only), a green **End workout** button top right (active only; it opens the finish page), the workout clock, a bodyweight chip `78.5 kg ✎`, and a progress bar (confirmed work sets / planned sets; skipped exercises don't count, and sets beyond the plan raise both sides so it never passes 100 %). A finished workout shows its duration instead of a running clock, a green "✓ Finished · Tue 2 Dec, 18:40" label under the title, and no End workout or Discard. Its first change in a visit (+ Exercise, confirming, adding, editing or deleting a set, the card ••• menu) asks "This workout is finished. Change it anyway?"; after Change, nothing asks again until the screen is left. Set notes and bodyweight don't ask.
+- **Slim bar:** scrolling past the hero pins a slim bar in the preset colour with the progress bar, the clock and a small green ✓ (End workout). On a finished workout "✓ Finished" replaces the clock.
 - **Timeline:** one dot per card on a line down the left; a superset is one dot and one card. Exercises keep their section order (Warm-up → Main → Accessory). Every card starts open.
 - **Done:** an exercise is done once its confirmed non-warm-up sets reach `plannedSets` (exercises added in the session, with 0 planned, never auto-complete). A done card shows a green ✓ dot and is collapsed to one line, e.g. `Chin-up · 10, 9, 8` (each work set's blocks joined with `+`, per-side sets as `5/5`); tapping it reopens it. When an exercise becomes done during the session, confetti bursts from the dot first (none with reduced motion); on opening a workout, cards that are already done are simply collapsed. A skipped exercise collapses the same way with a grey dot and no confetti.
 - **Superset card:** rows run in the order performed (A1, A2, A1, A2…) with A1/A2 tags. The next row to do is outlined in the preset colour. The card is done when every non-skipped member is done.
@@ -230,7 +230,7 @@ Route: `app/workout/[id].tsx` (full screen).
 
 ### Finishing
 
-Finish opens a full page (it slides up over the workout; its ⌄ button goes back without saving anything). The page is a list of sections, and a section with nothing to show is left out:
+End workout opens a full page (it slides up over the workout; its ⌄ button goes back without saving anything). The page is a list of sections, and a section with nothing to show is left out:
 
 1. **Header** in the preset colour with a confetti burst: "Workout done", the preset title, and the date · bodyweight.
 2. **Tiles:** time, sets done / planned (skipped exercises don't count), and volume (reps × `totalKg` over work sets of rep exercises, so bodyweight counts for bodyweight exercises; shown as kg, or tonnes from 1000 kg).

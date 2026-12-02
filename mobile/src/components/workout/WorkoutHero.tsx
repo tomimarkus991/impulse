@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { format } from "date-fns";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -185,6 +186,8 @@ type HeroProps = {
   color: string;
   clock: string;
   active: boolean;
+  /** Set once the workout is finished: shows a green "Finished" label with when */
+  finishedAt: string | null;
   bodyweightKg: number | null;
   progress: { done: number; planned: number; ratio: number };
   onFinish: () => void;
@@ -198,6 +201,7 @@ export const WorkoutHero = ({
   color,
   clock,
   active,
+  finishedAt,
   bodyweightKg,
   progress,
   onFinish,
@@ -227,7 +231,7 @@ export const WorkoutHero = ({
             variant="success"
             size="pill"
             icon="checkmark"
-            title="Finish"
+            title="End workout"
             onPress={onFinish}
           />
         )}
@@ -240,6 +244,17 @@ export const WorkoutHero = ({
       >
         {title}
       </P>
+      {finishedAt && (
+        <View
+          className="flex-row items-center self-start gap-1.5 px-2.5 mt-2 h-8 rounded-[10px]"
+          style={{ backgroundColor: "#30D158" }}
+        >
+          <Ionicons name="checkmark-circle" size={18} color="#0b2e19" />
+          <P className="text-[15px] text-[#0b2e19]" fontFamily="Rubik-SemiBold">
+            Finished · {format(new Date(finishedAt), "EEE d MMM, HH:mm")}
+          </P>
+        </View>
+      )}
       <View className="flex-row items-center gap-3 mt-1.5">
         {!resting && (
           <P
@@ -288,6 +303,7 @@ export const SlimBar = ({
   color,
   clock,
   active,
+  finished,
   ratio,
   onFinish,
 }: {
@@ -296,6 +312,7 @@ export const SlimBar = ({
   color: string;
   clock: string;
   active: boolean;
+  finished: boolean;
   ratio: number;
   onFinish: () => void;
 }) => {
@@ -327,7 +344,15 @@ export const SlimBar = ({
             {title}
           </P>
         )}
-        {!(active && timer) && (
+        {finished && (
+          <View className="flex-row items-center gap-1">
+            <Ionicons name="checkmark-circle" size={18} color="#fff" />
+            <P className="text-[15px] text-white" fontFamily="Rubik-SemiBold">
+              Finished
+            </P>
+          </View>
+        )}
+        {!(active && timer) && !finished && (
           <P
             className="text-[15px] text-white/90"
             fontFamily="Rubik-Medium"
@@ -341,7 +366,7 @@ export const SlimBar = ({
             variant="success"
             size="pillSm"
             icon="checkmark"
-            accessibilityLabel="Finish workout"
+            accessibilityLabel="End workout"
             onPress={onFinish}
           />
         )}

@@ -118,6 +118,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const [menuFor, setMenuFor] = useState<SessionExercise | null>(null);
   const [weighing, setWeighing] = useState(false);
   const [notingSetId, setNotingSetId] = useState<string | null>(null);
+  // A finished workout asks once per visit before its first change
+  const [unlocked, setUnlocked] = useState(false);
   // Cards the user opened or closed by hand, against their default (done/skipped = collapsed)
   const [toggled, setToggled] = useState<Set<string>>(new Set());
   const [celebrating, setCelebrating] = useState<Set<string>>(new Set());
@@ -240,15 +242,30 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     reload();
   };
 
+  const guard = (action: () => void) => {
+    if (workout.status !== "finished" || unlocked) return action();
+    Alert.alert("This workout is finished", "Change it anyway?", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Change",
+        onPress: () => {
+          setUnlocked(true);
+          action();
+        },
+      },
+    ]);
+  };
+
   const handlers: CardHandlers = {
-    onConfirmGhost: (we, ghost) => save(we, ghost),
-    onOpenRow: (we, row) => setEditing({ we, setId: row.setId, draft: row.draft }),
-    onAddSet: we => setEditing({ we, draft: lastByWe.get(we.id)?.at(-1) ?? null }),
-    onMenu: we => setMenuFor(we),
-    onDeleteSet: setId => {
-      deleteSet(setId);
-      reload();
-    },
+    onConfirmGhost: (we, ghost) => guard(() => save(we, ghost)),
+    onOpenRow: (we, row) => guard(() => setEditing({ we, setId: row.setId, draft: row.draft })),
+    onAddSet: we => guard(() => setEditing({ we, draft: lastByWe.get(we.id)?.at(-1) ?? null })),
+    onMenu: we => guard(() => setMenuFor(we)),
+    onDeleteSet: setId =>
+      guard(() => {
+        deleteSet(setId);
+        reload();
+      }),
     onNote: setId => setNotingSetId(setId),
   };
 
@@ -298,6 +315,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             color={color}
             clock={clock}
             active={isActive}
+            finishedAt={workout.status === "finished" ? workout.finishedAt : null}
             bodyweightKg={workout.bodyweightKg}
             progress={progress}
             onFinish={() => setFinishing(true)}
@@ -343,7 +361,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             );
           })}
           <Animated.View layout={GLIDE}>
-            {editable && <AddExerciseRow onPress={() => setPicking(true)} />}
+            {editable && <AddExerciseRow onPress={() => guard(() => setPicking(true))} />}
           </Animated.View>
 
           <Animated.View layout={GLIDE} className="mt-6">
@@ -365,6 +383,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         color={color}
         clock={clock}
         active={isActive}
+        finished={workout.status === "finished"}
         ratio={progress.ratio}
         onFinish={() => setFinishing(true)}
       />
