@@ -53,8 +53,11 @@ export default function TemplateEditorScreen() {
   const [items, setItems] = useState<SelectTemplateItem[]>([]);
   const [exercises, setExercises] = useState<SelectExercise[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
-  // A freshly added card opens so its targets can be filled in right away
-  const [justAdded, setJustAdded] = useState<string | null>(null);
+  // Open cards are tracked here, not in the card: changing a card's section moves it to
+  // another list and remounts it, which used to close it. A freshly added card opens.
+  const [openIds, setOpenIds] = useState<string[]>([]);
+  const toggleOpen = (id: string) =>
+    setOpenIds((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
   const [picking, setPicking] = useState(false);
   const [creatingName, setCreatingName] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
@@ -98,7 +101,7 @@ export default function TemplateEditorScreen() {
       restSec: null,
       note: null,
     });
-    setJustAdded(row.id);
+    setOpenIds((o) => [...o, row.id]);
     setPicking(false);
     reload();
   };
@@ -213,7 +216,8 @@ export default function TemplateEditorScreen() {
                     item={item}
                     exercise={byId.get(item.exerciseId)}
                     selected={selected.includes(item.id)}
-                    initiallyOpen={item.id === justAdded}
+                    open={openIds.includes(item.id)}
+                    onToggleOpen={() => toggleOpen(item.id)}
                     onToggleSelect={() =>
                       setSelected((s) =>
                         s.includes(item.id)

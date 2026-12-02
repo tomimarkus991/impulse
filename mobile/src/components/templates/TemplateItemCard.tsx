@@ -27,7 +27,8 @@ export const TemplateItemCard = ({
   item,
   exercise,
   selected,
-  initiallyOpen = false,
+  open,
+  onToggleOpen,
   onToggleSelect,
   onChange,
   onMove,
@@ -38,7 +39,9 @@ export const TemplateItemCard = ({
   item: SelectTemplateItem;
   exercise: SelectExercise | undefined;
   selected: boolean;
-  initiallyOpen?: boolean;
+  /** Owned by the page, so the card stays open when a section change remounts it */
+  open: boolean;
+  onToggleOpen: () => void;
   onToggleSelect: () => void;
   onChange: (changes: Changes) => void;
   onMove: (direction: -1 | 1) => void;
@@ -46,8 +49,6 @@ export const TemplateItemCard = ({
   canMoveUp: boolean;
   canMoveDown: boolean;
 }) => {
-  // Open state is local and never derived from `selected`, so selecting can't lock it
-  const [open, setOpen] = useState(initiallyOpen);
   const [rest, setRest] = useState(() => splitRest(item.restSec));
   const kind = (exercise?.kind ?? "reps") as ExerciseKind;
   const unit =
@@ -96,7 +97,7 @@ export const TemplateItemCard = ({
             accessibilityRole="button"
             accessibilityState={{ expanded: open }}
             accessibilityLabel={open ? "Done editing" : "Edit exercise"}
-            onPress={() => setOpen((o) => !o)}
+            onPress={onToggleOpen}
             className="flex-row items-center flex-1 gap-2 py-2"
           >
             <View className="flex-1">
