@@ -56,6 +56,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       backgroundColor: "#1e1f1f",
     },
     package: appConfig.package,
+    // Rest notifications must fire on the second: without exact alarms Android delays them,
+    // and the 3-2-1-0 sound comes late or not at all. USE_EXACT_ALARM is granted at install
+    // on Android 13+, SCHEDULE_EXACT_ALARM covers Android 12.
+    permissions: ["android.permission.USE_EXACT_ALARM", "android.permission.SCHEDULE_EXACT_ALARM"],
   },
   plugins: [
     "expo-router",
