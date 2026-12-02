@@ -27,6 +27,7 @@ import {
 import { AccountSection } from "../src/settings/AccountSection";
 import { Divider, Row, Section } from "../src/settings/SettingsRows";
 import { markRestoredFromServer } from "../src/sync/upload";
+import { syncUnfinishedReminder } from "../src/workout/unfinishedReminder";
 
 export default function SettingsScreen() {
   const { setPresets, reloadEvents } = useEvent();
@@ -54,7 +55,10 @@ export default function SettingsScreen() {
 
     const granted = await setupNotifications();
     setPermissionBlocked(!granted);
-    if (granted) rescheduleDailyDigest();
+    if (granted) {
+      rescheduleDailyDigest();
+      syncUnfinishedReminder();
+    }
   };
 
   const time = set(new Date(), { hours: settings.hour, minutes: settings.minute });

@@ -118,7 +118,11 @@ const SetRow = ({
   const loadStyle = we.exercise.loadStyle as LoadStyle;
   const set = row.confirmed ? we.sets[row.index] : undefined;
   const draft = set ? toDraft(set) : ghost;
-  const text = draft ? formatSet(draft.segments, kind, loadStyle, bandNames) : "—";
+  // Without history, show (in grey) the target that ✓ would save
+  const shown =
+    draft ??
+    (editable ? confirmDraft(null, kind, we.exercise.perSide, we.targetMin, we.targetMax) : null);
+  const text = shown ? formatSet(shown.segments, kind, loadStyle, bandNames) : "—";
 
   const body = (
     <View

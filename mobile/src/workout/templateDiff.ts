@@ -83,3 +83,14 @@ export const templateDiff = (template: TemplateRef[], done: DoneRef[]): DiffLine
 /** Planned exercises with zero confirmed sets (warm-ups count) become `skipped` at finish. */
 export const toSkip = (done: DoneRef[]) =>
   done.filter(d => d.status === "planned" && (d.confirmedSets ?? d.workSets) === 0).map(d => d.id);
+
+/**
+ * The checklist text for a line. `pastAdds` counts earlier finished workouts of the same preset
+ * where this exercise was added on top of the template; the current workout makes one more.
+ */
+export const diffLineText = (line: DiffLine, name: string, pastAdds = 0) =>
+  line.type === "add"
+    ? `Add ${name} to template${pastAdds > 0 ? ` · added ${pastAdds + 1} times` : ""}`
+    : line.type === "remove"
+      ? `Remove ${name} from template`
+      : `${name}: ${line.from} → ${line.to} sets`;

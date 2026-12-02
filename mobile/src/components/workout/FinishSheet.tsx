@@ -3,22 +3,16 @@ import { differenceInMinutes } from "date-fns";
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import {
+  countPastAdds,
   finalCounts,
   finishWorkout,
   loadTemplateRefs,
   SessionDetail,
 } from "../../db/workoutSession";
-import { DiffLine, templateDiff } from "../../workout/templateDiff";
+import { DiffLine, diffLineText, templateDiff } from "../../workout/templateDiff";
 import { P } from "../P";
 import { RealButton } from "../ui/RealButton";
 import { Sheet } from "../ui/Sheet";
-
-const lineText = (line: DiffLine, name: (exerciseId: string) => string) =>
-  line.type === "add"
-    ? `Add ${name(line.exerciseId)} to template`
-    : line.type === "remove"
-      ? `Remove ${name(line.exerciseId)} from template`
-      : `${name(line.exerciseId)}: ${line.from} → ${line.to} sets`;
 
 export const FinishSheet = ({
   detail,
@@ -32,6 +26,7 @@ export const FinishSheet = ({
   const [step, setStep] = useState<"summary" | "template">("summary");
   const [lines, setLines] = useState<DiffLine[]>([]);
   const [templateNames, setTemplateNames] = useState<Map<string, string>>(new Map());
+  const [pastAdds, setPastAdds] = useState<Map<string, number>>(new Map());
   const [busy, setBusy] = useState(false);
   const current = detail;
 
@@ -56,6 +51,8 @@ export const FinishSheet = ({
     const template = await loadTemplateRefs(current.workout.presetId);
     const diff = templateDiff(template, counts);
     if (diff.length === 0) return finish([]);
+    const addedIds = diff.flatMap(l => (l.type === "add" ? [l.exerciseId] : []));
+    setPastAdds(await countPastAdds(current.workout.presetId, addedIds, current.workout.id));
     setTemplateNames(new Map(template.flatMap(t => (t.name ? [[t.exerciseId, t.name]] : []))));
     setLines(diff);
     setStep("template");
@@ -106,7 +103,9 @@ export const FinishSheet = ({
                 size={24}
                 color={line.checked ? "#0A84FF" : "#8e8e93"}
               />
-              <P className="flex-1 text-[17px]">{lineText(line, name)}</P>
+              <P className="flex-1 text-[17px]">
+                {diffLineText(line, name(line.exerciseId), pastAdds.get(line.exerciseId))}
+              </P>
             </Pressable>
           ))}
           <RealButton title="Done" onPress={() => finish(lines)} />

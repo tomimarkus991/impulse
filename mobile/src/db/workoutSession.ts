@@ -508,6 +508,41 @@ export const finishWorkout = (detail: SessionDetail, lines: DiffLine[]) => {
 };
 
 /** Template items for the finish checklist, with exercise names (a removed exercise has no session row). */
+/**
+ * How many earlier finished workouts of this preset had each exercise added on top of the
+ * template with at least one work set. Feeds the "added N times" hint in the finish checklist.
+ */
+export const countPastAdds = async (
+  presetId: number,
+  exerciseIds: string[],
+  excludeWorkoutId: string
+) => {
+  const counts = new Map<string, number>();
+  if (exerciseIds.length === 0) return counts;
+  const rows = await db
+    .selectDistinct({
+      exerciseId: workoutExercisesTable.exerciseId,
+      workoutId: workoutsTable.id,
+    })
+    .from(workoutExercisesTable)
+    .innerJoin(workoutsTable, eq(workoutsTable.id, workoutExercisesTable.workoutId))
+    .innerJoin(workoutSetsTable, eq(workoutSetsTable.workoutExerciseId, workoutExercisesTable.id))
+    .where(
+      and(
+        eq(workoutsTable.presetId, presetId),
+        eq(workoutsTable.status, "finished"),
+        eq(workoutExercisesTable.status, "added"),
+        eq(workoutSetsTable.warmup, false),
+        inArray(workoutExercisesTable.exerciseId, exerciseIds)
+      )
+    );
+  for (const r of rows) {
+    if (r.workoutId === excludeWorkoutId) continue;
+    counts.set(r.exerciseId, (counts.get(r.exerciseId) ?? 0) + 1);
+  }
+  return counts;
+};
+
 export const loadTemplateRefs = (presetId: number) =>
   db
     .select({

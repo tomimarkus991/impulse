@@ -23,13 +23,28 @@ describe("reminderPlan", () => {
     expect(reminderPlan(null, active)).toEqual({ cancel: false, schedule: true });
   });
   it("keeps the reminder of the same workout", () => {
-    expect(reminderPlan({ workoutId: "w1" }, active)).toEqual({ cancel: false, schedule: false });
+    expect(reminderPlan({ workoutId: "w1", notificationId: "n1" }, active)).toEqual({
+      cancel: false,
+      schedule: false,
+    });
+  });
+  it("retries a reminder that couldn't be scheduled", () => {
+    expect(reminderPlan({ workoutId: "w1", notificationId: null }, active)).toEqual({
+      cancel: false,
+      schedule: true,
+    });
   });
   it("cancels when the workout is finished, discarded or gone", () => {
-    expect(reminderPlan({ workoutId: "w1" }, null)).toEqual({ cancel: true, schedule: false });
+    expect(reminderPlan({ workoutId: "w1", notificationId: "n1" }, null)).toEqual({
+      cancel: true,
+      schedule: false,
+    });
   });
   it("replaces the reminder of another workout", () => {
-    expect(reminderPlan({ workoutId: "w0" }, active)).toEqual({ cancel: true, schedule: true });
+    expect(reminderPlan({ workoutId: "w0", notificationId: "n0" }, active)).toEqual({
+      cancel: true,
+      schedule: true,
+    });
   });
   it("does nothing without a workout or a reminder", () => {
     expect(reminderPlan(null, null)).toEqual({ cancel: false, schedule: false });
