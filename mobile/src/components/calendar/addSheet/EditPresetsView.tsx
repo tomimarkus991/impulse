@@ -189,8 +189,8 @@ export const EditPresetsView = ({
               variant="danger"
               size="pill"
               icon="trash-outline"
-              title="Delete"
-              accessibilityLabel={`Delete ${editing.title}`}
+              title="Archive"
+              accessibilityLabel={`Archive ${editing.title}`}
               onPress={() => onDelete(editing)}
             />
           </View>

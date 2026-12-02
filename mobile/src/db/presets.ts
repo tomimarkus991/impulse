@@ -2,8 +2,7 @@ import { eq } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import { canPin, movePinned, nextPinnedPosition, nextPresetId } from "../utils/presets";
 import { markDataChanged } from "../sync/upload";
-import { eventsTable, presetsTable, templateItemsTable } from "./schema";
-import { hasWorkoutsForPreset } from "./workouts";
+import { presetsTable } from "./schema";
 import { SelectPreset } from "./types";
 
 export const loadPresets = () => db.select().from(presetsTable);
@@ -36,28 +35,15 @@ export const updatePreset = async (id: number, changes: { title?: string; color?
 };
 
 /**
- * A preset with sessions is archived (and unpinned) so history keeps resolving it.
- * Otherwise it is deleted with its template items, and events stop pointing at its id,
- * which a later preset may reuse (ids are max+1).
- * Returns what happened so the UI can say so.
+ * Presets are never deleted: archiving hides one from preset lists and the add sheet,
+ * while calendar events, workout history and its template keep pointing at it.
  */
-export const deletePreset = async (id: number): Promise<"archived" | "deleted"> => {
-  if (await hasWorkoutsForPreset(id)) {
-    await db
-      .update(presetsTable)
-      .set({ archived: true, pinned: false, position: 0 })
-      .where(eq(presetsTable.id, id));
-    markDataChanged();
-    return "archived";
-  }
-
-  db.transaction(tx => {
-    tx.delete(templateItemsTable).where(eq(templateItemsTable.presetId, id)).run();
-    tx.update(eventsTable).set({ presetId: null }).where(eq(eventsTable.presetId, id)).run();
-    tx.delete(presetsTable).where(eq(presetsTable.id, id)).run();
-  });
+export const archivePreset = async (id: number) => {
+  await db
+    .update(presetsTable)
+    .set({ archived: true, pinned: false, position: 0 })
+    .where(eq(presetsTable.id, id));
   markDataChanged();
-  return "deleted";
 };
 
 /** Pins or unpins a preset. Returns false when pinning is refused because the grid is full. */

@@ -7,7 +7,7 @@ import { db } from "../../../../app/_layout";
 import { colors } from "../../../config";
 import {
   createPreset,
-  deletePreset,
+  archivePreset,
   loadPresets,
   movePinnedPreset,
   setPresetPinned,
@@ -137,24 +137,22 @@ export const AddSheet = () => {
   };
 
   const confirmDelete = (preset: SelectPreset) => {
-    Alert.alert(`Delete ${preset.title}?`, "Events already on the calendar are kept.", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: async () => {
-          const result = await deletePreset(preset.id);
-          if (result === "archived") {
-            Alert.alert(
-              "Preset archived",
-              "It has workout history, so it was hidden instead of deleted."
-            );
-          }
-          if (selectedPresetId === preset.id) setSelectedPresetId(null);
-          refreshPresets();
+    Alert.alert(
+      `Archive ${preset.title}?`,
+      "It disappears from your presets. Calendar events and workout history stay.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Archive",
+          style: "destructive",
+          onPress: async () => {
+            await archivePreset(preset.id);
+            if (selectedPresetId === preset.id) setSelectedPresetId(null);
+            refreshPresets();
+          },
         },
-      },
-    ]);
+      ]
+    );
   };
 
   const goBack = () => {

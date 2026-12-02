@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Alert, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ExerciseForm } from "../../src/components/exercises/ExerciseForm";
 import { ExercisePicker } from "../../src/components/exercises/ExercisePicker";
@@ -21,6 +21,7 @@ import {
   updateTemplateItem,
 } from "../../src/db/templates";
 import type { SelectExercise, SelectTemplateItem } from "../../src/db/types";
+import { archivePreset } from "../../src/db/presets";
 import { startWorkoutNow } from "../../src/db/workoutSession";
 import { useEvent } from "../../src/hooks/EventContext";
 import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
@@ -35,7 +36,7 @@ import {
 
 export default function TemplateEditorScreen() {
   const presetId = Number(useLocalSearchParams<{ id: string }>().id);
-  const { presets, reloadEvents, reloadWorkoutStatus } = useEvent();
+  const { presets, setPresets, reloadEvents, reloadWorkoutStatus } = useEvent();
   const preset = presets.find((p) => p.id === presetId);
 
   const [items, setItems] = useState<SelectTemplateItem[]>([]);
@@ -174,6 +175,38 @@ export default function TemplateEditorScreen() {
             </View>
           );
         })}
+        {preset && !preset.archived && (
+          <RealButton
+            variant="danger"
+            size="pill"
+            icon="archive-outline"
+            title="Archive preset"
+            className="self-center mt-6"
+            accessibilityLabel={`Archive ${preset.title}`}
+            onPress={() =>
+              Alert.alert(
+                `Archive ${preset.title}?`,
+                "It disappears from your presets. Calendar events and workout history stay.",
+                [
+                  { text: "Cancel", style: "cancel" },
+                  {
+                    text: "Archive",
+                    style: "destructive",
+                    onPress: async () => {
+                      await archivePreset(preset.id);
+                      setPresets((all) =>
+                        all.map((p) =>
+                          p.id === preset.id ? { ...p, archived: true, pinned: false, position: 0 } : p,
+                        ),
+                      );
+                      router.back();
+                    },
+                  },
+                ],
+              )
+            }
+          />
+        )}
       </ScrollView>
 
       <View className="absolute bottom-0 left-0 right-0 gap-2 px-5 pt-3 pb-8 bg-background">
