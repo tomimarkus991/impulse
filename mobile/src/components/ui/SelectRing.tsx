@@ -10,11 +10,11 @@ import Animated, {
 const SPREAD = 8;
 
 /**
- * Ripple: a ring that spreads 8px out from an item and fades when it becomes selected
+ * Select ring: a ring that spreads 8px out from an item and fades when it becomes selected
  * (as the service-permission admin's filter chips do). Render it as the first child of a
  * non-clipping wrapper around the item; it plays on select only, not on mount or deselect.
  */
-export const SelectRipple = ({
+export const SelectRing = ({
   selected,
   color,
   radius,

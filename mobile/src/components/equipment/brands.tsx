@@ -1,7 +1,7 @@
 import React from "react";
 import { Image, Pressable, View } from "react-native";
 import { P } from "../P";
-import { SelectRipple } from "../ui/SelectRipple";
+import { SelectRing } from "../ui/SelectRing";
 
 /**
  * Known band brands with their logo and colours. The Gornation mark is a white-on-transparent
@@ -67,7 +67,7 @@ export const BrandChip = ({
   const s = brand.selected;
   return (
     <View>
-      <SelectRipple selected={selected} color={s.outline ?? s.glow} radius={24} />
+      <SelectRing selected={selected} color={s.outline ?? s.glow} radius={24} />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={brand.name}
