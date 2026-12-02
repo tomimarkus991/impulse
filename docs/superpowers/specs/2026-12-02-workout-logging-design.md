@@ -230,14 +230,21 @@ Route: `app/workout/[id].tsx` (full screen).
 
 ### Finishing
 
-1. **Summary:** duration, sets done vs planned per exercise, skipped exercises, and the session note.
-2. **Template update checklist.** One line per difference from the template:
+Finish opens a full page (it slides up over the workout; its ⌄ button goes back without saving anything). The page is a list of sections, and a section with nothing to show is left out:
+
+1. **Header** in the preset colour with a confetti burst: "Workout done", the preset title, and the date · bodyweight.
+2. **Tiles:** time, sets done / planned (skipped exercises don't count), and volume (reps × `totalKg` over work sets of rep exercises, so bodyweight counts for bodyweight exercises; shown as kg, or tonnes from 1000 kg).
+3. **Achievements:** hidden until achievements exist.
+4. **vs last time:** each exercise on the workout's timeline with its work sets (`8 · 8 · 7 @ +14 kg`, the load only when every set shares it) and a comparison of today's best work set with last time's (the history the ghosts use): heaviest load first, then the most reps (seconds for holds, minutes for durations; the weaker side for per-side sets; partials only when a set has no full block). It reads `▲ +2 kg`, `▲ +1 rep`, `▼ −1 rep`, `= same` or `first time`. Band assistance isn't compared. Skipped exercises are greyed out.
+5. **Update template?** checklist. One line per difference from the template:
    - an added exercise → "Add X to template" (checked by default). When earlier finished workouts of the same preset also added it (with a work set), the line ends with "· added N times", N counting this workout too. The count comes from those workouts' `added` rows; nothing extra is stored, so adds from before the exercise was last removed from the template count too.
    - a skipped exercise, or one removed from the workout (a template item with no session row) → "Remove X from template" (unchecked)
    - more confirmed non-warm-up sets than planned → "X: 3 → 4 sets" (unchecked)
 
-   Checked lines are applied to `template_item`. With no differences, the step is skipped.
-3. `status = finished`, `finishedAt = now`. The event shows a ✓ mark on the calendar.
+   Checked lines are applied to `template_item`. With no differences, the section is left out.
+6. **Note:** the session note, when there is one.
+
+One **Finish** button at the bottom writes everything at once: `status = finished`, `finishedAt = now`. The event shows a ✓ mark on the calendar.
 
 Finished sessions stay editable from **View workout**: sets, segments, notes and bodyweight. Edits to bodyweight recompute `totalKg` for that session's bodyweight-style segments.
 

@@ -26,7 +26,7 @@ import {
   ExerciseCard,
 } from "../../src/components/workout/ExerciseCard";
 import { ExerciseMenuSheet } from "../../src/components/workout/ExerciseMenuSheet";
-import { FinishSheet } from "../../src/components/workout/FinishSheet";
+import { FinishPage } from "../../src/components/workout/FinishPage";
 import { SetEditor } from "../../src/components/workout/SetEditor";
 import { SetNoteSheet } from "../../src/components/workout/SetNoteSheet";
 import {
@@ -462,8 +462,12 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       </Sheet>
 
       {finishing && (
-        <FinishSheet
+        <FinishPage
           detail={detail}
+          title={title}
+          color={color}
+          lastByWe={lastByWe}
+          bandNames={bandNames}
           onClose={() => setFinishing(false)}
           onFinished={async () => {
             await clearRestTimer();
