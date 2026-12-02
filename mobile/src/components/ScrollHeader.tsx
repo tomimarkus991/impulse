@@ -33,7 +33,9 @@ export const DynamicHeader = ({ month, title, showWeekdays = true, accessory }: 
     <View className={accessory ? "pt-7 pb-3" : "h-28 pt-7"}>
       <View className="flex-row justify-between mx-5 mb-3">
         <Animated.View key={heading} entering={FadeIn.duration(200)} style={{ flex: 1 }}>
-          <P className="text-2xl font-semibold">{heading}</P>
+          <P className="text-2xl" fontFamily="Rubik-SemiBold">
+            {heading}
+          </P>
         </Animated.View>
         {/* Dev-only: fills the calendar with generated test events */}
         <View className="flex-row items-center gap-4">
