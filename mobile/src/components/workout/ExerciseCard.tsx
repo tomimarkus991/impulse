@@ -309,7 +309,7 @@ export const ExerciseCard = ({
       <View className="flex-1 pb-3 pl-1">
         {collapsed ? (
           // Each state fades in while the list glides to the new height (see the workout screen)
-          <Animated.View key="collapsed" entering={FadeIn.duration(220)}>
+          <Animated.View key="collapsed" entering={FadeIn.duration(350)}>
             <Pressable
               accessibilityRole="button"
               accessibilityHint="Opens the exercise"
@@ -336,7 +336,7 @@ export const ExerciseCard = ({
         ) : (
           <Animated.View
             key="open"
-            entering={FadeIn.duration(220)}
+            entering={FadeIn.duration(350)}
             className="gap-3 p-4 rounded-[18px] bg-[#222221]"
             style={cardLift}
           >

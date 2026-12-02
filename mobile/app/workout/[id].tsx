@@ -2,6 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, View } from "react-native";
 import Animated, {
+  Easing,
   LinearTransition,
   runOnJS,
   useAnimatedReaction,
@@ -11,7 +12,9 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // Cards and rows below glide into place when a card collapses or the header resizes
-const GLIDE = LinearTransition.duration(250);
+const GLIDE = LinearTransition.duration(450).easing(Easing.inOut(Easing.cubic));
+// A finished card stays open this long after its confetti, so all its ticks can be seen
+const HOLD_AFTER_CONFETTI_MS = 800;
 import { EquipmentForm } from "../../src/components/equipment/EquipmentForm";
 import { ExercisePicker } from "../../src/components/exercises/ExercisePicker";
 import { P } from "../../src/components/P";
@@ -292,11 +295,15 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                   handlers={handlers}
                   onToggle={() => toggle(id)}
                   onCelebrated={() =>
-                    setCelebrating(c => {
-                      const next = new Set(c);
-                      next.delete(id);
-                      return next;
-                    })
+                    setTimeout(
+                      () =>
+                        setCelebrating(c => {
+                          const next = new Set(c);
+                          next.delete(id);
+                          return next;
+                        }),
+                      HOLD_AFTER_CONFETTI_MS
+                    )
                   }
                 />
               </Animated.View>
