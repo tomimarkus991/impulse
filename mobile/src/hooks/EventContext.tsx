@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, ReactNode } from "react";
 import { SelectEvent, SelectPreset } from "../db/types";
 import { loadWorkoutStatuses } from "../db/workoutSession";
+import { syncUnfinishedReminder } from "../workout/unfinishedReminder";
 
 type ContextType = {
   events: Map<string, SelectEvent[]>;
@@ -23,7 +24,11 @@ export const EventProvider = ({ children }: { children: ReactNode }) => {
   const [dataVersion, setDataVersion] = useState(0);
   const [workoutStatus, setWorkoutStatus] = useState<Map<number, string>>(new Map());
 
-  const reloadWorkoutStatus = async () => setWorkoutStatus(await loadWorkoutStatuses());
+  // Every start, finish and discard reloads the statuses, so the 6-hour reminder follows here too
+  const reloadWorkoutStatus = async () => {
+    setWorkoutStatus(await loadWorkoutStatuses());
+    syncUnfinishedReminder();
+  };
 
   const reloadEvents = () => {
     setEvents(new Map());

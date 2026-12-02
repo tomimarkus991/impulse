@@ -2,7 +2,8 @@ import { setDefaultOptions } from "date-fns";
 import { drizzle } from "drizzle-orm/expo-sqlite";
 import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
 import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
+import * as Notifications from "expo-notifications";
+import { router, Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import * as SQLite from "expo-sqlite";
 import React, { useEffect, useState } from "react";
@@ -19,6 +20,7 @@ import { EventProvider, useEvent } from "../src/hooks/EventContext";
 import { SelectProvider } from "../src/hooks/SelectContext";
 import { rescheduleDailyDigest, setupNotifications } from "../src/notifications/dailyDigest";
 import { uploadSnapshot } from "../src/sync/upload";
+import { UNFINISHED_NOTIFICATION_TYPE } from "../src/workout/unfinishedReminder";
 import { useRestTimer } from "../src/workout/useRestTimer";
 
 export {
@@ -110,6 +112,23 @@ const RestTimerWatcher = () => {
   return null;
 };
 
+/** Tapping the "still running" notification opens that workout, also when it launched the app. */
+const UnfinishedNotificationOpener = () => {
+  useEffect(() => {
+    const open = (response: Notifications.NotificationResponse | null) => {
+      const data = response?.notification.request.content.data;
+      if (data?.type !== UNFINISHED_NOTIFICATION_TYPE || typeof data.workoutId !== "string") return;
+      // Handled once: a later launch must not open it again
+      Notifications.clearLastNotificationResponse();
+      router.push(`/workout/${data.workoutId}`);
+    };
+    open(Notifications.getLastNotificationResponse());
+    const subscription = Notifications.addNotificationResponseReceivedListener(open);
+    return () => subscription.remove();
+  }, []);
+  return null;
+};
+
 function RootLayoutNav() {
   useEffect(() => {
     (async () => {
@@ -148,6 +167,7 @@ function RootLayoutNav() {
                 />
               </Stack>
               <WorkoutBubble />
+              <UnfinishedNotificationOpener />
             </SelectProvider>
           </ModalProvider>
         </EventProvider>

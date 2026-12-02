@@ -5,6 +5,7 @@ import { db } from "../../app/_layout";
 import { eventsTable } from "../db/schema";
 import { getNotificationSettings } from "../settings/notificationSettings";
 import { REST_CHANNEL_ID, REST_NOTIFICATION_TYPE } from "../workout/restTimerStore";
+import { UNFINISHED_CHANNEL_ID } from "../workout/unfinishedReminder";
 import { buildDigests, getDigestWindow } from "./digest";
 
 const ANDROID_CHANNEL_ID = "daily-digest";
@@ -33,6 +34,10 @@ export const setupNotifications = async () => {
       name: "Rest timer",
       importance: Notifications.AndroidImportance.HIGH,
       vibrationPattern: [0, 400, 200, 400],
+    });
+    await Notifications.setNotificationChannelAsync(UNFINISHED_CHANNEL_ID, {
+      name: "Unfinished workout",
+      importance: Notifications.AndroidImportance.DEFAULT,
     });
   }
 

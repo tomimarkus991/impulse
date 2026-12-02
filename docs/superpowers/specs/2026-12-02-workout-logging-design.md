@@ -223,7 +223,8 @@ Route: `app/workout/[id].tsx` (full screen).
 ### Interruptions
 
 - Every confirm or edit is written to SQLite immediately.
-- **Workout bubble:** while a session is `active`, a round bubble in the preset colour floats over every screen except the workout screen (it replaces the calendar banner and its 6-hour "unfinished" label). It shows the workout clock; during rest, a ring counts the rest down around it. Tapping it opens the workout. It can be dragged anywhere, snaps to the nearest side edge on release, and remembers its position in the kv-store (`workout.bubble`).
+- **Workout bubble:** while a session is `active`, a round bubble in the preset colour floats over every screen except the workout screen (it replaces the calendar banner and its 6-hour "unfinished" label). It shows the workout clock; during rest, a ring counts the rest down around it. Tapping it opens the workout. It can be dragged anywhere, snaps to the nearest side edge on release, and remembers its position in the kv-store (`workout.bubble`). Once the workout started six hours ago or more, the bubble turns grey with a small orange "!" badge.
+- **Unfinished notification:** a local notification ("Push is still running" / "Finish or discard it.") is scheduled for six hours after the start, with `data.type = "unfinished"` and the workout id; tapping it opens the workout (also when it launches the app). Every start, finish and discard reloads the workout statuses (`reloadWorkoutStatus`), which also matches the reminder to the active workout: it schedules one for a newly active workout and cancels it once no workout, or another one, is active. Its id is kept in the kv-store (`workout.unfinishedReminder`), so it can be cancelled after a restart. The digest and the rest timer only cancel their own notifications (by type or by stored id). Android gets its own "Unfinished workout" channel.
 
 ### Finishing
 
@@ -272,6 +273,7 @@ Finished sessions stay editable from **View workout**: sets, segments, notes and
 - `setBlocks`: block inheritance, drops, per-side copy and mirroring, default/ghost prefill, round trip to segments.
 - `sessionFlow`: done detection, card state, superset row order and next row, progress, collapsed summary.
 - `bubblePosition`: snap to the nearest side edge, clamped to the screen.
+- `unfinished`: the six-hour check, and when to schedule or cancel the reminder.
 - Backup: v1 parses into v2 shape, v2 round-trip, invalid rows rejected.
 
 ### API (JUnit + Testcontainers)
