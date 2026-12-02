@@ -106,55 +106,60 @@ export const RealButton = ({
   const textColor = disabled ? DISABLED.text : v.text;
   const iconOnly = !!icon && title == null && children == null;
   return (
+    // NativeWind turns `className` + a style callback into a style array, and Pressable only calls
+    // a callback, not one inside an array: the colour and lip were dropped. So the look lives on an
+    // inner View with a plain style object, rendered from Pressable's `pressed` state.
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
-      className={clsx(
-        "items-center justify-center",
-        iconOnly ? ICON_ONLY[size] : s.className,
-        className
-      )}
-      style={({ pressed }) =>
-        disabled
-          ? {
-              // Keeps its raised shape so it still reads as a button, just muted and unpressable
-              backgroundColor: DISABLED.bg,
-              borderBottomWidth: s.lip,
-              borderBottomColor: DISABLED.lip,
-              opacity: 0.6,
-            }
-          : {
-              backgroundColor: v.bg,
-              borderBottomWidth: pressed ? s.lip - s.sink : s.lip,
-              borderBottomColor: v.lip,
-              ...(variant === "outline" && { borderWidth: 2, borderColor: v.lip }),
-              transform: [{ translateY: pressed ? s.sink : 0 }],
-              shadowColor: v.glow,
-              shadowOpacity: v.glowOpacity,
-              shadowRadius: v.glowRadius,
-              shadowOffset: { width: 0, height: 4 },
-              elevation: variant === "outline" ? 0 : pressed ? 1 : 5,
-            }
-      }
+      className={className}
     >
-      {children ?? (
-        <View className="flex-row items-center gap-2">
-          {icon && <Ionicons name={icon} size={18} color={textColor} />}
-          {title != null && (
-            <P
-              className={s.text}
-              fontFamily={
-                variant === "primary" || variant === "success" || variant === "outline"
-                  ? "Rubik-SemiBold"
-                  : "Rubik-Medium"
-              }
-              style={{ color: textColor }}
-            >
-              {title}
-            </P>
+      {({ pressed }) => (
+        <View
+          className={clsx("items-center justify-center", iconOnly ? ICON_ONLY[size] : s.className)}
+          style={
+            disabled
+              ? {
+                  // Keeps its raised shape so it still reads as a button, just muted and unpressable
+                  backgroundColor: DISABLED.bg,
+                  borderBottomWidth: s.lip,
+                  borderBottomColor: DISABLED.lip,
+                  opacity: 0.6,
+                }
+              : {
+                  backgroundColor: v.bg,
+                  borderBottomWidth: pressed ? s.lip - s.sink : s.lip,
+                  borderBottomColor: v.lip,
+                  ...(variant === "outline" && { borderWidth: 2, borderColor: v.lip }),
+                  transform: [{ translateY: pressed ? s.sink : 0 }],
+                  shadowColor: v.glow,
+                  shadowOpacity: v.glowOpacity,
+                  shadowRadius: v.glowRadius,
+                  shadowOffset: { width: 0, height: 4 },
+                  elevation: variant === "outline" ? 0 : pressed ? 1 : 5,
+                }
+          }
+        >
+          {children ?? (
+            <View className="flex-row items-center gap-2">
+              {icon && <Ionicons name={icon} size={18} color={textColor} />}
+              {title != null && (
+                <P
+                  className={s.text}
+                  fontFamily={
+                    variant === "primary" || variant === "success" || variant === "outline"
+                      ? "Rubik-SemiBold"
+                      : "Rubik-Medium"
+                  }
+                  style={{ color: textColor }}
+                >
+                  {title}
+                </P>
+              )}
+            </View>
           )}
         </View>
       )}
