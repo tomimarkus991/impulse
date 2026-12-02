@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useImperativeHandle, useMemo } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -6,17 +6,21 @@ import Animated, {
   runOnJS,
   SharedValue,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
 import { SelectEvent } from "../../db/types";
 import { MonthPage } from "./MonthPage";
+import { PagerHandle, slideTo } from "./slideTo";
 
 interface Props {
   anchorMonth: Date;
   monthIndex: number;
   setMonthIndex: (index: number) => void;
   setSelectedEvent: (event: SelectEvent) => void;
+  /** Lets the header's today button move the pager */
+  controlRef?: React.Ref<PagerHandle>;
 }
 
 const SWIPE_DISTANCE_RATIO = 0.25;
@@ -47,7 +51,14 @@ const Page = ({ pageIndex, offset, width, children }: PageProps) => {
  * Horizontal month pager. Pages are keyed and positioned by month index, so the previous and next
  * months stay mounted and nothing remounts or jumps when the index changes.
  */
-export const MonthPager = ({ anchorMonth, monthIndex, setMonthIndex, setSelectedEvent }: Props) => {
+export const MonthPager = ({
+  anchorMonth,
+  monthIndex,
+  setMonthIndex,
+  setSelectedEvent,
+  controlRef,
+}: Props) => {
+  const reduceMotion = useReducedMotion();
   const { width } = useWindowDimensions();
   const index = useSharedValue(monthIndex);
   const offset = useSharedValue(-monthIndex * width);
@@ -57,6 +68,15 @@ export const MonthPager = ({ anchorMonth, monthIndex, setMonthIndex, setSelected
     index.value = monthIndex;
     offset.value = -monthIndex * width;
   }, [width]);
+
+  // Start the slide first, then update React, so the slide doesn't wait for the render
+  useImperativeHandle(controlRef, () => ({
+    goTo: target => {
+      if (target === index.value) return;
+      slideTo(index, offset, target, width, reduceMotion);
+      setMonthIndex(target);
+    },
+  }));
 
   const pan = useMemo(
     () =>

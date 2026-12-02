@@ -15,6 +15,7 @@ import { loadTemplateCounts } from "../../../db/templates";
 import { SelectEvent } from "../../../db/types";
 import { loadFinishedDurations } from "../../../db/workouts";
 import { useEvent } from "../../../hooks/EventContext";
+import { PagerHandle, slideTo } from "../slideTo";
 import { WeekPage } from "./WeekPage";
 
 interface Props {
@@ -26,9 +27,7 @@ interface Props {
   controlRef?: React.Ref<WeekPagerHandle>;
 }
 
-export interface WeekPagerHandle {
-  step: (delta: number) => void;
-}
+export type WeekPagerHandle = PagerHandle;
 
 // Same swipe feel as MonthPager
 const SWIPE_DISTANCE_RATIO = 0.25;
@@ -117,13 +116,9 @@ export const WeekPager = ({
   // An arrow starts the slide first and updates React after, like a swipe does. The next week is
   // already mounted, so it slides in at once while React mounts the week after it.
   useImperativeHandle(controlRef, () => ({
-    step: delta => {
-      const target = index.value + delta;
-      index.value = target;
-      offset.value = withTiming(-target * width, {
-        duration: reduceMotion ? 0 : 250,
-        easing: Easing.out(Easing.cubic),
-      });
+    goTo: target => {
+      if (target === index.value) return;
+      slideTo(index, offset, target, width, reduceMotion);
       setWeekIndex(target);
     },
   }));

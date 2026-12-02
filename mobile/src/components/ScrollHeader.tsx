@@ -34,6 +34,8 @@ interface Props {
   /** Previous / next arrows beside the title (the week view) */
   onPrev?: () => void;
   onNext?: () => void;
+  /** Today's date beside the arrows; jumps to today's week or month */
+  onToday?: () => void;
   /** The week or month offset; when it grows the title slides in from the right, else the left */
   step?: number;
 }
@@ -71,6 +73,32 @@ const StepButton = ({
   );
 };
 
+/** Today's date, e.g. "2 Dec", as a pressable chip like the arrows */
+const TodayButton = ({ onPress }: { onPress: () => void }) => {
+  const [pressed, setPressed] = useState(false);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Go to today"
+      onPress={onPress}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      hitSlop={6}
+      className="items-center justify-center h-9 px-3 rounded-[10px]"
+      style={{
+        backgroundColor: pressed ? "#4a4a49" : "#3a3a39",
+        borderBottomWidth: pressed ? 1 : 3,
+        borderBottomColor: "#1f1f1e",
+        transform: [{ translateY: pressed ? 2 : 0 }],
+      }}
+    >
+      <P className="text-[14px]" fontFamily="Rubik-SemiBold">
+        {format(new Date(), "d MMM")}
+      </P>
+    </Pressable>
+  );
+};
+
 export const DynamicHeader = ({
   month,
   title,
@@ -78,6 +106,7 @@ export const DynamicHeader = ({
   accessory,
   onPrev,
   onNext,
+  onToday,
   step,
 }: Props) => {
   const heading = title ?? format(month, "MMMM yy");
@@ -113,10 +142,15 @@ export const DynamicHeader = ({
             </P>
           </Animated.View>
         </View>
-        {onPrev && onNext && (
+        {(onToday || (onPrev && onNext)) && (
           <View className="flex-row gap-2 mr-4">
-            <StepButton icon="chevron-back" label="Previous week" onPress={onPrev} />
-            <StepButton icon="chevron-forward" label="Next week" onPress={onNext} />
+            {onToday && <TodayButton onPress={onToday} />}
+            {onPrev && onNext && (
+              <>
+                <StepButton icon="chevron-back" label="Previous week" onPress={onPrev} />
+                <StepButton icon="chevron-forward" label="Next week" onPress={onNext} />
+              </>
+            )}
           </View>
         )}
         <View className="flex-row items-center gap-4">

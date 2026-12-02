@@ -11,7 +11,8 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { AddSheet } from "../../src/components/calendar/addSheet/AddSheet";
 import { EditEventModal } from "../../src/components/calendar/event/EditEventModal";
 import { RestModal } from "../../src/components/calendar/modals/RestModal";
-import { WeekPager, WeekPagerHandle } from "../../src/components/calendar/week/WeekPager";
+import { WeekPager } from "../../src/components/calendar/week/WeekPager";
+import { PagerHandle } from "../../src/components/calendar/slideTo";
 import { ResumeBanner } from "../../src/components/workout/ResumeBanner";
 import { MonthPager } from "../../src/components/calendar/MonthPager";
 import { DynamicHeader } from "../../src/components/ScrollHeader";
@@ -37,7 +38,10 @@ export default function TabOneScreen() {
   const [anchorWeek] = useState(() => weekStartOf(new Date()));
   const [monthIndex, setMonthIndex] = useState(0);
   const [weekIndex, setWeekIndex] = useState(0);
-  const weekPager = useRef<WeekPagerHandle>(null);
+  const weekPager = useRef<PagerHandle>(null);
+  const monthPager = useRef<PagerHandle>(null);
+  // The tabs switch at once; the pagers swap a frame later (see changeView)
+  const [tab, setTab] = useState<CalendarView>("week");
 
   const currentMonth = useMemo(() => addMonths(anchorMonth, monthIndex), [anchorMonth, monthIndex]);
   const currentWeek = useMemo(() => addWeeks(anchorWeek, weekIndex), [anchorWeek, weekIndex]);
@@ -47,15 +51,20 @@ export default function TabOneScreen() {
 
   // Switching keeps your place: Month opens on the week's month, Week opens on today's week when
   // that month holds today, otherwise on the month's first week
+  // The pill moves first; the pager swap (which mounts three weeks or months) waits a frame, so
+  // the pill doesn't sit still until the new pages are built
   const changeView = (next: CalendarView) => {
-    if (next === view) return;
-    if (next === "month") {
-      setMonthIndex(differenceInCalendarMonths(currentWeek, anchorMonth));
-    } else {
-      const target = isSameMonth(currentMonth, new Date()) ? new Date() : currentMonth;
-      setWeekIndex(differenceInCalendarWeeks(target, anchorWeek, WEEK));
-    }
-    setView(next);
+    if (next === tab) return;
+    setTab(next);
+    requestAnimationFrame(() => {
+      if (next === "month") {
+        setMonthIndex(differenceInCalendarMonths(currentWeek, anchorMonth));
+      } else {
+        const target = isSameMonth(currentMonth, new Date()) ? new Date() : currentMonth;
+        setWeekIndex(differenceInCalendarWeeks(target, anchorWeek, WEEK));
+      }
+      setView(next);
+    });
   };
 
   return (
@@ -65,11 +74,16 @@ export default function TabOneScreen() {
           month={currentMonth}
           title={view === "week" ? weekTitle(currentWeek) : undefined}
           showWeekdays={view === "month"}
-          onPrev={view === "week" ? () => weekPager.current?.step(-1) : undefined}
-          onNext={view === "week" ? () => weekPager.current?.step(1) : undefined}
+          onPrev={view === "week" ? () => weekPager.current?.goTo(weekIndex - 1) : undefined}
+          onNext={view === "week" ? () => weekPager.current?.goTo(weekIndex + 1) : undefined}
+          onToday={() =>
+            view === "week"
+              ? weekPager.current?.goTo(differenceInCalendarWeeks(new Date(), anchorWeek, WEEK))
+              : monthPager.current?.goTo(differenceInCalendarMonths(new Date(), anchorMonth))
+          }
           step={view === "week" ? weekIndex : monthIndex}
           accessory={
-            <SlidingTabs tone="primary" options={VIEWS} value={view} onChange={changeView} />
+            <SlidingTabs tone="primary" options={VIEWS} value={tab} onChange={changeView} />
           }
         />
         <ResumeBanner />
@@ -83,6 +97,7 @@ export default function TabOneScreen() {
           />
         ) : (
           <MonthPager
+            controlRef={monthPager}
             anchorMonth={anchorMonth}
             monthIndex={monthIndex}
             setMonthIndex={setMonthIndex}
