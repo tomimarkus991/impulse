@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Pressable, ScrollView, View } from "react-native";
 import Animated, {
+  Easing,
   FadeIn,
   FadeOut,
   LinearTransition,
@@ -63,7 +64,8 @@ export default function TemplateEditorScreen() {
   const motion = reduceMotion
     ? {}
     : {
-        layout: LinearTransition.springify().damping(20).stiffness(220),
+        // No spring: opening a card resizes the whole list, and a spring made it bounce
+        layout: LinearTransition.duration(220).easing(Easing.out(Easing.cubic)),
         entering: FadeIn.duration(200),
         exiting: FadeOut.duration(150),
       };
