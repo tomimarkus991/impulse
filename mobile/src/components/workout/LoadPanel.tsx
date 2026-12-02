@@ -1,0 +1,115 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import React, { useState } from "react";
+import { Pressable, TextInput, View } from "react-native";
+import type { BandUse, LoadStyle, SelectEquipment } from "../../db/types";
+import type { Load } from "../../workout/setBlocks";
+import { inputTextStyle } from "../calendar/addSheet/ColorSwatches";
+import { BandPicture } from "../equipment/BandPicture";
+import { P } from "../P";
+import { toNumber } from "../ui/Field";
+import { StepButton } from "../ui/StepButton";
+
+// Tapping a band chip cycles off → ×1 → ×2 → off
+const cycleBand = (bands: BandUse[], id: string): BandUse[] => {
+  const current = bands.find(b => b.equipmentId === id);
+  if (!current) return [...bands, { equipmentId: id, wraps: 1 }];
+  if (current.wraps === 1) return bands.map(b => (b.equipmentId === id ? { ...b, wraps: 2 } : b));
+  return bands.filter(b => b.equipmentId !== id);
+};
+
+const round = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * Inline editor for a load: kg (typed or − / + 1 kg, hold to repeat) and band chips.
+ * Inline rather than a sheet, because it opens inside the set editor's sheet.
+ */
+export const LoadPanel = ({
+  title,
+  value,
+  loadStyle,
+  bands,
+  onChange,
+  onDone,
+  onAddBands,
+}: {
+  title: string;
+  value: Load;
+  loadStyle: LoadStyle;
+  bands: SelectEquipment[];
+  onChange: (load: Load) => void;
+  onDone: () => void;
+  onAddBands: () => void;
+}) => {
+  const [text, setText] = useState(value.loadKg?.toString() ?? "");
+  const step = (delta: number) => {
+    const next = Math.max(0, round((value.loadKg ?? 0) + delta));
+    setText(next ? next.toString() : "");
+    onChange({ ...value, loadKg: next || null });
+  };
+
+  return (
+    <View className="gap-3 p-3 rounded-[18px] bg-[#2c2c2b]">
+      <View className="flex-row items-center justify-between">
+        <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">{title}</P>
+        <Pressable accessibilityRole="button" onPress={onDone} hitSlop={10}>
+          <P className="text-[15px] text-primary" fontFamily="Rubik-SemiBold">
+            Done
+          </P>
+        </Pressable>
+      </View>
+      <View className="flex-row items-center gap-3">
+        <StepButton icon="remove" label="1 kg less" onStep={() => step(-1)} />
+        <View className="flex-row items-center flex-1 h-11 px-3 rounded-[14px] bg-[#222221]">
+          {loadStyle === "bodyweight" && <P className="text-lg text-[#a1a1a6]">+</P>}
+          <TextInput
+            accessibilityLabel={loadStyle === "bodyweight" ? "Added kg" : "Weight kg"}
+            keyboardType="decimal-pad"
+            placeholder="0"
+            placeholderTextColor="#6b6b6e"
+            value={text}
+            onChangeText={t => {
+              setText(t);
+              onChange({ ...value, loadKg: toNumber(t) || null });
+            }}
+            className="flex-1 text-lg text-center text-white"
+            style={[inputTextStyle, { fontFamily: "Rubik-SemiBold" }]}
+          />
+          <P className="text-lg text-[#a1a1a6]">kg</P>
+        </View>
+        <StepButton icon="add" label="1 kg more" onStep={() => step(1)} />
+      </View>
+      {loadStyle === "bodyweight" &&
+        (bands.length === 0 ? (
+          <Pressable onPress={onAddBands} className="flex-row items-center gap-2 h-10">
+            <Ionicons name="add-circle-outline" size={20} color="#0A84FF" />
+            <P className="text-[15px] text-primary">Add your bands</P>
+          </Pressable>
+        ) : (
+          <View className="flex-row flex-wrap gap-2">
+            {bands.map(b => {
+              const use = value.bands.find(u => u.equipmentId === b.id);
+              return (
+                <Pressable
+                  key={b.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${b.name}${use ? ` ×${use.wraps}` : ""}`}
+                  onPress={() => onChange({ ...value, bands: cycleBand(value.bands, b.id) })}
+                >
+                  <View
+                    className="flex-row items-center gap-2 px-3 h-9 rounded-full"
+                    style={{ backgroundColor: use ? "#0A84FF" : "#3a3a39" }}
+                  >
+                    <BandPicture image={b.image} color={b.color} size={20} />
+                    <P className="text-[14px] text-white">
+                      {b.name}
+                      {use ? ` ×${use.wraps}` : ""}
+                    </P>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
+    </View>
+  );
+};

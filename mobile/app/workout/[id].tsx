@@ -248,22 +248,16 @@ export default function WorkoutScreen() {
 
       {editing && (
         <SetEditor
-          visible
           title={editing.we.exercise.name}
           kind={editing.we.exercise.kind as ExerciseKind}
           perSide={editing.we.exercise.perSide}
+          loadStyle={editing.we.exercise.loadStyle as LoadStyle}
+          targetMin={editing.we.targetMin}
+          targetMax={editing.we.targetMax}
           initial={editing.draft}
           bands={activeBands}
+          bandNames={bandNames}
           onSave={draft => save(editing.we, draft, editing.setId)}
-          onDelete={
-            editing.setId
-              ? () => {
-                  deleteSet(editing.setId!);
-                  setEditing(null);
-                  reload();
-                }
-              : undefined
-          }
           onClose={() => setEditing(null)}
           onAddBands={() => setAddingBands(true)}
         />

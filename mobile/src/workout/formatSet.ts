@@ -15,15 +15,22 @@ const value = (s: SegmentDraft, kind: ExerciseKind) => {
   return `${n}${side}${suffix}`;
 };
 
-const load = (s: SegmentDraft, loadStyle: LoadStyle, bandNames: Map<string, string>) => {
+const loadParts = (
+  s: Pick<SegmentDraft, "loadKg" | "bands">,
+  loadStyle: LoadStyle,
+  bandNames: Map<string, string>
+) => {
   const parts: string[] = [];
   if (s.loadKg) parts.push(loadStyle === "bodyweight" ? `+${s.loadKg} kg` : `${s.loadKg} kg`);
   for (const b of s.bands) {
     const name = bandNames.get(b.equipmentId) ?? "band";
     parts.push(b.wraps === 2 ? `${name} ×2` : name);
   }
-  return parts.join(" + ");
+  return parts;
 };
+
+const load = (s: SegmentDraft, loadStyle: LoadStyle, bandNames: Map<string, string>) =>
+  loadParts(s, loadStyle, bandNames).join(" + ");
 
 /** Ghost/confirmed set text: "8 · +14 kg", "12 · Gornation heavy ×2", "5L 5R", "9 + 3 (Gornation heavy)". */
 export const formatSet = (
@@ -44,4 +51,15 @@ export const formatSet = (
   return segments
     .map((s, i) => (loads[i] ? `${value(s, kind)} (${loads[i]})` : value(s, kind)))
     .join(" + ");
+};
+
+/** The set editor's load line: "+20 kg · Medium band", "Bodyweight" / "No weight" when empty. */
+export const formatLoad = (
+  l: { loadKg: number | null; bands: SegmentDraft["bands"] },
+  loadStyle: LoadStyle,
+  bandNames: Map<string, string>
+) => {
+  const parts = loadParts(l, loadStyle, bandNames);
+  if (parts.length) return parts.join(" · ");
+  return loadStyle === "bodyweight" ? "Bodyweight" : "No weight";
 };

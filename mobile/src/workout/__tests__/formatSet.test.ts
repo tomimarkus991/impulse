@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { formatSet } from "../formatSet";
+import { formatLoad, formatSet } from "../formatSet";
 import type { SegmentDraft } from "../types";
 
 const seg = (s: Partial<SegmentDraft>): SegmentDraft => ({
@@ -84,5 +84,18 @@ describe("formatSet", () => {
         names
       )
     ).toBe("4 · band");
+  });
+});
+
+describe("formatLoad", () => {
+  it("joins added load and bands with a dot", () => {
+    expect(
+      formatLoad({ loadKg: 20, bands: [{ equipmentId: "b1", wraps: 2 }] }, "bodyweight", names)
+    ).toBe("+20 kg · Gornation heavy ×2");
+    expect(formatLoad({ loadKg: 12, bands: [] }, "external", names)).toBe("12 kg");
+  });
+  it("names an empty load", () => {
+    expect(formatLoad({ loadKg: null, bands: [] }, "bodyweight", names)).toBe("Bodyweight");
+    expect(formatLoad({ loadKg: null, bands: [] }, "external", names)).toBe("No weight");
   });
 });
