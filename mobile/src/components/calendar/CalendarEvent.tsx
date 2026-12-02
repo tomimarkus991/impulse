@@ -18,7 +18,12 @@ export const CalendarEvent = ({ id, color, title, onPress }: Props) => {
       onPress={onPress}
       key={id}
       className={clsx("px-[0.3rem] rounded-md mb-1 justify-center items-center flex-row gap-0.5")}
-      style={{ backgroundColor: color }}
+      // A darker bottom edge gives the pill depth, like the RealButtons
+      style={{
+        backgroundColor: color,
+        borderBottomWidth: 2,
+        borderBottomColor: "rgba(0,0,0,0.35)",
+      }}
       android_ripple={{ color: "transparent" }}
     >
       {done && <Ionicons name="checkmark" size={12} color={textColor} />}

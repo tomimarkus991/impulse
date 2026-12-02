@@ -29,6 +29,7 @@ export const CalendarDay = React.memo(
       >
         <P
           className={"text-center mb-1"}
+          fontFamily="Rubik-SemiBold"
           style={{
             color: isToday(day) ? "#0A84FF" : isCurrentMonth ? "#E5E5E7" : "#575757",
           }}
