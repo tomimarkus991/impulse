@@ -12,8 +12,8 @@ type Brand = {
   logo: number;
   /** tint for the logo on a neutral surface; undefined keeps its own colours */
   tint?: string;
-  selected: { bg: string; lip: string; text: string; logoTint?: string; glow: string };
-  badge: { bg: string; lip: string; text: string };
+  selected: { bg: string; lip: string; text: string; logoTint?: string; glow: string; outline?: string };
+  badge: { bg: string; lip: string; text: string; outline?: string };
 };
 
 export const BRANDS: Brand[] = [
@@ -21,8 +21,9 @@ export const BRANDS: Brand[] = [
     name: "Gornation",
     logo: require("../../../assets/images/brands/gornation-mark.png"),
     tint: "#FFFFFF",
-    selected: { bg: "#F2F2F2", lip: "#a1a1a6", text: "#111111", logoTint: "#111111", glow: "#FFFFFF" },
-    badge: { bg: "#3a3a39", lip: "#1f1f1e", text: "#E5E5E7" },
+    // Gornation's own look: black with a white mark, text and outline
+    selected: { bg: "#0b0b0b", lip: "#000000", text: "#FFFFFF", logoTint: "#FFFFFF", glow: "#FFFFFF", outline: "#FFFFFF" },
+    badge: { bg: "#0b0b0b", lip: "#000000", text: "#FFFFFF", outline: "#FFFFFF" },
   },
   {
     name: "Decathlon",
@@ -74,8 +75,10 @@ export const BrandChip = ({
         borderBottomWidth: pressed ? 2 : 5,
         borderBottomColor: selected ? s.lip : "#1f1f1e",
         transform: [{ translateY: pressed ? 3 : 0 }],
+        borderWidth: selected && s.outline ? 1.5 : 0,
+        borderColor: s.outline,
         shadowColor: selected ? s.glow : "#000",
-        shadowOpacity: selected ? 0.45 : 0.4,
+        shadowOpacity: selected ? (s.outline ? 0.25 : 0.45) : 0.4,
         shadowRadius: selected ? 12 : 5,
         shadowOffset: { width: 0, height: 4 },
         elevation: pressed ? 1 : 5,
@@ -104,12 +107,16 @@ export const BrandBadge = ({ name }: { name: string }) => {
   const look = brand?.badge ?? { bg: "#3a3a39", lip: "#1f1f1e", text: "#E5E5E7" };
   return (
     <View
-      className="flex-row items-center self-start gap-1.5 h-6 rounded-full"
+      className="flex-row items-center self-start gap-1.5 rounded-full"
       style={{
-        paddingLeft: brand ? 4 : 9,
-        paddingRight: 9,
+        paddingLeft: brand ? 7 : 10,
+        paddingRight: 10,
+        paddingTop: 4,
+        paddingBottom: 3,
         backgroundColor: look.bg,
-        borderBottomWidth: 2,
+        borderWidth: brand?.badge.outline ? 1 : 0,
+        borderColor: brand?.badge.outline,
+        borderBottomWidth: 3,
         borderBottomColor: look.lip,
       }}
     >
