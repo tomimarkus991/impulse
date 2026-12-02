@@ -155,7 +155,7 @@ The app doesn't rely on SQLite foreign-key enforcement. Each data function below
 
 - **Settings → Equipment** lists bands with their picture, colour and strength. The user can add, edit, reorder and archive them.
 - The first time a band chip is needed in a set editor and the user has no bands, the editor offers **Add your bands** and opens the same form.
-- Band chips in the set editor show the picture tinted in the band colour, plus the name. Tapping a chip turns the band on or off (saved as `wraps: 1`); there is no doubled-wrap choice. Older sets saved with `wraps: 2` still read `×2`.
+- Band chips in the set editor show the picture tinted in the band colour, plus the name. Tapping a chip turns the band on or off (saved as `wraps: 1`); there is no doubled-wrap choice. Older sets saved with `wraps: 2` still read `×2`. Suggested sets (ghosts and + Add set) use every band once, so an old double never comes back (`singleBands`).
 
 ## 3. Building workouts
 

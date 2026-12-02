@@ -58,7 +58,7 @@ import {
 } from "../../src/db/workoutSession";
 import { useEvent } from "../../src/hooks/EventContext";
 import { formatSet } from "../../src/workout/formatSet";
-import { ghostSets, pickLastEntry } from "../../src/workout/ghostValues";
+import { ghostSets, pickLastEntry, singleBands } from "../../src/workout/ghostValues";
 import { SECTION_LABEL } from "../../src/workout/labels";
 import { afterConfirm } from "../../src/workout/restTimer";
 import {
@@ -264,7 +264,11 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const handlers: CardHandlers = {
     onConfirmGhost: (we, ghost) => guard(() => save(we, ghost)),
     onOpenRow: (we, row) => guard(() => setEditing({ we, setId: row.setId, draft: row.draft })),
-    onAddSet: we => guard(() => setEditing({ we, draft: lastByWe.get(we.id)?.at(-1) ?? null })),
+    onAddSet: we =>
+      guard(() => {
+        const last = lastByWe.get(we.id)?.at(-1);
+        setEditing({ we, draft: last ? singleBands(last) : null });
+      }),
     onMenu: we => guard(() => setMenuFor(we)),
     onDeleteSet: setId =>
       guard(() => {

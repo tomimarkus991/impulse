@@ -20,5 +20,20 @@ export const pickLastEntry = (
  */
 export const ghostSets = (last: SetDraft[], plannedSets: number): (SetDraft | null)[] => {
   const rows = plannedSets > 0 ? plannedSets : last.length;
-  return Array.from({ length: rows }, (_, i) => last[i] ?? last[last.length - 1] ?? null);
+  return Array.from({ length: rows }, (_, i) => {
+    const from = last[i] ?? last[last.length - 1];
+    return from ? singleBands(from) : null;
+  });
 };
+
+/**
+ * A past set with every band used once. Bands are now just on or off; an old set saved with a
+ * band doubled (`wraps: 2`) mustn't bring the double into a new set.
+ */
+export const singleBands = (set: SetDraft): SetDraft => ({
+  ...set,
+  segments: set.segments.map(seg => ({
+    ...seg,
+    bands: seg.bands.map(b => ({ ...b, wraps: 1 as const })),
+  })),
+});

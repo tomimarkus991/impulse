@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { ghostSets, pickLastEntry } from "../ghostValues";
+import { ghostSets, pickLastEntry, singleBands } from "../ghostValues";
 import type { HistoryEntry, SetDraft } from "../types";
 
 const set = (reps: number): SetDraft => ({
@@ -49,5 +49,25 @@ describe("ghostSets", () => {
   });
   it("is empty rows (null) without history", () => {
     expect(ghostSets([], 3)).toEqual([null, null, null]);
+  });
+});
+
+describe("singleBands", () => {
+  it("uses every band once", () => {
+    const doubled = {
+      warmup: false,
+      segments: [
+        {
+          kind: "full" as const,
+          side: "both" as const,
+          reps: 12,
+          seconds: null,
+          loadKg: null,
+          bands: [{ equipmentId: "b1", wraps: 2 as const }],
+        },
+      ],
+    };
+    expect(singleBands(doubled).segments[0].bands).toEqual([{ equipmentId: "b1", wraps: 1 }]);
+    expect(ghostSets([doubled], 1)[0]?.segments[0].bands[0].wraps).toBe(1);
   });
 });
