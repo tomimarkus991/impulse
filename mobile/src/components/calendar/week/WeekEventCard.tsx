@@ -14,6 +14,8 @@ const SINK = 2;
 // A card is ~60px tall: 8 bands shade it as smoothly as the hero's 24, with a third of the views.
 // A week mounts up to 3 pages of cards, so this is most of what a week change has to build.
 const CARD_BANDS = 8;
+// The 4 largest bubbles: half the drifting views and animations per card
+const CARD_BUBBLES = 4;
 
 interface Props {
   event: SelectEvent;
@@ -62,7 +64,7 @@ export const WeekEventCard = ({ event, isToday, templateCounts, durations, onPre
     >
       {/* The event's colour with the preset page's shading and drifting bubbles, clipped to the card */}
       <View className="overflow-hidden rounded-[16px]">
-        <HeroBackdrop seed={event.id} bands={CARD_BANDS} />
+        <HeroBackdrop seed={event.id} bands={CARD_BANDS} bubbles={CARD_BUBBLES} />
         <View className="flex-row items-center gap-3 px-4 py-3">
           <View className="flex-1">
             <P

@@ -127,7 +127,16 @@ const HeroIconButton = ({
  * A `seed` (the week cards pass the event id) moves each bubble and starts it at a different
  * point of its drift, so cards next to each other don't look the same.
  */
-export const HeroBackdrop = ({ seed, bands = SHADE_BANDS }: { seed?: number; bands?: number }) => (
+export const HeroBackdrop = ({
+  seed,
+  bands = SHADE_BANDS,
+  bubbles = BUBBLES.length,
+}: {
+  seed?: number;
+  bands?: number;
+  /** How many bubbles to draw, largest first */
+  bubbles?: number;
+}) => (
   <>
     <View pointerEvents="none" className="absolute inset-0">
       {Array.from({ length: bands }, (_, i) => (
@@ -140,7 +149,7 @@ export const HeroBackdrop = ({ seed, bands = SHADE_BANDS }: { seed?: number; ban
         />
       ))}
     </View>
-    {BUBBLES.map((b, i) =>
+    {BUBBLES.slice(0, bubbles).map((b, i) =>
       seed == null ? (
         <FloatingBubble key={i} {...b} />
       ) : (
