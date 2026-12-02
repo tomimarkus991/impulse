@@ -88,3 +88,13 @@ export const formatLoad = (
   if (parts.length) return parts.join(" · ");
   return loadStyle === "bodyweight" ? "Bodyweight" : "No weight";
 };
+
+/**
+ * Splits a reps set's text after its leading count, so the row can put a small "reps" there:
+ * `"8 · +14 kg"` → `{ count: "8", rest: " · +14 kg" }`. Null when the text doesn't start with a
+ * plain count (`"5L 5R"`, `"2 × 5 s negative"`, `"—"`).
+ */
+export const splitLeadingReps = (text: string) => {
+  const m = text.match(/^(\d+)(?=$| [·+])/);
+  return m ? { count: m[1], rest: text.slice(m[1].length) } : null;
+};

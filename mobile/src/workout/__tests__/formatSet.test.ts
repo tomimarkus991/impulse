@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { formatLoad, formatSet } from "../formatSet";
+import { formatLoad, formatSet, splitLeadingReps } from "../formatSet";
 import type { SegmentDraft } from "../types";
 
 const seg = (s: Partial<SegmentDraft>): SegmentDraft => ({
@@ -115,5 +115,22 @@ describe("formatLoad", () => {
   it("names an empty load", () => {
     expect(formatLoad({ loadKg: null, bands: [] }, "bodyweight", names)).toBe("Bodyweight");
     expect(formatLoad({ loadKg: null, bands: [] }, "external", names)).toBe("No weight");
+  });
+});
+
+describe("splitLeadingReps", () => {
+  it("splits after a plain leading count", () => {
+    expect(splitLeadingReps("8")).toEqual({ count: "8", rest: "" });
+    expect(splitLeadingReps("12 · Gornation heavy ×2")).toEqual({
+      count: "12",
+      rest: " · Gornation heavy ×2",
+    });
+    expect(splitLeadingReps("6 + 3 partial")).toEqual({ count: "6", rest: " + 3 partial" });
+  });
+
+  it("leaves other shapes alone", () => {
+    expect(splitLeadingReps("5L 5R")).toBeNull();
+    expect(splitLeadingReps("2 × 5 s negative")).toBeNull();
+    expect(splitLeadingReps("—")).toBeNull();
   });
 });

@@ -9,7 +9,7 @@ const CARD_GLIDE = LinearTransition.duration(450).easing(Easing.inOut(Easing.cub
 import type { ExerciseKind, LoadStyle } from "../../db/types";
 import type { SessionExercise } from "../../db/workoutSession";
 import { toDraft } from "../../db/workoutSession";
-import { formatSet } from "../../workout/formatSet";
+import { formatSet, splitLeadingReps } from "../../workout/formatSet";
 import { formatTarget } from "../../workout/formatTarget";
 import { parseSetTags, tagLabels } from "../../workout/setTags";
 import { confirmDraft } from "../../workout/setBlocks";
@@ -130,6 +130,8 @@ const SetRow = ({
     draft ??
     (editable ? confirmDraft(null, kind, we.exercise.perSide, we.targetMin, we.targetMax) : null);
   const text = shown ? formatSet(shown.segments, kind, loadStyle, bandNames) : "—";
+  // A small grey "reps" after the count, so a bare "8" reads as 8 reps
+  const reps = kind === "reps" ? splitLeadingReps(text) : null;
 
   const labels = set ? tagLabels(parseSetTags(set.tags)) : [];
   const note = set?.note ?? null;
@@ -149,9 +151,12 @@ const SetRow = ({
               </P>
             </View>
           ) : (
-            <P className="text-[#8e8e93]" fontFamily="Rubik-Medium">
-              {row.label}
-            </P>
+            <View className="items-center">
+              <P className="text-[#8e8e93] leading-[19px]" fontFamily="Rubik-Medium">
+                {row.label}
+              </P>
+              <P className="text-[11px] leading-[13px] text-[#6b6b6e]">set</P>
+            </View>
           )}
         </View>
         <Pressable
@@ -172,14 +177,23 @@ const SetRow = ({
             numberOfLines={1}
           >
             {tag && set?.warmup ? "W · " : ""}
-            {text}
+            {reps ? (
+              <>
+                {reps.count}
+                <P className="text-[13px] text-[#8e8e93]"> reps</P>
+                {reps.rest}
+              </>
+            ) : (
+              text
+            )}
           </P>
         </Pressable>
         {set ? (
           <Ionicons name="checkmark-circle" size={24} color={GREEN} />
         ) : editable ? (
+          // Grey until done: only a confirmed set turns green
           <RealButton
-            variant="success"
+            variant="neutral"
             size="pillSm"
             icon="checkmark"
             accessibilityLabel={`Confirm ${tag ?? `set ${row.label}`}`}
