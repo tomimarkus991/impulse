@@ -90,7 +90,7 @@ const BarPill = ({
       hitSlop={4}
     >
       <View
-        className="items-center justify-center px-3 h-8 rounded-full"
+        className="items-center justify-center px-3 h-8 rounded-[10px]"
         style={{
           backgroundColor: `rgba(255,255,255,${pressed ? 0.32 : 0.2})`,
           borderBottomWidth: pressed ? 1 : 3,

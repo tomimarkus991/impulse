@@ -167,7 +167,7 @@ const AddChip = ({ type, onPress }: { type: BlockType; onPress: () => void }) =>
       onPressOut={() => setPressed(false)}
     >
       <View
-        className="flex-row items-center gap-1 px-3 h-8 rounded-full bg-[#2c2c2b]"
+        className="flex-row items-center gap-1 px-3 h-8 rounded-[10px] bg-[#2c2c2b]"
         style={{
           borderBottomWidth: pressed ? 1 : 3,
           borderBottomColor: "#1a1a19",

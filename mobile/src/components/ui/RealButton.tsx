@@ -66,9 +66,9 @@ const SIZES: Record<
   // full-width action buttons (forms, sheets, bottom bars)
   lg: { className: "h-[52px] px-4 rounded-[14px]", lip: 6, sink: 3, text: "text-base" },
   // compact header / inline pills
-  pill: { className: "h-11 px-4 rounded-full", lip: 4, sink: 2, text: "text-base" },
+  pill: { className: "h-11 px-4 rounded-[12px]", lip: 4, sink: 2, text: "text-base" },
   // smaller inline pill (banners)
-  pillSm: { className: "h-9 px-3.5 rounded-full", lip: 4, sink: 2, text: "text-[15px]" },
+  pillSm: { className: "h-9 px-3.5 rounded-[10px]", lip: 4, sink: 2, text: "text-[15px]" },
 };
 
 // An icon on its own: a rounded square, never a circle (a lip on a circle looks off)
