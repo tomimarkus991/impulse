@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppState, Vibration } from "react-native";
 import { remainingSec } from "./restTimer";
+import { playRestCountdown, startsCountdown } from "./restSound";
 import {
   clearRestTimer,
   getStoredRestTimer,
@@ -9,7 +10,8 @@ import {
 } from "./restTimerStore";
 
 /**
- * The stored rest timer as a ticking countdown. With `watch`, it also vibrates and clears the timer at 0.
+ * The stored rest timer as a ticking countdown. With `watch`, it also plays the 3-2-1-0 beeps (app
+ * open only; when it's closed the rest notification plays them), vibrates and clears the timer at 0.
  * Only the app-wide RestTimerWatcher passes `watch`, so the buzz happens on any screen, once.
  */
 export const useRestTimer = (watch = false) => {
@@ -25,6 +27,17 @@ export const useRestTimer = (watch = false) => {
   }, [timer]);
 
   const left = timer ? remainingSec(timer.endsAt, now) : 0;
+
+  // The beeps start at 3 s left, so the last one lands on 0
+  const previousLeft = useRef<number | null>(null);
+  useEffect(() => {
+    if (!watch) return;
+    const before = previousLeft.current;
+    previousLeft.current = timer ? left : null;
+    if (timer && startsCountdown(before, left) && AppState.currentState === "active") {
+      playRestCountdown();
+    }
+  }, [watch, timer, left]);
 
   useEffect(() => {
     if (!watch || !timer || left > 0) return;

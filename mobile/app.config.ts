@@ -60,7 +60,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     "expo-router",
     "expo-sqlite",
-    "expo-notifications",
+    ["expo-notifications", { sounds: ["./assets/sounds/rest_countdown.wav"] }],
     "expo-document-picker",
     "@react-native-community/datetimepicker",
     "@react-native-google-signin/google-signin",

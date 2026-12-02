@@ -5,7 +5,12 @@ import { extendEndsAt } from "./restTimer";
 
 export const REST_TIMER_KEY = "workout.restTimer";
 export const REST_NOTIFICATION_TYPE = "rest";
-export const REST_CHANNEL_ID = "rest";
+// Android fixes a channel's sound when it's created, so the countdown sound needs a new channel
+export const REST_CHANNEL_ID = "rest-countdown";
+export const OLD_REST_CHANNEL_ID = "rest";
+export const REST_SOUND = "rest_countdown.wav";
+// The sound's beeps land on 3, 2, 1 and 0 seconds left, so the notification fires 3 s early
+const SOUND_LEAD_MS = 3000;
 
 export type StoredRestTimer = {
   endsAt: string;
@@ -49,10 +54,16 @@ const schedule = async (endsAt: string, body: string) => {
     const { granted } = await Notifications.getPermissionsAsync();
     if (!granted) return null;
     return await Notifications.scheduleNotificationAsync({
-      content: { title: "Rest over", body, data: { type: REST_NOTIFICATION_TYPE } },
+      content: {
+        title: "Rest over",
+        body,
+        sound: REST_SOUND,
+        data: { type: REST_NOTIFICATION_TYPE },
+      },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
-        date: new Date(endsAt),
+        // Never in the past: a rest under 3 s still gets its sound right away
+        date: new Date(Math.max(Date.parse(endsAt) - SOUND_LEAD_MS, Date.now() + 500)),
         ...(Platform.OS === "android" ? { channelId: REST_CHANNEL_ID } : {}),
       },
     });

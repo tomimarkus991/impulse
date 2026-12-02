@@ -4,7 +4,12 @@ import { Platform } from "react-native";
 import { db } from "../../app/_layout";
 import { eventsTable } from "../db/schema";
 import { getNotificationSettings } from "../settings/notificationSettings";
-import { REST_CHANNEL_ID, REST_NOTIFICATION_TYPE } from "../workout/restTimerStore";
+import {
+  OLD_REST_CHANNEL_ID,
+  REST_CHANNEL_ID,
+  REST_NOTIFICATION_TYPE,
+  REST_SOUND,
+} from "../workout/restTimerStore";
 import { UNFINISHED_CHANNEL_ID } from "../workout/unfinishedReminder";
 import { buildDigests, getDigestWindow } from "./digest";
 
@@ -13,7 +18,7 @@ const DIGEST_DATA_TYPE = "daily-digest";
 
 export const setupNotifications = async () => {
   Notifications.setNotificationHandler({
-    // In the app the rest bar vibrates instead, so rest notifications aren't shown
+    // In the app the rest bar beeps and vibrates instead, so rest notifications stay hidden and silent
     handleNotification: async notification => {
       const isRest = notification.request.content.data?.type === REST_NOTIFICATION_TYPE;
       return {
@@ -30,9 +35,12 @@ export const setupNotifications = async () => {
       name: "Daily summary",
       importance: Notifications.AndroidImportance.DEFAULT,
     });
+    // The old rest channel had the default sound, which can't be changed after creation
+    await Notifications.deleteNotificationChannelAsync(OLD_REST_CHANNEL_ID).catch(() => {});
     await Notifications.setNotificationChannelAsync(REST_CHANNEL_ID, {
       name: "Rest timer",
       importance: Notifications.AndroidImportance.HIGH,
+      sound: REST_SOUND,
       vibrationPattern: [0, 400, 200, 400],
     });
     await Notifications.setNotificationChannelAsync(UNFINISHED_CHANNEL_ID, {
