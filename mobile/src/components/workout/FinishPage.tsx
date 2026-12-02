@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { format } from "date-fns";
 import React, { useEffect, useState } from "react";
-import { Modal, Pressable, ScrollView, View } from "react-native";
+import { Alert, Modal, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { ExerciseKind, LoadStyle } from "../../db/types";
 import {
@@ -19,7 +19,7 @@ import {
   vsLastTime,
   workoutVolumeKg,
 } from "../../workout/finishSummary";
-import { DiffLine, diffLineText, templateDiff } from "../../workout/templateDiff";
+import { DiffLine, diffLineText, removeReason, templateDiff } from "../../workout/templateDiff";
 import { sortLayout } from "../../workout/templateLayout";
 import type { SetDraft } from "../../workout/types";
 import { P } from "../P";
@@ -163,6 +163,26 @@ export const FinishPage = ({
     onFinished();
   };
 
+  // Planned exercises without a set, which finishing turns into skipped ones
+  const undone = detail.exercises
+    .filter(we => we.status !== "skipped" && countById.get(we.id)?.status === "skipped")
+    .map(we => we.exercise.name);
+  const confirmFinish = () => {
+    if (busy || !ready) return;
+    const listed =
+      undone.length > 1 ? `${undone.slice(0, -1).join(", ")} and ${undone.at(-1)}` : undone[0];
+    Alert.alert(
+      "Finish workout?",
+      undone.length
+        ? `${listed} ${undone.length > 1 ? "aren't" : "isn't"} done and will be marked skipped.`
+        : undefined,
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Finish", onPress: finish },
+      ]
+    );
+  };
+
   const timeline = (
     <View className="relative gap-2" style={{ paddingLeft: 22 }}>
       <View className="absolute bg-[#3a3a39]" style={{ left: 5, top: 16, bottom: 16, width: 2 }} />
@@ -215,9 +235,16 @@ export const FinishPage = ({
             size={24}
             color={line.checked ? "#0A84FF" : MUTED}
           />
-          <P className="flex-1 text-[16px]">
-            {diffLineText(line, name(line.exerciseId), pastAdds.get(line.exerciseId))}
-          </P>
+          <View className="flex-1 py-2">
+            <P className="text-[16px]">
+              {diffLineText(line, name(line.exerciseId), pastAdds.get(line.exerciseId))}
+            </P>
+            {line.type === "remove" && (
+              <P className="text-[13px] text-[#8e8e93]">
+                {removeReason(detail.exercises.find(e => e.exerciseId === line.exerciseId)?.status)}
+              </P>
+            )}
+          </View>
         </Pressable>
       ))}
     </View>
@@ -313,7 +340,7 @@ export const FinishPage = ({
             icon="checkmark"
             title="Finish"
             disabled={!ready || busy}
-            onPress={finish}
+            onPress={confirmFinish}
           />
         </View>
       </View>

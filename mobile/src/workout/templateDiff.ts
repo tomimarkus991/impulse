@@ -80,6 +80,17 @@ export const templateDiff = (template: TemplateRef[], done: DoneRef[]): DiffLine
   return [...added, ...removed, ...removedFromWorkout, ...more];
 };
 
+/**
+ * The small grey line under a "Remove X from template" line, saying why it's suggested.
+ * `statusBefore` is the exercise's status before finishing (undefined: removed from the workout).
+ */
+export const removeReason = (statusBefore: string | undefined) =>
+  statusBefore === undefined
+    ? "Suggested because you removed it from this workout"
+    : statusBefore === "skipped"
+      ? "Suggested because you skipped it today"
+      : "Suggested because you didn't do it today";
+
 /** Planned exercises with zero confirmed sets (warm-ups count) become `skipped` at finish. */
 export const toSkip = (done: DoneRef[]) =>
   done.filter(d => d.status === "planned" && (d.confirmedSets ?? d.workSets) === 0).map(d => d.id);

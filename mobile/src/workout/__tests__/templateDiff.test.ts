@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { diffLineText, templateDiff, toSkip } from "../templateDiff";
+import { diffLineText, removeReason, templateDiff, toSkip } from "../templateDiff";
 
 const item = (id: string, exerciseId: string, sets: number) => ({ id, exerciseId, sets });
 const done = (exerciseId: string, status: string, plannedSets: number, workSets: number) => ({
@@ -85,5 +85,13 @@ describe("diffLineText", () => {
         "Dips"
       )
     ).toBe("Dips: 3 → 4 sets");
+  });
+});
+
+describe("removeReason", () => {
+  it("says why removing is suggested", () => {
+    expect(removeReason("skipped")).toBe("Suggested because you skipped it today");
+    expect(removeReason("planned")).toBe("Suggested because you didn't do it today");
+    expect(removeReason(undefined)).toBe("Suggested because you removed it from this workout");
   });
 });
