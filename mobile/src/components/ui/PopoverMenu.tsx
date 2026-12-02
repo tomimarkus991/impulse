@@ -49,9 +49,8 @@ export const PopoverMenu = ({
         entering={
           reduceMotion
             ? undefined
-            : ZoomIn.springify()
-                .damping(16)
-                .withInitialValues({ transform: [{ scale: 0.85 }] })
+            : // Timed, not sprung: the card settles without bouncing
+              ZoomIn.duration(150).withInitialValues({ transform: [{ scale: 0.95 }] })
         }
         accessibilityRole="menu"
         style={[
