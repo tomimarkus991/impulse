@@ -260,10 +260,11 @@ export const WorkoutHero = ({
       {finishedAt && (
         <View
           className="flex-row items-center self-start gap-1.5 px-2.5 mt-2 h-8 rounded-[10px]"
-          style={{ backgroundColor: "#30D158" }}
+          // The app's dark success green (as on the End workout button), not the bright one
+          style={{ backgroundColor: "#14532d" }}
         >
-          <Ionicons name="checkmark-circle" size={18} color="#0b2e19" />
-          <P className="text-[15px] text-[#0b2e19]" fontFamily="Rubik-SemiBold">
+          <Ionicons name="checkmark-circle" size={18} color="#30D158" />
+          <P className="text-[15px] text-white" fontFamily="Rubik-SemiBold">
             Finished · {format(new Date(finishedAt), "EEE d MMM, HH:mm")}
           </P>
         </View>

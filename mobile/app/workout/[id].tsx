@@ -530,12 +530,14 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           lastByWe={lastByWe}
           bandNames={bandNames}
           onClose={() => setFinishing(false)}
-          onFinished={async () => {
-            // Close first: the page must never wait on the notification call below
+          onFinished={() => {
+            // The workout is saved. Clear the rest without waiting: cancelling its notification
+            // can hang, and nothing after it may wait on that. Then back to where it was opened.
             setFinishing(false);
-            await clearRestTimer();
+            clearRestTimer();
             reloadWorkoutStatus();
-            reload();
+            if (router.canGoBack()) router.back();
+            else router.replace("/");
           }}
         />
       )}
