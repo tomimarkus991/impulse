@@ -71,6 +71,13 @@ const SIZES: Record<
   pillSm: { className: "h-9 px-3.5 rounded-full", lip: 4, sink: 2, text: "text-[15px]" },
 };
 
+// An icon on its own: a rounded square, never a circle (a lip on a circle looks off)
+const ICON_ONLY: Record<RealButtonSize, string> = {
+  lg: "size-[52px] rounded-[14px]",
+  pill: "size-11 rounded-[12px]",
+  pillSm: "size-9 rounded-[10px]",
+};
+
 const DISABLED = { bg: "#3a3a39", lip: "#1f1f1e", text: "#8e8e93" };
 
 export const RealButton = ({
@@ -97,6 +104,7 @@ export const RealButton = ({
   const v = VARIANTS[variant];
   const s = SIZES[size];
   const textColor = disabled ? DISABLED.text : v.text;
+  const iconOnly = !!icon && title == null && children == null;
   return (
     <Pressable
       accessibilityRole="button"
@@ -104,7 +112,11 @@ export const RealButton = ({
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
-      className={clsx("items-center justify-center", s.className, className)}
+      className={clsx(
+        "items-center justify-center",
+        iconOnly ? ICON_ONLY[size] : s.className,
+        className
+      )}
       style={({ pressed }) =>
         disabled
           ? {

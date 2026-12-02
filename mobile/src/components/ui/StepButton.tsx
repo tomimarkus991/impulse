@@ -32,7 +32,7 @@ export const useRepeatPress = (onStep: () => void) => {
 };
 
 /**
- * A round − / + button with a RealButton lip that sinks on press, and hold to repeat.
+ * A rounded-square − / + button with a RealButton lip that sinks on press, and hold to repeat.
  * Static styles plus a pressed state (a function `style` lost its background on Android).
  */
 export const StepButton = ({
@@ -71,7 +71,8 @@ export const StepButton = ({
         style={{
           width: size,
           height: size,
-          borderRadius: size / 2,
+          // Square like the week arrows; a lip on a circle looks off
+          borderRadius: Math.round(size * 0.28),
           alignItems: "center",
           justifyContent: "center",
           backgroundColor: "#3a3a39",
