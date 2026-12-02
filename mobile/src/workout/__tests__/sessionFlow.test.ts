@@ -4,6 +4,8 @@ import {
   exerciseRows,
   isDone,
   nextRow,
+  nextUp,
+  nextUpText,
   shortSet,
   summaryLine,
   supersetOrder,
@@ -132,5 +134,57 @@ describe("summary", () => {
     expect(summaryLine([{ name: "Dip", kind: "reps", status: "skipped", sets: [] }])).toBe(
       "Dip · skipped"
     );
+  });
+});
+
+describe("nextUp", () => {
+  const ex = (
+    id: string,
+    done: number,
+    rows: number,
+    extra: Partial<{ status: string; warm: number }> = {}
+  ) => ({
+    id,
+    name: id,
+    status: extra.status ?? "planned",
+    rows,
+    sets: [
+      ...Array.from({ length: extra.warm ?? 0 }, () => ({ warmup: true })),
+      ...Array.from({ length: done }, () => ({ warmup: false })),
+    ],
+  });
+
+  it("names the next set of the same exercise", () => {
+    expect(nextUp([[ex("Chin-up", 2, 3)], [ex("Dip", 0, 3)]], 0)).toEqual({
+      name: "Chin-up",
+      set: 3,
+    });
+  });
+
+  it("moves on to the next card, wrapping round, and skips skipped exercises", () => {
+    expect(
+      nextUp(
+        [[ex("Chin-up", 3, 3)], [ex("Dip", 0, 3, { status: "skipped" })], [ex("Row", 1, 3)]],
+        0
+      )
+    ).toEqual({ name: "Row", set: 2 });
+    expect(nextUp([[ex("Chin-up", 1, 3)], [ex("Dip", 3, 3)]], 1)).toEqual({
+      name: "Chin-up",
+      set: 2,
+    });
+  });
+
+  it("goes back to the first superset member for the next round", () => {
+    expect(nextUp([[ex("A1", 1, 3), ex("A2", 1, 3)]], 0)).toEqual({ name: "A1", set: 2 });
+  });
+
+  it("doesn't count warm-ups in the set number", () => {
+    expect(nextUp([[ex("Chin-up", 1, 4, { warm: 1 })]], 0)).toEqual({ name: "Chin-up", set: 2 });
+  });
+
+  it("is null when everything is done", () => {
+    expect(nextUp([[ex("Chin-up", 3, 3)]], 0)).toBeNull();
+    expect(nextUpText(null)).toBe("Last set done");
+    expect(nextUpText({ name: "Chin-up", set: 3 })).toBe("Next: Chin-up · set 3");
   });
 });

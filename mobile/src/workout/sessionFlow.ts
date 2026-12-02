@@ -133,3 +133,36 @@ export const summaryLine = (
       return values.length ? `${m.name} · ${values.join(", ")}` : m.name;
     })
     .join("   ");
+
+type UpMember = { id: string; name: string; status: string; sets: FlowSet[]; rows: number };
+
+/**
+ * The set to do next, for the rest timer: the first open row from card `fromCardIndex` onward,
+ * wrapping round to earlier cards. Superset rows go round by round. Null when every row is done.
+ * `set` is the work set number shown on that row (warm-ups don't count).
+ */
+export const nextUp = (
+  cards: UpMember[][],
+  fromCardIndex: number
+): { name: string; set: number } | null => {
+  for (let i = 0; i < cards.length; i++) {
+    const members = cards[(fromCardIndex + i) % cards.length];
+    const order =
+      members.length > 1
+        ? supersetOrder("", members)
+        : Array.from({ length: members[0].rows }, (_, row) => ({
+            memberId: members[0].id,
+            row,
+            tag: "",
+          }));
+    const r = nextRow(order, members);
+    if (!r) continue;
+    const m = members.find(x => x.id === r.memberId)!;
+    return { name: m.name, set: r.row - m.sets.filter(s => s.warmup).length + 1 };
+  }
+  return null;
+};
+
+/** The rest timer's line: "Next: Chin-up · set 3", or "Last set done" when nothing is left. */
+export const nextUpText = (up: { name: string; set: number } | null) =>
+  up ? `Next: ${up.name} · set ${up.set}` : "Last set done";

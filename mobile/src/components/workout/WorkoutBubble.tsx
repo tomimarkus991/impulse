@@ -32,8 +32,8 @@ import { P } from "../P";
 import { GlowRing } from "./GlowRing";
 import { useWorkoutClock } from "./WorkoutHero";
 
-// Roomy enough that the three lines inside don't touch the ring
-const SIZE = 84;
+// Roomy enough that the four rest lines inside keep clear of the ring
+const SIZE = 100;
 const STROKE = 4;
 const CENTER = "#141414";
 const REST_GREEN = "#30D158";
@@ -173,8 +173,8 @@ const Bubble = ({
   const stale = isUnfinished(workout.startedAt, new Date());
   const restFraction = timer?.totalSec ? Math.min(1, secondsLeft / timer.totalSec) : 1;
   const ringColor = stale ? STALE_GREY : resting ? REST_GREEN : color;
-  // "Next: Dips" → "next Dips", to fit under the clock
-  const restNext = timer?.body?.replace(/^Next:\s*/, "next ") ?? null;
+  // "Next: Chin-up · set 3" → "next Chin-up" over "set 3", each on its own line under the clock
+  const [restNext, restSet] = (timer?.body ?? "").replace(/^Next:\s*/, "next ").split(" · ");
 
   return (
     <GestureDetector gesture={gesture}>
@@ -219,7 +219,7 @@ const Bubble = ({
             className="text-[10px] leading-[12px] uppercase tracking-wider"
             fontFamily="Rubik-Bold"
             numberOfLines={1}
-            style={{ color: ringColor, maxWidth: SIZE - 26 }}
+            style={{ color: ringColor, maxWidth: SIZE - 30 }}
           >
             {resting ? "Rest" : title}
           </P>
@@ -231,12 +231,17 @@ const Bubble = ({
             {resting ? formatClock(secondsLeft * 1000) : clock}
           </P>
           <P
-            className="text-[9px] leading-[11px] text-[#8e8e93]"
+            className="text-[10px] leading-[12px] text-[#8e8e93]"
             numberOfLines={1}
-            style={{ maxWidth: SIZE - 24 }}
+            style={{ maxWidth: SIZE - 28 }}
           >
-            {resting ? (restNext ?? "") : "still going"}
+            {resting ? restNext : "still going"}
           </P>
+          {resting && restSet ? (
+            <P className="text-[10px] leading-[12px] text-white" fontFamily="Rubik-SemiBold">
+              {restSet}
+            </P>
+          ) : null}
         </GlowRing>
         {stale && <StaleBadge />}
       </Animated.View>

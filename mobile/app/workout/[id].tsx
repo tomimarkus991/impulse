@@ -62,7 +62,14 @@ import { ghostSets, pickLastEntry } from "../../src/workout/ghostValues";
 import { SECTION_LABEL } from "../../src/workout/labels";
 import { afterConfirm } from "../../src/workout/restTimer";
 import { clearRestTimer, startRestTimer } from "../../src/workout/restTimerStore";
-import { CardState, cardState, exerciseRows, workoutProgress } from "../../src/workout/sessionFlow";
+import {
+  CardState,
+  cardState,
+  exerciseRows,
+  nextUp,
+  nextUpText,
+  workoutProgress,
+} from "../../src/workout/sessionFlow";
 import { sortLayout } from "../../src/workout/templateLayout";
 import type { SetDraft } from "../../src/workout/types";
 
@@ -205,9 +212,28 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           we.id,
           round
         );
-        if (next.kind === "timer")
-          await startRestTimer(next.seconds, we.id, `Next: ${we.exercise.name}`);
-        else await clearRestTimer();
+        if (next.kind === "timer") {
+          // `detail` is from before this confirm, so count the new set in by hand
+          const withNew = (e: SessionExercise) => {
+            const sets = e.id === we.id ? [...e.sets, { warmup: draft.warmup }] : e.sets;
+            const ghosts = ghostsByExercise.get(e.id)?.length ?? 0;
+            return {
+              id: e.id,
+              name: e.exercise.name,
+              status: e.status,
+              sets,
+              rows: exerciseRows(sets, ghosts).length,
+            };
+          };
+          const up = nextUp(
+            cards.map(c => c.map(withNew)),
+            Math.max(
+              0,
+              cards.findIndex(c => c.some(e => e.id === we.id))
+            )
+          );
+          await startRestTimer(next.seconds, we.id, nextUpText(up));
+        } else await clearRestTimer();
       }
     }
     setEditing(null);
