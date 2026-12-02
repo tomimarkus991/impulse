@@ -27,6 +27,7 @@ import {
 import { AccountSection } from "../src/settings/AccountSection";
 import { Divider, Row, Section } from "../src/settings/SettingsRows";
 import { markRestoredFromServer } from "../src/sync/upload";
+import { startRestTimer } from "../src/workout/restTimerStore";
 import { syncUnfinishedReminder } from "../src/workout/unfinishedReminder";
 
 export default function SettingsScreen() {
@@ -240,6 +241,18 @@ export default function SettingsScreen() {
             onPress={onImport}
           />
         </Section>
+
+        {/* Dev builds only (Metro); release builds never show it */}
+        {__DEV__ && (
+          <Section title="Dev">
+            <Row
+              icon="timer-outline"
+              title="Test rest countdown"
+              subtitle="10 s rest. Lock the phone to test the notification"
+              onPress={() => startRestTimer(10, "dev-test", "Test rest")}
+            />
+          </Section>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
