@@ -14,19 +14,28 @@ const SINK = 2;
 // A card is ~60px tall: 8 bands shade it as smoothly as the hero's 24, with a third of the views.
 // A week mounts up to 3 pages of cards, so this is most of what a week change has to build.
 const CARD_BANDS = 8;
-// The 4 largest bubbles: half the drifting views and animations per card
-const CARD_BUBBLES = 4;
+// The 5 largest bubbles; they only drift on the week on screen (see `active`)
+const CARD_BUBBLES = 5;
 
 interface Props {
   event: SelectEvent;
   isToday: boolean;
+  /** On the week on screen: only then do the bubbles drift */
+  active: boolean;
   templateCounts: Map<number, number>;
   durations: Map<number, number>;
   onPress: () => void;
 }
 
 /** A raised event card for the week view: colour edge, title, status line, and Start on today. */
-export const WeekEventCard = ({ event, isToday, templateCounts, durations, onPress }: Props) => {
+export const WeekEventCard = ({
+  event,
+  isToday,
+  active,
+  templateCounts,
+  durations,
+  onPress,
+}: Props) => {
   const { presets, workoutStatus } = useEvent();
   const preset = resolveEventPreset(event, presets);
   const exerciseCount = preset ? (templateCounts.get(preset.id) ?? 0) : null;
@@ -64,7 +73,7 @@ export const WeekEventCard = ({ event, isToday, templateCounts, durations, onPre
     >
       {/* The event's colour with the preset page's shading and drifting bubbles, clipped to the card */}
       <View className="overflow-hidden rounded-[16px]">
-        <HeroBackdrop seed={event.id} bands={CARD_BANDS} bubbles={CARD_BUBBLES} />
+        <HeroBackdrop seed={event.id} bands={CARD_BANDS} bubbles={CARD_BUBBLES} still={!active} />
         <View className="flex-row items-center gap-3 px-4 py-3">
           <View className="flex-1">
             <P

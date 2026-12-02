@@ -146,6 +146,7 @@ export const WeekPager = ({
             <WeekPage
               anchorWeek={anchorWeek}
               weekIndex={i}
+              active={i === weekIndex}
               setSelectedEvent={setSelectedEvent}
               templateCounts={templateCounts}
               durations={durations}

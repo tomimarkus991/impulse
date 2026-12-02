@@ -63,19 +63,20 @@ const FloatingBubble = ({
   shiftX = 0,
   shiftY = 0,
   phase = 0,
-}: Bubble & { shiftX?: number; shiftY?: number; phase?: number }) => {
+  still = false,
+}: Bubble & { shiftX?: number; shiftY?: number; phase?: number; still?: boolean }) => {
   const reduceMotion = useReducedMotion();
   const t = useSharedValue(phase);
   useEffect(() => {
-    if (reduceMotion) return;
-    // Start mid-drift at `phase`, finish that leg, then loop back and forth as usual
-    t.value = phase;
+    if (reduceMotion || still) return;
+    // Carry on from where it stands (`phase` at first), finish that leg, then loop back and forth
+    const from = t.value;
     t.value = withSequence(
-      withTiming(1, { duration: ms * (1 - phase), easing: Easing.out(Easing.sin) }),
+      withTiming(1, { duration: ms * (1 - from), easing: Easing.out(Easing.sin) }),
       withRepeat(withTiming(0, { duration: ms, easing: Easing.inOut(Easing.sin) }), -1, true)
     );
     return () => cancelAnimation(t);
-  }, [reduceMotion, ms, phase, t]);
+  }, [reduceMotion, still, ms, t]);
   const drift = useAnimatedStyle(() => ({
     transform: [{ translateX: shiftX + t.value * dx }, { translateY: shiftY + t.value * dy }],
   }));
@@ -131,11 +132,14 @@ export const HeroBackdrop = ({
   seed,
   bands = SHADE_BANDS,
   bubbles = BUBBLES.length,
+  still = false,
 }: {
   seed?: number;
   bands?: number;
   /** How many bubbles to draw, largest first */
   bubbles?: number;
+  /** Holds the bubbles in place (week cards off screen don't run their animations) */
+  still?: boolean;
 }) => (
   <>
     <View pointerEvents="none" className="absolute inset-0">
@@ -151,7 +155,7 @@ export const HeroBackdrop = ({
     </View>
     {BUBBLES.slice(0, bubbles).map((b, i) =>
       seed == null ? (
-        <FloatingBubble key={i} {...b} />
+        <FloatingBubble key={i} {...b} still={still} />
       ) : (
         <FloatingBubble
           key={i}
@@ -159,6 +163,7 @@ export const HeroBackdrop = ({
           shiftX={(seeded(seed, i) - 0.5) * 160}
           shiftY={(seeded(seed, i + 8) - 0.5) * 40}
           phase={seeded(seed, i + 16)}
+          still={still}
         />
       )
     )}

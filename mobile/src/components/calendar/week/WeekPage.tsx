@@ -15,6 +15,8 @@ const PRIMARY = "#0A84FF";
 interface Props {
   anchorWeek: Date;
   weekIndex: number;
+  /** The week on screen; its neighbours stay mounted but hold their bubbles still */
+  active: boolean;
   setSelectedEvent: (event: SelectEvent) => void;
   templateCounts: Map<number, number>;
   durations: Map<number, number>;
@@ -22,7 +24,7 @@ interface Props {
 
 /** One week as seven day rows, Monday to Sunday. Taps behave like the month grid's days. */
 export const WeekPage = React.memo(
-  ({ anchorWeek, weekIndex, setSelectedEvent, templateCounts, durations }: Props) => {
+  ({ anchorWeek, weekIndex, active, setSelectedEvent, templateCounts, durations }: Props) => {
     const { events } = useEvent();
     const { setIsEditEventModalVisible, setIsCreateEventModalVisible } = useModal();
     const { setSelectedDate } = useSelect();
@@ -80,6 +82,7 @@ export const WeekPage = React.memo(
                       key={event.id}
                       event={event}
                       isToday={today}
+                      active={active}
                       templateCounts={templateCounts}
                       durations={durations}
                       onPress={() => {
