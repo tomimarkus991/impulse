@@ -25,6 +25,16 @@ import {
   saveNotificationSettings,
 } from "../src/settings/notificationSettings";
 import { AccountSection } from "../src/settings/AccountSection";
+import {
+  canDrawOverlays,
+  hasOverlayBubble,
+  openOverlaySettings,
+} from "../modules/workout-notification";
+import {
+  setOverlayPref,
+  useOverlayAllowed,
+  useOverlayPref,
+} from "../src/settings/overlayBubblePref";
 import { Divider, Row, Section } from "../src/settings/SettingsRows";
 import { markRestoredFromServer } from "../src/sync/upload";
 import { startRestTimer } from "../src/workout/restTimerStore";
@@ -36,6 +46,14 @@ export default function SettingsScreen() {
   const [permissionBlocked, setPermissionBlocked] = useState(false);
   const [isPickingTime, setIsPickingTime] = useState(false);
   const [busy, setBusy] = useState<"save" | "import" | null>(null);
+  const overlayPref = useOverlayPref();
+  const overlayAllowed = useOverlayAllowed();
+
+  const toggleOverlay = (on: boolean) => {
+    setOverlayPref(on ? "on" : "off");
+    // Android's own page has the switch that actually allows it
+    if (on && !canDrawOverlays()) openOverlaySettings();
+  };
 
   useEffect(() => {
     Notifications.getPermissionsAsync().then(({ granted, canAskAgain }) =>
@@ -220,6 +238,24 @@ export default function SettingsScreen() {
             subtitle="Your bands"
             onPress={() => router.push("/equipment")}
           />
+          {hasOverlayBubble && (
+            <>
+              <Divider />
+              <Row
+                icon="ellipse-outline"
+                title="Workout bubble over other apps"
+                subtitle="Clock and rest countdown while you use other apps"
+                right={
+                  <Switch
+                    value={overlayPref === "on" && overlayAllowed}
+                    onValueChange={toggleOverlay}
+                    trackColor={{ true: "#0A84FF", false: "#48484a" }}
+                    thumbColor="#FFFFFF"
+                  />
+                }
+              />
+            </>
+          )}
         </Section>
 
         <Section title="Data">

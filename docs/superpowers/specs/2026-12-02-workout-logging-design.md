@@ -228,6 +228,9 @@ Route: `app/workout/[id].tsx` (full screen).
 
 - Every confirm or edit is written to SQLite immediately.
 - **Workout bubble:** while a session is `active`, a glowing ring floats over every screen except the workout screen (it replaces the calendar banner and its 6-hour "unfinished" label). It has a dark centre and a ring in the preset colour that fills with sets done over planned; inside it reads the preset title, the workout clock and "still going". During rest the ring turns green and drains with the countdown, and the centre shows "Rest", only the rest time left (not the workout clock) and the next exercise with its set number on its own line ("next Chin-up" / "set 3"). A soft glow in the ring's colour breathes slowly (steady with Reduce Motion). No bottom lip: a round bubble is never styled as a RealButton. Tapping it opens the workout. It can be dragged anywhere, snaps to the nearest side edge on release, and remembers its position in the kv-store (`workout.bubble`). Once the workout started six hours ago or more, the bubble turns grey with a small orange "!" badge.
+- **Bubble over other apps (Android):** the same bubble floats over other apps while a workout is active and the app is in the background, so the clock and rest countdown stay visible while browsing. It looks like the in-app one (100 dp, same ring, text, green rest ring and grey six-hour state with the "!" badge) with a steady glow (no breathing). At 0 the rest view returns to the clock by itself. Tap opens the workout through the deep link; drag anywhere, it snaps to the nearest side and remembers its spot (native SharedPreferences, separate from `workout.bubble`). It hides as soon as the app is back in the foreground and when the workout finishes or is discarded; it can't be swiped away. It is native code in the `workout-notification` module: a `TYPE_APPLICATION_OVERLAY` window drawn on a Canvas that ticks every second, so it keeps counting while the app's JS is paused. A foreground service (type `specialUse`) keeps it alive and runs under the existing ongoing notification (id 4711), so there is no second notification. The app sends the title, preset colour, sets done over planned, rest end, rest length and the next set whenever they change (`OverlayWorkoutBubble`); sets done are reloaded when a rest starts and when the app goes to the background.
+  - **Permission:** at the first active workout a sheet asks "See your rest timer over other apps". Allow turns the bubble on and opens Android's "Display over other apps" page; Not now never asks again and says it can be turned on later in Settings. Dragging the sheet away counts as Not now. The choice is kept in the kv-store (`workout.overlayBubble`: `on`/`off`, unset until asked).
+  - **Settings → Training → "Workout bubble over other apps":** on only when chosen and allowed by Android; turning it on without the permission opens Android's page. iOS has no bubble over other apps.
 - **Unfinished notification:** a local notification ("Push is still running" / "Finish or discard it.") is scheduled for six hours after the start, with `data.type = "unfinished"` and the workout id; tapping it opens the workout (also when it launches the app). Every start, finish and discard reloads the workout statuses (`reloadWorkoutStatus`), which also matches the reminder to the active workout: it schedules one for a newly active workout and cancels it once no workout, or another one, is active. Its id is kept in the kv-store (`workout.unfinishedReminder`), so it can be cancelled after a restart. When notifications weren't allowed at the start, the id is stored as null and scheduling is retried at app launch (after the permission prompt), whenever the app comes to the foreground, and after the Settings toggle grants permission. The digest and the rest timer only cancel their own notifications (by type or by stored id). Android gets its own "Unfinished workout" channel.
 
 ### Finishing
@@ -285,6 +288,7 @@ Finished sessions stay editable from **View workout**: sets, segments, notes and
 - `sessionFlow`: done detection, card state, superset row order and next row, progress, collapsed summary.
 - `bubblePosition`: snap to the nearest side edge, clamped to the screen.
 - `unfinished`: the six-hour check, and when to schedule or cancel the reminder.
+- `overlayBubble`: what the bubble over other apps gets (clock, rest split into next exercise and set, ratio clamped), nothing without a workout or when off, and asking only once.
 - Backup: v1 parses into v2 shape, v2 round-trip, invalid rows rejected.
 
 ### API (JUnit + Testcontainers)
@@ -296,6 +300,7 @@ Finished sessions stay editable from **View workout**: sets, segments, notes and
 ### Manual check on a phone
 
 - The rest notification fires with the screen locked.
+- With the bubble allowed, going to the home screen mid-workout shows the bubble; it counts the rest down, taps back into the workout and hides when the app is open.
 - Killing the app mid-session → reopen → resume with sets and timer intact.
 - Deleting an event with a session keeps the session.
 - Deleting a preset with history archives it.

@@ -6,6 +6,27 @@ type WorkoutNotificationNative = {
   hide(): void;
   scheduleRestSound(atMs: number): void;
   cancelRestSound(): void;
+  canDrawOverlays(): boolean;
+  openOverlaySettings(): void;
+  setBubble(state: OverlayBubble): void;
+  stopBubble(): void;
+};
+
+/** What the bubble over other apps shows; it ticks the clock and countdown itself. */
+export type OverlayBubble = {
+  title: string;
+  color: string;
+  startedAtMs: number;
+  /** Sets done over planned, 0–1 */
+  setsRatio: number;
+  /** 0 when not resting */
+  restEndsAtMs: number;
+  restTotalSec: number;
+  /** "next Chin-up" */
+  restNext: string;
+  /** "set 3" */
+  restSet: string;
+  url: string;
 };
 
 // Android only; on iOS (and in Expo Go, which lacks the module) every call does nothing
@@ -33,3 +54,17 @@ export const hasNativeRestSound = native != null;
 export const scheduleRestSound = (atMs: number) => native?.scheduleRestSound(atMs);
 
 export const cancelRestSound = () => native?.cancelRestSound();
+
+/** True where the workout bubble can float over other apps (Android builds with the module). */
+export const hasOverlayBubble = native != null;
+
+/** Whether Android allows the app to draw over other apps. */
+export const canDrawOverlays = () => native?.canDrawOverlays() ?? false;
+
+/** Android's "Display over other apps" page for this app. */
+export const openOverlaySettings = () => native?.openOverlaySettings();
+
+/** Shows (or updates) the bubble; it appears whenever the app is in the background. */
+export const setOverlayBubble = (state: OverlayBubble) => native?.setBubble(state);
+
+export const stopOverlayBubble = () => native?.stopBubble();

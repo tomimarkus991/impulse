@@ -20,4 +20,6 @@ repositories {
 
 dependencies {
   implementation 'androidx.core:core-ktx:1.15.0'
+  // Tells the bubble service when the app goes to the background and comes back
+  implementation 'androidx.lifecycle:lifecycle-process:2.9.4'
 }
