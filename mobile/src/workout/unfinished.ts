@@ -1,0 +1,22 @@
+/** A workout still active this long after it started is probably forgotten. */
+export const UNFINISHED_AFTER_MS = 6 * 60 * 60 * 1000;
+
+/** When the "still running" notification fires: six hours after the start. */
+export const unfinishedAt = (startedAt: string) =>
+  new Date(Date.parse(startedAt) + UNFINISHED_AFTER_MS);
+
+/** True once the workout has run for six hours (the bubble turns grey with a "!"). */
+export const isUnfinished = (startedAt: string, now: Date) =>
+  now.getTime() - Date.parse(startedAt) >= UNFINISHED_AFTER_MS;
+
+type Reminder = { workoutId: string } | null;
+type Active = { id: string; startedAt: string } | null;
+
+/**
+ * What the reminder needs to match the active workout: cancel a reminder for another (or no)
+ * workout, schedule one for an active workout that has none. A reminder is never rescheduled.
+ */
+export const reminderPlan = (stored: Reminder, active: Active) => ({
+  cancel: !!stored && stored.workoutId !== active?.id,
+  schedule: !!active && stored?.workoutId !== active.id,
+});

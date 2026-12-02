@@ -23,11 +23,14 @@ import {
   snapBubble,
 } from "../../workout/bubblePosition";
 import { formatClock } from "../../workout/formatClock";
+import { isUnfinished } from "../../workout/unfinished";
 import { useRestTimer } from "../../workout/useRestTimer";
 import { P } from "../P";
 import { useWorkoutClock } from "./WorkoutHero";
 
 const SIZE = 64;
+const STALE_GREY = "#636366";
+const BADGE = 20;
 const MARGIN = 12;
 const TICKS = 36;
 const TICK = 4;
@@ -67,6 +70,30 @@ const RestRing = ({ fraction }: { fraction: number }) => {
     </View>
   );
 };
+
+/** The small "!" on a bubble whose workout has run for six hours. */
+const StaleBadge = () => (
+  <View
+    pointerEvents="none"
+    style={{
+      position: "absolute",
+      top: -2,
+      right: -2,
+      width: BADGE,
+      height: BADGE,
+      borderRadius: BADGE / 2,
+      backgroundColor: "#FF9F0A",
+      borderWidth: 2,
+      borderColor: "#1a1a19",
+      alignItems: "center",
+      justifyContent: "center",
+    }}
+  >
+    <P className="text-[12px] leading-[14px] text-[#1a1a19]" fontFamily="Rubik-Bold">
+      !
+    </P>
+  </View>
+);
 
 const Bubble = ({ workout, color }: { workout: SelectWorkout; color: string }) => {
   const { width, height } = useWindowDimensions();
@@ -130,6 +157,8 @@ const Bubble = ({ workout, color }: { workout: SelectWorkout; color: string }) =
   }));
 
   const resting = !!timer;
+  // Re-checked on every clock tick; past six hours the workout is probably forgotten
+  const stale = isUnfinished(workout.startedAt, new Date());
   const fraction = timer?.totalSec ? Math.min(1, secondsLeft / timer.totalSec) : 1;
 
   return (
@@ -140,7 +169,7 @@ const Bubble = ({ workout, color }: { workout: SelectWorkout; color: string }) =
         accessibilityLabel={
           resting
             ? `Rest ${formatClock(secondsLeft * 1000)} left, open workout`
-            : `Workout ${clock}, open`
+            : `Workout ${clock}${stale ? ", still running after 6 hours" : ""}, open`
         }
         accessibilityActions={[{ name: "activate" }]}
         onAccessibilityAction={open}
@@ -152,7 +181,7 @@ const Bubble = ({ workout, color }: { workout: SelectWorkout; color: string }) =
             width: SIZE,
             height: SIZE,
             borderRadius: SIZE / 2,
-            backgroundColor: color,
+            backgroundColor: stale ? STALE_GREY : color,
             alignItems: "center",
             justifyContent: "center",
             borderBottomWidth: 4,
@@ -167,6 +196,7 @@ const Bubble = ({ workout, color }: { workout: SelectWorkout; color: string }) =
         ]}
       >
         {resting && <RestRing fraction={fraction} />}
+        {stale && <StaleBadge />}
         <P
           className="text-[13px] text-white"
           fontFamily="Rubik-SemiBold"
