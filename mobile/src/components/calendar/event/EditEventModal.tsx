@@ -40,24 +40,21 @@ import { onDataChanged } from "../../../data/onDataChanged";
 // The sheet previews the first few exercises; the rest are counted
 const PREVIEW_COUNT = 4;
 
-/** A raised square action under the header (Lock, Colour, Delete). */
+/** A raised square action under the header (Colour, Delete). */
 const ActionChip = ({
   label,
   icon,
   onPress,
-  active = false,
   danger = false,
 }: {
   label: string;
   icon: ReactNode;
   onPress: () => void;
-  active?: boolean;
   danger?: boolean;
 }) => (
   <Pressable
     accessibilityRole="button"
     accessibilityLabel={label}
-    accessibilityState={{ selected: active }}
     onPress={onPress}
     className="flex-1"
   >
@@ -66,7 +63,7 @@ const ActionChip = ({
         pressed={pressed}
         lip={4}
         sink={2}
-        color={active ? "#3a3a39" : "#2c2c2b"}
+        color="#2c2c2b"
         lipColor="#121212"
         radius={16}
         style={{
@@ -225,17 +222,6 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
       )}
 
       <View className="flex-row gap-2">
-        <ActionChip
-          label={event.locked ? "Locked" : "Lock"}
-          active={!!event.locked}
-          icon={<FontAwesome name={event.locked ? "lock" : "unlock-alt"} size={20} color="#fff" />}
-          onPress={async () => {
-            const locked = !event.locked;
-            await db.update(eventsTable).set({ locked }).where(eq(eventsTable.id, id));
-            updateEvent({ locked });
-            onDataChanged();
-          }}
-        />
         <ActionChip
           label="Colour"
           icon={<View className="rounded-full size-5" style={{ backgroundColor: event.color }} />}

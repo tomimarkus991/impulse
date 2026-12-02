@@ -75,6 +75,7 @@ export const EditPresetsView = ({
     ...pinned.map(preset => (
       <PresetTile
         key={preset.id}
+        seed={preset.id}
         title={preset.title}
         color={preset.color}
         selected={preset.id === editingId}

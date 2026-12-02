@@ -49,3 +49,7 @@ export const filterPresets = (presets: SelectPreset[], query: string) => {
     exactMatch: presets.some(p => p.title.toLowerCase() === needle),
   };
 };
+
+/** Text colour that reads on a preset colour: dark on the yellow, white on the rest */
+export const textColorOn = (color: string) =>
+  color.toLowerCase() === "#eab308" ? "#121212" : "#FFFFFF";

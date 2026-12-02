@@ -19,8 +19,6 @@ interface Props {
   onChangeCustomTitle: (title: string) => void;
   customColor: string;
   onChangeCustomColor: (color: string) => void;
-  locked: boolean;
-  onToggleLocked: () => void;
   addLabel: string | null;
   addColor: string | null;
   onAdd: () => void;
@@ -55,8 +53,6 @@ export const AddView = ({
   onChangeCustomTitle,
   customColor,
   onChangeCustomColor,
-  locked,
-  onToggleLocked,
   addLabel,
   addColor,
   onAdd,
@@ -105,6 +101,7 @@ export const AddView = ({
             ...pinned.map(preset => (
               <PresetTile
                 key={preset.id}
+                seed={preset.id}
                 title={preset.title}
                 color={preset.color}
                 selected={preset.id === selectedPresetId}
@@ -179,20 +176,7 @@ export const AddView = ({
         )}
       </View>
 
-      <View className="flex-row gap-2.5">
-        <Pressable
-          accessibilityLabel={locked ? "Unlock event" : "Lock event"}
-          accessibilityState={{ selected: locked }}
-          onPress={onToggleLocked}
-          className="items-center justify-center w-14 h-14 rounded-2xl"
-          style={{ backgroundColor: locked ? "#E5E5E7" : "#2c2c2b" }}
-        >
-          <Ionicons
-            name={locked ? "lock-closed" : "lock-open"}
-            size={22}
-            color={locked ? "#151514" : "#E5E5E7"}
-          />
-        </Pressable>
+      <View className="flex-row">
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ disabled: !addLabel }}

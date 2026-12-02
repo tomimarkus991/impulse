@@ -97,6 +97,8 @@ export const SheetScrollView = ({
  * by tapping the backdrop, or with the Android back button. The drag only takes over when every
  * scroll view under it is at the top and the finger moves down; otherwise the content scrolls.
  * `locked` keeps it open while an action runs (no drag, backdrop or back button).
+ * `onBack` replaces closing on the Android back button, for sheets with views inside that it
+ * should step back through first.
  * `fill` is for content that scrolls itself (a SheetScrollView list): it fills the sheet without
  * the sheet's own ScrollView around it, so there is one scroller and the drag can always reach
  * the top. A list nested in the sheet's ScrollView kept the sheet from closing.
@@ -108,9 +110,11 @@ export const Sheet = ({
   tall = false,
   locked = false,
   fill = false,
+  onBack,
 }: {
   visible: boolean;
   onClose: () => void;
+  onBack?: () => void;
   children: ReactNode;
   tall?: boolean;
   locked?: boolean;
@@ -184,7 +188,11 @@ export const Sheet = ({
   return (
     <Modal
       visible={visible}
-      onRequestClose={close}
+      onRequestClose={() => {
+        if (locked) return;
+        if (onBack) onBack();
+        else onClose();
+      }}
       transparent
       animationType="slide"
       statusBarTranslucent

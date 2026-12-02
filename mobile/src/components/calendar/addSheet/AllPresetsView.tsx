@@ -1,12 +1,13 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { format } from "date-fns";
 import React, { useState } from "react";
-import { Pressable, ScrollView, TextInput, View } from "react-native";
+import { Pressable, TextInput, View } from "react-native";
 import { colors } from "../../../config";
 import { SelectPreset } from "../../../db/types";
 import { filterPresets, otherPresets, pinnedPresets } from "../../../utils/presets";
 import { P } from "../../P";
 import { RealButton, cardLift } from "../../ui/RealButton";
+import { SheetScrollView } from "../../ui/Sheet";
 import { ColorSwatches, inputTextStyle } from "./ColorSwatches";
 import { textColorOn } from "./PresetTile";
 
@@ -206,7 +207,8 @@ export const AllPresetsView = ({
         </View>
       )}
 
-      <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
+      {/* Scrolls with the sheet: a pull down at the top of the list closes it */}
+      <SheetScrollView className="flex-1" keyboardShouldPersistTaps="handled">
         {!isCreating && trimmed && !exactMatch ? (
           <Pressable
             onPress={() => setIsCreating(true)}
@@ -229,7 +231,7 @@ export const AllPresetsView = ({
             {otherPresets(presets).map(row)}
           </>
         )}
-      </ScrollView>
+      </SheetScrollView>
     </View>
   );
 };

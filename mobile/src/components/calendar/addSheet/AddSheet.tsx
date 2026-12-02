@@ -1,8 +1,7 @@
 import { add, addDays, format } from "date-fns";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { Alert, KeyboardAvoidingView, Modal, Pressable, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Alert } from "react-native";
 import { db } from "../../../../app/_layout";
 import { colors } from "../../../config";
 import {
@@ -21,6 +20,7 @@ import { useModal } from "../../../hooks/ModalContext";
 import { useSelect } from "../../../hooks/SelectContext";
 import { onDataChanged } from "../../../data/onDataChanged";
 import { MAX_PINNED, visiblePresets } from "../../../utils/presets";
+import { Sheet } from "../../ui/Sheet";
 import { AddedToast } from "./AddedToast";
 import { AddView } from "./AddView";
 import { AllPresetsView } from "./AllPresetsView";
@@ -35,7 +35,6 @@ export const AddSheet = () => {
   const { isCreateEventModalVisible: visible, setIsCreateEventModalVisible } = useModal();
   const { presets, setPresets, setEvents } = useEvent();
   const { selectedDate, setSelectedDate } = useSelect();
-  const insets = useSafeAreaInsets();
 
   const [view, setView] = useState<SheetView>("add");
   const [allReturnsTo, setAllReturnsTo] = useState<SheetView>("add");
@@ -43,7 +42,6 @@ export const AddSheet = () => {
   const [selectedPresetId, setSelectedPresetId] = useState<number | null>(null);
   const [customTitle, setCustomTitle] = useState("");
   const [customColor, setCustomColor] = useState(DEFAULT_COLOR);
-  const [locked, setLocked] = useState(false);
   const [addedEvent, setAddedEvent] = useState<SelectEvent | null>(null);
 
   const date = selectedDate ?? new Date();
@@ -62,7 +60,6 @@ export const AddSheet = () => {
     setSelectedPresetId(null);
     setCustomTitle("");
     setCustomColor(DEFAULT_COLOR);
-    setLocked(false);
   }, [visible]);
 
   const close = () => setIsCreateEventModalVisible(false);
@@ -88,7 +85,6 @@ export const AddSheet = () => {
         ...target,
         start: date.toISOString(),
         end: add(date, { hours: 2 }).toISOString(),
-        locked,
       })
       .returning();
 
@@ -163,107 +159,87 @@ export const AddSheet = () => {
 
   return (
     <>
-      <Modal
+      {/* All presets has its own scrolling list, so the sheet fills instead of scrolling */}
+      <Sheet
         visible={visible}
-        onRequestClose={goBack}
-        transparent
-        animationType="slide"
-        statusBarTranslucent
-        navigationBarTranslucent
+        onClose={close}
+        onBack={goBack}
+        tall={view === "all"}
+        fill={view === "all"}
       >
-        <KeyboardAvoidingView behavior="padding" className="justify-end flex-1">
-          <Pressable
-            accessibilityLabel="Close"
-            onPress={close}
-            className="absolute inset-0 bg-neutral-950/80"
-          />
-          <View
-            className="px-5 pt-2.5 rounded-t-[28px] bg-modal"
-            style={{
-              paddingBottom: insets.bottom + 20,
-              maxHeight: "92%",
-              height: view === "all" ? "92%" : undefined,
+        {view === "add" && (
+          <AddView
+            presets={visiblePresets(presets)}
+            date={date}
+            onChangeDay={delta => setSelectedDate(addDays(date, delta))}
+            selectedPresetId={selectedPresetId}
+            onSelectPreset={id => {
+              setSelectedPresetId(id);
+              setCustomTitle("");
             }}
-          >
-            <View className="self-center w-9 h-[5px] mb-5 rounded-full bg-[#48484a]" />
+            customTitle={customTitle}
+            onChangeCustomTitle={title => {
+              setCustomTitle(title);
+              if (title.trim()) setSelectedPresetId(null);
+            }}
+            customColor={customColor}
+            onChangeCustomColor={setCustomColor}
+            addLabel={target ? `Add ${target.title} to ${format(date, "EEE d MMM")}` : null}
+            addColor={target?.color ? target.color : null}
+            onAdd={addEvent}
+            onOpenAll={() => openAll("add")}
+            onOpenEdit={() => setView("edit")}
+          />
+        )}
 
-            {view === "add" && (
-              <AddView
-                presets={visiblePresets(presets)}
-                date={date}
-                onChangeDay={delta => setSelectedDate(addDays(date, delta))}
-                selectedPresetId={selectedPresetId}
-                onSelectPreset={id => {
-                  setSelectedPresetId(id);
-                  setCustomTitle("");
-                }}
-                customTitle={customTitle}
-                onChangeCustomTitle={title => {
-                  setCustomTitle(title);
-                  if (title.trim()) setSelectedPresetId(null);
-                }}
-                customColor={customColor}
-                onChangeCustomColor={setCustomColor}
-                locked={locked}
-                onToggleLocked={() => setLocked(value => !value)}
-                addLabel={target ? `Add ${target.title} to ${format(date, "EEE d MMM")}` : null}
-                addColor={target?.color ? target.color : null}
-                onAdd={addEvent}
-                onOpenAll={() => openAll("add")}
-                onOpenEdit={() => setView("edit")}
-              />
-            )}
+        {view === "all" && (
+          <AllPresetsView
+            presets={visiblePresets(presets)}
+            date={date}
+            startCreating={allStartsCreating}
+            onBack={goBack}
+            onSelect={id => {
+              setSelectedPresetId(id);
+              setCustomTitle("");
+              setView("add");
+            }}
+            onTogglePin={togglePin}
+            onDelete={confirmDelete}
+            onCreate={async (title, color) => {
+              const preset = await createPreset(presets, { title, color });
+              await refreshPresets();
+              setSelectedPresetId(preset.id);
+              setCustomTitle("");
+              setView("add");
+            }}
+            onOpenTemplate={openTemplate}
+          />
+        )}
 
-            {view === "all" && (
-              <AllPresetsView
-                presets={visiblePresets(presets)}
-                date={date}
-                startCreating={allStartsCreating}
-                onBack={goBack}
-                onSelect={id => {
-                  setSelectedPresetId(id);
-                  setCustomTitle("");
-                  setView("add");
-                }}
-                onTogglePin={togglePin}
-                onDelete={confirmDelete}
-                onCreate={async (title, color) => {
-                  const preset = await createPreset(presets, { title, color });
-                  await refreshPresets();
-                  setSelectedPresetId(preset.id);
-                  setCustomTitle("");
-                  setView("add");
-                }}
-                onOpenTemplate={openTemplate}
-              />
-            )}
-
-            {view === "edit" && (
-              <EditPresetsView
-                presets={visiblePresets(presets)}
-                onDone={() => setView("add")}
-                onRename={async (id, title) => {
-                  await updatePreset(id, { title });
-                  refreshPresets();
-                }}
-                onRecolor={async (id, color) => {
-                  await updatePreset(id, { color });
-                  refreshPresets();
-                }}
-                onMove={async (id, direction) => {
-                  await movePinnedPreset(presets, id, direction);
-                  refreshPresets();
-                }}
-                onUnpin={togglePin}
-                onDelete={confirmDelete}
-                onNew={() => openAll("edit", true)}
-                onOpenAll={() => openAll("edit")}
-                onOpenTemplate={openTemplate}
-              />
-            )}
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+        {view === "edit" && (
+          <EditPresetsView
+            presets={visiblePresets(presets)}
+            onDone={() => setView("add")}
+            onRename={async (id, title) => {
+              await updatePreset(id, { title });
+              refreshPresets();
+            }}
+            onRecolor={async (id, color) => {
+              await updatePreset(id, { color });
+              refreshPresets();
+            }}
+            onMove={async (id, direction) => {
+              await movePinnedPreset(presets, id, direction);
+              refreshPresets();
+            }}
+            onUnpin={togglePin}
+            onDelete={confirmDelete}
+            onNew={() => openAll("edit", true)}
+            onOpenAll={() => openAll("edit")}
+            onOpenTemplate={openTemplate}
+          />
+        )}
+      </Sheet>
 
       {addedEvent && (
         <AddedToast
