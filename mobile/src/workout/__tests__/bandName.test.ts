@@ -1,19 +1,20 @@
 import { describe, expect, it } from "@jest/globals";
-import { bandName, needsBandSuffix } from "../bandName";
+import { joinBandName, splitBandName } from "../bandName";
 
-describe("bandName", () => {
-  it("adds band to a bare name", () => expect(bandName(" medium ")).toBe("medium band"));
-  it("keeps names that already say band", () => {
-    expect(bandName("Medium band")).toBe("Medium band");
-    expect(bandName("Band 3B")).toBe("Band 3B");
-    expect(bandName("Gornation bands")).toBe("Gornation bands");
-  });
-  it("does not match band inside another word", () =>
-    expect(bandName("headband")).toBe("headband band"));
-  it("leaves an empty name empty", () => expect(bandName("  ")).toBe(""));
-  it("says when the suffix is shown", () => {
-    expect(needsBandSuffix("medium")).toBe(true);
-    expect(needsBandSuffix("medium band")).toBe(false);
-    expect(needsBandSuffix("")).toBe(false);
-  });
+describe("joinBandName", () => {
+  it("puts the suffix after the name", () => expect(joinBandName(" Medium ", "band")).toBe("Medium band"));
+  it("keeps a changed suffix", () => expect(joinBandName("Medium", "loop")).toBe("Medium loop"));
+  it("saves just the name when the suffix is empty", () => expect(joinBandName("Medium", " ")).toBe("Medium"));
+  it("does not repeat a suffix the name already ends with", () =>
+    expect(joinBandName("Medium band", "band")).toBe("Medium band"));
+  it("is empty without a name", () => expect(joinBandName("  ", "band")).toBe(""));
+});
+
+describe("splitBandName", () => {
+  it("splits a trailing band off", () => expect(splitBandName("Medium band")).toEqual({ name: "Medium", suffix: "band" }));
+  it("keeps the casing of the suffix", () => expect(splitBandName("Red Band")).toEqual({ name: "Red", suffix: "Band" }));
+  it("leaves names without the ending whole, with an empty suffix", () =>
+    expect(splitBandName("Band 3B")).toEqual({ name: "Band 3B", suffix: "" }));
+  it("does not split band out of another word", () =>
+    expect(splitBandName("headband")).toEqual({ name: "headband", suffix: "" }));
 });

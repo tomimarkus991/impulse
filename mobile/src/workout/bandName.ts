@@ -1,9 +1,17 @@
-/** A band's stored name: "medium" becomes "medium band"; names that already say band stay as typed. */
-export const bandName = (typed: string) => {
-  const name = typed.trim();
-  if (!name) return name;
-  return /\bbands?\b/i.test(name) ? name : `${name} band`;
+/**
+ * A band's stored name is the typed name plus a separate ending field, prefilled with "band":
+ * "Medium" + "band" is saved as "Medium band". The ending is skipped when the name already ends with it.
+ */
+export const joinBandName = (name: string, suffix: string) => {
+  const n = name.trim();
+  const s = suffix.trim();
+  if (!n) return "";
+  if (!s || n.toLowerCase().endsWith(` ${s.toLowerCase()}`)) return n;
+  return `${n} ${s}`;
 };
 
-/** True when the form should show the greyed " band" ending after what the user typed. */
-export const needsBandSuffix = (typed: string) => bandName(typed) !== typed.trim();
+/** Splits a saved name back into the two fields: a trailing " band" goes to the ending field. */
+export const splitBandName = (full: string) => {
+  const m = full.trim().match(/^(.+)\s+(bands?)$/i);
+  return m ? { name: m[1], suffix: m[2] } : { name: full.trim(), suffix: "" };
+};

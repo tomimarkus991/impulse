@@ -10,7 +10,7 @@ import { optionsOf } from "../ui/Chips";
 import { Field, toNumber } from "../ui/Field";
 import { SlidingTabs } from "../ui/SlidingTabs";
 import { orderAssist } from "../../workout/formatAssist";
-import { bandName, needsBandSuffix } from "../../workout/bandName";
+import { joinBandName, splitBandName } from "../../workout/bandName";
 import { BandPicture } from "./BandPicture";
 import { BRANDS, BrandChip } from "./brands";
 
@@ -46,7 +46,9 @@ export const EquipmentForm = ({
   onCancel: () => void;
   onRemove?: () => void;
 }) => {
-  const [name, setName] = useState(initial?.name ?? "");
+  // Two fields: the name and its ending ("band"), joined on save; an edited band is split back
+  const [name, setName] = useState(() => (initial ? splitBandName(initial.name).name : ""));
+  const [suffix, setSuffix] = useState(() => (initial ? splitBandName(initial.name).suffix : "band"));
   // autoFocus doesn't stick inside the sliding Modal, so focus after the slide-in
   const nameRef = useRef<TextInput>(null);
   useEffect(() => {
@@ -64,38 +66,29 @@ export const EquipmentForm = ({
   // Bands are rated as a range, e.g. 10–15 kg; either end may be left empty
   const [assistKg, setAssistKg] = useState(initial?.assistKg?.toString() ?? "");
   const [assistKgMax, setAssistKgMax] = useState(initial?.assistKgMax?.toString() ?? "");
-  const trimmed = name.trim();
+  const fullName = joinBandName(name, suffix);
 
   return (
     <View className="gap-4">
       <View className="flex-row items-center gap-3">
         <BandPicture image={image} color={color} size={56} />
-        <P className="flex-1 text-xl" fontFamily="Rubik-SemiBold">
-          {initial ? "Edit band" : "New band"}
+        <P className="flex-1 text-xl" fontFamily="Rubik-SemiBold" numberOfLines={1}>
+          {fullName || (initial ? "Edit band" : "New band")}
         </P>
       </View>
-      <View>
-        <Field
-          label="Name"
-          placeholder="e.g. Medium"
-          value={name}
-          onChangeText={setName}
-          ref={nameRef}
-        />
-        {/* Ghost ending: "medium" is saved as "medium band" */}
-        {needsBandSuffix(name) && (
-          <View
-            pointerEvents="none"
-            className="absolute left-4 right-4 bottom-0 h-[50px] flex-row items-center"
-          >
-            <P className="text-base opacity-0" fontFamily="Rubik-Regular" numberOfLines={1}>
-              {name}
-            </P>
-            <P className="text-base text-[#8e8e93]" fontFamily="Rubik-Regular">
-              {" band"}
-            </P>
-          </View>
-        )}
+      <View className="flex-row gap-3">
+        <View className="flex-1">
+          <Field
+            label="Name"
+            placeholder="e.g. Medium"
+            value={name}
+            onChangeText={setName}
+            ref={nameRef}
+          />
+        </View>
+        <View className="w-[110px]">
+          <Field label="Ending" placeholder="band" value={suffix} onChangeText={setSuffix} />
+        </View>
       </View>
       <Field
         label="Brand (optional)"
@@ -156,10 +149,10 @@ export const EquipmentForm = ({
         <RealButton
           title="Save"
           className="flex-1"
-          disabled={!trimmed}
+          disabled={!fullName}
           onPress={() =>
             onSave({
-              name: bandName(trimmed),
+              name: fullName,
               brand: brand.trim() || null,
               strength,
               color,
