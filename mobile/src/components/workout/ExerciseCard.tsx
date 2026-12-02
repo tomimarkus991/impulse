@@ -23,6 +23,7 @@ import {
 } from "../../workout/sessionFlow";
 import type { SetDraft } from "../../workout/types";
 import { P } from "../P";
+import { Lip } from "../ui/Lip";
 import { cardLift, RealButton } from "../ui/RealButton";
 import { Confetti } from "./Confetti";
 
@@ -243,19 +244,33 @@ const SetRow = ({
           {note ? <P className="flex-shrink text-[14px] text-[#a1a1a6]">{note}</P> : null}
         </Pressable>
       ) : openNote && latest ? (
-        // Holding a set opens the same sheet, but nothing shows that; this line does
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Add a tag or note to this set"
-          onPress={openNote}
-          hitSlop={6}
-          className="flex-row items-center self-start gap-1 pb-2.5 pl-11 -mt-1 active:opacity-60"
-        >
-          <Ionicons name="add" size={15} color="#8e8e93" />
-          <P className="text-[13px] text-[#8e8e93]" fontFamily="Rubik-Medium">
-            Tag or note
-          </P>
-        </Pressable>
+        // Holding a set opens the same sheet, but nothing shows that; this chip does
+        <View className="flex-row pb-2.5 pl-11 -mt-1">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Add a tag or note to this set"
+            onPress={openNote}
+            hitSlop={6}
+          >
+            {({ pressed }) => (
+              <Lip
+                pressed={pressed}
+                lip={3}
+                sink={2}
+                color="#3a3a39"
+                lipColor="#1f1f1e"
+                radius={9}
+                height={30}
+                faceClassName="flex-row items-center gap-1.5 px-2.5"
+              >
+                <Ionicons name="pricetag-outline" size={14} color="#E5E5E7" />
+                <P className="text-[13px] text-[#E5E5E7]" fontFamily="Rubik-Medium">
+                  Tag or note
+                </P>
+              </Lip>
+            )}
+          </Pressable>
+        </View>
       ) : null}
     </View>
   );

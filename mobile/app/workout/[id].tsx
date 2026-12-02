@@ -443,6 +443,15 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           onClose={() => setEditing(null)}
           onAddBands={() => setAddingBands(true)}
           canWarmup={canWarmupAt(editing.we.sets, editing.setId)}
+          onTagOrNote={
+            editing.setId
+              ? async draft => {
+                  const setId = editing.setId!;
+                  await save(editing.we, draft, setId);
+                  setNotingSetId(setId);
+                }
+              : undefined
+          }
         />
       )}
 

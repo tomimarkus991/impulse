@@ -335,6 +335,7 @@ export const SetEditor = ({
   onClose,
   onAddBands,
   canWarmup = true,
+  onTagOrNote,
 }: {
   title: string;
   kind: ExerciseKind;
@@ -351,6 +352,8 @@ export const SetEditor = ({
   onAddBands: () => void;
   /** Warm-ups come first: false once a work set comes before this one */
   canWarmup?: boolean;
+  /** A confirmed set only: saves what's here, then opens its tag and note sheet */
+  onTagOrNote?: (draft: SetDraft) => void;
 }) => {
   // The screen mounts a fresh editor per edit, so the initial state is read once here
   const [state, setState] = useState<BlockSet>(() =>
@@ -504,6 +507,14 @@ export const SetEditor = ({
         </View>
       ))}
 
+      {onTagOrNote && (
+        <RealButton
+          variant="neutral"
+          icon="pricetag-outline"
+          title="Tag or note"
+          onPress={() => onTagOrNote(toDraft(state))}
+        />
+      )}
       <RealButton title="Save set" onPress={() => onSave(toDraft(state))} />
     </Sheet>
   );
