@@ -26,12 +26,12 @@ export const Field = ({
   onBlur,
   style,
   ...props
-}: { label: string; ref?: React.Ref<TextInput> } & TextInputProps) => {
+}: { label?: string; ref?: React.Ref<TextInput> } & TextInputProps) => {
   const [focused, setFocused] = useState(false);
   const edge = focused ? FOCUSED : REST;
   return (
     <View className="gap-1.5">
-      <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">{label}</P>
+      {label && <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">{label}</P>}
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor="#8e8e93"

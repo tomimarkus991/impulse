@@ -3,6 +3,7 @@ import { Alert, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ExerciseForm } from "../src/components/exercises/ExerciseForm";
 import { ExercisePicker } from "../src/components/exercises/ExercisePicker";
+import { RealButton } from "../src/components/ui/RealButton";
 import { ScreenHeader } from "../src/components/ui/ScreenHeader";
 import { Sheet } from "../src/components/ui/Sheet";
 import {
@@ -49,13 +50,24 @@ export default function ExercisesScreen() {
             reload();
           },
         },
-      ]
+      ],
     );
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
-      <ScreenHeader title="Exercises" />
-      <View className="flex-1 px-5 pt-2">
+      <ScreenHeader
+        title="Exercises"
+        right={
+          <RealButton
+            size="pill"
+            icon="add"
+            title="New"
+            accessibilityLabel="New exercise"
+            onPress={() => setEditing({ newName: "" })}
+          />
+        }
+      />
+      <View className="flex-1 px-5 pt-3">
         <ExercisePicker
           exercises={exercises}
           includeArchived

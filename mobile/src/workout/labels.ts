@@ -53,3 +53,25 @@ export const STRENGTH_LABEL: Record<(typeof STRENGTHS)[number], string> = {
 
 export const BAND_IMAGES = ["band-thin", "band-medium", "band-thick", "band-extra-thick"] as const;
 export type BandImage = (typeof BAND_IMAGES)[number];
+
+/** Short kind names for tabs and badges, where KIND_LABEL is too long. */
+export const KIND_SHORT: Record<ExerciseKind, string> = {
+  reps: "Reps",
+  time: "Hold",
+  duration: "Duration",
+};
+
+/** Categorical colour per movement pattern, so the exercise library reads as a rainbow. */
+export const PATTERN_COLOR: Record<Pattern, string> = {
+  vertical_pull: "#5E5CE6",
+  horizontal_pull: "#40C8E0",
+  vertical_push: "#FF9F0A",
+  horizontal_push: "#FFD60A",
+  straight_arm: "#BF5AF2",
+  arms: "#FF375F",
+  legs: "#30D158",
+  core: "#66D4CF",
+  wrist_forearm: "#AC8E68",
+  mobility: "#C6E264",
+  cardio: "#FF453A",
+};
