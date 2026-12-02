@@ -72,26 +72,73 @@ const BarPill = ({
   );
 };
 
-/** The rest countdown with +30 s and Skip; nothing when no timer runs. */
+const restLabel = (secondsLeft: number) => `Rest ${formatClock(secondsLeft * 1000)} left`;
+
+/**
+ * The rest countdown with +30 s and Skip; nothing when no timer runs. In the hero it is the
+ * biggest thing on screen: a large countdown, what's next, and a bar that drains.
+ */
 const RestStrip = ({ compact }: { compact?: boolean }) => {
   const { timer, secondsLeft } = useRestTimer();
   if (!timer) return null;
-  return (
-    <View
-      className="flex-row items-center gap-2"
-      style={compact ? undefined : { marginTop: 14 }}
-      accessibilityLiveRegion="polite"
-    >
-      <Ionicons name="hourglass-outline" size={compact ? 16 : 18} color="#fff" />
-      <P
-        className={compact ? "flex-1 text-[17px] text-white" : "flex-1 text-xl text-white"}
-        fontFamily="Rubik-SemiBold"
-        style={{ fontVariant: ["tabular-nums"] }}
-      >
-        Rest {formatClock(secondsLeft * 1000)}
-      </P>
+  const left = formatClock(secondsLeft * 1000);
+  const buttons = (
+    <>
       <BarPill title="+30 s" label="Add 30 seconds" onPress={() => extendRestTimer(30)} />
       <BarPill title="Skip" label="Skip rest" onPress={() => clearRestTimer()} />
+    </>
+  );
+
+  if (compact) {
+    return (
+      <View
+        className="flex-row items-center gap-2"
+        accessibilityLiveRegion="polite"
+        accessibilityLabel={restLabel(secondsLeft)}
+      >
+        <Ionicons name="hourglass-outline" size={18} color="#fff" />
+        <P
+          className="flex-1 text-[26px] leading-[30px] text-white"
+          fontFamily="Rubik-ExtraBold"
+          style={{ fontVariant: ["tabular-nums"] }}
+        >
+          {left}
+        </P>
+        {buttons}
+      </View>
+    );
+  }
+
+  const ratio = timer.totalSec ? secondsLeft / timer.totalSec : 0;
+  return (
+    <View
+      className="gap-2 p-4 mt-4 rounded-[18px]"
+      style={{ backgroundColor: "rgba(0,0,0,0.22)" }}
+      accessibilityLiveRegion="polite"
+      accessibilityLabel={restLabel(secondsLeft)}
+    >
+      <View className="flex-row items-center gap-2">
+        <Ionicons name="hourglass-outline" size={16} color="#fff" />
+        <P className="text-[13px] uppercase tracking-wider text-white" fontFamily="Rubik-Bold">
+          Rest
+        </P>
+        {timer.body ? (
+          <P className="flex-1 text-[15px] text-right text-white/80" numberOfLines={1}>
+            {timer.body}
+          </P>
+        ) : null}
+      </View>
+      <View className="flex-row items-center gap-2">
+        <P
+          className="flex-1 text-[56px] leading-[62px] text-white"
+          fontFamily="Rubik-ExtraBold"
+          style={{ fontVariant: ["tabular-nums"] }}
+        >
+          {left}
+        </P>
+        {buttons}
+      </View>
+      <ProgressBar ratio={ratio} height={6} />
     </View>
   );
 };
@@ -121,6 +168,9 @@ export const WorkoutHero = ({
   onBodyweight,
 }: HeroProps) => {
   const insets = useSafeAreaInsets();
+  // While resting, the rest countdown replaces the workout clock
+  const { timer } = useRestTimer();
+  const resting = active && !!timer;
   return (
     <View
       className="overflow-hidden rounded-b-[28px] px-5 pb-5"
@@ -152,14 +202,16 @@ export const WorkoutHero = ({
         {title}
       </P>
       <View className="flex-row items-center gap-3 mt-1.5">
-        <P
-          className="text-[17px] text-white/90"
-          fontFamily="Rubik-SemiBold"
-          style={{ fontVariant: ["tabular-nums"] }}
-          accessibilityLabel={`${active ? "Elapsed" : "Duration"} ${clock}`}
-        >
-          {clock}
-        </P>
+        {!resting && (
+          <P
+            className="text-[17px] text-white/90"
+            fontFamily="Rubik-SemiBold"
+            style={{ fontVariant: ["tabular-nums"] }}
+            accessibilityLabel={`${active ? "Elapsed" : "Duration"} ${clock}`}
+          >
+            {clock}
+          </P>
+        )}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Bodyweight ${bodyweightKg ?? "unknown"} kg, edit`}
@@ -236,13 +288,15 @@ export const SlimBar = ({
             {title}
           </P>
         )}
-        <P
-          className="text-[15px] text-white/90"
-          fontFamily="Rubik-Medium"
-          style={{ fontVariant: ["tabular-nums"] }}
-        >
-          {clock}
-        </P>
+        {!(active && timer) && (
+          <P
+            className="text-[15px] text-white/90"
+            fontFamily="Rubik-Medium"
+            style={{ fontVariant: ["tabular-nums"] }}
+          >
+            {clock}
+          </P>
+        )}
         {active && (
           <RealButton
             variant="success"
