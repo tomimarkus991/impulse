@@ -385,7 +385,6 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         active={isActive}
         finished={workout.status === "finished"}
         ratio={progress.ratio}
-        onFinish={() => setFinishing(true)}
       />
 
       <PopoverMenu

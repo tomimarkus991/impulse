@@ -305,7 +305,7 @@ export const WorkoutHero = ({
 
 export const SLIM_BAR_HEIGHT = 56;
 
-/** The pinned bar shown once the hero has scrolled away: colour, clock, progress, Finish, rest. */
+/** The pinned bar shown once the hero has scrolled away: colour, clock, progress, rest. */
 export const SlimBar = ({
   visible,
   title,
@@ -314,7 +314,6 @@ export const SlimBar = ({
   active,
   finished,
   ratio,
-  onFinish,
 }: {
   visible: boolean;
   title: string;
@@ -323,7 +322,6 @@ export const SlimBar = ({
   active: boolean;
   finished: boolean;
   ratio: number;
-  onFinish: () => void;
 }) => {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
@@ -370,15 +368,6 @@ export const SlimBar = ({
           >
             {clock}
           </P>
-        )}
-        {active && (
-          <RealButton
-            variant="success"
-            size="pillSm"
-            icon="checkmark"
-            accessibilityLabel="End workout"
-            onPress={onFinish}
-          />
         )}
       </View>
       {/* While resting the line is the rest countdown (green), otherwise set progress (white) */}
