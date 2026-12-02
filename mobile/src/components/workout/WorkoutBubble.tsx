@@ -4,15 +4,17 @@ import React, { useEffect, useMemo, useState } from "react";
 import { AppState, useWindowDimensions, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
+  Easing,
   runOnJS,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withRepeat,
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { SelectWorkout } from "../../db/types";
-import { getActiveWorkout } from "../../db/workoutSession";
+import { getActiveWorkout, loadSession } from "../../db/workoutSession";
 import { useEvent } from "../../hooks/EventContext";
 import {
   BUBBLE_KEY,
@@ -23,17 +25,20 @@ import {
   snapBubble,
 } from "../../workout/bubblePosition";
 import { formatClock } from "../../workout/formatClock";
+import { workoutProgress } from "../../workout/sessionFlow";
 import { isUnfinished } from "../../workout/unfinished";
 import { useRestTimer } from "../../workout/useRestTimer";
 import { P } from "../P";
+import { GlowRing } from "./GlowRing";
 import { useWorkoutClock } from "./WorkoutHero";
 
-const SIZE = 64;
+const SIZE = 76;
+const STROKE = 4;
+const CENTER = "#141414";
+const REST_GREEN = "#30D158";
 const STALE_GREY = "#636366";
 const BADGE = 20;
 const MARGIN = 12;
-const TICKS = 36;
-const TICK = 4;
 
 const savePosition = (side: BubbleSide, y: number) => {
   try {
@@ -41,34 +46,6 @@ const savePosition = (side: BubbleSide, y: number) => {
   } catch {
     // Only a convenience: the bubble falls back to its default spot
   }
-};
-
-/** A ring of dots around the bubble; the lit ones are the rest still left. */
-const RestRing = ({ fraction }: { fraction: number }) => {
-  const lit = Math.ceil(fraction * TICKS);
-  const r = SIZE / 2 - TICK;
-  return (
-    <View pointerEvents="none" style={{ position: "absolute", width: SIZE, height: SIZE }}>
-      {Array.from({ length: TICKS }, (_, i) => {
-        // Clockwise from 12 o'clock; the ring empties from the start
-        const a = (i / TICKS) * Math.PI * 2 - Math.PI / 2;
-        return (
-          <View
-            key={i}
-            style={{
-              position: "absolute",
-              width: TICK,
-              height: TICK,
-              borderRadius: TICK / 2,
-              left: SIZE / 2 + Math.cos(a) * r - TICK / 2,
-              top: SIZE / 2 + Math.sin(a) * r - TICK / 2,
-              backgroundColor: i >= TICKS - lit ? "#FFFFFF" : "rgba(255,255,255,0.25)",
-            }}
-          />
-        );
-      })}
-    </View>
-  );
 };
 
 /** The small "!" on a bubble whose workout has run for six hours. */
@@ -95,12 +72,45 @@ const StaleBadge = () => (
   </View>
 );
 
-const Bubble = ({ workout, color }: { workout: SelectWorkout; color: string }) => {
+/** Slowly breathes the glow in and out; holds it steady with Reduce Motion on. */
+const useGlow = () => {
+  const reduceMotion = useReducedMotion();
+  const glow = useSharedValue(0.55);
+  useEffect(() => {
+    if (reduceMotion) return;
+    glow.value = withRepeat(
+      withTiming(0.9, { duration: 1400, easing: Easing.inOut(Easing.sin) }),
+      -1,
+      true
+    );
+  }, [reduceMotion, glow]);
+  return glow;
+};
+
+const Bubble = ({
+  workout,
+  color,
+  title,
+}: {
+  workout: SelectWorkout;
+  color: string;
+  title: string;
+}) => {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const clock = useWorkoutClock(workout.startedAt, null);
   const { timer, secondsLeft } = useRestTimer();
+  const glow = useGlow();
+
+  // Sets done over planned, for the ring while training. The bubble only shows off the workout
+  // screen, so the numbers can't change while it's up; loading once per mount is enough.
+  const [setsRatio, setSetsRatio] = useState(0);
+  useEffect(() => {
+    loadSession(workout.id).then(detail => {
+      if (detail) setSetsRatio(workoutProgress(detail.exercises).ratio);
+    });
+  }, [workout.id]);
 
   const bounds: BubbleBounds = useMemo(
     () => ({ width, height, size: SIZE, margin: MARGIN, top: insets.top, bottom: insets.bottom }),
@@ -154,12 +164,16 @@ const Bubble = ({ workout, color }: { workout: SelectWorkout; color: string }) =
 
   const style = useAnimatedStyle(() => ({
     transform: [{ translateX: x.value }, { translateY: y.value }],
+    shadowOpacity: glow.value,
   }));
 
   const resting = !!timer;
   // Re-checked on every clock tick; past six hours the workout is probably forgotten
   const stale = isUnfinished(workout.startedAt, new Date());
-  const fraction = timer?.totalSec ? Math.min(1, secondsLeft / timer.totalSec) : 1;
+  const restFraction = timer?.totalSec ? Math.min(1, secondsLeft / timer.totalSec) : 1;
+  const ringColor = stale ? STALE_GREY : resting ? REST_GREEN : color;
+  // "Next: Dips" → "next Dips", to fit under the clock
+  const restNext = timer?.body?.replace(/^Next:\s*/, "next ") ?? null;
 
   return (
     <GestureDetector gesture={gesture}>
@@ -181,29 +195,49 @@ const Bubble = ({ workout, color }: { workout: SelectWorkout; color: string }) =
             width: SIZE,
             height: SIZE,
             borderRadius: SIZE / 2,
-            backgroundColor: stale ? STALE_GREY : color,
-            alignItems: "center",
-            justifyContent: "center",
-            borderBottomWidth: 4,
-            borderBottomColor: "rgba(0,0,0,0.3)",
-            shadowColor: "#000",
-            shadowOpacity: 0.4,
-            shadowRadius: 8,
-            shadowOffset: { width: 0, height: 4 },
-            elevation: 8,
+            // Android draws elevation only under a view with a background
+            backgroundColor: CENTER,
+            // The glow: a soft shadow in the ring's colour, breathing via shadowOpacity
+            shadowColor: ringColor,
+            shadowRadius: 14,
+            shadowOffset: { width: 0, height: 0 },
+            elevation: 10,
           },
           style,
         ]}
       >
-        {resting && <RestRing fraction={fraction} />}
-        {stale && <StaleBadge />}
-        <P
-          className="text-[13px] text-white"
-          fontFamily="Rubik-SemiBold"
-          style={{ fontVariant: ["tabular-nums"] }}
+        <GlowRing
+          size={SIZE}
+          stroke={STROKE}
+          fraction={resting ? restFraction : setsRatio}
+          color={ringColor}
+          inner={CENTER}
+          linear={resting}
         >
-          {clock}
-        </P>
+          <P
+            className="text-[10px] leading-[12px] uppercase tracking-wider"
+            fontFamily="Rubik-Bold"
+            numberOfLines={1}
+            style={{ color: ringColor, maxWidth: SIZE - 18 }}
+          >
+            {resting ? "Rest" : title}
+          </P>
+          <P
+            className="text-[15px] leading-[18px] text-white"
+            fontFamily="Rubik-Bold"
+            style={{ fontVariant: ["tabular-nums"] }}
+          >
+            {resting ? formatClock(secondsLeft * 1000) : clock}
+          </P>
+          <P
+            className="text-[9px] leading-[11px] text-[#8e8e93]"
+            numberOfLines={1}
+            style={{ maxWidth: SIZE - 16 }}
+          >
+            {resting ? (restNext ?? "") : "still going"}
+          </P>
+        </GlowRing>
+        {stale && <StaleBadge />}
       </Animated.View>
     </GestureDetector>
   );
@@ -230,6 +264,12 @@ export const WorkoutBubble = () => {
   }, []);
 
   if (!active || pathname.startsWith("/workout/")) return null;
-  const color = presets.find(p => p.id === active.presetId)?.color ?? "#0A84FF";
-  return <Bubble workout={active} color={color} />;
+  const preset = presets.find(p => p.id === active.presetId);
+  return (
+    <Bubble
+      workout={active}
+      color={preset?.color ?? "#0A84FF"}
+      title={preset?.title ?? "Workout"}
+    />
+  );
 };
