@@ -4,6 +4,9 @@ type RestItem = {
   section: string;
   supersetGroup: string | null;
   restSec: number | null;
+  status?: string;
+  /** Rows on the card (planned + extra); members without a row in a round sit it out */
+  rows?: number;
 };
 
 export type AfterConfirm =
@@ -11,19 +14,31 @@ export type AfterConfirm =
   | { kind: "next"; workoutExerciseId: string }
   | { kind: "none" };
 
-/** What confirming a set of `id` triggers: rest, the next superset member, or nothing. */
-export const afterConfirm = (exercises: RestItem[], id: string): AfterConfirm => {
+/**
+ * What confirming row `round` of `id` triggers: rest, the next superset member, or nothing.
+ * A superset rests only after the last member that still has a row in this round, using the
+ * group's last member's rest (where the template keeps it).
+ */
+export const afterConfirm = (exercises: RestItem[], id: string, round = 0): AfterConfirm => {
   const current = exercises.find(e => e.id === id);
   if (!current) return { kind: "none" };
 
+  let rest = current.restSec;
   if (current.supersetGroup) {
     const group = exercises
-      .filter(e => e.supersetGroup === current.supersetGroup && e.section === current.section)
+      .filter(
+        e =>
+          e.supersetGroup === current.supersetGroup &&
+          e.section === current.section &&
+          (e.status !== "skipped" || e.id === id)
+      )
       .sort((a, b) => a.position - b.position);
     const index = group.findIndex(e => e.id === id);
-    if (index < group.length - 1) return { kind: "next", workoutExerciseId: group[index + 1].id };
+    const next = group.slice(index + 1).find(e => (e.rows ?? Infinity) > round);
+    if (next) return { kind: "next", workoutExerciseId: next.id };
+    rest = group.at(-1)?.restSec ?? current.restSec;
   }
-  return current.restSec ? { kind: "timer", seconds: current.restSec } : { kind: "none" };
+  return rest ? { kind: "timer", seconds: rest } : { kind: "none" };
 };
 
 export const remainingSec = (endsAt: string, now: Date) =>

@@ -30,6 +30,18 @@ describe("afterConfirm", () => {
     const list = [we("a", 0, "A", 60), we("b", 1, "A", 120)];
     expect(afterConfirm(list, "b")).toEqual({ kind: "timer", seconds: 120 });
   });
+  it("rests after A1 when A2 has no row in this round", () => {
+    const list = [
+      { ...we("a", 0, "A", null), rows: 4 },
+      { ...we("b", 1, "A", 120), rows: 3 },
+    ];
+    expect(afterConfirm(list, "a", 2)).toEqual({ kind: "next", workoutExerciseId: "b" });
+    expect(afterConfirm(list, "a", 3)).toEqual({ kind: "timer", seconds: 120 });
+  });
+  it("passes over skipped members", () => {
+    const list = [we("a", 0, "A", 60), { ...we("b", 1, "A", 120), status: "skipped" }];
+    expect(afterConfirm(list, "a")).toEqual({ kind: "timer", seconds: 60 });
+  });
   it("treats the same letter in another section as another group", () => {
     const list = [we("a", 0, "A", 60, "warmup"), we("b", 0, "A", 120)];
     expect(afterConfirm(list, "a")).toEqual({ kind: "timer", seconds: 60 });

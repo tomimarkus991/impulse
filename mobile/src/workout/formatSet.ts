@@ -5,7 +5,9 @@ const value = (s: SegmentDraft, kind: ExerciseKind) => {
   const side = s.side === "left" ? "L" : s.side === "right" ? "R" : "";
   const n =
     kind === "reps"
-      ? `${s.reps ?? 0}`
+      ? s.kind === "negative" && s.seconds
+        ? `${s.reps ?? 0} × ${s.seconds} s`
+        : `${s.reps ?? 0}`
       : kind === "time"
         ? `${s.seconds ?? 0} s`
         : `${Math.round((s.seconds ?? 0) / 60)} min`;

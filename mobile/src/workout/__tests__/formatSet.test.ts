@@ -69,6 +69,9 @@ describe("formatSet", () => {
     expect(formatSet([seg({ reps: 2, kind: "negative" })], "reps", "bodyweight", names)).toBe(
       "2 negative"
     );
+    expect(
+      formatSet([seg({ reps: 2, seconds: 5, kind: "negative" })], "reps", "bodyweight", names)
+    ).toBe("2 × 5 s negative");
     expect(formatSet([seg({ seconds: 20 })], "time", "bodyweight", names)).toBe("20 s");
     expect(formatSet([seg({ seconds: 1800 })], "duration", "bodyweight", names)).toBe("30 min");
   });
