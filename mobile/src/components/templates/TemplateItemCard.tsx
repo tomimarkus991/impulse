@@ -12,7 +12,8 @@ import { SECTION_LABEL } from "../../workout/labels";
 import { joinRest, splitRest } from "../../workout/restInput";
 import { P } from "../P";
 import { RealButton, cardLift } from "../ui/RealButton";
-import { ChoiceChips, optionsOf } from "../ui/Chips";
+import { optionsOf } from "../ui/Chips";
+import { SlidingTabs } from "../ui/SlidingTabs";
 import { Field, toNumber } from "../ui/Field";
 
 type Changes = Partial<
@@ -152,7 +153,8 @@ export const TemplateItemCard = ({
         </View>
         {open && (
           <View className="gap-3 px-4 pb-4">
-            <ChoiceChips
+            <SlidingTabs
+              tone="primary"
               options={optionsOf(SECTION_LABEL)}
               value={item.section as Section}
               onChange={(section) => onChange({ section })}
