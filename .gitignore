@@ -2,3 +2,7 @@
 .idea/
 .vscode/
 .env
+
+# IDE run configs and Python caches
+api/.run/
+__pycache__/
