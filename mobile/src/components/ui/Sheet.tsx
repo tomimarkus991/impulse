@@ -8,6 +8,7 @@ import React, {
   useEffect,
   useMemo,
   useRef,
+  type MutableRefObject,
 } from "react";
 import {
   FlatListProps,
@@ -25,6 +26,7 @@ import {
   GestureType,
 } from "react-native-gesture-handler";
 import Animated, {
+  Easing,
   runOnJS,
   SharedValue,
   useAnimatedScrollHandler,
@@ -34,6 +36,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { sheetFollows } from "./sheetDrag";
 
 /** The sheet's colour, for panels drawn over its content */
 export const SHEET_COLOR = "#222221";
@@ -49,7 +52,19 @@ const dismissKeyboard = () => Keyboard.dismiss();
  * What an inner scroll list needs to cooperate with the sheet's drag: the drag gesture to run
  * alongside, and a shared value to report its scroll offset into.
  */
-type SheetScroll = { drag: GestureType; innerY: SharedValue<number> };
+type SheetScroll = {
+  drag: GestureType;
+  innerY: SharedValue<number>;
+  /** True while a finger is down on a scroll view in the sheet */
+  onList: SharedValue<boolean>;
+  layer: SheetLayer;
+};
+/** A panel over the sheet's content that the drag moves instead of the sheet (useSheetLayer) */
+type SheetLayer = {
+  y: SharedValue<number>;
+  on: SharedValue<boolean>;
+  close: MutableRefObject<(() => void) | null>;
+};
 const SheetScrollContext = createContext<SheetScroll | null>(null);
 
 /**
@@ -57,6 +72,61 @@ const SheetScrollContext = createContext<SheetScroll | null>(null);
  * together with the sheet's drag and reports its offset, so a downward drag scrolls the list back
  * to the top first and only then pulls the sheet down. Outside a sheet it is a plain ScrollView.
  */
+/**
+ * For a panel laid over the sheet's content, like an exercise's info: while it is mounted, a
+ * drag down moves the panel instead of the sheet, and a long enough drag slides it away and calls
+ * `onClose`. The content under it stays put, so it reads as closing that page, not the sheet.
+ * Returns the style that moves the panel, and `dismiss`, which slides it away the same way before
+ * calling `onClose` (for its close button). Outside a sheet only `dismiss` moves it.
+ */
+export const useSheetLayer = (onClose: () => void) => {
+  const sheet = useContext(SheetScrollContext);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  useEffect(() => {
+    if (!sheet) return;
+    const { layer } = sheet;
+    layer.y.value = 0;
+    layer.on.value = true;
+    layer.close.current = () => onCloseRef.current();
+    return () => {
+      layer.on.value = false;
+      layer.y.value = 0;
+      layer.close.current = null;
+    };
+  }, [sheet]);
+  const fallbackY = useSharedValue(0);
+  const y = sheet?.layer.y ?? fallbackY;
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
+
+  const reduceMotion = useReducedMotion();
+  // A second close while it slides (a double tap, back pressed twice) would close twice
+  const leaving = useRef(false);
+  const finish = useCallback(() => onCloseRef.current(), []);
+  const dismiss = useCallback(() => {
+    if (leaving.current) return;
+    leaving.current = true;
+    if (reduceMotion) return finish();
+    y.value = withTiming(LAYER_OUT, { duration: 220, easing: Easing.in(Easing.cubic) }, done => {
+      if (done) runOnJS(finish)();
+    });
+  }, [reduceMotion, finish, y]);
+  return { style, dismiss };
+};
+
+/** Far enough down to be off screen on any phone */
+const LAYER_OUT = 1000;
+
+/** A scroll view's own gesture, telling the sheet while a finger is down on it */
+const listGesture = (onList: SharedValue<boolean>) =>
+  Gesture.Native()
+    .onBegin(() => {
+      onList.value = true;
+    })
+    .onFinalize(() => {
+      onList.value = false;
+    });
+
 /** The scroll handling SheetScrollView and SheetFlatList share. */
 const useSheetScroll = () => {
   const sheet = useContext(SheetScrollContext);
@@ -81,10 +151,11 @@ const useSheetScroll = () => {
     ownY.value = y;
   });
 
-  const native = useMemo(
-    () => (sheet ? Gesture.Native().simultaneousWithExternalGesture(sheet.drag) : Gesture.Native()),
-    [sheet]
-  );
+  const native = useMemo(() => {
+    if (!sheet) return Gesture.Native();
+    const { onList } = sheet;
+    return listGesture(onList).simultaneousWithExternalGesture(sheet.drag);
+  }, [sheet]);
 
   const scrollProps = {
     onScroll,
@@ -137,6 +208,9 @@ export const SheetFlatList = <T,>(props: Omit<FlatListProps<T>, "CellRendererCom
  * scroll view under it is at the top and the finger moves down; otherwise the content scrolls.
  * `locked` keeps it open while an action runs (no drag, backdrop or back button).
  * `overlay` is drawn over the whole sheet (handle and padding included), e.g. a dimmed menu.
+ * `stepBack` is for content with a view of its own on top (an exercise's info): a drag down or
+ * the back button calls it first, and when it returns true it has closed that view, so the sheet
+ * stays open.
  * `onBack` replaces closing on the Android back button, for sheets with views inside that it
  * should step back through first.
  * `fill` is for content that scrolls itself (a SheetScrollView list): it fills the sheet without
@@ -151,11 +225,13 @@ export const Sheet = ({
   locked = false,
   fill = false,
   onBack,
+  stepBack,
   overlay,
 }: {
   visible: boolean;
   onClose: () => void;
   onBack?: () => void;
+  stepBack?: () => boolean;
   overlay?: ReactNode;
   children: ReactNode;
   tall?: boolean;
@@ -170,6 +246,9 @@ export const Sheet = ({
   const innerY = useSharedValue(0);
   // Finger travel spent scrolling the content back to the top; the sheet follows only what comes after
   const dragStart = useSharedValue(0);
+  // Whether a finger is on a list now, and whether the current drag started on one
+  const onList = useSharedValue(false);
+  const fromList = useSharedValue(false);
 
   useEffect(() => {
     if (visible) translateY.value = 0;
@@ -182,12 +261,29 @@ export const Sheet = ({
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const closeFromDrag = useCallback(() => onCloseRef.current(), []);
+  // A panel over the content (useSheetLayer) that the drag moves instead of the sheet
+  const layerY = useSharedValue(0);
+  const layerOn = useSharedValue(false);
+  const layerClose = useRef<(() => void) | null>(null);
+  const closeLayer = useCallback(() => layerClose.current?.(), []);
+  const stepBackRef = useRef(stepBack);
+  stepBackRef.current = stepBack;
+  const settle = reduceMotion ? 0 : 200;
+  // A drag far enough to close: steps back inside the sheet if it can, else slides it away
+  const dragClosed = useCallback(() => {
+    if (stepBackRef.current?.()) {
+      translateY.value = withTiming(0, { duration: settle });
+      return;
+    }
+    translateY.value = withTiming(1000, { duration: settle }, finished => {
+      if (finished) runOnJS(closeFromDrag)();
+    });
+  }, [closeFromDrag, settle, translateY]);
 
   const onScroll = useAnimatedScrollHandler(e => {
     scrollY.value = e.contentOffset.y;
   });
 
-  const settle = reduceMotion ? 0 : 200;
   const drag = useMemo(
     () =>
       Gesture.Pan()
@@ -197,32 +293,59 @@ export const Sheet = ({
         .failOffsetX([-20, 20])
         .onStart(() => {
           dragStart.value = 0;
+          fromList.value = onList.value;
         })
         .onUpdate(e => {
-          // While any list is still scrolled, the finger scrolls it; the sheet waits for the top
-          // innerY is a sum of float offsets; half a pixel absorbs rounding left after scrolling back
-          if (scrollY.value > 0 || innerY.value > 0.5) {
+          // A drag on a scrolled list scrolls it; the sheet waits for the top. From the handle or
+          // header nothing scrolls, so the sheet follows at once
+          const follows = sheetFollows({
+            fromList: fromList.value,
+            scrollY: scrollY.value,
+            innerY: innerY.value,
+          });
+          if (!follows) {
             dragStart.value = e.translationY;
             return;
           }
           const next = Math.max(0, e.translationY - dragStart.value);
-          if (translateY.value === 0 && next > 0) runOnJS(dismissKeyboard)();
-          translateY.value = next;
+          const moving = layerOn.value ? layerY : translateY;
+          if (moving.value === 0 && next > 0) runOnJS(dismissKeyboard)();
+          moving.value = next;
         })
         .onEnd(e => {
-          const flicked = translateY.value > 0 && e.velocityY > CLOSE_VELOCITY;
-          if (translateY.value > CLOSE_DISTANCE || flicked) {
-            translateY.value = withTiming(1000, { duration: settle }, finished => {
-              if (finished) runOnJS(closeFromDrag)();
+          const moving = layerOn.value ? layerY : translateY;
+          const flicked = moving.value > 0 && e.velocityY > CLOSE_VELOCITY;
+          const far = moving.value > CLOSE_DISTANCE || flicked;
+          if (!far) moving.value = withTiming(0, { duration: settle });
+          else if (layerOn.value)
+            layerY.value = withTiming(LAYER_OUT, { duration: settle }, finished => {
+              if (finished) runOnJS(closeLayer)();
             });
-          } else {
-            translateY.value = withTiming(0, { duration: settle });
-          }
+          else runOnJS(dragClosed)();
         }),
-    [locked, closeFromDrag, settle, dragStart, scrollY, innerY, translateY]
+    [
+      locked,
+      dragClosed,
+      closeLayer,
+      settle,
+      dragStart,
+      onList,
+      fromList,
+      scrollY,
+      innerY,
+      translateY,
+      layerY,
+      layerOn,
+    ]
   );
-  const scroll = useMemo(() => Gesture.Native().simultaneousWithExternalGesture(drag), [drag]);
-  const context = useMemo(() => ({ drag, innerY }), [drag, innerY]);
+  const scroll = useMemo(
+    () => listGesture(onList).simultaneousWithExternalGesture(drag),
+    [drag, onList]
+  );
+  const context = useMemo(
+    () => ({ drag, innerY, onList, layer: { y: layerY, on: layerOn, close: layerClose } }),
+    [drag, innerY, onList, layerY, layerOn]
+  );
 
   const sheetStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: translateY.value }],
@@ -232,7 +355,7 @@ export const Sheet = ({
     <Modal
       visible={visible}
       onRequestClose={() => {
-        if (locked) return;
+        if (locked || stepBack?.()) return;
         if (onBack) onBack();
         else onClose();
       }}

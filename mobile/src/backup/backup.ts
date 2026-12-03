@@ -180,6 +180,8 @@ const parseExercise = (value: unknown, i: number): SelectExercise => {
     equipment: str(r.equipment) ?? null,
     level: str(r.level) ?? null,
     instructions: str(r.instructions) ?? null,
+    // Absent in backups made before progressions: the library's are used
+    progressions: str(r.progressions) ?? null,
   };
 };
 

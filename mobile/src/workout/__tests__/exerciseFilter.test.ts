@@ -30,6 +30,8 @@ const info = (over: Partial<LibraryInfo> = {}): LibraryInfo => ({
   equipment: "body only",
   level: "beginner",
   instructions: [],
+  mistakes: [],
+  benefits: [],
   ...over,
 });
 
@@ -120,6 +122,14 @@ describe("matchesFilter", () => {
 
   it("hides exercises that stress an avoided joint", () => {
     expect(ids(all, f({ avoid: ["wrist", "elbow"] }))).toEqual(["mine"]);
+  });
+
+  it("keeps only the user's own exercises", () => {
+    // A library id (Push-up) next to ones made in the app
+    const pushUp = ex("b251c0be-5b58-488e-855c-dd8c68fd417c");
+    expect(ids([...all, pushUp], f({ mineOnly: true }))).not.toContain(pushUp.id);
+    expect(ids([...all, pushUp], f({ mineOnly: true }))).toContain("mine");
+    expect(activeFilterCount(f({ mineOnly: true }))).toBe(1);
   });
 
   it("combines different filters", () => {

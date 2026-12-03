@@ -1,13 +1,16 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
+import type { SelectExercise } from "../../db/types";
 import type { SessionExercise } from "../../db/workoutSession";
+import { laddersFor } from "../../workout/progressions";
+import { ProgressionLadder } from "../exercises/ProgressionLadder";
 import { P } from "../P";
 import { Field } from "../ui/Field";
 import { RealButton } from "../ui/RealButton";
 import { Sheet } from "../ui/Sheet";
 
-type Mode = "menu" | "skip" | "note" | "remove";
+type Mode = "menu" | "skip" | "note" | "remove" | "step";
 
 const Item = ({
   icon,
@@ -43,17 +46,23 @@ const Item = ({
 };
 
 /**
- * A card's ••• actions in one sheet: Skip (optional reason), Edit note, Remove from workout.
+ * A card's ••• actions in one sheet: Change step (on a progression), Skip (optional reason),
+ * Edit note, Remove from workout.
  * The follow-up steps stay in the same sheet, so no second modal or alert opens over a closing one.
  */
 export const ExerciseMenuSheet = ({
   we,
+  exercises,
+  onChangeStep,
   onSkip,
   onNote,
   onRemove,
   onClose,
 }: {
   we: SessionExercise;
+  /** Every exercise, to find the steps of its progression */
+  exercises: SelectExercise[];
+  onChangeStep: (exercise: SelectExercise) => void;
   onSkip: (reason: string) => void;
   onNote: (note: string) => void;
   onRemove: () => void;
@@ -62,14 +71,28 @@ export const ExerciseMenuSheet = ({
   const [mode, setMode] = useState<Mode>("menu");
   const [text, setText] = useState("");
   const name = we.exercise.name;
+  const current = exercises.find(e => e.id === we.exerciseId);
+  const ladders = useMemo(
+    () => (current ? laddersFor(current, exercises) : []),
+    [current, exercises]
+  );
 
   return (
     <Sheet visible onClose={onClose}>
       <P className="text-xl" fontFamily="Rubik-SemiBold" numberOfLines={2}>
-        {mode === "skip" ? `Skip ${name}` : mode === "remove" ? `Remove ${name}?` : name}
+        {mode === "skip"
+          ? `Skip ${name}`
+          : mode === "remove"
+            ? `Remove ${name}?`
+            : mode === "step"
+              ? "Change step"
+              : name}
       </P>
       {mode === "menu" && (
         <View className="gap-2">
+          {ladders.length > 0 && (
+            <Item icon="trending-up-outline" label="Change step" onPress={() => setMode("step")} />
+          )}
           {we.status !== "skipped" && (
             <Item
               icon="play-skip-forward-outline"
@@ -109,6 +132,29 @@ export const ExerciseMenuSheet = ({
             title={mode === "skip" ? "Skip" : "Save"}
             onPress={() => (mode === "skip" ? onSkip(text) : onNote(text))}
           />
+        </>
+      )}
+      {mode === "step" && ladders.length > 0 && (
+        <>
+          <P className="text-[15px] text-[#a1a1a6]">
+            {we.sets.length
+              ? `Easier or harder, for this workout. Its ${we.sets.length} confirmed ${we.sets.length === 1 ? "set moves" : "sets move"} to the step you pick.`
+              : "Easier or harder, for this workout."}
+          </P>
+          {ladders.map(ladder => (
+            <View key={ladder.goal.id} className="gap-1.5">
+              {ladders.length > 1 && (
+                <P className="text-[13px] text-[#8e8e93]" fontFamily="Rubik-Medium">
+                  Toward {ladder.goal.name}
+                </P>
+              )}
+              <ProgressionLadder
+                steps={ladder.steps}
+                index={ladder.index}
+                onPick={e => (e.id === we.exerciseId ? onClose() : onChangeStep(e))}
+              />
+            </View>
+          ))}
         </>
       )}
       {mode === "remove" && (

@@ -69,7 +69,9 @@ export const EQUIPMENT_LABEL: Record<Equipment, string> = {
 export const LEVEL_LABEL: Record<Level, string> = {
   beginner: "Beginner",
   intermediate: "Intermediate",
+  advanced: "Advanced",
   expert: "Expert",
+  elite: "Elite",
 };
 
 const chunk = <T,>(list: readonly T[], size: number) =>
@@ -290,6 +292,15 @@ const activeFilters = (f: ExerciseFilter): ActiveFilter[] => {
             id: "side",
             label: "One side at a time",
             remove: (g: ExerciseFilter) => ({ ...g, perSideOnly: false }),
+          },
+        ]
+      : []),
+    ...(f.mineOnly
+      ? [
+          {
+            id: "mine",
+            label: "My exercises",
+            remove: (g: ExerciseFilter) => ({ ...g, mineOnly: false }),
           },
         ]
       : []),
@@ -575,6 +586,7 @@ export const ExerciseFilterPanel = ({
             <Heading>Other</Heading>
             {(
               [
+                ["mineOnly", "My exercises only"],
                 ["perSideOnly", "One side at a time only"],
                 ["showArchived", "Show archived"],
               ] as const

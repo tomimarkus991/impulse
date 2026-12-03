@@ -56,6 +56,8 @@ export default function TemplateEditorScreen() {
   const toggleOpen = (id: string) =>
     setOpenIds(o => (o.includes(id) ? o.filter(x => x !== id) : [...o, id]));
   const [picking, setPicking] = useState(false);
+  // Closes the picker's open info or filter panel; set by the picker
+  const pickerBack = useRef<(() => boolean) | null>(null);
   const [creatingName, setCreatingName] = useState<string | null>(null);
   // Guards a double tap: the first tap already created the session
   const starting = useRef(false);
@@ -83,14 +85,14 @@ export default function TemplateEditorScreen() {
         exiting: FadeOut.duration(150),
       };
 
-  const reload = useCallback(async () => {
-    const [t, e] = await Promise.all([loadTemplate(presetId), loadExercises()]);
-    setItems(t);
-    setExercises(e);
-  }, [presetId]);
+  // Only the template: reloading the whole library hands the picker 951 new exercise objects,
+  // and redrawing every card for them froze the picker after each add
+  const reload = useCallback(async () => setItems(await loadTemplate(presetId)), [presetId]);
+  const reloadExercises = useCallback(async () => setExercises(await loadExercises()), []);
   useEffect(() => {
     reload();
-  }, [reload]);
+    reloadExercises();
+  }, [reload, reloadExercises]);
 
   const byId = useMemo(() => new Map(exercises.map(e => [e.id, e])), [exercises]);
   const sorted = sortLayout(items);
@@ -338,6 +340,7 @@ export default function TemplateEditorScreen() {
           setPicking(false);
           setCreatingName(null);
         }}
+        stepBack={() => pickerBack.current?.() ?? false}
         tall
         // The picker list scrolls itself; the create form needs the sheet's scroll
         fill={creatingName === null}
@@ -349,11 +352,13 @@ export default function TemplateEditorScreen() {
             onSave={async input => {
               const created = await createExercise(input);
               setCreatingName(null);
+              await reloadExercises();
               await add(created);
             }}
           />
         ) : (
           <ExercisePicker
+            backRef={pickerBack}
             exercises={exercises}
             addedIds={items.map(i => i.exerciseId)}
             onToggle={(e, adding) => (adding ? add(e) : removeLatest(e))}

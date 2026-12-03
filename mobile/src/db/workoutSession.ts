@@ -398,6 +398,15 @@ export const skipSessionExercise = async (id: string, reason: string) => {
   markDataChanged();
 };
 
+/** Swaps the exercise for another step of its progression; confirmed sets go with it. */
+export const changeSessionExercise = async (id: string, exerciseId: string) => {
+  await db
+    .update(workoutExercisesTable)
+    .set({ exerciseId })
+    .where(eq(workoutExercisesTable.id, id));
+  markDataChanged();
+};
+
 export const updateSessionExerciseNote = async (id: string, note: string) => {
   await db
     .update(workoutExercisesTable)

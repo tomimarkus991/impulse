@@ -113,6 +113,20 @@
       "when": 1796314063188,
       "tag": "0015_exercise_details",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1796328853885,
+      "tag": "0016_exercise_progressions",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1796330384482,
+      "tag": "0017_ring_push_up",
+      "breakpoints": true
     }
   ]
 }

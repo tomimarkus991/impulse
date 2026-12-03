@@ -55,8 +55,11 @@ export const exercisesTable = sqliteTable("exercise", {
   muscles: text(),
   gluteParts: text(), // JSON array of glute parts
   equipment: text(), // a filter group (bodyweight, dumbbell…) or the library's own name
-  level: text(), // beginner | intermediate | expert
+  level: text(), // beginner | intermediate | advanced | expert | elite
   instructions: text(), // JSON array of steps; not edited in the app yet (issue #3)
+  // JSON array of { of, step }: the harder exercises (ids) this is a step toward, and which step
+  // on each. An exercise can be on several ladders. Null to use the library's
+  progressions: text(),
 });
 
 export const templateItemsTable = sqliteTable("template_item", {

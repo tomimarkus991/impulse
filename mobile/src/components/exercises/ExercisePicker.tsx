@@ -9,6 +9,14 @@ import React, {
   useState,
 } from "react";
 import { BackHandler, Pressable, View } from "react-native";
+import Animated, {
+  Easing,
+  runOnJS,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { parseAreas } from "../../db/exercises";
 import { exerciseImageUri } from "../../db/exerciseImages";
 import { type ExerciseKind, type Pattern, type SelectExercise } from "../../db/types";
@@ -18,9 +26,14 @@ import {
   NO_FILTER,
   type ExerciseFilter,
 } from "../../workout/exerciseFilter";
-import { groupByPattern, searchExercises } from "../../workout/exerciseSearch";
+import {
+  abbreviationsIn,
+  groupByPattern,
+  searchExercises,
+  spellOut,
+} from "../../workout/exerciseSearch";
 import { exerciseInfo } from "../../db/exerciseInfo";
-import { libraryPriority } from "../../db/seed/library";
+import { isCalisthenics, isPersonal, libraryPriority } from "../../db/seed/library";
 import { suggestExercises } from "../../workout/exerciseSuggestions";
 import {
   AREA_LABEL,
@@ -33,8 +46,10 @@ import { P } from "../P";
 import { Field } from "../ui/Field";
 import { Lip } from "../ui/Lip";
 import { cardLift, RealButton } from "../ui/RealButton";
-import { SHEET_COLOR, SheetFlatList, SheetScrollView } from "../ui/Sheet";
+import { SHEET_COLOR, SheetFlatList, SheetScrollView, useSheetLayer } from "../ui/Sheet";
+import { laddersFor } from "../../workout/progressions";
 import { ExerciseFilterPanel } from "./ExerciseFilterPanel";
+import { ProgressionLadder } from "./ProgressionLadder";
 import { Picture } from "./ExercisePicture";
 import { ALSO_COLOR, BodyMap, JOINT_COLOR, MAIN_COLOR } from "./BodyMap";
 import { MetaBadge, PatternTag, tint } from "./PatternTag";
@@ -43,6 +58,8 @@ import { MetaBadge, PatternTag, tint } from "./PatternTag";
 // tap, and the library has hundreds of exercises: the list draws only the rows near the screen,
 // starting with a few card rows.
 const FIRST_ROWS = 6;
+/** Chalk white, so the calisthenics header doesn't share a pattern's colour */
+const CALISTHENICS_COLOR = "#E8E6DF";
 
 /** One row of the list: the create button, a section header, two cards side by side, or a note. */
 type Row =
@@ -125,11 +142,16 @@ const PriorityBadge = ({ exercise }: { exercise: SelectExercise }) => {
 const ExerciseCard = React.memo(function ExerciseCard({
   exercise,
   added,
+  leaving = false,
+  onLeft,
   onToggle,
   onEdit,
   onPress,
 }: {
   exercise: SelectExercise;
+  /** Shrinks and fades out, then calls onLeft (a suggestion that was just added) */
+  leaving?: boolean;
+  onLeft?: (id: string) => void;
   /** Undefined when the picker doesn't add (the Exercises tab) */
   added?: boolean;
   onToggle?: (exercise: SelectExercise) => void;
@@ -137,10 +159,27 @@ const ExerciseCard = React.memo(function ExerciseCard({
   onEdit?: (exercise: SelectExercise) => void;
   onPress: (exercise: SelectExercise) => void;
 }) {
+  const reduceMotion = useReducedMotion();
+  const gone = useSharedValue(0);
+  useEffect(() => {
+    if (!leaving) return;
+    const left = () => onLeft?.(exercise.id);
+    if (reduceMotion) return left();
+    gone.value = withTiming(1, { duration: 250, easing: Easing.in(Easing.cubic) }, done => {
+      if (done) runOnJS(left)();
+    });
+  }, [leaving, reduceMotion, gone, onLeft, exercise.id]);
+  // Archived cards stay dimmed; the fade multiplies on top
+  const base = exercise.archived ? 0.5 : 1;
+  const leave = useAnimatedStyle(() => ({
+    opacity: base * (1 - gone.value),
+    transform: [{ scale: 1 - 0.15 * gone.value }],
+  }));
   return (
-    <View
+    <Animated.View
       className="flex-1 overflow-hidden rounded-2xl bg-[#262625]"
-      style={{ ...cardLift, opacity: exercise.archived ? 0.5 : 1 }}
+      style={[cardLift, leave]}
+      pointerEvents={leaving ? "none" : "auto"}
     >
       <Pressable
         accessibilityRole="button"
@@ -151,7 +190,8 @@ const ExerciseCard = React.memo(function ExerciseCard({
       >
         <Picture exercise={exercise} height={104} />
         <View className="gap-0.5 px-2.5 py-2">
-          <P className="text-[14px]" fontFamily="Rubik-Medium" numberOfLines={1}>
+          {/* The whole name, on as many lines as it needs; the card beside it grows to match */}
+          <P className="text-[14px]" fontFamily="Rubik-Medium">
             {exercise.name}
           </P>
           <P className="text-[11px] text-[#8e8e93]" numberOfLines={1}>
@@ -169,10 +209,9 @@ const ExerciseCard = React.memo(function ExerciseCard({
           style={{ top: 7, right: 7 }}
         />
       )}
-    </View>
+    </Animated.View>
   );
 });
-
 
 /** A heading with a swatch in the colour its items have on the body, so the body reads as a key */
 const InfoHeading = ({ children, swatch }: { children: string; swatch?: string }) => (
@@ -198,27 +237,70 @@ const InfoPill = ({ label, color, filled }: { label: string; color: string; fill
   </View>
 );
 
+/** A heading over numbered steps or bullet points; nothing when the list is empty */
+const InfoList = ({
+  title,
+  items,
+  numbered = false,
+}: {
+  title: string;
+  items: string[];
+  numbered?: boolean;
+}) =>
+  items.length === 0 ? null : (
+    <View className="gap-1.5">
+      <InfoHeading>{title}</InfoHeading>
+      {items.map((item, i) => (
+        <View key={i} className="flex-row gap-2">
+          <P className="w-4 text-[14px] text-[#8e8e93]" fontFamily="Rubik-Medium">
+            {numbered ? `${i + 1}.` : "•"}
+          </P>
+          <P className="flex-1 text-[14px] leading-5">{item}</P>
+        </View>
+      ))}
+    </View>
+  );
+
 /** The exercise's details: what tapping a card opens. */
 const ExerciseInfo = ({
   exercise,
+  all,
+  onOpen,
   added,
   onToggle,
   onClose,
+  dismissRef,
   background,
 }: {
   exercise: SelectExercise;
+  /** Every exercise, to find the steps it belongs to */
+  all: SelectExercise[];
+  /** Shows another exercise's details in place (a step on its progression) */
+  onOpen: (exercise: SelectExercise) => void;
   added?: boolean;
   onToggle?: () => void;
+  /** Once it has slid away */
   onClose: () => void;
+  /** Set to "slide away, then close", for the picker's back button and Add */
+  dismissRef: MutableRefObject<(() => void) | null>;
   background: string;
 }) => {
   const areas = parseAreas(exercise);
-  const { muscles } = exerciseInfo(exercise);
+  const { muscles, instructions, mistakes, benefits } = exerciseInfo(exercise);
+  const ladders = useMemo(() => laddersFor(exercise, all), [exercise, all]);
+  // In a sheet, a drag down slides this page off the list instead of closing the whole sheet
+  const { style: slide, dismiss } = useSheetLayer(onClose);
+  useEffect(() => {
+    dismissRef.current = dismiss;
+    return () => {
+      dismissRef.current = null;
+    };
+  }, [dismissRef, dismiss]);
   return (
-    <View
+    <Animated.View
       className="absolute inset-0"
       accessibilityViewIsModal
-      style={{ zIndex: 10, backgroundColor: background }}
+      style={[{ zIndex: 10, backgroundColor: background }, slide]}
     >
       <SheetScrollView contentContainerStyle={{ gap: 14, paddingBottom: 24 }}>
         <View className="overflow-hidden rounded-2xl">
@@ -226,7 +308,7 @@ const ExerciseInfo = ({
           <CornerButton
             icon="close"
             label="Close"
-            onPress={onClose}
+            onPress={dismiss}
             variant="neutral"
             style={{ top: 10, right: 10 }}
           />
@@ -273,6 +355,26 @@ const ExerciseInfo = ({
             </View>
           </View>
         )}
+        <InfoList title="How to do it" items={instructions} numbered />
+        <InfoList title="Mistakes to avoid" items={mistakes} />
+        <InfoList title="Benefits" items={benefits} />
+        {ladders.map(ladder => (
+          <View key={ladder.goal.id} className="gap-1.5">
+            <InfoHeading>
+              {ladder.goal.id === exercise.id ? "Progression" : `Toward ${ladder.goal.name}`}
+            </InfoHeading>
+            <P className="text-[13px] text-[#8e8e93]">
+              {ladder.goal.id === exercise.id
+                ? "Steps that lead up to it, easiest first."
+                : "Each step is easier than the one below it. Move on when this one feels solid."}
+            </P>
+            <ProgressionLadder
+              steps={ladder.steps}
+              index={ladder.index}
+              onPick={e => e.id !== exercise.id && onOpen(e)}
+            />
+          </View>
+        ))}
         {onToggle && (
           <RealButton
             variant={added ? "neutral" : "primary"}
@@ -282,13 +384,14 @@ const ExerciseInfo = ({
           />
         )}
       </SheetScrollView>
-    </View>
+    </Animated.View>
   );
 };
 
 export const ExercisePicker = ({
   exercises,
   onEdit,
+  canEdit = () => true,
   addedIds,
   onToggle,
   onCreate,
@@ -300,11 +403,13 @@ export const ExercisePicker = ({
   exercises: SelectExercise[];
   /** Long-pressing a card opens the edit form; tapping it shows its details */
   onEdit?: (exercise: SelectExercise) => void;
+  /** Which cards onEdit applies to; all of them by default */
+  canEdit?: (exercise: SelectExercise) => boolean;
   /** Exercises already in the preset or workout; they show a ✓. */
   addedIds?: string[];
   /** The ＋/✓ button: `added` is true when the exercise should be added, false to remove it. */
   onToggle?: (exercise: SelectExercise, added: boolean) => void;
-  /** Development builds only: offered when the search has no exact match; gets the typed name. */
+  /** Offered when the search has no exact match; gets the typed name. Saved as the user's own. */
   onCreate: (name: string) => void;
   /** A preset name; names the app knows (Push, Pull, Legs…) get a suggestions row. */
   suggestFor?: string;
@@ -326,19 +431,39 @@ export const ExercisePicker = ({
   const [infoId, setInfoId] = useState<string | null>(null);
 
   // Back closes an open panel first, the way it would leave a page, before leaving the screen
+  const infoDismiss = useRef<(() => void) | null>(null);
+  const closeInfo = useCallback(
+    () => (infoDismiss.current ? infoDismiss.current() : setInfoId(null)),
+    []
+  );
   const closePanel = useCallback(() => {
-    if (infoId) setInfoId(null);
+    if (infoId) closeInfo();
     else if (filterOpen) setFilterOpen(false);
     else return false;
     return true;
-  }, [infoId, filterOpen]);
+  }, [infoId, filterOpen, closeInfo]);
   useEffect(() => {
     if (backRef) backRef.current = closePanel;
     const sub = BackHandler.addEventListener("hardwareBackPress", closePanel);
     return () => sub.remove();
   }, [backRef, closePanel]);
 
+  // A tap shows ✓ (or +) at once; the save and the screen's reload catch up after
+  const [pending, setPending] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const addedKey = (addedIds ?? []).join(",");
+  useEffect(() => {
+    // Forget the taps the screen now agrees with
+    const saved = new Set(addedKey ? addedKey.split(",") : []);
+    setPending(p => {
+      const left = [...p].filter(([id, on]) => saved.has(id) !== on);
+      return left.length === p.size ? p : new Map(left);
+    });
+  }, [addedKey]);
   const added = new Set(addedIds ?? []);
+  for (const [id, on] of pending) {
+    if (on) added.add(id);
+    else added.delete(id);
+  }
   // Archived exercises are left to the filter's "Show archived"
   const searched = useMemo(
     () => searchExercises(exercises, query, null, { includeArchived: true }),
@@ -350,20 +475,56 @@ export const ExercisePicker = ({
   );
   const filterCount = activeFilterCount(filter);
   const trimmed = query.trim();
+  // "fl" could be many things; the user picks "front lever" instead of the search guessing
+  const shortForms = abbreviationsIn(query);
   // Only names the user can see count, so an archived exercise's name doesn't hide Create
   const exact = matches.some(e => e.name.toLowerCase() === trimmed.toLowerCase());
   // Sorting by name is slow on Hermes (localeCompare); only redo it when the matches change
-  const groups = useMemo(() => groupByPattern(matches), [matches]);
+  // The user's own exercises get their own section at the top, so they're out of the groups
+  const mine = useMemo(() => matches.filter(e => isPersonal(e.id)), [matches]);
+  // Calisthenics comes next as one section (kept in pattern order inside), out of the pattern groups
+  const { calisthenics, groups } = useMemo(() => {
+    const library = matches.filter(e => !isPersonal(e.id));
+    return {
+      calisthenics: groupByPattern(library.filter(e => isCalisthenics(e.id))).flatMap(g => g.items),
+      groups: groupByPattern(library.filter(e => !isCalisthenics(e.id))),
+    };
+  }, [matches]);
   // Suggestions only while browsing; a search or filter is the user saying what they want
+  // A suggested card the user just added fades out first; only then does the list close the gap
+  const [leaving, setLeaving] = useState<ReadonlySet<string>>(new Set());
+  const cardLeft = useCallback(
+    (id: string) =>
+      setLeaving(s => {
+        const next = new Set(s);
+        next.delete(id);
+        return next;
+      }),
+    []
+  );
+  // Taps count before the save lands, so a card that has faded out doesn't come back meanwhile
+  const hiddenKey = [...added]
+    .filter(id => !leaving.has(id))
+    .sort()
+    .join(",");
   const suggestions = useMemo(
     () =>
       suggestFor && !trimmed && filterCount === 0
-        ? suggestExercises(suggestFor, exercises, addedIds ?? [])
+        ? suggestExercises(suggestFor, exercises, hiddenKey ? hiddenKey.split(",") : [])
         : [],
-    [suggestFor, trimmed, filterCount, exercises, addedIds]
+    [suggestFor, trimmed, filterCount, exercises, hiddenKey]
   );
 
-  const toggle = onToggle && ((e: SelectExercise) => onToggle(e, !added.has(e.id)));
+  const toggle =
+    onToggle &&
+    ((e: SelectExercise) => {
+      const next = !added.has(e.id);
+      setPending(p => new Map(p).set(e.id, next));
+      if (next && suggestions.some(s => s.id === e.id)) setLeaving(s => new Set(s).add(e.id));
+      // After this frame, so the button changes before the save and reload start
+      setTimeout(() => onToggle(e, next), 0);
+      return next;
+    });
   const info = infoId ? exercises.find(e => e.id === infoId) : undefined;
   // Stable card callbacks that read the latest props, so memoised cards don't redraw
   const latest = useRef({ toggle, onEdit });
@@ -371,27 +532,49 @@ export const ExercisePicker = ({
   const cardToggle = useCallback((e: SelectExercise) => latest.current.toggle?.(e), []);
   const cardInfo = useCallback((e: SelectExercise) => setInfoId(e.id), []);
   const cardEdit = useCallback((e: SelectExercise) => latest.current.onEdit?.(e), []);
-  const card = (e: SelectExercise) => (
+  const card = (e: SelectExercise, suggested: boolean) => (
     <ExerciseCard
       key={e.id}
       exercise={e}
+      leaving={suggested && leaving.has(e.id)}
+      onLeft={cardLeft}
       added={onToggle ? added.has(e.id) : undefined}
       onToggle={onToggle ? cardToggle : undefined}
-      onEdit={onEdit ? cardEdit : undefined}
+      onEdit={onEdit && canEdit(e) ? cardEdit : undefined}
       onPress={cardInfo}
     />
   );
 
   const rows: Row[] = [
-    // Users can't create exercises; the library's owner adds them from a development build
-    ...(__DEV__ && trimmed && !exact ? [{ type: "create", key: "create" } as const] : []),
+    ...(trimmed && !exact ? [{ type: "create", key: "create" } as const] : []),
     ...(suggestions.length > 0
       ? [
           { type: "header", key: "suggested", label: `Suggested for ${suggestFor}` } as const,
           ...cardRows(suggestions, "suggested"),
         ]
       : []),
-    ...(groups.length === 0 && (!trimmed || filterCount > 0)
+    ...(mine.length > 0
+      ? [
+          { type: "header", key: "mine", label: "My exercises", count: mine.length } as const,
+          ...cardRows(mine, "mine"),
+        ]
+      : []),
+    ...(calisthenics.length > 0
+      ? [
+          {
+            type: "header",
+            key: "calisthenics",
+            label: "Calisthenics",
+            color: CALISTHENICS_COLOR,
+            count: calisthenics.length,
+          } as const,
+          ...cardRows(calisthenics, "calisthenics"),
+        ]
+      : []),
+    ...(groups.length === 0 &&
+    mine.length === 0 &&
+    calisthenics.length === 0 &&
+    (!trimmed || filterCount > 0)
       ? [{ type: "empty", key: "empty" } as const]
       : []),
     ...groups.flatMap(g => [
@@ -444,7 +627,7 @@ export const ExercisePicker = ({
       case "cards":
         return (
           <View className="flex-row gap-2.5 pb-2.5">
-            {row.items.map(card)}
+            {row.items.map(e => card(e, row.key.startsWith("suggested:")))}
             {row.items.length === 1 && <View className="flex-1" />}
           </View>
         );
@@ -505,6 +688,37 @@ export const ExercisePicker = ({
           )}
         </View>
       </View>
+      {shortForms.length > 0 && !covered && (
+        <View className="flex-row flex-wrap items-center gap-2">
+          <P className="text-[13px] text-[#8e8e93]">Did you mean</P>
+          {shortForms.map(({ short, long }) => (
+            <Pressable
+              key={short}
+              accessibilityRole="button"
+              accessibilityLabel={`Search ${long} instead of ${short}`}
+              onPress={() => setQuery(q => spellOut(q, short))}
+            >
+              {({ pressed }) => (
+                <View
+                  className="flex-row items-center gap-1.5 rounded-[10px] px-2.5 py-1.5"
+                  style={{
+                    backgroundColor: "#0A84FF26",
+                    transform: [{ scale: pressed ? 0.95 : 1 }],
+                  }}
+                >
+                  <P className="text-[13px] text-[#8e8e93]" fontFamily="Rubik-SemiBold">
+                    {short.toUpperCase()}
+                  </P>
+                  <Ionicons name="arrow-forward" size={12} color="#8e8e93" />
+                  <P className="text-[13px] text-[#5eb0ff]" fontFamily="Rubik-SemiBold">
+                    {long}
+                  </P>
+                </View>
+              )}
+            </Pressable>
+          ))}
+        </View>
+      )}
       <SheetFlatList
         style={{ flex: 1 }}
         data={rows}
@@ -530,10 +744,20 @@ export const ExercisePicker = ({
       )}
       {info && (
         <ExerciseInfo
+          key={info.id}
           exercise={info}
+          all={exercises}
+          onOpen={e => setInfoId(e.id)}
           added={onToggle ? added.has(info.id) : undefined}
-          onToggle={toggle && (() => toggle(info))}
+          onToggle={
+            toggle &&
+            (() => {
+              // Adding is what the info was opened for; back to the list to pick the next one
+              if (toggle(info)) closeInfo();
+            })
+          }
           onClose={() => setInfoId(null)}
+          dismissRef={infoDismiss}
           background={background}
         />
       )}

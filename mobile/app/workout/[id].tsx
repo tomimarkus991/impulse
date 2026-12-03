@@ -49,6 +49,7 @@ import {
   removeSessionExercise,
   SessionDetail,
   SessionExercise,
+  changeSessionExercise,
   skipSessionExercise,
   updateSessionExerciseNote,
   updateSet,
@@ -120,6 +121,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const [editing, setEditing] = useState<Editing | null>(null);
   const [addingBands, setAddingBands] = useState(false);
   const [picking, setPicking] = useState(false);
+  // Closes the picker's open info or filter panel; set by the picker
+  const pickerBack = useRef<(() => boolean) | null>(null);
   const [finishing, setFinishing] = useState(false);
   const [confirmingEnd, setConfirmingEnd] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -493,7 +496,13 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       {menuFor && (
         <ExerciseMenuSheet
           we={menuFor}
+          exercises={exercises}
           onClose={() => setMenuFor(null)}
+          onChangeStep={async exercise => {
+            await changeSessionExercise(menuFor.id, exercise.id);
+            setMenuFor(null);
+            reload();
+          }}
           onSkip={async reason => {
             await skipSessionExercise(menuFor.id, reason);
             setMenuFor(null);
@@ -523,8 +532,15 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         />
       </Sheet>
 
-      <Sheet visible={picking} onClose={() => setPicking(false)} tall fill>
+      <Sheet
+        visible={picking}
+        onClose={() => setPicking(false)}
+        stepBack={() => pickerBack.current?.() ?? false}
+        tall
+        fill
+      >
         <ExercisePicker
+          backRef={pickerBack}
           exercises={exercises}
           addedIds={detail.exercises.map(x => x.exerciseId)}
           onToggle={async (e, adding) => {

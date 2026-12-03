@@ -8,8 +8,12 @@ export type LibraryInfo = {
   gluteParts: GlutePart[];
   /** As the source lists it, e.g. "body only", "dumbbell", "e-z curl bar" */
   equipment: string | null;
-  level: "beginner" | "intermediate" | "expert" | null;
+  level: "beginner" | "intermediate" | "advanced" | "expert" | "elite" | null;
   instructions: string[];
+  /** Common form mistakes; empty when the library has none */
+  mistakes: string[];
+  /** What it's good for; empty when the library has none */
+  benefits: string[];
 };
 
 const INFO = new Map(
@@ -21,10 +25,22 @@ const INFO = new Map(
       equipment: e.equipment,
       level: e.level as LibraryInfo["level"],
       instructions: e.instructions,
+      mistakes: "mistakes" in e ? (e.mistakes as string[]) : [],
+      benefits: "benefits" in e ? (e.benefits as string[]) : [],
     },
   ])
 );
 const PRIORITY = new Map(seed.map(e => [e.id, e.priority]));
+
+/** Whether the user made the exercise themselves, rather than it coming from the library. */
+export const isPersonal = (exerciseId: string) => !INFO.has(exerciseId);
+
+const CALISTHENICS = new Set(
+  seed.flatMap(e => ("calisthenics" in e && e.calisthenics ? [e.id] : []))
+);
+
+/** Whether the library counts it as a calisthenics exercise (bodyweight skills and their steps). */
+export const isCalisthenics = (exerciseId: string) => CALISTHENICS.has(exerciseId);
 
 /** Muscles, equipment, level and instructions of a library exercise; null for one made in the app. */
 export const libraryInfo = (exerciseId: string): LibraryInfo | null => INFO.get(exerciseId) ?? null;
@@ -47,3 +63,18 @@ const PHOTO_SOURCE = new Map(
  * it; null for library exercises from elsewhere and the user's own.
  */
 export const libraryPhotoSource = (exerciseId: string) => PHOTO_SOURCE.get(exerciseId) ?? null;
+
+/** A step toward a harder exercise: its id, and which step (1 is the easiest). */
+export type ProgressionLink = { of: string; step: number };
+
+const PROGRESSIONS = new Map(
+  seed.flatMap(e =>
+    "progressions" in e && e.progressions?.length
+      ? [[e.id, e.progressions as ProgressionLink[]] as const]
+      : []
+  )
+);
+
+/** The harder library exercises this one is a step toward; empty when none. */
+export const libraryProgressions = (exerciseId: string): ProgressionLink[] =>
+  PROGRESSIONS.get(exerciseId) ?? [];

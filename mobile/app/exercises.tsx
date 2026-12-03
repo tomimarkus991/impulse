@@ -13,6 +13,7 @@ import {
   removeExercise,
   updateExercise,
 } from "../src/db/exercises";
+import { isPersonal } from "../src/db/seed/library";
 import type { SelectExercise } from "../src/db/types";
 
 /** The screen's bg-background, so the picker's panels blend into it */
@@ -79,8 +80,10 @@ export default function ExercisesScreen() {
           includeArchived
           background={SCREEN_COLOR}
           backRef={pickerBack}
-          // Tapping a card shows its details; only development builds (the library's owner) edit
-          onEdit={__DEV__ ? setEditing : undefined}
+          // Tapping a card shows its details. Users edit their own exercises; the library's owner
+          // edits the library from a development build
+          onEdit={setEditing}
+          canEdit={e => __DEV__ || isPersonal(e.id)}
           onCreate={name => setEditing({ newName: name })}
         />
       </View>

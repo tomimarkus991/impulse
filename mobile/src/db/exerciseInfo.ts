@@ -23,6 +23,8 @@ const EMPTY: ExerciseInfo = {
   equipment: null,
   level: null,
   instructions: [],
+  mistakes: [],
+  benefits: [],
 };
 
 // Filters ask for every exercise many times a draw; a row object only changes when it reloads
@@ -42,6 +44,9 @@ export const exerciseInfo = (exercise: DetailColumns): ExerciseInfo => {
     equipment: exercise.equipment ?? base.equipment,
     level: (exercise.level as ExerciseInfo["level"]) ?? base.level,
     instructions: parse<string[]>(exercise.instructions) ?? base.instructions,
+    // Only the library has these
+    mistakes: base.mistakes,
+    benefits: base.benefits,
   };
   cache.set(exercise, info);
   return info;

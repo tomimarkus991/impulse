@@ -11,6 +11,7 @@ const row = (over: object = {}) => ({
   equipment: null,
   level: null,
   instructions: null,
+  progressions: null,
   ...over,
 });
 
@@ -35,6 +36,14 @@ describe("exerciseInfo", () => {
     const info = exerciseInfo(row({ id: "mine" }));
     expect(info.muscles).toEqual({ primary: [], secondary: [] });
     expect(info.equipment).toBeNull();
+    expect(info.mistakes).toEqual([]);
+  });
+
+  it("takes mistakes and benefits from the library", () => {
+    const pullUp = exerciseInfo(row({ id: "9b41d6e8-b97a-4ce0-8553-d35f21b20e7e" }));
+    expect(pullUp.mistakes.length).toBeGreaterThan(0);
+    expect(pullUp.benefits.length).toBeGreaterThan(0);
+    expect(pullUp.level).toBe("intermediate");
   });
 });
 

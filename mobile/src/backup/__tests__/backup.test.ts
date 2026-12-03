@@ -124,6 +124,7 @@ const workoutData = {
       equipment: null,
       level: null,
       instructions: null,
+      progressions: null,
     } satisfies SelectExercise,
   ],
   templateItems: [

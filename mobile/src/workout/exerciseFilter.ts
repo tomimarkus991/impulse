@@ -1,4 +1,4 @@
-import type { LibraryInfo } from "../db/seed/library";
+import { isPersonal, type LibraryInfo } from "../db/seed/library";
 import type {
   Area,
   ExerciseKind,
@@ -21,7 +21,7 @@ export const EQUIPMENT = [
 ] as const;
 export type Equipment = (typeof EQUIPMENT)[number];
 
-export const LEVELS = ["beginner", "intermediate", "expert"] as const;
+export const LEVELS = ["beginner", "intermediate", "advanced", "expert", "elite"] as const;
 export type Level = (typeof LEVELS)[number];
 
 /** The library's equipment names, grouped into the filter's few choices. */
@@ -69,6 +69,8 @@ export type ExerciseFilter = {
   /** Hides exercises that stress any of these joints */
   avoid: Area[];
   perSideOnly: boolean;
+  /** Only the exercises the user made themselves */
+  mineOnly: boolean;
   showArchived: boolean;
 };
 
@@ -82,6 +84,7 @@ export const NO_FILTER: ExerciseFilter = {
   level: null,
   avoid: [],
   perSideOnly: false,
+  mineOnly: false,
   showArchived: false,
 };
 
@@ -93,7 +96,8 @@ export const activeFilterCount = (f: ExerciseFilter) =>
   f.equipment.length +
   f.avoid.length +
   [f.kind, f.load, f.level].filter(v => v != null).length +
-  (f.perSideOnly ? 1 : 0);
+  (f.perSideOnly ? 1 : 0) +
+  (f.mineOnly ? 1 : 0);
 
 type Lookup = (exercise: SelectExercise) => LibraryInfo | null;
 
@@ -125,6 +129,7 @@ export const matchesFilter = (
   if (on("kind") && f.kind && e.kind !== f.kind) return false;
   if (on("load") && f.load && e.loadStyle !== f.load) return false;
   if (on("perSideOnly") && f.perSideOnly && !e.perSide) return false;
+  if (on("mineOnly") && f.mineOnly && !isPersonal(e.id)) return false;
   if (on("avoid") && f.avoid.length && areasOf(e).some(a => f.avoid.includes(a))) return false;
 
   const needsLibrary =
