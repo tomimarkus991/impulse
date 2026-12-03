@@ -340,6 +340,9 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             onFinish={() => setConfirmingEnd(true)}
             onMenu={() => setMenuOpen(true)}
             onBodyweight={() => editable && setWeighing(true)}
+            // The picker covers the header; drifting bubbles under it redraw every frame and make
+            // the picker's own animations stutter
+            still={picking}
           />
         </View>
 
@@ -523,17 +526,36 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       <Sheet visible={picking} onClose={() => setPicking(false)} tall fill>
         <ExercisePicker
           exercises={exercises}
-          onPick={async e => {
-            await addSessionExercise(
-              workout.id,
-              e.id,
-              Math.max(
-                -1,
-                ...detail.exercises.filter(x => x.section === "main").map(x => x.position)
-              ) + 1
+          addedIds={detail.exercises.map(x => x.exerciseId)}
+          onToggle={async (e, adding) => {
+            if (adding) {
+              await addSessionExercise(
+                workout.id,
+                e.id,
+                Math.max(
+                  -1,
+                  ...detail.exercises.filter(x => x.section === "main").map(x => x.position)
+                ) + 1
+              );
+              reload();
+              return;
+            }
+            // The newest copy goes; logged sets would go with it, so those ask first
+            const latest = detail.exercises.filter(x => x.exerciseId === e.id).at(-1);
+            if (!latest) return;
+            const drop = () => {
+              removeSessionExercise(latest.id);
+              reload();
+            };
+            if (!latest.sets.length) return drop();
+            Alert.alert(
+              `Remove ${e.name}?`,
+              `Its ${latest.sets.length} logged ${latest.sets.length === 1 ? "set is" : "sets are"} deleted too.`,
+              [
+                { text: "Cancel", style: "cancel" },
+                { text: "Remove", style: "destructive", onPress: drop },
+              ]
             );
-            setPicking(false);
-            reload();
           }}
           onCreate={() => {
             setPicking(false);

@@ -66,6 +66,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     "expo-sqlite",
     ["expo-notifications", { sounds: ["./assets/sounds/rest_countdown.wav"] }],
     "expo-document-picker",
+    // Photos for the user's own exercises; the camera isn't used
+    [
+      "expo-image-picker",
+      {
+        photosPermission: "Lets you add a photo to your own exercises.",
+        cameraPermission: false,
+        microphonePermission: false,
+      },
+    ],
     "@react-native-community/datetimepicker",
     "@react-native-google-signin/google-signin",
     [

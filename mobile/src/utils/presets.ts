@@ -3,6 +3,11 @@ import type { SelectPreset } from "../db/types";
 // Pinned presets fill the add sheet's tile grid; the last tile is always "More"
 export const MAX_PINNED = 5;
 
+/** Every user has a Rest preset; it can't be archived or renamed, so its title identifies it. */
+export const REST_TITLE = "Rest";
+export const REST_COLOR = "#14532D";
+export const isRestPreset = (preset: { title: string }) => preset.title === REST_TITLE;
+
 const byTitle = (a: SelectPreset, b: SelectPreset) =>
   a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
 

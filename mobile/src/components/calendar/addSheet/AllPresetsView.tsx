@@ -8,6 +8,7 @@ import { colors } from "../../../config";
 import { SelectPreset } from "../../../db/types";
 import {
   filterPresets,
+  isRestPreset,
   MAX_PINNED,
   OTHERS,
   otherPresets,
@@ -99,6 +100,18 @@ const OthersDivider = ({ width, empty }: { width: number; empty: boolean }) => (
   </View>
 );
 
+const SUGGESTIONS = [
+  "Push",
+  "Pull",
+  "Legs",
+  "Upper body",
+  "Lower body",
+  "Full body",
+  "Core",
+  "Mobility",
+];
+
+/** The new preset as the tile it will become: the name is typed straight onto it. */
 export const NewPresetForm = ({
   initialTitle,
   onCancel,
@@ -111,32 +124,73 @@ export const NewPresetForm = ({
   const [title, setTitle] = useState(initialTitle);
   const [color, setColor] = useState(colors.events.kollane);
   const trimmed = title.trim();
+  const text = textColorOn(color);
 
   return (
-    <View className="gap-4 p-4 rounded-[18px] bg-[#2c2c2b]" style={cardLift}>
-      <View className="flex-row items-center justify-between">
-        <P className="text-lg" fontFamily="Rubik-SemiBold">
-          New preset
-        </P>
-        <Pressable onPress={onCancel} hitSlop={8}>
-          <P className="text-base text-[#a1a1a6]">Cancel</P>
-        </Pressable>
+    <View className="gap-4">
+      <View
+        className="justify-end px-5 pb-4 overflow-hidden rounded-[22px]"
+        style={[{ height: 150, backgroundColor: color }, cardLift]}
+      >
+        <HeroBackdrop seed={7} bubbles={4} />
+        <View className="absolute flex-row items-center justify-between top-3 left-5 right-3">
+          <P
+            className="text-[13px] uppercase tracking-wider"
+            fontFamily="Rubik-Bold"
+            style={{ color: text, opacity: 0.75 }}
+          >
+            New preset
+          </P>
+          <Pressable
+            accessibilityLabel="Cancel"
+            onPress={onCancel}
+            hitSlop={8}
+            className="items-center justify-center rounded-[10px] size-8 bg-black/25"
+          >
+            <Ionicons name="close" size={18} color={text} />
+          </Pressable>
+        </View>
+        <TextInput
+          accessibilityLabel="New preset name"
+          placeholder="Name it"
+          placeholderTextColor={text === "#FFFFFF" ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.45)"}
+          cursorColor={text}
+          autoFocus
+          value={title}
+          onChangeText={setTitle}
+          onSubmitEditing={() => trimmed && onCreate(trimmed, color)}
+          className="h-[48px] text-[30px]"
+          style={[inputTextStyle, { color: text, fontFamily: "Rubik-Bold" }]}
+        />
       </View>
-      <TextInput
-        accessibilityLabel="New preset name"
-        placeholder="Name, e.g. Upper body"
-        placeholderTextColor="#8e8e93"
-        cursorColor="#fff"
-        autoFocus
-        value={title}
-        onChangeText={setTitle}
-        onSubmitEditing={() => trimmed && onCreate(trimmed, color)}
-        className="h-[52px] px-4 rounded-[14px] text-lg text-white bg-[#222221]"
-        style={[inputTextStyle, { fontFamily: "Rubik-Regular" }]}
-      />
-      <ColorSwatches selected={color} onSelect={setColor} />
+      <View className="flex-row flex-wrap gap-1.5">
+        {SUGGESTIONS.map(s => {
+          const picked = s === trimmed;
+          return (
+            <Pressable
+              key={s}
+              accessibilityRole="button"
+              accessibilityLabel={`Name it ${s}`}
+              accessibilityState={{ selected: picked }}
+              onPress={() => setTitle(s)}
+              hitSlop={4}
+              className="px-2.5 py-1 rounded-full"
+              style={{ backgroundColor: picked ? color : "#2c2c2b" }}
+            >
+              <P
+                className="text-[13px]"
+                fontFamily="Rubik-Medium"
+                style={{ color: picked ? text : "#d1d1d6" }}
+              >
+                {s}
+              </P>
+            </Pressable>
+          );
+        })}
+      </View>
+      <ColorSwatches selected={color} onSelect={setColor} size={36} />
       <RealButton
-        title={trimmed ? `Create ${trimmed}` : "Type a name"}
+        title={trimmed ? `Create ${trimmed}` : "Name it first"}
         color={trimmed ? color : undefined}
         disabled={!trimmed}
         onPress={() => onCreate(trimmed, color)}
@@ -191,7 +245,7 @@ export const PresetMenu = ({
             <RealButton
               variant="neutral"
               icon="color-palette-outline"
-              title="Edit name and colour"
+              title={isRestPreset(preset) ? "Edit colour" : "Edit name and colour"}
               onPress={() => setEditing(true)}
             />
             <RealButton
@@ -213,12 +267,14 @@ export const PresetMenu = ({
               disabled={!preset.pinned && !canPinMore}
               onPress={onTogglePin}
             />
-            <RealButton
-              variant="danger"
-              icon="archive-outline"
-              title="Archive"
-              onPress={onDelete}
-            />
+            {!isRestPreset(preset) && (
+              <RealButton
+                variant="danger"
+                icon="archive-outline"
+                title="Archive"
+                onPress={onDelete}
+              />
+            )}
           </>
         )}
       </View>

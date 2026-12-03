@@ -117,6 +117,13 @@ const workoutData = {
       pattern: "vertical_pull",
       areas: '["elbow","shoulder"]',
       archived: false,
+      image: null,
+      video: null,
+      muscles: null,
+      gluteParts: null,
+      equipment: null,
+      level: null,
+      instructions: null,
     } satisfies SelectExercise,
   ],
   templateItems: [

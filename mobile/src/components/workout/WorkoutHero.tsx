@@ -228,6 +228,8 @@ type HeroProps = {
   onFinish: () => void;
   onMenu: () => void;
   onBodyweight: () => void;
+  /** Stops the floating bubbles, e.g. while a sheet covers the header */
+  still?: boolean;
 };
 
 /** The workout header in the preset colour; it scrolls away and the slim bar takes over. */
@@ -242,6 +244,7 @@ export const WorkoutHero = ({
   onFinish,
   onMenu,
   onBodyweight,
+  still = false,
 }: HeroProps) => {
   const insets = useSafeAreaInsets();
   // While resting, the rest countdown replaces the workout clock
@@ -254,7 +257,7 @@ export const WorkoutHero = ({
       className="overflow-hidden rounded-b-[28px] px-5 pb-5"
       style={{ backgroundColor: color, paddingTop: insets.top + 8 }}
     >
-      <HeroBackdrop />
+      <HeroBackdrop still={still} />
       <View className="flex-row items-center gap-2">
         <HeroIconButton icon="chevron-back" label="Back" onPress={() => router.back()} />
         <View className="flex-1" />

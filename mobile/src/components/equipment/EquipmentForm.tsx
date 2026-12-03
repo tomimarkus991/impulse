@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { TextInput, View } from "react-native";
+import { TextInput, TextInputInstance, View } from "react-native";
 import type { EquipmentInput } from "../../db/equipment";
 import type { SelectEquipment } from "../../db/types";
 import { STRENGTH_LABEL, STRENGTHS } from "../../workout/labels";
@@ -52,7 +52,7 @@ export const EquipmentForm = ({
     initial ? splitBandName(initial.name).suffix : "band"
   );
   // autoFocus doesn't stick inside the sliding Modal, so focus after the slide-in
-  const nameRef = useRef<TextInput>(null);
+  const nameRef = useRef<TextInputInstance>(null);
   useEffect(() => {
     if (initial) return;
     const t = setTimeout(() => nameRef.current?.focus(), 350);

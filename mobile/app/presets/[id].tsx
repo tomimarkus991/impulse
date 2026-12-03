@@ -30,6 +30,7 @@ import {
 } from "../../src/db/templates";
 import type { SelectExercise, SelectTemplateItem } from "../../src/db/types";
 import { archivePreset, updatePreset } from "../../src/db/presets";
+import { isRestPreset } from "../../src/utils/presets";
 import { startWorkoutNow } from "../../src/db/workoutSession";
 import { useEvent } from "../../src/hooks/EventContext";
 import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
@@ -108,7 +109,14 @@ export default function TemplateEditorScreen() {
       note: null,
     });
     setOpenIds(o => [...o, row.id]);
-    setPicking(false);
+    reload();
+  };
+
+  // The picker's ✓: takes out the newest copy of the exercise, so an earlier one keeps its setup
+  const removeLatest = async (exercise: SelectExercise) => {
+    const latest = items.filter(i => i.exerciseId === exercise.id).at(-1);
+    if (!latest) return;
+    await removeTemplateItem(latest.id);
     reload();
   };
 
@@ -180,11 +188,12 @@ export default function TemplateEditorScreen() {
   if (preset && !preset.archived)
     menuItems.push({
       key: "edit",
-      label: "Edit name and colour",
+      label: isRestPreset(preset) ? "Edit colour" : "Edit name and colour",
       icon: "color-palette-outline",
       onPress: () => setEditing(true),
     });
-  if (preset && !preset.archived)
+  // Rest is built in and can't be archived
+  if (preset && !preset.archived && !isRestPreset(preset))
     menuItems.push({
       key: "archive",
       label: "Archive preset",
@@ -211,6 +220,9 @@ export default function TemplateEditorScreen() {
         subtitle={`${items.length} ${items.length === 1 ? "exercise" : "exercises"}`}
         color={preset?.color ?? "#3a3a39"}
         onMenu={menuItems.length ? () => setMenuOpen(true) : undefined}
+        // The picker covers the header; drifting bubbles under it redraw every frame and make
+        // the picker's own animations stutter
+        still={picking}
       />
       {/* Shrinks the list above the keyboard, so a focused field (e.g. rest) scrolls into view */}
       <KeyboardAvoidingView behavior="padding" className="flex-1">
@@ -341,7 +353,13 @@ export default function TemplateEditorScreen() {
             }}
           />
         ) : (
-          <ExercisePicker exercises={exercises} onPick={add} onCreate={setCreatingName} />
+          <ExercisePicker
+            exercises={exercises}
+            addedIds={items.map(i => i.exerciseId)}
+            onToggle={(e, adding) => (adding ? add(e) : removeLatest(e))}
+            onCreate={setCreatingName}
+            suggestFor={preset?.title}
+          />
         )}
       </Sheet>
 

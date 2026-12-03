@@ -1,4 +1,5 @@
-import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import { addDays } from "date-fns";
+import { and, eq, gte, inArray, isNotNull, lt } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import { markDataChanged } from "../sync/upload";
 import { workoutMinutes } from "../utils/week";
@@ -6,6 +7,7 @@ import {
   workoutExercisesTable,
   workoutSetSegmentsTable,
   workoutSetsTable,
+  eventsTable,
   workoutsTable,
 } from "./schema";
 
@@ -37,6 +39,36 @@ export const loadFinishedDurations = async () => {
     if (minutes != null) result.set(r.eventId as number, minutes);
   }
   return result;
+};
+
+/**
+ * Calendar events and sessions around the given days, for the presets tab's week strip.
+ * Stored times are UTC, so a day of slack each side; presetWeek picks the exact local days.
+ */
+export const loadWeekActivity = async (days: Date[]) => {
+  const from = addDays(days[0], -1).toISOString();
+  const to = addDays(days[days.length - 1], 2).toISOString();
+  const [events, workouts] = await Promise.all([
+    db
+      .select({
+        id: eventsTable.id,
+        presetId: eventsTable.presetId,
+        title: eventsTable.title,
+        start: eventsTable.start,
+      })
+      .from(eventsTable)
+      .where(and(gte(eventsTable.start, from), lt(eventsTable.start, to))),
+    db
+      .select({
+        eventId: workoutsTable.eventId,
+        presetId: workoutsTable.presetId,
+        status: workoutsTable.status,
+        startedAt: workoutsTable.startedAt,
+      })
+      .from(workoutsTable)
+      .where(and(gte(workoutsTable.startedAt, from), lt(workoutsTable.startedAt, to))),
+  ]);
+  return { events, workouts };
 };
 
 /** Deletes a session and its exercises, sets and segments. The calendar event stays. */

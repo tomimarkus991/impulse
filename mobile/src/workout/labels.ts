@@ -1,4 +1,12 @@
-import type { Area, ExerciseKind, LoadStyle, Pattern, Section } from "../db/types";
+import type {
+  Area,
+  ExerciseKind,
+  GlutePart,
+  LoadStyle,
+  Muscle,
+  Pattern,
+  Section,
+} from "../db/types";
 
 export const PATTERN_LABEL: Record<Pattern, string> = {
   vertical_pull: "Vertical pull",
@@ -23,6 +31,32 @@ export const AREA_LABEL: Record<Area, string> = {
   lower_back: "Lower back",
   knee: "Knee",
   ankle: "Ankle",
+};
+
+export const MUSCLE_LABEL: Record<Muscle, string> = {
+  chest: "Chest",
+  shoulders: "Shoulders",
+  biceps: "Biceps",
+  triceps: "Triceps",
+  forearms: "Forearms",
+  lats: "Lats",
+  upper_back: "Upper back",
+  traps: "Traps",
+  abs: "Abs",
+  obliques: "Obliques",
+  lower_back: "Lower back",
+  glutes: "Glutes",
+  hip_flexors: "Hip flexors",
+  quads: "Quads",
+  hamstrings: "Hamstrings",
+  adductors: "Adductors",
+  calves: "Calves",
+  shins: "Shins",
+};
+
+export const GLUTE_PART_LABEL: Record<GlutePart, string> = {
+  max: "Glute max",
+  side: "Glute med & min",
 };
 
 export const KIND_LABEL: Record<ExerciseKind, string> = {

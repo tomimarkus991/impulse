@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { GestureResponderEvent, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import Animated, {
   Easing,
+  interpolateColor,
+  type SharedValue,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -13,82 +15,54 @@ type Option<T extends string> = { value: T; label: string };
 type Tone = "default" | "primary";
 
 const PAD = 4;
-const RIPPLE = 120;
-const easeOut = Easing.out(Easing.ease);
+const SLIDE = { duration: 220, easing: Easing.out(Easing.cubic) };
 
 const Item = ({
   label,
+  index,
+  x,
+  pillWidth,
   selected,
   tone,
+  fontSize,
   onPress,
 }: {
   label: string;
+  index: number;
+  /** Where the pill is, so the label lights up as the pill arrives rather than after a render */
+  x: SharedValue<number>;
+  pillWidth: number;
   selected: boolean;
   tone: Tone;
+  fontSize: number;
   onPress: () => void;
 }) => {
-  const reduceMotion = useReducedMotion();
   const restOpacity = tone === "primary" ? 0.45 : 0.2;
-  const opacity = useSharedValue(selected ? 1 : restOpacity);
+  const on = tone === "primary" ? "#ffffff" : "#0A84FF";
   const scale = useSharedValue(1);
-  // Touch ripple: a soft white circle that grows from the finger and fades out
-  const ripple = useSharedValue(0);
-  const [origin, setOrigin] = useState({ x: 0, y: 0 });
 
-  useEffect(() => {
-    opacity.value = withTiming(selected ? 1 : restOpacity, {
-      duration: reduceMotion ? 0 : 600,
-      easing: easeOut,
-    });
-  }, [selected, opacity, restOpacity, reduceMotion]);
-
-  const style = useAnimatedStyle(() => ({
-    opacity: opacity.value,
-    transform: [{ scale: scale.value }],
-  }));
-
-  const rippleStyle = useAnimatedStyle(() => ({
-    opacity: ripple.value === 0 ? 0 : 0.3 * (1 - ripple.value),
-    transform: [{ scale: 0.1 + ripple.value }],
-  }));
-
-  const pressIn = (e: GestureResponderEvent) => {
-    scale.value = withTiming(0.9, { duration: 100 });
-    if (reduceMotion) return;
-    setOrigin({ x: e.nativeEvent.locationX, y: e.nativeEvent.locationY });
-    ripple.value = 0;
-    ripple.value = withTiming(1, { duration: 450, easing: easeOut });
-  };
+  const style = useAnimatedStyle(() => {
+    // 1 with the pill right under this label, 0 a whole pill away
+    const lit =
+      pillWidth > 0 ? Math.max(0, 1 - Math.abs(x.value / pillWidth - index)) : selected ? 1 : 0;
+    return {
+      opacity: restOpacity + (1 - restOpacity) * lit,
+      color: interpolateColor(lit, [0, 1], ["#E5E5E7", on]),
+      transform: [{ scale: scale.value }],
+    };
+  });
 
   return (
     <Pressable
       accessibilityRole="tab"
       accessibilityState={{ selected }}
       onPress={onPress}
-      onPressIn={pressIn}
+      onPressIn={() => (scale.value = withTiming(0.9, { duration: 100 }))}
       onPressOut={() =>
-        (scale.value = withTiming(1, {
-          duration: 200,
-          easing: Easing.in(Easing.ease),
-        }))
+        (scale.value = withTiming(1, { duration: 200, easing: Easing.in(Easing.ease) }))
       }
-      style={{ flex: 1, zIndex: 1, borderRadius: 10, overflow: "hidden" }}
+      style={{ flex: 1, zIndex: 1, borderRadius: 10 }}
     >
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          {
-            position: "absolute",
-            left: origin.x - RIPPLE / 2,
-            top: origin.y - RIPPLE / 2,
-            width: RIPPLE,
-            height: RIPPLE,
-            borderRadius: RIPPLE / 2,
-            backgroundColor: "#fff",
-          },
-          rippleStyle,
-        ]}
-      />
       <Animated.Text
         numberOfLines={1}
         adjustsFontSizeToFit
@@ -97,9 +71,8 @@ const Item = ({
             paddingVertical: 10,
             paddingHorizontal: 4,
             textAlign: "center",
-            fontSize: 15,
+            fontSize,
             fontFamily: "Rubik-SemiBold",
-            color: selected ? (tone === "primary" ? "#fff" : "#0A84FF") : "#E5E5E7",
           },
           style,
         ]}
@@ -116,11 +89,14 @@ export const SlidingTabs = <T extends string>({
   value,
   onChange,
   tone = "default",
+  fontSize = 15,
 }: {
   options: Option<T>[];
   value: T;
   onChange: (value: T) => void;
   tone?: Tone;
+  /** Smaller for many or long labels: Android doesn't shrink a label that doesn't fit */
+  fontSize?: number;
 }) => {
   const reduceMotion = useReducedMotion();
   const [width, setWidth] = useState(0);
@@ -130,17 +106,24 @@ export const SlidingTabs = <T extends string>({
     options.findIndex(o => o.value === value)
   );
   const x = useSharedValue(0);
+  // The option the pill is on or heading to, and the pill width it was placed with
   const shownIndex = useRef(index);
+  const placedWidth = useRef(pillWidth);
+
+  const slideTo = (i: number) => {
+    const target = i * pillWidth;
+    x.value = reduceMotion ? target : withTiming(target, SLIDE);
+    shownIndex.current = i;
+  };
 
   useEffect(() => {
-    // A new selection slides; a layout change (first measure, rotation) jumps into place
-    const target = index * pillWidth;
-    x.value =
-      shownIndex.current === index || reduceMotion
-        ? target
-        : withTiming(target, { duration: 400, easing: easeOut });
-    shownIndex.current = index;
-  }, [index, pillWidth, x, reduceMotion]);
+    // A tap has already sent the pill on its way. This catches a value set from outside (slides)
+    // and a layout change (jumps into place).
+    if (shownIndex.current !== index) slideTo(index);
+    else if (placedWidth.current !== pillWidth) x.value = index * pillWidth;
+    placedWidth.current = pillWidth;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, pillWidth]);
 
   const pillStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: x.value }],
@@ -155,8 +138,10 @@ export const SlidingTabs = <T extends string>({
         // Place the pill before it is first drawn; otherwise it shows on the first option for a
         // frame and then jumps to the selected one
         const w = e.nativeEvent.layout.width;
-        x.value = index * ((w - PAD * 2) / options.length);
+        const pw = (w - PAD * 2) / options.length;
+        x.value = index * pw;
         shownIndex.current = index;
+        placedWidth.current = pw;
         setWidth(w);
       }}
       style={{
@@ -195,13 +180,21 @@ export const SlidingTabs = <T extends string>({
           {primary && <View style={{ flex: 1, borderRadius: 10, backgroundColor: "#0A84FF" }} />}
         </Animated.View>
       )}
-      {options.map(o => (
+      {options.map((o, i) => (
         <Item
           key={o.value}
           label={o.label}
+          index={i}
+          x={x}
+          pillWidth={pillWidth}
           tone={tone}
+          fontSize={fontSize}
           selected={o.value === value}
-          onPress={() => onChange(o.value)}
+          onPress={() => {
+            // Move the pill now, on the UI thread; the screen behind may take a while to render
+            if (i !== shownIndex.current) slideTo(i);
+            onChange(o.value);
+          }}
         />
       ))}
     </View>

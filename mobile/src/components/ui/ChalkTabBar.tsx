@@ -86,7 +86,7 @@ const TabButton = ({
 };
 
 /** Bottom tab bar where a soft chalk-dust cloud drifts behind the selected icon. */
-export const ChalkTabBar = ({ state, navigation, insets }: BottomTabBarProps) => {
+export const ChalkTabBar = ({ state, emitter, navigateToTab, insets }: BottomTabBarProps) => {
   const reduceMotion = useReducedMotion();
   const [width, setWidth] = useState(0);
   const cloudX = useSharedValue(0);
@@ -136,16 +136,16 @@ export const ChalkTabBar = ({ state, navigation, insets }: BottomTabBarProps) =>
               selected={selected}
               reduceMotion={reduceMotion}
               onPress={() => {
-                const event = navigation.emit({
+                const event = emitter.emit({
                   type: "tabPress",
                   target: route.key,
                   canPreventDefault: true,
                 });
                 if (!selected && !event.defaultPrevented) {
-                  navigation.navigate(route.name, route.params);
+                  navigateToTab(route.key);
                 }
               }}
-              onLongPress={() => navigation.emit({ type: "tabLongPress", target: route.key })}
+              onLongPress={() => emitter.emit({ type: "tabLongPress", target: route.key })}
             />
           );
         })}

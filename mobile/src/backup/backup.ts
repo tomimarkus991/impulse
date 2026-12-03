@@ -171,6 +171,15 @@ const parseExercise = (value: unknown, i: number): SelectExercise => {
     pattern: r.pattern as string,
     areas: str(r.areas) ?? "[]",
     archived: bool(r.archived),
+    // A photo's file name; the file itself stays on the phone that took it
+    image: str(r.image) ?? null,
+    // Absent in backups made before exercises had their own details: the library's are used
+    video: str(r.video) ?? null,
+    muscles: str(r.muscles) ?? null,
+    gluteParts: str(r.gluteParts) ?? null,
+    equipment: str(r.equipment) ?? null,
+    level: str(r.level) ?? null,
+    instructions: str(r.instructions) ?? null,
   };
 };
 

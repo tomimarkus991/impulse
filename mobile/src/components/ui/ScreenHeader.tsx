@@ -4,11 +4,22 @@ import React, { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { P } from "../P";
 
-export const ScreenHeader = ({ title, right }: { title: string; right?: ReactNode }) => (
+export const ScreenHeader = ({
+  title,
+  right,
+  onBack,
+}: {
+  title: string;
+  right?: ReactNode;
+  /** Runs before leaving; return true to stay (it closed something inside the screen) */
+  onBack?: () => boolean;
+}) => (
   <View className="flex-row items-center px-5 pt-4 pb-2">
     <Pressable
       accessibilityLabel="Back"
-      onPress={() => router.back()}
+      onPress={() => {
+        if (!onBack?.()) router.back();
+      }}
       className="items-center justify-center rounded-full size-11 bg-[#2c2c2b]"
     >
       <Ionicons name="chevron-back" size={20} color="#E5E5E7" />

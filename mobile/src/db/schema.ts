@@ -47,6 +47,16 @@ export const exercisesTable = sqliteTable("exercise", {
   pattern: text().notNull(),
   areas: text().notNull().default("[]"), // JSON array of body areas
   archived: int({ mode: "boolean" }).notNull().default(false),
+  // File name of the user's own photo in <documents>/exercise-images; stays on the phone
+  image: text(),
+  // Unused until exercise videos have a home (GitHub issue #3)
+  video: text(),
+  // The rest are null to use the library's (db/exerciseInfo): JSON {primary, secondary}
+  muscles: text(),
+  gluteParts: text(), // JSON array of glute parts
+  equipment: text(), // a filter group (bodyweight, dumbbell…) or the library's own name
+  level: text(), // beginner | intermediate | expert
+  instructions: text(), // JSON array of steps; not edited in the app yet (issue #3)
 });
 
 export const templateItemsTable = sqliteTable("template_item", {

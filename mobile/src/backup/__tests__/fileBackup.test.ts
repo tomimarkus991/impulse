@@ -34,7 +34,8 @@ import {
   presetsTable,
   workoutSetSegmentsTable,
 } from "../../db/schema";
-import { seedExercises } from "../../db/seed/seedExercises";
+import seed from "../../db/seed/exercises.json";
+import { planSeed, seedExercises } from "../../db/seed/seedExercises";
 import { Storage } from "../../test/kvStoreMock";
 import { REST_TIMER_KEY } from "../../workout/restTimerStore";
 import { createBackup, parseBackup } from "../backup";
@@ -43,6 +44,7 @@ import { restoreBackup } from "../fileBackup";
 const now = new Date("2026-10-09T12:00:00.000Z");
 const v1 = parseBackup(JSON.stringify({ app: "impulse", version: 1, events: [], presets: [] }));
 const exerciseInserts = () => calls.filter(c => c.op === "insert" && c.table === exercisesTable);
+const insertedRows = () => exerciseInserts().flatMap(c => c.rows ?? []);
 
 beforeEach(() => {
   calls.length = 0;
@@ -51,19 +53,72 @@ beforeEach(() => {
 });
 
 describe("seedExercises", () => {
-  it("inserts the 84 seed exercises once", async () => {
+  it("inserts the whole library once", async () => {
     await seedExercises();
+    const first = exerciseInserts().length;
     await seedExercises();
 
-    expect(exerciseInserts()).toHaveLength(1);
-    expect(exerciseInserts()[0].rows).toHaveLength(84);
+    expect(exerciseInserts()).toHaveLength(first);
+    expect(insertedRows()).toHaveLength(seed.length);
   });
 
   it("re-inserts when forced", async () => {
     await seedExercises();
     await seedExercises({ force: true });
 
-    expect(exerciseInserts()).toHaveLength(2);
+    expect(insertedRows()).toHaveLength(seed.length * 2);
+  });
+
+  it("gives a phone seeded before ids were tracked only the newer batches", async () => {
+    Storage.setItemSync("exercises.seeded", "1");
+    await seedExercises();
+
+    expect(insertedRows()).toHaveLength(seed.filter(e => e.batch > 1).length);
+  });
+
+  it("keeps library-only fields out of the phone's rows", async () => {
+    await seedExercises();
+    const row = exerciseInserts()[0].rows?.[0] as Record<string, unknown>;
+
+    expect(row).not.toHaveProperty("batch");
+    expect(row).not.toHaveProperty("priority");
+    expect(row).not.toHaveProperty("muscles");
+    expect(row).not.toHaveProperty("instructions");
+    expect(typeof row.areas).toBe("string");
+  });
+});
+
+describe("planSeed", () => {
+  const library = [
+    { id: "a", batch: 1 },
+    { id: "b", batch: 1 },
+    { id: "c", batch: 2 },
+  ];
+  const ids = (plan: ReturnType<typeof planSeed>) => plan.insert.map(e => e.id);
+
+  it("inserts the whole library on a fresh install", () => {
+    expect(ids(planSeed(library, null, false))).toEqual(["a", "b", "c"]);
+  });
+
+  it("inserts only the exercises added since the last run", () => {
+    const plan = planSeed(library, ["a", "b"], false);
+    expect(ids(plan)).toEqual(["c"]);
+    expect(plan.received).toEqual(["a", "b", "c"]);
+  });
+
+  it("doesn't bring back an exercise the user deleted", () => {
+    // "b" was received and later deleted on the phone; it stays in the received list
+    expect(ids(planSeed(library, ["a", "b"], false))).not.toContain("b");
+  });
+
+  it("treats a phone seeded before ids were tracked as having batch 1", () => {
+    expect(ids(planSeed(library, null, true))).toEqual(["c"]);
+  });
+
+  it("inserts everything when forced, keeping the received list", () => {
+    const plan = planSeed(library, ["a", "b", "c"], false, true);
+    expect(ids(plan)).toEqual(["a", "b", "c"]);
+    expect(plan.received).toEqual(["a", "b", "c"]);
   });
 });
 
@@ -109,8 +164,7 @@ describe("restoreBackup", () => {
 
     await restoreBackup(v1);
 
-    expect(exerciseInserts()).toHaveLength(1);
-    expect(exerciseInserts()[0].rows).toHaveLength(84);
+    expect(insertedRows()).toHaveLength(seed.length);
   });
 
   it("does not re-seed after a v2 restore", async () => {

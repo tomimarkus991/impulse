@@ -167,11 +167,14 @@ export const PresetHero = ({
   subtitle,
   color,
   onMenu,
+  still = false,
 }: {
   title: string;
   subtitle: string;
   color: string;
   onMenu?: () => void;
+  /** Stops the floating bubbles, e.g. while a sheet covers the header */
+  still?: boolean;
 }) => {
   const insets = useSafeAreaInsets();
   return (
@@ -179,7 +182,7 @@ export const PresetHero = ({
       className="overflow-hidden rounded-b-[28px] px-5 pb-6"
       style={{ backgroundColor: color, paddingTop: insets.top + 8 }}
     >
-      <HeroBackdrop />
+      <HeroBackdrop still={still} />
 
       <View className="flex-row items-center justify-between">
         <HeroIconButton icon="chevron-back" label="Back" onPress={() => router.back()} />

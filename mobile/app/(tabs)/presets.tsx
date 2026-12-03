@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { format, isToday } from "date-fns";
 import { router, useFocusEffect } from "expo-router";
 import React, { useCallback, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
@@ -8,39 +8,154 @@ import { P } from "../../src/components/P";
 import { RealButton } from "../../src/components/ui/RealButton";
 import { createPreset, loadPresets } from "../../src/db/presets";
 import { loadTemplateCounts } from "../../src/db/templates";
+import { loadWeekActivity } from "../../src/db/workouts";
 import { SelectPreset } from "../../src/db/types";
 import { useEvent } from "../../src/hooks/EventContext";
 import { otherPresets, pinnedPresets, visiblePresets } from "../../src/utils/presets";
+import { DayMark, presetWeek } from "../../src/utils/presetWeek";
+import { weekDays } from "../../src/utils/week";
 
-const exerciseCount = (total: number) =>
-  total === 0 ? "No exercises yet" : `${total} exercise${total === 1 ? "" : "s"}`;
+const exerciseCount = (total: number) => `${total} exercise${total === 1 ? "" : "s"}`;
 
-const PresetRow = ({ preset, total }: { preset: SelectPreset; total: number }) => (
-  <Pressable
-    accessibilityRole="button"
-    accessibilityLabel={`${preset.title}, ${exerciseCount(total)}`}
-    onPress={() => router.push(`/presets/${preset.id}`)}
-    className="flex-row items-center h-[60px] gap-3.5 border-b border-[#2f2f2e]"
+const DOT = 14;
+const DOT_GAP = 6;
+const TODAY = "#0A84FF";
+
+/** One day of the strip: filled when trained, outlined when on the calendar, grey otherwise. */
+const Dot = ({ mark, color, today }: { mark: DayMark; color: string; today: boolean }) => (
+  <View
+    className="items-center justify-center rounded-[6px]"
+    style={{
+      width: DOT + 4,
+      height: DOT + 4,
+      borderWidth: today ? 1.5 : 0,
+      borderColor: TODAY,
+    }}
   >
-    <View className="rounded-full size-3.5" style={{ backgroundColor: preset.color }} />
-    <P className="flex-1 text-[17px]" numberOfLines={1}>
-      {preset.title}
-    </P>
-    <P className="text-[15px] text-[#a1a1a6]">{exerciseCount(total)}</P>
-    <Ionicons name="chevron-forward" size={18} color="#8e8e93" />
-  </Pressable>
+    <View
+      className="rounded-[4px]"
+      style={{
+        width: DOT,
+        height: DOT,
+        backgroundColor: mark === "done" ? color : mark === "planned" ? "transparent" : "#2a2a29",
+        borderWidth: mark === "planned" ? 2 : 0,
+        borderColor: color,
+      }}
+    />
+  </View>
+);
+
+const markLabel = (mark: DayMark) =>
+  mark === "done" ? "trained" : mark === "planned" ? "planned" : null;
+
+const PresetRow = ({
+  preset,
+  total,
+  marks,
+  days,
+  todayIndex,
+}: {
+  preset: SelectPreset;
+  total: number;
+  marks: DayMark[];
+  days: Date[];
+  todayIndex: number;
+}) => {
+  const week = marks
+    .map((m, i) => (markLabel(m) ? `${format(days[i], "EEEE")} ${markLabel(m)}` : null))
+    .filter(Boolean)
+    .join(", ");
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${preset.title}, ${total ? exerciseCount(total) : "no exercises yet"}${
+        week ? `. This week: ${week}` : ""
+      }`}
+      onPress={() => router.push(`/presets/${preset.id}`)}
+      className="flex-row items-center h-[60px] gap-3 border-b border-[#2a2a29]"
+    >
+      <View className="w-1.5 h-8 rounded-full" style={{ backgroundColor: preset.color }} />
+      <View className="flex-1 min-w-0">
+        <P className="text-[17px]" fontFamily="Rubik-Medium" numberOfLines={1}>
+          {preset.title}
+        </P>
+        {total ? (
+          <P className="text-[12px] text-[#8e8e93]">{exerciseCount(total)}</P>
+        ) : (
+          <P className="text-[12px] text-[#0A84FF]">＋ Add exercises</P>
+        )}
+      </View>
+      <View className="flex-row" style={{ gap: DOT_GAP - 4 }}>
+        {marks.map((mark, i) => (
+          <Dot key={i} mark={mark} color={preset.color} today={i === todayIndex} />
+        ))}
+      </View>
+    </Pressable>
+  );
+};
+
+const LegendSwatch = ({ filled }: { filled: boolean }) => (
+  <View
+    className="rounded-[3px]"
+    style={{
+      width: 10,
+      height: 10,
+      backgroundColor: filled ? "#a1a1a6" : "transparent",
+      borderWidth: filled ? 0 : 1.5,
+      borderColor: "#a1a1a6",
+    }}
+  />
+);
+
+/** What the dots mean on the left, day letters over the dot columns on the right (today in blue). */
+const DayHeader = ({ days, todayIndex }: { days: Date[]; todayIndex: number }) => (
+  <View className="flex-row items-center justify-between pt-1 pb-1.5">
+    <View className="flex-row items-center gap-3">
+      <View className="flex-row items-center gap-1.5">
+        <LegendSwatch filled />
+        <P className="text-[11px] text-[#8e8e93]">Done</P>
+      </View>
+      <View className="flex-row items-center gap-1.5">
+        <LegendSwatch filled={false} />
+        <P className="text-[11px] text-[#8e8e93]">Planned</P>
+      </View>
+    </View>
+    <View className="flex-row" style={{ gap: DOT_GAP - 4 }}>
+      {days.map((d, i) => (
+        <P
+          key={i}
+          className="text-[11px] text-center"
+          fontFamily="Rubik-SemiBold"
+          style={{ width: DOT + 4, color: i === todayIndex ? TODAY : "#6b6b6e" }}
+        >
+          {format(d, "EEEEE")}
+        </P>
+      ))}
+    </View>
+  </View>
 );
 
 export default function PresetsScreen() {
   // Shared with the add sheet, so a preset created here shows up there too
   const { presets, setPresets } = useEvent();
   const [counts, setCounts] = useState<Map<number, number>>(new Map());
+  const [activity, setActivity] = useState<Awaited<ReturnType<typeof loadWeekActivity>>>({
+    events: [],
+    workouts: [],
+  });
+  const days = weekDays(new Date());
+  const todayIndex = days.findIndex(d => isToday(d));
   const [isCreating, setIsCreating] = useState(false);
 
   const reload = useCallback(async () => {
-    const [nextPresets, nextCounts] = await Promise.all([loadPresets(), loadTemplateCounts()]);
+    const [nextPresets, nextCounts, nextActivity] = await Promise.all([
+      loadPresets(),
+      loadTemplateCounts(),
+      loadWeekActivity(weekDays(new Date())),
+    ]);
     setPresets(nextPresets);
     setCounts(nextCounts);
+    setActivity(nextActivity);
   }, [setPresets]);
 
   useFocusEffect(
@@ -51,6 +166,7 @@ export default function PresetsScreen() {
 
   const visible = visiblePresets(presets);
   const ordered = [...pinnedPresets(visible), ...otherPresets(visible)];
+  const week = presetWeek(days, ordered, activity.events, activity.workouts, new Date());
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
@@ -86,8 +202,16 @@ export default function PresetsScreen() {
           </View>
         )}
 
+        {ordered.length > 0 && <DayHeader days={days} todayIndex={todayIndex} />}
         {ordered.map(preset => (
-          <PresetRow key={preset.id} preset={preset} total={counts.get(preset.id) ?? 0} />
+          <PresetRow
+            key={preset.id}
+            preset={preset}
+            total={counts.get(preset.id) ?? 0}
+            marks={week.get(preset.id) ?? []}
+            days={days}
+            todayIndex={todayIndex}
+          />
         ))}
 
         {ordered.length === 0 && !isCreating && (

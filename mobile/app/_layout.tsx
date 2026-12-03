@@ -16,10 +16,13 @@ import { OngoingWorkoutNotification } from "../src/components/workout/OngoingWor
 import { OverlayWorkoutBubble } from "../src/components/workout/OverlayWorkoutBubble";
 import { WorkoutBubble } from "../src/components/workout/WorkoutBubble";
 import { ModalProvider } from "../src/hooks/ModalContext";
+import { ensureRestPreset } from "../src/db/presets";
 import { presetsTable } from "../src/db/schema";
+import { REST_COLOR, REST_TITLE } from "../src/utils/presets";
 import { seedExercises } from "../src/db/seed/seedExercises";
 import { EventProvider, useEvent } from "../src/hooks/EventContext";
 import { SelectProvider } from "../src/hooks/SelectContext";
+import { ReportRoot } from "../src/devReport/ReportOverlay";
 import { rescheduleDailyDigest, setupNotifications } from "../src/notifications/dailyDigest";
 import { uploadSnapshot } from "../src/sync/upload";
 import {
@@ -55,9 +58,10 @@ export default function RootLayout() {
           { id: 1, title: "Push", color: "#312E81", pinned: true, position: 1 },
           { id: 2, title: "Pull", color: "#BE6404", pinned: true, position: 2 },
           { id: 3, title: "Legs", color: "#1e3a8a", pinned: true, position: 3 },
-          { id: 4, title: "Rest", color: "#14532D", pinned: true, position: 4 },
+          { id: 4, title: REST_TITLE, color: REST_COLOR, pinned: true, position: 4 },
         ]);
       }
+      await ensureRestPreset();
       await seedExercises();
       setInitialized(true);
     })();
@@ -165,20 +169,22 @@ function RootLayoutNav() {
           <OngoingWorkoutNotification />
           <ModalProvider>
             <SelectProvider>
-              <Stack>
-                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                <Stack.Screen name="settings" options={{ headerShown: false }} />
-                <Stack.Screen name="equipment" options={{ headerShown: false }} />
-                <Stack.Screen name="exercises" options={{ headerShown: false }} />
-                <Stack.Screen name="presets/[id]" options={{ headerShown: false }} />
-                <Stack.Screen
-                  name="workout/[id]"
-                  options={{ headerShown: false, gestureEnabled: false }}
-                />
-              </Stack>
-              <WorkoutBubble />
-              <OverlayWorkoutBubble />
-              <UnfinishedNotificationOpener />
+              <ReportRoot>
+                <Stack>
+                  <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                  <Stack.Screen name="settings" options={{ headerShown: false }} />
+                  <Stack.Screen name="equipment" options={{ headerShown: false }} />
+                  <Stack.Screen name="exercises" options={{ headerShown: false }} />
+                  <Stack.Screen name="presets/[id]" options={{ headerShown: false }} />
+                  <Stack.Screen
+                    name="workout/[id]"
+                    options={{ headerShown: false, gestureEnabled: false }}
+                  />
+                </Stack>
+                <WorkoutBubble />
+                <OverlayWorkoutBubble />
+                <UnfinishedNotificationOpener />
+              </ReportRoot>
             </SelectProvider>
           </ModalProvider>
         </EventProvider>

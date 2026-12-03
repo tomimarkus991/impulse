@@ -1,3 +1,4 @@
+import { ReportRoot } from "../../devReport/ReportOverlay";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { format } from "date-fns";
 import React, { useEffect, useState } from "react";
@@ -281,65 +282,71 @@ export const FinishPage = ({
       statusBarTranslucent
       onRequestClose={headBack}
     >
-      <View className="flex-1 bg-background">
-        <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
-          <View
-            className="overflow-hidden rounded-b-[28px] px-5 pb-6"
-            style={{ backgroundColor: color, paddingTop: insets.top + 8 }}
-          >
-            <HeroBackdrop />
-            <View className="flex-row">
-              <HeroIconButton icon="chevron-down" label="Back to the workout" onPress={headBack} />
-            </View>
-            <P
-              className="mt-4 text-[13px] uppercase tracking-wider text-white/85"
-              fontFamily="Rubik-Bold"
+      <ReportRoot>
+        <View className="flex-1 bg-background">
+          <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+            <View
+              className="overflow-hidden rounded-b-[28px] px-5 pb-6"
+              style={{ backgroundColor: color, paddingTop: insets.top + 8 }}
             >
-              Workout done
-            </P>
-            <P
-              className="text-[32px] leading-[38px] text-white"
-              fontFamily="Rubik-ExtraBold"
-              numberOfLines={2}
-              accessibilityRole="header"
-            >
-              {title}
-            </P>
-            <P className="mt-1 text-[15px] text-white/90" fontFamily="Rubik-Medium">
-              {subtitle}
-            </P>
-            {celebrate && (
-              <View style={{ position: "absolute", right: 72, top: insets.top + 64 }}>
-                <Confetti accent="#FFFFFF" onDone={() => setCelebrate(false)} />
+              <HeroBackdrop />
+              <View className="flex-row">
+                <HeroIconButton
+                  icon="chevron-down"
+                  label="Back to the workout"
+                  onPress={headBack}
+                />
               </View>
-            )}
-          </View>
-          <View className="gap-6 px-4 mt-5">
-            {sections
-              .filter(s => s.body != null)
-              .map(s => (
-                <SectionView key={s.key} title={s.title}>
-                  {s.body}
-                </SectionView>
-              ))}
-          </View>
-        </ScrollView>
-        {/* The status bar is see-through: keep the page from scrolling visibly behind it */}
-        <View
-          pointerEvents="none"
-          className="absolute top-0 left-0 right-0"
-          style={{ height: insets.top, backgroundColor: color }}
-        />
-        <View className="px-4 pt-3" style={{ paddingBottom: insets.bottom + 12 }}>
-          <RealButton
-            variant="success"
-            icon="arrow-back"
-            title="Head back"
-            disabled={busy}
-            onPress={headBack}
+              <P
+                className="mt-4 text-[13px] uppercase tracking-wider text-white/85"
+                fontFamily="Rubik-Bold"
+              >
+                Workout done
+              </P>
+              <P
+                className="text-[32px] leading-[38px] text-white"
+                fontFamily="Rubik-ExtraBold"
+                numberOfLines={2}
+                accessibilityRole="header"
+              >
+                {title}
+              </P>
+              <P className="mt-1 text-[15px] text-white/90" fontFamily="Rubik-Medium">
+                {subtitle}
+              </P>
+              {celebrate && (
+                <View style={{ position: "absolute", right: 72, top: insets.top + 64 }}>
+                  <Confetti accent="#FFFFFF" onDone={() => setCelebrate(false)} />
+                </View>
+              )}
+            </View>
+            <View className="gap-6 px-4 mt-5">
+              {sections
+                .filter(s => s.body != null)
+                .map(s => (
+                  <SectionView key={s.key} title={s.title}>
+                    {s.body}
+                  </SectionView>
+                ))}
+            </View>
+          </ScrollView>
+          {/* The status bar is see-through: keep the page from scrolling visibly behind it */}
+          <View
+            pointerEvents="none"
+            className="absolute top-0 left-0 right-0"
+            style={{ height: insets.top, backgroundColor: color }}
           />
+          <View className="px-4 pt-3" style={{ paddingBottom: insets.bottom + 12 }}>
+            <RealButton
+              variant="success"
+              icon="arrow-back"
+              title="Head back"
+              disabled={busy}
+              onPress={headBack}
+            />
+          </View>
         </View>
-      </View>
+      </ReportRoot>
     </Modal>
   );
 };

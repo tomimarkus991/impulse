@@ -11,6 +11,13 @@ const ex = (id: string, name: string, pattern: string, archived = false): Select
   perSide: false,
   loadStyle: "bodyweight",
   areas: "[]",
+  image: null,
+  video: null,
+  muscles: null,
+  gluteParts: null,
+  equipment: null,
+  level: null,
+  instructions: null,
 });
 
 const all = [

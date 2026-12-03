@@ -1,6 +1,15 @@
 import { eq } from "drizzle-orm";
 import { db } from "../../app/_layout";
-import { canPin, movePinned, nextPinnedPosition, nextPresetId, pinUpdates } from "../utils/presets";
+import {
+  canPin,
+  isRestPreset,
+  movePinned,
+  nextPinnedPosition,
+  nextPresetId,
+  pinUpdates,
+  REST_COLOR,
+  REST_TITLE,
+} from "../utils/presets";
 import { markDataChanged } from "../sync/upload";
 import { eventsTable, presetsTable } from "./schema";
 import { SelectPreset } from "./types";
@@ -47,6 +56,22 @@ export const archivePreset = async (id: number) => {
     .update(presetsTable)
     .set({ archived: true, pinned: false, position: 0 })
     .where(eq(presetsTable.id, id));
+  markDataChanged();
+};
+
+/**
+ * Every user has Rest: brings it back if an older version let it be archived, or creates it
+ * when it's missing. Runs on every start, after the first-run presets are seeded.
+ */
+export const ensureRestPreset = async () => {
+  const presets = await loadPresets();
+  const rest = presets.find(isRestPreset);
+  if (rest && !rest.archived) return;
+  if (rest) {
+    await db.update(presetsTable).set({ archived: false }).where(eq(presetsTable.id, rest.id));
+  } else {
+    await createPreset(presets, { title: REST_TITLE, color: REST_COLOR });
+  }
   markDataChanged();
 };
 

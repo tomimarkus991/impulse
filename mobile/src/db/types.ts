@@ -59,3 +59,33 @@ export const AREAS = [
   "ankle",
 ] as const;
 export type Area = (typeof AREAS)[number];
+
+/** Muscle groups of the library and the body map, front to back and top to bottom. */
+export const MUSCLES = [
+  "chest",
+  "shoulders",
+  "biceps",
+  "triceps",
+  "forearms",
+  "lats",
+  "upper_back",
+  "traps",
+  "abs",
+  "obliques",
+  "lower_back",
+  "glutes",
+  "hip_flexors",
+  "quads",
+  "hamstrings",
+  "adductors",
+  "calves",
+  "shins",
+] as const;
+export type Muscle = (typeof MUSCLES)[number];
+
+/**
+ * Parts of the glutes an exercise works: max, or the side glutes (med and min), which the
+ * library's source lists as abductors. The source can't tell med from min apart.
+ */
+export const GLUTE_PARTS = ["max", "side"] as const;
+export type GlutePart = (typeof GLUTE_PARTS)[number];

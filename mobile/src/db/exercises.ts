@@ -3,13 +3,29 @@ import { db } from "../../app/_layout";
 import { markDataChanged } from "../sync/upload";
 import { newId } from "./ids";
 import { exercisesTable, templateItemsTable, workoutExercisesTable } from "./schema";
-import type { Area, SelectExercise } from "./types";
+import type { Area, GlutePart, Muscle, SelectExercise } from "./types";
 
 export type ExerciseInput = Pick<
   SelectExercise,
   "name" | "kind" | "perSide" | "loadStyle" | "pattern"
 > & {
   areas: Area[];
+  muscles: { primary: Muscle[]; secondary: Muscle[] };
+  gluteParts: GlutePart[];
+  /** A filter group (bodyweight, dumbbell…), or the library's own name when left as it was */
+  equipment: string | null;
+  level: string | null;
+};
+
+/** The form's values as columns: the lists stored as JSON */
+const toColumns = (input: Partial<ExerciseInput>) => {
+  const { areas, muscles, gluteParts, ...rest } = input;
+  return {
+    ...rest,
+    ...(areas && { areas: JSON.stringify(areas) }),
+    ...(muscles && { muscles: JSON.stringify(muscles) }),
+    ...(gluteParts && { gluteParts: JSON.stringify(gluteParts) }),
+  };
 };
 
 export const loadExercises = () =>
@@ -26,7 +42,13 @@ export const parseAreas = (exercise: Pick<SelectExercise, "areas">): Area[] => {
 export const createExercise = async (input: ExerciseInput) => {
   const [row] = await db
     .insert(exercisesTable)
-    .values({ ...input, id: newId(), areas: JSON.stringify(input.areas) })
+    .values({
+      ...toColumns(input),
+      id: newId(),
+      name: input.name,
+      kind: input.kind,
+      pattern: input.pattern,
+    })
     .returning();
   markDataChanged();
   return row;
@@ -36,11 +58,7 @@ export const updateExercise = async (
   id: string,
   input: Partial<ExerciseInput & { archived: boolean }>
 ) => {
-  const { areas, ...rest } = input;
-  await db
-    .update(exercisesTable)
-    .set({ ...rest, ...(areas ? { areas: JSON.stringify(areas) } : {}) })
-    .where(eq(exercisesTable.id, id));
+  await db.update(exercisesTable).set(toColumns(input)).where(eq(exercisesTable.id, id));
   markDataChanged();
 };
 

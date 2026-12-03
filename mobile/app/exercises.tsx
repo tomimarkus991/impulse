@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ExerciseForm } from "../src/components/exercises/ExerciseForm";
@@ -15,9 +15,14 @@ import {
 } from "../src/db/exercises";
 import type { SelectExercise } from "../src/db/types";
 
+/** The screen's bg-background, so the picker's panels blend into it */
+const SCREEN_COLOR = "#151514";
+
 export default function ExercisesScreen() {
   const [exercises, setExercises] = useState<SelectExercise[]>([]);
   const [editing, setEditing] = useState<SelectExercise | { newName: string } | null>(null);
+  // Closes the picker's info or filter panel, so the back arrow goes back to the list first
+  const pickerBack = useRef<(() => boolean) | null>(null);
 
   const reload = useCallback(async () => setExercises(await loadExercises()), []);
   useEffect(() => {
@@ -57,6 +62,7 @@ export default function ExercisesScreen() {
     <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
       <ScreenHeader
         title="Exercises"
+        onBack={() => pickerBack.current?.() ?? false}
         right={
           <RealButton
             size="pill"
@@ -71,7 +77,10 @@ export default function ExercisesScreen() {
         <ExercisePicker
           exercises={exercises}
           includeArchived
-          onPick={setEditing}
+          background={SCREEN_COLOR}
+          backRef={pickerBack}
+          // Tapping a card shows its details; only development builds (the library's owner) edit
+          onEdit={__DEV__ ? setEditing : undefined}
           onCreate={name => setEditing({ newName: name })}
         />
       </View>
@@ -83,6 +92,7 @@ export default function ExercisesScreen() {
             onSave={save}
             onCancel={() => setEditing(null)}
             onRemove={isNew ? undefined : () => remove(editing as SelectExercise)}
+            onPhotoChanged={reload}
           />
         )}
       </Sheet>

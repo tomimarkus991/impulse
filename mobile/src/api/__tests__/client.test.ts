@@ -13,7 +13,7 @@ describe("apiFetch", () => {
   beforeEach(() => {
     Storage.clearSync();
     resetSyncStateCache();
-    global.fetch = fetchMock;
+    globalThis.fetch = fetchMock as typeof globalThis.fetch;
     process.env.EXPO_PUBLIC_API_URL = "http://api.test";
   });
   afterEach(() => {

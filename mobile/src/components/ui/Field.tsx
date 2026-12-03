@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { TextInput, TextInputProps, View } from "react-native";
+import { TextInput, TextInputInstance, TextInputProps, View } from "react-native";
 import { inputTextStyle } from "../calendar/addSheet/ColorSwatches";
 import { P } from "../P";
 
@@ -26,7 +26,7 @@ export const Field = ({
   onBlur,
   style,
   ...props
-}: { label?: string; ref?: React.Ref<TextInput> } & TextInputProps) => {
+}: { label?: string; ref?: React.Ref<TextInputInstance> } & TextInputProps) => {
   const [focused, setFocused] = useState(false);
   const edge = focused ? FOCUSED : REST;
   return (

@@ -1,6 +1,6 @@
 import { addWeeks, format, isToday } from "date-fns";
-import React, { useMemo } from "react";
-import { Pressable, View } from "react-native";
+import React, { useEffect, useMemo, useRef } from "react";
+import { LayoutChangeEvent, Pressable, ScrollViewInstance, View } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
 import { SelectEvent } from "../../../db/types";
 import { useEvent } from "../../../hooks/EventContext";
@@ -31,8 +31,40 @@ export const WeekPage = React.memo(
 
     const days = useMemo(() => weekDays(addWeeks(anchorWeek, weekIndex)), [anchorWeek, weekIndex]);
 
+    // Today's row sits in the middle of the screen. Rows above it grow as events load, so keep
+    // re-centring on layout changes until the person scrolls the list themselves.
+    const scroll = useRef<ScrollViewInstance>(null);
+    const viewport = useRef(0);
+    const todayRow = useRef<{ y: number; height: number } | null>(null);
+    const userScrolled = useRef(false);
+    const centreToday = (animated: boolean) => {
+      const row = todayRow.current;
+      if (!row || !viewport.current) return;
+      const y = Math.max(0, row.y + row.height / 2 - viewport.current / 2);
+      scroll.current?.scrollTo({ y, animated });
+    };
+    const onTodayLayout = (e: LayoutChangeEvent) => {
+      const { y, height } = e.nativeEvent.layout;
+      todayRow.current = { y, height };
+      if (!userScrolled.current) centreToday(false);
+    };
+    // Paging back to this week brings today back to the middle
+    useEffect(() => {
+      if (!active) return;
+      userScrolled.current = false;
+      centreToday(true);
+    }, [active]);
+
     return (
       <ScrollView
+        ref={scroll}
+        onLayout={e => {
+          viewport.current = e.nativeEvent.layout.height;
+          if (!userScrolled.current) centreToday(false);
+        }}
+        onScrollBeginDrag={() => {
+          userScrolled.current = true;
+        }}
         className="flex-1"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 4, paddingBottom: 32 }}
@@ -49,6 +81,7 @@ export const WeekPage = React.memo(
                 setSelectedDate(day);
                 setIsCreateEventModalVisible(true);
               }}
+              onLayout={today ? onTodayLayout : undefined}
               className="flex-row py-2"
               style={{ minHeight: 64 }}
             >

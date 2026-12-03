@@ -1,5 +1,7 @@
+import { ReportRoot } from "../../devReport/ReportOverlay";
 import React, {
   createContext,
+  ReactElement,
   ReactNode,
   useCallback,
   useContext,
@@ -8,6 +10,7 @@ import React, {
   useRef,
 } from "react";
 import {
+  FlatListProps,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
@@ -32,6 +35,9 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+/** The sheet's colour, for panels drawn over its content */
+export const SHEET_COLOR = "#222221";
+
 // Drag further than this, or flick down faster, and the sheet closes
 const CLOSE_DISTANCE = 120;
 const CLOSE_VELOCITY = 800;
@@ -51,24 +57,28 @@ const SheetScrollContext = createContext<SheetScroll | null>(null);
  * together with the sheet's drag and reports its offset, so a downward drag scrolls the list back
  * to the top first and only then pulls the sheet down. Outside a sheet it is a plain ScrollView.
  */
-export const SheetScrollView = ({
-  children,
-  ...props
-}: ScrollViewProps & { children: ReactNode }) => {
+/** The scroll handling SheetScrollView and SheetFlatList share. */
+const useSheetScroll = () => {
   const sheet = useContext(SheetScrollContext);
   const fallbackY = useSharedValue(0);
+  // innerY is the sum of every list's offset in the sheet, so a panel over a list (the filter
+  // over the picker) doesn't overwrite the list's offset; each list adds only its own change
   const innerY = sheet?.innerY ?? fallbackY;
+  const ownY = useSharedValue(0);
 
   useEffect(
     // An unmounted list must not keep the sheet thinking it is scrolled
     () => () => {
-      innerY.value = 0;
+      innerY.value = Math.max(0, innerY.value - ownY.value);
+      ownY.value = 0;
     },
-    [innerY]
+    [innerY, ownY]
   );
 
   const onScroll = useAnimatedScrollHandler(e => {
-    innerY.value = e.contentOffset.y;
+    const y = Math.max(0, e.contentOffset.y);
+    innerY.value = Math.max(0, innerY.value + y - ownY.value);
+    ownY.value = y;
   });
 
   const native = useMemo(
@@ -76,20 +86,49 @@ export const SheetScrollView = ({
     [sheet]
   );
 
-  const list = (
+  const scrollProps = {
+    onScroll,
+    scrollEventThrottle: 16,
+    nestedScrollEnabled: true,
+  };
+  const wrap = (list: ReactElement) =>
+    sheet ? <GestureDetector gesture={native}>{list}</GestureDetector> : list;
+  return { inSheet: !!sheet, scrollProps, wrap };
+};
+
+export const SheetScrollView = ({
+  children,
+  ...props
+}: ScrollViewProps & { children: ReactNode }) => {
+  const { inSheet, scrollProps, wrap } = useSheetScroll();
+  return wrap(
     <Animated.ScrollView
       {...props}
-      onScroll={onScroll}
-      scrollEventThrottle={16}
-      nestedScrollEnabled
+      {...scrollProps}
       // A bounce at the top would swallow the drag that should move the sheet
-      bounces={sheet ? false : props.bounces}
-      overScrollMode={sheet ? "never" : props.overScrollMode}
+      bounces={inSheet ? false : props.bounces}
+      overScrollMode={inSheet ? "never" : props.overScrollMode}
     >
       {children}
     </Animated.ScrollView>
   );
-  return sheet ? <GestureDetector gesture={native}>{list}</GestureDetector> : list;
+};
+
+/**
+ * SheetScrollView for long lists: a FlatList that only draws the rows near the screen, so a
+ * list of hundreds of rows opens and scrolls without drawing them all.
+ */
+// Reanimated's FlatList doesn't take a custom CellRendererComponent
+export const SheetFlatList = <T,>(props: Omit<FlatListProps<T>, "CellRendererComponent">) => {
+  const { inSheet, scrollProps, wrap } = useSheetScroll();
+  return wrap(
+    <Animated.FlatList
+      {...props}
+      {...scrollProps}
+      bounces={inSheet ? false : props.bounces}
+      overScrollMode={inSheet ? "never" : props.overScrollMode}
+    />
+  );
 };
 
 /**
@@ -161,7 +200,8 @@ export const Sheet = ({
         })
         .onUpdate(e => {
           // While any list is still scrolled, the finger scrolls it; the sheet waits for the top
-          if (scrollY.value > 0 || innerY.value > 0) {
+          // innerY is a sum of float offsets; half a pixel absorbs rounding left after scrolling back
+          if (scrollY.value > 0 || innerY.value > 0.5) {
             dragStart.value = e.translationY;
             return;
           }
@@ -203,80 +243,82 @@ export const Sheet = ({
     >
       {/* A Modal is its own native root, so gestures inside it need their own root view */}
       <GestureHandlerRootView style={{ flex: 1 }}>
-        <KeyboardAvoidingView behavior="padding" className="justify-end flex-1">
-          <Pressable
-            accessibilityLabel="Close"
-            onPress={close}
-            className="absolute inset-0 bg-neutral-950/80"
-          />
-          <GestureDetector gesture={drag}>
-            <Animated.View
-              style={[
-                {
-                  paddingHorizontal: 20,
-                  borderTopLeftRadius: 28,
-                  borderTopRightRadius: 28,
-                  backgroundColor: "#222221",
-                  paddingBottom: insets.bottom + 20,
-                  maxHeight: "92%",
-                  height: tall ? "92%" : undefined,
-                },
-                sheetStyle,
-              ]}
-            >
-              {/* Grab handle: a tall touch strip with a visible bar, so the drag has an obvious home */}
-              <View
-                accessible
-                accessibilityRole="button"
-                accessibilityLabel="Close sheet"
-                accessibilityHint="Drag down to close"
-                accessibilityState={{ disabled: locked }}
-                accessibilityActions={[{ name: "activate" }, { name: "escape" }]}
-                onAccessibilityAction={close}
-                className="items-center pt-3 pb-4"
-              >
-                <View
-                  className="w-12 h-[6px] rounded-full bg-[#5a5a5e]"
-                  style={{ opacity: locked ? 0.4 : 1 }}
-                />
-              </View>
-              <SheetScrollContext.Provider value={context}>
-                {fill ? (
-                  <View style={{ flex: 1 }}>{children}</View>
-                ) : (
-                  <GestureDetector gesture={scroll}>
-                    <Animated.ScrollView
-                      keyboardShouldPersistTaps="handled"
-                      contentContainerStyle={{ gap: 16 }}
-                      onScroll={onScroll}
-                      scrollEventThrottle={16}
-                      bounces={false}
-                      overScrollMode="never"
-                    >
-                      {children}
-                    </Animated.ScrollView>
-                  </GestureDetector>
-                )}
-              </SheetScrollContext.Provider>
-              {overlay != null && (
-                <View
-                  style={{
-                    position: "absolute",
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
+        <ReportRoot>
+          <KeyboardAvoidingView behavior="padding" className="justify-end flex-1">
+            <Pressable
+              accessibilityLabel="Close"
+              onPress={close}
+              className="absolute inset-0 bg-neutral-950/80"
+            />
+            <GestureDetector gesture={drag}>
+              <Animated.View
+                style={[
+                  {
+                    paddingHorizontal: 20,
                     borderTopLeftRadius: 28,
                     borderTopRightRadius: 28,
-                    overflow: "hidden",
-                  }}
+                    backgroundColor: SHEET_COLOR,
+                    paddingBottom: insets.bottom + 20,
+                    maxHeight: "92%",
+                    height: tall ? "92%" : undefined,
+                  },
+                  sheetStyle,
+                ]}
+              >
+                {/* Grab handle: a tall touch strip with a visible bar, so the drag has an obvious home */}
+                <View
+                  accessible
+                  accessibilityRole="button"
+                  accessibilityLabel="Close sheet"
+                  accessibilityHint="Drag down to close"
+                  accessibilityState={{ disabled: locked }}
+                  accessibilityActions={[{ name: "activate" }, { name: "escape" }]}
+                  onAccessibilityAction={close}
+                  className="items-center pt-3 pb-4"
                 >
-                  {overlay}
+                  <View
+                    className="w-12 h-[6px] rounded-full bg-[#5a5a5e]"
+                    style={{ opacity: locked ? 0.4 : 1 }}
+                  />
                 </View>
-              )}
-            </Animated.View>
-          </GestureDetector>
-        </KeyboardAvoidingView>
+                <SheetScrollContext.Provider value={context}>
+                  {fill ? (
+                    <View style={{ flex: 1 }}>{children}</View>
+                  ) : (
+                    <GestureDetector gesture={scroll}>
+                      <Animated.ScrollView
+                        keyboardShouldPersistTaps="handled"
+                        contentContainerStyle={{ gap: 16 }}
+                        onScroll={onScroll}
+                        scrollEventThrottle={16}
+                        bounces={false}
+                        overScrollMode="never"
+                      >
+                        {children}
+                      </Animated.ScrollView>
+                    </GestureDetector>
+                  )}
+                </SheetScrollContext.Provider>
+                {overlay != null && (
+                  <View
+                    style={{
+                      position: "absolute",
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      borderTopLeftRadius: 28,
+                      borderTopRightRadius: 28,
+                      overflow: "hidden",
+                    }}
+                  >
+                    {overlay}
+                  </View>
+                )}
+              </Animated.View>
+            </GestureDetector>
+          </KeyboardAvoidingView>
+        </ReportRoot>
       </GestureHandlerRootView>
     </Modal>
   );

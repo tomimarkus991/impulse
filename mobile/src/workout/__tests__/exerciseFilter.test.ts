@@ -1,0 +1,150 @@
+import { describe, expect, it } from "@jest/globals";
+import type { LibraryInfo } from "../../db/seed/library";
+import type { SelectExercise } from "../../db/types";
+import {
+  activeFilterCount,
+  countBy,
+  equipmentGroup,
+  matchesFilter,
+  NO_FILTER,
+  type ExerciseFilter,
+} from "../exerciseFilter";
+
+const ex = (id: string, over: Partial<SelectExercise> = {}) =>
+  ({
+    id,
+    name: id,
+    pattern: "vertical_pull",
+    archived: false,
+    kind: "reps",
+    perSide: false,
+    loadStyle: "bodyweight",
+    areas: "[]",
+    image: null,
+    ...over,
+  }) as SelectExercise;
+
+const info = (over: Partial<LibraryInfo> = {}): LibraryInfo => ({
+  muscles: { primary: ["lats"], secondary: ["biceps"] },
+  gluteParts: [],
+  equipment: "body only",
+  level: "beginner",
+  instructions: [],
+  ...over,
+});
+
+const LIB: Record<string, LibraryInfo> = {
+  pullup: info(),
+  curl: info({ muscles: { primary: ["biceps"], secondary: [] }, equipment: "dumbbell" }),
+  hspu: info({ muscles: { primary: ["shoulders"], secondary: [] }, level: "expert" }),
+};
+const lookup = (e: SelectExercise) => LIB[e.id] ?? null;
+const f = (over: Partial<ExerciseFilter>) => ({ ...NO_FILTER, ...over });
+const ids = (list: SelectExercise[], filter: ExerciseFilter) =>
+  list.filter(e => matchesFilter(e, filter, lookup)).map(e => e.id);
+
+const pullup = ex("pullup", { areas: '["shoulder","elbow"]' });
+const curl = ex("curl", { pattern: "arms", loadStyle: "external", areas: '["elbow"]' });
+const hspu = ex("hspu", { pattern: "vertical_push", areas: '["wrist","shoulder"]' });
+const mine = ex("mine", { pattern: "core", kind: "time", perSide: true });
+const old = ex("old", { archived: true });
+const all = [pullup, curl, hspu, mine, old];
+
+describe("matchesFilter", () => {
+  it("shows everything but archived with no filter", () => {
+    expect(ids(all, NO_FILTER)).toEqual(["pullup", "curl", "hspu", "mine"]);
+    expect(ids(all, f({ showArchived: true }))).toContain("old");
+  });
+
+  it("matches any of the chosen patterns", () => {
+    expect(ids(all, f({ patterns: ["arms", "core"] }))).toEqual(["curl", "mine"]);
+  });
+
+  it("matches main muscles only", () => {
+    expect(ids(all, f({ muscles: ["biceps"] }))).toEqual(["curl"]);
+  });
+
+  describe("glute parts", () => {
+    const glutes = (primary: boolean, gluteParts: LibraryInfo["gluteParts"]) =>
+      info({
+        muscles: {
+          primary: primary ? ["glutes"] : ["quads"],
+          secondary: primary ? [] : ["glutes"],
+        },
+        gluteParts,
+      });
+    const lib: Record<string, LibraryInfo> = {
+      thrust: glutes(true, ["max"]),
+      abduction: glutes(true, ["side"]),
+      lunge: glutes(false, ["max", "side"]),
+      curl: LIB.curl,
+    };
+    const list = Object.keys(lib).map(id => ex(id));
+    const pick = (filter: ExerciseFilter) =>
+      list.filter(e => matchesFilter(e, filter, x => lib[x.id] ?? null)).map(e => e.id);
+
+    it("leaves glutes alone with no part picked: main muscle only", () => {
+      expect(pick(f({ muscles: ["glutes"] }))).toEqual(["thrust", "abduction"]);
+    });
+
+    it("narrows glutes to the picked part, never adding to them", () => {
+      expect(pick(f({ muscles: ["glutes"], gluteParts: ["side"] }))).toEqual(["abduction"]);
+      expect(pick(f({ muscles: ["glutes"], gluteParts: ["max", "side"] }))).toEqual([
+        "thrust",
+        "abduction",
+      ]);
+    });
+
+    it("keeps the other picked muscles", () => {
+      expect(pick(f({ muscles: ["glutes", "biceps"], gluteParts: ["max"] }))).toEqual([
+        "thrust",
+        "curl",
+      ]);
+    });
+
+    it("ignores parts without glutes picked", () => {
+      expect(pick(f({ muscles: ["biceps"], gluteParts: ["max"] }))).toEqual(["curl"]);
+    });
+  });
+
+  it("groups equipment names", () => {
+    expect(ids(all, f({ equipment: ["dumbbell"] }))).toEqual(["curl"]);
+    expect(equipmentGroup("e-z curl bar")).toBe("barbell");
+    expect(equipmentGroup("foam roll")).toBe("other");
+    expect(equipmentGroup(null)).toBeNull();
+  });
+
+  it("leaves out exercises the library doesn't know when a library filter is on", () => {
+    expect(ids(all, f({ level: "beginner" }))).toEqual(["pullup", "curl"]);
+  });
+
+  it("hides exercises that stress an avoided joint", () => {
+    expect(ids(all, f({ avoid: ["wrist", "elbow"] }))).toEqual(["mine"]);
+  });
+
+  it("combines different filters", () => {
+    expect(ids(all, f({ kind: "time", perSideOnly: true }))).toEqual(["mine"]);
+    expect(ids(all, f({ load: "external", patterns: ["vertical_pull"] }))).toEqual([]);
+  });
+});
+
+describe("countBy", () => {
+  it("counts each option with the other filters kept and its own ignored", () => {
+    const counts = countBy(
+      all,
+      f({ patterns: ["arms"], load: "bodyweight" }),
+      lookup,
+      "patterns",
+      e => e.pattern
+    );
+    expect(Object.fromEntries(counts)).toEqual({ vertical_pull: 1, vertical_push: 1, core: 1 });
+  });
+});
+
+describe("activeFilterCount", () => {
+  it("counts each chosen option, not show archived", () => {
+    expect(
+      activeFilterCount(f({ muscles: ["lats", "biceps"], kind: "reps", showArchived: true }))
+    ).toBe(3);
+  });
+});
