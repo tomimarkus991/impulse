@@ -91,6 +91,12 @@ describe("eventSubline", () => {
     );
   });
 
+  it("shows the distance of a run before its time", () => {
+    expect(
+      eventSubline({ status: "finished", minutes: 26, exerciseCount: 1, distanceM: 5200 })
+    ).toBe("✓ Done · 5.2 km · 26 min");
+  });
+
   it("shows done alone when the duration is unknown", () => {
     expect(eventSubline({ status: "finished", minutes: null, exerciseCount: 6 })).toBe("✓ Done");
   });

@@ -31,7 +31,6 @@ export const LoadPanel = ({
   onChange,
   onDone,
   onAddBands,
-  showBands = true,
 }: {
   title: string;
   value: Load;
@@ -40,8 +39,6 @@ export const LoadPanel = ({
   onChange: (load: Load) => void;
   onDone: () => void;
   onAddBands: () => void;
-  /** Off when the band chips already show next to it (the weight card). */
-  showBands?: boolean;
 }) => {
   const [text, setText] = useState(value.loadKg?.toString() ?? "");
   // Follows kg changed from outside (the weight card's − / +); "12." while typing still matches 12
@@ -89,9 +86,7 @@ export const LoadPanel = ({
         </View>
         <StepButton icon="add" label="1 kg more" onStep={() => step(1)} />
       </View>
-      {showBands && (
-        <BandChips bands={bands} value={value} onChange={onChange} onAddBands={onAddBands} />
-      )}
+      <BandChips bands={bands} value={value} onChange={onChange} onAddBands={onAddBands} />
     </View>
   );
 };

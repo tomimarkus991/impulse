@@ -61,3 +61,79 @@ export const moveItem = (items: LayoutItem[], id: string, direction: -1 | 1): La
 /** Position for an item appended to a section. */
 export const nextPosition = (items: LayoutItem[], section: string) =>
   Math.max(-1, ...items.filter(i => i.section === section).map(i => i.position)) + 1;
+
+/** A section's items in order, split into cards: a superset's consecutive members share one. */
+const blocks = <T extends LayoutItem>(items: T[], section: string) => {
+  const out: T[][] = [];
+  for (const i of sortLayout(items.filter(x => x.section === section))) {
+    const prev = out.at(-1);
+    if (prev && i.supersetGroup && prev[0].supersetGroup === i.supersetGroup) prev.push(i);
+    else out.push([i]);
+  }
+  return out;
+};
+
+/** The section renumbered 0, 1, 2… in this order; only the items whose position changes. */
+const renumber = (ordered: LayoutItem[]): LayoutChange[] =>
+  ordered.flatMap((i, position) => (i.position === position ? [] : [{ ...pick(i), position }]));
+
+/**
+ * Changes that move an item's card (a superset as one block) one card up or down in its
+ * section; [] at the edges.
+ */
+export const moveCard = (items: LayoutItem[], id: string, direction: -1 | 1): LayoutChange[] => {
+  const target = items.find(i => i.id === id);
+  if (!target) return [];
+  const cards = blocks(items, target.section);
+  const from = cards.findIndex(c => c.some(i => i.id === id));
+  const to = from + direction;
+  if (to < 0 || to >= cards.length) return [];
+  [cards[from], cards[to]] = [cards[to], cards[from]];
+  return renumber(cards.flat());
+};
+
+/**
+ * Changes that take an item out of its superset: it becomes a card of its own right after the
+ * superset. A superset left with one member stops being one. [] when the item isn't in one.
+ */
+export const takeOutOfSuperset = (items: LayoutItem[], id: string): LayoutChange[] => {
+  const target = items.find(i => i.id === id);
+  if (!target?.supersetGroup) return [];
+  const letter = target.supersetGroup;
+  const rest = items.filter(i => i.supersetGroup === letter && i.id !== id);
+  const cards = blocks(items, target.section).flatMap(card =>
+    card.some(i => i.id === id) ? [card.filter(i => i.id !== id), [target]] : [card]
+  );
+  const positions = renumber(cards.flat());
+  const position = (i: LayoutItem) => positions.find(p => p.id === i.id)?.position ?? i.position;
+  const regrouped = [
+    { ...pick(target), position: position(target), supersetGroup: null },
+    ...(rest.length === 1
+      ? [{ ...pick(rest[0]), position: position(rest[0]), supersetGroup: null }]
+      : []),
+  ];
+  const ids = new Set(regrouped.map(i => i.id));
+  return [...regrouped, ...positions.filter(p => !ids.has(p.id))];
+};
+
+/**
+ * The card right above an item that isn't in a superset, in its section; null at the top.
+ * Joining puts the item into that card's superset, or makes a new one with it.
+ */
+export const cardAbove = <T extends LayoutItem>(items: T[], id: string): T[] | null => {
+  const target = items.find(i => i.id === id);
+  if (!target || target.supersetGroup) return null;
+  const cards = blocks(items, target.section);
+  const index = cards.findIndex(c => c.some(i => i.id === id));
+  return cards[index - 1] ?? null;
+};
+
+/** Changes that join an item with the card above it (see cardAbove); [] when there is none. */
+export const joinCardAbove = (items: LayoutItem[], id: string): LayoutChange[] => {
+  const above = cardAbove(items, id);
+  const target = items.find(i => i.id === id);
+  if (!above || !target) return [];
+  const letter = above[0].supersetGroup;
+  if (letter) return [{ ...pick(target), supersetGroup: letter }];
+  return group(items, [above[0].id, id]);
+};

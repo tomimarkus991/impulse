@@ -12,6 +12,8 @@ const row = (over: object = {}) => ({
   level: null,
   instructions: null,
   progressions: null,
+  loadStepKg: null,
+  timeStepSec: null,
   ...over,
 });
 

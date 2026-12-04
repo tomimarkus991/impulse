@@ -20,7 +20,15 @@ import {
   vsLastTime,
   workoutVolumeKg,
 } from "../../workout/finishSummary";
-import { DiffLine, diffLineText, removeReason, templateDiff } from "../../workout/templateDiff";
+import { routineOrder, routineSupersets } from "../../workout/routineOrder";
+import {
+  DiffLine,
+  diffLineText,
+  orderLineText,
+  supersetLineText,
+  removeReason,
+  templateDiff,
+} from "../../workout/templateDiff";
 import { sortLayout } from "../../workout/templateLayout";
 import type { SetDraft } from "../../workout/types";
 import { P } from "../P";
@@ -123,7 +131,15 @@ export const FinishPage = ({
       if (workout.presetId != null) {
         try {
           const template = await loadTemplateRefs(workout.presetId);
-          const diff = templateDiff(template, counts);
+          // Moved during the workout: offer to keep the order, unticked like the other suggestions
+          const order = routineOrder(template, detail.exercises);
+          const supersets = routineSupersets(template, detail.exercises);
+          const diff: DiffLine[] = [
+            ...templateDiff(template, counts),
+            ...(order.moves.length ? [{ type: "order" as const, ...order, checked: false }] : []),
+            // Regrouped during the workout: offer to keep the supersets, unticked too
+            ...(supersets ? [{ type: "supersets" as const, ...supersets, checked: false }] : []),
+          ];
           const addedIds = diff.flatMap(l => (l.type === "add" ? [l.exerciseId] : []));
           const adds = addedIds.length
             ? await countPastAdds(workout.presetId, addedIds, workout.id)
@@ -156,11 +172,15 @@ export const FinishPage = ({
   for (const we of detail.exercises) {
     const c = countById.get(we.id);
     if (!c || c.status === "skipped") continue;
-    done += c.workSets;
-    planned += Math.max(we.plannedSets, c.workSets);
+    const work = c.workSets - c.skippedSets;
+    done += work;
+    planned += Math.max(we.plannedSets - c.skippedSets, work);
   }
   const volume = workoutVolumeKg(
-    detail.exercises.map(we => ({ kind: we.exercise.kind as ExerciseKind, sets: we.sets }))
+    detail.exercises.map(we => ({
+      kind: we.exercise.kind as ExerciseKind,
+      sets: we.sets.filter(s => !s.skipped),
+    }))
   );
 
   const headBack = () => {
@@ -184,7 +204,7 @@ export const FinishPage = ({
       {sortLayout(detail.exercises).map(we => {
         const skipped = countById.get(we.id)?.status === "skipped";
         const kind = we.exercise.kind as ExerciseKind;
-        const today = we.sets.map(toDraft);
+        const today = we.sets.filter(s => !s.skipped).map(toDraft);
         const vs = skipped ? null : vsLastTime(today, lastByWe.get(we.id), kind);
         return (
           <View
@@ -232,7 +252,11 @@ export const FinishPage = ({
           />
           <View className="flex-1 py-2">
             <P className="text-[16px]">
-              {diffLineText(line, name(line.exerciseId), pastAdds.get(line.exerciseId))}
+              {line.type === "order"
+                ? orderLineText(line.moves, name)
+                : line.type === "supersets"
+                  ? supersetLineText(line, name)
+                  : diffLineText(line, name(line.exerciseId), pastAdds.get(line.exerciseId))}
             </P>
             {line.type === "remove" && (
               <P className="text-[13px] text-[#8e8e93]">

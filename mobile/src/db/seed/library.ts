@@ -42,6 +42,11 @@ const CALISTHENICS = new Set(
 /** Whether the library counts it as a calisthenics exercise (bodyweight skills and their steps). */
 export const isCalisthenics = (exerciseId: string) => CALISTHENICS.has(exerciseId);
 
+const WARMUP = new Set(seed.flatMap(e => ("warmup" in e && e.warmup ? [e.id] : [])));
+
+/** Whether the library suggests it for warming up (light cardio, joint circles, activation). */
+export const isWarmup = (exerciseId: string) => WARMUP.has(exerciseId);
+
 /** Muscles, equipment, level and instructions of a library exercise; null for one made in the app. */
 export const libraryInfo = (exerciseId: string): LibraryInfo | null => INFO.get(exerciseId) ?? null;
 
@@ -63,6 +68,15 @@ const PHOTO_SOURCE = new Map(
  * it; null for library exercises from elsewhere and the user's own.
  */
 export const libraryPhotoSource = (exerciseId: string) => PHOTO_SOURCE.get(exerciseId) ?? null;
+
+const LOAD_STEP = new Map(
+  seed.flatMap(e =>
+    "loadStepKg" in e && typeof e.loadStepKg === "number" ? [[e.id, e.loadStepKg] as const] : []
+  )
+);
+
+/** The library's kg step for − / + (0.5 on small weights); null for the usual 1 kg. */
+export const libraryLoadStep = (exerciseId: string) => LOAD_STEP.get(exerciseId) ?? null;
 
 /** A step toward a harder exercise: its id, and which step (1 is the easiest). */
 export type ProgressionLink = { of: string; step: number };

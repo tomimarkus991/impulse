@@ -24,7 +24,8 @@ export type SelectWorkoutExercise = typeof workoutExercisesTable.$inferSelect;
 export type SelectWorkoutSet = typeof workoutSetsTable.$inferSelect;
 export type SelectWorkoutSetSegment = typeof workoutSetSegmentsTable.$inferSelect;
 
-export type ExerciseKind = "reps" | "time" | "duration";
+// distance: a run or ride, logged as km, time and average heart rate
+export type ExerciseKind = "reps" | "time" | "duration" | "distance";
 export type LoadStyle = "bodyweight" | "external";
 export type Section = "warmup" | "main" | "accessory";
 // The last four are day outcomes without sets (see workout/eventOutcome)

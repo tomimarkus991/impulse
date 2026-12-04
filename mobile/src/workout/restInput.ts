@@ -1,3 +1,6 @@
+/** Rest for a newly added work exercise: three minutes. Warm-ups and runs get none. */
+export const DEFAULT_REST_SEC = 180;
+
 /** Splits stored rest seconds into minutes and seconds field texts; null → both empty. */
 export const splitRest = (restSec: number | null): { min: string; sec: string } => {
   if (restSec === null) return { min: "", sec: "" };

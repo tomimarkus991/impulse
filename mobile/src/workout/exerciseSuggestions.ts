@@ -1,5 +1,7 @@
 import type { Pattern, SelectExercise } from "../db/types";
 import seed from "../db/seed/exercises.json";
+import { isWarmup } from "../db/seed/library";
+import { isWarmupName } from "./warmupRoutine";
 
 const PUSH: Pattern[] = ["vertical_push", "horizontal_push"];
 const PULL: Pattern[] = ["vertical_pull", "horizontal_pull", "straight_arm"];
@@ -25,6 +27,7 @@ const SEED_ORDER = new Map(seed.map((e, i) => [e.id, i]));
 
 /**
  * Up to `max` exercises for the preset, skipping ones already in it and archived ones.
+ * A preset named Warm-up gets the library's warm-up exercises, in seed order.
  * Patterns take turns, so "Upper body" gets both pulls and pushes rather than only pulls.
  * The app's own exercises come first in their seed order; the user's own follow by name.
  */
@@ -34,10 +37,15 @@ export const suggestExercises = (
   addedIds: string[],
   max = 32
 ): SelectExercise[] => {
-  const patterns = suggestedPatterns(presetTitle);
-  if (!patterns) return [];
   const added = new Set(addedIds);
   const rank = (e: SelectExercise) => SEED_ORDER.get(e.id) ?? Number.MAX_SAFE_INTEGER;
+  if (isWarmupName(presetTitle))
+    return exercises
+      .filter(e => isWarmup(e.id) && !e.archived && !added.has(e.id))
+      .sort((a, b) => rank(a) - rank(b))
+      .slice(0, max);
+  const patterns = suggestedPatterns(presetTitle);
+  if (!patterns) return [];
   const queues = patterns.map(p =>
     exercises
       .filter(e => e.pattern === p && !e.archived && !added.has(e.id))

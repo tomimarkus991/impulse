@@ -42,6 +42,33 @@ export const loadFinishedDurations = async () => {
   return result;
 };
 
+/** eventId → metres run or ridden in each finished session, for the week view's "5.2 km". */
+export const loadFinishedDistances = async () => {
+  const rows = await db
+    .select({ eventId: workoutsTable.eventId, distanceM: workoutSetSegmentsTable.distanceM })
+    .from(workoutSetSegmentsTable)
+    .innerJoin(workoutSetsTable, eq(workoutSetsTable.id, workoutSetSegmentsTable.workoutSetId))
+    .innerJoin(
+      workoutExercisesTable,
+      eq(workoutExercisesTable.id, workoutSetsTable.workoutExerciseId)
+    )
+    .innerJoin(workoutsTable, eq(workoutsTable.id, workoutExercisesTable.workoutId))
+    .where(
+      and(
+        eq(workoutsTable.status, "finished"),
+        isNotNull(workoutsTable.eventId),
+        isNotNull(workoutSetSegmentsTable.distanceM)
+      )
+    );
+
+  const result = new Map<number, number>();
+  for (const r of rows) {
+    const id = r.eventId as number;
+    result.set(id, (result.get(id) ?? 0) + (r.distanceM ?? 0));
+  }
+  return result;
+};
+
 /** eventId → note of a day outcome (e.g. why you didn't train), for the week view's subline. */
 export const loadOutcomeNotes = async () => {
   const rows = await db

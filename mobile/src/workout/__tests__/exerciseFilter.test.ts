@@ -132,6 +132,14 @@ describe("matchesFilter", () => {
     expect(activeFilterCount(f({ mineOnly: true }))).toBe(1);
   });
 
+  it("keeps only the library's warm-up exercises", () => {
+    // Arm Circles is tagged warm-up in the library; Pull-up isn't
+    const armCircles = ex("cf5eb98b-f290-531b-b705-4f0198b78153");
+    const pullUp = ex("9b41d6e8-b97a-4ce0-8553-d35f21b20e7e");
+    expect(ids([...all, armCircles, pullUp], f({ warmupOnly: true }))).toEqual([armCircles.id]);
+    expect(activeFilterCount(f({ warmupOnly: true }))).toBe(1);
+  });
+
   it("combines different filters", () => {
     expect(ids(all, f({ kind: "time", perSideOnly: true }))).toEqual(["mine"]);
     expect(ids(all, f({ load: "external", patterns: ["vertical_pull"] }))).toEqual([]);

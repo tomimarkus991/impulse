@@ -61,4 +61,9 @@ describe("countdown math", () => {
     expect(extendEndsAt("2026-12-02T10:01:00.000Z", now, 30)).toBe("2026-12-02T10:01:30.000Z");
     expect(extendEndsAt("2026-12-02T09:00:00.000Z", now, 30)).toBe("2026-12-02T10:00:30.000Z");
   });
+
+  it("shortens with a negative number, but never to before now", () => {
+    expect(extendEndsAt("2026-12-02T10:01:00.000Z", now, -30)).toBe("2026-12-02T10:00:30.000Z");
+    expect(extendEndsAt("2026-12-02T10:00:10.000Z", now, -30)).toBe(now.toISOString());
+  });
 });

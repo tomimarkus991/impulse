@@ -1,3 +1,6 @@
+import type { OrderMove, SupersetChange } from "./routineOrder";
+import type { LayoutChange } from "./templateLayout";
+
 type TemplateRef = { id: string; exerciseId: string; sets: number };
 /** workSets = confirmed non-warm-up sets; confirmedSets (optional) = all confirmed sets. */
 type DoneRef = {
@@ -19,7 +22,20 @@ export type DiffLine =
       from: number;
       to: number;
       checked: boolean;
-    };
+    }
+  | {
+      /** Run the routine in today's order; `moves` names what moved, `changes` does it */
+      type: "order";
+      moves: OrderMove[];
+      changes: LayoutChange[];
+      checked: boolean;
+    }
+  | ({
+      /** Group the routine like today's supersets; `changes` does it */
+      type: "supersets";
+      changes: LayoutChange[];
+      checked: boolean;
+    } & SupersetChange);
 
 /**
  * Differences from the template, in the order: added, skipped, removed from the workout, more sets.
@@ -99,9 +115,31 @@ export const toSkip = (done: DoneRef[]) =>
  * The checklist text for a line. `pastAdds` counts earlier finished workouts of the same preset
  * where this exercise was added on top of the template; the current workout makes one more.
  */
-export const diffLineText = (line: DiffLine, name: string, pastAdds = 0) =>
+export const diffLineText = (
+  line: Exclude<DiffLine, { type: "order" } | { type: "supersets" }>,
+  name: string,
+  pastAdds = 0
+) =>
   line.type === "add"
     ? `Add ${name} to template${pastAdds > 0 ? ` · added ${pastAdds + 1} times` : ""}`
     : line.type === "remove"
       ? `Remove ${name} from template`
       : `${name}: ${line.from} → ${line.to} sets`;
+
+/** "Keep today's supersets: Raises + Dips together; Pike, L-sit on their own" */
+export const supersetLineText = (change: SupersetChange, name: (exerciseId: string) => string) => {
+  const parts = [
+    ...change.together.map(g => `${g.map(name).join(" + ")} together`),
+    ...(change.alone.length ? [`${change.alone.map(name).join(", ")} on their own`] : []),
+  ];
+  return `Keep today's supersets: ${parts.join("; ")}`;
+};
+
+/** "Keep today's order: Dips after Wall HSPU, Pike first" */
+export const orderLineText = (moves: OrderMove[], name: (exerciseId: string) => string) =>
+  `Keep today's order: ${moves
+    .map(
+      m =>
+        `${name(m.exerciseId)} ${m.afterExerciseId ? `after ${name(m.afterExerciseId)}` : "first"}`
+    )
+    .join(", ")}`;

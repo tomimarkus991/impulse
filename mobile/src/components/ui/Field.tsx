@@ -45,7 +45,8 @@ export const Field = ({
           accessibilityLabel={label}
           placeholderTextColor="#8e8e93"
           cursorColor="#fff"
-          className="h-[50px] px-4 rounded-[14px] text-base text-white bg-[#262625]"
+          // A multiline field starts a few lines tall and grows with its text, up to a limit
+          className={`${props.multiline ? "min-h-[110px] max-h-[240px] py-3" : "h-[50px]"} px-4 rounded-[14px] text-base text-white bg-[#262625]`}
           onFocus={e => {
             setFocused(true);
             onFocus?.(e);
@@ -65,6 +66,7 @@ export const Field = ({
               ...edge,
             },
             clearable && { paddingRight: 44 },
+            props.multiline && { textAlignVertical: "top" as const },
             style,
           ]}
           {...props}

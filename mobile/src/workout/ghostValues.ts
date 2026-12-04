@@ -18,17 +18,21 @@ export const pickLastEntry = (
 /**
  * One ghost per row. Rows = planned sets, or last time's count for an added exercise.
  * Extra planned rows repeat last time's final set; null means an empty row.
- * `loadKg` (the routine's kg) replaces each set's starting kg; a drop's lighter kg stays.
+ * The routine's kg replaces each set's starting kg (a drop's lighter kg stays): one kg for every
+ * row, or a list with each row's own. A row without history but with a kg starts from `blank`.
  */
 export const ghostSets = (
   last: SetDraft[],
   plannedSets: number,
-  loadKg: number | null = null
+  loads: number | null | (number | null)[] = null,
+  blank: SetDraft | null = null
 ): (SetDraft | null)[] => {
   const rows = plannedSets > 0 ? plannedSets : last.length;
   return Array.from({ length: rows }, (_, i) => {
+    const loadKg = Array.isArray(loads) ? (loads[i] ?? null) : loads;
     const from = last[i] ?? last[last.length - 1];
-    return from ? withLoad(singleBands(from), loadKg) : null;
+    const base = from ? singleBands(from) : loadKg != null ? blank : null;
+    return base ? withLoad(base, loadKg) : null;
   });
 };
 

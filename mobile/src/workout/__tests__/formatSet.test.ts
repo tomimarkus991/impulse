@@ -138,3 +138,21 @@ describe("splitLeadingReps", () => {
     expect(splitLeadingReps("—")).toBeNull();
   });
 });
+
+describe("formatSet for a distance", () => {
+  it("shows the run's km, time, speed and heart rate", () => {
+    const run = {
+      kind: "full" as const,
+      side: "both" as const,
+      reps: null,
+      seconds: 1570,
+      loadKg: null,
+      bands: [],
+      distanceM: 5200,
+      avgHr: 148,
+    };
+    expect(formatSet([run], "distance", "bodyweight", new Map())).toBe(
+      "5.2 km · 26:10 · 11.9 km/h · 148 bpm"
+    );
+  });
+});

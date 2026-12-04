@@ -18,8 +18,10 @@ import { OverlayWorkoutBubble } from "../src/components/workout/OverlayWorkoutBu
 import { WorkoutBubble } from "../src/components/workout/WorkoutBubble";
 import { ModalProvider } from "../src/hooks/ModalContext";
 import { ensureRestPreset } from "../src/db/presets";
-import { presetsTable } from "../src/db/schema";
+import { presetsTable, templateItemsTable } from "../src/db/schema";
+import { newId } from "../src/db/ids";
 import { REST_COLOR, REST_TITLE } from "../src/utils/presets";
+import { WARMUP_COLOR, WARMUP_TITLE, warmupTemplateRows } from "../src/workout/warmupRoutine";
 import { seedExercises } from "../src/db/seed/seedExercises";
 import { EventProvider, useEvent } from "../src/hooks/EventContext";
 import { SelectProvider } from "../src/hooks/SelectContext";
@@ -60,7 +62,10 @@ export default function RootLayout() {
           { id: 2, title: "Pull", color: "#BE6404", pinned: true, position: 2 },
           { id: 3, title: "Legs", color: "#1e3a8a", pinned: true, position: 3 },
           { id: 4, title: REST_TITLE, color: REST_COLOR, pinned: true, position: 4 },
+          // Ready-made, in the presets list; phones that had presets got it from migration 0025
+          { id: 5, title: WARMUP_TITLE, color: WARMUP_COLOR },
         ]);
+        await db.insert(templateItemsTable).values(warmupTemplateRows(5, newId));
       }
       await ensureRestPreset();
       await seedExercises();

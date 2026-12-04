@@ -20,6 +20,8 @@ interface Props {
   setSelectedEvent: (event: SelectEvent) => void;
   templateCounts: Map<number, number>;
   durations: Map<number, number>;
+  /** eventId → metres of a finished session's runs and rides */
+  distances: Map<number, number>;
   notes: Map<number, string>;
 }
 
@@ -32,6 +34,7 @@ export const WeekPage = React.memo(
     setSelectedEvent,
     templateCounts,
     durations,
+    distances,
     notes,
   }: Props) => {
     const { events } = useEvent();
@@ -127,6 +130,7 @@ export const WeekPage = React.memo(
                       active={active}
                       templateCounts={templateCounts}
                       durations={durations}
+                      distances={distances}
                       notes={notes}
                       onPress={() => {
                         setSelectedEvent(event);

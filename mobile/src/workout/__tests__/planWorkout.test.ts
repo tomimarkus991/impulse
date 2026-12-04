@@ -30,6 +30,7 @@ describe("planFromTemplate", () => {
           restSec: 180,
           note: "template note",
           loadKg: 20,
+          setLoadsKg: null,
         },
         {
           id: "t2",
@@ -44,6 +45,7 @@ describe("planFromTemplate", () => {
           restSec: null,
           note: "rings 7",
           loadKg: null,
+          setLoadsKg: null,
         },
       ],
       new Map([["pull", "last time: slow negatives"]]),
@@ -62,8 +64,10 @@ describe("planFromTemplate", () => {
         targetMax: 8,
         restSec: 180,
         targetLoadKg: 20,
+        targetSetLoadsKg: null,
         status: "planned",
         note: "last time: slow negatives",
+        plannedDrafts: null,
       },
       {
         id: "id2",
@@ -77,8 +81,10 @@ describe("planFromTemplate", () => {
         targetMax: null,
         restSec: null,
         targetLoadKg: null,
+        targetSetLoadsKg: null,
         status: "planned",
         note: "rings 7",
+        plannedDrafts: null,
       },
     ]);
   });

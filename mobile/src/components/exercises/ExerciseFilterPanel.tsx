@@ -46,6 +46,7 @@ import { RollingNumber } from "../ui/RollingNumber";
 import { SlidingTabs } from "../ui/SlidingTabs";
 import { SheetScrollView } from "../ui/Sheet";
 import { EquipmentIcon } from "./EquipmentIcon";
+import { LevelBars } from "./LevelBars";
 import { LabeledBody, type BodyMode, type BodySide } from "./LabeledBody";
 
 type Tab = "pattern" | "muscles" | "equipment" | "more";
@@ -304,6 +305,15 @@ const activeFilters = (f: ExerciseFilter): ActiveFilter[] => {
           },
         ]
       : []),
+    ...(f.warmupOnly
+      ? [
+          {
+            id: "warmup",
+            label: "Warm-up",
+            remove: (g: ExerciseFilter) => ({ ...g, warmupOnly: false }),
+          },
+        ]
+      : []),
   ];
 };
 
@@ -475,6 +485,14 @@ export const ExerciseFilterPanel = ({
     [contentTab, exercises, counted]
   );
 
+  const levelCounts = useMemo(
+    () =>
+      contentTab === "more"
+        ? countBy(exercises, counted, exerciseInfo, "level", (_, i) => i?.level ?? null)
+        : new Map<string, number>(),
+    [contentTab, exercises, counted]
+  );
+
   // Built once per change, so the quick redraw that moves the pill doesn't rebuild it
   const content = useMemo(
     () => (
@@ -582,10 +600,15 @@ export const ExerciseFilterPanel = ({
               onChange={(load: LoadStyle | null) => set({ load })}
             />
             <Heading>Level</Heading>
-            <AnyOf labels={LEVEL_LABEL} value={draft.level} onChange={level => set({ level })} />
+            <LevelBars
+              value={draft.level}
+              counts={levelCounts}
+              onChange={level => set({ level })}
+            />
             <Heading>Other</Heading>
             {(
               [
+                ["warmupOnly", "Warm-up exercises only"],
                 ["mineOnly", "My exercises only"],
                 ["perSideOnly", "One side at a time only"],
                 ["showArchived", "Show archived"],
@@ -617,6 +640,7 @@ export const ExerciseFilterPanel = ({
       muscleCounts,
       gluteCounts,
       equipmentCounts,
+      levelCounts,
       togglePattern,
       toggleMuscle,
       toggleGlutePart,

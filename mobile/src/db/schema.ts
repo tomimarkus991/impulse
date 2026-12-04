@@ -60,6 +60,10 @@ export const exercisesTable = sqliteTable("exercise", {
   // JSON array of { of, step }: the harder exercises (ids) this is a step toward, and which step
   // on each. An exercise can be on several ladders. Null to use the library's
   progressions: text(),
+  // The kg − / + change by in the set editor (0.5, 1 or 2). Null to use the library's, else 1
+  loadStepKg: real(),
+  // The seconds − / + change a timed exercise by (5, 15, 30 or 60). Null is 5
+  timeStepSec: int(),
 });
 
 export const templateItemsTable = sqliteTable("template_item", {
@@ -76,6 +80,8 @@ export const templateItemsTable = sqliteTable("template_item", {
   note: text(),
   // Planned kg: added on top of bodyweight, or held for weighted exercises. Null to use last time's
   loadKg: real(),
+  // A kg per set as a JSON list ("[10,12.5,15]"); null when every set has loadKg
+  setLoadsKg: text(),
 });
 
 export const workoutsTable = sqliteTable("workout", {
@@ -107,6 +113,10 @@ export const workoutExercisesTable = sqliteTable("workout_exercise", {
   restSec: int(),
   // Copied from the template item at start; overrides last time's kg in the prefilled sets
   targetLoadKg: real(),
+  // Copied from the template item's setLoadsKg; null when every set has targetLoadKg
+  targetSetLoadsKg: text(),
+  // JSON list of planned rows changed in the set editor but not logged yet; see workout/plannedDrafts
+  plannedDrafts: text(),
   status: text().notNull(), // planned | skipped | added
   note: text(),
 });
@@ -116,6 +126,8 @@ export const workoutSetsTable = sqliteTable("workout_set", {
   workoutExerciseId: text().notNull(),
   position: int().notNull(),
   warmup: int({ mode: "boolean" }).notNull().default(false),
+  // Skipped this once: holds its row, has no segments, and counts as neither done nor planned
+  skipped: int({ mode: "boolean" }).notNull().default(false),
   completedAt: text().notNull(),
   // JSON array of set tags, e.g. ["hard","pain:elbow"]; see workout/setTags.ts
   tags: text().notNull().default("[]"),
@@ -133,4 +145,7 @@ export const workoutSetSegmentsTable = sqliteTable("workout_set_segment", {
   loadKg: real(),
   bands: text().notNull().default("[]"), // JSON [{ equipmentId, wraps }]
   totalKg: real(),
+  // A distance exercise's km (in metres) and average heart rate; its time goes in seconds
+  distanceM: int(),
+  avgHr: int(),
 });

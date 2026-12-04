@@ -81,6 +81,7 @@ export const RoutinePreview = ({
                           null,
                           {
                             kg: item.loadKg,
+                            perSet: item.setLoadsKg,
                             style: (exercise?.loadStyle ?? "bodyweight") as LoadStyle,
                           }
                         )}

@@ -6,8 +6,10 @@ import {
   parseSetTags,
   SetTags,
   TAG_COLOR,
+  FEEL_TAGS,
+  STYLE_TAGS,
+  Tag,
   TAG_LABEL,
-  TAGS,
   toggleTag,
 } from "../../workout/setTags";
 import { P } from "../P";
@@ -17,15 +19,18 @@ import { RealButton } from "../ui/RealButton";
 import { Sheet } from "../ui/Sheet";
 
 /** A lipped rounded rectangle (never a pill); filled with its colour while selected. */
-const TagChip = ({
+export const TagChip = ({
   label,
   color,
   selected,
+  small,
   onPress,
 }: {
   label: string;
   color: string;
   selected: boolean;
+  /** The set editor's lower chips */
+  small?: boolean;
   onPress: () => void;
 }) => (
   <Pressable
@@ -42,11 +47,15 @@ const TagChip = ({
         color={selected ? color : "#3a3a39"}
         lipColor="rgba(0,0,0,0.35)"
         radius={10}
-        height={40}
-        faceStyle={{ alignItems: "center", justifyContent: "center", paddingHorizontal: 14 }}
+        height={small ? 34 : 40}
+        faceStyle={{
+          alignItems: "center",
+          justifyContent: "center",
+          paddingHorizontal: small ? 12 : 14,
+        }}
       >
         <P
-          className="text-[15px]"
+          className={small ? "text-[14px]" : "text-[15px]"}
           fontFamily="Rubik-SemiBold"
           style={{ color: selected ? "#111" : "#E5E5E7" }}
         >
@@ -55,6 +64,12 @@ const TagChip = ({
       </Lip>
     )}
   </Pressable>
+);
+
+export const TagHeading = ({ children }: { children: string }) => (
+  <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]" fontFamily="Rubik-Bold">
+    {children}
+  </P>
 );
 
 /**
@@ -90,25 +105,30 @@ export const SetNoteSheet = ({
           {subtitle}
         </P>
       </View>
-      <View className="flex-row flex-wrap gap-2">
-        {TAGS.map(tag => (
-          <TagChip
-            key={tag}
-            label={TAG_LABEL[tag]}
-            color={TAG_COLOR[tag]}
-            selected={tags.tags.includes(tag)}
-            onPress={() => setTags(t => toggleTag(t, tag))}
-          />
-        ))}
-      </View>
+      {(
+        [
+          ["How it felt", FEEL_TAGS],
+          ["How you did it", STYLE_TAGS],
+        ] as const
+      ).map(([heading, list]) => (
+        <View key={heading} className="gap-2">
+          <TagHeading>{heading}</TagHeading>
+          <View className="flex-row flex-wrap gap-2">
+            {(list as readonly Tag[]).map(tag => (
+              <TagChip
+                key={tag}
+                label={TAG_LABEL[tag]}
+                color={TAG_COLOR[tag]}
+                selected={tags.tags.includes(tag)}
+                onPress={() => setTags(t => toggleTag(t, tag))}
+              />
+            ))}
+          </View>
+        </View>
+      ))}
       {pain && (
         <View className="gap-2">
-          <P
-            className="text-[13px] uppercase tracking-wider text-[#a1a1a6]"
-            fontFamily="Rubik-Bold"
-          >
-            Where?
-          </P>
+          <TagHeading>Where?</TagHeading>
           <View className="flex-row flex-wrap gap-2">
             {PAIN_AREAS.map(area => (
               <TagChip

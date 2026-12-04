@@ -20,8 +20,10 @@ export const planFromTemplate = (
     targetMax: t.targetMax,
     restSec: t.restSec,
     targetLoadKg: t.loadKg,
+    targetSetLoadsKg: t.setLoadsKg,
     status: "planned",
     note: lastNotes.get(t.exerciseId) ?? t.note,
+    plannedDrafts: null,
   }));
 
 /** The event's preset: by id when stored, otherwise by title among non-archived presets (old events). */

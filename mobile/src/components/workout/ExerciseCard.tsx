@@ -1,17 +1,30 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import Animated, { Easing, FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 
 // The card's height glides between open and collapsed while its content cross-fades
 const CARD_GLIDE = LinearTransition.duration(450).easing(Easing.inOut(Easing.cubic));
+
+/**
+ * Set rows swipe left only, and only after a clearly sideways drag: the row used to take a scroll
+ * that drifted 10 px sideways (the library default) and the list stopped following the finger.
+ * A swipe to the right never starts, since rows have nothing on their left.
+ */
+const SWIPE = {
+  friction: 2,
+  rightThreshold: 40,
+  overshootRight: false,
+  dragOffsetFromRight: -30,
+  dragOffsetFromLeft: 10000,
+} as const;
 import type { ExerciseKind, LoadStyle } from "../../db/types";
 import type { SessionExercise } from "../../db/workoutSession";
 import { toDraft } from "../../db/workoutSession";
 import { formatSet, splitLeadingReps } from "../../workout/formatSet";
-import { formatTarget } from "../../workout/formatTarget";
-import { parseSetTags, tagLabels } from "../../workout/setTags";
+import { formatSeconds, formatTarget } from "../../workout/formatTarget";
+import { isStyleTag, parseSetTags, tagLabels } from "../../workout/setTags";
 import { confirmDraft } from "../../workout/setBlocks";
 import {
   CardRow,
@@ -22,6 +35,7 @@ import {
   supersetOrder,
 } from "../../workout/sessionFlow";
 import type { SetDraft } from "../../workout/types";
+import { compareRest, compareSet, restsBefore, type Trend } from "../../workout/vsLast";
 import { P } from "../P";
 import { Lip } from "../ui/Lip";
 import { cardLift, RealButton } from "../ui/RealButton";
@@ -30,10 +44,18 @@ import { Confetti } from "./Confetti";
 export type CardHandlers = {
   /** ✓ on an unconfirmed row: the ghost, or the target when there is no history */
   onConfirmGhost: (we: SessionExercise, ghost: SetDraft) => void;
-  onOpenRow: (we: SessionExercise, row: { setId?: string; draft: SetDraft | null }) => void;
+  /** `ghostIndex` is set for a planned row not logged yet: Save keeps the change without logging */
+  onOpenRow: (
+    we: SessionExercise,
+    row: { setId?: string; ghostIndex?: number; draft: SetDraft | null }
+  ) => void;
   onAddSet: (we: SessionExercise) => void;
+  /** Drops the last unlogged set: the exercise is planned with `sets` sets for this workout */
+  onRemoveSet: (we: SessionExercise, sets: number) => void;
   onMenu: (we: SessionExercise) => void;
   onDeleteSet: (setId: string) => void;
+  /** Swipe the next open row: skips that set this once */
+  onSkipSet: (we: SessionExercise) => void;
   /** Tap the green ✓ of the latest set: back to unconfirmed, for a set confirmed by mistake */
   onUndoSet: (we: SessionExercise, setId: string) => void;
   /** Hold on a confirmed set: quick tags and a note */
@@ -41,6 +63,38 @@ export type CardHandlers = {
 };
 
 const GREEN = "#30D158";
+const WARMUP_COLOR = "#FF9F0A";
+
+// A logged number against last time: green better, orange fewer reps but heavier, red worse
+const TREND_COLOR: Record<Trend, string> = {
+  better: GREEN,
+  traded: "#FF9F0A",
+  worse: "#FF453A",
+};
+const trendStyle = (t: Trend | null | undefined) => (t ? { color: TREND_COLOR[t] } : undefined);
+
+/** " · +10 kg" → the text around the first kg, so the kg alone can be coloured. */
+const splitKg = (text: string) => {
+  const m = text.match(/\+?\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)? kg/);
+  if (!m || m.index == null) return null;
+  return {
+    before: text.slice(0, m.index),
+    kg: m[0],
+    after: text.slice(m.index + m[0].length),
+  };
+};
+
+const KgText = ({ text, trend }: { text: string; trend: Trend | null | undefined }) => {
+  const parts = trend ? splitKg(text) : null;
+  if (!parts) return <>{text}</>;
+  return (
+    <>
+      {parts.before}
+      <P style={trendStyle(trend)}>{parts.kg}</P>
+      {parts.after}
+    </>
+  );
+};
 const GUTTER = 28;
 const DOT_TOP = 18;
 
@@ -103,11 +157,84 @@ const DeleteAction = ({ onPress }: { onPress: () => void }) => (
   </Pressable>
 );
 
+const SkipAction = ({ onPress }: { onPress: () => void }) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel="Skip this set"
+    onPress={onPress}
+    className="items-center justify-center ml-2 rounded-xl w-[84px] bg-[#3a3318]"
+  >
+    <Ionicons name="play-skip-forward-outline" size={20} color="#FFD60A" />
+    <P className="text-[13px] text-[#FFD60A]" fontFamily="Rubik-Medium">
+      Skip
+    </P>
+  </Pressable>
+);
+
+/** A set skipped this once: it keeps its place, dashed and empty, with Undo. */
+const SkippedRow = ({
+  label,
+  tag,
+  name,
+  onUndo,
+}: {
+  label: string;
+  tag?: string;
+  name?: string;
+  onUndo?: () => void;
+}) => (
+  <View
+    className={`flex-row items-center gap-3 px-2 rounded-xl ${name ? "h-14" : "h-12"}`}
+    style={{ borderWidth: 1.5, borderStyle: "dashed", borderColor: "#3a3a39" }}
+  >
+    <View className="items-center w-8">
+      {tag ? (
+        <View className="items-center justify-center px-1.5 h-6 rounded-md bg-[#3a3a39]">
+          <P className="text-[12px]" fontFamily="Rubik-SemiBold">
+            {tag}
+          </P>
+        </View>
+      ) : (
+        <View className="items-center">
+          <P className="text-[#6b6b6e] leading-[19px]" fontFamily="Rubik-Medium">
+            {label}
+          </P>
+          <P className="text-[11px] leading-[13px] text-[#6b6b6e]">set</P>
+        </View>
+      )}
+    </View>
+    <View className="justify-center flex-1">
+      {name && (
+        <P className="text-[12px] leading-[14px] text-[#a1a1a6]" numberOfLines={1}>
+          {name}
+        </P>
+      )}
+      <P className="text-[16px] text-[#6b6b6e]">{tag ? "skipped this round" : "skipped"}</P>
+    </View>
+    {onUndo && (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Undo skipping ${tag ?? `set ${label}`}`}
+        onPress={onUndo}
+        hitSlop={10}
+        className="px-2 active:opacity-60"
+      >
+        <P className="text-[13px] text-[#64D2FF]" fontFamily="Rubik-SemiBold">
+          Undo
+        </P>
+      </Pressable>
+    )}
+  </View>
+);
+
 const SetRow = ({
   we,
   row,
   ghost,
+  lastWork,
+  lastRests,
   tag,
+  name,
   outlined,
   color,
   bandNames,
@@ -117,7 +244,12 @@ const SetRow = ({
   we: SessionExercise;
   row: CardRow;
   ghost: SetDraft | null;
+  /** Last time's work sets and the rest before each, to colour this set against */
+  lastWork: SetDraft[];
+  lastRests: (number | null)[];
   tag?: string;
+  /** A superset row's exercise name, small above the numbers, so A1 needn't be looked up */
+  name?: string;
   outlined: boolean;
   color: string;
   bandNames: Map<string, string>;
@@ -127,7 +259,10 @@ const SetRow = ({
   const kind = we.exercise.kind as ExerciseKind;
   const loadStyle = we.exercise.loadStyle as LoadStyle;
   const set = row.confirmed ? we.sets[row.index] : undefined;
-  const draft = set ? toDraft(set) : ghost;
+  // A logged set's editor starts with its style tags on (history ghosts never carry them)
+  const draft = set
+    ? { ...toDraft(set), style: parseSetTags(set.tags).tags.filter(isStyleTag) }
+    : ghost;
   // Without history, show (in grey) the target that ✓ would save
   const shown =
     draft ??
@@ -135,6 +270,15 @@ const SetRow = ({
   const text = shown ? formatSet(shown.segments, kind, loadStyle, bandNames) : "—";
   // A small grey "reps" after the count, so a bare "8" reads as 8 reps
   const reps = kind === "reps" ? splitLeadingReps(text) : null;
+  const warmupRow = row.label === "W";
+
+  // A logged work set against the same set number last time
+  const workIndex =
+    set && !set.warmup ? we.sets.slice(0, row.index).filter(s => !s.warmup).length : null;
+  const trend =
+    set && workIndex != null ? compareSet(toDraft(set), lastWork[workIndex], kind) : null;
+  const restToday = workIndex != null ? (restsBefore(we.sets)[workIndex] ?? null) : null;
+  const restLast = workIndex != null ? (lastRests[workIndex] ?? null) : null;
 
   const labels = set ? tagLabels(parseSetTags(set.tags)) : [];
   const note = set?.note ?? null;
@@ -142,12 +286,34 @@ const SetRow = ({
   // The exercise's latest set: its ✓ undoes it, and it offers "Tag or note" until it has one
   const latest = !!set && row.index === we.sets.length - 1;
 
+  // A small pop from the ✓ when this row's set is logged now (not for sets logged before opening)
+  const [burst, setBurst] = useState(0);
+  const loggedId = useRef(set?.id);
+  useEffect(() => {
+    if (set && !set.skipped && !loggedId.current) setBurst(b => b + 1);
+    loggedId.current = set?.id;
+  }, [set?.id]);
+
+  if (set?.skipped)
+    return (
+      <SkippedRow
+        label={row.label}
+        tag={tag}
+        name={name}
+        onUndo={editable ? () => h.onDeleteSet(set.id) : undefined}
+      />
+    );
+  // Only the next open row can be skipped: a skip takes the exercise's next set's place
+  const skippable = !set && editable && row.index === we.sets.length;
+
   const body = (
     <View
       className="px-2 rounded-xl bg-[#2c2c2b]"
       style={{ borderWidth: 2, borderColor: outlined ? color : "transparent" }}
     >
-      <View className="flex-row items-center gap-3 h-12">
+      <View
+        className={name ? "flex-row items-center gap-3 h-14" : "flex-row items-center gap-3 h-12"}
+      >
         <View className="items-center w-8">
           {tag ? (
             <View className="items-center justify-center px-1.5 h-6 rounded-md bg-[#3a3a39]">
@@ -157,10 +323,21 @@ const SetRow = ({
             </View>
           ) : (
             <View className="items-center">
-              <P className="text-[#8e8e93] leading-[19px]" fontFamily="Rubik-Medium">
-                {row.label}
+              {warmupRow ? (
+                <Ionicons
+                  name="flame"
+                  size={20}
+                  color={WARMUP_COLOR}
+                  accessibilityLabel="Warm-up"
+                />
+              ) : (
+                <P className="text-[#8e8e93] leading-[19px]" fontFamily="Rubik-Medium">
+                  {row.label}
+                </P>
+              )}
+              <P className="text-[11px] leading-[13px] text-[#6b6b6e]">
+                {warmupRow ? "warm-up" : "set"}
               </P>
-              <P className="text-[11px] leading-[13px] text-[#6b6b6e]">set</P>
             </View>
           )}
         </View>
@@ -168,7 +345,13 @@ const SetRow = ({
           accessibilityRole="button"
           accessibilityLabel={`${tag ?? `Set ${row.label}`}: ${text}, edit`}
           disabled={!editable}
-          onPress={() => h.onOpenRow(we, { setId: set?.id, draft })}
+          onPress={() =>
+            h.onOpenRow(we, {
+              setId: set?.id,
+              ghostIndex: set ? undefined : (row.ghostIndex ?? undefined),
+              draft,
+            })
+          }
           onLongPress={openNote}
           accessibilityHint={openNote ? "Hold to tag the set or add a note" : undefined}
           accessibilityActions={
@@ -177,19 +360,28 @@ const SetRow = ({
           onAccessibilityAction={e => e.nativeEvent.actionName === "longpress" && openNote?.()}
           className="justify-center flex-1 h-full"
         >
+          {name && (
+            <P className="text-[12px] leading-[14px] text-[#a1a1a6]" numberOfLines={1}>
+              {name}
+            </P>
+          )}
           <P
             className={set ? "text-[17px] text-white" : "text-[17px] text-[#6b6b6e]"}
             numberOfLines={1}
           >
-            {tag && set?.warmup ? "W · " : ""}
+            {tag && set?.warmup ? (
+              <>
+                <Ionicons name="flame" size={16} color={WARMUP_COLOR} />{" "}
+              </>
+            ) : null}
             {reps ? (
               <>
-                {reps.count}
+                <P style={trendStyle(trend?.reps)}>{reps.count}</P>
                 <P className="text-[13px] text-[#8e8e93]"> reps</P>
-                {reps.rest}
+                <KgText text={reps.rest} trend={trend?.load} />
               </>
             ) : (
-              text
+              <KgText text={text} trend={trend?.load} />
             )}
           </P>
         </Pressable>
@@ -213,10 +405,13 @@ const SetRow = ({
             icon="checkmark"
             accessibilityLabel={`Confirm ${tag ?? `set ${row.label}`}`}
             onPress={() =>
-              h.onConfirmGhost(
-                we,
-                confirmDraft(ghost, kind, we.exercise.perSide, we.targetMin, we.targetMax)
-              )
+              // A run needs its own km and time, so ✓ opens the editor instead of copying last time
+              kind === "distance"
+                ? h.onOpenRow(we, { draft })
+                : h.onConfirmGhost(
+                    we,
+                    confirmDraft(ghost, kind, we.exercise.perSide, we.targetMin, we.targetMax)
+                  )
             }
           />
         ) : null}
@@ -275,18 +470,61 @@ const SetRow = ({
     </View>
   );
 
-  if (!set || !editable) return body;
-  return (
+  const content = skippable ? (
     <ReanimatedSwipeable
-      friction={2}
-      rightThreshold={40}
-      overshootRight={false}
+      {...SWIPE}
+      renderRightActions={() => <SkipAction onPress={() => h.onSkipSet(we)} />}
+    >
+      {body}
+    </ReanimatedSwipeable>
+  ) : !set || !editable ? (
+    body
+  ) : (
+    <ReanimatedSwipeable
+      {...SWIPE}
       renderRightActions={() => <DeleteAction onPress={() => h.onDeleteSet(set.id)} />}
     >
       {body}
     </ReanimatedSwipeable>
   );
+  // The pop sits outside the swipeable, which clips, and above the next row while it plays
+  return (
+    <View style={burst ? { zIndex: 10 } : undefined}>
+      {restToday != null && (
+        // The rest taken before this set, against last time's
+        <P className="pb-1 text-[12px] text-[#8e8e93] pl-11">
+          <P style={trendStyle(compareRest(restToday, restLast))}>
+            rested {formatSeconds(restToday)}
+          </P>
+          {restLast != null ? ` · last time ${formatSeconds(restLast)}` : ""}
+        </P>
+      )}
+      {content}
+      {burst > 0 && (
+        <View pointerEvents="none" style={{ position: "absolute", right: 20, top: 24 }}>
+          <Confetti key={burst} size="small" accent={GREEN} onDone={() => setBurst(0)} />
+        </View>
+      )}
+    </View>
+  );
 };
+
+/** "Round 2" over a superset's rows, with a line to the edge; green with a ✓ once all are logged. */
+const RoundLabel = ({ round, first, done }: { round: number; first: boolean; done: boolean }) => (
+  <View
+    className={first ? "flex-row items-center gap-2 pl-1" : "flex-row items-center gap-2 pl-1 mt-2"}
+  >
+    <P
+      className="text-[11px] uppercase tracking-[1px]"
+      fontFamily="Rubik-SemiBold"
+      style={{ color: done ? GREEN : "#6b6b6e" }}
+    >
+      Round {round}
+      {done ? " ✓" : ""}
+    </P>
+    <View className="flex-1 h-px bg-[#2c2c2b]" />
+  </View>
+);
 
 const MemberHeader = ({
   we,
@@ -345,7 +583,11 @@ const MemberHeader = ({
         we.targetMin,
         we.targetMax,
         we.restSec,
-        { kg: we.targetLoadKg, style: we.exercise.loadStyle as LoadStyle }
+        {
+          kg: we.targetLoadKg,
+          style: we.exercise.loadStyle as LoadStyle,
+          perSet: we.targetSetLoadsKg,
+        }
       )}
     </P>
     {we.note && <P className="text-sm text-[#8e8e93]">{we.note}</P>}
@@ -365,6 +607,28 @@ const AddSetLink = ({ we, h }: { we: SessionExercise; h: CardHandlers }) => (
   </Pressable>
 );
 
+/** Takes off the last set not logged yet, e.g. a planned 4th set you won't do. */
+const RemoveSetLink = ({
+  we,
+  ghostCount,
+  h,
+}: {
+  we: SessionExercise;
+  ghostCount: number;
+  h: CardHandlers;
+}) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel={`Remove the last unlogged set of ${we.exercise.name}`}
+    onPress={() => h.onRemoveSet(we, ghostCount - 1)}
+    className="flex-row items-center self-start gap-1 h-9"
+    hitSlop={6}
+  >
+    <Ionicons name="remove" size={18} color="#ff6961" />
+    <P className="text-[15px] text-[#ff6961]">Set</P>
+  </Pressable>
+);
+
 /**
  * One timeline entry: an exercise, or a superset as one card with its rows in the order performed.
  * A done or skipped card collapses to one line until tapped.
@@ -376,6 +640,8 @@ export const ExerciseCard = ({
   celebrate,
   color,
   ghostsByExercise,
+  lastByExercise,
+  lastRestsByExercise,
   bandNames,
   editable,
   handlers,
@@ -389,6 +655,9 @@ export const ExerciseCard = ({
   color: string;
   /** ghostSets per workout_exercise id */
   ghostsByExercise: Map<string, (SetDraft | null)[]>;
+  /** Last time's work sets, and the rest before each, per workout_exercise id */
+  lastByExercise: Map<string, SetDraft[]>;
+  lastRestsByExercise: Map<string, (number | null)[]>;
   bandNames: Map<string, string>;
   editable: boolean;
   handlers: CardHandlers;
@@ -411,7 +680,11 @@ export const ExerciseCard = ({
   const order = group
     ? supersetOrder(
         group,
-        members.map(m => ({ id: m.id, rows: rowsCache.get(m.id)!.length }))
+        members.map(m => ({
+          id: m.id,
+          rows: rowsCache.get(m.id)!.length,
+          warmups: m.sets.filter(s => s.warmup).length,
+        }))
       )
     : null;
   const next = order ? nextRow(order, members) : null;
@@ -470,22 +743,38 @@ export const ExerciseCard = ({
             ))}
             <View className="gap-1.5">
               {order
-                ? order.map(r => {
+                ? order.map((r, i) => {
                     const we = members.find(m => m.id === r.memberId)!;
                     const row = rowsCache.get(we.id)![r.row];
                     return (
-                      <SetRow
-                        key={`${r.memberId}-${r.row}`}
-                        we={we}
-                        row={row}
-                        ghost={ghostFor(we, row)}
-                        tag={r.tag}
-                        outlined={editable && next === r}
-                        color={color}
-                        bandNames={bandNames}
-                        editable={editable && we.status !== "skipped"}
-                        h={handlers}
-                      />
+                      <React.Fragment key={`${r.memberId}-${r.row}`}>
+                        {order[i - 1]?.round !== r.round && (
+                          <RoundLabel
+                            round={r.round + 1}
+                            first={i === 0}
+                            done={order
+                              .filter(o => o.round === r.round)
+                              .every(o => {
+                                const m = members.find(x => x.id === o.memberId)!;
+                                return m.status === "skipped" || o.row < m.sets.length;
+                              })}
+                          />
+                        )}
+                        <SetRow
+                          we={we}
+                          row={row}
+                          ghost={ghostFor(we, row)}
+                          lastWork={lastByExercise.get(we.id) ?? []}
+                          lastRests={lastRestsByExercise.get(we.id) ?? []}
+                          tag={r.tag}
+                          name={we.exercise.name}
+                          outlined={editable && next === r}
+                          color={color}
+                          bandNames={bandNames}
+                          editable={editable && we.status !== "skipped"}
+                          h={handlers}
+                        />
+                      </React.Fragment>
                     );
                   })
                 : rowsCache
@@ -496,6 +785,8 @@ export const ExerciseCard = ({
                         we={members[0]}
                         row={row}
                         ghost={ghostFor(members[0], row)}
+                        lastWork={lastByExercise.get(members[0].id) ?? []}
+                        lastRests={lastRestsByExercise.get(members[0].id) ?? []}
                         outlined={false}
                         color={color}
                         bandNames={bandNames}
@@ -508,9 +799,18 @@ export const ExerciseCard = ({
               <View className="flex-row gap-4">
                 {members
                   .filter(m => m.status !== "skipped")
-                  .map(m => (
-                    <AddSetLink key={m.id} we={m} h={handlers} />
-                  ))}
+                  .map(m => {
+                    const ghostCount = ghostsOf(m).length;
+                    // Only with an unlogged set to take off, and never the last planned one
+                    const removable =
+                      ghostCount > 1 && (rowsCache.get(m.id) ?? []).some(r => !r.confirmed);
+                    return (
+                      <React.Fragment key={m.id}>
+                        <AddSetLink we={m} h={handlers} />
+                        {removable && <RemoveSetLink we={m} ghostCount={ghostCount} h={handlers} />}
+                      </React.Fragment>
+                    );
+                  })}
               </View>
             )}
           </Animated.View>

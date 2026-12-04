@@ -125,6 +125,8 @@ const workoutData = {
       level: null,
       instructions: null,
       progressions: null,
+      loadStepKg: null,
+      timeStepSec: null,
     } satisfies SelectExercise,
   ],
   templateItems: [
@@ -141,6 +143,7 @@ const workoutData = {
       restSec: 180,
       note: null,
       loadKg: 20,
+      setLoadsKg: null,
     } satisfies SelectTemplateItem,
   ],
   workouts: [
@@ -171,6 +174,8 @@ const workoutData = {
       targetMax: 8,
       restSec: 180,
       targetLoadKg: 20,
+      targetSetLoadsKg: null,
+      plannedDrafts: null,
       status: "planned",
       note: null,
     } satisfies SelectWorkoutExercise,
@@ -181,6 +186,7 @@ const workoutData = {
       workoutExerciseId: "we1",
       position: 0,
       warmup: false,
+      skipped: false,
       completedAt: "2026-10-09T08:20:00.000Z",
       tags: '["hard","pain:elbow"]',
       note: "slow negatives",
@@ -198,6 +204,8 @@ const workoutData = {
       loadKg: 14,
       bands: "[]",
       totalKg: 94,
+      distanceM: null,
+      avgHr: null,
     } satisfies SelectWorkoutSetSegment,
   ],
 };

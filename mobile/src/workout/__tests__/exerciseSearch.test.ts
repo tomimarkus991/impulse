@@ -25,6 +25,8 @@ const ex = (id: string, name: string, pattern: string, archived = false): Select
   level: null,
   instructions: null,
   progressions: null,
+  loadStepKg: null,
+  timeStepSec: null,
 });
 
 const all = [

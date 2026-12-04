@@ -126,3 +126,21 @@ describe("draftWithLoad", () => {
     expect(draftWithLoad(loaded(8, 30), false, 25)?.segments[0].loadKg).toBe(25);
   });
 });
+
+describe("ghostSets with a kg per set", () => {
+  const blank = { warmup: false, segments: [{ ...set(8).segments[0], loadKg: null }] };
+
+  it("gives each row its own kg", () => {
+    const ghosts = ghostSets([loaded(8, 20), loaded(6, 20)], 3, [10, 12.5, 15]);
+    expect(ghosts.map(g => g?.segments[0].loadKg)).toEqual([10, 12.5, 15]);
+  });
+
+  it("starts rows without history from the blank set at their kg", () => {
+    const ghosts = ghostSets([], 2, [10, 15], blank);
+    expect(ghosts.map(g => g?.segments[0].loadKg)).toEqual([10, 15]);
+  });
+
+  it("keeps rows without history or kg empty", () => {
+    expect(ghostSets([], 2, [null, null], blank)).toEqual([null, null]);
+  });
+});

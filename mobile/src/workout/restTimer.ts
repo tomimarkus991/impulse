@@ -43,5 +43,8 @@ export const afterConfirm = (exercises: RestItem[], id: string, round = 0): Afte
 export const remainingSec = (endsAt: string, now: Date) =>
   Math.max(0, Math.ceil((Date.parse(endsAt) - now.getTime()) / 1000));
 
-export const extendEndsAt = (endsAt: string, now: Date, seconds: number) =>
-  new Date(Math.max(Date.parse(endsAt), now.getTime()) + seconds * 1000).toISOString();
+/** Moves the end by `seconds` (negative shortens); never earlier than now. */
+export const extendEndsAt = (endsAt: string, now: Date, seconds: number) => {
+  const from = Math.max(Date.parse(endsAt), now.getTime());
+  return new Date(Math.max(now.getTime(), from + seconds * 1000)).toISOString();
+};

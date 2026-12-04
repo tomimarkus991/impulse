@@ -28,7 +28,9 @@ import {
 import { ExerciseMenuSheet } from "../../src/components/workout/ExerciseMenuSheet";
 import { DiscardWorkoutSheet } from "../../src/components/workout/DiscardWorkoutSheet";
 import { EndWorkoutSheet } from "../../src/components/workout/EndWorkoutSheet";
+import { FinishDock, FINISH_DOCK_HEIGHT } from "../../src/components/workout/FinishDock";
 import { FinishPage } from "../../src/components/workout/FinishPage";
+import { RunEditor } from "../../src/components/workout/RunEditor";
 import { SetEditor } from "../../src/components/workout/SetEditor";
 import { SetNoteSheet } from "../../src/components/workout/SetNoteSheet";
 import {
@@ -38,7 +40,9 @@ import {
   WorkoutHero,
 } from "../../src/components/workout/WorkoutHero";
 import { createEquipment, loadEquipment } from "../../src/db/equipment";
-import { loadExercises } from "../../src/db/exercises";
+import { loadExercises, setExerciseStep } from "../../src/db/exercises";
+import { libraryLoadStep } from "../../src/db/seed/library";
+import { loadStepFor, TIME_STEP_SEC } from "../../src/workout/loadCard";
 import type { ExerciseKind, LoadStyle, SelectEquipment, SelectExercise } from "../../src/db/types";
 import { deleteWorkout } from "../../src/db/workouts";
 import {
@@ -47,6 +51,7 @@ import {
   deleteSet,
   loadHistory,
   loadSession,
+  skipSet,
   removeSessionExercise,
   SessionDetail,
   SessionExercise,
@@ -60,6 +65,12 @@ import {
   updateWorkoutBodyweight,
   endWorkout,
   pauseWorkout,
+  setSessionExerciseLoad,
+  setSessionExerciseRest,
+  saveSessionLayout,
+  routineHasExercise,
+  setSessionExerciseSets,
+  setSessionPlannedDraft,
   resumeWorkout,
 } from "../../src/db/workoutSession";
 import { useEvent } from "../../src/hooks/EventContext";
@@ -72,6 +83,10 @@ import {
 } from "../../src/workout/ghostValues";
 import { discardCopy } from "../../src/workout/discardCopy";
 import { SECTION_LABEL } from "../../src/workout/labels";
+import { loadsFor } from "../../src/workout/setLoads";
+import { applyPlannedDrafts } from "../../src/workout/plannedDrafts";
+import { defaultDraft } from "../../src/workout/setBlocks";
+import { isPaused } from "../../src/workout/pause";
 import { afterConfirm } from "../../src/workout/restTimer";
 import {
   clearRestTimer,
@@ -87,10 +102,21 @@ import {
   nextUpText,
   workoutProgress,
 } from "../../src/workout/sessionFlow";
-import { sortLayout } from "../../src/workout/templateLayout";
+import {
+  cardAbove,
+  joinCardAbove,
+  moveCard,
+  sortLayout,
+  takeOutOfSuperset,
+  ungroup,
+} from "../../src/workout/templateLayout";
 import type { SetDraft } from "../../src/workout/types";
 
-type Editing = { we: SessionExercise; setId?: string; draft: SetDraft | null };
+/**
+ * The set editor's target: a logged set (`setId`), a planned row not logged yet (`ghostIndex`;
+ * Save keeps the change without logging it), or neither for a new set that Save logs.
+ */
+type Editing = { we: SessionExercise; setId?: string; ghostIndex?: number; draft: SetDraft | null };
 
 const FALLBACK_COLOR = "#0A84FF";
 
@@ -122,9 +148,13 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const isActive = workout.status === "active";
   const elapsed = useWorkoutClock(workout);
   // A cancelled session has no span to show
-  const clock = isActive || workout.finishedAt ? elapsed : "";
+  const paused = isActive && isPaused(workout);
+  // A cancelled session has no span to show
+  const clock = paused ? `${elapsed} · Paused` : isActive || workout.finishedAt ? elapsed : "";
 
   const [lastByWe, setLastByWe] = useState<Map<string, SetDraft[]>>(new Map());
+  // Last time's rest before each work set, to colour today's rest against
+  const [lastRestsByWe, setLastRestsByWe] = useState<Map<string, (number | null)[]>>(new Map());
   const [bands, setBands] = useState<SelectEquipment[]>([]);
   const [exercises, setExercises] = useState<SelectExercise[]>([]);
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -137,6 +167,26 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuFor, setMenuFor] = useState<SessionExercise | null>(null);
+  // A superset rests after its last member, which keeps the group's rest
+  const restTarget =
+    menuFor?.supersetGroup != null
+      ? (detail.exercises
+          .filter(e => e.supersetGroup === menuFor.supersetGroup && e.section === menuFor.section)
+          .sort((a, b) => a.position - b.position)
+          .at(-1) ?? menuFor)
+      : menuFor;
+  const [restInRoutine, setRestInRoutine] = useState(false);
+  useEffect(() => {
+    setRestInRoutine(false);
+    if (!restTarget || workout.presetId == null) return;
+    let live = true;
+    routineHasExercise(workout.presetId, restTarget.exerciseId, restTarget.section).then(
+      has => live && setRestInRoutine(has)
+    );
+    return () => {
+      live = false;
+    };
+  }, [restTarget?.exerciseId, restTarget?.section, workout.presetId]);
   const [weighing, setWeighing] = useState(false);
   const [notingSetId, setNotingSetId] = useState<string | null>(null);
   // A finished workout asks once per visit before its first change
@@ -152,19 +202,14 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     [detail.exercises]
   );
   useEffect(() => {
-    loadHistory(exerciseIds ? exerciseIds.split(",") : [], workout.id).then(history =>
-      setLastByWe(
-        new Map(
-          detail.exercises.map(we => [
-            we.id,
-            // Ghosts follow last time's work sets; warm-ups get their own rows when logged
-            (pickLastEntry(history.get(we.exerciseId) ?? [], workout.presetId)?.sets ?? []).filter(
-              s => !s.warmup
-            ),
-          ])
-        )
-      )
-    );
+    loadHistory(exerciseIds ? exerciseIds.split(",") : [], workout.id).then(history => {
+      const last = detail.exercises.map(
+        we => [we.id, pickLastEntry(history.get(we.exerciseId) ?? [], workout.presetId)] as const
+      );
+      // Ghosts follow last time's work sets; warm-ups get their own rows when logged
+      setLastByWe(new Map(last.map(([id, e]) => [id, (e?.sets ?? []).filter(s => !s.warmup)])));
+      setLastRestsByWe(new Map(last.map(([id, e]) => [id, e?.rests ?? []])));
+    });
     // History only changes with the set of exercises, not with each confirmed set
   }, [exerciseIds, workout.id, workout.presetId]);
 
@@ -181,10 +226,28 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const ghostsByExercise = useMemo(
     () =>
       new Map(
-        detail.exercises.map(we => [
-          we.id,
-          ghostSets(lastByWe.get(we.id) ?? [], we.plannedSets, we.targetLoadKg),
-        ])
+        detail.exercises.map(we => {
+          const last = lastByWe.get(we.id) ?? [];
+          const kind = we.exercise.kind as ExerciseKind;
+          return [
+            we.id,
+            // Rows changed in the set editor but not logged yet replace their ghosts
+            applyPlannedDrafts(
+              ghostSets(
+                last,
+                we.plannedSets,
+                // The routine's kg for each row: one for all, or each set's own
+                loadsFor(
+                  we.targetLoadKg,
+                  we.targetSetLoadsKg,
+                  Math.max(we.plannedSets, last.length)
+                ),
+                defaultDraft(kind, we.exercise.perSide, we.targetMin, we.targetMax)
+              ),
+              we.plannedDrafts
+            ),
+          ];
+        })
       ),
     [detail.exercises, lastByWe]
   );
@@ -194,6 +257,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const cards = useMemo(() => toCards(sortLayout(detail.exercises)), [detail.exercises]);
   const states = new Map(cards.map(c => [c[0].id, cardState(c)]));
   const progress = workoutProgress(detail.exercises);
+  // Every card done or skipped: the Finish workout button springs up from the bottom
+  const allDone = isActive && cards.length > 0 && cards.every(c => states.get(c[0].id) !== "open");
 
   // Confetti when a card becomes done during this visit; cards already done on open just collapse
   const seen = useRef<Map<string, CardState> | null>(null);
@@ -224,6 +289,13 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     },
     [pinAt]
   );
+
+  /** Keeps a planned row's change; only ✓ logs it. */
+  const savePlanned = async (we: SessionExercise, index: number, draft: SetDraft) => {
+    setEditing(null);
+    await setSessionPlannedDraft(we, index, draft);
+    reload();
+  };
 
   const save = async (we: SessionExercise, draft: SetDraft, setId?: string) => {
     const loadStyle = we.exercise.loadStyle as LoadStyle;
@@ -258,7 +330,9 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
               cards.findIndex(c => c.some(e => e.id === we.id))
             )
           );
-          await startRestTimer(next.seconds, we.id, nextUpText(up));
+          // Nothing left to do: no rest after the last set, the finish comes next
+          if (up) await startRestTimer(next.seconds, we.id, nextUpText(up));
+          else await clearRestTimer();
         } else await clearRestTimer();
       }
     }
@@ -267,6 +341,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   };
 
   const guard = (action: () => void) => {
+    // Touching a set of a paused workout resumes it, so no set is saved on a stopped clock
+    if (paused) resume();
     if (workout.status !== "finished" || unlocked) return action();
     Alert.alert("This workout is finished", "Change it anyway?", [
       { text: "Cancel", style: "cancel" },
@@ -287,6 +363,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         setEditing({
           we,
           setId: row.setId,
+          ghostIndex: row.ghostIndex,
           // A blank planned row starts at the routine's kg; logged and ghost rows keep their own
           draft: row.draft ?? draftWithLoad(null, we.exercise.perSide, we.targetLoadKg),
         })
@@ -299,14 +376,25 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           draft: draftWithLoad(
             last ? singleBands(last) : null,
             we.exercise.perSide,
-            we.targetLoadKg
+            // A set past the plan takes the last planned set's kg
+            loadsFor(we.targetLoadKg, we.targetSetLoadsKg, we.sets.length + 1).at(-1) ?? null
           ),
         });
+      }),
+    onRemoveSet: (we, sets) =>
+      guard(async () => {
+        await setSessionExerciseSets(we.id, sets);
+        reload();
       }),
     onMenu: we => guard(() => setMenuFor(we)),
     onDeleteSet: setId =>
       guard(() => {
         deleteSet(setId);
+        reload();
+      }),
+    onSkipSet: we =>
+      guard(() => {
+        skipSet(we.id);
         reload();
       }),
     onUndoSet: (we, setId) =>
@@ -317,6 +405,15 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         reload();
       }),
     onNote: setId => setNotingSetId(setId),
+  };
+
+  // The editor's Delete: the set goes, and so does the rest it started when it was the latest
+  const deleteEditing = async (we: SessionExercise, setId: string) => {
+    setEditing(null);
+    deleteSet(setId);
+    const latest = we.sets.at(-1)?.id === setId;
+    if (latest && getStoredRestTimer()?.workoutExerciseId === we.id) await clearRestTimer();
+    reload();
   };
 
   const noting = notingSetId
@@ -330,11 +427,19 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const discardMenu = discardCopy(setCount);
 
   // Back to wherever the workout was opened from; opening it again resumes it
+  // Stays on the screen: the clock stands still and Finish turns into Resume
   const pause = async () => {
     await clearRestTimer();
     await pauseWorkout(workout.id);
     reloadWorkoutStatus();
-    router.back();
+    reload();
+  };
+
+  const resume = async () => {
+    if (await resumeWorkout(workout)) {
+      reloadWorkoutStatus();
+      reload();
+    }
   };
 
   const discard = async () => {
@@ -360,11 +465,15 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       <Animated.ScrollView
         onScroll={onScroll}
         scrollEventThrottle={16}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
+        contentContainerStyle={{
+          paddingBottom: insets.bottom + 40 + (allDone ? FINISH_DOCK_HEIGHT : 0),
+        }}
         keyboardShouldPersistTaps="handled"
       >
         <View onLayout={e => setHeroHeight(e.nativeEvent.layout.height)}>
           <WorkoutHero
+            paused={paused}
+            onResume={resume}
             title={title}
             color={color}
             clock={clock}
@@ -402,6 +511,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                   celebrate={celebrating.has(id)}
                   color={color}
                   ghostsByExercise={ghostsByExercise}
+                  lastByExercise={lastByWe}
+                  lastRestsByExercise={lastRestsByWe}
                   bandNames={bandNames}
                   editable={editable}
                   handlers={handlers}
@@ -452,16 +563,27 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         planned={progress.planned}
       />
 
+      {allDone && <FinishDock bottom={insets.bottom} onFinish={() => setConfirmingEnd(true)} />}
+
       <PopoverMenu
         visible={menuOpen}
         onClose={() => setMenuOpen(false)}
         items={[
           {
             key: "pause",
-            label: "Pause workout",
-            description: "Stops the clock. Resume when you're back.",
-            icon: "pause-outline",
-            onPress: pause,
+            ...(paused
+              ? {
+                  label: "Resume workout",
+                  description: "Starts the clock again where it stopped.",
+                  icon: "play-outline" as const,
+                  onPress: resume,
+                }
+              : {
+                  label: "Pause workout",
+                  description: "Stops the clock. Resume when you're back.",
+                  icon: "pause-outline" as const,
+                  onPress: pause,
+                }),
           },
           {
             key: "discard",
@@ -474,7 +596,29 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         ]}
       />
 
-      {editing && (
+      {editing && editing.we.exercise.kind === "distance" && (
+        <RunEditor
+          title={editing.we.exercise.name}
+          initial={editing.draft}
+          onSave={draft =>
+            !editing.setId && editing.ghostIndex != null
+              ? savePlanned(editing.we, editing.ghostIndex, draft)
+              : save(editing.we, draft, editing.setId)
+          }
+          onClose={() => setEditing(null)}
+          onTagOrNote={
+            editing.setId
+              ? async draft => {
+                  const setId = editing.setId!;
+                  await save(editing.we, draft, setId);
+                  setNotingSetId(setId);
+                }
+              : undefined
+          }
+          onDelete={editing.setId ? () => deleteEditing(editing.we, editing.setId!) : undefined}
+        />
+      )}
+      {editing && editing.we.exercise.kind !== "distance" && (
         <SetEditor
           title={editing.we.exercise.name}
           kind={editing.we.exercise.kind as ExerciseKind}
@@ -485,10 +629,22 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           initial={editing.draft}
           bands={activeBands}
           bandNames={bandNames}
-          onSave={draft => save(editing.we, draft, editing.setId)}
+          // A warm-up from a row not logged yet is logged, so a row for set 1 comes in under it
+          onSave={draft =>
+            !editing.setId && editing.ghostIndex != null && !draft.warmup
+              ? savePlanned(editing.we, editing.ghostIndex, draft)
+              : save(editing.we, draft, editing.setId)
+          }
           onClose={() => setEditing(null)}
           onAddBands={() => setAddingBands(true)}
           canWarmup={canWarmupAt(editing.we.sets, editing.setId)}
+          loadStepKg={loadStepFor(
+            editing.we.exercise.loadStepKg,
+            libraryLoadStep(editing.we.exerciseId)
+          )}
+          onLoadStep={n => setExerciseStep(editing.we.exerciseId, { loadStepKg: n }).then(reload)}
+          timeStepSec={editing.we.exercise.timeStepSec ?? TIME_STEP_SEC}
+          onTimeStep={n => setExerciseStep(editing.we.exerciseId, { timeStepSec: n }).then(reload)}
           onTagOrNote={
             editing.setId
               ? async draft => {
@@ -498,6 +654,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                 }
               : undefined
           }
+          onDelete={editing.setId ? () => deleteEditing(editing.we, editing.setId!) : undefined}
         />
       )}
 
@@ -545,6 +702,65 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           }}
           onSkip={async reason => {
             await skipSessionExercise(menuFor.id, reason);
+            setMenuFor(null);
+            reload();
+          }}
+          onLoad={async kg => {
+            await setSessionExerciseLoad(menuFor.id, kg);
+            setMenuFor(null);
+            reload();
+          }}
+          rest={
+            restTarget && restTarget.section !== "warmup"
+              ? {
+                  restSec: restTarget.restSec,
+                  superset: menuFor.supersetGroup != null,
+                  inRoutine: restInRoutine,
+                }
+              : null
+          }
+          onRest={(restSec, alsoRoutine) => {
+            if (!restTarget) return;
+            setSessionExerciseRest(restTarget, restSec, alsoRoutine ? workout.presetId : null);
+            setMenuFor(null);
+            reload();
+          }}
+          order={cards
+            .filter(c => c[0].section === menuFor.section)
+            .map(c => ({
+              ids: c.map(m => m.id),
+              name: c.map(m => m.exercise.name).join(" + "),
+            }))}
+          onMove={direction => {
+            saveSessionLayout(moveCard(detail.exercises, menuFor.id, direction));
+            reload();
+          }}
+          superset={
+            menuFor.supersetGroup
+              ? {
+                  letter: menuFor.supersetGroup,
+                  size: detail.exercises.filter(
+                    e => e.supersetGroup === menuFor.supersetGroup && e.section === menuFor.section
+                  ).length,
+                }
+              : null
+          }
+          joinName={
+            cardAbove(detail.exercises, menuFor.id)
+              ?.map(e => e.exercise.name)
+              .join(" + ") ?? null
+          }
+          onSuperset={action => {
+            saveSessionLayout(
+              action === "takeOut"
+                ? takeOutOfSuperset(detail.exercises, menuFor.id)
+                : action === "split"
+                  ? ungroup(
+                      detail.exercises.filter(e => e.section === menuFor.section),
+                      menuFor.supersetGroup!
+                    )
+                  : joinCardAbove(detail.exercises, menuFor.id)
+            );
             setMenuFor(null);
             reload();
           }}

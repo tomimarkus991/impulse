@@ -1,5 +1,12 @@
 import { describe, expect, it } from "@jest/globals";
-import { EMPTY_TAGS, parseSetTags, serializeSetTags, tagLabels, toggleTag } from "../setTags";
+import {
+  EMPTY_TAGS,
+  parseSetTags,
+  serializeSetTags,
+  tagLabels,
+  toggleTag,
+  withStyle,
+} from "../setTags";
 
 describe("parseSetTags", () => {
   it("reads tags and the pain area", () => {
@@ -58,5 +65,22 @@ describe("tagLabels", () => {
       "Pain",
       "elbow",
     ]);
+  });
+});
+
+describe("style tags", () => {
+  it("round-trip next to how it felt, in TAGS order", () => {
+    const tags = parseSetTags('["explosive","hard","pain:elbow"]');
+    expect(tags).toEqual({ tags: ["hard", "pain", "explosive"], painArea: "elbow" });
+    expect(serializeSetTags(tags)).toBe('["hard","pain:elbow","explosive"]');
+  });
+
+  it("withStyle swaps only the style tags", () => {
+    const current = parseSetTags('["hard","explosive","pain:wrist"]');
+    expect(withStyle(current, ["slowEccentric", "paused"])).toEqual({
+      tags: ["hard", "pain", "slowEccentric", "paused"],
+      painArea: "wrist",
+    });
+    expect(withStyle(current, [])).toEqual({ tags: ["hard", "pain"], painArea: "wrist" });
   });
 });

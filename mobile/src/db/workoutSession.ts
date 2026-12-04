@@ -5,12 +5,16 @@ import { db } from "../../app/_layout";
 import { onDataChanged } from "../data/onDataChanged";
 import { markDataChanged } from "../sync/upload";
 import { pickLastEntry, startingLoad } from "../workout/ghostValues";
+import { DEFAULT_REST_SEC } from "../workout/restInput";
 import { resumeChanges } from "../workout/pause";
+import { withPlannedDraft } from "../workout/plannedDrafts";
 import { planFromTemplate } from "../workout/planWorkout";
-import { SetTags, serializeSetTags } from "../workout/setTags";
+import { todaysOpenEvent } from "../workout/todaysEvent";
+import { EMPTY_TAGS, parseSetTags, SetTags, serializeSetTags, withStyle } from "../workout/setTags";
 import { DiffLine, toSkip } from "../workout/templateDiff";
 import { totalKg } from "../workout/totalKg";
 import type { HistoryEntry, SetDraft } from "../workout/types";
+import { restsBefore } from "../workout/vsLast";
 import { newId } from "./ids";
 import {
   eventsTable,
@@ -49,6 +53,8 @@ const toDraft = (s: LoggedSet): SetDraft => ({
     seconds: g.seconds,
     loadKg: g.loadKg,
     bands: JSON.parse(g.bands) as BandUse[],
+    distanceM: g.distanceM,
+    avgHr: g.avgHr,
   })),
 });
 export { toDraft };
@@ -185,7 +191,9 @@ export const loadHistory = async (exerciseIds: string[], excludeWorkoutId: strin
       workoutExerciseId: r.id,
       presetId: r.presetId,
       startedAt: r.startedAt,
-      sets: (sets.get(r.id) ?? []).map(toDraft),
+      // Skipped sets were never done: ghosts and comparisons use only the real ones
+      sets: (sets.get(r.id) ?? []).filter(s => !s.skipped).map(toDraft),
+      rests: restsBefore((sets.get(r.id) ?? []).filter(s => !s.skipped)),
     });
     result.set(r.exerciseId, list);
   }
@@ -253,9 +261,30 @@ export const startWorkout = (input: { eventId: number | null; presetId: number }
   return id;
 };
 
-/** "Start now": today's event first, then the session. */
-export const startWorkoutNow = async (preset: SelectPreset) => {
+/** "Start now": on today's planned event for the routine when it has no workout yet, else on a new one. */
+export const startWorkoutNow = async (preset: SelectPreset, presets: SelectPreset[]) => {
   const now = new Date();
+  // Today's planned event for the routine takes the workout, so it doesn't show twice
+  const [events, used] = await Promise.all([
+    db.select().from(eventsTable),
+    db
+      .select({ eventId: workoutsTable.eventId })
+      .from(workoutsTable)
+      .where(isNotNull(workoutsTable.eventId)),
+  ]);
+  const planned = todaysOpenEvent(
+    events,
+    preset,
+    presets,
+    new Set(used.map(u => u.eventId as number)),
+    now
+  );
+  if (planned) {
+    return {
+      event: planned,
+      workoutId: startWorkout({ eventId: planned.id, presetId: preset.id }),
+    };
+  }
   const [event] = await db
     .insert(eventsTable)
     .values({
@@ -314,6 +343,8 @@ const insertSegments = (
         loadKg: s.loadKg,
         bands: JSON.stringify(s.bands),
         totalKg: totalKg(loadStyle, bodyweightKg, s.loadKg),
+        distanceM: s.distanceM ?? null,
+        avgHr: s.avgHr ?? null,
       }))
     )
     .run();
@@ -342,9 +373,33 @@ export const confirmSet = (
         position: (last?.position ?? -1) + 1,
         warmup: draft.warmup,
         completedAt: new Date().toISOString(),
+        tags: serializeSetTags(withStyle(EMPTY_TAGS, draft.style ?? [])),
       })
       .run();
     insertSegments(tx, setId, draft, loadStyle, bodyweightKg);
+  });
+  markDataChanged();
+};
+
+/** Skips the exercise's next set this once: a set with no segments holds its row. */
+export const skipSet = (workoutExerciseId: string) => {
+  db.transaction(tx => {
+    const last = tx
+      .select({ position: workoutSetsTable.position })
+      .from(workoutSetsTable)
+      .where(eq(workoutSetsTable.workoutExerciseId, workoutExerciseId))
+      .orderBy(desc(workoutSetsTable.position))
+      .limit(1)
+      .all()[0];
+    tx.insert(workoutSetsTable)
+      .values({
+        id: newId(),
+        workoutExerciseId,
+        position: (last?.position ?? -1) + 1,
+        skipped: true,
+        completedAt: new Date().toISOString(),
+      })
+      .run();
   });
   markDataChanged();
 };
@@ -356,8 +411,24 @@ export const updateSet = (
   bodyweightKg: number | null
 ) => {
   db.transaction(tx => {
+    // The editor's style chips replace the set's style tags; how it felt stays
+    const style = draft.style;
+    const tags =
+      style &&
+      serializeSetTags(
+        withStyle(
+          parseSetTags(
+            tx
+              .select({ tags: workoutSetsTable.tags })
+              .from(workoutSetsTable)
+              .where(eq(workoutSetsTable.id, setId))
+              .all()[0]?.tags
+          ),
+          style
+        )
+      );
     tx.update(workoutSetsTable)
-      .set({ warmup: draft.warmup })
+      .set({ warmup: draft.warmup, ...(tags ? { tags } : {}) })
       .where(eq(workoutSetsTable.id, setId))
       .run();
     tx.delete(workoutSetSegmentsTable).where(eq(workoutSetSegmentsTable.workoutSetId, setId)).run();
@@ -398,6 +469,7 @@ export const addSessionExercise = async (
     section: "main",
     supersetGroup: null,
     plannedSets: 0,
+    restSec: DEFAULT_REST_SEC,
     status: "added",
   });
   markDataChanged();
@@ -448,6 +520,99 @@ export const updateSessionExerciseNote = async (id: string, note: string) => {
   markDataChanged();
 };
 
+/** How many sets this workout plans for the exercise, e.g. one fewer; the routine stays. */
+export const setSessionExerciseSets = async (id: string, plannedSets: number) => {
+  await db
+    .update(workoutExercisesTable)
+    .set({ plannedSets: Math.max(1, plannedSets) })
+    .where(eq(workoutExercisesTable.id, id));
+  markDataChanged();
+};
+
+/**
+ * One kg for every set of this workout's exercise that isn't logged yet; logged sets keep theirs.
+ * The routine stays as it is.
+ */
+export const setSessionExerciseLoad = async (id: string, kg: number | null) => {
+  await db
+    .update(workoutExercisesTable)
+    .set({ targetLoadKg: kg, targetSetLoadsKg: null })
+    .where(eq(workoutExercisesTable.id, id));
+  markDataChanged();
+};
+
+/**
+ * "Change rest": the rest after this exercise's sets in this workout; the next ✓ uses it.
+ * With `routinePresetId`, the routine's items for the same exercise and section get it too.
+ */
+export const setSessionExerciseRest = (
+  we: Pick<SelectWorkoutExercise, "id" | "exerciseId" | "section">,
+  restSec: number | null,
+  routinePresetId: number | null
+) => {
+  db.transaction(tx => {
+    tx.update(workoutExercisesTable)
+      .set({ restSec })
+      .where(eq(workoutExercisesTable.id, we.id))
+      .run();
+    if (routinePresetId != null)
+      tx.update(templateItemsTable)
+        .set({ restSec })
+        .where(
+          and(
+            eq(templateItemsTable.presetId, routinePresetId),
+            eq(templateItemsTable.exerciseId, we.exerciseId),
+            eq(templateItemsTable.section, we.section)
+          )
+        )
+        .run();
+  });
+  markDataChanged();
+};
+
+/** Whether the routine has this exercise in this section, so "Change rest" can offer to save it there. */
+export const routineHasExercise = async (presetId: number, exerciseId: string, section: string) =>
+  (
+    await db
+      .select({ id: templateItemsTable.id })
+      .from(templateItemsTable)
+      .where(
+        and(
+          eq(templateItemsTable.presetId, presetId),
+          eq(templateItemsTable.exerciseId, exerciseId),
+          eq(templateItemsTable.section, section)
+        )
+      )
+      .limit(1)
+  ).length > 0;
+
+/** "Move" during a workout: new positions for this workout's exercises; the routine stays. */
+export const saveSessionLayout = (
+  changes: { id: string; position: number; supersetGroup?: string | null }[]
+) => {
+  db.transaction(tx => {
+    for (const { id, position, supersetGroup } of changes)
+      tx.update(workoutExercisesTable)
+        .set(supersetGroup === undefined ? { position } : { position, supersetGroup })
+        .where(eq(workoutExercisesTable.id, id))
+        .run();
+  });
+  markDataChanged();
+};
+
+/** Keeps a changed planned row (`index` 0 is the first work set) without logging it. */
+export const setSessionPlannedDraft = async (
+  we: SelectWorkoutExercise,
+  index: number,
+  draft: SetDraft
+) => {
+  await db
+    .update(workoutExercisesTable)
+    .set({ plannedDrafts: withPlannedDraft(we.plannedDrafts, index, draft) })
+    .where(eq(workoutExercisesTable.id, we.id));
+  markDataChanged();
+};
+
 // ---------- workout ----------
 
 export const updateWorkout = async (
@@ -490,8 +655,10 @@ export const finishCounts = (detail: SessionDetail) =>
     exerciseId: we.exerciseId,
     status: we.status,
     plannedSets: we.plannedSets,
+    // A skipped set holds a planned set's place, so it counts here but not as confirmed
     workSets: we.sets.filter(s => !s.warmup).length,
-    confirmedSets: we.sets.length,
+    skippedSets: we.sets.filter(s => s.skipped).length,
+    confirmedSets: we.sets.filter(s => !s.skipped).length,
   }));
 
 /** Counts as they will be after finishing: unconfirmed planned exercises become skipped (in memory only). */
@@ -562,6 +729,18 @@ export const applyTemplateChanges = (detail: SessionDetail, lines: DiffLine[]) =
             note: we.note,
           })
           .run();
+      } else if (line.type === "supersets") {
+        for (const { id, position, supersetGroup } of line.changes)
+          tx.update(templateItemsTable)
+            .set({ position, supersetGroup })
+            .where(eq(templateItemsTable.id, id))
+            .run();
+      } else if (line.type === "order") {
+        for (const { id, position } of line.changes)
+          tx.update(templateItemsTable)
+            .set({ position })
+            .where(eq(templateItemsTable.id, id))
+            .run();
       } else if (line.type === "remove") {
         tx.delete(templateItemsTable).where(eq(templateItemsTable.id, line.templateItemId)).run();
       } else {
@@ -617,6 +796,9 @@ export const loadTemplateRefs = (presetId: number) =>
       id: templateItemsTable.id,
       exerciseId: templateItemsTable.exerciseId,
       sets: templateItemsTable.sets,
+      position: templateItemsTable.position,
+      section: templateItemsTable.section,
+      supersetGroup: templateItemsTable.supersetGroup,
       name: exercisesTable.name,
     })
     .from(templateItemsTable)

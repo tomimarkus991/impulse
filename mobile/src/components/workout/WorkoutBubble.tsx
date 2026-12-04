@@ -24,6 +24,7 @@ import {
   parseBubble,
   snapBubble,
 } from "../../workout/bubblePosition";
+import { lighten } from "../../utils/color";
 import { formatClock } from "../../workout/formatClock";
 import { isPaused } from "../../workout/pause";
 import { workoutProgress } from "../../workout/sessionFlow";
@@ -36,7 +37,8 @@ import { useWorkoutClock } from "./WorkoutHero";
 // Roomy enough that the four rest lines inside keep clear of the ring
 const SIZE = 100;
 const STROKE = 4;
-const CENTER = "#141414";
+// A lifted grey rather than black, so the bubble stands off the app's black background
+const CENTER = "#2c2c2b";
 const REST_GREEN = "#30D158";
 const STALE_GREY = "#636366";
 const BADGE = 20;
@@ -224,7 +226,8 @@ const Bubble = ({
             className="text-[10px] leading-[12px] uppercase tracking-wider"
             fontFamily="Rubik-Bold"
             numberOfLines={1}
-            style={{ color: ringColor, maxWidth: SIZE - 30 }}
+            // Lighter than the ring and a little apart from the clock below
+            style={{ color: lighten(ringColor), maxWidth: SIZE - 30, marginBottom: 3 }}
           >
             {resting ? "Rest" : paused ? "Paused" : title}
           </P>

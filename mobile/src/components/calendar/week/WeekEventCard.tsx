@@ -24,6 +24,8 @@ interface Props {
   active: boolean;
   templateCounts: Map<number, number>;
   durations: Map<number, number>;
+  /** eventId → metres of a finished session's runs and rides */
+  distances: Map<number, number>;
   /** eventId → outcome note, e.g. why you didn't train */
   notes: Map<number, string>;
   onPress: () => void;
@@ -36,6 +38,7 @@ export const WeekEventCard = ({
   active,
   templateCounts,
   durations,
+  distances,
   notes,
   onPress,
 }: Props) => {
@@ -46,6 +49,7 @@ export const WeekEventCard = ({
   const subline = eventSubline({
     status,
     minutes: durations.get(event.id) ?? null,
+    distanceM: distances.get(event.id) ?? null,
     exerciseCount,
     note: notes.get(event.id),
   });

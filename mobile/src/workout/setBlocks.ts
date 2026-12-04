@@ -168,6 +168,8 @@ const emptyBlockSegment = (side: Side): SegmentDraft => ({
 const targetValue = (kind: ExerciseKind, targetMin: number | null, targetMax: number | null) => {
   const n = targetMin ?? targetMax;
   if (kind === "reps") return { reps: n ?? 0, seconds: null };
+  // A run starts at its target km (in metres) with no time yet
+  if (kind === "distance") return { reps: null, seconds: null, distanceM: n };
   return { reps: null, seconds: n == null ? 0 : kind === "duration" ? n * 60 : n };
 };
 

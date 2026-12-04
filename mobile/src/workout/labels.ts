@@ -63,6 +63,7 @@ export const KIND_LABEL: Record<ExerciseKind, string> = {
   reps: "Reps",
   time: "Hold (seconds)",
   duration: "Duration (minutes)",
+  distance: "Distance (km, time, heart rate)",
 };
 
 export const LOAD_STYLE_LABEL: Record<LoadStyle, string> = {
@@ -93,6 +94,7 @@ export const KIND_SHORT: Record<ExerciseKind, string> = {
   reps: "Reps",
   time: "Hold",
   duration: "Duration",
+  distance: "Distance",
 };
 
 /** Categorical colour per movement pattern, so the exercise library reads as a rainbow. */

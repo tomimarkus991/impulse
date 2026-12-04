@@ -41,7 +41,8 @@ import { Picture } from "./ExercisePicture";
 const KIND_HELP: Record<ExerciseKind, string> = {
   reps: "You count repetitions each set, like pull-ups.",
   time: "You hold a position for seconds, like a plank.",
-  duration: "You keep going for minutes, like a run.",
+  duration: "You keep going for minutes, like a jump rope session.",
+  distance: "You log km, time and average heart rate, like a run. Speed is worked out.",
 };
 
 const LOAD_HELP: Record<LoadStyle, string> = {

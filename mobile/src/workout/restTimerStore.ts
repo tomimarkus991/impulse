@@ -109,6 +109,7 @@ export const startRestTimer = async (seconds: number, workoutExerciseId: string,
   }
 };
 
+/** Adds `seconds` to the running rest; a negative number shortens it. */
 export const extendRestTimer = async (seconds: number) => {
   const current = getStoredRestTimer();
   if (!current) return;
@@ -116,7 +117,7 @@ export const extendRestTimer = async (seconds: number) => {
   if (current.notificationId) {
     await Notifications.cancelScheduledNotificationAsync(current.notificationId).catch(() => {});
   }
-  const totalSec = current.totalSec != null ? current.totalSec + seconds : undefined;
+  const totalSec = current.totalSec != null ? Math.max(1, current.totalSec + seconds) : undefined;
   Storage.setItemSync(
     REST_TIMER_KEY,
     JSON.stringify({ ...current, endsAt, notificationId: null, totalSec })

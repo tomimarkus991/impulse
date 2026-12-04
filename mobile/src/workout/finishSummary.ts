@@ -12,7 +12,8 @@ type Best = { load: number; amount: number };
 const setLoad = (set: SetDraft) => Math.max(0, ...set.segments.map(s => s.loadKg ?? 0));
 
 /**
- * Reps (seconds for timed kinds) of a set's full blocks; a per-side set counts its weaker side.
+ * Reps (seconds for timed kinds, metres for distance) of a set's full blocks; a per-side set counts
+ * its weaker side.
  * Partials and negatives only count when the set has no full block.
  */
 const setAmount = (set: SetDraft, kind: ExerciseKind) => {
@@ -20,7 +21,8 @@ const setAmount = (set: SetDraft, kind: ExerciseKind) => {
   const counted = full.length ? full : set.segments;
   const bySide = new Map<string, number>();
   for (const s of counted) {
-    const n = kind === "reps" ? (s.reps ?? 0) : (s.seconds ?? 0);
+    const n =
+      kind === "reps" ? (s.reps ?? 0) : kind === "distance" ? (s.distanceM ?? 0) : (s.seconds ?? 0);
     bySide.set(s.side, (bySide.get(s.side) ?? 0) + n);
   }
   return bySide.size ? Math.min(...bySide.values()) : 0;
@@ -43,6 +45,7 @@ const signed = (n: number) => `${n > 0 ? "+" : "−"}${Math.abs(n)}`;
 const amountLabel = (diff: number, kind: ExerciseKind) => {
   if (kind === "reps") return `${signed(diff)} ${Math.abs(diff) === 1 ? "rep" : "reps"}`;
   if (kind === "time") return `${signed(diff)} s`;
+  if (kind === "distance") return `${signed(Math.round(diff / 10) / 100)} km`;
   return `${signed(Math.round(diff / 60))} min`;
 };
 

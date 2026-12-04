@@ -140,7 +140,7 @@ const BarPill = ({
 const restLabel = (secondsLeft: number) => `Rest ${formatClock(secondsLeft * 1000)} left`;
 
 /**
- * The rest countdown with +30 s and Skip; nothing when no timer runs. In the hero it is the
+ * The rest countdown with −30 s, +30 s and Skip; nothing when no timer runs. In the hero it is the
  * biggest thing on screen: a large countdown, what's next, and a bar that drains.
  */
 const RestStrip = ({ compact, color }: { compact?: boolean; color: string }) => {
@@ -151,6 +151,12 @@ const RestStrip = ({ compact, color }: { compact?: boolean; color: string }) => 
   const base = compact ? color : mix(color, BLACK, 0.22);
   const buttons = (
     <>
+      <BarPill
+        title="−30 s"
+        label="Take off 30 seconds"
+        base={base}
+        onPress={() => extendRestTimer(-30)}
+      />
       <BarPill
         title="+30 s"
         label="Add 30 seconds"
@@ -223,6 +229,9 @@ type HeroProps = {
   color: string;
   clock: string;
   active: boolean;
+  /** The clock stands still and Finish turns into Resume */
+  paused?: boolean;
+  onResume?: () => void;
   /** Set once the workout is finished: shows a green "Finished" label with when */
   finishedAt: string | null;
   bodyweightKg: number | null;
@@ -240,6 +249,8 @@ export const WorkoutHero = ({
   color,
   clock,
   active,
+  paused = false,
+  onResume,
   finishedAt,
   bodyweightKg,
   progress,
@@ -266,7 +277,19 @@ export const WorkoutHero = ({
         {active && (
           <HeroIconButton icon="ellipsis-horizontal" label="More options" onPress={onMenu} />
         )}
-        {active && (
+        {active && paused && (
+          <RealButton
+            size="pill"
+            icon="play"
+            title="Resume"
+            // White on the hero, with the routine's colour as the text, like the calendar's Resume
+            color="#FFFFFF"
+            textColor={color}
+            accessibilityLabel="Resume workout"
+            onPress={onResume}
+          />
+        )}
+        {active && !paused && (
           <RealButton
             variant="success"
             size="pill"

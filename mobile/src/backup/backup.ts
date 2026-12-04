@@ -182,6 +182,9 @@ const parseExercise = (value: unknown, i: number): SelectExercise => {
     instructions: str(r.instructions) ?? null,
     // Absent in backups made before progressions: the library's are used
     progressions: str(r.progressions) ?? null,
+    // Absent in backups made before the kg step: the library's is used
+    loadStepKg: num(r.loadStepKg),
+    timeStepSec: num(r.timeStepSec),
   };
 };
 
@@ -206,6 +209,8 @@ const parseTemplateItem = (value: unknown, i: number): SelectTemplateItem => {
     restSec: num(r.restSec),
     note: str(r.note),
     loadKg: num(r.loadKg),
+    // Absent in backups made before a kg per set
+    setLoadsKg: str(r.setLoadsKg),
   };
 };
 
@@ -251,6 +256,8 @@ const parseWorkoutExercise = (value: unknown, i: number): SelectWorkoutExercise 
     targetMax: num(r.targetMax),
     restSec: num(r.restSec),
     targetLoadKg: num(r.targetLoadKg),
+    targetSetLoadsKg: str(r.targetSetLoadsKg),
+    plannedDrafts: str(r.plannedDrafts),
     status: r.status as string,
     note: str(r.note),
   };
@@ -268,6 +275,7 @@ const parseWorkoutSet = (value: unknown, i: number): SelectWorkoutSet => {
     workoutExerciseId: r.workoutExerciseId as string,
     position: r.position as number,
     warmup: bool(r.warmup),
+    skipped: bool(r.skipped),
     completedAt: r.completedAt as string,
     tags: str(r.tags) ?? "[]",
     note: str(r.note),
@@ -291,6 +299,9 @@ const parseSegment = (value: unknown, i: number): SelectWorkoutSetSegment => {
     loadKg: num(r.loadKg),
     bands: str(r.bands) ?? "[]",
     totalKg: num(r.totalKg),
+    // Absent in backups made before distance exercises
+    distanceM: num(r.distanceM),
+    avgHr: num(r.avgHr),
   };
 };
 

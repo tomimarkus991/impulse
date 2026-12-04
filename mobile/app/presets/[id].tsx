@@ -34,6 +34,8 @@ import { isRestPreset } from "../../src/utils/presets";
 import { lastStartingLoad, startWorkoutNow } from "../../src/db/workoutSession";
 import { useEvent } from "../../src/hooks/EventContext";
 import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
+import { DEFAULT_REST_SEC } from "../../src/workout/restInput";
+import { isWarmupName } from "../../src/workout/warmupRoutine";
 import {
   group,
   moveItem,
@@ -104,19 +106,25 @@ export default function TemplateEditorScreen() {
   const sorted = sortLayout(items);
 
   const add = async (exercise: SelectExercise) => {
+    // A Warm-up routine fills its Warm-up section, one set each
+    const warmup = !!preset && isWarmupName(preset.title);
+    const section = warmup ? "warmup" : "main";
     const row = await addTemplateItem({
       presetId,
       exerciseId: exercise.id,
-      section: "main",
-      position: nextPosition(items, "main"),
+      section,
+      position: nextPosition(items, section),
       supersetGroup: null,
-      sets: 3,
+      // One run or warm-up set, three sets of anything else
+      sets: warmup || exercise.kind === "distance" ? 1 : 3,
       targetMin: null,
       targetMax: null,
-      restSec: null,
+      // Three minutes between work sets; warm-ups and runs don't rest
+      restSec: warmup || exercise.kind === "distance" ? null : DEFAULT_REST_SEC,
       note: null,
       // Last time's kg, so a routine built from past training starts where you are
       loadKg: await lastStartingLoad(exercise.id, presetId),
+      setLoadsKg: null,
     });
     setOpenIds([row.id]);
     reload();
@@ -347,7 +355,7 @@ export default function TemplateEditorScreen() {
                     starting.current = false;
                     return;
                   }
-                  const { workoutId } = await startWorkoutNow(preset);
+                  const { workoutId } = await startWorkoutNow(preset, presets);
                   reloadEvents();
                   reloadWorkoutStatus();
                   router.replace(`/workout/${workoutId}`);

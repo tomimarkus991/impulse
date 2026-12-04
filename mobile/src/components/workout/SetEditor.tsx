@@ -24,14 +24,17 @@ import {
   toDraft,
   updateBlock,
 } from "../../workout/setBlocks";
+import { STYLE_TAGS, StyleTag, TAG_COLOR, TAG_LABEL } from "../../workout/setTags";
 import type { SetDraft } from "../../workout/types";
+import { TagChip, TagHeading } from "./SetNoteSheet";
 import { P } from "../P";
 import { Lip } from "../ui/Lip";
 import { RealButton } from "../ui/RealButton";
 import { RollingNumber } from "../ui/RollingNumber";
 import { Sheet } from "../ui/Sheet";
 import { StepButton } from "../ui/StepButton";
-import { stepLoad } from "../../workout/loadCard";
+import { stepLoad, TIME_STEPS, timeStepLabel } from "../../workout/loadCard";
+import { StepChips } from "../ui/StepChips";
 import { LoadCard } from "./LoadCard";
 import { LoadPanel } from "./LoadPanel";
 
@@ -47,11 +50,71 @@ const BLOCK_LABEL: Record<Block["kind"], string> = {
   negative: "Negative",
 };
 const SIDE_LABEL: Record<Side, string> = { both: "", left: "Left", right: "Right" };
+// Each side its own colour, so the switch and the side being edited can't be mixed up
+const SIDE_COLOR: Record<Side, { bg: string; text: string }> = {
+  both: { bg: "#3a3a39", text: "#fff" },
+  left: { bg: "#0A84FF", text: "#fff" },
+  right: { bg: "#FF9F0A", text: "#2a1700" },
+};
+
+/** A side's total under its tab: "8 reps", "0:45". */
+const sideTotal = (g: SideGroup, kind: ExerciseKind) => {
+  if (kind === "reps") return `${g.blocks.reduce((n, b) => n + (b.reps ?? 0), 0)} reps`;
+  return formatSeconds(g.blocks.reduce((n, b) => n + (b.seconds ?? 0), 0));
+};
+
+/** Left | Right for per-side exercises: one side at a time, each tab showing its side's total. */
+const SideSwitch = ({
+  groups,
+  kind,
+  value,
+  onChange,
+}: {
+  groups: SideGroup[];
+  kind: ExerciseKind;
+  value: Side;
+  onChange: (side: Side) => void;
+}) => (
+  <View className="flex-row p-[3px] rounded-[12px] bg-[#2c2c2b]" accessibilityRole="tablist">
+    {groups.map(g => {
+      const on = g.side === value;
+      return (
+        <Pressable
+          key={g.side}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: on }}
+          accessibilityLabel={`${SIDE_LABEL[g.side]} side, ${sideTotal(g, kind)}`}
+          onPress={() => onChange(g.side)}
+          className="items-center flex-1 py-1.5 rounded-[9px]"
+          style={{ backgroundColor: on ? SIDE_COLOR[g.side].bg : "transparent" }}
+        >
+          <P
+            className="text-[16px]"
+            fontFamily="Rubik-Bold"
+            style={{ color: on ? SIDE_COLOR[g.side].text : "#8e8e93" }}
+          >
+            {SIDE_LABEL[g.side]}
+          </P>
+          <P
+            className="text-[12px]"
+            fontFamily="Rubik-Medium"
+            style={{ color: on ? SIDE_COLOR[g.side].text : "#6b6b6e" }}
+          >
+            {sideTotal(g, kind)}
+          </P>
+        </Pressable>
+      );
+    })}
+  </View>
+);
 
 type BlockPatch = Partial<Pick<Block, "reps" | "seconds">>;
 
-/** Which load the inline panel edits: a side's starting load, or one block's own load (a drop). */
-type LoadTarget = { type: "start"; side: Side } | { type: "block"; side: Side; key: number };
+/**
+ * Which block's own load (a drop) the inline panel edits. A side's starting load is typed in
+ * the weight card itself.
+ */
+type LoadTarget = { side: Side; key: number };
 
 const valueText = (b: Block, kind: ExerciseKind) =>
   kind === "reps"
@@ -61,10 +124,10 @@ const valueText = (b: Block, kind: ExerciseKind) =>
       : `${Math.round((b.seconds ?? 0) / 60)} min`;
 
 /** The reps/seconds step of a block's main stepper. */
-const stepValue = (b: Block, kind: ExerciseKind, dir: 1 | -1): BlockPatch =>
+const stepValue = (b: Block, kind: ExerciseKind, dir: 1 | -1, timeStep: number): BlockPatch =>
   kind === "reps"
     ? { reps: Math.max(0, (b.reps ?? 0) + dir) }
-    : { seconds: Math.max(0, (b.seconds ?? 0) + dir * (kind === "time" ? 5 : 60)) };
+    : { seconds: Math.max(0, (b.seconds ?? 0) + dir * (kind === "time" ? timeStep : 60)) };
 
 /** A thin bar showing the set's block mix, each block as wide as its reps or seconds. */
 const MixBar = ({ state }: { state: BlockSet }) => (
@@ -336,7 +399,12 @@ export const SetEditor = ({
   onClose,
   onAddBands,
   canWarmup = true,
+  loadStepKg,
+  onLoadStep,
+  timeStepSec,
+  onTimeStep,
   onTagOrNote,
+  onDelete,
 }: {
   title: string;
   kind: ExerciseKind;
@@ -353,26 +421,45 @@ export const SetEditor = ({
   onAddBands: () => void;
   /** Warm-ups come first: false once a work set comes before this one */
   canWarmup?: boolean;
+  /** The kg − / + change by on this exercise, and where a new pick is saved */
+  loadStepKg: number;
+  onLoadStep: (step: number) => void;
+  /** The seconds − / + change a timed exercise by, and where a new pick is saved */
+  timeStepSec: number;
+  onTimeStep: (step: number) => void;
   /** A confirmed set only: saves what's here, then opens its tag and note sheet */
   onTagOrNote?: (draft: SetDraft) => void;
+  /** A logged set only: deletes it */
+  onDelete?: () => void;
 }) => {
   // The screen mounts a fresh editor per edit, so the initial state is read once here
   const [state, setState] = useState<BlockSet>(() =>
     editorInitial(initial, kind, perSide, targetMin, targetMax)
   );
   const [loadTarget, setLoadTarget] = useState<LoadTarget | null>(null);
+  const [step, setStep] = useState(loadStepKg);
+  const [timeStep, setTimeStep] = useState(timeStepSec);
+  // Per-side exercises show one side at a time; Save waits until the last side has been seen
+  const sides = state.groups.length > 1;
+  const [side, setSide] = useState<Side>(() => state.groups[0].side);
+  const [seen, setSeen] = useState<Set<Side>>(() => new Set([state.groups[0].side]));
+  const showSide = (next: Side) => {
+    setSide(next);
+    setSeen(s => new Set(s).add(next));
+  };
+  const unseen = state.groups.find(g => !seen.has(g.side));
+  // How the reps were done; saved with the set as its tags
+  const [style, setStyle] = useState<StyleTag[]>(() => initial?.style ?? []);
+  const draft = (): SetDraft => ({ ...toDraft(state), ...(kind === "reps" ? { style } : {}) });
 
   const targetLoad = (t: LoadTarget): Load => {
     const start = groupStart(state, t.side);
-    if (t.type === "start") return start;
     const group = state.groups.find(g => g.side === t.side)!;
     const i = group.blocks.findIndex(b => b.key === t.key);
     return resolvedLoads(start, group.blocks)[i] ?? start;
   };
   const changeLoad = (t: LoadTarget, load: Load) =>
-    setState(s =>
-      t.type === "start" ? setStartLoad(s, t.side, load) : setBlockLoad(s, t.side, t.key, load)
-    );
+    setState(s => setBlockLoad(s, t.side, t.key, load));
 
   // Reads the block from the latest state, so a held stepper keeps counting
   const stepBlock = (side: Side, key: number, patch: (b: Block) => BlockPatch) =>
@@ -384,25 +471,22 @@ export const SetEditor = ({
   const add = (side: Side, type: BlockType) => {
     const { state: next, key } = addBlock(state, side, type, kind);
     setState(next);
-    if (type === "drop") setLoadTarget({ type: "block", side, key });
+    if (type === "drop") setLoadTarget({ side, key });
   };
 
   const panel = (t: LoadTarget) => (
     <LoadPanel
-      key={t.type === "start" ? `start-${t.side}` : `${t.side}-${t.key}`}
-      title={t.type === "start" ? "Load" : "Drop to"}
+      key={`${t.side}-${t.key}`}
+      title="Drop to"
       value={targetLoad(t)}
       loadStyle={loadStyle}
       bands={bands}
       onChange={load => changeLoad(t, load)}
       onDone={() => setLoadTarget(null)}
       onAddBands={onAddBands}
-      showBands={t.type !== "start"}
     />
   );
-  const isTarget = (side: Side, key: number) =>
-    loadTarget?.type === "block" && loadTarget.side === side && loadTarget.key === key;
-  const isStartTarget = (side: Side) => loadTarget?.type === "start" && loadTarget.side === side;
+  const isTarget = (side: Side, key: number) => loadTarget?.side === side && loadTarget.key === key;
 
   /** A side's starting load: the weight card under its big reps. */
   const startCard = (g: SideGroup) => (
@@ -410,15 +494,19 @@ export const SetEditor = ({
       value={g.start}
       loadStyle={loadStyle}
       bands={bands}
-      editing={isStartTarget(g.side)}
       // Reads the latest start, so a held stepper keeps counting
-      onStep={dir => setState(s => setStartLoad(s, g.side, stepLoad(groupStart(s, g.side), dir)))}
+      step={step}
+      onStep={dir =>
+        setState(s => setStartLoad(s, g.side, stepLoad(groupStart(s, g.side), dir, step)))
+      }
+      onStepSize={n => {
+        setStep(n);
+        onLoadStep(n);
+      }}
       onChange={load => setState(s => setStartLoad(s, g.side, load))}
-      onEdit={() => setLoadTarget(isStartTarget(g.side) ? null : { type: "start", side: g.side })}
       onAddBands={onAddBands}
     />
   );
-  const startPanel = (g: SideGroup) => isStartTarget(g.side) && loadTarget && panel(loadTarget);
 
   return (
     // As tall as what's in it: a plain set is one big stepper, the add-ons and Save
@@ -435,88 +523,135 @@ export const SetEditor = ({
 
       <MixBar state={state} />
 
-      {state.groups.map(g => (
-        <View key={g.side} className="gap-2">
-          {g.side !== "both" && (
-            <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">
-              {SIDE_LABEL[g.side]}
-            </P>
-          )}
-          {g.blocks.map((b, i) => (
-            <View key={b.key} className="gap-2">
-              {i === 0 ? (
-                <>
-                  <BigBlock
+      {sides && <SideSwitch groups={state.groups} kind={kind} value={side} onChange={showSide} />}
+
+      {state.groups
+        .filter(g => !sides || g.side === side)
+        .map(g => (
+          <View key={g.side} className="gap-2">
+            {g.blocks.map((b, i) => (
+              <View key={b.key} className="gap-2">
+                {i === 0 ? (
+                  <>
+                    <BigBlock
+                      block={b}
+                      kind={kind}
+                      canRemove={g.blocks.length > 1}
+                      onStep={dir =>
+                        stepBlock(g.side, b.key, cur => stepValue(cur, kind, dir, timeStep))
+                      }
+                      onStepSeconds={dir =>
+                        stepBlock(g.side, b.key, cur => ({
+                          seconds: Math.max(0, (cur.seconds ?? 0) + dir) || null,
+                        }))
+                      }
+                      onRemove={() => {
+                        if (isTarget(g.side, b.key)) setLoadTarget(null);
+                        setState(s => removeBlock(s, g.side, b.key));
+                      }}
+                    />
+                    {kind === "time" && (
+                      <StepChips
+                        steps={TIME_STEPS}
+                        value={timeStep}
+                        label={timeStepLabel}
+                        color="#64D2FF"
+                        onChange={n => {
+                          setTimeStep(n);
+                          onTimeStep(n);
+                        }}
+                      />
+                    )}
+                    {startCard(g)}
+                  </>
+                ) : (
+                  <BlockRow
                     block={b}
                     kind={kind}
+                    loadChange={blockLoadChange(state, g.side, b.key)}
+                    loadStyle={loadStyle}
+                    bandNames={bandNames}
                     canRemove={g.blocks.length > 1}
-                    onStep={dir => stepBlock(g.side, b.key, cur => stepValue(cur, kind, dir))}
+                    onStep={dir =>
+                      stepBlock(g.side, b.key, cur => stepValue(cur, kind, dir, timeStep))
+                    }
                     onStepSeconds={dir =>
                       stepBlock(g.side, b.key, cur => ({
                         seconds: Math.max(0, (cur.seconds ?? 0) + dir) || null,
                       }))
+                    }
+                    onEditLoad={() =>
+                      setLoadTarget(isTarget(g.side, b.key) ? null : { side: g.side, key: b.key })
                     }
                     onRemove={() => {
                       if (isTarget(g.side, b.key)) setLoadTarget(null);
                       setState(s => removeBlock(s, g.side, b.key));
                     }}
                   />
-                  {startCard(g)}
-                  {startPanel(g)}
-                </>
-              ) : (
-                <BlockRow
-                  block={b}
-                  kind={kind}
-                  loadChange={blockLoadChange(state, g.side, b.key)}
-                  loadStyle={loadStyle}
-                  bandNames={bandNames}
-                  canRemove={g.blocks.length > 1}
-                  onStep={dir => stepBlock(g.side, b.key, cur => stepValue(cur, kind, dir))}
-                  onStepSeconds={dir =>
-                    stepBlock(g.side, b.key, cur => ({
-                      seconds: Math.max(0, (cur.seconds ?? 0) + dir) || null,
-                    }))
-                  }
-                  onEditLoad={() =>
-                    setLoadTarget(
-                      isTarget(g.side, b.key) ? null : { type: "block", side: g.side, key: b.key }
-                    )
-                  }
-                  onRemove={() => {
-                    if (isTarget(g.side, b.key)) setLoadTarget(null);
-                    setState(s => removeBlock(s, g.side, b.key));
-                  }}
-                />
-              )}
-              {isTarget(g.side, b.key) && loadTarget && panel(loadTarget)}
-            </View>
-          ))}
-          <View className="gap-2">
-            <P
-              className="text-[12px] uppercase tracking-wider text-[#8e8e93]"
-              fontFamily="Rubik-Bold"
-            >
-              Keep going with
-            </P>
-            <View className="flex-row gap-2">
-              <AddTile type="partial" kind={kind} onPress={() => add(g.side, "partial")} />
-              <AddTile type="negative" kind={kind} onPress={() => add(g.side, "negative")} />
-              <AddTile type="drop" kind={kind} onPress={() => add(g.side, "drop")} />
+                )}
+                {isTarget(g.side, b.key) && loadTarget && panel(loadTarget)}
+              </View>
+            ))}
+            <View className="gap-2">
+              <P
+                className="text-[12px] uppercase tracking-wider text-[#8e8e93]"
+                fontFamily="Rubik-Bold"
+              >
+                Keep going with
+              </P>
+              <View className="flex-row gap-2">
+                <AddTile type="partial" kind={kind} onPress={() => add(g.side, "partial")} />
+                <AddTile type="negative" kind={kind} onPress={() => add(g.side, "negative")} />
+                <AddTile type="drop" kind={kind} onPress={() => add(g.side, "drop")} />
+              </View>
             </View>
           </View>
+        ))}
+
+      {kind === "reps" && (
+        <View className="gap-2">
+          <TagHeading>How you did it</TagHeading>
+          <View className="flex-row flex-wrap gap-2">
+            {STYLE_TAGS.map(tag => (
+              <TagChip
+                key={tag}
+                small
+                label={TAG_LABEL[tag]}
+                color={TAG_COLOR[tag]}
+                selected={style.includes(tag)}
+                onPress={() =>
+                  setStyle(s =>
+                    s.includes(tag)
+                      ? s.filter(t => t !== tag)
+                      : STYLE_TAGS.filter(t => t === tag || s.includes(t))
+                  )
+                }
+              />
+            ))}
+          </View>
         </View>
-      ))}
+      )}
 
       {onTagOrNote && (
         <RealButton
           variant="neutral"
           icon="pricetag-outline"
           title="Tag or note"
-          onPress={() => onTagOrNote(toDraft(state))}
+          onPress={() => onTagOrNote(draft())}
         />
       )}
-      <RealButton title="Save set" onPress={() => onSave(toDraft(state))} />
+      {unseen ? (
+        <RealButton
+          title={`Next: ${SIDE_LABEL[unseen.side]} side`}
+          icon="arrow-forward"
+          onPress={() => showSide(unseen.side)}
+        />
+      ) : (
+        <RealButton title="Save set" onPress={() => onSave(draft())} />
+      )}
+      {onDelete && (
+        <RealButton variant="danger" icon="trash-outline" title="Delete set" onPress={onDelete} />
+      )}
     </Sheet>
   );
 };

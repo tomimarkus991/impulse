@@ -1,4 +1,4 @@
-import { isPersonal, type LibraryInfo } from "../db/seed/library";
+import { isPersonal, isWarmup, type LibraryInfo } from "../db/seed/library";
 import type {
   Area,
   ExerciseKind,
@@ -71,6 +71,8 @@ export type ExerciseFilter = {
   perSideOnly: boolean;
   /** Only the exercises the user made themselves */
   mineOnly: boolean;
+  /** Only the library's warm-up exercises */
+  warmupOnly: boolean;
   showArchived: boolean;
 };
 
@@ -85,6 +87,7 @@ export const NO_FILTER: ExerciseFilter = {
   avoid: [],
   perSideOnly: false,
   mineOnly: false,
+  warmupOnly: false,
   showArchived: false,
 };
 
@@ -97,7 +100,8 @@ export const activeFilterCount = (f: ExerciseFilter) =>
   f.avoid.length +
   [f.kind, f.load, f.level].filter(v => v != null).length +
   (f.perSideOnly ? 1 : 0) +
-  (f.mineOnly ? 1 : 0);
+  (f.mineOnly ? 1 : 0) +
+  (f.warmupOnly ? 1 : 0);
 
 type Lookup = (exercise: SelectExercise) => LibraryInfo | null;
 
@@ -130,6 +134,7 @@ export const matchesFilter = (
   if (on("load") && f.load && e.loadStyle !== f.load) return false;
   if (on("perSideOnly") && f.perSideOnly && !e.perSide) return false;
   if (on("mineOnly") && f.mineOnly && !isPersonal(e.id)) return false;
+  if (on("warmupOnly") && f.warmupOnly && !isWarmup(e.id)) return false;
   if (on("avoid") && f.avoid.length && areasOf(e).some(a => f.avoid.includes(a))) return false;
 
   const needsLibrary =

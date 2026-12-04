@@ -70,12 +70,15 @@ describe("library progressions", () => {
     return laddersFor(g, library)[0].steps.map(s => seed.find(e => e.id === s.id)!.name);
   };
 
-  it("leads to Pistol squat in four steps", () => {
+  it("leads to Pistol squat from a plain squat, the elevated one in the middle", () => {
     expect(names("Pistol squat")).toEqual([
+      "Bodyweight Squat",
+      "Bulgarian split squat",
       "Pistol squat negative to bench",
       "Box pistol squat",
-      "Pistol squat negative",
       "Elevated pistol squat",
+      "Assisted pistol squat",
+      "Pistol squat negative",
       "Pistol squat",
     ]);
   });
@@ -86,11 +89,12 @@ describe("library progressions", () => {
       "Advanced tuck front lever swaps",
       "Advanced tuck front lever",
       "Half lay front lever",
+      "Straddle front lever",
       "Front lever",
     ]);
   });
 
-  it("adds Gornation's ladders, with Pull-up and Front lever on two ladders each", () => {
+  it("adds Gornation's ladders, with Pull-up and Front lever on several ladders", () => {
     expect(names("Planche")).toEqual([
       "Planche lean",
       "Assisted straddle planche",
@@ -100,6 +104,7 @@ describe("library progressions", () => {
     expect(names("One arm pull-up")).toEqual([
       "Pull-up",
       "Archer pull-up",
+      "Typewriter pull-up",
       "Assisted one arm ring pull-up",
       "One arm pull-up",
     ]);
@@ -108,7 +113,7 @@ describe("library progressions", () => {
     const goals = laddersFor(frontLever, library).map(
       l => seed.find(e => e.id === l.goal.id)!.name
     );
-    expect(goals).toEqual(["Front lever", "One arm front lever"]);
+    expect(goals).toEqual(["Front lever", "One arm front lever", "Front lever pull-up"]);
   });
 
   it("points only at library exercises", () => {

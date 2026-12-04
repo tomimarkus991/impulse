@@ -62,4 +62,13 @@ describe("suggestExercises", () => {
   it("suggests nothing for an unknown preset name", () => {
     expect(suggestExercises("My day", library, [])).toEqual([]);
   });
+
+  it("suggests the library's warm-up exercises for a preset named Warm-up", () => {
+    // Arm Circles is tagged warm-up; Pull-up isn't
+    const armCircles = ex("cf5eb98b-f290-531b-b705-4f0198b78153", "Arm Circles", "mobility");
+    const withWarmup = [...library, armCircles];
+    for (const name of ["Warm-up", "warmup", " Warm up "])
+      expect(suggestExercises(name, withWarmup, []).map(e => e.id)).toEqual([armCircles.id]);
+    expect(suggestExercises("Warm-up", withWarmup, [armCircles.id])).toEqual([]);
+  });
 });

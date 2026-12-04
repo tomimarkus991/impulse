@@ -62,6 +62,15 @@ export const updateExercise = async (
   markDataChanged();
 };
 
+/** Remembers a step picked in the set editor: the kg under the weight, or a hold's seconds. */
+export const setExerciseStep = async (
+  id: string,
+  step: { loadStepKg: number } | { timeStepSec: number }
+) => {
+  await db.update(exercisesTable).set(step).where(eq(exercisesTable.id, id));
+  markDataChanged();
+};
+
 /**
  * Exercises in any session are archived. Unused ones are deleted with their template items.
  */

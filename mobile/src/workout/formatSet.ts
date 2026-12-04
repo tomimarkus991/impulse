@@ -1,5 +1,6 @@
 import type { ExerciseKind, LoadStyle } from "../db/types";
 import { formatSeconds } from "./formatTarget";
+import { formatRun } from "./run";
 import type { SegmentDraft } from "./types";
 
 const value = (s: SegmentDraft, kind: ExerciseKind) => {
@@ -63,6 +64,8 @@ export const formatSet = (
   loadStyle: LoadStyle,
   bandNames: Map<string, string>
 ) => {
+  // A run or ride is one segment: "5.2 km · 26:10 · 11.9 km/h · 148 bpm"
+  if (kind === "distance") return segments[0] ? formatRun(segments[0]) : "—";
   const loads = segments.map(s => load(s, loadStyle, bandNames));
   const sameLoad = loads.every(l => l === loads[0]);
   const sideBySide =

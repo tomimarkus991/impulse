@@ -11,6 +11,7 @@ import type {
 import { formatTarget } from "../../workout/formatTarget";
 import { SECTION_LABEL } from "../../workout/labels";
 import { joinRest, splitRest, tidyRest } from "../../workout/restInput";
+import { parseSetLoads, resizeLoads, setLoadsChanges } from "../../workout/setLoads";
 import { P } from "../P";
 import { RealButton, cardLift } from "../ui/RealButton";
 import { optionsOf } from "../ui/Chips";
@@ -21,9 +22,81 @@ import { Field, toNumber } from "../ui/Field";
 type Changes = Partial<
   Pick<
     SelectTemplateItem,
-    "section" | "sets" | "targetMin" | "targetMax" | "restSec" | "note" | "loadKg"
+    "section" | "sets" | "targetMin" | "targetMax" | "restSec" | "note" | "loadKg" | "setLoadsKg"
   >
 >;
+
+const LinkButton = ({ label, onPress }: { label: string; onPress: () => void }) => (
+  <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} className="self-start">
+    <P className="text-[13px] text-primary" fontFamily="Rubik-Medium">
+      {label}
+    </P>
+  </Pressable>
+);
+
+/** One kg for every set, or (after "Different kg per set") one field per set. */
+const KgFields = ({
+  item,
+  bodyweight,
+  onChange,
+}: {
+  item: SelectTemplateItem;
+  bodyweight: boolean;
+  onChange: (changes: Changes) => void;
+}) => {
+  const saved = parseSetLoads(item.setLoadsKg);
+  const [split, setSplit] = useState(saved != null);
+  const label = bodyweight ? "Added kg" : "Kg";
+
+  if (!split) {
+    return (
+      <View className="gap-1.5">
+        <Field
+          label={label}
+          keyboardType="decimal-pad"
+          placeholder="optional"
+          defaultValue={item.loadKg?.toString() ?? ""}
+          onEndEditing={e => onChange({ loadKg: toNumber(e.nativeEvent.text) })}
+        />
+        {item.sets > 1 && (
+          <LinkButton label="Different kg per set" onPress={() => setSplit(true)} />
+        )}
+      </View>
+    );
+  }
+
+  const loads = resizeLoads(saved ?? [item.loadKg], item.sets);
+  return (
+    <View className="gap-1.5">
+      <P className="text-[13px] text-[#a1a1a6]">
+        {label} per set<P className="text-[13px] text-[#6b6b70]"> · optional</P>
+      </P>
+      <View className="flex-row flex-wrap gap-2">
+        {loads.map((kg, i) => (
+          <View key={`${i}-${item.sets}`} style={{ width: "31%" }}>
+            <Field
+              label={`Set ${i + 1}`}
+              keyboardType="decimal-pad"
+              defaultValue={kg?.toString() ?? ""}
+              onEndEditing={e => {
+                const next = [...loads];
+                next[i] = toNumber(e.nativeEvent.text) || null;
+                onChange(setLoadsChanges(next));
+              }}
+            />
+          </View>
+        ))}
+      </View>
+      <LinkButton
+        label={`Same kg for all sets${loads[0] ? ` (${loads[0]})` : ""}`}
+        onPress={() => {
+          onChange({ loadKg: loads[0], setLoadsKg: null });
+          setSplit(false);
+        }}
+      />
+    </View>
+  );
+};
 
 export const TemplateItemCard = ({
   item,
@@ -56,7 +129,16 @@ export const TemplateItemCard = ({
 }) => {
   const [rest, setRest] = useState(() => splitRest(item.restSec));
   const kind = (exercise?.kind ?? "reps") as ExerciseKind;
-  const unit = kind === "reps" ? "reps" : kind === "time" ? "seconds" : "minutes";
+  const unit =
+    kind === "reps" ? "reps" : kind === "time" ? "seconds" : kind === "distance" ? "km" : "minutes";
+  // A distance target is typed in km and kept in metres
+  const distance = kind === "distance";
+  const shownTarget = (n: number | null) =>
+    n == null ? "" : distance ? `${Math.round(n / 10) / 100}` : `${n}`;
+  const savedTarget = (text: string) => {
+    const n = toNumber(text);
+    return n == null ? null : distance ? Math.round(n * 1000) : n;
+  };
   const loadStyle = (exercise?.loadStyle ?? "bodyweight") as LoadStyle;
   const warmup = item.section === "warmup";
 
@@ -124,6 +206,7 @@ export const TemplateItemCard = ({
                   : formatTarget(kind, item.sets, item.targetMin, item.targetMax, item.restSec, {
                       kg: item.loadKg,
                       style: loadStyle,
+                      perSet: item.setLoadsKg,
                     })}
               </P>
             </View>
@@ -186,29 +269,25 @@ export const TemplateItemCard = ({
               <View className="flex-1">
                 <Field
                   label={`Min ${unit}`}
-                  keyboardType="number-pad"
+                  keyboardType={distance ? "decimal-pad" : "number-pad"}
                   placeholder="optional"
-                  defaultValue={item.targetMin?.toString() ?? ""}
-                  onEndEditing={e => onChange({ targetMin: toNumber(e.nativeEvent.text) })}
+                  defaultValue={shownTarget(item.targetMin)}
+                  onEndEditing={e => onChange({ targetMin: savedTarget(e.nativeEvent.text) })}
                 />
               </View>
               <View className="flex-1">
                 <Field
                   label={`Max ${unit}`}
-                  keyboardType="number-pad"
+                  keyboardType={distance ? "decimal-pad" : "number-pad"}
                   placeholder="optional"
-                  defaultValue={item.targetMax?.toString() ?? ""}
-                  onEndEditing={e => onChange({ targetMax: toNumber(e.nativeEvent.text) })}
+                  defaultValue={shownTarget(item.targetMax)}
+                  onEndEditing={e => onChange({ targetMax: savedTarget(e.nativeEvent.text) })}
                 />
               </View>
             </View>
-            <Field
-              label={loadStyle === "bodyweight" ? "Added kg" : "Kg"}
-              keyboardType="decimal-pad"
-              placeholder="optional"
-              defaultValue={item.loadKg?.toString() ?? ""}
-              onEndEditing={e => onChange({ loadKg: toNumber(e.nativeEvent.text) })}
-            />
+            {!distance && (
+              <KgFields item={item} bodyweight={loadStyle === "bodyweight"} onChange={onChange} />
+            )}
             {/* Warm-ups have no rest timer */}
             {!warmup && (
               <View className="gap-1.5">

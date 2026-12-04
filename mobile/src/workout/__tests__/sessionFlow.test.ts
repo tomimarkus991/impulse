@@ -86,6 +86,20 @@ describe("superset order", () => {
     expect(order.map(r => `${r.tag}:${r.row}`)).toEqual(["A1:0", "A2:0", "A1:1", "A2:1", "A1:2"]);
   });
 
+  it("puts a member's warm-ups right before its set 1, keeping the rounds lined up", () => {
+    const order = supersetOrder("A", [
+      { id: "a", rows: 3, warmups: 1 },
+      { id: "b", rows: 2 },
+    ]);
+    expect(order.map(r => `${r.tag}:${r.row}:${r.round}`)).toEqual([
+      "A1:0:0",
+      "A1:1:0",
+      "A2:0:0",
+      "A1:2:1",
+      "A2:1:1",
+    ]);
+  });
+
   it("finds the next row to do, passing over skipped members", () => {
     const order = supersetOrder("A", [
       { id: "a", rows: 2 },
@@ -95,6 +109,7 @@ describe("superset order", () => {
       memberId: "b",
       row: 0,
       tag: "A2",
+      round: 0,
     });
     expect(nextRow(order, [ex("a", 2, [work]), ex("b", 2, [], "skipped")])?.memberId).toBe("a");
     expect(nextRow(order, [ex("a", 2, [work, work]), ex("b", 2, [work, work])])).toBeNull();
@@ -110,6 +125,17 @@ describe("workoutProgress", () => {
 
   it("never passes full with extra or added sets", () => {
     expect(workoutProgress([ex("a", 1, [work, work]), ex("b", 0, [work], "added")]).ratio).toBe(1);
+  });
+
+  it("leaves a set skipped this once out of both done and planned", () => {
+    const skip = { warmup: false, skipped: true };
+    expect(workoutProgress([ex("a", 3, [work, skip])])).toEqual({
+      done: 1,
+      planned: 2,
+      ratio: 0.5,
+    });
+    // It still fills its row, so the exercise is done once the rest are
+    expect(cardState([ex("a", 3, [work, skip, work])])).toBe("done");
   });
 
   it("is empty with nothing planned", () => {

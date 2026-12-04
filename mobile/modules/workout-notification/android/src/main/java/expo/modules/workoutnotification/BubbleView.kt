@@ -26,7 +26,8 @@ private const val STROKE_DP = 4f
 // Room around the circle for the glow and the "!" badge
 private const val PAD_DP = 16f
 private const val MARGIN_DP = 12f
-private const val CENTER = 0xFF141414.toInt()
+// A lifted grey rather than black, as in the app's own bubble
+private const val CENTER = 0xFF2C2C2B.toInt()
 private const val TRACK = 0x1FFFFFFF
 private const val SUBTLE = 0xFF8E8E93.toInt()
 private const val BADGE_ORANGE = 0xFFFF9F0A.toInt()
@@ -177,9 +178,10 @@ class BubbleView(context: Context, private val onTap: (String) -> Unit) : View(c
     arc.color = face.ringColor
     canvas.drawArc(ringBox, -90f, 360f * face.fraction, false, arc)
 
-    titlePaint.color = face.ringColor
+    // Lighter than the ring, so a dark routine colour stays readable; a taller line for room
+    titlePaint.color = lighten(face.ringColor)
     val lines = buildList {
-      add(Line(face.title.uppercase(), titlePaint, 12f, SIZE_DP - 30))
+      add(Line(face.title.uppercase(), titlePaint, 15f, SIZE_DP - 30))
       add(Line(face.clock, clockPaint, 18f, SIZE_DP - 12))
       add(Line(face.sub, subPaint, 12f, SIZE_DP - 28))
       face.set?.let { add(Line(it, setPaint, 12f, SIZE_DP - 28)) }
@@ -208,6 +210,11 @@ class BubbleView(context: Context, private val onTap: (String) -> Unit) : View(c
   }
 
   private data class Line(val text: String, val paint: Paint, val heightDp: Float, val maxDp: Float)
+
+  private fun lighten(color: Int, amount: Float = 0.45f): Int {
+    fun mix(c: Int) = (c + (255 - c) * amount).toInt()
+    return Color.rgb(mix(Color.red(color)), mix(Color.green(color)), mix(Color.blue(color)))
+  }
 
   private fun withAlpha(color: Int, alpha: Float) =
     Color.argb((alpha * 255).toInt(), Color.red(color), Color.green(color), Color.blue(color))

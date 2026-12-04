@@ -48,6 +48,10 @@
     ],
     "progressions": [
       {
+        "of": "d7e02983-ec71-507a-bf31-bc113a341727",
+        "step": 1
+      },
+      {
         "of": "f499cdfa-901b-424f-8e1a-931cc4e3c1d9",
         "step": 1
       }
@@ -135,7 +139,13 @@
       "Improves fast-twitch recruitment and coordination",
       "Builds a base for athletic performance beyond calisthenics"
     ],
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "d7e02983-ec71-507a-bf31-bc113a341727",
+        "step": 3
+      }
+    ]
   },
   {
     "id": "cbae36bd-fad7-4ed1-8097-5c636a474f29",
@@ -164,7 +174,13 @@
     "source": null,
     "batch": 1,
     "priority": 1,
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "9b41d6e8-b97a-4ce0-8553-d35f21b20e7e",
+        "step": 6
+      }
+    ]
   },
   {
     "id": "28ca69fd-5561-4148-be5a-139a14835567",
@@ -213,7 +229,13 @@
       "Trains core and stabilisers to prevent swinging",
       "Difficulty adjusts through bar height or foot position"
     ],
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "9b41d6e8-b97a-4ce0-8553-d35f21b20e7e",
+        "step": 3
+      }
+    ]
   },
   {
     "id": "a20d1063-2d3d-4888-aaa4-a8406751a783",
@@ -473,7 +495,13 @@
     "source": null,
     "batch": 1,
     "priority": 1,
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "b1685310-4d7a-4306-b757-b0221ed43633",
+        "step": 1
+      }
+    ]
   },
   {
     "id": "3854ea4d-e749-4fd1-85c2-5a64591f65e4",
@@ -736,7 +764,13 @@
     "source": null,
     "batch": 1,
     "priority": 1,
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "ec2f7509-3cc7-47eb-a85f-9d4b29152543",
+        "step": 2
+      }
+    ]
   },
   {
     "id": "e0db4e43-f2ef-4f69-960a-7fa8010bc36f",
@@ -767,7 +801,13 @@
     "source": null,
     "batch": 1,
     "priority": 1,
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "ec2f7509-3cc7-47eb-a85f-9d4b29152543",
+        "step": 1
+      }
+    ]
   },
   {
     "id": "d08062cf-e767-496c-ab5f-312aeb47c5eb",
@@ -847,7 +887,13 @@
       "Builds overhead pressing strength for gymnastics",
       "Improves posture and shoulder health"
     ],
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "7aba6332-fb49-4eec-bf94-443a9be977ca",
+        "step": 1
+      }
+    ]
   },
   {
     "id": "58d80055-d140-40a4-b9dc-25fbf7c07342",
@@ -947,6 +993,10 @@
       {
         "of": "3fc68072-c2bc-4c5c-9e94-df459df9ea79",
         "step": 6
+      },
+      {
+        "of": "32c5efa6-8234-41cf-9949-3e6dade5b9dd",
+        "step": 1
       }
     ],
     "calisthenics": true
@@ -982,6 +1032,10 @@
       {
         "of": "3fc68072-c2bc-4c5c-9e94-df459df9ea79",
         "step": 7
+      },
+      {
+        "of": "32c5efa6-8234-41cf-9949-3e6dade5b9dd",
+        "step": 2
       }
     ],
     "calisthenics": true
@@ -1009,11 +1063,29 @@
     },
     "instructions": [],
     "equipment": "body only",
-    "level": null,
+    "level": "expert",
     "source": null,
     "batch": 1,
     "priority": 1,
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "32c5efa6-8234-41cf-9949-3e6dade5b9dd",
+        "step": 3
+      }
+    ],
+    "mistakes": [
+      "Attempting it before holding a solid handstand, raising injury risk",
+      "Flaring elbows out, which cuts control and strains joints",
+      "Arching the lower back instead of keeping the core tight",
+      "Skipping a warm-up for shoulders, wrists and elbows"
+    ],
+    "benefits": [
+      "Builds serious shoulder strength",
+      "Improves body control and balance",
+      "Works the upper body and core together",
+      "Builds body awareness and focus"
+    ]
   },
   {
     "id": "af2add43-5530-4fbf-b3ee-9d2f6a8faf3f",
@@ -1162,6 +1234,10 @@
       {
         "of": "3fc68072-c2bc-4c5c-9e94-df459df9ea79",
         "step": 1
+      },
+      {
+        "of": "c7bfab71-5c9e-5bb0-9a63-4af0eb8b5d58",
+        "step": 2
       }
     ],
     "calisthenics": true
@@ -1223,7 +1299,13 @@
     "source": null,
     "batch": 1,
     "priority": 1,
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "c7bfab71-5c9e-5bb0-9a63-4af0eb8b5d58",
+        "step": 3
+      }
+    ]
   },
   {
     "id": "00b8b5d8-5a32-41ab-a29d-4dd9f4de488d",
@@ -1255,7 +1337,13 @@
     "source": null,
     "batch": 1,
     "priority": 1,
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "6dd13d46-1796-4382-95a8-0b4ee696f284",
+        "step": 1
+      }
+    ]
   },
   {
     "id": "53d50e94-f2e1-4103-8a28-a242ec350274",
@@ -1305,7 +1393,8 @@
     "level": null,
     "source": null,
     "batch": 1,
-    "priority": 1
+    "priority": 1,
+    "loadStepKg": 0.5
   },
   {
     "id": "0e414929-f410-4f7a-9023-512d608837bd",
@@ -1387,7 +1476,13 @@
     "source": "free-exercise-db:Bench_Dips",
     "batch": 1,
     "priority": 1,
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "4fe5cf00-ac7e-4f09-9257-981be6ab5567",
+        "step": 1
+      }
+    ]
   },
   {
     "id": "63a935a3-7b54-430b-90e1-ba6b3f61b16f",
@@ -1411,7 +1506,8 @@
     "level": null,
     "source": null,
     "batch": 1,
-    "priority": 1
+    "priority": 1,
+    "loadStepKg": 0.5
   },
   {
     "id": "95c9c0bd-bbba-4d87-b679-9a4361bf9145",
@@ -1435,7 +1531,8 @@
     "level": null,
     "source": null,
     "batch": 1,
-    "priority": 1
+    "priority": 1,
+    "loadStepKg": 0.5
   },
   {
     "id": "a0c1c000-bd43-4d7a-8123-279fdbc46d17",
@@ -1459,7 +1556,8 @@
     "level": null,
     "source": null,
     "batch": 1,
-    "priority": 1
+    "priority": 1,
+    "loadStepKg": 0.5
   },
   {
     "id": "9949a80a-1409-4b7a-a85c-0bad89125ce0",
@@ -1483,7 +1581,8 @@
     "level": null,
     "source": null,
     "batch": 1,
-    "priority": 1
+    "priority": 1,
+    "loadStepKg": 0.5
   },
   {
     "id": "49cf488e-2e55-40a8-aa32-a69035b0cb95",
@@ -1507,7 +1606,8 @@
     "level": null,
     "source": null,
     "batch": 1,
-    "priority": 1
+    "priority": 1,
+    "loadStepKg": 0.5
   },
   {
     "id": "d8e9029d-c4ae-440f-a80d-715255967d36",
@@ -1537,7 +1637,8 @@
     "level": null,
     "source": "free-exercise-db:Wrist_Roller",
     "batch": 1,
-    "priority": 1
+    "priority": 1,
+    "loadStepKg": 0.5
   },
   {
     "id": "560bf655-201f-4ecc-8ae0-11cb9bb6da5a",
@@ -1666,7 +1767,8 @@
     "level": null,
     "source": null,
     "batch": 1,
-    "priority": 1
+    "priority": 1,
+    "loadStepKg": 0.5
   },
   {
     "id": "f96723d5-4560-4bef-a10b-bca966d3e14f",
@@ -1738,7 +1840,13 @@
     "source": null,
     "batch": 1,
     "priority": 1,
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "8478b37e-6eb7-4082-8e09-1f3e916e36b7",
+        "step": 1
+      }
+    ]
   },
   {
     "id": "022795d2-fb0a-454a-a753-c2df59291317",
@@ -1784,7 +1892,13 @@
       "Improves shoulder stability and straight-arm strength",
       "Foundation for V-sit, planche and handstand"
     ],
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "b59a9b10-3734-480b-aad5-510dfaee24a4",
+        "step": 2
+      }
+    ]
   },
   {
     "id": "6518fe3c-3277-4f4d-95ea-6abed41a82d6",
@@ -1852,7 +1966,17 @@
       "Builds grip and shoulder endurance",
       "Carries over to toes-to-bar and L-sit"
     ],
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "1a4329ee-6a4b-46c8-a4c9-c827bd4c768d",
+        "step": 3
+      },
+      {
+        "of": "df9196a2-61d0-431b-b894-3eb98ac7c57c",
+        "step": 1
+      }
+    ]
   },
   {
     "id": "8478b37e-6eb7-4082-8e09-1f3e916e36b7",
@@ -2504,7 +2628,7 @@
   {
     "id": "91205755-c5c2-43a9-ba70-1cdad4168037",
     "name": "Running",
-    "kind": "duration",
+    "kind": "distance",
     "perSide": false,
     "loadStyle": "bodyweight",
     "pattern": "cardio",
@@ -3121,7 +3245,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Ankle_Circles",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "warmup": true
   },
   {
     "id": "3a971131-a1f1-577d-a4a5-3a0c7c02cf5d",
@@ -3241,7 +3366,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Arm_Circles",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "warmup": true
   },
   {
     "id": "29eb2a81-5295-5e5b-ab2e-1d7e2947fa94",
@@ -3659,7 +3785,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Band_Pull_Apart",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "warmup": true
   },
   {
     "id": "716bc0c0-8dcd-5056-ba3c-de06afa23eb5",
@@ -3863,7 +3990,8 @@
     "level": "intermediate",
     "source": "free-exercise-db:Barbell_Glute_Bridge",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "warmup": true
   },
   {
     "id": "f6cbab31-df7b-5952-86aa-a8c182c21fa7",
@@ -4667,7 +4795,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Bent_Over_Dumbbell_Rear_Delt_Raise_With_Head_On_Bench",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "ea393aca-6fae-5510-b653-f1ce66a04b47",
@@ -4703,7 +4832,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Bent_Over_Low-Pulley_Side_Lateral",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "0b85fbaa-262d-50d3-8ec4-7518074ca77c",
@@ -4810,7 +4940,7 @@
   {
     "id": "6fc0ea80-8532-5429-9a7a-cb5ce08aaee1",
     "name": "Bicycling",
-    "kind": "duration",
+    "kind": "distance",
     "perSide": false,
     "loadStyle": "bodyweight",
     "pattern": "cardio",
@@ -4844,7 +4974,7 @@
   {
     "id": "5c548990-2674-538a-bdc2-1208069571f8",
     "name": "Bicycling, Stationary",
-    "kind": "duration",
+    "kind": "distance",
     "perSide": false,
     "loadStyle": "bodyweight",
     "pattern": "cardio",
@@ -5041,7 +5171,13 @@
     "level": "beginner",
     "source": "free-exercise-db:Bodyweight_Squat",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "progressions": [
+      {
+        "of": "d6d4e589-9336-41b7-824f-019bc6b389e3",
+        "step": 1
+      }
+    ]
   },
   {
     "id": "dd245db7-ffaf-5afe-b27a-21bc239b2b81",
@@ -5655,7 +5791,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Cable_Internal_Rotation",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "08b99b02-0c71-5325-8565-bea52c49ffa6",
@@ -5839,7 +5976,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Cable_Rear_Delt_Fly",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "9b9d4c4c-d16d-5d91-83fe-e32da127f23b",
@@ -6032,7 +6170,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Cable_Seated_Lateral_Raise",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "e3d1bf04-fb40-519e-9cb5-48a461a55857",
@@ -6126,7 +6265,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Cable_Wrist_Curl",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "a913f54b-48c5-5f0f-b761-d1387c9c47c7",
@@ -6466,7 +6606,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Cat_Stretch",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "warmup": true
   },
   {
     "id": "afb29bf2-a4d7-55ea-8d3c-05e30205ed80",
@@ -7624,7 +7765,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Concentration_Curls",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "4586a300-78f4-55a1-a533-065e094cee14",
@@ -7889,7 +8031,8 @@
     "level": "intermediate",
     "source": "free-exercise-db:Cuban_Press",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "71260202-c23d-531e-bbe3-f0b2f7adfc7e",
@@ -9020,7 +9163,8 @@
     "level": "intermediate",
     "source": "free-exercise-db:Dumbbell_Lying_One-Arm_Rear_Lateral_Raise",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "f6116455-44eb-578e-8e17-333d7ddc0298",
@@ -9219,7 +9363,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Dumbbell_Scaption",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "7c1e4ed0-8998-5331-b068-61b732eaf8d0",
@@ -9846,7 +9991,8 @@
     "level": "beginner",
     "source": "free-exercise-db:External_Rotation",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "4c804973-6408-5e03-9ae8-f3befabca9c4",
@@ -9876,7 +10022,8 @@
     "level": "beginner",
     "source": "free-exercise-db:External_Rotation_with_Cable",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "d251140e-d2fa-513d-a07f-a92ecef11172",
@@ -9904,7 +10051,8 @@
     "level": "intermediate",
     "source": "free-exercise-db:Face_Pull",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "18e6f364-7dbd-53f8-aa72-2b6b70c5458a",
@@ -10010,7 +10158,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Finger_Curls",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "f11874d1-6767-5f51-afa1-8e2e95137762",
@@ -10102,7 +10251,13 @@
     "level": "beginner",
     "source": "free-exercise-db:Flat_Bench_Lying_Leg_Raise",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "progressions": [
+      {
+        "of": "8478b37e-6eb7-4082-8e09-1f3e916e36b7",
+        "step": 2
+      }
+    ]
   },
   {
     "id": "30422c0d-942f-58f1-8a4b-b9b763d59a5b",
@@ -11192,52 +11347,6 @@
     "priority": 2
   },
   {
-    "id": "f133b91c-1429-5981-b22b-8fa9295ac1b4",
-    "name": "Handstand Push-Ups",
-    "kind": "reps",
-    "perSide": false,
-    "loadStyle": "bodyweight",
-    "pattern": "vertical_push",
-    "areas": [
-      "shoulder",
-      "elbow",
-      "wrist"
-    ],
-    "muscles": {
-      "primary": [
-        "shoulders"
-      ],
-      "secondary": [
-        "triceps"
-      ]
-    },
-    "instructions": [
-      "With your back to the wall bend at the waist and place both hands on the floor at shoulder width.",
-      "Kick yourself up against the wall with your arms straight. Your body should be upside down with the arms and legs fully extended. Keep your whole body as straight as possible. Tip: If doing this for the first time, have a spotter help you. Also, make sure that you keep facing the wall with your head, rather than looking down.",
-      "Slowly lower yourself to the ground as you inhale until your head almost touches the floor. Tip: It is of utmost importance that you come down slow in order to avoid head injury.",
-      "Push yourself back up slowly as you exhale until your elbows are nearly locked.",
-      "Repeat for the recommended amount of repetitions."
-    ],
-    "equipment": "body only",
-    "level": "expert",
-    "source": "free-exercise-db:Handstand_Push-Ups",
-    "batch": 2,
-    "priority": 2,
-    "mistakes": [
-      "Attempting it before holding a solid handstand, raising injury risk",
-      "Flaring elbows out, which cuts control and strains joints",
-      "Arching the lower back instead of keeping the core tight",
-      "Skipping a warm-up for shoulders, wrists and elbows"
-    ],
-    "benefits": [
-      "Builds serious shoulder strength",
-      "Improves body control and balance",
-      "Works the upper body and core together",
-      "Builds body awareness and focus"
-    ],
-    "calisthenics": true
-  },
-  {
     "id": "79096962-d039-58b7-b487-da10a1adf904",
     "name": "Hang Clean",
     "kind": "time",
@@ -11892,7 +12001,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Inchworm",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "warmup": true
   },
   {
     "id": "a18497c8-13fa-5204-b45c-01fe5aed8d06",
@@ -12285,7 +12395,17 @@
     "level": "beginner",
     "source": "free-exercise-db:Incline_Push-Up",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "progressions": [
+      {
+        "of": "c7bfab71-5c9e-5bb0-9a63-4af0eb8b5d58",
+        "step": 1
+      },
+      {
+        "of": "b251c0be-5b58-488e-855c-dd8c68fd417c",
+        "step": 1
+      }
+    ]
   },
   {
     "id": "8c2a0ef3-abff-5ba6-a90a-852ce2a10afb",
@@ -13567,7 +13687,13 @@
     "level": "intermediate",
     "source": "free-exercise-db:Kipping_Muscle_Up",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "progressions": [
+      {
+        "of": "d7e02983-ec71-507a-bf31-bc113a341727",
+        "step": 4
+      }
+    ]
   },
   {
     "id": "0d1d28fd-e675-5b6c-833e-50cc85ac1bce",
@@ -15476,7 +15602,8 @@
     "level": "intermediate",
     "source": "free-exercise-db:Lying_One-Arm_Lateral_Raise",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "67767e53-55f4-5c31-8a27-a0b3ae805c49",
@@ -16580,7 +16707,8 @@
     "level": "beginner",
     "source": "free-exercise-db:One-Arm_Incline_Lateral_Raise",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "7ec67e65-2c54-5c1b-871e-23a6cd2a2e3b",
@@ -17199,7 +17327,8 @@
     "level": "beginner",
     "source": "free-exercise-db:One-Arm_Side_Laterals",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "331b9def-077a-54bb-9e52-afbacc1976e9",
@@ -17938,7 +18067,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Palms-Down_Wrist_Curl_Over_A_Bench",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "d5d2f506-1ebc-5c24-9d45-ac4ea8a05220",
@@ -17970,7 +18100,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Palms-Up_Barbell_Wrist_Curl_Over_A_Bench",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "6ce7f5de-ef3f-51e3-b56d-ba367c18683d",
@@ -19493,7 +19624,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Reverse_Flyes",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "62b7f160-c310-5505-bd41-6481a5951a07",
@@ -19525,7 +19657,8 @@
     "level": "intermediate",
     "source": "free-exercise-db:Reverse_Flyes_With_External_Rotation",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "a71d18ca-33ea-5978-81b3-fded156127c2",
@@ -20096,7 +20229,8 @@
     "level": "intermediate",
     "source": "free-exercise-db:Rope_Jumping",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "warmup": true
   },
   {
     "id": "83c414ea-e8a0-57fb-b998-c983b735bae9",
@@ -20458,7 +20592,8 @@
     "level": "intermediate",
     "source": "free-exercise-db:Seated_Bent-Over_Rear_Delt_Raise",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "efeb67af-7e7d-55db-aa85-56b0406aa629",
@@ -21130,7 +21265,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Seated_Palm-Up_Barbell_Wrist_Curl",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "2dbf0e3f-ea81-52b3-b2c4-269465213740",
@@ -21160,7 +21296,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Seated_Palms-Down_Barbell_Wrist_Curl",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "f3498260-f14e-5a51-8686-7305d18c352e",
@@ -21189,7 +21326,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Seated_Side_Lateral_Raise",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "308f8ced-e75e-5d4a-b197-9f0192825fe0",
@@ -21252,7 +21390,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Seated_Two-Arm_Palms-Up_Low-Pulley_Wrist_Curl",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "1df80529-a96c-5243-a829-c17fe716bab1",
@@ -21347,7 +21486,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Shoulder_Circles",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "warmup": true
   },
   {
     "id": "86bbfd82-9252-5e40-ae8b-8ff9b8024eb4",
@@ -21518,7 +21658,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Side_Lateral_Raise",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "98ac448c-f65d-525f-afbf-24ebf93b8ed6",
@@ -21552,7 +21693,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Side_Laterals_to_Front_Raise",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "e7506372-48e4-5d1f-a055-2b5312eba5eb",
@@ -21864,7 +22006,7 @@
       "Descend slowly, and reverse direction be extending the arm to return to the starting position."
     ],
     "equipment": "body only",
-    "level": "intermediate",
+    "level": "advanced",
     "source": "free-exercise-db:Single-Arm_Push-Up",
     "batch": 2,
     "priority": 2
@@ -24339,7 +24481,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Standing_Concentration_Curl",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "ca86b341-1ca3-5f5e-8831-48c3c5367610",
@@ -24400,7 +24543,8 @@
     "level": "intermediate",
     "source": "free-exercise-db:Standing_Dumbbell_Straight-Arm_Front_Delt_Raise_Above_Head",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "4f51fc98-bdb4-50ef-8241-583b5469fc22",
@@ -24608,7 +24752,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Standing_Hip_Circles",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "warmup": true
   },
   {
     "id": "03839435-f333-5182-9803-09ab47bb7f7f",
@@ -25082,7 +25227,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Standing_Palms-Up_Barbell_Behind_The_Back_Wrist_Curl",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "79e51f45-c7b0-57d8-90e0-3a1f64548e77",
@@ -25630,7 +25776,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Straight_Raises_on_Incline_Bench",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "dd6b09b7-54a9-555d-b16e-8f151b1fac1d",
@@ -26383,7 +26530,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Tricep_Dumbbell_Kickback",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "018b8f7e-b3bf-549d-bcf5-9075228db1d6",
@@ -27590,7 +27738,8 @@
     "level": "intermediate",
     "source": "free-exercise-db:Worlds_Greatest_Stretch",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "warmup": true
   },
   {
     "id": "eba8b714-b6b5-5cca-b897-5856d85fd594",
@@ -27617,7 +27766,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Wrist_Circles",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "warmup": true
   },
   {
     "id": "80fe005f-90c0-5900-b71f-ca5e06bf583c",
@@ -27645,7 +27795,8 @@
     "level": "beginner",
     "source": "free-exercise-db:Wrist_Rotations_with_Straight_Bar",
     "batch": 2,
-    "priority": 2
+    "priority": 2,
+    "loadStepKg": 0.5
   },
   {
     "id": "86afef8a-4fad-5922-833c-bf3f02f17665",
@@ -27831,7 +27982,7 @@
     "progressions": [
       {
         "of": "d6d4e589-9336-41b7-824f-019bc6b389e3",
-        "step": 1
+        "step": 3
       }
     ],
     "calisthenics": true
@@ -27873,7 +28024,7 @@
     "progressions": [
       {
         "of": "d6d4e589-9336-41b7-824f-019bc6b389e3",
-        "step": 2
+        "step": 4
       }
     ],
     "calisthenics": true
@@ -27915,7 +28066,7 @@
     "progressions": [
       {
         "of": "d6d4e589-9336-41b7-824f-019bc6b389e3",
-        "step": 3
+        "step": 7
       }
     ],
     "calisthenics": true
@@ -27948,7 +28099,7 @@
     "source": null,
     "batch": 3,
     "priority": null,
-    "level": "expert",
+    "level": "intermediate",
     "instructions": [
       "Stand on one leg on a block, plate or step so the free leg can hang below the standing foot.",
       "Squat all the way down on the standing leg, the free leg reaching forward and down.",
@@ -27957,7 +28108,7 @@
     "progressions": [
       {
         "of": "d6d4e589-9336-41b7-824f-019bc6b389e3",
-        "step": 4
+        "step": 5
       }
     ],
     "mistakes": [
@@ -28158,8 +28309,12 @@
     "priority": null,
     "progressions": [
       {
-        "of": "022795d2-fb0a-454a-a753-c2df59291317",
+        "of": "b59a9b10-3734-480b-aad5-510dfaee24a4",
         "step": 1
+      },
+      {
+        "of": "022795d2-fb0a-454a-a753-c2df59291317",
+        "step": 2
       }
     ],
     "calisthenics": true
@@ -28209,7 +28364,13 @@
       "Teaches the body tension needed for advanced levers",
       "A scalable step toward the full front lever pull-up"
     ],
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "7de5801e-1177-4c7e-bdf2-ffb793686c59",
+        "step": 1
+      }
+    ]
   },
   {
     "id": "32559984-04f6-48da-8deb-7acdc9b23431",
@@ -28300,6 +28461,10 @@
       {
         "of": "18f4cef9-b97b-44e0-82b4-c706315c3b4b",
         "step": 1
+      },
+      {
+        "of": "7de5801e-1177-4c7e-bdf2-ffb793686c59",
+        "step": 2
       }
     ],
     "calisthenics": true
@@ -28493,7 +28658,17 @@
     "source": null,
     "batch": 4,
     "priority": null,
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "4fe5cf00-ac7e-4f09-9257-981be6ab5567",
+        "step": 2
+      },
+      {
+        "of": "022795d2-fb0a-454a-a753-c2df59291317",
+        "step": 1
+      }
+    ]
   },
   {
     "id": "8767f113-aab7-4816-8875-0ee6345fbb60",
@@ -28542,7 +28717,13 @@
     "source": null,
     "batch": 4,
     "priority": null,
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "4fe5cf00-ac7e-4f09-9257-981be6ab5567",
+        "step": 3
+      }
+    ]
   },
   {
     "id": "96d31088-8451-4361-8073-3d8e38e4bfe3",
@@ -28777,7 +28958,13 @@
     "source": null,
     "batch": 4,
     "priority": null,
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "d7e02983-ec71-507a-bf31-bc113a341727",
+        "step": 2
+      }
+    ]
   },
   {
     "id": "09ca9f44-295e-4209-9056-0a3df3ff252b",
@@ -28826,7 +29013,13 @@
     "source": null,
     "batch": 4,
     "priority": null,
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "ec2f7509-3cc7-47eb-a85f-9d4b29152543",
+        "step": 3
+      }
+    ]
   },
   {
     "id": "b717ea02-5d80-4551-965f-0b12b950ca41",
@@ -29350,7 +29543,13 @@
     "source": null,
     "batch": 4,
     "priority": null,
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "6dd13d46-1796-4382-95a8-0b4ee696f284",
+        "step": 2
+      }
+    ]
   },
   {
     "id": "6dd13d46-1796-4382-95a8-0b4ee696f284",
@@ -29959,7 +30158,18 @@
     "source": null,
     "batch": 4,
     "priority": null,
-    "calisthenics": true
+    "calisthenics": true,
+    "warmup": true,
+    "progressions": [
+      {
+        "of": "9b41d6e8-b97a-4ce0-8553-d35f21b20e7e",
+        "step": 1
+      },
+      {
+        "of": "d72961e9-7a3f-547f-a4ad-82ca38896607",
+        "step": 1
+      }
+    ]
   },
   {
     "id": "6fca74c1-8b60-4e7f-81c0-4fc52ba8b47e",
@@ -30006,7 +30216,8 @@
     "source": null,
     "batch": 4,
     "priority": null,
-    "calisthenics": true
+    "calisthenics": true,
+    "warmup": true
   },
   {
     "id": "1739eb24-9d01-4528-826b-ea9dfe7992a1",
@@ -30056,7 +30267,13 @@
     "source": null,
     "batch": 4,
     "priority": null,
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "9b41d6e8-b97a-4ce0-8553-d35f21b20e7e",
+        "step": 4
+      }
+    ]
   },
   {
     "id": "4344ee88-0dd3-45de-8efc-ec33df540968",
@@ -30152,7 +30369,13 @@
     "source": null,
     "batch": 4,
     "priority": null,
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "9b41d6e8-b97a-4ce0-8553-d35f21b20e7e",
+        "step": 5
+      }
+    ]
   },
   {
     "id": "44ef2f68-42db-4848-b965-b86dbce15f1b",
@@ -30453,7 +30676,13 @@
     "source": null,
     "batch": 4,
     "priority": null,
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "f499cdfa-901b-424f-8e1a-931cc4e3c1d9",
+        "step": 3
+      }
+    ]
   },
   {
     "id": "040487b5-8c85-4f1e-b4a5-8ac5805c0b59",
@@ -30842,7 +31071,7 @@
     "progressions": [
       {
         "of": "f499cdfa-901b-424f-8e1a-931cc4e3c1d9",
-        "step": 3
+        "step": 4
       }
     ],
     "calisthenics": true
@@ -30896,7 +31125,13 @@
     "source": null,
     "batch": 4,
     "priority": null,
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "e954e80d-690f-4866-9f50-6754aed8f371",
+        "step": 5
+      }
+    ]
   },
   {
     "id": "24183465-18fe-4e57-b1a7-1fd1b857d1d8",
@@ -31939,7 +32174,13 @@
     "source": null,
     "batch": 5,
     "priority": null,
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "d6d4e589-9336-41b7-824f-019bc6b389e3",
+        "step": 6
+      }
+    ]
   },
   {
     "id": "57815316-22f0-435a-956c-c061b1a160e1",
@@ -31982,7 +32223,13 @@
     "source": null,
     "batch": 5,
     "priority": null,
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "d6d4e589-9336-41b7-824f-019bc6b389e3",
+        "step": 2
+      }
+    ]
   },
   {
     "id": "c0896a59-e74e-4f28-ba01-8ae95039a5e0",
@@ -32423,7 +32670,13 @@
     "source": null,
     "batch": 5,
     "priority": null,
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "1a4329ee-6a4b-46c8-a4c9-c827bd4c768d",
+        "step": 1
+      }
+    ]
   },
   {
     "id": "12989c11-a11f-49c3-9dcf-b5595cc4e07c",
@@ -32469,7 +32722,13 @@
     "source": null,
     "batch": 5,
     "priority": null,
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "1a4329ee-6a4b-46c8-a4c9-c827bd4c768d",
+        "step": 2
+      }
+    ]
   },
   {
     "id": "93f42706-e519-469f-9986-8f7796352afb",
@@ -32613,7 +32872,13 @@
     "source": null,
     "batch": 5,
     "priority": null,
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "df9196a2-61d0-431b-b894-3eb98ac7c57c",
+        "step": 2
+      }
+    ]
   },
   {
     "id": "4de8e73b-6c55-49fa-8593-45355314c52e",
@@ -32900,5 +33165,563 @@
     "batch": 5,
     "priority": null,
     "calisthenics": true
+  },
+  {
+    "id": "f888b7fd-896a-4507-8cd0-af2029359894",
+    "name": "Jumping jacks",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "ankle",
+      "knee",
+      "shoulder"
+    ],
+    "muscles": {
+      "primary": [
+        "calves",
+        "shoulders"
+      ],
+      "secondary": [
+        "quads",
+        "glutes"
+      ]
+    },
+    "gluteParts": [],
+    "instructions": [
+      "Stand tall with feet together and arms at your sides.",
+      "Hop your feet out a little wider than your hips while swinging your arms up overhead.",
+      "Hop back to the start with arms down, landing softly on the balls of your feet.",
+      "Keep a steady rhythm until your breathing picks up."
+    ],
+    "mistakes": [
+      "Landing flat-footed and heavy",
+      "Bending the arms halfway instead of reaching overhead",
+      "Going so fast the movement gets sloppy"
+    ],
+    "benefits": [
+      "Raises heart rate and body temperature quickly",
+      "Wakes up the calves and shoulders before training"
+    ],
+    "equipment": "body only",
+    "level": "beginner",
+    "source": null,
+    "batch": 6,
+    "priority": null,
+    "warmup": true
+  },
+  {
+    "id": "1a64cac2-ca94-4d1f-a715-d3300a55a4b1",
+    "name": "High knees",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "knee",
+      "ankle"
+    ],
+    "muscles": {
+      "primary": [
+        "hip_flexors",
+        "quads"
+      ],
+      "secondary": [
+        "calves",
+        "abs"
+      ]
+    },
+    "gluteParts": [],
+    "instructions": [
+      "Stand tall and start jogging on the spot.",
+      "Drive each knee up to about hip height, pumping the opposite arm.",
+      "Stay on the balls of your feet and keep your chest up.",
+      "Start easy and build the pace over the set."
+    ],
+    "mistakes": [
+      "Leaning back to get the knees higher",
+      "Knees only reaching halfway",
+      "Stomping instead of landing lightly"
+    ],
+    "benefits": [
+      "Gets the hips and legs moving before leg or running work",
+      "Raises heart rate fast"
+    ],
+    "equipment": "body only",
+    "level": "beginner",
+    "source": null,
+    "batch": 6,
+    "priority": null,
+    "warmup": true
+  },
+  {
+    "id": "6b5e9cbe-b1fb-4b46-b959-c38307d63a37",
+    "name": "Arm swings",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "shoulder"
+    ],
+    "muscles": {
+      "primary": [
+        "shoulders",
+        "chest"
+      ],
+      "secondary": [
+        "upper_back"
+      ]
+    },
+    "gluteParts": [],
+    "instructions": [
+      "Stand with feet hip-width apart and arms relaxed.",
+      "Swing both arms open wide to the sides, then cross them in front of your chest.",
+      "Switch to swinging them up overhead and back down past your hips.",
+      "Let each swing go a little bigger as the shoulders loosen."
+    ],
+    "mistakes": [
+      "Forcing the end range on the first swings",
+      "Shrugging the shoulders up to the ears"
+    ],
+    "benefits": [
+      "Loosens the shoulders and chest before pushing or pulling",
+      "Gentle way to find tight spots"
+    ],
+    "equipment": "body only",
+    "level": "beginner",
+    "source": null,
+    "batch": 6,
+    "priority": null,
+    "warmup": true
+  },
+  {
+    "id": "76a13153-dfe7-48b8-bb00-1bf3ac232b40",
+    "name": "Wrist rocks",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "wrist"
+    ],
+    "muscles": {
+      "primary": [
+        "forearms"
+      ],
+      "secondary": []
+    },
+    "gluteParts": [],
+    "instructions": [
+      "Kneel on all fours with hands under your shoulders and fingers pointing forward.",
+      "Shift your weight slowly forward over your hands, then back toward your heels.",
+      "Repeat with fingers pointing out to the sides, then back toward your knees.",
+      "Rock only as far as feels comfortable and go further as the wrists warm up."
+    ],
+    "mistakes": [
+      "Putting full weight on cold wrists right away",
+      "Lifting the palms off the floor"
+    ],
+    "benefits": [
+      "Prepares the wrists for push-ups, handstands and planche work"
+    ],
+    "equipment": "body only",
+    "level": "beginner",
+    "source": null,
+    "batch": 6,
+    "priority": null,
+    "warmup": true
+  },
+  {
+    "id": "69d8661b-9ba3-442e-bc31-ea51444fdb6c",
+    "name": "Scapular pull-up",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "vertical_pull",
+    "areas": [
+      "shoulder"
+    ],
+    "muscles": {
+      "primary": [
+        "lats",
+        "traps"
+      ],
+      "secondary": [
+        "upper_back",
+        "forearms"
+      ]
+    },
+    "gluteParts": [],
+    "instructions": [
+      "Hang from a bar with arms straight and hands about shoulder-width apart.",
+      "Keeping your elbows straight, pull your shoulder blades down and together so your body rises a few centimetres.",
+      "Pause briefly at the top.",
+      "Lower back to a full hang with control."
+    ],
+    "mistakes": [
+      "Bending the elbows and turning it into a small pull-up",
+      "Dropping into the bottom without control"
+    ],
+    "benefits": [
+      "Teaches the first part of every pull-up",
+      "Warms up the shoulder blades before pulling"
+    ],
+    "equipment": "body only",
+    "level": "beginner",
+    "source": null,
+    "batch": 6,
+    "priority": null,
+    "warmup": true,
+    "progressions": [
+      {
+        "of": "9b41d6e8-b97a-4ce0-8553-d35f21b20e7e",
+        "step": 2
+      }
+    ]
+  },
+  {
+    "id": "91c06ea3-d028-4ac4-a656-645727c1f2cd",
+    "name": "Scapular push-up",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "horizontal_push",
+    "areas": [
+      "shoulder",
+      "wrist"
+    ],
+    "muscles": {
+      "primary": [
+        "shoulders",
+        "upper_back"
+      ],
+      "secondary": [
+        "abs",
+        "chest"
+      ]
+    },
+    "gluteParts": [],
+    "instructions": [
+      "Start in a high plank with hands under your shoulders and arms straight.",
+      "Without bending your elbows, let your chest sink so your shoulder blades come together.",
+      "Push the floor away so your shoulder blades spread apart and your upper back rounds slightly.",
+      "Keep your hips in line with your body the whole time."
+    ],
+    "mistakes": [
+      "Bending the elbows",
+      "Letting the hips sag",
+      "Moving the head instead of the shoulder blades"
+    ],
+    "benefits": [
+      "Warms up the shoulder blades before push-ups and dips",
+      "Builds control for planche and handstand work"
+    ],
+    "equipment": "body only",
+    "level": "beginner",
+    "source": null,
+    "batch": 6,
+    "priority": null,
+    "warmup": true
+  },
+  {
+    "id": "a51af237-ef56-4aa7-8f58-c77de89491b4",
+    "name": "Band shoulder dislocates",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "shoulder"
+    ],
+    "muscles": {
+      "primary": [
+        "shoulders",
+        "chest"
+      ],
+      "secondary": [
+        "upper_back"
+      ]
+    },
+    "gluteParts": [],
+    "instructions": [
+      "Hold a light band in front of your hips with a wide grip and straight arms.",
+      "Lift the band up overhead and continue behind you until it touches your lower back.",
+      "Bring it back over your head to the front the same way.",
+      "Move your hands closer together over time as your shoulders loosen."
+    ],
+    "mistakes": [
+      "Bending the elbows to get past the hard part",
+      "Arching the lower back",
+      "Using a band that is too heavy"
+    ],
+    "benefits": [
+      "Opens the shoulders and chest",
+      "Prepares the shoulders for overhead work"
+    ],
+    "equipment": "bands",
+    "level": "beginner",
+    "source": null,
+    "batch": 6,
+    "priority": null,
+    "warmup": true
+  },
+  {
+    "id": "5ca6117c-7343-43a6-a651-d33326482dd4",
+    "name": "Band external rotation",
+    "kind": "reps",
+    "perSide": true,
+    "loadStyle": "bodyweight",
+    "pattern": "vertical_push",
+    "areas": [
+      "shoulder"
+    ],
+    "muscles": {
+      "primary": [
+        "shoulders"
+      ],
+      "secondary": [
+        "upper_back"
+      ]
+    },
+    "gluteParts": [],
+    "instructions": [
+      "Anchor a light band at elbow height and stand side-on to it.",
+      "Hold the band in the far hand with your elbow bent to 90 degrees and tucked against your side.",
+      "Rotate your forearm outward, away from your body, keeping the elbow pinned.",
+      "Return slowly and repeat, then switch sides."
+    ],
+    "mistakes": [
+      "Letting the elbow drift away from the body",
+      "Using a band so heavy the shoulder shrugs"
+    ],
+    "benefits": [
+      "Warms up the small rotator cuff muscles",
+      "Helps keep the shoulders healthy for pressing"
+    ],
+    "equipment": "bands",
+    "level": "beginner",
+    "source": null,
+    "batch": 6,
+    "priority": null,
+    "warmup": true
+  },
+  {
+    "id": "7adf060f-84ee-4d2d-942b-51500081d5b9",
+    "name": "Open book",
+    "kind": "reps",
+    "perSide": true,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "lower_back",
+      "shoulder"
+    ],
+    "muscles": {
+      "primary": [
+        "upper_back",
+        "obliques"
+      ],
+      "secondary": [
+        "chest"
+      ]
+    },
+    "gluteParts": [],
+    "instructions": [
+      "Lie on your side with knees bent to 90 degrees and arms straight out in front of you, palms together.",
+      "Keeping your knees together on the floor, lift the top arm and open it across to the other side.",
+      "Follow your hand with your eyes and let your upper back rotate as far as it comfortably goes.",
+      "Bring the arm back to the start, finish the reps, then switch sides."
+    ],
+    "mistakes": [
+      "Letting the knees come apart",
+      "Forcing the arm to the floor"
+    ],
+    "benefits": [
+      "Loosens the upper back",
+      "Helps posture and overhead reach"
+    ],
+    "equipment": "body only",
+    "level": "beginner",
+    "source": null,
+    "batch": 6,
+    "priority": null,
+    "warmup": true
+  },
+  {
+    "id": "d2553d20-2456-4a96-8503-b5e82518fad3",
+    "name": "Leg swings (front to back)",
+    "kind": "reps",
+    "perSide": true,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "knee"
+    ],
+    "muscles": {
+      "primary": [
+        "hamstrings",
+        "hip_flexors"
+      ],
+      "secondary": [
+        "glutes"
+      ]
+    },
+    "gluteParts": [
+      "max"
+    ],
+    "instructions": [
+      "Stand side-on to a wall or post and hold it for balance.",
+      "Swing your outside leg forward and back like a pendulum, keeping it fairly straight.",
+      "Start small and let each swing get a little higher.",
+      "Keep your upper body tall, then switch legs."
+    ],
+    "mistakes": [
+      "Leaning back to get the leg higher",
+      "Swinging hard from the first rep"
+    ],
+    "benefits": [
+      "Warms up the hamstrings and hip flexors before legs or running"
+    ],
+    "equipment": "body only",
+    "level": "beginner",
+    "source": null,
+    "batch": 6,
+    "priority": null,
+    "warmup": true
+  },
+  {
+    "id": "ebc1a362-6df5-4fc5-8938-16308224fc42",
+    "name": "Leg swings (side to side)",
+    "kind": "reps",
+    "perSide": true,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "knee"
+    ],
+    "muscles": {
+      "primary": [
+        "adductors",
+        "glutes"
+      ],
+      "secondary": [
+        "hip_flexors"
+      ]
+    },
+    "gluteParts": [
+      "side"
+    ],
+    "instructions": [
+      "Face a wall or post and hold it with both hands.",
+      "Swing one leg across in front of your body, then out to the side.",
+      "Let the swings grow as your hips loosen.",
+      "Keep your hips facing the wall, then switch legs."
+    ],
+    "mistakes": [
+      "Twisting the hips with the leg",
+      "Swinging too big too soon"
+    ],
+    "benefits": [
+      "Loosens the inner thighs and side glutes before squats"
+    ],
+    "equipment": "body only",
+    "level": "beginner",
+    "source": null,
+    "batch": 6,
+    "priority": null,
+    "warmup": true
+  },
+  {
+    "id": "7ed9ac71-2141-4f74-b199-56e204046d61",
+    "name": "Squat to stand",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "knee",
+      "lower_back"
+    ],
+    "muscles": {
+      "primary": [
+        "hamstrings",
+        "adductors"
+      ],
+      "secondary": [
+        "quads",
+        "glutes"
+      ]
+    },
+    "gluteParts": [
+      "max"
+    ],
+    "instructions": [
+      "Stand with feet about shoulder-width apart, fold forward and grab your toes.",
+      "Keeping hold of your toes, drop your hips into a deep squat with your chest up and elbows inside your knees.",
+      "Lift your hips back up and straighten your legs as far as you can, still holding your toes.",
+      "Repeat slowly, going a little deeper each time."
+    ],
+    "mistakes": [
+      "Letting go of the toes",
+      "Rounding the back hard in the squat"
+    ],
+    "benefits": [
+      "Opens the hips, hamstrings and ankles together",
+      "Good before squats and deadlifts"
+    ],
+    "equipment": "body only",
+    "level": "beginner",
+    "source": null,
+    "batch": 6,
+    "priority": null,
+    "warmup": true
+  },
+  {
+    "id": "0b3ae73e-1c39-493d-9df8-67b5f35f41cf",
+    "name": "Cossack squat",
+    "kind": "reps",
+    "perSide": true,
+    "loadStyle": "bodyweight",
+    "pattern": "legs",
+    "areas": [
+      "knee",
+      "ankle"
+    ],
+    "muscles": {
+      "primary": [
+        "adductors",
+        "quads"
+      ],
+      "secondary": [
+        "glutes",
+        "hamstrings"
+      ]
+    },
+    "gluteParts": [
+      "max"
+    ],
+    "instructions": [
+      "Stand with your feet wide apart and toes turned slightly out.",
+      "Shift your weight to one side and sit down over that foot, keeping the other leg straight with its toes pointing up.",
+      "Go as deep as you can with your heel down and chest up.",
+      "Push back to the middle and repeat on the other side."
+    ],
+    "mistakes": [
+      "Lifting the heel of the bent leg",
+      "Folding forward at the waist",
+      "Bending the straight leg"
+    ],
+    "benefits": [
+      "Stretches the inner thighs while strengthening the legs",
+      "Builds side-to-side hip mobility"
+    ],
+    "equipment": "body only",
+    "level": "intermediate",
+    "source": null,
+    "batch": 6,
+    "priority": null,
+    "warmup": true
   }
 ]

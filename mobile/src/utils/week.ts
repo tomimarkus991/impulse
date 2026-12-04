@@ -1,4 +1,5 @@
 import { isOutcome, outcomeText } from "../workout/eventOutcome";
+import { formatKm } from "../workout/run";
 import {
   addDays,
   differenceInMinutes,
@@ -61,14 +62,24 @@ export const eventSubline = ({
   minutes,
   exerciseCount,
   note = null,
+  distanceM = null,
 }: {
   status: string | undefined;
   minutes: number | null;
+  /** Metres run or ridden, shown before the time: "✓ Done · 5.2 km · 26 min" */
+  distanceM?: number | null;
   exerciseCount: number | null;
   /** The outcome's note, e.g. why you didn't train */
   note?: string | null;
 }) => {
-  if (status === "finished") return minutes != null ? `✓ Done · ${minutes} min` : "✓ Done";
+  if (status === "finished") {
+    const parts = [
+      "✓ Done",
+      distanceM ? `${formatKm(distanceM)} km` : null,
+      minutes != null ? `${minutes} min` : null,
+    ];
+    return parts.filter(Boolean).join(" · ");
+  }
   if (isOutcome(status)) return outcomeText(status, note);
   if (!exerciseCount) return null;
   return `${exerciseCount} ${exerciseCount === 1 ? "exercise" : "exercises"}`;

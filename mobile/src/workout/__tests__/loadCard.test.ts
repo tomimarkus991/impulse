@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { loadCaption, loadNumber, stepLoad } from "../loadCard";
+import { loadCaption, loadNumber, loadStepFor, stepLoad, timeStepLabel } from "../loadCard";
 
 const band = { equipmentId: "b1", wraps: 1 as const };
 
@@ -12,6 +12,12 @@ describe("stepLoad", () => {
   it("stops at 0, stored as no kg", () => {
     expect(stepLoad({ loadKg: 1, bands: [] }, -1).loadKg).toBeNull();
     expect(stepLoad({ loadKg: null, bands: [] }, -1).loadKg).toBeNull();
+  });
+
+  it("steps by the exercise's own step", () => {
+    expect(stepLoad({ loadKg: 3, bands: [] }, 1, 0.5).loadKg).toBe(3.5);
+    expect(stepLoad({ loadKg: 0.5, bands: [] }, -1, 0.5).loadKg).toBeNull();
+    expect(stepLoad({ loadKg: 10, bands: [] }, -1, 2).loadKg).toBe(8);
   });
 
   it("keeps halves", () => {
@@ -35,5 +41,20 @@ describe("loadCaption", () => {
     expect(loadCaption({ loadKg: 14, bands: [] }, "bodyweight")).toBe("added weight");
     expect(loadCaption({ loadKg: null, bands: [] }, "bodyweight")).toBe("no added weight");
     expect(loadCaption({ loadKg: 60, bands: [] }, "external")).toBe("weight");
+  });
+});
+
+describe("loadStepFor", () => {
+  it("prefers the user's pick, then the library's, then 1 kg", () => {
+    expect(loadStepFor(2, 0.5)).toBe(2);
+    expect(loadStepFor(null, 0.5)).toBe(0.5);
+    expect(loadStepFor(null, null)).toBe(1);
+  });
+});
+
+describe("timeStepLabel", () => {
+  it("shows seconds, and a minute as 1 min", () => {
+    expect(timeStepLabel(15)).toBe("15 s");
+    expect(timeStepLabel(60)).toBe("1 min");
   });
 });

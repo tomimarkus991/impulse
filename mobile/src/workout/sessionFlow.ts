@@ -1,8 +1,10 @@
 import type { ExerciseKind } from "../db/types";
 import { formatSeconds } from "./formatTarget";
 import type { SegmentDraft } from "./types";
+import { formatKm } from "./run";
 
-type FlowSet = { warmup: boolean };
+/** `skipped`: skipped this once; it holds its row but counts as neither done nor planned */
+type FlowSet = { warmup: boolean; skipped?: boolean };
 type FlowExercise = {
   id: string;
   status: string;
@@ -53,21 +55,28 @@ export const cardState = (members: FlowExercise[]): CardState => {
   return active.every(isDone) ? "done" : "open";
 };
 
-export type OrderedRow = { memberId: string; row: number; tag: string };
+/** A superset row: the member's row index, and the round it is done in (0 is the first). */
+export type OrderedRow = { memberId: string; row: number; tag: string; round: number };
 
 /**
  * Superset rows in the order performed: round by round, members in card order (A1, A2, A1, A2…).
- * A member with fewer rows sits out the later rounds.
+ * A member's warm-ups (its first `warmups` rows) come in the first round right before its set 1,
+ * so they don't push its work sets a round later. A member with fewer rows sits out later rounds.
  */
 export const supersetOrder = (
   group: string,
-  members: { id: string; rows: number }[]
+  members: { id: string; rows: number; warmups?: number }[]
 ): OrderedRow[] => {
-  const rounds = Math.max(0, ...members.map(m => m.rows));
+  const work = (m: { rows: number; warmups?: number }) => m.rows - (m.warmups ?? 0);
+  const rounds = Math.max(0, ...members.map(work));
   const order: OrderedRow[] = [];
-  for (let row = 0; row < rounds; row++) {
+  for (let round = 0; round < rounds; round++) {
     members.forEach((m, i) => {
-      if (row < m.rows) order.push({ memberId: m.id, row, tag: `${group}${i + 1}` });
+      const tag = `${group}${i + 1}`;
+      const warmups = m.warmups ?? 0;
+      if (round === 0)
+        for (let row = 0; row < warmups; row++) order.push({ memberId: m.id, row, tag, round });
+      if (round < work(m)) order.push({ memberId: m.id, row: warmups + round, tag, round });
     });
   }
   return order;
@@ -92,9 +101,10 @@ export const workoutProgress = (exercises: FlowExercise[]) => {
   let planned = 0;
   for (const we of exercises) {
     if (we.status === "skipped") continue;
-    const work = workSets(we);
+    const skipped = we.sets.filter(s => s.skipped).length;
+    const work = workSets(we) - skipped;
     done += work;
-    planned += Math.max(we.plannedSets, work);
+    planned += Math.max(we.plannedSets - skipped, work);
   }
   return { done, planned, ratio: planned ? done / planned : 0 };
 };
@@ -104,7 +114,9 @@ const blockValue = (s: SegmentDraft, kind: ExerciseKind) =>
     ? `${s.reps ?? 0}`
     : kind === "time"
       ? formatSeconds(s.seconds ?? 0)
-      : `${Math.round((s.seconds ?? 0) / 60)} min`;
+      : kind === "distance" && s.distanceM
+        ? `${formatKm(s.distanceM)} km`
+        : `${Math.round((s.seconds ?? 0) / 60)} min`;
 
 /** A set in a few characters: blocks joined with "+", per-side sets as "5/5". */
 export const shortSet = (segments: SegmentDraft[], kind: ExerciseKind) => {
@@ -124,13 +136,15 @@ export const summaryLine = (
     name: string;
     kind: ExerciseKind;
     status: string;
-    sets: { warmup: boolean; segments: SegmentDraft[] }[];
+    sets: { warmup: boolean; skipped?: boolean; segments: SegmentDraft[] }[];
   }[]
 ) =>
   members
     .map(m => {
       if (m.status === "skipped") return `${m.name} · skipped`;
-      const values = m.sets.filter(s => !s.warmup).map(s => shortSet(s.segments, m.kind));
+      const values = m.sets
+        .filter(s => !s.warmup && !s.skipped)
+        .map(s => shortSet(s.segments, m.kind));
       return values.length ? `${m.name} · ${values.join(", ")}` : m.name;
     })
     .join("   ");
@@ -150,11 +164,15 @@ export const nextUp = (
     const members = cards[(fromCardIndex + i) % cards.length];
     const order =
       members.length > 1
-        ? supersetOrder("", members)
+        ? supersetOrder(
+            "",
+            members.map(m => ({ ...m, warmups: m.sets.filter(s => s.warmup).length }))
+          )
         : Array.from({ length: members[0].rows }, (_, row) => ({
             memberId: members[0].id,
             row,
             tag: "",
+            round: row,
           }));
     const r = nextRow(order, members);
     if (!r) continue;

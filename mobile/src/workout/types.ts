@@ -1,3 +1,4 @@
+import type { StyleTag } from "./setTags";
 import type { BandUse, ExerciseKind, LoadStyle, SegmentKind, Side } from "../db/types";
 
 /** A segment as edited/shown, before it has ids. */
@@ -8,9 +9,20 @@ export type SegmentDraft = {
   seconds: number | null;
   loadKg: number | null;
   bands: BandUse[];
+  /** Distance exercises only: metres and average heart rate (bpm) */
+  distanceM?: number | null;
+  avgHr?: number | null;
 };
 
-export type SetDraft = { warmup: boolean; segments: SegmentDraft[] };
+export type SetDraft = {
+  warmup: boolean;
+  segments: SegmentDraft[];
+  /**
+   * How the reps were done (Explosive…), picked in the set editor and saved as the set's tags.
+   * Undefined leaves a logged set's style tags as they are; history never carries it to ghosts.
+   */
+  style?: StyleTag[];
+};
 
 /** One past workout_exercise of an exercise, with its confirmed sets in position order. */
 export type HistoryEntry = {
@@ -18,6 +30,8 @@ export type HistoryEntry = {
   presetId: number | null;
   startedAt: string;
   sets: SetDraft[];
+  /** Seconds of rest before each work set (see restsBefore); missing in older fixtures */
+  rests?: (number | null)[];
 };
 
 export type ExerciseShape = { kind: ExerciseKind; perSide: boolean; loadStyle: LoadStyle };

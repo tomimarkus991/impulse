@@ -47,3 +47,25 @@ describe("formatTarget with kg", () => {
     expect(formatTarget("reps", 3, 5, 5, null, { kg: null, style: "external" })).toBe("3 × 5");
   });
 });
+
+describe("formatTarget with a kg per set", () => {
+  it("joins the kg of each set", () => {
+    expect(
+      formatTarget("reps", 3, 6, 8, null, { kg: 10, style: "bodyweight", perSet: "[10,12.5,15]" })
+    ).toBe("3 × 6–8 · +10/12.5/15 kg");
+  });
+});
+
+describe("formatTarget for a distance", () => {
+  it("shows one run's km without a set count", () => {
+    expect(formatTarget("distance", 1, 5000, null, null)).toBe("5 km");
+  });
+
+  it("shows intervals with their count", () => {
+    expect(formatTarget("distance", 4, 400, null, 90)).toBe("4 × 0.4 km · rest 1:30");
+  });
+
+  it("reads as one run without a target", () => {
+    expect(formatTarget("distance", 1, null, null, null)).toBe("1 run");
+  });
+});
