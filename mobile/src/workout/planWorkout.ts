@@ -19,6 +19,7 @@ export const planFromTemplate = (
     targetMin: t.targetMin,
     targetMax: t.targetMax,
     restSec: t.restSec,
+    targetLoadKg: t.loadKg,
     status: "planned",
     note: lastNotes.get(t.exerciseId) ?? t.note,
   }));

@@ -79,9 +79,8 @@ export const LoadCard = ({
           onStep={() => onStep(1)}
         />
       </View>
-      {loadStyle === "bodyweight" && (
-        <BandChips bands={bands} value={value} onChange={onChange} onAddBands={onAddBands} />
-      )}
+      {/* Bands go on any exercise: assisting a pull-up, or adding resistance to a squat */}
+      <BandChips bands={bands} value={value} onChange={onChange} onAddBands={onAddBands} />
     </View>
   );
 };

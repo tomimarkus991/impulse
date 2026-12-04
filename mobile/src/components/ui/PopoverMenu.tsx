@@ -10,6 +10,8 @@ export type PopoverMenuItem = {
   key: string;
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
+  /** A short grey line under the label saying what the item does */
+  description?: string;
   destructive?: boolean;
   onPress: () => void;
 };
@@ -60,6 +62,8 @@ export const PopoverMenu = ({
             right: 16,
             top: insets.top + top,
             minWidth: 220,
+            // Room for a description to wrap rather than stretch the card across the screen
+            maxWidth: 300,
             borderRadius: 18,
             backgroundColor: "#2c2c2b",
             paddingVertical: 6,
@@ -77,7 +81,7 @@ export const PopoverMenu = ({
                 onClose();
                 item.onPress();
               }}
-              className="flex-row items-center gap-3 px-4 h-12"
+              className={`flex-row items-center gap-3 px-4 ${item.description ? "py-3" : "h-12"}`}
               style={({ pressed }) => ({
                 backgroundColor: pressed ? "#3a3a39" : "transparent",
                 borderTopWidth: i > 0 ? StyleSheet.hairlineWidth : 0,
@@ -85,9 +89,16 @@ export const PopoverMenu = ({
               })}
             >
               <Ionicons name={item.icon} size={19} color={color} />
-              <P className="text-base" fontFamily="Rubik-Medium" style={{ color }}>
-                {item.label}
-              </P>
+              <View className="shrink">
+                <P className="text-base" fontFamily="Rubik-Medium" style={{ color }}>
+                  {item.label}
+                </P>
+                {item.description ? (
+                  <P className="text-[13px] leading-[17px] text-[#8e8e93] mt-0.5">
+                    {item.description}
+                  </P>
+                ) : null}
+              </View>
             </Pressable>
           );
         })}

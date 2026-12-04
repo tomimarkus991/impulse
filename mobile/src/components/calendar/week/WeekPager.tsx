@@ -13,7 +13,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { loadTemplateCounts } from "../../../db/templates";
 import { SelectEvent } from "../../../db/types";
-import { loadFinishedDurations } from "../../../db/workouts";
+import { loadFinishedDurations, loadOutcomeNotes } from "../../../db/workouts";
 import { useEvent } from "../../../hooks/EventContext";
 import { PagerHandle, slideTo } from "../slideTo";
 import { WeekPage } from "./WeekPage";
@@ -70,12 +70,14 @@ export const WeekPager = ({
   const offset = useSharedValue(-weekIndex * width);
   const [templateCounts, setTemplateCounts] = useState<Map<number, number>>(new Map());
   const [durations, setDurations] = useState<Map<number, number>>(new Map());
+  const [notes, setNotes] = useState<Map<number, string>>(new Map());
 
   // Templates are edited on other screens, so refresh on focus as well as when sessions change
   useFocusEffect(
     useCallback(() => {
       loadTemplateCounts().then(setTemplateCounts);
       loadFinishedDurations().then(setDurations);
+      loadOutcomeNotes().then(setNotes);
     }, [workoutStatus, dataVersion])
   );
 
@@ -145,6 +147,7 @@ export const WeekPager = ({
               setSelectedEvent={setSelectedEvent}
               templateCounts={templateCounts}
               durations={durations}
+              notes={notes}
             />
           </Page>
         ))}

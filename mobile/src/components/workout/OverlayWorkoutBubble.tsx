@@ -1,4 +1,5 @@
 import * as Linking from "expo-linking";
+import { usePathname } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { AppState, View } from "react-native";
 import {
@@ -11,7 +12,9 @@ import type { SelectWorkout } from "../../db/types";
 import { getActiveWorkout, loadSession } from "../../db/workoutSession";
 import { useEvent } from "../../hooks/EventContext";
 import {
+  getOverlaySnooze,
   setOverlayPref,
+  snoozeOverlayAsk,
   useOverlayAllowed,
   useOverlayPref,
 } from "../../settings/overlayBubblePref";
@@ -22,15 +25,20 @@ import { P } from "../P";
 import { RealButton } from "../ui/RealButton";
 import { Sheet } from "../ui/Sheet";
 
-/** Asked once, at the first workout: Allow opens Android's page, Not now points to Settings. */
+/**
+ * Asked during a workout while Android hasn't allowed the bubble. Allow opens Android's page;
+ * Not now puts the question off for 3, 5, 7, 10, then 14 days. Closing it any other way (back,
+ * a tap outside) isn't an answer, so the next workout asks again.
+ */
 const AskSheet = ({ onDone }: { onDone: () => void }) => {
-  const [declined, setDeclined] = useState(false);
+  const [snoozedDays, setSnoozedDays] = useState<number | null>(null);
 
-  if (declined) {
+  if (snoozedDays != null) {
     return (
       <Sheet visible onClose={onDone}>
         <P className="text-[17px]">
-          You can turn it on later in Settings, under “Workout bubble over other apps”.
+          You'll be asked again in {snoozedDays} days. You can turn it on any time in Settings,
+          under “Workout bubble over other apps”.
         </P>
         <RealButton title="OK" onPress={onDone} />
       </Sheet>
@@ -38,13 +46,7 @@ const AskSheet = ({ onDone }: { onDone: () => void }) => {
   }
 
   return (
-    <Sheet
-      visible
-      onClose={() => {
-        setOverlayPref("off");
-        onDone();
-      }}
-    >
+    <Sheet visible onClose={onDone}>
       <View className="gap-1">
         <P className="text-xl" fontFamily="Rubik-SemiBold">
           See your rest timer over other apps
@@ -58,6 +60,8 @@ const AskSheet = ({ onDone }: { onDone: () => void }) => {
         title="Allow"
         onPress={() => {
           setOverlayPref("on");
+          // If you come back without allowing it, the next ask waits like a Not now
+          snoozeOverlayAsk();
           openOverlaySettings();
           onDone();
         }}
@@ -65,10 +69,7 @@ const AskSheet = ({ onDone }: { onDone: () => void }) => {
       <RealButton
         title="Not now"
         variant="neutral"
-        onPress={() => {
-          setOverlayPref("off");
-          setDeclined(true);
-        }}
+        onPress={() => setSnoozedDays(snoozeOverlayAsk())}
       />
     </Sheet>
   );
@@ -132,9 +133,29 @@ export const OverlayWorkoutBubble = () => {
     return () => sub.remove();
   }, []);
 
-  const shouldAsk = shouldAskOverlay(pref, !!active, hasOverlayBubble);
+  // Only on the workout screen, once it has settled: a sheet opened while the event sheet is
+  // still closing can be lost. Once per workout, so backing out of it doesn't ask again
+  const pathname = usePathname();
+  const askedFor = useRef<string | null>(null);
+  const shouldAsk =
+    !!active &&
+    askedFor.current !== active.id &&
+    pathname.startsWith("/workout/") &&
+    shouldAskOverlay({
+      available: hasOverlayBubble,
+      hasActive: true,
+      allowed,
+      snooze: getOverlaySnooze(),
+      now: new Date(),
+    });
   useEffect(() => {
-    if (shouldAsk) setAsking(true);
+    if (!shouldAsk || !active) return;
+    const id = active.id;
+    const t = setTimeout(() => {
+      askedFor.current = id;
+      setAsking(true);
+    }, 800);
+    return () => clearTimeout(t);
   }, [shouldAsk]);
 
   return asking ? <AskSheet onDone={() => setAsking(false)} /> : null;

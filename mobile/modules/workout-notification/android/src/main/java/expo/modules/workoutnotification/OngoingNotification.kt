@@ -38,7 +38,8 @@ internal object OngoingNotification {
       .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
   }
 
-  fun build(ctx: Context, title: String, text: String, whenMs: Long, countDown: Boolean, url: String): Notification {
+  /** `whenMs` null shows no clock, e.g. while the workout is paused. */
+  fun build(ctx: Context, title: String, text: String, whenMs: Long?, countDown: Boolean, url: String): Notification {
     // Tapping opens the workout through the app's own deep link
     val open = Intent(Intent.ACTION_VIEW, Uri.parse(url))
       .setPackage(ctx.packageName)
@@ -49,10 +50,12 @@ internal object OngoingNotification {
       open,
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
-    return builder(ctx)
+    val b = builder(ctx)
       .setContentTitle(title)
       .setContentText(text)
       .setContentIntent(tap)
+    if (whenMs == null) return b.setShowWhen(false).setUsesChronometer(false).build()
+    return b
       .setShowWhen(true)
       .setWhen(whenMs)
       .setUsesChronometer(true)

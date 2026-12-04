@@ -19,6 +19,9 @@ describe("afterConfirm", () => {
   it("starts the exercise's rest for a single exercise", () => {
     expect(afterConfirm([we("a", 0, null, 180)], "a")).toEqual({ kind: "timer", seconds: 180 });
   });
+  it("never rests after a warm-up, even one with an old rest", () => {
+    expect(afterConfirm([we("a", 0, null, 90, "warmup")], "a")).toEqual({ kind: "none" });
+  });
   it("has no timer when no rest is set", () => {
     expect(afterConfirm([we("a", 0, null, null)], "a")).toEqual({ kind: "none" });
   });
@@ -43,7 +46,7 @@ describe("afterConfirm", () => {
     expect(afterConfirm(list, "a")).toEqual({ kind: "timer", seconds: 120 });
   });
   it("treats the same letter in another section as another group", () => {
-    const list = [we("a", 0, "A", 60, "warmup"), we("b", 0, "A", 120)];
+    const list = [we("a", 0, "A", 60, "accessory"), we("b", 0, "A", 120)];
     expect(afterConfirm(list, "a")).toEqual({ kind: "timer", seconds: 60 });
   });
 });

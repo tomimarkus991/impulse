@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { AppState } from "react-native";
 import {
   hideWorkoutNotification,
+  showPausedNotification,
   showRestNotification,
   showWorkoutNotification,
 } from "../../../modules/workout-notification";
@@ -15,6 +16,7 @@ import { useRestTimer } from "../../workout/useRestTimer";
 const apply = (o: Ongoing) => {
   if (o.kind === "hide") hideWorkoutNotification();
   else if (o.kind === "workout") showWorkoutNotification(o.title, o.startedAtMs, o.url);
+  else if (o.kind === "paused") showPausedNotification(o.title, o.text, o.startedAtMs, o.url);
   else showRestNotification(o.title, o.body, o.endsAtMs, o.startedAtMs, o.url);
 };
 

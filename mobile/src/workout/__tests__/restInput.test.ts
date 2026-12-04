@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { joinRest, splitRest } from "../restInput";
+import { joinRest, splitRest, tidyRest } from "../restInput";
 
 describe("splitRest", () => {
   it("splits seconds into minutes and seconds", () => {
@@ -24,5 +24,16 @@ describe("joinRest", () => {
   it("caps seconds at 59 and ignores junk", () => {
     expect(joinRest("1", "75")).toBe(119);
     expect(joinRest("abc", "")).toBeNull();
+  });
+});
+
+describe("tidyRest", () => {
+  it("keeps an empty seconds field empty after minutes are typed", () => {
+    expect(tidyRest("5", "")).toEqual({ min: "5", sec: "" });
+    expect(tidyRest("", "30")).toEqual({ min: "", sec: "30" });
+  });
+  it("caps seconds and drops junk", () => {
+    expect(tidyRest("1", "75")).toEqual({ min: "1", sec: "59" });
+    expect(tidyRest("abc", " ")).toEqual({ min: "", sec: "" });
   });
 });

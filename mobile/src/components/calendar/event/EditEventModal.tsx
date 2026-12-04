@@ -1,4 +1,5 @@
 import FontAwesome from "@expo/vector-icons/FontAwesome";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { format, isToday } from "date-fns";
 import { eq } from "drizzle-orm";
 import { router } from "expo-router";
@@ -9,20 +10,16 @@ import { loadExercises } from "../../../db/exercises";
 import { deleteEvent } from "../../../db/events";
 import { eventsTable } from "../../../db/schema";
 import { loadTemplate } from "../../../db/templates";
+import { SelectEvent, SelectExercise, SelectTemplateItem, SelectWorkout } from "../../../db/types";
 import {
-  ExerciseKind,
-  SelectEvent,
-  SelectExercise,
-  SelectTemplateItem,
-  SelectWorkout,
-} from "../../../db/types";
-import {
-  cancelTraining,
   getWorkoutForEvent,
   hasTemplate,
+  saveOutcome,
   startWorkout,
 } from "../../../db/workoutSession";
-import { formatTarget } from "../../../workout/formatTarget";
+import { isOutcome, Outcome, outcomeText } from "../../../workout/eventOutcome";
+import { isRestPreset } from "../../../utils/presets";
+import { deleteWorkout } from "../../../db/workouts";
 import { resolveEventPreset } from "../../../workout/planWorkout";
 import { sortLayout } from "../../../workout/templateLayout";
 import { Field } from "../../ui/Field";
@@ -34,11 +31,9 @@ import { P } from "../../P";
 import { HeroBackdrop } from "../../presets/PresetHero";
 import { RealButton } from "../../ui/RealButton";
 import { ColorPicker } from "../ColorPicker";
+import { RoutinePreview } from "./RoutinePreview";
 import { useEvent } from "../../../hooks/EventContext";
 import { onDataChanged } from "../../../data/onDataChanged";
-
-// The sheet previews the first few exercises; the rest are counted
-const PREVIEW_COUNT = 4;
 
 /** A raised square action under the header (Colour, Delete). */
 const ActionChip = ({
@@ -131,6 +126,13 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
   // selectedEvent is a snapshot from when it was tapped, so read lock/colour from the live map
   const event = events.get(dayKey)?.find(e => e.id === id) ?? selectedEvent;
 
+  const rest = isRestPreset(preset ?? event);
+  const outcome = async (status: Outcome, note = "") => {
+    await saveOutcome(event, preset?.id ?? null, status, note);
+    setWorkout(await getWorkoutForEvent(event.id));
+    reloadWorkoutStatus();
+  };
+
   const updateEvent = (changes: Partial<SelectEvent>) => {
     setEvents(prev => {
       const next = new Map(prev);
@@ -150,7 +152,6 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
   const subtitle = items.length
     ? `${items.length} ${items.length === 1 ? "exercise" : "exercises"}`
     : "No exercises";
-  const byId = new Map(exercises.map(e => [e.id, e]));
   // Yellow is too light for white text, as on the calendar pill
   const onColor = event.color === "#eab308" ? "#121212" : "#FFFFFF";
 
@@ -190,71 +191,8 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
         </P>
       </Lip>
 
-      {items.length > 0 && (
-        <View>
-          {items.slice(0, PREVIEW_COUNT).map(item => {
-            const exercise = byId.get(item.exerciseId);
-            return (
-              <View
-                key={item.id}
-                className="flex-row items-center gap-2.5 py-2.5 border-b border-[#2c2c2b]"
-              >
-                <View className="rounded-full size-2" style={{ backgroundColor: event.color }} />
-                <P className="flex-1 text-[15px]" numberOfLines={1}>
-                  {exercise?.name ?? "Unknown exercise"}
-                </P>
-                <P className="text-[13px] text-[#8e8e93]">
-                  {formatTarget(
-                    (exercise?.kind ?? "reps") as ExerciseKind,
-                    item.sets,
-                    item.targetMin,
-                    item.targetMax,
-                    null
-                  )}
-                </P>
-              </View>
-            );
-          })}
-          {items.length > PREVIEW_COUNT && (
-            <P className="pt-2 text-[13px] text-[#8e8e93]">+ {items.length - PREVIEW_COUNT} more</P>
-          )}
-        </View>
-      )}
-
-      <View className="flex-row gap-2">
-        <ActionChip
-          label="Colour"
-          icon={<View className="rounded-full size-5" style={{ backgroundColor: event.color }} />}
-          onPress={() => setIsColorPickerModalVisible(true)}
-        />
-        <ActionChip
-          label="Delete"
-          danger
-          icon={<FontAwesome name="trash" size={20} color="#ff6b6b" />}
-          onPress={async () => {
-            deleteEvent(id);
-            setEvents(prev => {
-              const next = new Map(prev);
-              next.set(
-                dayKey,
-                (prev.get(dayKey) ?? []).filter(e => e.id !== id)
-              );
-              return next;
-            });
-            onDataChanged();
-            closeModal();
-          }}
-        />
-      </View>
-      <ColorPicker
-        onPick={async color => {
-          await db.update(eventsTable).set({ color }).where(eq(eventsTable.id, id));
-          updateEvent({ color });
-          onDataChanged();
-        }}
-      />
       <View className="gap-2.5">
-        {!workout && canStart && (
+        {!workout && canStart && !rest && (
           <RealButton
             title="Start workout"
             color={event.color}
@@ -290,41 +228,130 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
             }}
           />
         )}
-        {workout?.status === "cancelled" && (
-          <P className="text-center text-[#a1a1a6]">
-            Didn't train{workout.note ? `: ${workout.note}` : ""}
-          </P>
+        {workout && isOutcome(workout.status) && (
+          <View className="items-center gap-1">
+            <P className="text-center text-[#a1a1a6]">
+              {outcomeText(workout.status, workout.note)}
+            </P>
+            {/* Outcomes save on one tap, so a mis-tap needs an easy way back */}
+            <Pressable
+              accessibilityRole="button"
+              onPress={async () => {
+                deleteWorkout(workout.id);
+                setWorkout(null);
+                reloadWorkoutStatus();
+              }}
+              hitSlop={8}
+            >
+              <P className="text-[15px] text-primary">Undo</P>
+            </Pressable>
+          </View>
+        )}
+        {!workout && rest && (
+          // A rest day can't be "not trained": it went as planned, you trained anyway, or you were sick
+          <View className="gap-2.5">
+            <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">How did it go?</P>
+            <RealButton variant="success" title="Rested" onPress={() => outcome("rested")} />
+            <View className="flex-row gap-2.5">
+              <View className="flex-1">
+                <RealButton
+                  variant="neutral"
+                  title="Didn't rest"
+                  onPress={() => outcome("didnt_rest")}
+                />
+              </View>
+              <View className="flex-1">
+                <RealButton variant="neutral" title="Sick" onPress={() => outcome("sick")} />
+              </View>
+            </View>
+          </View>
         )}
         {!workout &&
+          !rest &&
           (cancelling ? (
             <View className="gap-2">
               <Field
                 label="Why? (optional)"
                 value={cancelNote}
                 onChangeText={setCancelNote}
-                placeholder="e.g. sick"
+                placeholder="e.g. knee pain"
                 autoFocus
               />
               <RealButton
                 variant="danger"
                 title="Save as not trained"
                 onPress={async () => {
-                  await cancelTraining(event, preset?.id ?? null, cancelNote);
+                  await outcome("cancelled", cancelNote);
                   setCancelling(false);
                   setCancelNote("");
-                  reloadWorkoutStatus();
                 }}
               />
             </View>
           ) : (
-            <Pressable
-              onPress={() => setCancelling(true)}
-              className="items-center justify-center h-11"
-            >
-              <P className="text-base text-[#a1a1a6]">Didn't train</P>
-            </Pressable>
+            <View className="flex-row gap-2.5">
+              <View className="flex-1">
+                <RealButton
+                  variant="neutral"
+                  title="Didn't train"
+                  onPress={() => setCancelling(true)}
+                />
+              </View>
+              <View className="flex-1">
+                <RealButton variant="neutral" title="Sick" onPress={() => outcome("sick")} />
+              </View>
+            </View>
           ))}
       </View>
+      {/* The day first (start or skip it), then the routine folded away until you want it */}
+      {!rest && items.length > 0 && <RoutinePreview items={items} exercises={exercises} />}
+      {preset && !rest && (
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => {
+            closeModal();
+            router.push(`/presets/${preset.id}`);
+          }}
+          hitSlop={8}
+          className="flex-row items-center self-start gap-1 px-1"
+        >
+          <P className="text-[15px] text-primary" fontFamily="Rubik-Medium">
+            Edit routine
+          </P>
+          <Ionicons name="chevron-forward" size={16} color="#0A84FF" />
+        </Pressable>
+      )}
+      <View className="flex-row gap-2">
+        <ActionChip
+          label="Colour"
+          icon={<View className="rounded-full size-5" style={{ backgroundColor: event.color }} />}
+          onPress={() => setIsColorPickerModalVisible(true)}
+        />
+        <ActionChip
+          label="Delete"
+          danger
+          icon={<FontAwesome name="trash" size={20} color="#ff6b6b" />}
+          onPress={async () => {
+            deleteEvent(id);
+            setEvents(prev => {
+              const next = new Map(prev);
+              next.set(
+                dayKey,
+                (prev.get(dayKey) ?? []).filter(e => e.id !== id)
+              );
+              return next;
+            });
+            onDataChanged();
+            closeModal();
+          }}
+        />
+      </View>
+      <ColorPicker
+        onPick={async color => {
+          await db.update(eventsTable).set({ color }).where(eq(eventsTable.id, id));
+          updateEvent({ color });
+          onDataChanged();
+        }}
+      />
     </Sheet>
   );
 };

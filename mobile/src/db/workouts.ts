@@ -29,16 +29,26 @@ export const loadFinishedDurations = async () => {
       eventId: workoutsTable.eventId,
       startedAt: workoutsTable.startedAt,
       finishedAt: workoutsTable.finishedAt,
+      pausedMs: workoutsTable.pausedMs,
     })
     .from(workoutsTable)
     .where(and(eq(workoutsTable.status, "finished"), isNotNull(workoutsTable.eventId)));
 
   const result = new Map<number, number>();
   for (const r of rows) {
-    const minutes = workoutMinutes(r.startedAt, r.finishedAt);
+    const minutes = workoutMinutes(r.startedAt, r.finishedAt, r.pausedMs);
     if (minutes != null) result.set(r.eventId as number, minutes);
   }
   return result;
+};
+
+/** eventId → note of a day outcome (e.g. why you didn't train), for the week view's subline. */
+export const loadOutcomeNotes = async () => {
+  const rows = await db
+    .select({ eventId: workoutsTable.eventId, note: workoutsTable.note })
+    .from(workoutsTable)
+    .where(and(isNotNull(workoutsTable.eventId), isNotNull(workoutsTable.note)));
+  return new Map(rows.map(r => [r.eventId as number, r.note as string]));
 };
 
 /**

@@ -26,6 +26,7 @@ import {
   ExerciseCard,
 } from "../../src/components/workout/ExerciseCard";
 import { ExerciseMenuSheet } from "../../src/components/workout/ExerciseMenuSheet";
+import { DiscardWorkoutSheet } from "../../src/components/workout/DiscardWorkoutSheet";
 import { EndWorkoutSheet } from "../../src/components/workout/EndWorkoutSheet";
 import { FinishPage } from "../../src/components/workout/FinishPage";
 import { SetEditor } from "../../src/components/workout/SetEditor";
@@ -58,10 +59,18 @@ import {
   updateWorkout,
   updateWorkoutBodyweight,
   endWorkout,
+  pauseWorkout,
+  resumeWorkout,
 } from "../../src/db/workoutSession";
 import { useEvent } from "../../src/hooks/EventContext";
 import { formatSet } from "../../src/workout/formatSet";
-import { ghostSets, pickLastEntry, singleBands } from "../../src/workout/ghostValues";
+import {
+  draftWithLoad,
+  ghostSets,
+  pickLastEntry,
+  singleBands,
+} from "../../src/workout/ghostValues";
+import { discardCopy } from "../../src/workout/discardCopy";
 import { SECTION_LABEL } from "../../src/workout/labels";
 import { afterConfirm } from "../../src/workout/restTimer";
 import {
@@ -111,7 +120,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const color = preset?.color ?? FALLBACK_COLOR;
   const editable = workout.status !== "cancelled";
   const isActive = workout.status === "active";
-  const elapsed = useWorkoutClock(workout.startedAt, isActive ? null : workout.finishedAt);
+  const elapsed = useWorkoutClock(workout);
   // A cancelled session has no span to show
   const clock = isActive || workout.finishedAt ? elapsed : "";
 
@@ -125,6 +134,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const pickerBack = useRef<(() => boolean) | null>(null);
   const [finishing, setFinishing] = useState(false);
   const [confirmingEnd, setConfirmingEnd] = useState(false);
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuFor, setMenuFor] = useState<SessionExercise | null>(null);
   const [weighing, setWeighing] = useState(false);
@@ -171,7 +181,10 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const ghostsByExercise = useMemo(
     () =>
       new Map(
-        detail.exercises.map(we => [we.id, ghostSets(lastByWe.get(we.id) ?? [], we.plannedSets)])
+        detail.exercises.map(we => [
+          we.id,
+          ghostSets(lastByWe.get(we.id) ?? [], we.plannedSets, we.targetLoadKg),
+        ])
       ),
     [detail.exercises, lastByWe]
   );
@@ -269,11 +282,26 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
 
   const handlers: CardHandlers = {
     onConfirmGhost: (we, ghost) => guard(() => save(we, ghost)),
-    onOpenRow: (we, row) => guard(() => setEditing({ we, setId: row.setId, draft: row.draft })),
+    onOpenRow: (we, row) =>
+      guard(() =>
+        setEditing({
+          we,
+          setId: row.setId,
+          // A blank planned row starts at the routine's kg; logged and ghost rows keep their own
+          draft: row.draft ?? draftWithLoad(null, we.exercise.perSide, we.targetLoadKg),
+        })
+      ),
     onAddSet: we =>
       guard(() => {
         const last = lastByWe.get(we.id)?.at(-1);
-        setEditing({ we, draft: last ? singleBands(last) : null });
+        setEditing({
+          we,
+          draft: draftWithLoad(
+            last ? singleBands(last) : null,
+            we.exercise.perSide,
+            we.targetLoadKg
+          ),
+        });
       }),
     onMenu: we => guard(() => setMenuFor(we)),
     onDeleteSet: setId =>
@@ -298,20 +326,24 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       })[0]
     : undefined;
 
-  const discard = () =>
-    Alert.alert("Discard this workout?", "All its sets are deleted. The calendar event stays.", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Discard",
-        style: "destructive",
-        onPress: async () => {
-          await clearRestTimer();
-          deleteWorkout(workout.id);
-          reloadWorkoutStatus();
-          router.back();
-        },
-      },
-    ]);
+  const setCount = detail.exercises.reduce((n, we) => n + we.sets.length, 0);
+  const discardMenu = discardCopy(setCount);
+
+  // Back to wherever the workout was opened from; opening it again resumes it
+  const pause = async () => {
+    await clearRestTimer();
+    await pauseWorkout(workout.id);
+    reloadWorkoutStatus();
+    router.back();
+  };
+
+  const discard = async () => {
+    setConfirmingDiscard(false);
+    await clearRestTimer();
+    deleteWorkout(workout.id);
+    reloadWorkoutStatus();
+    router.back();
+  };
 
   const toggle = (id: string) =>
     setToggled(t => {
@@ -425,11 +457,19 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         onClose={() => setMenuOpen(false)}
         items={[
           {
+            key: "pause",
+            label: "Pause workout",
+            description: "Stops the clock. Resume when you're back.",
+            icon: "pause-outline",
+            onPress: pause,
+          },
+          {
             key: "discard",
-            label: "Discard workout",
+            label: discardMenu.action,
+            description: discardMenu.hint,
             icon: "trash-outline",
             destructive: true,
-            onPress: discard,
+            onPress: () => setConfirmingDiscard(true),
           },
         ]}
       />
@@ -580,6 +620,14 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         />
       </Sheet>
 
+      {confirmingDiscard && (
+        <DiscardWorkoutSheet
+          setCount={setCount}
+          onCancel={() => setConfirmingDiscard(false)}
+          onDiscard={discard}
+        />
+      )}
+
       {confirmingEnd && (
         <EndWorkoutSheet
           detail={detail}
@@ -624,13 +672,31 @@ export default function WorkoutScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [detail, setDetail] = useState<SessionDetail | null>(null);
 
+  const { reloadWorkoutStatus } = useEvent();
+  // The context hands out a new function on each render; the focus effect shouldn't re-run for it
+  const reloadStatus = useRef(reloadWorkoutStatus);
+  reloadStatus.current = reloadWorkoutStatus;
+
   const reload = useCallback(async () => {
     setDetail(await loadSession(id));
   }, [id]);
 
-  useEffect(() => {
-    reload();
-  }, [reload]);
+  // Opening a paused workout resumes it, so no set is ever logged on a stopped clock
+  useFocusEffect(
+    useCallback(() => {
+      (async () => {
+        const session = await loadSession(id);
+        if (
+          session &&
+          session.workout.status === "active" &&
+          (await resumeWorkout(session.workout))
+        ) {
+          setDetail(await loadSession(id));
+          reloadStatus.current();
+        } else setDetail(session);
+      })();
+    }, [id])
+  );
 
   if (!detail) return <View className="flex-1 bg-background" />;
   return <Loaded detail={detail} reload={reload} />;

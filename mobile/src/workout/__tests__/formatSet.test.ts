@@ -14,6 +14,10 @@ const seg = (s: Partial<SegmentDraft>): SegmentDraft => ({
 const names = new Map([["b1", "Gornation heavy"]]);
 
 describe("formatSet", () => {
+  it("shows a long hold in minutes", () => {
+    expect(formatSet([seg({ seconds: 300 })], "time", "bodyweight", names)).toBe("5 min");
+    expect(formatSet([seg({ seconds: 40 })], "time", "bodyweight", names)).toBe("40 s");
+  });
   it("shows reps and added load", () => {
     expect(formatSet([seg({ reps: 8, loadKg: 14 })], "reps", "bodyweight", names)).toBe(
       "8 · +14 kg"

@@ -25,6 +25,7 @@ import {
   snapBubble,
 } from "../../workout/bubblePosition";
 import { formatClock } from "../../workout/formatClock";
+import { isPaused } from "../../workout/pause";
 import { workoutProgress } from "../../workout/sessionFlow";
 import { isUnfinished } from "../../workout/unfinished";
 import { useRestTimer } from "../../workout/useRestTimer";
@@ -100,7 +101,7 @@ const Bubble = ({
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
-  const clock = useWorkoutClock(workout.startedAt, null);
+  const clock = useWorkoutClock(workout);
   const { timer, secondsLeft } = useRestTimer();
   const glow = useGlow();
 
@@ -168,11 +169,13 @@ const Bubble = ({
     shadowOpacity: glow.value,
   }));
 
-  const resting = !!timer;
+  // Pausing clears the rest timer, so a paused bubble never shows a rest
+  const paused = isPaused(workout);
+  const resting = !!timer && !paused;
   // Re-checked on every clock tick; past six hours the workout is probably forgotten
   const stale = isUnfinished(workout.startedAt, new Date());
   const restFraction = timer?.totalSec ? Math.min(1, secondsLeft / timer.totalSec) : 1;
-  const ringColor = stale ? STALE_GREY : resting ? REST_GREEN : color;
+  const ringColor = stale || paused ? STALE_GREY : resting ? REST_GREEN : color;
   // "Next: Chin-up · set 3" → "next Chin-up" over "set 3", each on its own line under the clock
   const [restNext, restSet] = (timer?.body ?? "").replace(/^Next:\s*/, "next ").split(" · ");
 
@@ -184,7 +187,9 @@ const Bubble = ({
         accessibilityLabel={
           resting
             ? `Rest ${formatClock(secondsLeft * 1000)} left, open workout`
-            : `Workout ${clock}${stale ? ", still running after 6 hours" : ""}, open`
+            : paused
+              ? `Workout paused at ${clock}, open to resume`
+              : `Workout ${clock}${stale ? ", still running after 6 hours" : ""}, open`
         }
         accessibilityActions={[{ name: "activate" }]}
         onAccessibilityAction={open}
@@ -221,7 +226,7 @@ const Bubble = ({
             numberOfLines={1}
             style={{ color: ringColor, maxWidth: SIZE - 30 }}
           >
-            {resting ? "Rest" : title}
+            {resting ? "Rest" : paused ? "Paused" : title}
           </P>
           <P
             className="text-[15px] leading-[18px] text-white"
@@ -235,7 +240,7 @@ const Bubble = ({
             numberOfLines={1}
             style={{ maxWidth: SIZE - 28 }}
           >
-            {resting ? restNext : "still going"}
+            {resting ? restNext : paused ? "tap to resume" : "still going"}
           </P>
           {resting && restSet ? (
             <P className="text-[10px] leading-[12px] text-white" fontFamily="Rubik-SemiBold">

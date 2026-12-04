@@ -18,7 +18,7 @@ import { DynamicHeader } from "../../src/components/ScrollHeader";
 import { SlidingTabs } from "../../src/components/ui/SlidingTabs";
 import { SelectEvent } from "../../src/db/types";
 import { useMonthEvents } from "../../src/hooks/useMonthEvents";
-import { weekStartOf, weekTitle } from "../../src/utils/week";
+import { monthOfWeek, weekStartOf, weekTitle } from "../../src/utils/week";
 
 type CalendarView = "week" | "month";
 
@@ -48,8 +48,8 @@ export default function TabOneScreen() {
   // The loader keeps two months either side loaded, so a week spanning two months is covered
   useMonthEvents(view === "week" ? startOfMonth(currentWeek) : currentMonth);
 
-  // Switching keeps your place: Month opens on the week's month, Week opens on today's week when
-  // that month holds today, otherwise on the month's first week
+  // Switching keeps your place: Month opens on the week's month (see monthOfWeek), Week opens on
+  // today's week when that month holds today, otherwise on the month's first week
   // The pill moves first; the pager swap (which mounts three weeks or months) waits a frame, so
   // the pill doesn't sit still until the new pages are built
   const changeView = (next: CalendarView) => {
@@ -57,7 +57,9 @@ export default function TabOneScreen() {
     setTab(next);
     requestAnimationFrame(() => {
       if (next === "month") {
-        setMonthIndex(differenceInCalendarMonths(currentWeek, anchorMonth));
+        setMonthIndex(
+          differenceInCalendarMonths(monthOfWeek(currentWeek, new Date()), anchorMonth)
+        );
       } else {
         const target = isSameMonth(currentMonth, new Date()) ? new Date() : currentMonth;
         setWeekIndex(differenceInCalendarWeeks(target, anchorWeek, WEEK));

@@ -1,18 +1,24 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { GestureResponderEvent, Pressable } from "react-native";
 import { SelectEvent } from "../../db/types";
 import { Lip } from "../ui/Lip";
 import { useEvent } from "../../hooks/EventContext";
+import { isRestPreset } from "../../utils/presets";
+import { isMissed, outcomeTag } from "../../workout/eventOutcome";
+import { resolveEventPreset } from "../../workout/planWorkout";
 import { P } from "../P";
 
 interface Props extends SelectEvent {
   onPress: ((event: GestureResponderEvent) => void) | undefined;
 }
 
-export const CalendarEvent = ({ id, color, title, onPress }: Props) => {
-  const { workoutStatus } = useEvent();
+export const CalendarEvent = ({ onPress, ...event }: Props) => {
+  const { id, color, title } = event;
+  const { workoutStatus, presets } = useEvent();
   const textColor = color === "#eab308" ? "#121212" : "#FFFFFF";
-  const done = workoutStatus.get(id) === "finished";
+  const status = workoutStatus.get(id);
+  // Trained days look like planned ones; only a plan that didn't happen is struck through
+  const missed = isMissed(status, isRestPreset(resolveEventPreset(event, presets) ?? event));
+  const tag = outcomeTag(status);
   return (
     <Pressable
       onPress={onPress}
@@ -26,13 +32,26 @@ export const CalendarEvent = ({ id, color, title, onPress }: Props) => {
         color={color}
         lipColor="rgba(0,0,0,0.35)"
         radius={6}
+        style={missed ? { opacity: 0.45 } : undefined}
         faceClassName="px-[0.3rem] justify-center items-center flex-row gap-0.5"
       >
-        {done && <Ionicons name="checkmark" size={12} color={textColor} />}
-        <P className="text-sm" fontFamily="Rubik-Medium" style={{ color: textColor }}>
+        <P
+          className="text-sm"
+          fontFamily="Rubik-Medium"
+          style={{ color: textColor, textDecorationLine: missed ? "line-through" : "none" }}
+        >
           {title}
         </P>
       </Lip>
+      {tag && (
+        <P
+          className="text-[11px] text-center mt-0.5"
+          numberOfLines={1}
+          style={{ color: tag === "sick" ? "#ff6961" : "#a1a1a6" }}
+        >
+          {tag}
+        </P>
+      )}
     </Pressable>
   );
 };

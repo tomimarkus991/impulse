@@ -3,6 +3,8 @@ import { requireOptionalNativeModule } from "expo";
 type WorkoutNotificationNative = {
   showWorkout(title: string, startedAtMs: number, url: string): void;
   showRest(title: string, body: string, endsAtMs: number, startedAtMs: number, url: string): void;
+  /** Absent from builds made before pausing; see showPausedNotification */
+  showPaused?(title: string, text: string, url: string): void;
   hide(): void;
   scheduleRestSound(atMs: number): void;
   cancelRestSound(): void;
@@ -44,6 +46,20 @@ export const showRestNotification = (
   startedAtMs: number,
   url: string
 ) => native?.showRest(title, body, endsAtMs, startedAtMs, url);
+
+/**
+ * The notification of a paused workout: `text` ("Paused · 23:41") and no clock. A build made
+ * before pausing lacks it and keeps showing the clock, now counting from `startedAtMs`.
+ */
+export const showPausedNotification = (
+  title: string,
+  text: string,
+  startedAtMs: number,
+  url: string
+) =>
+  native?.showPaused
+    ? native.showPaused(title, text, url)
+    : native?.showWorkout(title, startedAtMs, url);
 
 export const hideWorkoutNotification = () => native?.hide();
 

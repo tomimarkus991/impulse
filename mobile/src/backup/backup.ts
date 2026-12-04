@@ -205,6 +205,7 @@ const parseTemplateItem = (value: unknown, i: number): SelectTemplateItem => {
     targetMax: num(r.targetMax),
     restSec: num(r.restSec),
     note: str(r.note),
+    loadKg: num(r.loadKg),
   };
 };
 
@@ -224,6 +225,9 @@ const parseWorkout = (value: unknown, i: number): SelectWorkout => {
     bodyweightKg: num(r.bodyweightKg),
     programLabel: str(r.programLabel),
     note: str(r.note),
+    // Absent in backups made before workouts could pause
+    pausedAt: str(r.pausedAt),
+    pausedMs: num(r.pausedMs) ?? 0,
   };
 };
 
@@ -246,6 +250,7 @@ const parseWorkoutExercise = (value: unknown, i: number): SelectWorkoutExercise 
     targetMin: num(r.targetMin),
     targetMax: num(r.targetMax),
     restSec: num(r.restSec),
+    targetLoadKg: num(r.targetLoadKg),
     status: r.status as string,
     note: str(r.note),
   };

@@ -1,3 +1,4 @@
+import { defaultSegments } from "./planWorkout";
 import type { HistoryEntry, SetDraft } from "./types";
 
 const latestFirst = (a: HistoryEntry, b: HistoryEntry) => b.startedAt.localeCompare(a.startedAt);
@@ -17,14 +18,47 @@ export const pickLastEntry = (
 /**
  * One ghost per row. Rows = planned sets, or last time's count for an added exercise.
  * Extra planned rows repeat last time's final set; null means an empty row.
+ * `loadKg` (the routine's kg) replaces each set's starting kg; a drop's lighter kg stays.
  */
-export const ghostSets = (last: SetDraft[], plannedSets: number): (SetDraft | null)[] => {
+export const ghostSets = (
+  last: SetDraft[],
+  plannedSets: number,
+  loadKg: number | null = null
+): (SetDraft | null)[] => {
   const rows = plannedSets > 0 ? plannedSets : last.length;
   return Array.from({ length: rows }, (_, i) => {
     const from = last[i] ?? last[last.length - 1];
-    return from ? singleBands(from) : null;
+    return from ? withLoad(singleBands(from), loadKg) : null;
   });
 };
+
+const withLoad = (set: SetDraft, loadKg: number | null): SetDraft => {
+  if (loadKg == null) return set;
+  const start = set.segments[0]?.loadKg ?? null;
+  return {
+    ...set,
+    segments: set.segments.map((seg, i) =>
+      i === 0 || seg.loadKg === start ? { ...seg, loadKg } : seg
+    ),
+  };
+};
+
+/**
+ * A set to open the editor with: `draft` (a copy of an earlier set, or null for a blank one) at the
+ * routine's kg. Null stays null when the routine has no kg.
+ */
+export const draftWithLoad = (
+  draft: SetDraft | null,
+  perSide: boolean,
+  loadKg: number | null
+): SetDraft | null => {
+  if (loadKg == null) return draft;
+  return withLoad(draft ?? { warmup: false, segments: defaultSegments(perSide) }, loadKg);
+};
+
+/** The kg a past session started with: its first work set's, or null when it had none. */
+export const startingLoad = (sets: SetDraft[]): number | null =>
+  sets.find(s => !s.warmup)?.segments.find(seg => seg.loadKg != null)?.loadKg ?? null;
 
 /**
  * A past set with every band used once. Bands are now just on or off; an old set saved with a

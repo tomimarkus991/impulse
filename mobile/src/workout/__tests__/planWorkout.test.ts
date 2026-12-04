@@ -12,7 +12,7 @@ const preset = (id: number, title: string, archived = false) => ({
 });
 
 describe("planFromTemplate", () => {
-  it("copies targets and carries the last note, falling back to the template note", () => {
+  it("copies targets and kg, and carries the last note, falling back to the template note", () => {
     let n = 0;
     const rows = planFromTemplate(
       "w1",
@@ -29,6 +29,7 @@ describe("planFromTemplate", () => {
           targetMax: 8,
           restSec: 180,
           note: "template note",
+          loadKg: 20,
         },
         {
           id: "t2",
@@ -42,6 +43,7 @@ describe("planFromTemplate", () => {
           targetMax: null,
           restSec: null,
           note: "rings 7",
+          loadKg: null,
         },
       ],
       new Map([["pull", "last time: slow negatives"]]),
@@ -59,6 +61,7 @@ describe("planFromTemplate", () => {
         targetMin: 6,
         targetMax: 8,
         restSec: 180,
+        targetLoadKg: 20,
         status: "planned",
         note: "last time: slow negatives",
       },
@@ -73,6 +76,7 @@ describe("planFromTemplate", () => {
         targetMin: null,
         targetMax: null,
         restSec: null,
+        targetLoadKg: null,
         status: "planned",
         note: "rings 7",
       },

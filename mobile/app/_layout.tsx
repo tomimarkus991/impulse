@@ -13,6 +13,7 @@ import "react-native-reanimated";
 import "../global.css";
 import migrations from "../src/drizzle/migrations";
 import { OngoingWorkoutNotification } from "../src/components/workout/OngoingWorkoutNotification";
+import { ActiveWorkoutPromptHost } from "../src/components/workout/ActiveWorkoutPrompt";
 import { OverlayWorkoutBubble } from "../src/components/workout/OverlayWorkoutBubble";
 import { WorkoutBubble } from "../src/components/workout/WorkoutBubble";
 import { ModalProvider } from "../src/hooks/ModalContext";
@@ -183,6 +184,7 @@ function RootLayoutNav() {
                 </Stack>
                 <WorkoutBubble />
                 <OverlayWorkoutBubble />
+                <ActiveWorkoutPromptHost />
                 <UnfinishedNotificationOpener />
               </ReportRoot>
             </SelectProvider>

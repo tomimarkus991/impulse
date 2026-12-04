@@ -31,7 +31,7 @@ import {
 import type { SelectExercise, SelectTemplateItem } from "../../src/db/types";
 import { archivePreset, updatePreset } from "../../src/db/presets";
 import { isRestPreset } from "../../src/utils/presets";
-import { startWorkoutNow } from "../../src/db/workoutSession";
+import { lastStartingLoad, startWorkoutNow } from "../../src/db/workoutSession";
 import { useEvent } from "../../src/hooks/EventContext";
 import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
 import {
@@ -51,10 +51,16 @@ export default function TemplateEditorScreen() {
   const [items, setItems] = useState<SelectTemplateItem[]>([]);
   const [exercises, setExercises] = useState<SelectExercise[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
-  // Open cards are tracked here, so a card stays open across reloads. A freshly added card opens.
+  // Picking exercises for a superset: cards show a select circle and a tap selects instead of opening
+  const [supersetMode, setSupersetMode] = useState(false);
+  const endSupersetMode = () => {
+    setSupersetMode(false);
+    setSelected([]);
+  };
+  // The open card is tracked here, so it stays open across reloads. A freshly added card opens.
+  // One at a time: opening another card closes this one
   const [openIds, setOpenIds] = useState<string[]>([]);
-  const toggleOpen = (id: string) =>
-    setOpenIds(o => (o.includes(id) ? o.filter(x => x !== id) : [...o, id]));
+  const toggleOpen = (id: string) => setOpenIds(o => (o.includes(id) ? [] : [id]));
   const [picking, setPicking] = useState(false);
   // Closes the picker's open info or filter panel; set by the picker
   const pickerBack = useRef<(() => boolean) | null>(null);
@@ -109,8 +115,10 @@ export default function TemplateEditorScreen() {
       targetMax: null,
       restSec: null,
       note: null,
+      // Last time's kg, so a routine built from past training starts where you are
+      loadKg: await lastStartingLoad(exercise.id, presetId),
     });
-    setOpenIds(o => [...o, row.id]);
+    setOpenIds([row.id]);
     reload();
   };
 
@@ -125,7 +133,7 @@ export default function TemplateEditorScreen() {
   const applyLayout = (changes: ReturnType<typeof moveItem>) => {
     if (!changes.length) return;
     saveTemplateLayout(changes);
-    setSelected([]);
+    endSupersetMode();
     reload();
   };
 
@@ -232,6 +240,17 @@ export default function TemplateEditorScreen() {
           contentContainerClassName="gap-3 px-5 pt-4 pb-36"
           keyboardShouldPersistTaps="handled"
         >
+          {sorted.length >= 2 && (
+            <View className="flex-row justify-end">
+              <RealButton
+                variant={supersetMode ? "primary" : "neutral"}
+                size="pillSm"
+                icon={supersetMode ? "close" : "link"}
+                title={supersetMode ? "Cancel superset" : "Superset"}
+                onPress={() => (supersetMode ? endSupersetMode() : setSupersetMode(true))}
+              />
+            </View>
+          )}
           {sorted.length === 0 && (
             <P className="text-center text-[#a1a1a6]">
               No exercises yet. Without exercises this preset stays a plain calendar event.
@@ -254,7 +273,8 @@ export default function TemplateEditorScreen() {
                     item={item}
                     exercise={byId.get(item.exerciseId)}
                     selected={selected.includes(item.id)}
-                    open={openIds.includes(item.id)}
+                    supersetMode={supersetMode}
+                    open={!supersetMode && openIds.includes(item.id)}
                     onToggleOpen={() => toggleOpen(item.id)}
                     onToggleSelect={() =>
                       setSelected(s =>
@@ -278,22 +298,26 @@ export default function TemplateEditorScreen() {
           {addButton}
         </ScrollView>
 
-        {!typing && (selected.length > 0 || (items.length > 0 && preset)) && (
+        {!typing && (supersetMode || (items.length > 0 && preset)) && (
           <View className="absolute bottom-0 left-0 right-0 gap-2 px-5 pt-3 pb-8 bg-background">
-            {selected.length > 0 ? (
+            {supersetMode ? (
               <>
                 <View className="flex-row items-center gap-2">
                   <Ionicons name="link" size={15} color="#0A84FF" />
                   <P className="flex-1 text-[13px] text-[#a1a1a6]">
-                    {selected.length === 1 && !selectedGroups.length
-                      ? "Select 2+ exercises to make a superset"
-                      : `${selected.length} selected for superset`}
+                    {selected.length === 0
+                      ? "Tap exercises to put them in a superset"
+                      : selected.length === 1 && !selectedGroups.length
+                        ? "Select 2+ exercises to make a superset"
+                        : `${selected.length} selected for superset`}
                   </P>
-                  <Pressable onPress={() => setSelected([])} hitSlop={8}>
-                    <P className="text-[13px] text-primary" fontFamily="Rubik-Medium">
-                      Clear
-                    </P>
-                  </Pressable>
+                  {selected.length > 0 && (
+                    <Pressable onPress={() => setSelected([])} hitSlop={8}>
+                      <P className="text-[13px] text-primary" fontFamily="Rubik-Medium">
+                        Clear
+                      </P>
+                    </Pressable>
+                  )}
                 </View>
                 {selected.length >= 2 ? (
                   <RealButton

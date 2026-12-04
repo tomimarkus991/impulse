@@ -140,6 +140,7 @@ const workoutData = {
       targetMax: 8,
       restSec: 180,
       note: null,
+      loadKg: 20,
     } satisfies SelectTemplateItem,
   ],
   workouts: [
@@ -153,6 +154,8 @@ const workoutData = {
       bodyweightKg: 80,
       programLabel: null,
       note: null,
+      pausedAt: null,
+      pausedMs: 0,
     } satisfies SelectWorkout,
   ],
   workoutExercises: [
@@ -167,6 +170,7 @@ const workoutData = {
       targetMin: 6,
       targetMax: 8,
       restSec: 180,
+      targetLoadKg: 20,
       status: "planned",
       note: null,
     } satisfies SelectWorkoutExercise,

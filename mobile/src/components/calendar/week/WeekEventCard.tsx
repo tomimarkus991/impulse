@@ -2,7 +2,9 @@ import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import { SelectEvent } from "../../../db/types";
 import { useEvent } from "../../../hooks/EventContext";
+import { isRestPreset } from "../../../utils/presets";
 import { eventSubline } from "../../../utils/week";
+import { isMissed } from "../../../workout/eventOutcome";
 import { resolveEventPreset } from "../../../workout/planWorkout";
 import { P } from "../../P";
 import { HeroBackdrop } from "../../presets/PresetHero";
@@ -22,6 +24,8 @@ interface Props {
   active: boolean;
   templateCounts: Map<number, number>;
   durations: Map<number, number>;
+  /** eventId → outcome note, e.g. why you didn't train */
+  notes: Map<number, string>;
   onPress: () => void;
 }
 
@@ -32,6 +36,7 @@ export const WeekEventCard = ({
   active,
   templateCounts,
   durations,
+  notes,
   onPress,
 }: Props) => {
   const { presets, workoutStatus } = useEvent();
@@ -42,7 +47,9 @@ export const WeekEventCard = ({
     status,
     minutes: durations.get(event.id) ?? null,
     exerciseCount,
+    note: notes.get(event.id),
   });
+  const missed = isMissed(status, isRestPreset(preset ?? event));
   // Start needs a template to copy; Resume only needs the running session
   const showStart = isToday && preset != null && (status === "active" || !!exerciseCount);
 
@@ -60,6 +67,8 @@ export const WeekEventCard = ({
       onPress={onPress}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
+      // A plan that didn't happen fades and is struck through, as on the month view
+      style={missed ? { opacity: 0.5 } : undefined}
     >
       {/* The event's colour with the preset page's shading and drifting bubbles, clipped to the face */}
       <Lip
@@ -79,7 +88,7 @@ export const WeekEventCard = ({
               className="text-[17px]"
               fontFamily="Rubik-SemiBold"
               numberOfLines={1}
-              style={{ color: onColor }}
+              style={{ color: onColor, textDecorationLine: missed ? "line-through" : "none" }}
             >
               {event.title}
             </P>

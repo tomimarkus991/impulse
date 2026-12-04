@@ -20,11 +20,20 @@ interface Props {
   setSelectedEvent: (event: SelectEvent) => void;
   templateCounts: Map<number, number>;
   durations: Map<number, number>;
+  notes: Map<number, string>;
 }
 
 /** One week as seven day rows, Monday to Sunday. Taps behave like the month grid's days. */
 export const WeekPage = React.memo(
-  ({ anchorWeek, weekIndex, active, setSelectedEvent, templateCounts, durations }: Props) => {
+  ({
+    anchorWeek,
+    weekIndex,
+    active,
+    setSelectedEvent,
+    templateCounts,
+    durations,
+    notes,
+  }: Props) => {
     const { events } = useEvent();
     const { setIsEditEventModalVisible, setIsCreateEventModalVisible } = useModal();
     const { setSelectedDate } = useSelect();
@@ -118,6 +127,7 @@ export const WeekPage = React.memo(
                       active={active}
                       templateCounts={templateCounts}
                       durations={durations}
+                      notes={notes}
                       onPress={() => {
                         setSelectedEvent(event);
                         setIsEditEventModalVisible(true);

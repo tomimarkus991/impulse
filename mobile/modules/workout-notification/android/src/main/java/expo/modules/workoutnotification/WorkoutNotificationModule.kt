@@ -54,6 +54,12 @@ class WorkoutNotificationModule : Module() {
       post(title, "Workout in progress", startedAtMs.toLong(), countDown = false, url = url)
     }
 
+    // A paused workout: the time trained so far as plain text, with no clock ticking on
+    Function("showPaused") { title: String, text: String, url: String ->
+      cancelSwitchBack()
+      post(title, text, null, countDown = false, url = url)
+    }
+
     Function("showRest") { title: String, body: String, endsAtMs: Double, startedAtMs: Double, url: String ->
       cancelSwitchBack()
       val endsAt = endsAtMs.toLong()
@@ -132,7 +138,7 @@ class WorkoutNotificationModule : Module() {
     backToWorkout = null
   }
 
-  private fun post(title: String, text: String, whenMs: Long, countDown: Boolean, url: String) {
+  private fun post(title: String, text: String, whenMs: Long?, countDown: Boolean, url: String) {
     val ctx = context
     val notification = OngoingNotification.build(ctx, title, text, whenMs, countDown, url)
     // Kept even without permission to show it: the bubble service still needs one to run under

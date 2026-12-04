@@ -17,3 +17,10 @@ export const joinRest = (min: string, sec: string): number | null => {
   if (m === null && s === null) return null;
   return (m ?? 0) * 60 + Math.min(59, s ?? 0);
 };
+
+/** Cleans the fields after editing without filling the other one: "5" + "" stays "5" + "". */
+export const tidyRest = (min: string, sec: string): { min: string; sec: string } => {
+  const m = parseWhole(min);
+  const s = parseWhole(sec);
+  return { min: m === null ? "" : String(m), sec: s === null ? "" : String(Math.min(59, s)) };
+};

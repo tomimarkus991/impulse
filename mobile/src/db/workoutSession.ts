@@ -1,8 +1,11 @@
+import type { Outcome } from "../workout/eventOutcome";
 import { add } from "date-fns";
 import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import { onDataChanged } from "../data/onDataChanged";
 import { markDataChanged } from "../sync/upload";
+import { pickLastEntry, startingLoad } from "../workout/ghostValues";
+import { resumeChanges } from "../workout/pause";
 import { planFromTemplate } from "../workout/planWorkout";
 import { SetTags, serializeSetTags } from "../workout/setTags";
 import { DiffLine, toSkip } from "../workout/templateDiff";
@@ -55,6 +58,24 @@ export { toDraft };
 export const getActiveWorkout = async () =>
   (await db.select().from(workoutsTable).where(eq(workoutsTable.status, "active")).limit(1))[0] ??
   null;
+
+/** Stops the workout's clock; the time until it resumes stays out of its duration. */
+export const pauseWorkout = async (id: string) => {
+  await db
+    .update(workoutsTable)
+    .set({ pausedAt: new Date().toISOString() })
+    .where(and(eq(workoutsTable.id, id), eq(workoutsTable.status, "active")));
+  markDataChanged();
+};
+
+/** Starts a paused workout's clock again where it stopped; true when it was paused. */
+export const resumeWorkout = async (workout: SelectWorkout) => {
+  const changes = resumeChanges(workout, Date.now());
+  if (!changes) return false;
+  await db.update(workoutsTable).set(changes).where(eq(workoutsTable.id, workout.id));
+  markDataChanged();
+  return true;
+};
 
 export const getWorkoutForEvent = async (eventId: number) =>
   (await db.select().from(workoutsTable).where(eq(workoutsTable.eventId, eventId)).limit(1))[0] ??
@@ -171,6 +192,13 @@ export const loadHistory = async (exerciseIds: string[], excludeWorkoutId: strin
   return result;
 };
 
+/** The kg the exercise started at last time (same preset first), for a new template item. */
+export const lastStartingLoad = async (exerciseId: string, presetId: number) => {
+  const history = (await loadHistory([exerciseId], "")).get(exerciseId) ?? [];
+  const last = pickLastEntry(history, presetId);
+  return last ? startingLoad(last.sets) : null;
+};
+
 // ---------- start ----------
 
 /**
@@ -246,13 +274,18 @@ export const startWorkoutNow = async (preset: SelectPreset) => {
   };
 };
 
-/** "Didn't train": a cancelled session with a note and no exercises. */
-export const cancelTraining = async (event: SelectEvent, presetId: number | null, note: string) => {
+/** Saves what happened instead of a workout: didn't train, sick, rested or didn't rest. */
+export const saveOutcome = async (
+  event: SelectEvent,
+  presetId: number | null,
+  status: Outcome,
+  note = ""
+) => {
   await db.insert(workoutsTable).values({
     id: newId(),
     eventId: event.id,
     presetId,
-    status: "cancelled",
+    status,
     startedAt: event.start,
     note: note.trim() || null,
   });
@@ -483,8 +516,14 @@ export const endWorkout = (detail: SessionDetail) => {
         .where(inArray(workoutExercisesTable.id, skipIds))
         .run();
     }
+    const now = Date.now();
     tx.update(workoutsTable)
-      .set({ status: "finished", finishedAt: new Date().toISOString() })
+      // Finishing a paused workout ends its pause: the time paused stays out of the duration
+      .set({
+        status: "finished",
+        finishedAt: new Date(now).toISOString(),
+        ...resumeChanges(detail.workout, now),
+      })
       .where(eq(workoutsTable.id, detail.workout.id))
       .run();
   });

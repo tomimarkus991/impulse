@@ -27,7 +27,8 @@ export type SelectWorkoutSetSegment = typeof workoutSetSegmentsTable.$inferSelec
 export type ExerciseKind = "reps" | "time" | "duration";
 export type LoadStyle = "bodyweight" | "external";
 export type Section = "warmup" | "main" | "accessory";
-export type WorkoutStatus = "active" | "finished" | "cancelled";
+// The last four are day outcomes without sets (see workout/eventOutcome)
+export type WorkoutStatus = "active" | "finished" | "cancelled" | "sick" | "rested" | "didnt_rest";
 export type WorkoutExerciseStatus = "planned" | "skipped" | "added";
 export type SegmentKind = "full" | "partial" | "negative";
 export type Side = "both" | "left" | "right";

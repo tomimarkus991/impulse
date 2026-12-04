@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import type { ExerciseKind, LoadStyle, SelectEquipment, Side } from "../../db/types";
 import { formatLoad } from "../../workout/formatSet";
+import { formatSeconds } from "../../workout/formatTarget";
 import {
   addBlock,
   Block,
@@ -56,7 +57,7 @@ const valueText = (b: Block, kind: ExerciseKind) =>
   kind === "reps"
     ? `${b.reps ?? 0}`
     : kind === "time"
-      ? `${b.seconds ?? 0} s`
+      ? formatSeconds(b.seconds ?? 0)
       : `${Math.round((b.seconds ?? 0) / 60)} min`;
 
 /** The reps/seconds step of a block's main stepper. */

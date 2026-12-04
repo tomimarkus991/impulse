@@ -89,14 +89,18 @@ export const LoadPanel = ({
         </View>
         <StepButton icon="add" label="1 kg more" onStep={() => step(1)} />
       </View>
-      {showBands && loadStyle === "bodyweight" && (
+      {showBands && (
         <BandChips bands={bands} value={value} onChange={onChange} onAddBands={onAddBands} />
       )}
     </View>
   );
 };
 
-/** The user's bands as chips (tap to use or drop one), or a link to add some. */
+/**
+ * The user's bands as chips (tap to use or drop one), or a link to add some.
+ * Collapsed it shows only the bands in use plus "+ Band", so five bands don't fill the editor;
+ * "+ Band" opens every chip.
+ */
 export const BandChips = ({
   bands,
   value,
@@ -107,15 +111,19 @@ export const BandChips = ({
   value: Load;
   onChange: (load: Load) => void;
   onAddBands: () => void;
-}) =>
-  bands.length === 0 ? (
-    <Pressable onPress={onAddBands} className="flex-row items-center gap-2 h-10">
-      <Ionicons name="add-circle-outline" size={20} color="#0A84FF" />
-      <P className="text-[15px] text-primary">Add your bands</P>
-    </Pressable>
-  ) : (
+}) => {
+  const [expanded, setExpanded] = useState(false);
+  if (bands.length === 0)
+    return (
+      <Pressable onPress={onAddBands} className="flex-row items-center gap-2 h-10">
+        <Ionicons name="add-circle-outline" size={20} color="#0A84FF" />
+        <P className="text-[15px] text-primary">Add your bands</P>
+      </Pressable>
+    );
+  const shown = expanded ? bands : bands.filter(b => value.bands.some(u => u.equipmentId === b.id));
+  return (
     <View className="flex-row flex-wrap gap-2">
-      {bands.map(b => {
+      {shown.map(b => {
         const use = value.bands.find(u => u.equipmentId === b.id);
         return (
           <Pressable
@@ -135,5 +143,17 @@ export const BandChips = ({
           </Pressable>
         );
       })}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        accessibilityLabel={expanded ? "Hide bands" : "Add a band"}
+        onPress={() => setExpanded(e => !e)}
+      >
+        <View className="flex-row items-center gap-1.5 px-3 h-9 rounded-full bg-[#3a3a39]">
+          <Ionicons name={expanded ? "chevron-up" : "add"} size={18} color="#fff" />
+          <P className="text-[14px] text-white">{expanded ? "Hide" : "Band"}</P>
+        </View>
+      </Pressable>
     </View>
   );
+};

@@ -15,6 +15,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatClock } from "../../workout/formatClock";
+import { activeMs, isPaused, WorkoutTiming } from "../../workout/pause";
 import { clearRestTimer, extendRestTimer } from "../../workout/restTimerStore";
 import { useRestTimer } from "../../workout/useRestTimer";
 import { P } from "../P";
@@ -22,16 +23,17 @@ import { HeroBackdrop, HeroIconButton } from "../presets/PresetHero";
 import { Lip } from "../ui/Lip";
 import { RealButton } from "../ui/RealButton";
 
-/** Elapsed time since `startedAt`, ticking each second until `finishedAt` is set. */
-export const useWorkoutClock = (startedAt: string, finishedAt: string | null) => {
+/** Time trained so far, ticking each second; it stands still while paused or once finished. */
+export const useWorkoutClock = (timing: WorkoutTiming) => {
   const [now, setNow] = useState(() => Date.now());
+  const still = !!timing.finishedAt || isPaused(timing);
   useEffect(() => {
-    if (finishedAt) return;
+    if (still) return;
+    setNow(Date.now());
     const tick = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(tick);
-  }, [finishedAt]);
-  const end = finishedAt ? Date.parse(finishedAt) : now;
-  return formatClock(end - Date.parse(startedAt));
+  }, [still]);
+  return formatClock(activeMs(timing, now));
 };
 
 /**

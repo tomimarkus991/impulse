@@ -127,6 +127,34 @@
       "when": 1796330384482,
       "tag": "0017_ring_push_up",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1796381987808,
+      "tag": "0018_template_load",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1796387387075,
+      "tag": "0019_merge_dips",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1796388041625,
+      "tag": "0020_merge_duplicates",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1796388228414,
+      "tag": "0021_workout_pause",
+      "breakpoints": true
     }
   ]
 }

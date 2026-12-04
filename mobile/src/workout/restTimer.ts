@@ -21,7 +21,8 @@ export type AfterConfirm =
  */
 export const afterConfirm = (exercises: RestItem[], id: string, round = 0): AfterConfirm => {
   const current = exercises.find(e => e.id === id);
-  if (!current) return { kind: "none" };
+  // Warm-ups have no rest; one saved before that rule may still carry a rest
+  if (!current || current.section === "warmup") return { kind: "none" };
 
   let rest = current.restSec;
   if (current.supersetGroup) {

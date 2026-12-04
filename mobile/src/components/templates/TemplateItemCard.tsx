@@ -1,10 +1,16 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import React, { useState } from "react";
-import { Pressable, View } from "react-native";
-import type { ExerciseKind, SelectExercise, SelectTemplateItem, Section } from "../../db/types";
+import { Keyboard, Pressable, View } from "react-native";
+import type {
+  ExerciseKind,
+  LoadStyle,
+  SelectExercise,
+  SelectTemplateItem,
+  Section,
+} from "../../db/types";
 import { formatTarget } from "../../workout/formatTarget";
 import { SECTION_LABEL } from "../../workout/labels";
-import { joinRest, splitRest } from "../../workout/restInput";
+import { joinRest, splitRest, tidyRest } from "../../workout/restInput";
 import { P } from "../P";
 import { RealButton, cardLift } from "../ui/RealButton";
 import { optionsOf } from "../ui/Chips";
@@ -13,13 +19,17 @@ import { SlidingTabs } from "../ui/SlidingTabs";
 import { Field, toNumber } from "../ui/Field";
 
 type Changes = Partial<
-  Pick<SelectTemplateItem, "section" | "sets" | "targetMin" | "targetMax" | "restSec" | "note">
+  Pick<
+    SelectTemplateItem,
+    "section" | "sets" | "targetMin" | "targetMax" | "restSec" | "note" | "loadKg"
+  >
 >;
 
 export const TemplateItemCard = ({
   item,
   exercise,
   selected,
+  supersetMode,
   open,
   onToggleOpen,
   onToggleSelect,
@@ -32,6 +42,8 @@ export const TemplateItemCard = ({
   item: SelectTemplateItem;
   exercise: SelectExercise | undefined;
   selected: boolean;
+  /** Picking exercises for a superset: the card shows a select circle and a tap selects it */
+  supersetMode: boolean;
   /** Owned by the page, so the card stays open when a section change remounts it */
   open: boolean;
   onToggleOpen: () => void;
@@ -45,10 +57,13 @@ export const TemplateItemCard = ({
   const [rest, setRest] = useState(() => splitRest(item.restSec));
   const kind = (exercise?.kind ?? "reps") as ExerciseKind;
   const unit = kind === "reps" ? "reps" : kind === "time" ? "seconds" : "minutes";
+  const loadStyle = (exercise?.loadStyle ?? "bodyweight") as LoadStyle;
+  const warmup = item.section === "warmup";
 
   const commitRest = () => {
     const restSec = joinRest(rest.min, rest.sec);
-    setRest(splitRest(restSec));
+    // Tidy without filling the other field, so typing minutes then tapping seconds finds it empty
+    setRest(r => tidyRest(r.min, r.sec));
     if (restSec !== item.restSec) onChange({ restSec });
   };
 
@@ -67,19 +82,22 @@ export const TemplateItemCard = ({
         }}
       >
         <View className="flex-row items-center gap-2 pl-3 pr-2 min-h-[60px]">
-          <Pressable
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: selected }}
-            accessibilityLabel="Select for superset"
-            onPress={onToggleSelect}
-            hitSlop={8}
-          >
-            <Ionicons
-              name={selected ? "checkmark-circle" : "ellipse-outline"}
-              size={24}
-              color={selected ? "#0A84FF" : "#8e8e93"}
-            />
-          </Pressable>
+          {/* Only while picking a superset, so it can't be mistaken for a "done" checkbox */}
+          {supersetMode && (
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: selected }}
+              accessibilityLabel="Select for superset"
+              onPress={onToggleSelect}
+              hitSlop={8}
+            >
+              <Ionicons
+                name={selected ? "checkmark-circle" : "ellipse-outline"}
+                size={24}
+                color={selected ? "#0A84FF" : "#8e8e93"}
+              />
+            </Pressable>
+          )}
           {item.supersetGroup && (
             <View className="items-center justify-center rounded-md size-6 bg-[#3a3a39]">
               <P className="text-[13px]" fontFamily="Rubik-SemiBold">
@@ -89,28 +107,37 @@ export const TemplateItemCard = ({
           )}
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ expanded: open }}
-            accessibilityLabel={open ? "Done editing" : "Edit exercise"}
-            onPress={onToggleOpen}
+            accessibilityState={supersetMode ? { checked: selected } : { expanded: open }}
+            accessibilityLabel={
+              supersetMode ? "Select for superset" : open ? "Done editing" : "Edit exercise"
+            }
+            onPress={supersetMode ? onToggleSelect : onToggleOpen}
             className="flex-row items-center flex-1 gap-2 py-2"
           >
             <View className="flex-1">
               <P className="text-[17px]" numberOfLines={1}>
                 {exercise?.name ?? "Unknown exercise"}
               </P>
-              <P className="text-sm text-[#a1a1a6]">
-                {formatTarget(kind, item.sets, item.targetMin, item.targetMax, item.restSec)}
+              <P className="text-sm text-[#a1a1a6]" numberOfLines={1}>
+                {open
+                  ? "Editing · saved as you type"
+                  : formatTarget(kind, item.sets, item.targetMin, item.targetMax, item.restSec, {
+                      kg: item.loadKg,
+                      style: loadStyle,
+                    })}
               </P>
             </View>
-            <View
-              className="flex-row items-center gap-1 px-2.5 h-8 rounded-full"
-              style={{ backgroundColor: open ? "#0A84FF" : "#3a3a39" }}
-            >
-              <Ionicons name={open ? "checkmark" : "create-outline"} size={15} color="#fff" />
-              <P className="text-[14px] text-white" fontFamily="Rubik-Medium">
-                {open ? "Done" : "Edit"}
-              </P>
-            </View>
+            {!supersetMode &&
+              (open ? (
+                <Ionicons name="chevron-up" size={20} color="#a1a1a6" />
+              ) : (
+                <View className="flex-row items-center gap-1 px-2.5 h-8 rounded-[10px] bg-[#3a3a39]">
+                  <Ionicons name="create-outline" size={15} color="#fff" />
+                  <P className="text-[14px] text-white" fontFamily="Rubik-Medium">
+                    Edit
+                  </P>
+                </View>
+              ))}
           </Pressable>
           <View className="w-px h-8 bg-[#3a3a39]" />
           <View className="items-center rounded-[10px] bg-[#222221] py-0.5">
@@ -142,7 +169,10 @@ export const TemplateItemCard = ({
               tone="primary"
               options={optionsOf(SECTION_LABEL)}
               value={item.section as Section}
-              onChange={section => onChange({ section })}
+              // Warm-ups have no rest, so a move to Warm-up drops it
+              onChange={section =>
+                onChange(section === "warmup" ? { section, restSec: null } : { section })
+              }
             />
             <View className="flex-row gap-2">
               <View className="flex-1">
@@ -157,6 +187,7 @@ export const TemplateItemCard = ({
                 <Field
                   label={`Min ${unit}`}
                   keyboardType="number-pad"
+                  placeholder="optional"
                   defaultValue={item.targetMin?.toString() ?? ""}
                   onEndEditing={e => onChange({ targetMin: toNumber(e.nativeEvent.text) })}
                 />
@@ -165,52 +196,78 @@ export const TemplateItemCard = ({
                 <Field
                   label={`Max ${unit}`}
                   keyboardType="number-pad"
+                  placeholder="optional"
                   defaultValue={item.targetMax?.toString() ?? ""}
                   onEndEditing={e => onChange({ targetMax: toNumber(e.nativeEvent.text) })}
                 />
               </View>
             </View>
-            <View className="gap-1.5">
-              <P className="text-[13px] text-[#a1a1a6]">
-                {item.supersetGroup ? "Rest after the group's last exercise" : "Rest between sets"}
-              </P>
-              <View className="flex-row gap-2">
-                <View className="flex-1">
-                  <Field
-                    label="Min"
-                    keyboardType="number-pad"
-                    value={rest.min}
-                    onChangeText={min => setRest(r => ({ ...r, min }))}
-                    onEndEditing={commitRest}
-                  />
-                </View>
-                <View className="flex-1">
-                  <Field
-                    label="Sec"
-                    keyboardType="number-pad"
-                    maxLength={2}
-                    placeholder="0–59"
-                    value={rest.sec}
-                    onChangeText={sec => setRest(r => ({ ...r, sec }))}
-                    onEndEditing={commitRest}
-                  />
+            <Field
+              label={loadStyle === "bodyweight" ? "Added kg" : "Kg"}
+              keyboardType="decimal-pad"
+              placeholder="optional"
+              defaultValue={item.loadKg?.toString() ?? ""}
+              onEndEditing={e => onChange({ loadKg: toNumber(e.nativeEvent.text) })}
+            />
+            {/* Warm-ups have no rest timer */}
+            {!warmup && (
+              <View className="gap-1.5">
+                <P className="text-[13px] text-[#a1a1a6]">
+                  {item.supersetGroup
+                    ? "Rest after the group's last exercise"
+                    : "Rest between sets"}
+                  <P className="text-[13px] text-[#6b6b70]"> · optional</P>
+                </P>
+                <View className="flex-row gap-2">
+                  <View className="flex-1">
+                    <Field
+                      label="Min"
+                      keyboardType="number-pad"
+                      value={rest.min}
+                      onChangeText={min => setRest(r => ({ ...r, min }))}
+                      onEndEditing={commitRest}
+                    />
+                  </View>
+                  <View className="flex-1">
+                    <Field
+                      label="Sec"
+                      keyboardType="number-pad"
+                      maxLength={2}
+                      placeholder="0–59"
+                      value={rest.sec}
+                      onChangeText={sec => setRest(r => ({ ...r, sec }))}
+                      onEndEditing={commitRest}
+                    />
+                  </View>
                 </View>
               </View>
-            </View>
+            )}
             <Field
               label="Note"
               placeholder="e.g. rings 7, 55 cm from wall"
               defaultValue={item.note ?? ""}
               onEndEditing={e => onChange({ note: e.nativeEvent.text.trim() || null })}
             />
-            <RealButton
-              variant="danger"
-              size="pillSm"
-              icon="trash-outline"
-              title="Remove from template"
-              className="self-start"
-              onPress={onRemove}
-            />
+            {/* Done sits under the fields just filled; edits are saved as you leave each field */}
+            <View className="flex-row items-center justify-between">
+              <RealButton
+                variant="danger"
+                size="pillSm"
+                icon="trash-outline"
+                title="Remove"
+                onPress={onRemove}
+              />
+              <RealButton
+                size="pillSm"
+                icon="checkmark"
+                title="Done"
+                onPress={() => {
+                  // Leaving the focused field saves it before the card closes
+                  Keyboard.dismiss();
+                  requestAnimationFrame(onToggleOpen);
+                }}
+              />
+            </View>
           </View>
         )}
       </View>

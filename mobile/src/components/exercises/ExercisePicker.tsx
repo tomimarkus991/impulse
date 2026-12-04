@@ -48,6 +48,13 @@ import { Lip } from "../ui/Lip";
 import { cardLift, RealButton } from "../ui/RealButton";
 import { SHEET_COLOR, SheetFlatList, SheetScrollView, useSheetLayer } from "../ui/Sheet";
 import { laddersFor } from "../../workout/progressions";
+import { RECENT_FOLDED, recentExercises } from "../../workout/recents";
+import {
+  getRecentExerciseIds,
+  getRecentSearches,
+  rememberExercise,
+  rememberSearch,
+} from "../../settings/pickerRecents";
 import { ExerciseFilterPanel } from "./ExerciseFilterPanel";
 import { ProgressionLadder } from "./ProgressionLadder";
 import { Picture } from "./ExercisePicture";
@@ -66,10 +73,37 @@ type Row =
   | { type: "create"; key: string }
   | { type: "header"; key: string; label: string; color?: string; count?: number }
   | { type: "cards"; key: string; items: SelectExercise[] }
-  | { type: "empty"; key: string };
+  | { type: "empty"; key: string }
+  | { type: "more"; key: string; section: string; open: boolean; hidden: number };
 
 const cardRows = (items: SelectExercise[], prefix: string): Row[] =>
   pairs(items).map(row => ({ type: "cards", key: `${prefix}:${row[0].id}`, items: row }));
+
+/** A section's cards, cut to `folded` with a Show more row unless it's open. */
+const foldedRows = (
+  items: SelectExercise[],
+  prefix: string,
+  folded: number,
+  open: boolean
+): Row[] => [
+  ...cardRows(open ? items : items.slice(0, folded), prefix),
+  ...(items.length > folded
+    ? [
+        {
+          type: "more",
+          key: `${prefix}-more`,
+          section: prefix,
+          open,
+          hidden: items.length - folded,
+        } as const,
+      ]
+    : []),
+];
+
+/** My exercises shows three rows of two before Show more */
+const MINE_FOLDED = 6;
+/** Suggestions show five rows of two before Show more */
+const SUGGESTED_FOLDED = 10;
 
 const pairs = <T,>(list: T[]) =>
   Array.from({ length: Math.ceil(list.length / 2) }, (_, i) => list.slice(i * 2, i * 2 + 2));
@@ -428,6 +462,17 @@ export const ExercisePicker = ({
     showArchived: includeArchived,
   });
   const [filterOpen, setFilterOpen] = useState(false);
+  // What you added and searched for lately, so the usual picks are at the top
+  const [recentIds, setRecentIds] = useState(getRecentExerciseIds);
+  const [recentSearches, setRecentSearches] = useState(getRecentSearches);
+  // Sections opened with Show more (recent, mine)
+  const [openSections, setOpenSections] = useState<ReadonlySet<string>>(new Set());
+  const toggleSection = (section: string) =>
+    setOpenSections(s => {
+      const next = new Set(s);
+      if (!next.delete(section)) next.add(section);
+      return next;
+    });
   const [infoId, setInfoId] = useState<string | null>(null);
 
   // Back closes an open panel first, the way it would leave a page, before leaving the screen
@@ -520,6 +565,11 @@ export const ExercisePicker = ({
     ((e: SelectExercise) => {
       const next = !added.has(e.id);
       setPending(p => new Map(p).set(e.id, next));
+      if (next) {
+        setRecentIds(rememberExercise(e.id));
+        // A search that ended in an add is one worth offering again
+        if (trimmed) setRecentSearches(rememberSearch(trimmed));
+      }
       if (next && suggestions.some(s => s.id === e.id)) setLeaving(s => new Set(s).add(e.id));
       // After this frame, so the button changes before the save and reload start
       setTimeout(() => onToggle(e, next), 0);
@@ -545,18 +595,33 @@ export const ExercisePicker = ({
     />
   );
 
+  // Only while browsing, like the suggestions
+  const recent = useMemo(
+    () => (!trimmed && filterCount === 0 ? recentExercises(recentIds, exercises) : []),
+    [trimmed, filterCount, recentIds, exercises]
+  );
+
   const rows: Row[] = [
     ...(trimmed && !exact ? [{ type: "create", key: "create" } as const] : []),
+    ...(recent.length > 0
+      ? [
+          { type: "header", key: "recent", label: "Recent" } as const,
+          ...foldedRows(recent, "recent", RECENT_FOLDED, openSections.has("recent")),
+        ]
+      : []),
     ...(suggestions.length > 0
       ? [
           { type: "header", key: "suggested", label: `Suggested for ${suggestFor}` } as const,
-          ...cardRows(suggestions, "suggested"),
+          ...foldedRows(suggestions, "suggested", SUGGESTED_FOLDED, openSections.has("suggested")),
         ]
       : []),
     ...(mine.length > 0
       ? [
           { type: "header", key: "mine", label: "My exercises", count: mine.length } as const,
-          ...cardRows(mine, "mine"),
+          // Folded only while browsing: a search or filter shows every match
+          ...(trimmed || filterCount > 0
+            ? cardRows(mine, "mine")
+            : foldedRows(mine, "mine", MINE_FOLDED, openSections.has("mine"))),
         ]
       : []),
     ...(calisthenics.length > 0
@@ -608,6 +673,21 @@ export const ExercisePicker = ({
             {filterCount > 0 ? "No exercises match the filter" : "No exercises here yet"}
           </P>
         );
+      case "more":
+        return (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: row.open }}
+            onPress={() => toggleSection(row.section)}
+            className="flex-row items-center self-center gap-1 px-3 pb-2.5"
+            hitSlop={6}
+          >
+            <P className="text-[14px] text-primary" fontFamily="Rubik-Medium">
+              {row.open ? "Show less" : `Show ${row.hidden} more`}
+            </P>
+            <Ionicons name={row.open ? "chevron-up" : "chevron-down"} size={15} color="#0A84FF" />
+          </Pressable>
+        );
       case "header":
         return (
           <View accessibilityRole="header" className="flex-row items-center gap-2 pt-3 pb-2.5">
@@ -650,7 +730,9 @@ export const ExercisePicker = ({
             placeholder={`Search ${exercises.length} exercises`}
             value={query}
             onChangeText={setQuery}
+            onClear={() => setQuery("")}
             returnKeyType="search"
+            onSubmitEditing={() => trimmed && setRecentSearches(rememberSearch(trimmed))}
           />
         </View>
         <View style={{ width: 52 }}>
@@ -688,6 +770,34 @@ export const ExercisePicker = ({
           )}
         </View>
       </View>
+      {!trimmed && recentSearches.length > 0 && !covered && (
+        // Tap a past search to run it again
+        <View className="flex-row flex-wrap items-center gap-2">
+          <Ionicons
+            name="time-outline"
+            size={16}
+            color="#8e8e93"
+            accessibilityLabel="Recent searches"
+          />
+          {recentSearches.map(search => (
+            <Pressable
+              key={search}
+              accessibilityRole="button"
+              accessibilityLabel={`Search ${search}`}
+              onPress={() => setQuery(search)}
+            >
+              {({ pressed }) => (
+                <View
+                  className="rounded-[10px] px-2.5 py-1.5 bg-[#3a3a39]"
+                  style={{ transform: [{ scale: pressed ? 0.95 : 1 }] }}
+                >
+                  <P className="text-[13px] text-[#E5E5E7]">{search}</P>
+                </View>
+              )}
+            </Pressable>
+          ))}
+        </View>
+      )}
       {shortForms.length > 0 && !covered && (
         <View className="flex-row flex-wrap items-center gap-2">
           <P className="text-[13px] text-[#8e8e93]">Did you mean</P>

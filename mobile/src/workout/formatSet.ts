@@ -1,4 +1,5 @@
 import type { ExerciseKind, LoadStyle } from "../db/types";
+import { formatSeconds } from "./formatTarget";
 import type { SegmentDraft } from "./types";
 
 const value = (s: SegmentDraft, kind: ExerciseKind) => {
@@ -9,7 +10,7 @@ const value = (s: SegmentDraft, kind: ExerciseKind) => {
         ? `${s.reps ?? 0} × ${s.seconds} s`
         : `${s.reps ?? 0}`
       : kind === "time"
-        ? `${s.seconds ?? 0} s`
+        ? formatSeconds(s.seconds ?? 0)
         : `${Math.round((s.seconds ?? 0) / 60)} min`;
   const suffix = s.kind === "partial" ? " partial" : s.kind === "negative" ? " negative" : "";
   return `${n}${side}${suffix}`;

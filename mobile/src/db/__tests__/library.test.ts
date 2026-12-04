@@ -17,7 +17,7 @@ describe("isCalisthenics", () => {
   });
 
   it("leaves out weighted gym versions and exercises made in the app", () => {
-    for (const name of ["Hip thrust", "Barbell Squat", "Running", "Band row"])
+    for (const name of ["Hip thrust", "Squat", "Running", "Band row"])
       expect([name, isCalisthenics(id(name))]).toEqual([name, false]);
     expect(isCalisthenics("made-in-the-app")).toBe(false);
   });

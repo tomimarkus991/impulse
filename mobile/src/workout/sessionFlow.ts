@@ -1,4 +1,5 @@
 import type { ExerciseKind } from "../db/types";
+import { formatSeconds } from "./formatTarget";
 import type { SegmentDraft } from "./types";
 
 type FlowSet = { warmup: boolean };
@@ -102,7 +103,7 @@ const blockValue = (s: SegmentDraft, kind: ExerciseKind) =>
   kind === "reps"
     ? `${s.reps ?? 0}`
     : kind === "time"
-      ? `${s.seconds ?? 0} s`
+      ? formatSeconds(s.seconds ?? 0)
       : `${Math.round((s.seconds ?? 0) / 60)} min`;
 
 /** A set in a few characters: blocks joined with "+", per-side sets as "5/5". */

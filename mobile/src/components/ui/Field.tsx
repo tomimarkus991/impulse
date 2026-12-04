@@ -1,5 +1,6 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import React, { useState } from "react";
-import { TextInput, TextInputInstance, TextInputProps, View } from "react-native";
+import { Pressable, TextInput, TextInputInstance, TextInputProps, View } from "react-native";
 import { inputTextStyle } from "../calendar/addSheet/ColorSwatches";
 import { P } from "../P";
 
@@ -25,40 +26,64 @@ export const Field = ({
   onFocus,
   onBlur,
   style,
+  onClear,
   ...props
-}: { label?: string; ref?: React.Ref<TextInputInstance> } & TextInputProps) => {
+}: {
+  label?: string;
+  ref?: React.Ref<TextInputInstance>;
+  /** Shows a clear (×) button inside the field while it has text */
+  onClear?: () => void;
+} & TextInputProps) => {
+  const clearable = !!onClear && !!props.value;
   const [focused, setFocused] = useState(false);
   const edge = focused ? FOCUSED : REST;
   return (
     <View className="gap-1.5">
       {label && <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">{label}</P>}
-      <TextInput
-        accessibilityLabel={label}
-        placeholderTextColor="#8e8e93"
-        cursorColor="#fff"
-        className="h-[50px] px-4 rounded-[14px] text-base text-white bg-[#262625]"
-        onFocus={e => {
-          setFocused(true);
-          onFocus?.(e);
-        }}
-        onBlur={e => {
-          setFocused(false);
-          onBlur?.(e);
-        }}
-        style={[
-          inputTextStyle,
-          {
-            fontFamily: "Rubik-Regular",
-            borderWidth: 1,
-            borderBottomWidth: 4,
-            shadowOffset: { width: 0, height: 4 },
-            elevation: focused ? 6 : 3,
-            ...edge,
-          },
-          style,
-        ]}
-        {...props}
-      />
+      <View>
+        <TextInput
+          accessibilityLabel={label}
+          placeholderTextColor="#8e8e93"
+          cursorColor="#fff"
+          className="h-[50px] px-4 rounded-[14px] text-base text-white bg-[#262625]"
+          onFocus={e => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={e => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
+          style={[
+            inputTextStyle,
+            {
+              fontFamily: "Rubik-Regular",
+              borderWidth: 1,
+              borderBottomWidth: 4,
+              shadowOffset: { width: 0, height: 4 },
+              elevation: focused ? 6 : 3,
+              ...edge,
+            },
+            clearable && { paddingRight: 44 },
+            style,
+          ]}
+          {...props}
+        />
+        {clearable && (
+          // Above the bottom lip, so the × sits in the middle of the field's face. Android stacks
+          // by elevation, so it needs more than the field's own 3–6 to stay on top
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Clear search"
+            onPress={onClear}
+            hitSlop={8}
+            className="absolute right-2 top-0 bottom-[4px] w-9 items-center justify-center"
+            style={{ elevation: 8, zIndex: 1 }}
+          >
+            <Ionicons name="close-circle" size={20} color="#8e8e93" />
+          </Pressable>
+        )}
+      </View>
     </View>
   );
 };

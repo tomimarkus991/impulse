@@ -344,7 +344,8 @@ const MemberHeader = ({
         we.plannedSets,
         we.targetMin,
         we.targetMax,
-        we.restSec
+        we.restSec,
+        { kg: we.targetLoadKg, style: we.exercise.loadStyle as LoadStyle }
       )}
     </P>
     {we.note && <P className="text-sm text-[#8e8e93]">{we.note}</P>}

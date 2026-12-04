@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { ghostSets, pickLastEntry, singleBands } from "../ghostValues";
+import { draftWithLoad, ghostSets, pickLastEntry, singleBands, startingLoad } from "../ghostValues";
 import type { HistoryEntry, SetDraft } from "../types";
 
 const set = (reps: number): SetDraft => ({
@@ -69,5 +69,60 @@ describe("singleBands", () => {
     };
     expect(singleBands(doubled).segments[0].bands).toEqual([{ equipmentId: "b1", wraps: 1 }]);
     expect(ghostSets([doubled], 1)[0]?.segments[0].bands[0].wraps).toBe(1);
+  });
+});
+
+const loaded = (reps: number, ...loads: (number | null)[]): SetDraft => ({
+  warmup: false,
+  segments: loads.map(loadKg => ({
+    kind: "full" as const,
+    side: "both" as const,
+    reps,
+    seconds: null,
+    loadKg,
+    bands: [],
+  })),
+});
+
+describe("startingLoad", () => {
+  it("is the first work set's kg", () => {
+    expect(startingLoad([loaded(8, 20), loaded(6, 30)])).toBe(20);
+  });
+  it("skips warm-ups and is null without any kg", () => {
+    expect(startingLoad([{ ...loaded(10, 5), warmup: true }, loaded(8, 20)])).toBe(20);
+    expect(startingLoad([loaded(8, null)])).toBeNull();
+    expect(startingLoad([])).toBeNull();
+  });
+});
+
+describe("ghostSets with the routine's kg", () => {
+  it("uses the routine's kg in place of last time's", () => {
+    const ghosts = ghostSets([loaded(8, 20), loaded(6, 30)], 2, 25);
+    expect(ghosts.map(g => g?.segments[0].loadKg)).toEqual([25, 25]);
+    expect(ghosts.map(g => g?.segments[0].reps)).toEqual([8, 6]);
+  });
+  it("keeps a drop's lighter kg", () => {
+    const [ghost] = ghostSets([loaded(8, 20, 10)], 1, 25);
+    expect(ghost?.segments.map(s => s.loadKg)).toEqual([25, 10]);
+  });
+  it("keeps last time's kg without a routine kg", () => {
+    const ghosts = ghostSets([loaded(8, 20), loaded(6, 30)], 2, null);
+    expect(ghosts.map(g => g?.segments[0].loadKg)).toEqual([20, 30]);
+  });
+});
+
+describe("draftWithLoad", () => {
+  it("starts an empty set at the routine's kg", () => {
+    expect(draftWithLoad(null, true, 20)?.segments.map(s => [s.side, s.loadKg])).toEqual([
+      ["left", 20],
+      ["right", 20],
+    ]);
+  });
+  it("leaves things alone without a routine kg", () => {
+    expect(draftWithLoad(null, false, null)).toBeNull();
+    expect(draftWithLoad(loaded(8, 30), false, null)?.segments[0].loadKg).toBe(30);
+  });
+  it("replaces a copied set's starting kg", () => {
+    expect(draftWithLoad(loaded(8, 30), false, 25)?.segments[0].loadKg).toBe(25);
   });
 });

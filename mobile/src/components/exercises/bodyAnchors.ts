@@ -22,12 +22,12 @@ export const FRONT_ANCHORS: BodyAnchors = {
     { key: "biceps", side: "L", x: 160.4, y: 351.9 },
     { key: "forearms", side: "L", x: 85.5, y: 463.1 },
     { key: "hip_flexors", side: "L", x: 265.3, y: 572 },
-    { key: "quads", side: "L", x: 259.1, y: 689.8 },
     { key: "shins", side: "L", x: 225, y: 1039.8 },
     { key: "traps", side: "R", x: 391.6, y: 201.7 },
     { key: "chest", side: "R", x: 388.8, y: 277.9 },
     { key: "abs", side: "R", x: 352.8, y: 445.3 },
     { key: "obliques", side: "R", x: 415.9, y: 412.8 },
+    { key: "quads", side: "R", x: 401.5, y: 689.8 },
     { key: "adductors", side: "R", x: 361.3, y: 695.5 },
   ],
   joints: [

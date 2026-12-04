@@ -1,6 +1,13 @@
 import { describe, expect, it } from "@jest/globals";
 import { format } from "date-fns";
-import { eventSubline, weekDays, weekStartOf, weekTitle, workoutMinutes } from "../week";
+import {
+  eventSubline,
+  weekDays,
+  weekStartOf,
+  weekTitle,
+  workoutMinutes,
+  monthOfWeek,
+} from "../week";
 
 const day = (iso: string) => new Date(`${iso}T12:00:00`);
 const ymd = (d: Date) => format(d, "yyyy-MM-dd");
@@ -69,6 +76,12 @@ describe("workoutMinutes", () => {
   it("is null without a finish time", () => {
     expect(workoutMinutes("2026-12-02T10:00:00.000Z", null)).toBeNull();
   });
+
+  it("leaves out the time paused", () => {
+    expect(
+      workoutMinutes("2026-12-02T10:00:00.000Z", "2026-12-02T11:00:00.000Z", 20 * 60_000)
+    ).toBe(40);
+  });
 });
 
 describe("eventSubline", () => {
@@ -88,6 +101,15 @@ describe("eventSubline", () => {
     );
   });
 
+  it("shows a day outcome with its note", () => {
+    expect(
+      eventSubline({ status: "cancelled", minutes: null, exerciseCount: 6, note: "knee pain" })
+    ).toBe("Didn't train · knee pain");
+    expect(eventSubline({ status: "didnt_rest", minutes: null, exerciseCount: null })).toBe(
+      "Didn't rest"
+    );
+  });
+
   it("counts the template's exercises otherwise", () => {
     expect(eventSubline({ status: undefined, minutes: null, exerciseCount: 6 })).toBe(
       "6 exercises"
@@ -98,5 +120,20 @@ describe("eventSubline", () => {
   it("shows nothing without a template", () => {
     expect(eventSubline({ status: undefined, minutes: null, exerciseCount: null })).toBeNull();
     expect(eventSubline({ status: undefined, minutes: null, exerciseCount: 0 })).toBeNull();
+  });
+});
+
+describe("monthOfWeek", () => {
+  it("opens on today's month when the week holds today", () => {
+    // 30 Nov – 6 Dec, today 1 Dec → December, not the Monday's November
+    expect(monthOfWeek(new Date(2026, 10, 30), new Date(2026, 11, 1)).getMonth()).toBe(11);
+    // 27 Jul – 2 Aug, today 1 Aug → August, though most of the week is July
+    expect(monthOfWeek(new Date(2026, 6, 27), new Date(2026, 7, 1)).getMonth()).toBe(7);
+  });
+  it("otherwise opens on the month holding most of the week", () => {
+    // 27 Jul – 2 Aug: Thursday is 30 Jul → July
+    expect(monthOfWeek(new Date(2026, 6, 27), new Date(2026, 11, 1)).getMonth()).toBe(6);
+    // 29 Jun – 5 Jul: Thursday is 2 Jul → July
+    expect(monthOfWeek(new Date(2026, 5, 29), new Date(2026, 11, 1)).getMonth()).toBe(6);
   });
 });

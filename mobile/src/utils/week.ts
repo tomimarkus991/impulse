@@ -1,4 +1,13 @@
-import { addDays, differenceInMinutes, format, isSameMonth, startOfWeek } from "date-fns";
+import { isOutcome, outcomeText } from "../workout/eventOutcome";
+import {
+  addDays,
+  differenceInMinutes,
+  format,
+  isSameMonth,
+  isSameWeek,
+  startOfMonth,
+  startOfWeek,
+} from "date-fns";
 
 // Explicit, so the helpers don't depend on the app-wide date-fns defaults (tests don't set them)
 const WEEK_STARTS_ON = 1;
@@ -12,6 +21,17 @@ export const weekDays = (date: Date): Date[] => {
   return Array.from({ length: 7 }, (_, i) => addDays(start, i));
 };
 
+/**
+ * The month a week opens on in the month view: today's month when the week holds today
+ * (30 Nov – 6 Dec on 1 Dec → December), otherwise the month of its Thursday, which holds most of it.
+ */
+export const monthOfWeek = (date: Date, today: Date) =>
+  startOfMonth(
+    isSameWeek(date, today, { weekStartsOn: WEEK_STARTS_ON })
+      ? today
+      : addDays(weekStartOf(date), 3)
+  );
+
 /** Header title for a week: "1–7 Dec", or "29 Dec – 4 Jan" when it spans two months. */
 export const weekTitle = (date: Date) => {
   const [first, , , , , , last] = weekDays(date);
@@ -19,10 +39,20 @@ export const weekTitle = (date: Date) => {
   return `${format(first, "d MMM")} – ${format(last, "d MMM")}`;
 };
 
-/** Whole minutes a finished session took (at least 1), or null when either time is missing. */
-export const workoutMinutes = (startedAt: string | null, finishedAt: string | null) =>
+/**
+ * Whole minutes a finished session took (at least 1), less any time it was paused, or null when
+ * either time is missing.
+ */
+export const workoutMinutes = (
+  startedAt: string | null,
+  finishedAt: string | null,
+  pausedMs = 0
+) =>
   startedAt && finishedAt
-    ? Math.max(1, differenceInMinutes(new Date(finishedAt), new Date(startedAt)))
+    ? Math.max(
+        1,
+        differenceInMinutes(new Date(Date.parse(finishedAt) - pausedMs), new Date(startedAt))
+      )
     : null;
 
 /** The grey line under an event card's title in the week view, or null for nothing. */
@@ -30,13 +60,16 @@ export const eventSubline = ({
   status,
   minutes,
   exerciseCount,
+  note = null,
 }: {
   status: string | undefined;
   minutes: number | null;
   exerciseCount: number | null;
+  /** The outcome's note, e.g. why you didn't train */
+  note?: string | null;
 }) => {
   if (status === "finished") return minutes != null ? `✓ Done · ${minutes} min` : "✓ Done";
-  if (status === "cancelled") return "Didn't train";
+  if (isOutcome(status)) return outcomeText(status, note);
   if (!exerciseCount) return null;
   return `${exerciseCount} ${exerciseCount === 1 ? "exercise" : "exercises"}`;
 };

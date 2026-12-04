@@ -2,7 +2,15 @@ import { Storage } from "expo-sqlite/kv-store";
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
 import { canDrawOverlays } from "../../modules/workout-notification";
-import { OVERLAY_PREF_KEY, OverlayPref, parseOverlayPref } from "../workout/overlayBubble";
+import {
+  nextOverlaySnooze,
+  OVERLAY_PREF_KEY,
+  OVERLAY_SNOOZE_KEY,
+  OverlayPref,
+  OverlaySnooze,
+  parseOverlayPref,
+  parseOverlaySnooze,
+} from "../workout/overlayBubble";
 
 const listeners = new Set<() => void>();
 
@@ -21,6 +29,25 @@ export const setOverlayPref = (pref: "on" | "off") => {
     // Not saved: it asks again at the next workout
   }
   listeners.forEach(l => l());
+};
+
+export const getOverlaySnooze = (): OverlaySnooze | null => {
+  try {
+    return parseOverlaySnooze(Storage.getItemSync(OVERLAY_SNOOZE_KEY));
+  } catch {
+    return null;
+  }
+};
+
+/** "Not now": puts the ask off for longer each time. Returns the days until it asks again. */
+export const snoozeOverlayAsk = (now = new Date()) => {
+  const snooze = nextOverlaySnooze(getOverlaySnooze(), now);
+  try {
+    Storage.setItemSync(OVERLAY_SNOOZE_KEY, JSON.stringify(snooze));
+  } catch {
+    // Not saved: it asks again at the next workout
+  }
+  return Math.round((Date.parse(snooze.until) - now.getTime()) / 86_400_000);
 };
 
 /** The bubble preference, updated when Settings or the first-workout sheet changes it. */

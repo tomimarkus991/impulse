@@ -354,12 +354,23 @@ export const AllPresetsView = ({
             cursorColor="#fff"
             value={query}
             onChangeText={setQuery}
-            className="h-12 rounded-[14px] pl-[42px] pr-4 text-base text-white bg-[#2c2c2b]"
+            className="h-12 rounded-[14px] pl-[42px] pr-11 text-base text-white bg-[#2c2c2b]"
             style={[inputTextStyle, { fontFamily: "Rubik-Regular" }]}
           />
           <View className="absolute left-3.5" pointerEvents="none">
             <Ionicons name="search" size={18} color="#8e8e93" />
           </View>
+          {query.length > 0 && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Clear search"
+              onPress={() => setQuery("")}
+              hitSlop={8}
+              className="absolute right-1.5 w-9 h-9 items-center justify-center"
+            >
+              <Ionicons name="close-circle" size={20} color="#8e8e93" />
+            </Pressable>
+          )}
         </View>
       )}
 

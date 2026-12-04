@@ -74,6 +74,8 @@ export const templateItemsTable = sqliteTable("template_item", {
   targetMax: int(),
   restSec: int(),
   note: text(),
+  // Planned kg: added on top of bodyweight, or held for weighted exercises. Null to use last time's
+  loadKg: real(),
 });
 
 export const workoutsTable = sqliteTable("workout", {
@@ -86,6 +88,10 @@ export const workoutsTable = sqliteTable("workout", {
   bodyweightKg: real(),
   programLabel: text(),
   note: text(),
+  /** Set while the workout is paused; the clock stops until it is resumed */
+  pausedAt: text(),
+  /** Time spent paused before the current pause, left out of the workout's duration */
+  pausedMs: int().notNull().default(0),
 });
 
 export const workoutExercisesTable = sqliteTable("workout_exercise", {
@@ -99,6 +105,8 @@ export const workoutExercisesTable = sqliteTable("workout_exercise", {
   targetMin: int(),
   targetMax: int(),
   restSec: int(),
+  // Copied from the template item at start; overrides last time's kg in the prefilled sets
+  targetLoadKg: real(),
   status: text().notNull(), // planned | skipped | added
   note: text(),
 });
