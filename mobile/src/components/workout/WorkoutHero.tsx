@@ -269,13 +269,13 @@ type HeroProps = {
   onResume?: () => void;
   /** Set once the workout is finished: shows a green "Finished" label with when */
   finishedAt: string | null;
-  bodyweightKg: number | null;
-  /** The readiness picked at the start, shown as a battery next to bodyweight */
+  /** The readiness picked at the start, shown as a battery next to the clock */
   readiness: number | null;
   progress: { done: number; planned: number; ratio: number };
   onFinish: () => void;
+  /** Shows the ⋯ button; a finished workout has it too, for its bodyweight */
+  showMenu: boolean;
   onMenu: () => void;
-  onBodyweight: () => void;
 };
 
 /** The workout header in the preset colour; it scrolls away and the slim bar takes over. */
@@ -287,12 +287,11 @@ export const WorkoutHero = ({
   paused = false,
   onResume,
   finishedAt,
-  bodyweightKg,
   readiness,
   progress,
   onFinish,
+  showMenu,
   onMenu,
-  onBodyweight,
 }: HeroProps) => {
   const insets = useSafeAreaInsets();
   const clock = useClockText(workout);
@@ -310,7 +309,7 @@ export const WorkoutHero = ({
       <View className="flex-row items-center gap-2">
         <HeroIconButton icon="chevron-back" label="Back" onPress={() => router.back()} />
         <View className="flex-1" />
-        {active && (
+        {showMenu && (
           <HeroIconButton icon="ellipsis-horizontal" label="More options" onPress={onMenu} />
         )}
         {active && paused && (
@@ -327,9 +326,11 @@ export const WorkoutHero = ({
         )}
         {active && !paused && (
           <RealButton
-            variant="success"
             size="pill"
             icon="checkmark"
+            // White with the routine's colour as the text, like Resume
+            color="#FFFFFF"
+            textColor={color}
             // Opens the finish page; the workout only ends when Finish is pressed there
             title="Finish"
             accessibilityLabel="Finish workout"
@@ -357,8 +358,7 @@ export const WorkoutHero = ({
           </P>
         </View>
       )}
-      {/* Bottom-aligned: the clock sits level with the pill, under the pill's "Bodyweight" label */}
-      <View className="flex-row items-end gap-3 mt-1.5">
+      <View className="flex-row items-center gap-3 mt-1.5">
         {!resting && (
           <P
             className="text-[17px] leading-8 text-white/90"
@@ -369,26 +369,6 @@ export const WorkoutHero = ({
             {clock}
           </P>
         )}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Bodyweight ${bodyweightKg ?? "unknown"} kg, edit`}
-          onPress={onBodyweight}
-          hitSlop={6}
-          className="items-center"
-        >
-          <P className="text-[11px] text-white/60 mb-0.5" fontFamily="Rubik-Medium">
-            Bodyweight
-          </P>
-          <View
-            className="flex-row items-center gap-1.5 px-3 h-8 rounded-full"
-            style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
-          >
-            <P className="text-[15px] text-white" fontFamily="Rubik-Medium">
-              {bodyweightKg != null ? `${bodyweightKg} kg` : "— kg"}
-            </P>
-            <Ionicons name="pencil" size={13} color="#fff" />
-          </View>
-        </Pressable>
         {readiness != null && (
           // A dark backing so every battery colour reads on any preset colour
           <View

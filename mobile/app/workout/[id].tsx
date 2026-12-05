@@ -17,7 +17,7 @@ import { EquipmentForm } from "../../src/components/equipment/EquipmentForm";
 import { ExercisePicker } from "../../src/components/exercises/ExercisePicker";
 import { P } from "../../src/components/P";
 import { Field } from "../../src/components/ui/Field";
-import { PopoverMenu } from "../../src/components/ui/PopoverMenu";
+import { PopoverMenu, PopoverMenuItem } from "../../src/components/ui/PopoverMenu";
 import { AskSheet } from "../../src/components/ui/AskSheet";
 import { RealButton } from "../../src/components/ui/RealButton";
 import { Sheet } from "../../src/components/ui/Sheet";
@@ -542,12 +542,11 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
               workout={workout}
               active={isActive}
               finishedAt={workout.status === "finished" ? workout.finishedAt : null}
-              bodyweightKg={workout.bodyweightKg}
               readiness={workout.readiness}
               progress={progress}
               onFinish={() => setConfirmingEnd(true)}
+              showMenu={editable}
               onMenu={() => setMenuOpen(true)}
-              onBodyweight={() => editable && setWeighing(true)}
             />
           </View>
 
@@ -687,36 +686,51 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         onClose={() => setMenuOpen(false)}
         items={[
           {
-            key: "pause",
-            ...(paused
-              ? {
-                  label: "Resume workout",
-                  description: "Starts the clock again where it stopped.",
-                  icon: "play-outline" as const,
-                  onPress: resume,
-                }
-              : {
-                  label: "Pause workout",
-                  description: "Stops the clock. Resume when you're back.",
-                  icon: "pause-outline" as const,
-                  onPress: pause,
-                }),
+            key: "bodyweight",
+            label:
+              workout.bodyweightKg != null
+                ? `Bodyweight · ${workout.bodyweightKg} kg`
+                : "Bodyweight",
+            description: "Change the bodyweight logged with this workout.",
+            icon: "scale-outline" as const,
+            onPress: () => setWeighing(true),
           },
-          {
-            key: "readiness",
-            label: "How ready are you?",
-            description: "Rate how ready you feel, or change your answer.",
-            icon: "battery-half-outline",
-            onPress: () => setReadinessReopened(true),
-          },
-          {
-            key: "discard",
-            label: discardMenu.action,
-            description: discardMenu.hint,
-            icon: "trash-outline",
-            destructive: true,
-            onPress: () => setConfirmingDiscard(true),
-          },
+          // A finished workout only gets Bodyweight
+          ...(!isActive
+            ? []
+            : ([
+                {
+                  key: "pause",
+                  ...(paused
+                    ? {
+                        label: "Resume workout",
+                        description: "Starts the clock again where it stopped.",
+                        icon: "play-outline" as const,
+                        onPress: resume,
+                      }
+                    : {
+                        label: "Pause workout",
+                        description: "Stops the clock. Resume when you're back.",
+                        icon: "pause-outline" as const,
+                        onPress: pause,
+                      }),
+                },
+                {
+                  key: "readiness",
+                  label: "How ready are you?",
+                  description: "Rate how ready you feel, or change your answer.",
+                  icon: "battery-half-outline",
+                  onPress: () => setReadinessReopened(true),
+                },
+                {
+                  key: "discard",
+                  label: discardMenu.action,
+                  description: discardMenu.hint,
+                  icon: "trash-outline",
+                  destructive: true,
+                  onPress: () => setConfirmingDiscard(true),
+                },
+              ] as PopoverMenuItem[])),
         ]}
       />
 
