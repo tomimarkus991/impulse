@@ -1,4 +1,4 @@
-import { asc, count, eq } from "drizzle-orm";
+import { asc, count, eq, inArray } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import { markDataChanged } from "../sync/upload";
 import { newId } from "./ids";
@@ -58,6 +58,43 @@ export const saveTemplateLayout = (
   db.transaction(tx => {
     for (const { id, ...rest } of changes) {
       tx.update(templateItemsTable).set(rest).where(eq(templateItemsTable.id, id)).run();
+    }
+  });
+  markDataChanged();
+};
+
+/** Writes each item's own changes in one transaction (bulk edit, copy setup, rest for all). */
+export const updateTemplateItems = (
+  updates: { id: string; changes: Partial<TemplateItemInput> }[]
+) => {
+  if (!updates.length) return;
+  db.transaction(tx => {
+    for (const { id, changes } of updates) {
+      if (Object.keys(changes).length)
+        tx.update(templateItemsTable).set(changes).where(eq(templateItemsTable.id, id)).run();
+    }
+  });
+  markDataChanged();
+};
+
+export const removeTemplateItems = (ids: string[]) => {
+  if (!ids.length) return;
+  db.delete(templateItemsTable).where(inArray(templateItemsTable.id, ids)).run();
+  markDataChanged();
+};
+
+/**
+ * Puts rows back exactly as they were, for an Undo: removed rows come back with their ids, changed
+ * rows get every column back.
+ */
+export const restoreTemplateItems = (rows: SelectTemplateItem[]) => {
+  if (!rows.length) return;
+  db.transaction(tx => {
+    for (const { id, ...rest } of rows) {
+      tx.insert(templateItemsTable)
+        .values({ id, ...rest })
+        .onConflictDoUpdate({ target: templateItemsTable.id, set: rest })
+        .run();
     }
   });
   markDataChanged();
