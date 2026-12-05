@@ -12,6 +12,7 @@ import {
   loadTemplateRefs,
   SessionDetail,
   toDraft,
+  updateWorkout,
 } from "../../db/workoutSession";
 import {
   formatVolume,
@@ -35,6 +36,7 @@ import { P } from "../P";
 import { HeroBackdrop, HeroIconButton } from "../presets/PresetHero";
 import { RealButton } from "../ui/RealButton";
 import { Confetti } from "./Confetti";
+import { RpePicker } from "./RpePicker";
 import { useWorkoutClock } from "./WorkoutHero";
 
 const GREEN = "#30D158";
@@ -118,6 +120,7 @@ export const FinishPage = ({
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [celebrate, setCelebrate] = useState(true);
+  const [rpe, setRpe] = useState(workout.rpe);
 
   // Final statuses (already written when the workout ended)
   const counts = finalCounts(detail);
@@ -270,6 +273,19 @@ export const FinishPage = ({
   );
 
   const sections: Section[] = [
+    {
+      key: "rpe",
+      title: "How hard was it?",
+      body: (
+        <RpePicker
+          value={rpe}
+          onChange={n => {
+            setRpe(n);
+            updateWorkout(workout.id, { rpe: n });
+          }}
+        />
+      ),
+    },
     {
       key: "stats",
       body: (

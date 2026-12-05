@@ -37,6 +37,7 @@ import { FinishPage } from "../../src/components/workout/FinishPage";
 import { RunEditor } from "../../src/components/workout/RunEditor";
 import { SetEditor } from "../../src/components/workout/SetEditor";
 import { SetNoteSheet } from "../../src/components/workout/SetNoteSheet";
+import { RpePicker } from "../../src/components/workout/RpePicker";
 import { SLIM_BAR_HEIGHT, SlimBar, WorkoutHero } from "../../src/components/workout/WorkoutHero";
 import { createEquipment, loadEquipment } from "../../src/db/equipment";
 import { loadExercises, setExerciseStep } from "../../src/db/exercises";
@@ -540,6 +541,21 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           </View>
 
           <Animated.View layout={GLIDE} className="px-4 pt-5">
+            {workout.status === "finished" && workout.source === "app" && (
+              <View className="gap-2 mb-6">
+                <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">
+                  How hard was it?
+                </P>
+                <RpePicker
+                  value={workout.rpe}
+                  onChange={n =>
+                    guard(() => {
+                      updateWorkout(workout.id, { rpe: n }).then(reload);
+                    })
+                  }
+                />
+              </View>
+            )}
             {cards.map(members => {
               const id = members[0].id;
               const state = states.get(id) ?? "open";
