@@ -742,6 +742,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           )}
           // The editor's style chips win over the ones picked here before, as on ✓
           initialTags={tagsOnConfirm(notingPlanned.draft.pending?.tags, notingPlanned.draft.style)}
+          initialPain={notingPlanned.draft.pending?.pain ?? []}
           initialNote={notingPlanned.draft.pending?.note ?? null}
           onClose={() => setNotingPlanned(null)}
           onSave={async (tags, note) => {
@@ -750,7 +751,11 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             await setSessionPlannedDraft(we, index, {
               ...draft,
               style: tags.tags.filter(isStyleTag),
-              pending: { tags: serializeSetTags(tags), note },
+              pending: {
+                tags: serializeSetTags(tags),
+                note,
+                pain: tags.tags.includes("pain") ? tags.pain : [],
+              },
             });
             reload();
           }}
@@ -767,6 +772,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             bandNames
           )}
           initialTags={noting.set.tags}
+          initialPain={noting.set.pain}
           initialNote={noting.set.note}
           onClose={() => setNotingSetId(null)}
           onSave={(tags, note) => {

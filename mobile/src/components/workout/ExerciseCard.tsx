@@ -378,9 +378,9 @@ const SetRow = ({
   const plannedNote = !set && editable && last && row.ghostIndex != null ? shown : null;
   const pending = plannedNote?.pending;
   const labels = set
-    ? tagLabels(parseSetTags(set.tags))
+    ? tagLabels({ ...parseSetTags(set.tags), pain: set.pain })
     : pending
-      ? tagLabels(parseSetTags(pending.tags))
+      ? tagLabels({ ...parseSetTags(pending.tags), pain: pending.pain ?? [] })
       : [];
   const note = set?.note ?? (pending?.note.trim() || null);
   const openNote =

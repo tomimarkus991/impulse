@@ -1,11 +1,12 @@
 import React, { useState } from "react";
-import { View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { Pressable, View } from "react-native";
+import type { PainEntry } from "../../workout/pain";
 import { painSpotLabel, TAG_COLOR, type PainSpot } from "../../workout/setTags";
 import { BODY_HEIGHT, BODY_WIDTH, BACK, FRONT } from "../exercises/bodyPaths";
 import { Figure } from "../exercises/BodyMap";
 import { P } from "../P";
 import { SlidingTabs } from "../ui/SlidingTabs";
-import { TagChip } from "./SetNoteSheet";
 
 type Mode = "muscles" | "joints";
 
@@ -29,6 +30,31 @@ const Sides = ({ label, flipped }: { label?: string; flipped: boolean }) => (
   </View>
 );
 
+/** 1–10 in a row; the picked one is filled with the pain colour */
+const ScoreRow = ({ value, onChange }: { value: number; onChange: (n: number) => void }) => (
+  <View className="flex-row gap-1 mt-2">
+    {Array.from({ length: 10 }, (_, i) => i + 1).map(n => (
+      <Pressable
+        key={n}
+        accessibilityRole="radio"
+        accessibilityState={{ selected: n === value }}
+        accessibilityLabel={`Pain ${n} of 10`}
+        onPress={() => onChange(n)}
+        className="flex-1 h-8 items-center justify-center rounded-[7px]"
+        style={{ backgroundColor: n === value ? TAG_COLOR.pain : "#383837" }}
+      >
+        <P
+          className="text-[13px]"
+          fontFamily="Rubik-SemiBold"
+          style={{ color: n === value ? "#111" : "#8e8e93" }}
+        >
+          {n}
+        </P>
+      </Pressable>
+    ))}
+  </View>
+);
+
 /**
  * Where it hurt, picked on the body: front and back side by side, muscles or joints. Each side of
  * a muscle or joint is its own spot; the picked spots show under the body and tap off there too.
@@ -36,9 +62,11 @@ const Sides = ({ label, flipped }: { label?: string; flipped: boolean }) => (
 export const PainPicker = ({
   spots,
   onPick,
+  onScore,
 }: {
-  spots: PainSpot[];
+  spots: PainEntry[];
   onPick: (spot: PainSpot) => void;
+  onScore: (spot: PainSpot, score: number) => void;
 }) => {
   const [mode, setMode] = useState<Mode>("muscles");
   const [width, setWidth] = useState(0);
@@ -81,17 +109,35 @@ export const PainPicker = ({
           ))}
       </View>
       {spots.length ? (
-        <View className="flex-row flex-wrap gap-2">
-          {spots.map(spot => (
-            <TagChip
-              key={`${spot.kind}:${spot.part}:${spot.side}`}
-              label={`${painSpotLabel(spot)}  ✕`}
-              color={TAG_COLOR.pain}
-              selected
-              small
-              onPress={() => onPick(spot)}
-            />
-          ))}
+        <View className="gap-2">
+          {spots.map(spot => {
+            const name = painSpotLabel(spot);
+            const label = name.charAt(0).toUpperCase() + name.slice(1);
+            return (
+              <View
+                key={`${spot.kind}:${spot.part}:${spot.side}`}
+                className="rounded-[12px] bg-[#2a2a29] p-2.5"
+              >
+                <View className="flex-row items-center justify-between">
+                  <P className="text-[15px]" fontFamily="Rubik-SemiBold">
+                    {label}
+                  </P>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove ${label}`}
+                    hitSlop={8}
+                    onPress={() => onPick(spot)}
+                  >
+                    <Ionicons name="close" size={18} color="#8e8e93" />
+                  </Pressable>
+                </View>
+                <ScoreRow value={spot.score} onChange={n => onScore(spot, n)} />
+              </View>
+            );
+          })}
+          <P className="text-[12px] text-[#8e8e93]">
+            New spots start at 3 · tap a number to change it
+          </P>
         </View>
       ) : (
         <P className="text-[13px] text-[#8e8e93]">

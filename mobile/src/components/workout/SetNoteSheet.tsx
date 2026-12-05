@@ -12,6 +12,7 @@ import {
   toggleTag,
   togglePainSpot,
 } from "../../workout/setTags";
+import { withScore, type PainEntry } from "../../workout/pain";
 import { P } from "../P";
 import { AskSheet } from "../ui/AskSheet";
 import { Field } from "../ui/Field";
@@ -84,6 +85,7 @@ export const SetNoteSheet = ({
   title,
   subtitle,
   initialTags,
+  initialPain,
   initialNote,
   onSave,
   onClose,
@@ -91,11 +93,12 @@ export const SetNoteSheet = ({
   title: string;
   subtitle: string;
   initialTags: string;
+  initialPain: PainEntry[];
   initialNote: string | null;
   onSave: (tags: SetTags, note: string) => void;
   onClose: () => void;
 }) => {
-  const [tags, setTags] = useState(() => parseSetTags(initialTags));
+  const [tags, setTags] = useState(() => ({ ...parseSetTags(initialTags), pain: initialPain }));
   const [note, setNote] = useState(initialNote ?? "");
   const [ask, setAsk] = useState<Ask>(null);
   const pain = tags.tags.includes("pain");
@@ -103,6 +106,7 @@ export const SetNoteSheet = ({
   // Compared as stored: the same tags in another order, or a note that differs only in spaces, isn't a change
   const changed =
     serializeSetTags(tags) !== serializeSetTags(parseSetTags(initialTags)) ||
+    JSON.stringify(tags.pain) !== JSON.stringify(initialPain) ||
     note.trim() !== (initialNote ?? "").trim();
 
   const toggle = (tag: Tag) => {
@@ -158,7 +162,11 @@ export const SetNoteSheet = ({
       {pain && (
         <View className="gap-2">
           <TagHeading>Where?</TagHeading>
-          <PainPicker spots={tags.pain} onPick={spot => setTags(t => togglePainSpot(t, spot))} />
+          <PainPicker
+            spots={tags.pain}
+            onPick={spot => setTags(t => togglePainSpot(t, spot))}
+            onScore={(spot, n) => setTags(t => ({ ...t, pain: withScore(t.pain, spot, n) }))}
+          />
         </View>
       )}
       <Field label="Note" value={note} onChangeText={setNote} multiline />
