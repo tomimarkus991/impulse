@@ -2,6 +2,7 @@ import {
   equipmentTable,
   eventsTable,
   exercisesTable,
+  painTable,
   presetsTable,
   templateItemsTable,
   workoutExercisesTable,
@@ -19,6 +20,7 @@ export type CreatePreset = typeof presetsTable.$inferInsert;
 export type SelectEquipment = typeof equipmentTable.$inferSelect;
 export type SelectExercise = typeof exercisesTable.$inferSelect;
 export type SelectTemplateItem = typeof templateItemsTable.$inferSelect;
+export type SelectPain = typeof painTable.$inferSelect;
 export type SelectWorkout = typeof workoutsTable.$inferSelect;
 export type SelectWorkoutExercise = typeof workoutExercisesTable.$inferSelect;
 export type SelectWorkoutSet = typeof workoutSetsTable.$inferSelect;
@@ -28,8 +30,9 @@ export type SelectWorkoutSetSegment = typeof workoutSetSegmentsTable.$inferSelec
 export type ExerciseKind = "reps" | "time" | "duration" | "distance";
 export type LoadStyle = "bodyweight" | "external";
 export type Section = "warmup" | "main" | "accessory";
-// The last four are day outcomes without sets (see workout/eventOutcome)
-export type WorkoutStatus = "active" | "finished" | "cancelled" | "sick" | "rested" | "didnt_rest";
+// The last five are day outcomes without sets (see workout/eventOutcome)
+export type WorkoutStatus =
+  "active" | "finished" | "cancelled" | "sick" | "injured" | "rested" | "didnt_rest";
 export type WorkoutExerciseStatus = "planned" | "skipped" | "added";
 export type SegmentKind = "full" | "partial" | "negative";
 export type Side = "both" | "left" | "right";

@@ -103,6 +103,10 @@ export const workoutsTable = sqliteTable("workout", {
   pausedMs: int().notNull().default(0),
   /** app | notion; see workout/source.ts */
   source: text().notNull().default("app"),
+  /** How hard the whole workout was, 1–10; null when not rated (and for Notion workouts) */
+  rpe: int(),
+  /** How ready the user felt at the start, 1–5 (Wrecked → Great); null when not asked or skipped */
+  readiness: int(),
 });
 
 export const workoutExercisesTable = sqliteTable("workout_exercise", {
@@ -155,4 +159,22 @@ export const workoutSetSegmentsTable = sqliteTable("workout_set_segment", {
   // A distance exercise's km (in metres) and average heart rate; its time goes in seconds
   distanceM: int(),
   avgHr: int(),
+});
+
+/**
+ * One spot that hurt on one day, with how much (1–10). A set's pain has setId and workoutId; an
+ * injured day's has the outcome's workoutId; pain logged on a day ("Log pain") has neither.
+ * See workout/pain.ts.
+ */
+export const painTable = sqliteTable("pain", {
+  id: text().primaryKey(),
+  /** Local day, yyyy-MM-dd */
+  date: text().notNull(),
+  kind: text().notNull(), // muscle | joint
+  part: text().notNull(),
+  side: text(), // left | right | null
+  score: int().notNull(),
+  setId: text(),
+  workoutId: text(),
+  note: text(),
 });

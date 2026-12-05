@@ -161,6 +161,8 @@ const workoutData = {
       pausedAt: null,
       pausedMs: 0,
       source: "app",
+      rpe: null,
+      readiness: null,
     } satisfies SelectWorkout,
   ],
   workoutExercises: [
