@@ -298,14 +298,20 @@ const SetsRepsFields = ({
   const change = useRef(onChange);
   change.current = onChange;
 
-  // Follows targets saved from elsewhere
+  // Follows targets saved from elsewhere (a typed km field), field by field, so a step still
+  // waiting for its save isn't dropped
   useEffect(() => {
     const next = fromItem();
     const s = saved.current;
+    const l = latest.current;
     if (next.sets !== s.sets || next.min !== s.min || next.max !== s.max) {
       saved.current = next;
-      latest.current = next;
-      setShown(next);
+      latest.current = {
+        sets: next.sets !== s.sets ? next.sets : l.sets,
+        min: next.min !== s.min ? next.min : l.min,
+        max: next.max !== s.max ? next.max : l.max,
+      };
+      setShown(latest.current);
     }
   }, [item.sets, item.targetMin, item.targetMax]);
 
