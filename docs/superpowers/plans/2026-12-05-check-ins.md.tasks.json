@@ -1,18 +1,102 @@
 {
   "planPath": "docs/superpowers/plans/2026-12-05-check-ins.md",
   "tasks": [
-    {"id": 1, "subject": "Task 1: Schema and migration", "status": "pending"},
-    {"id": 2, "subject": "Task 2: Pain entries (pure)", "status": "pending", "blockedBy": [1]},
-    {"id": 3, "subject": "Task 3: Spots leave the tag string", "status": "pending", "blockedBy": [2]},
-    {"id": 4, "subject": "Task 4: Pain rows in the database", "status": "pending", "blockedBy": [3]},
-    {"id": 5, "subject": "Task 5: Score pain on a set (screen 3)", "status": "pending", "blockedBy": [4]},
-    {"id": 6, "subject": "Task 6: Injured outcome and icons", "status": "pending", "blockedBy": [1]},
-    {"id": 7, "subject": "Task 7: Injured and Log pain on the day sheet (screen 4)", "status": "pending", "blockedBy": [5, 6]},
-    {"id": 8, "subject": "Task 8: RPE (pure)", "status": "pending"},
-    {"id": 9, "subject": "Task 9: RPE on the finish page (screen 2)", "status": "pending", "blockedBy": [1, 8]},
-    {"id": 10, "subject": "Task 10: Readiness (screen 1)", "status": "pending", "blockedBy": [1]},
-    {"id": 11, "subject": "Task 11: Backup and snapshot v3", "status": "pending", "blockedBy": [4]},
-    {"id": 12, "subject": "Task 12: Check on the phone", "status": "pending", "blockedBy": [5, 7, 9, 10, 11]}
+    {
+      "id": 1,
+      "subject": "Task 1: Schema and migration",
+      "status": "completed"
+    },
+    {
+      "id": 2,
+      "subject": "Task 2: Pain entries (pure)",
+      "status": "completed",
+      "blockedBy": [
+        1
+      ]
+    },
+    {
+      "id": 3,
+      "subject": "Task 3: Spots leave the tag string",
+      "status": "completed",
+      "blockedBy": [
+        2
+      ]
+    },
+    {
+      "id": 4,
+      "subject": "Task 4: Pain rows in the database",
+      "status": "completed",
+      "blockedBy": [
+        3
+      ]
+    },
+    {
+      "id": 5,
+      "subject": "Task 5: Score pain on a set (screen 3)",
+      "status": "completed",
+      "blockedBy": [
+        4
+      ]
+    },
+    {
+      "id": 6,
+      "subject": "Task 6: Injured outcome and icons",
+      "status": "completed",
+      "blockedBy": [
+        1
+      ]
+    },
+    {
+      "id": 7,
+      "subject": "Task 7: Injured and Log pain on the day sheet (screen 4)",
+      "status": "completed",
+      "blockedBy": [
+        5,
+        6
+      ]
+    },
+    {
+      "id": 8,
+      "subject": "Task 8: RPE (pure)",
+      "status": "completed"
+    },
+    {
+      "id": 9,
+      "subject": "Task 9: RPE on the finish page (screen 2)",
+      "status": "completed",
+      "blockedBy": [
+        1,
+        8
+      ]
+    },
+    {
+      "id": 10,
+      "subject": "Task 10: Readiness (screen 1)",
+      "status": "completed",
+      "blockedBy": [
+        1
+      ]
+    },
+    {
+      "id": 11,
+      "subject": "Task 11: Backup and snapshot v3",
+      "status": "completed",
+      "blockedBy": [
+        4
+      ]
+    },
+    {
+      "id": 12,
+      "subject": "Task 12: Check on the phone",
+      "status": "pending",
+      "blockedBy": [
+        5,
+        7,
+        9,
+        10,
+        11
+      ]
+    }
   ],
-  "lastUpdated": "2026-12-05T00:00:00Z"
+  "lastUpdated": "2026-12-05T18:00:00Z"
 }
