@@ -125,8 +125,9 @@ export default function TemplateEditorScreen() {
       supersetGroup: null,
       // One run or warm-up set, three sets of anything else
       sets: warmup || exercise.kind === "distance" ? 1 : 3,
-      targetMin: null,
-      targetMax: null,
+      // A rep exercise starts at 8–12 reps; warm-ups, holds and runs start without a target
+      targetMin: !warmup && exercise.kind === "reps" ? 8 : null,
+      targetMax: !warmup && exercise.kind === "reps" ? 12 : null,
       // Three minutes between work sets; warm-ups and runs don't rest
       restSec: warmup || exercise.kind === "distance" ? null : DEFAULT_REST_SEC,
       note: null,

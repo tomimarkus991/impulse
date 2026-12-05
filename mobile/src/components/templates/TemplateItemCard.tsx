@@ -1,5 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import React, { useRef, useState } from "react";
+import * as Haptics from "expo-haptics";
+import React, { useEffect, useRef, useState } from "react";
 import { Keyboard, Pressable, View } from "react-native";
 import type {
   ExerciseKind,
@@ -9,9 +10,12 @@ import type {
   SelectTemplateItem,
   Section,
 } from "../../db/types";
+import Animated from "react-native-reanimated";
+import { exerciseInfo } from "../../db/exerciseInfo";
 import { formatTarget, MAX_TARGET } from "../../workout/formatTarget";
 import { SECTION_LABEL } from "../../workout/labels";
-import { KG_STEP } from "../../workout/plates";
+import { KG_STEP, usesBar } from "../../workout/plates";
+import { SETS_MAX, stepTargets, type TargetField, type Targets } from "../../workout/targetStep";
 import { loadsFor, parseSetLoads, setLoadsChanges } from "../../workout/setLoads";
 import { bandsFor, parseSetBands, setBandsText } from "../../workout/setBands";
 import type { Load } from "../../workout/setBlocks";
@@ -24,6 +28,8 @@ import { SelectRing } from "../ui/SelectRing";
 import { SlidingTabs } from "../ui/SlidingTabs";
 import { Field, toNumber } from "../ui/Field";
 import { RestPicker } from "../ui/RestPicker";
+import { useStepNudge } from "../ui/RollingNumber";
+import { StepButton } from "../ui/StepButton";
 
 type Changes = Partial<
   Pick<
@@ -44,6 +50,32 @@ type LoadMode = "all" | "each";
 
 const LABEL = "text-[13px] uppercase tracking-wider text-[#a1a1a6]";
 
+/** One headed part of the open card, under a thin line: SETS & REPS, KG, REST, NOTE. */
+const CardSection = ({
+  title,
+  right,
+  children,
+}: {
+  title: string;
+  /** Sits right of the heading, like the rest lock */
+  right?: React.ReactNode;
+  children: React.ReactNode;
+}) => (
+  <View className="gap-3 pt-4" style={{ borderTopWidth: 1, borderTopColor: "#3a3a39" }}>
+    <View className="flex-row items-center gap-2 min-h-7">
+      <P
+        className="flex-1 text-[12px] uppercase tracking-[1.2px] text-[#a1a1a6]"
+        fontFamily="Rubik-SemiBold"
+        accessibilityRole="header"
+      >
+        {title}
+      </P>
+      {right}
+    </View>
+    {children}
+  </View>
+);
+
 const LOAD_MODES = optionsOf<LoadMode>({ all: "All sets", each: "Each set" });
 
 const asLoad = (ids: string[]): Load => ({
@@ -58,12 +90,15 @@ const asLoad = (ids: string[]): Load => ({
 const LoadFields = ({
   item,
   loadStyle,
+  onBar,
   bands,
   onAddBands,
   onChange,
 }: {
   item: SelectTemplateItem;
   loadStyle: LoadStyle;
+  /** A barbell exercise: the plates leave out the bar */
+  onBar: boolean;
   bands: SelectEquipment[];
   onAddBands: () => void;
   onChange: (changes: Changes) => void;
@@ -85,7 +120,7 @@ const LoadFields = ({
   };
 
   return (
-    <View className="gap-2">
+    <CardSection title={label}>
       {item.sets > 1 && (
         <SlidingTabs
           options={LOAD_MODES}
@@ -121,6 +156,7 @@ const LoadFields = ({
                 step={step}
                 value={kg}
                 style={loadStyle}
+                onBar={onBar}
                 onChange={next => {
                   const all = [...loads];
                   all[i] = next;
@@ -138,10 +174,10 @@ const LoadFields = ({
         </>
       ) : (
         <>
-          <P className={LABEL}>{label}</P>
           <KgPicker
             value={item.loadKg}
             style={loadStyle}
+            onBar={onBar}
             onChange={loadKg => onChange({ loadKg })}
           />
           <BandChips
@@ -152,78 +188,351 @@ const LoadFields = ({
           />
         </>
       )}
+    </CardSection>
+  );
+};
+
+/** A step row: the label left, then − / the number / + (hold to repeat), then an optional chip. */
+const StepRow = ({
+  label,
+  text,
+  empty,
+  onStep,
+  canLess,
+  canMore,
+  right,
+}: {
+  label: string;
+  text: string;
+  empty: boolean;
+  onStep: (dir: 1 | -1) => void;
+  canLess: boolean;
+  canMore: boolean;
+  /** Sits after the +; rows of one block get the same width so the numbers line up */
+  right?: React.ReactNode;
+}) => {
+  const { style: nudgeStyle, nudge } = useStepNudge(6);
+  return (
+    <View className="flex-row items-center gap-2">
+      <P className="flex-1 text-[15px] text-[#E5E5E7]">{label}</P>
+      <StepButton
+        icon="remove"
+        label={`${label} less`}
+        size={36}
+        disabled={!canLess}
+        onStep={() => {
+          nudge(-1);
+          onStep(-1);
+        }}
+      />
+      <Animated.View style={[{ width: 56, alignItems: "center" }, nudgeStyle]}>
+        <P
+          className="text-[20px]"
+          fontFamily="Rubik-SemiBold"
+          style={{ color: empty ? "#6b6b70" : "#fff" }}
+          accessibilityLabel={`${label} ${empty ? "empty" : text}`}
+        >
+          {text}
+        </P>
+      </Animated.View>
+      <StepButton
+        icon="add"
+        label={`${label} more`}
+        size={36}
+        disabled={!canMore}
+        onStep={() => {
+          nudge(1);
+          onStep(1);
+        }}
+      />
+      {right !== undefined && <View className="items-end w-[44px]">{right}</View>}
+    </View>
+  );
+};
+
+/** The MAX chip after the max row: on, the top of the range is "as many as you can". */
+const MaxChip = ({ on, onPress }: { on: boolean; onPress: () => void }) => (
+  <Pressable
+    accessibilityRole="switch"
+    accessibilityState={{ checked: on }}
+    accessibilityLabel="As many as you can"
+    hitSlop={6}
+    onPress={onPress}
+    className={`rounded-[8px] px-1.5 py-1 ${on ? "bg-[#0A84FF]" : "bg-[#3a3a39]"}`}
+  >
+    <P className={`text-[11px] ${on ? "text-white" : "text-[#a1a1a6]"}`} fontFamily="Rubik-Bold">
+      MAX
+    </P>
+  </Pressable>
+);
+
+const SAVE_AFTER_MS = 400;
+/** How far one − / + moves a target, per kind; distance is typed */
+const TARGET_STEP: Record<Exclude<ExerciseKind, "distance">, number> = {
+  reps: 1,
+  time: 5,
+  duration: 1,
+};
+
+/**
+ * Sets and the target range as − / + rows (hold to repeat). The rows change at once and save once
+ * the steps stop, not on every step. A distance keeps typed km fields: its targets are kept in
+ * metres and a step that suits a 5 km run doesn't suit a 400 m sprint.
+ */
+const SetsRepsFields = ({
+  item,
+  kind,
+  unit,
+  onChange,
+}: {
+  item: SelectTemplateItem;
+  kind: ExerciseKind;
+  unit: string;
+  onChange: (changes: Changes) => void;
+}) => {
+  const fromItem = (): Targets => ({ sets: item.sets, min: item.targetMin, max: item.targetMax });
+  const [shown, setShown] = useState<Targets>(fromItem);
+  const latest = useRef(shown);
+  const saved = useRef(shown);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const change = useRef(onChange);
+  change.current = onChange;
+
+  // Follows targets saved from elsewhere
+  useEffect(() => {
+    const next = fromItem();
+    const s = saved.current;
+    if (next.sets !== s.sets || next.min !== s.min || next.max !== s.max) {
+      saved.current = next;
+      latest.current = next;
+      setShown(next);
+    }
+  }, [item.sets, item.targetMin, item.targetMax]);
+
+  const save = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    const t = latest.current;
+    const s = saved.current;
+    const changes: Changes = {
+      ...(t.sets !== s.sets ? { sets: t.sets } : {}),
+      ...(t.min !== s.min ? { targetMin: t.min } : {}),
+      ...(t.max !== s.max ? { targetMax: t.max } : {}),
+    };
+    saved.current = t;
+    if (Object.keys(changes).length) change.current(changes);
+  };
+  // Closing the card mid-step still saves
+  useEffect(() => () => save(), []);
+
+  const set = (next: Targets, now = false) => {
+    latest.current = next;
+    setShown(next);
+    if (now) return save();
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(save, SAVE_AFTER_MS);
+  };
+  const step = (field: TargetField, dir: 1 | -1) => {
+    const next = stepTargets(
+      latest.current,
+      field,
+      dir,
+      kind === "distance" ? 1 : TARGET_STEP[kind]
+    );
+    const t = latest.current;
+    if (next.sets === t.sets && next.min === t.min && next.max === t.max) return;
+    Haptics.selectionAsync().catch(() => {});
+    set(next);
+  };
+
+  const hasMax = kind === "reps" || kind === "time";
+  const isMax = shown.max === MAX_TARGET;
+  const text = (n: number | null) => (n == null ? "–" : String(n));
+  const label = (bound: string) => `${bound} ${unit}`;
+
+  const shownKm = (n: number | null) => (n == null ? "" : `${Math.round(n / 10) / 100}`);
+  const savedKm = (typed: string) => {
+    const n = toNumber(typed);
+    return n == null ? null : Math.round(n * 1000);
+  };
+
+  return (
+    <View className="gap-3">
+      <StepRow
+        label="Sets"
+        text={String(shown.sets)}
+        empty={false}
+        onStep={dir => step("sets", dir)}
+        canLess={shown.sets > 1}
+        canMore={shown.sets < SETS_MAX}
+        right={hasMax ? null : undefined}
+      />
+      {kind === "distance" ? (
+        <View className="flex-row gap-2">
+          <View className="flex-1">
+            <Field
+              label="Min km"
+              keyboardType="decimal-pad"
+              placeholder="optional"
+              defaultValue={shownKm(item.targetMin)}
+              onEndEditing={e => onChange({ targetMin: savedKm(e.nativeEvent.text) })}
+            />
+          </View>
+          <View className="flex-1">
+            <Field
+              label="Max km"
+              keyboardType="decimal-pad"
+              placeholder="optional"
+              defaultValue={shownKm(item.targetMax)}
+              onEndEditing={e => onChange({ targetMax: savedKm(e.nativeEvent.text) })}
+            />
+          </View>
+        </View>
+      ) : (
+        <>
+          <StepRow
+            label={label("Min")}
+            text={text(shown.min)}
+            empty={shown.min == null}
+            onStep={dir => step("min", dir)}
+            canLess={shown.min != null}
+            canMore={shown.min == null || shown.min < MAX_TARGET - 1}
+            right={hasMax ? null : undefined}
+          />
+          <StepRow
+            label={label("Max")}
+            text={isMax ? "MAX" : text(shown.max)}
+            empty={shown.max == null}
+            onStep={dir => step("max", dir)}
+            canLess={!isMax && shown.max != null}
+            canMore={!isMax && (shown.max == null || shown.max < MAX_TARGET - 1)}
+            right={
+              hasMax ? (
+                <MaxChip
+                  on={isMax}
+                  onPress={() => set({ ...latest.current, max: isMax ? null : MAX_TARGET }, true)}
+                />
+              ) : undefined
+            }
+          />
+        </>
+      )}
     </View>
   );
 };
 
 /**
- * The top of the target range for reps and holds: the MAX chip (or typing 999) makes it "as many
- * as you can". It stays a number field; tapping it while it reads MAX clears it for a number.
+ * Rest as two wheels. They start locked (dimmed, touches pass through), so a page scroll that lands
+ * on them scrolls the page; the lock beside the heading frees them. Mounted with the open card, so
+ * every opening starts locked again.
  */
-const MaxTargetField = ({
-  label,
-  value,
-  onSave,
+const RestSection = ({
+  item,
+  onChange,
 }: {
-  label: string;
-  value: number | null;
-  onSave: (n: number | null) => void;
+  item: SelectTemplateItem;
+  onChange: (changes: Changes) => void;
 }) => {
-  const isMax = value === MAX_TARGET;
-  const [text, setText] = useState(value == null || isMax ? "" : String(value));
-  const [focused, setFocused] = useState(false);
-  const showMax = isMax && !focused;
-  // The chip tapped mid-typing: the field's end-of-editing that follows must not undo it
-  const chipTapped = useRef(false);
+  const [locked, setLocked] = useState(true);
   return (
-    <Field
-      label={label}
-      keyboardType="number-pad"
-      value={showMax ? "MAX" : text}
-      onChangeText={setText}
-      onFocus={() => {
-        setFocused(true);
-        if (isMax) setText("");
-      }}
-      onBlur={() => setFocused(false)}
-      onEndEditing={e => {
-        if (chipTapped.current) {
-          chipTapped.current = false;
-          return;
-        }
-        const typed = e.nativeEvent.text;
-        // Leaving MAX untouched keeps it
-        if (isMax && typed.trim() === "") return;
-        onSave(toNumber(typed));
-      }}
-      style={showMax ? { color: "#0A84FF", fontFamily: "Rubik-Bold" } : undefined}
+    <CardSection
+      title={item.supersetGroup ? "Rest after the group's last exercise" : "Rest between sets"}
       right={
         <Pressable
           accessibilityRole="switch"
-          accessibilityState={{ checked: isMax }}
-          accessibilityLabel="As many as you can"
+          accessibilityLabel="Rest wheels locked"
+          accessibilityState={{ checked: locked }}
+          onPress={() => setLocked(l => !l)}
           hitSlop={6}
-          onPress={() => {
-            if (focused) chipTapped.current = true;
-            Keyboard.dismiss();
-            if (isMax) {
-              setText("");
-              onSave(null);
-            } else onSave(MAX_TARGET);
-          }}
-          className={`rounded-full px-1.5 py-1 ${isMax ? "bg-[#0A84FF]" : "bg-[#3a3a39]"}`}
+          className="flex-row items-center gap-1 px-2 h-7 rounded-[8px]"
+          style={{ backgroundColor: locked ? "#3a2f12" : "#3a3a39" }}
         >
+          <Ionicons
+            name={locked ? "lock-closed" : "lock-open"}
+            size={13}
+            color={locked ? "#FFD60A" : "#FFFFFF"}
+          />
           <P
-            className={`text-[10px] ${isMax ? "text-white" : "text-[#a1a1a6]"}`}
-            fontFamily="Rubik-Bold"
+            className="text-[12px]"
+            fontFamily="Rubik-SemiBold"
+            style={{ color: locked ? "#FFD60A" : "#FFFFFF" }}
           >
-            MAX
+            {locked ? "Locked" : "Unlocked"}
           </P>
         </Pressable>
       }
-    />
+    >
+      <P className="text-[13px] text-[#6b6b70] text-center">0:00 for none</P>
+      <View pointerEvents={locked ? "none" : "auto"} style={{ opacity: locked ? 0.55 : 1 }}>
+        <RestPicker
+          value={item.restSec}
+          onChange={restSec => restSec !== item.restSec && onChange({ restSec })}
+        />
+      </View>
+    </CardSection>
   );
 };
+
+/** The live summary under an exercise's name: "3 × 8–12 · 20 kg · 3 min". */
+export const cardSummary = (
+  item: SelectTemplateItem,
+  exercise: SelectExercise | undefined,
+  bandNames: Map<string, string>
+) =>
+  formatTarget(
+    (exercise?.kind ?? "reps") as ExerciseKind,
+    item.sets,
+    item.targetMin,
+    item.targetMax,
+    item.restSec,
+    {
+      kg: item.loadKg,
+      style: (exercise?.loadStyle ?? "bodyweight") as LoadStyle,
+      perSet: item.setLoadsKg,
+      bands: item.bands,
+      bandNames,
+    }
+  );
+
+/** Done on an open card: the focused field saves as the keyboard closes, then the card closes. */
+export const DoneButton = ({ onDone }: { onDone: () => void }) => (
+  <RealButton
+    variant="success"
+    size="pillSm"
+    icon="checkmark"
+    title="Done"
+    onPress={() => {
+      Keyboard.dismiss();
+      requestAnimationFrame(onDone);
+    }}
+  />
+);
+
+/**
+ * An open card's header: the name, the live summary and Done. The page also pins a copy of it under
+ * the hero while you scroll through the card's long body.
+ */
+export const OpenCardHeader = ({
+  name,
+  summary,
+  onDone,
+}: {
+  name: string;
+  summary: string;
+  onDone: () => void;
+}) => (
+  <View className="flex-row items-center gap-2">
+    <View className="flex-1">
+      <P className="text-[17px]" numberOfLines={1}>
+        {name}
+      </P>
+      <P className="text-sm text-[#a1a1a6]" numberOfLines={2}>
+        {summary}
+      </P>
+    </View>
+    <DoneButton onDone={onDone} />
+  </View>
+);
 
 export const TemplateItemCard = ({
   item,
@@ -265,16 +574,11 @@ export const TemplateItemCard = ({
   const kind = (exercise?.kind ?? "reps") as ExerciseKind;
   const unit =
     kind === "reps" ? "reps" : kind === "time" ? "seconds" : kind === "distance" ? "km" : "minutes";
-  // A distance target is typed in km and kept in metres
   const distance = kind === "distance";
-  const shownTarget = (n: number | null) =>
-    n == null ? "" : distance ? `${Math.round(n / 10) / 100}` : `${n}`;
-  const savedTarget = (text: string) => {
-    const n = toNumber(text);
-    return n == null ? null : distance ? Math.round(n * 1000) : n;
-  };
   const loadStyle = (exercise?.loadStyle ?? "bodyweight") as LoadStyle;
+  const onBar = !!exercise && usesBar(loadStyle, exerciseInfo(exercise).equipment);
   const warmup = item.section === "warmup";
+  const summary = cardSummary(item, exercise, bandNames);
 
   return (
     // Lift on an outer view: the card's overflow-hidden would clip the shadow on iOS
@@ -328,20 +632,12 @@ export const TemplateItemCard = ({
                 {exercise?.name ?? "Unknown exercise"}
               </P>
               <P className="text-sm text-[#a1a1a6]" numberOfLines={2}>
-                {open
-                  ? "Editing · saved as you type"
-                  : formatTarget(kind, item.sets, item.targetMin, item.targetMax, item.restSec, {
-                      kg: item.loadKg,
-                      style: loadStyle,
-                      perSet: item.setLoadsKg,
-                      bands: item.bands,
-                      bandNames,
-                    })}
+                {summary}
               </P>
             </View>
             {!supersetMode &&
               (open ? (
-                <Ionicons name="chevron-up" size={20} color="#a1a1a6" />
+                <DoneButton onDone={onToggleOpen} />
               ) : (
                 <View className="flex-row items-center gap-1 px-2.5 h-8 rounded-[10px] bg-[#3a3a39]">
                   <Ionicons name="create-outline" size={15} color="#fff" />
@@ -376,7 +672,7 @@ export const TemplateItemCard = ({
           </View>
         </View>
         {open && (
-          <View className="gap-3 px-4 pb-4">
+          <View className="gap-4 px-4 pb-4">
             <SlidingTabs
               tone="primary"
               options={optionsOf(SECTION_LABEL)}
@@ -386,90 +682,37 @@ export const TemplateItemCard = ({
                 onChange(section === "warmup" ? { section, restSec: null } : { section })
               }
             />
-            <View className="flex-row gap-2">
-              <View className="flex-1">
-                <Field
-                  label="Sets"
-                  keyboardType="number-pad"
-                  defaultValue={String(item.sets)}
-                  onEndEditing={e => onChange({ sets: toNumber(e.nativeEvent.text) ?? item.sets })}
-                />
-              </View>
-              <View className="flex-1">
-                <Field
-                  label={`Min ${unit}`}
-                  keyboardType={distance ? "decimal-pad" : "number-pad"}
-                  placeholder="optional"
-                  defaultValue={shownTarget(item.targetMin)}
-                  onEndEditing={e => onChange({ targetMin: savedTarget(e.nativeEvent.text) })}
-                />
-              </View>
-              <View className="flex-1">
-                {kind === "reps" || kind === "time" ? (
-                  <MaxTargetField
-                    label={`Max ${unit}`}
-                    value={item.targetMax}
-                    onSave={targetMax => onChange({ targetMax })}
-                  />
-                ) : (
-                  <Field
-                    label={`Max ${unit}`}
-                    keyboardType={distance ? "decimal-pad" : "number-pad"}
-                    placeholder="optional"
-                    defaultValue={shownTarget(item.targetMax)}
-                    onEndEditing={e => onChange({ targetMax: savedTarget(e.nativeEvent.text) })}
-                  />
-                )}
-              </View>
-            </View>
+            <CardSection title={kind === "reps" ? "Sets & reps" : `Sets & ${unit}`}>
+              <SetsRepsFields item={item} kind={kind} unit={unit} onChange={onChange} />
+            </CardSection>
             {!distance && (
               <LoadFields
                 item={item}
                 loadStyle={loadStyle}
+                onBar={onBar}
                 bands={bands}
                 onAddBands={onAddBands}
                 onChange={onChange}
               />
             )}
             {/* Warm-ups have no rest timer */}
-            {!warmup && (
-              <View className="items-center gap-1 pt-4">
-                <P className="text-[17px] text-center" fontFamily="Rubik-SemiBold">
-                  {item.supersetGroup
-                    ? "Rest after the group's last exercise"
-                    : "Rest between sets"}
-                </P>
-                <P className="text-[13px] text-[#6b6b70] text-center">0:00 for none</P>
-                <RestPicker
-                  value={item.restSec}
-                  onChange={restSec => restSec !== item.restSec && onChange({ restSec })}
-                />
-              </View>
-            )}
-            <Field
-              label="Note"
-              placeholder="e.g. elbows tucked, 55 cm from wall"
-              defaultValue={item.note ?? ""}
-              onEndEditing={e => onChange({ note: e.nativeEvent.text.trim() || null })}
-            />
-            {/* Done sits under the fields just filled; edits are saved as you leave each field */}
-            <View className="flex-row items-center justify-between">
+            {!warmup && <RestSection item={item} onChange={onChange} />}
+            <CardSection title="Note">
+              <Field
+                accessibilityLabel="Note"
+                placeholder="e.g. elbows tucked, 55 cm from wall"
+                defaultValue={item.note ?? ""}
+                onEndEditing={e => onChange({ note: e.nativeEvent.text.trim() || null })}
+              />
+            </CardSection>
+            {/* Done sits in the header, which stays pinned while the card is open */}
+            <View className="flex-row">
               <RealButton
                 variant="danger"
                 size="pillSm"
                 icon="trash-outline"
                 title="Remove"
                 onPress={onRemove}
-              />
-              <RealButton
-                size="pillSm"
-                icon="checkmark"
-                title="Done"
-                onPress={() => {
-                  // Leaving the focused field saves it before the card closes
-                  Keyboard.dismiss();
-                  requestAnimationFrame(onToggleOpen);
-                }}
               />
             </View>
           </View>
