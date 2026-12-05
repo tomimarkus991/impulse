@@ -107,6 +107,13 @@ describe("eventSubline", () => {
     );
   });
 
+  it("starts sick and injured outcomes with their icon", () => {
+    expect(eventSubline({ status: "sick", minutes: null, exerciseCount: 6 })).toBe("🤒 Sick");
+    expect(
+      eventSubline({ status: "injured", minutes: null, exerciseCount: 6, note: "elbow" })
+    ).toBe("🤕 Injured · elbow");
+  });
+
   it("shows a day outcome with its note", () => {
     expect(
       eventSubline({ status: "cancelled", minutes: null, exerciseCount: 6, note: "knee pain" })

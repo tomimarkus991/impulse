@@ -1,9 +1,9 @@
-import { GestureResponderEvent, Pressable } from "react-native";
+import { GestureResponderEvent, Pressable, View } from "react-native";
 import { SelectEvent } from "../../db/types";
 import { Lip } from "../ui/Lip";
 import { useEvent } from "../../hooks/EventContext";
 import { isRestPreset } from "../../utils/presets";
-import { isMissed, outcomeTag } from "../../workout/eventOutcome";
+import { isMissed, outcomeIcon, outcomeTag } from "../../workout/eventOutcome";
 import { resolveEventPreset } from "../../workout/planWorkout";
 import { P } from "../P";
 
@@ -19,6 +19,7 @@ export const CalendarEvent = ({ onPress, ...event }: Props) => {
   // Trained days look like planned ones; only a plan that didn't happen is struck through
   const missed = isMissed(status, isRestPreset(resolveEventPreset(event, presets) ?? event));
   const tag = outcomeTag(status);
+  const icon = outcomeIcon(status);
   return (
     <Pressable
       onPress={onPress}
@@ -26,28 +27,35 @@ export const CalendarEvent = ({ onPress, ...event }: Props) => {
       className="mb-1"
       android_ripple={{ color: "transparent" }}
     >
-      {/* A darker lip gives the pill depth, like the RealButtons */}
-      <Lip
-        lip={2}
-        color={color}
-        lipColor="rgba(0,0,0,0.35)"
-        radius={6}
-        style={missed ? { opacity: 0.45 } : undefined}
-        faceClassName="px-[0.3rem] justify-center items-center flex-row gap-0.5"
-      >
-        <P
-          className="text-sm"
-          fontFamily="Rubik-Medium"
-          style={{ color: textColor, textDecorationLine: missed ? "line-through" : "none" }}
+      <View className="relative">
+        {/* A darker lip gives the pill depth, like the RealButtons */}
+        <Lip
+          lip={2}
+          color={color}
+          lipColor="rgba(0,0,0,0.35)"
+          radius={6}
+          style={missed ? { opacity: 0.45 } : undefined}
+          faceClassName="px-[0.3rem] justify-center items-center flex-row gap-0.5"
         >
-          {title}
-        </P>
-      </Lip>
+          <P
+            className="text-sm"
+            fontFamily="Rubik-Medium"
+            style={{ color: textColor, textDecorationLine: missed ? "line-through" : "none" }}
+          >
+            {title}
+          </P>
+        </Lip>
+        {icon && (
+          <P className="absolute -top-1.5 -right-1 text-[12px]" accessible={false}>
+            {icon}
+          </P>
+        )}
+      </View>
       {tag && (
         <P
           className="text-[11px] text-center mt-0.5"
           numberOfLines={1}
-          style={{ color: tag === "sick" ? "#ff6961" : "#a1a1a6" }}
+          style={{ color: "#a1a1a6" }}
         >
           {tag}
         </P>

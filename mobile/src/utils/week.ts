@@ -1,4 +1,4 @@
-import { isOutcome, outcomeText } from "../workout/eventOutcome";
+import { isOutcome, outcomeIcon, outcomeText } from "../workout/eventOutcome";
 import { formatKm } from "../workout/run";
 import {
   addDays,
@@ -80,7 +80,11 @@ export const eventSubline = ({
     ];
     return parts.filter(Boolean).join(" · ");
   }
-  if (isOutcome(status)) return outcomeText(status, note);
+  if (isOutcome(status)) {
+    const icon = outcomeIcon(status);
+    const text = outcomeText(status, note);
+    return icon ? `${icon} ${text}` : text;
+  }
   if (!exerciseCount) return null;
   return `${exerciseCount} ${exerciseCount === 1 ? "exercise" : "exercises"}`;
 };

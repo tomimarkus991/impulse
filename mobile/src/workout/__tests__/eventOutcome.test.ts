@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { isMissed, isOutcome, outcomeTag, outcomeText } from "../eventOutcome";
+import { isMissed, isOutcome, outcomeIcon, outcomeTag, outcomeText } from "../eventOutcome";
 
 describe("isMissed", () => {
   it("strikes a skipped or sick training day", () => {
@@ -20,8 +20,8 @@ describe("isMissed", () => {
 });
 
 describe("outcomeTag", () => {
-  it("names sick days and rest days you trained on", () => {
-    expect(outcomeTag("sick")).toBe("sick");
+  it("names rest days you trained on; sick shows an icon instead", () => {
+    expect(outcomeTag("sick")).toBeNull();
     expect(outcomeTag("didnt_rest")).toBe("trained");
     expect(outcomeTag("cancelled")).toBeNull();
     expect(outcomeTag("rested")).toBeNull();
@@ -41,5 +41,25 @@ describe("isOutcome", () => {
     expect(isOutcome("sick")).toBe(true);
     expect(isOutcome("finished")).toBe(false);
     expect(isOutcome(undefined)).toBe(false);
+  });
+});
+
+describe("injured", () => {
+  it("strikes an injured training day but not an injured rest day", () => {
+    expect(isMissed("injured", false)).toBe(true);
+    expect(isMissed("injured", true)).toBe(false);
+  });
+  it("is an outcome with its own text", () => {
+    expect(isOutcome("injured")).toBe(true);
+    expect(outcomeText("injured", "elbow")).toBe("Injured · elbow");
+  });
+});
+
+describe("outcomeIcon", () => {
+  it("gives sick 🤒 and injured 🤕, and nothing else an icon", () => {
+    expect(outcomeIcon("sick")).toBe("🤒");
+    expect(outcomeIcon("injured")).toBe("🤕");
+    expect(outcomeIcon("cancelled")).toBeNull();
+    expect(outcomeIcon(undefined)).toBeNull();
   });
 });
