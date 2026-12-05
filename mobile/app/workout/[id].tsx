@@ -36,6 +36,7 @@ import { EndWorkoutSheet } from "../../src/components/workout/EndWorkoutSheet";
 import { FinishDock, FINISH_DOCK_HEIGHT } from "../../src/components/workout/FinishDock";
 import { Toast, WorkoutToast } from "../../src/components/workout/WorkoutToast";
 import { CHEERS, NEW_EXERCISE_CHEERS, cheerAt } from "../../src/workout/cheers";
+import { addedToast } from "../../src/workout/addedToast";
 import { FinishPage } from "../../src/components/workout/FinishPage";
 import { RunEditor } from "../../src/components/workout/RunEditor";
 import { SetEditor } from "../../src/components/workout/SetEditor";
@@ -241,14 +242,22 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       t && !t.action ? t : { id: toastId.current++, ...cheerAt(cheers.current++, CHEERS), detail }
     );
   };
-  const cheerExercise = (name: string) => {
+  // Names added while the picker is open: one toast for them all once it closes
+  const addedNames = useRef<string[]>([]);
+  const closePicker = () => {
+    setPicking(false);
+    const summary = addedToast(addedNames.current, setsEach);
+    addedNames.current = [];
+    if (!summary) return;
+    const cheer = cheerAt(exerciseCheers.current++, NEW_EXERCISE_CHEERS);
     setToast(t =>
       t && !t.action
         ? t
         : {
             id: toastId.current++,
-            ...cheerAt(exerciseCheers.current++, NEW_EXERCISE_CHEERS),
-            detail: `${name} added`,
+            ...(summary.names != null
+              ? { ...cheer, detail: summary.names }
+              : { icon: cheer.icon, ...summary.count }),
           }
     );
   };
@@ -1096,7 +1105,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
 
       <Sheet
         visible={picking}
-        onClose={() => setPicking(false)}
+        onClose={closePicker}
         stepBack={() => pickerBack.current?.() ?? false}
         tall
         fill
@@ -1128,7 +1137,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                 setsEach
               );
               reload();
-              cheerExercise(e.name);
+              addedNames.current.push(e.name);
               return;
             }
             // The newest copy goes; logged sets would go with it, so those ask first
@@ -1136,6 +1145,9 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             if (!latest) return;
             const drop = () => {
               removeSessionExercise(latest.id);
+              // Taken back out before the picker closed: not in its toast
+              const i = addedNames.current.lastIndexOf(e.name);
+              if (i >= 0) addedNames.current.splice(i, 1);
               reload();
             };
             if (!latest.sets.length) return drop();
@@ -1149,7 +1161,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             );
           }}
           onCreate={() => {
-            setPicking(false);
+            closePicker();
             router.push("/exercises");
           }}
         />
