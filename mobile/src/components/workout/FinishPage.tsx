@@ -21,7 +21,6 @@ import {
   vsLastTime,
   workoutVolumeKg,
 } from "../../workout/finishSummary";
-import { readinessFace } from "../../workout/readiness";
 import { routineOrder, routineSupersets } from "../../workout/routineOrder";
 import {
   DiffLine,
@@ -36,6 +35,7 @@ import type { SetDraft } from "../../workout/types";
 import { P } from "../P";
 import { HeroBackdrop, HeroIconButton } from "../presets/PresetHero";
 import { RealButton } from "../ui/RealButton";
+import { ReadinessBadge } from "./Battery";
 import { Confetti } from "./Confetti";
 import { RpePicker } from "./RpePicker";
 import { useWorkoutClock } from "./WorkoutHero";
@@ -311,7 +311,6 @@ export const FinishPage = ({
   const subtitle = [
     format(new Date(workout.startedAt), "EEE d MMM"),
     workout.bodyweightKg != null ? `${workout.bodyweightKg} kg` : null,
-    workout.readiness != null ? `${readinessFace(workout.readiness)} ready` : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -353,9 +352,23 @@ export const FinishPage = ({
               >
                 {title}
               </P>
-              <P className="mt-1 text-[15px] text-white/90" fontFamily="Rubik-Medium">
-                {subtitle}
-              </P>
+              <View className="flex-row flex-wrap items-center mt-1 gap-x-2">
+                <P className="text-[15px] text-white/90" fontFamily="Rubik-Medium">
+                  {subtitle}
+                </P>
+                {workout.readiness != null && (
+                  <>
+                    <P className="text-[15px] text-white/90" fontFamily="Rubik-Medium">
+                      ·
+                    </P>
+                    <ReadinessBadge
+                      value={workout.readiness}
+                      textClassName="text-[15px] text-white/90"
+                      fontFamily="Rubik-Medium"
+                    />
+                  </>
+                )}
+              </View>
               {celebrate && (
                 <View style={{ position: "absolute", right: 72, top: insets.top + 64 }}>
                   <Confetti accent="#FFFFFF" onDone={() => setCelebrate(false)} />

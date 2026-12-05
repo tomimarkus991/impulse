@@ -90,6 +90,7 @@ import { applyPlannedDrafts } from "../../src/workout/plannedDrafts";
 import { defaultDraft } from "../../src/workout/setBlocks";
 import { isPaused } from "../../src/workout/pause";
 import { showReadiness } from "../../src/workout/readiness";
+import { dismissReadiness, isReadinessDismissed } from "../../src/settings/readinessDismissed";
 import { afterConfirm } from "../../src/workout/restTimer";
 import {
   clearRestTimer,
@@ -204,7 +205,11 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const [celebrating, setCelebrating] = useState<Set<string>>(new Set());
   const [pinned, setPinned] = useState(false);
   const [heroHeight, setHeroHeight] = useState(0);
-  const [readinessDismissed, setReadinessDismissed] = useState(false);
+  // × on the readiness card is remembered per workout; the ⋯ menu opens it again to change the answer
+  const [readinessDismissed, setReadinessDismissed] = useState(() =>
+    isReadinessDismissed(workout.id)
+  );
+  const [readinessReopened, setReadinessReopened] = useState(false);
   // A quick cheer from the top for each set or exercise added; the new row glows meanwhile
   const [toast, setToast] = useState<Toast | null>(null);
   const [freshId, setFreshId] = useState<string | null>(null);
@@ -562,13 +567,23 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                 />
               </View>
             )}
-            {showReadiness(workout, { loggedSets: setCount, dismissed: readinessDismissed }) && (
+            {showReadiness(workout, {
+              loggedSets: setCount,
+              dismissed: readinessDismissed,
+              reopened: readinessReopened,
+            }) && (
               <View className="mb-4">
                 <ReadinessCard
+                  value={workout.readiness}
                   onPick={value => {
+                    setReadinessReopened(false);
                     updateWorkout(workout.id, { readiness: value }).then(reload);
                   }}
-                  onDismiss={() => setReadinessDismissed(true)}
+                  onDismiss={() => {
+                    setReadinessReopened(false);
+                    setReadinessDismissed(true);
+                    dismissReadiness(workout.id);
+                  }}
                 />
               </View>
             )}
@@ -669,6 +684,13 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                   icon: "pause-outline" as const,
                   onPress: pause,
                 }),
+          },
+          {
+            key: "readiness",
+            label: "How ready are you?",
+            description: "Rate how ready you feel, or change your answer.",
+            icon: "battery-half-outline",
+            onPress: () => setReadinessReopened(true),
           },
           {
             key: "discard",
