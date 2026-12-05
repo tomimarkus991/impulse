@@ -135,7 +135,7 @@ export const FinishPage = ({
       if (workout.presetId != null) {
         try {
           const template = await loadTemplateRefs(workout.presetId);
-          // Moved during the workout: offer to keep the order, unticked like the other suggestions
+          // Moved during the workout: offer to keep the order, unticked like every suggestion
           const order = routineOrder(template, detail.exercises);
           const supersets = routineSupersets(template, detail.exercises);
           const diff: DiffLine[] = [

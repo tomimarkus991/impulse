@@ -22,7 +22,7 @@ describe("templateDiff", () => {
       ]
     );
     expect(lines).toEqual([
-      { type: "add", workoutExerciseId: "we-curl", exerciseId: "curl", sets: 2, checked: true },
+      { type: "add", workoutExerciseId: "we-curl", exerciseId: "curl", sets: 2, checked: false },
       { type: "remove", templateItemId: "t2", exerciseId: "row", checked: false },
       { type: "sets", templateItemId: "t1", exerciseId: "pull", from: 3, to: 4, checked: false },
     ]);

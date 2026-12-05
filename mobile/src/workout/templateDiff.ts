@@ -51,7 +51,7 @@ export const templateDiff = (template: TemplateRef[], done: DoneRef[]): DiffLine
       workoutExerciseId: d.id,
       exerciseId: d.exerciseId,
       sets: d.workSets,
-      checked: true,
+      checked: false,
     }));
 
   const removed: DiffLine[] = done
