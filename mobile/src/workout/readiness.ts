@@ -1,24 +1,41 @@
-/** How ready the user feels at the start of a workout, 1–5; one optional tap. */
+/** How ready the user feels at the start of a workout, 1–5; one optional tap, drawn as a battery. */
 export const READINESS = [
-  { value: 1, face: "😫", label: "Wrecked" },
-  { value: 2, face: "😕", label: "Low" },
-  { value: 3, face: "😐", label: "Okay" },
-  { value: 4, face: "🙂", label: "Good" },
-  { value: 5, face: "💪", label: "Great" },
+  { value: 1, label: "Wrecked", fill: 0.12, color: "#ff453a" },
+  { value: 2, label: "Tired", fill: 0.32, color: "#ff9f0a" },
+  { value: 3, label: "Okay", fill: 0.55, color: "#ffd60a" },
+  { value: 4, label: "Fresh", fill: 0.78, color: "#9be15d" },
+  { value: 5, label: "Fired up", fill: 1, color: "#30d158" },
 ] as const;
 
-export const readinessFace = (value: number | null) =>
-  READINESS.find(r => r.value === value)?.face ?? null;
+export type ReadinessLevel = (typeof READINESS)[number];
+
+export const readinessLevel = (value: number | null): ReadinessLevel | null =>
+  READINESS.find(r => r.value === value) ?? null;
 
 /**
- * The card asks once, at the start: on an active workout with no answer, until a face is tapped,
- * × is tapped (for this visit), or the first set is logged.
+ * The card asks once, at the start: on an active workout with no answer, until a battery is
+ * tapped, × is tapped (remembered for that workout), or the first set is logged. "How ready are
+ * you?" in the ⋯ menu reopens it on an active workout whatever the rest says, so the answer can
+ * be changed.
  */
 export const showReadiness = (
   workout: { status: string; readiness: number | null },
-  state: { loggedSets: number; dismissed: boolean }
+  state: { loggedSets: number; dismissed: boolean; reopened: boolean }
 ) =>
   workout.status === "active" &&
-  workout.readiness == null &&
-  !state.dismissed &&
-  state.loggedSets === 0;
+  (state.reopened || (workout.readiness == null && !state.dismissed && state.loggedSets === 0));
+
+/** Workouts whose card was closed with ×; only the newest are kept, older workouts are long done. */
+export const DISMISSED_READINESS_MAX = 50;
+
+export const parseDismissedReadiness = (raw: string | null): string[] => {
+  try {
+    const list: unknown = JSON.parse(raw ?? "[]");
+    return Array.isArray(list) ? list.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+};
+
+export const pushDismissedReadiness = (list: string[], workoutId: string) =>
+  [...list.filter(id => id !== workoutId), workoutId].slice(-DISMISSED_READINESS_MAX);

@@ -5,18 +5,26 @@ import Animated, { FadeOut } from "react-native-reanimated";
 
 import { READINESS } from "../../workout/readiness";
 import { P } from "../P";
+import { Lip } from "../ui/Lip";
+import { Battery } from "./Battery";
 
 type Props = {
+  /** The current answer, outlined when the card is reopened to change it */
+  value: number | null;
   onPick: (value: number) => void;
   onDismiss: () => void;
 };
 
-/** Asks "How do you feel today?" at the start of a workout: one tap on a face saves it, × skips. */
-export const ReadinessCard = ({ onPick, onDismiss }: Props) => (
+const TILE = "#2c2c2b";
+const TILE_PRESSED = "#353534";
+const TILE_LIP = "#1a1a19";
+
+/** Asks "How ready are you to train?" at the start of a workout: one tap on a battery saves it, × skips. */
+export const ReadinessCard = ({ value, onPick, onDismiss }: Props) => (
   <Animated.View exiting={FadeOut.duration(180)} className="rounded-[18px] bg-[#222221] p-3">
     <View className="flex-row items-center justify-between">
       <P className="text-[16px]" fontFamily="Rubik-SemiBold">
-        How do you feel today?
+        How ready are you to train?
       </P>
       <Pressable
         accessibilityRole="button"
@@ -27,22 +35,47 @@ export const ReadinessCard = ({ onPick, onDismiss }: Props) => (
         <Ionicons name="close" size={20} color="#8e8e93" />
       </Pressable>
     </View>
-    <View className="flex-row justify-between mt-2">
+    <View className="flex-row gap-1.5 mt-3">
       {READINESS.map(r => (
         <Pressable
           key={r.value}
+          className="flex-1"
           accessibilityRole="button"
           accessibilityLabel={r.label}
+          accessibilityState={{ selected: r.value === value }}
           onPress={() => onPick(r.value)}
-          className="items-center justify-center rounded-full size-[54px] bg-[#2c2c2b]"
         >
-          <P className="text-[28px] leading-[34px]">{r.face}</P>
+          {({ pressed }) => (
+            <Lip
+              pressed={pressed}
+              lip={4}
+              sink={2}
+              radius={12}
+              height={66}
+              color={pressed ? TILE_PRESSED : TILE}
+              lipColor={TILE_LIP}
+              faceStyle={{
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 6,
+                paddingHorizontal: 2,
+                borderWidth: 1.5,
+                borderColor: r.value === value ? r.color : "transparent",
+              }}
+            >
+              <Battery level={r} width={28} />
+              <P
+                className="text-[11px] text-[#c7c7cc]"
+                fontFamily="Rubik-Medium"
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                {r.label}
+              </P>
+            </Lip>
+          )}
         </Pressable>
       ))}
-    </View>
-    <View className="flex-row justify-between px-1.5 mt-1">
-      <P className="text-[11px] text-[#8e8e93]">{READINESS[0].label}</P>
-      <P className="text-[11px] text-[#8e8e93]">{READINESS[4].label}</P>
     </View>
   </Animated.View>
 );
