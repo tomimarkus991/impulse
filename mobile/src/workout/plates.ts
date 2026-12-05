@@ -1,23 +1,32 @@
 import type { LoadStyle } from "../db/types";
+import { equipmentGroup } from "./exerciseFilter";
 
 /**
  * The plates a kg would take, only for show: added kg hangs on a dip belt, a barbell's kg is the
- * bar plus a stack on each side. Standard plates, biggest first.
+ * bar plus a stack on each side, and a dumbbell's or machine's kg is drawn as a stack with no bar.
+ * Standard plates, biggest first.
  */
 export const PLATES = [20, 15, 10, 5, 2.5, 1.25] as const;
 export type Plate = (typeof PLATES)[number];
 
 export const BAR_KG = 20;
 /** A routine's − / + step until another is picked. */
-export const KG_STEP = 2.5;
+export const KG_STEP = 1;
 
 /** The steps a routine's kg can be changed by. */
-export const KG_STEPS = [0.5, 1, 2, 2.5] as const;
+export const KG_STEPS = [0.5, 1, 2] as const;
 export const KG_MAX: Record<LoadStyle, number> = { bodyweight: 60, external: 200 };
 
-/** The plates on the belt, or on one side of the bar; kg no plate makes is left out. */
-export const platesFor = (kg: number | null, style: LoadStyle): Plate[] => {
-  let left = style === "external" ? ((kg ?? 0) - BAR_KG) / 2 : (kg ?? 0);
+/**
+ * Only a barbell exercise's kg includes the 20 kg bar. `equipment` is the exercise's own or the
+ * library's (db/exerciseInfo); unknown equipment gets no bar.
+ */
+export const usesBar = (style: LoadStyle, equipment: string | null): boolean =>
+  style === "external" && equipmentGroup(equipment) === "barbell";
+
+/** The plates on one side of the bar, or the whole kg off the bar; kg no plate makes is left out. */
+export const platesFor = (kg: number | null, onBar: boolean): Plate[] => {
+  let left = onBar ? ((kg ?? 0) - BAR_KG) / 2 : (kg ?? 0);
   const plates: Plate[] = [];
   for (const plate of PLATES) {
     while (left >= plate - 1e-9) {

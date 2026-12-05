@@ -390,6 +390,7 @@ export const SetEditor = ({
   kind,
   perSide,
   loadStyle,
+  onBar,
   targetMin,
   targetMax,
   initial,
@@ -410,6 +411,8 @@ export const SetEditor = ({
   kind: ExerciseKind;
   perSide: boolean;
   loadStyle: LoadStyle;
+  /** A barbell exercise: the plates leave out the bar (see usesBar) */
+  onBar: boolean;
   targetMin: number | null;
   targetMax: number | null;
   /** The ghost or the confirmed set being edited; null starts from the target. */
@@ -493,6 +496,7 @@ export const SetEditor = ({
     <LoadCard
       value={g.start}
       loadStyle={loadStyle}
+      onBar={onBar}
       bands={bands}
       // Reads the latest start, so a held stepper keeps counting
       step={step}

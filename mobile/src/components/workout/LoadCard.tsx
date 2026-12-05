@@ -33,6 +33,7 @@ const NUMBER_STYLE = {
 export const LoadCard = ({
   value,
   loadStyle,
+  onBar,
   bands,
   step,
   onStep,
@@ -42,6 +43,8 @@ export const LoadCard = ({
 }: {
   value: Load;
   loadStyle: LoadStyle;
+  /** A barbell exercise: the plates leave out the bar (see usesBar) */
+  onBar: boolean;
   bands: SelectEquipment[];
   step: number;
   onStep: (dir: 1 | -1) => void;
@@ -71,7 +74,7 @@ export const LoadCard = ({
 
   return (
     <View className="gap-3 p-3 rounded-[16px] bg-[#262625]">
-      <PlateStack kg={value.loadKg} style={loadStyle} scale={0.7} />
+      <PlateStack kg={value.loadKg} onBar={onBar} scale={0.7} />
       <View className="flex-row items-center justify-between">
         <StepButton icon="remove" label={`${step} kg less`} size={44} onStep={() => onStep(-1)} />
         <Pressable
@@ -129,7 +132,7 @@ export const LoadCard = ({
             <P className="text-[13px]" fontFamily="Rubik-SemiBold" style={{ color: KG_COLOR }}>
               {typing ? "type the kg" : loadCaption(value, loadStyle)}
             </P>
-            {!typing && <EditPen color={KG_COLOR} />}
+            {!typing && <EditPen />}
           </View>
         </Pressable>
         <StepButton icon="add" label={`${step} kg more`} size={44} onStep={() => onStep(1)} />

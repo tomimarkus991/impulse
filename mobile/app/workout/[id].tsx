@@ -42,7 +42,9 @@ import { RpePicker } from "../../src/components/workout/RpePicker";
 import { SLIM_BAR_HEIGHT, SlimBar, WorkoutHero } from "../../src/components/workout/WorkoutHero";
 import { createEquipment, loadEquipment } from "../../src/db/equipment";
 import { loadExercises, setExerciseStep } from "../../src/db/exercises";
+import { exerciseInfo } from "../../src/db/exerciseInfo";
 import { libraryLoadStep } from "../../src/db/seed/library";
+import { usesBar } from "../../src/workout/plates";
 import { loadStepFor, TIME_STEP_SEC } from "../../src/workout/loadCard";
 import type { ExerciseKind, LoadStyle, SelectEquipment, SelectExercise } from "../../src/db/types";
 import { deleteWorkout } from "../../src/db/workouts";
@@ -707,6 +709,10 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           kind={editing.we.exercise.kind as ExerciseKind}
           perSide={editing.we.exercise.perSide}
           loadStyle={editing.we.exercise.loadStyle as LoadStyle}
+          onBar={usesBar(
+            editing.we.exercise.loadStyle as LoadStyle,
+            exerciseInfo(editing.we.exercise).equipment
+          )}
           targetMin={editing.we.targetMin}
           targetMax={editing.we.targetMax}
           initial={editing.draft}

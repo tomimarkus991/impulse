@@ -1,8 +1,8 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import Svg, { G, Path, Rect } from "react-native-svg";
 import Animated, {
   runOnJS,
   useAnimatedStyle,
@@ -42,18 +42,22 @@ const PLATE_LOOK: Record<Plate, { color: string; height: number; width: number }
 
 const ROD = "#5a5a5c";
 
-/** The plates on a short belt pin, or on one side of a barbell; only for show. */
+/**
+ * The plates on one side of a barbell, or (a belt, dumbbell or machine) the whole kg on a short
+ * pin; only for show.
+ */
 export const PlateStack = ({
   kg,
-  style,
+  onBar,
   scale,
 }: {
   kg: number | null;
-  style: LoadStyle;
+  /** A barbell exercise: its kg includes the 20 kg bar (see usesBar) */
+  onBar: boolean;
   scale: number;
 }) => {
-  const plates = platesFor(kg, style);
-  const barbell = style === "external";
+  const plates = platesFor(kg, onBar);
+  const barbell = onBar;
   return (
     <View
       className="flex-row items-center justify-center"
@@ -207,9 +211,26 @@ export const KgStepChips = ({
   />
 );
 
-/** A small pen under a number, so it reads as one you can tap and type. */
-export const EditPen = ({ color = "#a1a1a6" }: { color?: string }) => (
-  <Ionicons name="pencil" size={14} color={color} accessibilityElementsHidden />
+/**
+ * A small blue pressable key with a pen on it, under a number, so it reads as one you can tap and
+ * type.
+ */
+export const EditPen = ({ size = 19 }: { size?: number }) => (
+  <Svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    accessibilityElementsHidden
+    importantForAccessibility="no-hide-descendants"
+  >
+    <Rect x={2} y={3.5} width={20} height={19} rx={5} fill="#0062CC" />
+    <Rect x={2} y={1.5} width={20} height={18.5} rx={5} fill="#0A84FF" />
+    <G transform="rotate(-45 12 10.75)">
+      <Path d="M8.2 8.5L5.5 10Q4.8 10.75 5.5 11.5L8.2 13Z" fill="#FFFFFF" />
+      <Rect x={9.2} y={8.5} width={6.4} height={4.5} rx={0.9} fill="#FFFFFF" />
+      <Rect x={16.6} y={8.5} width={2.6} height={4.5} rx={1.1} fill="#FFFFFF" />
+    </G>
+  </Svg>
 );
 
 /**
@@ -220,12 +241,15 @@ export const EditPen = ({ color = "#a1a1a6" }: { color?: string }) => (
 export const KgPicker = ({
   value,
   style,
+  onBar,
   onChange,
   compact = false,
   step: sharedStep,
 }: {
   value: number | null;
   style: LoadStyle;
+  /** A barbell exercise: the plates leave out the bar (see usesBar) */
+  onBar: boolean;
   onChange: (kg: number | null) => void;
   /** Smaller plates and number, for a row per set */
   compact?: boolean;
@@ -299,7 +323,7 @@ export const KgPicker = ({
 
   return (
     <View className="gap-1">
-      <PlateStack kg={kg} style={style} scale={scale} />
+      <PlateStack kg={kg} onBar={onBar} scale={scale} />
       <View className="flex-row items-center gap-3">
         <StepButton
           icon="remove"
