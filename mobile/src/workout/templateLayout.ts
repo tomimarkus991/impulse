@@ -34,11 +34,20 @@ export const nextGroupLetter = (items: LayoutItem[]) => {
   return "Z";
 };
 
-/** Changes that put the selected items into a new superset group. Needs 2+ items. */
+/**
+ * Changes that put the selected items into a new superset group. Needs 2+ items. A superset a
+ * selected item leaves with one member stops being one.
+ */
 export const group = (items: LayoutItem[], ids: string[]): LayoutChange[] => {
   if (ids.length < 2) return [];
   const letter = nextGroupLetter(items);
-  return items.filter(i => ids.includes(i.id)).map(i => ({ ...pick(i), supersetGroup: letter }));
+  const chosen = items.filter(i => ids.includes(i.id));
+  const letters = new Set(chosen.map(i => i.supersetGroup).filter(Boolean));
+  const ended = [...letters].flatMap(old => {
+    const left = items.filter(i => i.supersetGroup === old && !ids.includes(i.id));
+    return left.length === 1 ? [{ ...pick(left[0]), supersetGroup: null }] : [];
+  });
+  return [...chosen.map(i => ({ ...pick(i), supersetGroup: letter })), ...ended];
 };
 
 export const ungroup = (items: LayoutItem[], letter: string): LayoutChange[] =>

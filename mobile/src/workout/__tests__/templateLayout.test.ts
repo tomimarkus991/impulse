@@ -50,6 +50,28 @@ describe("group / ungroup", () => {
     ]);
   });
 
+  it("ends an old superset that grouping leaves with one member", () => {
+    const items = [item("pull", 0, "main", "A"), item("dip", 1, "main", "A"), item("curl", 2)];
+    expect(group(items, ["pull", "curl"])).toEqual([
+      { id: "pull", position: 0, section: "main", supersetGroup: "B" },
+      { id: "curl", position: 2, section: "main", supersetGroup: "B" },
+      { id: "dip", position: 1, section: "main", supersetGroup: null },
+    ]);
+  });
+
+  it("keeps an old superset that still has two members", () => {
+    const items = [
+      item("a", 0, "main", "A"),
+      item("b", 1, "main", "A"),
+      item("c", 2, "main", "A"),
+      item("d", 3),
+    ];
+    expect(group(items, ["a", "d"]).map(c => [c.id, c.supersetGroup])).toEqual([
+      ["a", "B"],
+      ["d", "B"],
+    ]);
+  });
+
   it("refuses fewer than two items", () => {
     expect(group([item("a", 0)], ["a"])).toEqual([]);
   });
