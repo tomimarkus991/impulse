@@ -65,10 +65,21 @@ describe("stepBulkTargets", () => {
     expect(stepBulkTargets(start, new Set(), values, "min", -1, 1).shown.min).toBe(5);
   });
 
-  it("touches the other bound when the step pushes it along", () => {
-    const next = stepBulkTargets({ sets: 3, min: 12, max: 12 }, new Set(), values, "min", 1, 1);
-    expect(next.shown).toEqual({ sets: 3, min: 13, max: 13 });
-    expect(new Set(next.touched)).toEqual(new Set(["min", "max"]));
+  it("doesn't push Max when Min steps past it, so each item keeps its own Max", () => {
+    // A 8–10, B 10–15: Min → 11 must not write 11 as every item's Max
+    const vals = { sets: [3, 3], min: [8, 10], max: [10, 15] };
+    const next = stepBulkTargets({ sets: 3, min: 10, max: MIXED }, new Set(), vals, "min", 1, 1);
+    expect(next.shown).toEqual({ sets: 3, min: 11, max: MIXED });
+    expect([...next.touched]).toEqual(["min"]);
+  });
+
+  it("doesn't push a shared bound along either", () => {
+    const up = stepBulkTargets({ sets: 3, min: 12, max: 12 }, new Set(), values, "min", 1, 1);
+    expect(up.shown).toEqual({ sets: 3, min: 13, max: 12 });
+    expect([...up.touched]).toEqual(["min"]);
+    const down = stepBulkTargets({ sets: 3, min: 8, max: 8 }, new Set(), values, "max", -1, 1);
+    expect(down.shown).toEqual({ sets: 3, min: 8, max: 7 });
+    expect([...down.touched]).toEqual(["max"]);
   });
 
   it("leaves a Mixed bound Mixed when the step doesn't move it", () => {
@@ -147,6 +158,14 @@ describe("bulkPatch", () => {
     expect(bulkPatch(item({ targetMax: MAX_TARGET }), "reps", { targetMin: 15 })).toEqual({
       targetMin: 15,
     });
+  });
+
+  it("fixes each item's bounds on its own when only Min is written", () => {
+    const fields = { targetMin: 11 };
+    const a = bulkPatch(item({ targetMin: 8, targetMax: 10 }), "reps", fields);
+    const b = bulkPatch(item({ targetMin: 10, targetMax: 15 }), "reps", fields);
+    expect(a).toEqual({ targetMin: 11, targetMax: 11 });
+    expect(b).toEqual({ targetMin: 11 });
   });
 
   it("shifts kg, skipping a distance and an item without kg", () => {

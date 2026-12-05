@@ -66,7 +66,8 @@ export type BulkTargets = {
 
 /**
  * One − / + step on the sheet's sets or a bound. A Mixed field steps from the smallest selected
- * value; the stepped field and any bound it pushes along become touched.
+ * value, and only the stepped field becomes touched. The other bound is never pushed along: that
+ * would write it to every item, so each item's own bounds are put in order when they are applied.
  */
 export const stepBulkTargets = (
   shown: BulkTargets,
@@ -82,14 +83,7 @@ export const stepBulkTargets = (
     max: shown.max === MIXED ? smallest(values.max) : shown.max,
   };
   const next = stepTargets(resolved, field, dir, step);
-  const out: BulkTargets = { ...shown, [field]: next[field] };
-  const nextTouched = new Set(touched).add(field);
-  for (const f of ["min", "max"] as const)
-    if (f !== field && next[f] !== resolved[f]) {
-      out[f] = next[f];
-      nextTouched.add(f);
-    }
-  return { shown: out, touched: nextTouched };
+  return { shown: { ...shown, [field]: next[field] }, touched: new Set(touched).add(field) };
 };
 
 export const REST_STEP = 15;
