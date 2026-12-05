@@ -365,7 +365,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const cards = useMemo(() => toCards(sortLayout(detail.exercises)), [detail.exercises]);
   const states = new Map(cards.map(c => [c[0].id, cardState(c)]));
   const progress = workoutProgress(detail.exercises);
-  // Every card done or skipped: the Finish workout button springs up from the bottom
+  // Every card done or skipped: the Finish workout button slides up from the bottom
   const allDone = isActive && cards.length > 0 && cards.every(c => states.get(c[0].id) !== "open");
 
   // Confetti when a card becomes done during this visit; cards already done on open just collapse

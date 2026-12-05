@@ -49,12 +49,12 @@ const Glow = () => {
 };
 
 /**
- * Springs up from the bottom once every exercise is done or skipped: a big glowing Finish
+ * Slides up from the bottom (no bounce) once every exercise is done or skipped: a big glowing Finish
  * workout button. Pressing it asks first (the workout's own "Finish workout?").
  */
 export const FinishDock = ({ bottom, onFinish }: { bottom: number; onFinish: () => void }) => (
   <Animated.View
-    entering={SlideInDown.springify().damping(14).stiffness(140)}
+    entering={SlideInDown.duration(280).easing(Easing.out(Easing.cubic))}
     exiting={SlideOutDown.duration(220)}
     className="absolute left-0 right-0 px-4 pt-3"
     style={{ bottom: 0, paddingBottom: bottom + 12 }}
