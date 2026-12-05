@@ -36,7 +36,14 @@ import type { SessionExercise } from "../../db/workoutSession";
 import { toDraft } from "../../db/workoutSession";
 import { formatSet, splitLeadingReps } from "../../workout/formatSet";
 import { formatSeconds, formatTarget } from "../../workout/formatTarget";
-import { isStyleTag, parseSetTags, tagLabels } from "../../workout/setTags";
+import {
+  EMPTY_TAGS,
+  isStyleTag,
+  parseSetTags,
+  type SetTags,
+  tagLabels,
+  withStyle,
+} from "../../workout/setTags";
 import { confirmDraft } from "../../workout/setBlocks";
 import {
   CardRow,
@@ -376,13 +383,25 @@ const SetRow = ({
   const restToday = workIndex != null ? (restsBefore(we.sets)[workIndex] ?? null) : null;
   const restLast = workIndex != null ? (lastRests[workIndex] ?? null) : null;
 
-  // The last row not logged yet offers "Tag or note" too: logging it closes the card
-  const plannedNote = !set && editable && last && row.ghostIndex != null ? shown : null;
+  // The last row offers "Tag or note" before it's logged, since logging it closes the card. Only
+  // when it's also the next set to do: with set 2 still open, set 3 waits its turn
+  const plannedNote =
+    !set && editable && last && row.ghostIndex != null && row.index === we.sets.length
+      ? shown
+      : null;
   const pending = plannedNote?.pending;
+  // A planned row saved with style tags (Slow eccentric…) shows them before ✓, with any pending ones
+  const saved = shown?.pending;
+  const savedTags: SetTags = saved
+    ? { ...parseSetTags(saved.tags), pain: saved.pain ?? [] }
+    : EMPTY_TAGS;
+  const plannedTags = set
+    ? null
+    : withStyle(savedTags, [...savedTags.tags.filter(isStyleTag), ...(shown?.style ?? [])]);
   const labels = set
     ? tagLabels({ ...parseSetTags(set.tags), pain: set.pain })
-    : pending
-      ? tagLabels({ ...parseSetTags(pending.tags), pain: pending.pain ?? [] })
+    : plannedTags
+      ? tagLabels(plannedTags)
       : [];
   const note = set?.note ?? (pending?.note.trim() || null);
   const openNote =
