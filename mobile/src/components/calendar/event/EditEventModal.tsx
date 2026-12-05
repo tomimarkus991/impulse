@@ -222,6 +222,17 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
             }}
           />
         )}
+        {workout?.status === "finished" && workout.source === "app" && (
+          <RealButton
+            title="See results"
+            color={event.color}
+            onPress={() => {
+              closeModal();
+              // Opens the workout with its finish page already up
+              router.push({ pathname: "/workout/[id]", params: { id: workout.id, results: "1" } });
+            }}
+          />
+        )}
         {workout?.status === "finished" && (
           <RealButton
             variant="neutral"

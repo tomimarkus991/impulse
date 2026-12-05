@@ -124,7 +124,8 @@ const VsBadge = ({ vs }: { vs: VsLast }) => {
  * How the workout went, as one full page, shown once it has ended: a preset-coloured header with
  * confetti, time / sets / volume, each exercise against last time on the workout's timeline, then
  * the template changes. Head back (or ⌄, or the back button) applies the ticked template changes
- * and returns to the finished workout; nothing asks again, the workout already ended.
+ * and returns to the finished workout; nothing asks again, the workout already ended. It can be
+ * reopened later (calendar, hero) without confetti.
  */
 export const FinishPage = ({
   detail,
@@ -132,6 +133,7 @@ export const FinishPage = ({
   color,
   lastByWe,
   bandNames,
+  celebrate: celebrateOnOpen = true,
   onDone,
 }: {
   detail: SessionDetail;
@@ -140,6 +142,8 @@ export const FinishPage = ({
   /** Last time's work sets per workout exercise (the same ones the ghosts use) */
   lastByWe: Map<string, SetDraft[]>;
   bandNames: Map<string, string>;
+  /** Confetti on opening; false when the results are reopened later */
+  celebrate?: boolean;
   onDone: () => void;
 }) => {
   const insets = useSafeAreaInsets();
@@ -150,7 +154,7 @@ export const FinishPage = ({
   const [pastAdds, setPastAdds] = useState<Map<string, number>>(new Map());
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [celebrate, setCelebrate] = useState(true);
+  const [celebrate, setCelebrate] = useState(celebrateOnOpen);
   const [rpe, setRpe] = useState(workout.rpe);
 
   // Final statuses (already written when the workout ended)

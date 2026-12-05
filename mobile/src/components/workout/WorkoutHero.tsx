@@ -273,6 +273,8 @@ type HeroProps = {
   readiness: number | null;
   progress: { done: number; planned: number; ratio: number };
   onFinish: () => void;
+  /** Set on a finished app workout: a Results button reopens its finish page */
+  onResults?: () => void;
   /** Shows the ⋯ button; a finished workout has it too, for its bodyweight */
   showMenu: boolean;
   onMenu: () => void;
@@ -301,6 +303,7 @@ export const WorkoutHero = ({
   readiness,
   progress,
   onFinish,
+  onResults,
   showMenu,
   onMenu,
 }: HeroProps) => {
@@ -346,6 +349,18 @@ export const WorkoutHero = ({
             title="Finish"
             accessibilityLabel="Finish workout"
             onPress={onFinish}
+          />
+        )}
+        {finishedAt && onResults && (
+          <RealButton
+            size="pill"
+            icon="stats-chart"
+            // In Finish's spot and colours, once the workout is finished
+            color="#FFFFFF"
+            textColor={color}
+            title="Results"
+            accessibilityLabel="See workout results"
+            onPress={onResults}
           />
         )}
       </View>

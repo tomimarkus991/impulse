@@ -186,7 +186,13 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   } | null>(null);
   // Closes the picker's open info or filter panel; set by the picker
   const pickerBack = useRef<(() => boolean) | null>(null);
-  const [finishing, setFinishing] = useState(false);
+  // Opened with ?results=1 (the calendar's "See results"): the finish page is up from the start
+  const { results } = useLocalSearchParams<{ results?: string }>();
+  const canReopenResults = workout.status === "finished" && workout.source === "app";
+  // The finish page: "ended" right after finishing (with confetti), "reopened" when seen again
+  const [finishing, setFinishing] = useState<"ended" | "reopened" | null>(() =>
+    results === "1" && canReopenResults ? "reopened" : null
+  );
   const [confirmingEnd, setConfirmingEnd] = useState(false);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -629,6 +635,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
               readiness={workout.readiness}
               progress={progress}
               onFinish={() => setConfirmingEnd(true)}
+              onResults={canReopenResults ? () => setFinishing("reopened") : undefined}
               showMenu={editable}
               onMenu={() => setMenuOpen(true)}
             />
@@ -1255,7 +1262,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             clearRestTimer();
             reloadWorkoutStatus();
             await reload();
-            setFinishing(true);
+            setFinishing("ended");
           }}
         />
       )}
@@ -1267,8 +1274,9 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           color={color}
           lastByWe={lastByWe}
           bandNames={bandNames}
+          celebrate={finishing === "ended"}
           onDone={() => {
-            setFinishing(false);
+            setFinishing(null);
             reload();
           }}
         />
