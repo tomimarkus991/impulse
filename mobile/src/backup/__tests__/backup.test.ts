@@ -144,6 +144,7 @@ const workoutData = {
       note: null,
       loadKg: 20,
       setLoadsKg: null,
+      bands: null,
     } satisfies SelectTemplateItem,
   ],
   workouts: [
@@ -176,6 +177,7 @@ const workoutData = {
       restSec: 180,
       targetLoadKg: 20,
       targetSetLoadsKg: null,
+      targetBands: null,
       plannedDrafts: null,
       status: "planned",
       note: null,

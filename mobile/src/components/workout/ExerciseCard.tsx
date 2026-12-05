@@ -637,12 +637,14 @@ const MemberHeader = ({
   tag,
   editable,
   h,
+  bandNames,
   onCollapse,
 }: {
   we: SessionExercise;
   tag?: string;
   editable: boolean;
   h: CardHandlers;
+  bandNames: Map<string, string>;
   /** Shown on a done or skipped card that was opened, left of the actions button */
   onCollapse?: () => void;
 }) => (
@@ -693,6 +695,8 @@ const MemberHeader = ({
           kg: we.targetLoadKg,
           style: we.exercise.loadStyle as LoadStyle,
           perSet: we.targetSetLoadsKg,
+          bands: we.targetBands,
+          bandNames,
         }
       )}
     </P>
@@ -994,6 +998,7 @@ export const ExerciseCard = ({
                 tag={tagOf(we)}
                 editable={editable}
                 h={handlers}
+                bandNames={bandNames}
                 onCollapse={state !== "open" && i === 0 ? onToggle : undefined}
               />
             ))}

@@ -1,4 +1,5 @@
 import { defaultSegments } from "./planWorkout";
+import type { BandUse } from "../db/types";
 import type { HistoryEntry, SetDraft } from "./types";
 
 const latestFirst = (a: HistoryEntry, b: HistoryEntry) => b.startedAt.localeCompare(a.startedAt);
@@ -19,21 +20,44 @@ export const pickLastEntry = (
  * One ghost per row. Rows = planned sets, or last time's count for an added exercise.
  * Extra planned rows repeat last time's final set; null means an empty row.
  * The routine's kg replaces each set's starting kg (a drop's lighter kg stays): one kg for every
- * row, or a list with each row's own. A row without history but with a kg starts from `blank`.
+ * row, or a list with each row's own. The routine's bands (each row's band ids, see setBands) replace
+ * the starting bands the same way. A row without history but with a kg or band starts from `blank`.
  */
 export const ghostSets = (
   last: SetDraft[],
   plannedSets: number,
   loads: number | null | (number | null)[] = null,
-  blank: SetDraft | null = null
+  blank: SetDraft | null = null,
+  bands: string[][] | null = null
 ): (SetDraft | null)[] => {
   const rows = plannedSets > 0 ? plannedSets : last.length;
   return Array.from({ length: rows }, (_, i) => {
     const loadKg = Array.isArray(loads) ? (loads[i] ?? null) : loads;
+    const bandIds = bands?.[i] ?? null;
     const from = last[i] ?? last[last.length - 1];
-    const base = from ? singleBands(from) : loadKg != null ? blank : null;
-    return base ? withLoad(base, loadKg) : null;
+    const planned = loadKg != null || !!bandIds?.length;
+    const base = from ? singleBands(from) : planned ? blank : null;
+    return base ? withBands(withLoad(base, loadKg), bandIds) : null;
   });
+};
+
+const bandKey = (bands: BandUse[]) =>
+  bands
+    .map(b => b.equipmentId)
+    .sort()
+    .join();
+
+/** The set with `ids` in place of its starting bands; a drop with its own bands keeps them. */
+const withBands = (set: SetDraft, ids: string[] | null): SetDraft => {
+  if (ids == null) return set;
+  const start = bandKey(set.segments[0]?.bands ?? []);
+  const bands = ids.map(equipmentId => ({ equipmentId, wraps: 1 as const }));
+  return {
+    ...set,
+    segments: set.segments.map((seg, i) =>
+      i === 0 || bandKey(seg.bands) === start ? { ...seg, bands } : seg
+    ),
+  };
 };
 
 const withLoad = (set: SetDraft, loadKg: number | null): SetDraft => {

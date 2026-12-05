@@ -212,6 +212,8 @@ const parseTemplateItem = (value: unknown, i: number): SelectTemplateItem => {
     loadKg: num(r.loadKg),
     // Absent in backups made before a kg per set
     setLoadsKg: str(r.setLoadsKg),
+    // Absent in backups made before routines planned bands
+    bands: str(r.bands),
   };
 };
 
@@ -260,6 +262,7 @@ const parseWorkoutExercise = (value: unknown, i: number): SelectWorkoutExercise 
     restSec: num(r.restSec),
     targetLoadKg: num(r.targetLoadKg),
     targetSetLoadsKg: str(r.targetSetLoadsKg),
+    targetBands: str(r.targetBands),
     plannedDrafts: str(r.plannedDrafts),
     status: r.status as string,
     note: str(r.note),

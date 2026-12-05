@@ -18,6 +18,8 @@ import { ExercisePicker } from "../../src/components/exercises/ExercisePicker";
 import { P } from "../../src/components/P";
 import { Field } from "../../src/components/ui/Field";
 import { PopoverMenu } from "../../src/components/ui/PopoverMenu";
+import { AskSheet } from "../../src/components/ui/AskSheet";
+import { RealButton } from "../../src/components/ui/RealButton";
 import { Sheet } from "../../src/components/ui/Sheet";
 import { BodyweightSheet } from "../../src/components/workout/BodyweightSheet";
 import {
@@ -79,6 +81,7 @@ import { draftWithLoad, ghostSets, pickLastEntry } from "../../src/workout/ghost
 import { discardCopy } from "../../src/workout/discardCopy";
 import { SECTION_LABEL } from "../../src/workout/labels";
 import { loadsFor } from "../../src/workout/setLoads";
+import { bandsFor } from "../../src/workout/setBands";
 import { applyPlannedDrafts } from "../../src/workout/plannedDrafts";
 import { defaultDraft } from "../../src/workout/setBlocks";
 import { isPaused } from "../../src/workout/pause";
@@ -189,6 +192,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   } | null>(null);
   // A finished workout asks once per visit before its first change
   const [unlocked, setUnlocked] = useState(false);
+  // The change waiting on "This workout is finished": run once the user says Change
+  const [askChange, setAskChange] = useState<(() => void) | null>(null);
   // Cards the user opened or closed by hand, against their default (done/skipped = collapsed)
   const [toggled, setToggled] = useState<Set<string>>(new Set());
   const [celebrating, setCelebrating] = useState<Set<string>>(new Set());
@@ -278,7 +283,9 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                   we.targetSetLoadsKg,
                   Math.max(we.plannedSets, last.length)
                 ),
-                defaultDraft(kind, we.exercise.perSide, we.targetMin, we.targetMax)
+                defaultDraft(kind, we.exercise.perSide, we.targetMin, we.targetMax),
+                // The routine's bands for each row, like its kg
+                bandsFor(we.targetBands, Math.max(we.plannedSets, last.length))
               ),
               we.plannedDrafts
             ),
@@ -381,16 +388,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     // Touching a set of a paused workout resumes it, so no set is saved on a stopped clock
     if (paused) resume();
     if (workout.status !== "finished" || unlocked) return action();
-    Alert.alert("This workout is finished", "Change it anyway?", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Change",
-        onPress: () => {
-          setUnlocked(true);
-          action();
-        },
-      },
-    ]);
+    // A function in state must be wrapped, or React calls it as an updater
+    setAskChange(() => action);
   };
 
   const handlers: CardHandlers = {
@@ -710,6 +709,26 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           }
           onDelete={editing.setId ? () => deleteEditing(editing.we, editing.setId!) : undefined}
         />
+      )}
+
+      {askChange && (
+        <AskSheet
+          title="This workout is finished"
+          body="Change it anyway? Your edits are saved into the finished workout."
+          onCancel={() => setAskChange(null)}
+        >
+          <RealButton
+            icon="lock-open-outline"
+            title="Change it"
+            onPress={() => {
+              const action = askChange;
+              setAskChange(null);
+              setUnlocked(true);
+              action();
+            }}
+          />
+          <RealButton variant="neutral" title="Cancel" onPress={() => setAskChange(null)} />
+        </AskSheet>
       )}
 
       {notingPlanned && (

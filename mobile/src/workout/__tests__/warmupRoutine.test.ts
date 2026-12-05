@@ -30,6 +30,7 @@ describe("warmupRoutine", () => {
       note: null,
       loadKg: null,
       setLoadsKg: null,
+      bands: null,
     });
     expect(rows.map(r => r.position)).toEqual(WARMUP_ROUTINE.map((_, i) => i));
   });

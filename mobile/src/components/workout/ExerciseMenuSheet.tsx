@@ -7,10 +7,11 @@ import { laddersFor } from "../../workout/progressions";
 import { ProgressionLadder } from "../exercises/ProgressionLadder";
 import { P } from "../P";
 import { formatClock } from "../../workout/formatClock";
-import { joinRest, splitRest } from "../../workout/restInput";
+
 import { loadsFor } from "../../workout/setLoads";
 import { Field, toNumber } from "../ui/Field";
 import { RealButton } from "../ui/RealButton";
+import { RestPicker } from "../ui/RestPicker";
 import { Sheet } from "../ui/Sheet";
 
 type Mode = "menu" | "skip" | "note" | "remove" | "step" | "kg" | "rest" | "move";
@@ -162,7 +163,7 @@ export const ExerciseMenuSheet = ({
 }) => {
   const [mode, setMode] = useState<Mode>("menu");
   const [text, setText] = useState("");
-  const [restFields, setRestFields] = useState({ min: "", sec: "" });
+  const [restSec, setRestSec] = useState<number | null>(null);
   const name = we.exercise.name;
   const addedKg = we.exercise.loadStyle === "bodyweight";
   const current = exercises.find(e => e.id === we.exerciseId);
@@ -216,7 +217,7 @@ export const ExerciseMenuSheet = ({
                 value={rest.restSec ? formatClock(rest.restSec * 1000) : "none"}
                 label="rest"
                 onPress={() => {
-                  setRestFields(splitRest(rest.restSec));
+                  setRestSec(rest.restSec);
                   setMode("rest");
                 }}
               />
@@ -322,39 +323,16 @@ export const ExerciseMenuSheet = ({
         <>
           <P className="text-[15px] text-[#a1a1a6]">
             {rest.superset
-              ? "Rest after the group's last exercise, from your next ✓. Leave both empty for no timer."
-              : "Rest after each set, from your next ✓. Leave both empty for no timer."}
+              ? "Rest after the group's last exercise, from your next ✓. 0:00 for no timer."
+              : "Rest after each set, from your next ✓. 0:00 for no timer."}
           </P>
-          <View className="flex-row gap-2">
-            <View className="flex-1">
-              <Field
-                label="Min"
-                keyboardType="number-pad"
-                value={restFields.min}
-                onChangeText={min => setRestFields(r => ({ ...r, min }))}
-                autoFocus
-              />
-            </View>
-            <View className="flex-1">
-              <Field
-                label="Sec"
-                keyboardType="number-pad"
-                maxLength={2}
-                placeholder="0–59"
-                value={restFields.sec}
-                onChangeText={sec => setRestFields(r => ({ ...r, sec }))}
-              />
-            </View>
-          </View>
-          <RealButton
-            title="Save for this workout"
-            onPress={() => onRest(joinRest(restFields.min, restFields.sec), false)}
-          />
+          <RestPicker value={restSec} onChange={setRestSec} size={40} />
+          <RealButton title="Save for this workout" onPress={() => onRest(restSec, false)} />
           {rest.inRoutine && (
             <RealButton
               variant="outline"
               title="Save to the routine too"
-              onPress={() => onRest(joinRest(restFields.min, restFields.sec), true)}
+              onPress={() => onRest(restSec, true)}
             />
           )}
         </>

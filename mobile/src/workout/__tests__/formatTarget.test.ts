@@ -12,6 +12,13 @@ describe("formatTarget", () => {
     expect(formatTarget("duration", 1, 30, null, null)).toBe("1 × 30 min");
     expect(formatTarget("reps", 3, null, null, null)).toBe("3 sets");
   });
+  it("reads a max of 999 as max", () => {
+    expect(formatTarget("reps", 3, 8, 999, 120)).toBe("3 × 8–max · rest 2 min");
+    expect(formatTarget("reps", 3, null, 999, null)).toBe("3 × max");
+    expect(formatTarget("time", 3, 30, 999, null)).toBe("3 × 30 s–max");
+    expect(formatTarget("time", 2, 90, 999, null)).toBe("2 × 1:30–max");
+    expect(formatTarget("time", 2, null, 999, null)).toBe("2 × max");
+  });
 });
 
 describe("formatRest", () => {
@@ -67,5 +74,40 @@ describe("formatTarget for a distance", () => {
 
   it("reads as one run without a target", () => {
     expect(formatTarget("distance", 1, null, null, null)).toBe("1 run");
+  });
+});
+
+describe("formatTarget with bands", () => {
+  const bandNames = new Map([
+    ["g", "Green band"],
+    ["r", "Red band"],
+  ]);
+
+  it("shows the planned bands after the kg", () => {
+    expect(
+      formatTarget("reps", 3, 6, 8, 180, {
+        kg: 5,
+        style: "bodyweight",
+        bands: '[["g"]]',
+        bandNames,
+      })
+    ).toBe("3 × 6–8 · +5 kg · Green band · rest 3 min");
+  });
+
+  it("shows each set's bands when they differ", () => {
+    expect(
+      formatTarget("reps", 3, 5, 5, null, {
+        kg: null,
+        style: "bodyweight",
+        bands: '[["g"],["r"],[]]',
+        bandNames,
+      })
+    ).toBe("3 × 5 · Green band, Red band, none");
+  });
+
+  it("leaves bands out without names to show", () => {
+    expect(
+      formatTarget("reps", 3, 5, 5, null, { kg: null, style: "bodyweight", bands: '[["g"]]' })
+    ).toBe("3 × 5");
   });
 });

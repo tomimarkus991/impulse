@@ -144,3 +144,39 @@ describe("ghostSets with a kg per set", () => {
     expect(ghostSets([], 2, [null, null], blank)).toEqual([null, null]);
   });
 });
+
+describe("ghostSets with the routine's bands", () => {
+  const blank = { warmup: false, segments: [{ ...set(8).segments[0] }] };
+  const banded = (reps: number, ...bandsBySegment: string[][]): SetDraft => ({
+    warmup: false,
+    segments: bandsBySegment.map(ids => ({
+      ...set(reps).segments[0],
+      bands: ids.map(equipmentId => ({ equipmentId, wraps: 1 as const })),
+    })),
+  });
+  const ids = (g: SetDraft | null) =>
+    g ? g.segments.map(s => s.bands.map(b => b.equipmentId)) : null;
+
+  it("puts each row's planned bands in place of last time's", () => {
+    const ghosts = ghostSets([banded(8, ["old"]), banded(6, ["old"])], 3, null, blank, [
+      ["g"],
+      ["r"],
+      [],
+    ]);
+    expect(ghosts.map(ids)).toEqual([[["g"]], [["r"]], [[]]]);
+    expect(ghosts.map(g => g?.segments[0].reps)).toEqual([8, 6, 6]);
+  });
+
+  it("keeps a drop's own bands, changing only those that matched the start", () => {
+    const [ghost] = ghostSets([banded(8, ["old"], ["old"], ["light"])], 1, null, blank, [["g"]]);
+    expect(ids(ghost)).toEqual([["g"], ["g"], ["light"]]);
+  });
+
+  it("starts rows without history from the blank set with their bands", () => {
+    expect(ghostSets([], 2, null, blank, [["g"], []]).map(ids)).toEqual([[["g"]], null]);
+  });
+
+  it("keeps last time's bands when the routine plans none", () => {
+    expect(ghostSets([banded(8, ["old"])], 1, null, blank, null).map(ids)).toEqual([[["old"]]]);
+  });
+});

@@ -82,6 +82,9 @@ export const templateItemsTable = sqliteTable("template_item", {
   loadKg: real(),
   // A kg per set as a JSON list ("[10,12.5,15]"); null when every set has loadKg
   setLoadsKg: text(),
+  // Planned bands as a JSON list of each set's equipment ids ('[["a"],["b"]]'), one entry when
+  // every set has the same; see workout/setBands. Null to use last time's
+  bands: text(),
 });
 
 export const workoutsTable = sqliteTable("workout", {
@@ -117,6 +120,8 @@ export const workoutExercisesTable = sqliteTable("workout_exercise", {
   targetLoadKg: real(),
   // Copied from the template item's setLoadsKg; null when every set has targetLoadKg
   targetSetLoadsKg: text(),
+  // Copied from the template item's bands; overrides last time's bands in the prefilled sets
+  targetBands: text(),
   // JSON list of planned rows changed in the set editor but not logged yet; see workout/plannedDrafts
   plannedDrafts: text(),
   status: text().notNull(), // planned | skipped | added

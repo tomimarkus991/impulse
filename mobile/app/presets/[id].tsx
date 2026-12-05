@@ -28,7 +28,9 @@ import {
   saveTemplateLayout,
   updateTemplateItem,
 } from "../../src/db/templates";
-import type { SelectExercise, SelectTemplateItem } from "../../src/db/types";
+import type { SelectEquipment, SelectExercise, SelectTemplateItem } from "../../src/db/types";
+import { createEquipment, loadEquipment } from "../../src/db/equipment";
+import { EquipmentForm } from "../../src/components/equipment/EquipmentForm";
 import { archivePreset, updatePreset } from "../../src/db/presets";
 import { isRestPreset } from "../../src/utils/presets";
 import { lastStartingLoad, startWorkoutNow } from "../../src/db/workoutSession";
@@ -52,6 +54,9 @@ export default function TemplateEditorScreen() {
 
   const [items, setItems] = useState<SelectTemplateItem[]>([]);
   const [exercises, setExercises] = useState<SelectExercise[]>([]);
+  // The user's bands, for the cards' band chips
+  const [bands, setBands] = useState<SelectEquipment[]>([]);
+  const [addingBands, setAddingBands] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   // Picking exercises for a superset: cards show a select circle and a tap selects instead of opening
   const [supersetMode, setSupersetMode] = useState(false);
@@ -100,9 +105,12 @@ export default function TemplateEditorScreen() {
   useEffect(() => {
     reload();
     reloadExercises();
+    loadEquipment().then(setBands);
   }, [reload, reloadExercises]);
 
   const byId = useMemo(() => new Map(exercises.map(e => [e.id, e])), [exercises]);
+  const activeBands = useMemo(() => bands.filter(b => !b.archived), [bands]);
+  const bandNames = useMemo(() => new Map(bands.map(b => [b.id, b.name])), [bands]);
   const sorted = sortLayout(items);
 
   const add = async (exercise: SelectExercise) => {
@@ -125,6 +133,7 @@ export default function TemplateEditorScreen() {
       // Last time's kg, so a routine built from past training starts where you are
       loadKg: await lastStartingLoad(exercise.id, presetId),
       setLoadsKg: null,
+      bands: null,
     });
     setOpenIds([row.id]);
     reload();
@@ -295,6 +304,9 @@ export default function TemplateEditorScreen() {
                     }}
                     canMoveUp={i > 0}
                     canMoveDown={i < inSection.length - 1}
+                    bands={activeBands}
+                    bandNames={bandNames}
+                    onAddBands={() => setAddingBands(true)}
                   />
                 </Animated.View>
               )),
@@ -399,6 +411,17 @@ export default function TemplateEditorScreen() {
 
       <Sheet visible={editing} onClose={() => setEditing(false)}>
         {preset && <PresetEditForm title={preset.title} color={preset.color} onSave={saveEdit} />}
+      </Sheet>
+
+      <Sheet visible={addingBands} onClose={() => setAddingBands(false)}>
+        <EquipmentForm
+          onCancel={() => setAddingBands(false)}
+          onSave={async input => {
+            await createEquipment(input, Math.max(-1, ...bands.map(b => b.position)) + 1);
+            setBands(await loadEquipment());
+            setAddingBands(false);
+          }}
+        />
       </Sheet>
 
       <PopoverMenu visible={menuOpen} onClose={() => setMenuOpen(false)} items={menuItems} />

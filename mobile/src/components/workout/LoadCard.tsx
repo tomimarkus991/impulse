@@ -1,14 +1,17 @@
+import * as Haptics from "expo-haptics";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, TextInput, TextInputInstance, View } from "react-native";
 import type { LoadStyle, SelectEquipment } from "../../db/types";
 import { loadCaption, loadNumber, LOAD_STEPS } from "../../workout/loadCard";
 import type { Load } from "../../workout/setBlocks";
+import { EditPen, KgSlider, PlateStack } from "../templates/KgPicker";
 import { inputTextStyle } from "../calendar/addSheet/ColorSwatches";
 import { P } from "../P";
 import { toNumber } from "../ui/Field";
 import { RollingNumber } from "../ui/RollingNumber";
 import { StepButton } from "../ui/StepButton";
 import { StepChips } from "../ui/StepChips";
+import { useKeyboardHide } from "../ui/useKeyboardHide";
 import { BandChips } from "./LoadPanel";
 
 const KG_COLOR = "#64D2FF";
@@ -24,7 +27,8 @@ const NUMBER_STYLE = {
  * A side's starting load under the big reps: the kg at 70% of the reps size with its own − / +,
  * and on bodyweight exercises the band chips right below. Tapping the number turns it into the
  * input, so an exact weight is typed in place, next to the same − / +. Under it, the step − / +
- * use (0.5, 1 or 2 kg), remembered per exercise.
+ * use (0.5, 1 or 2 kg), remembered per exercise. Above it the plates it takes (for show), below
+ * it a slider for big jumps.
  */
 export const LoadCard = ({
   value,
@@ -54,6 +58,12 @@ export const LoadCard = ({
     if ((toNumber(text) || null) !== value.loadKg) setText(value.loadKg?.toString() ?? "");
   }, [value.loadKg]);
 
+  // Closing the keyboard with the back gesture keeps the field focused; it's done typing too
+  useKeyboardHide(typing, () => {
+    input.current?.blur();
+    setTyping(false);
+  });
+
   const startTyping = () => {
     setText(value.loadKg?.toString() ?? "");
     setTyping(true);
@@ -61,6 +71,7 @@ export const LoadCard = ({
 
   return (
     <View className="gap-3 p-3 rounded-[16px] bg-[#262625]">
+      <PlateStack kg={value.loadKg} style={loadStyle} scale={0.7} />
       <View className="flex-row items-center justify-between">
         <StepButton icon="remove" label={`${step} kg less`} size={44} onStep={() => onStep(-1)} />
         <Pressable
@@ -114,12 +125,24 @@ export const LoadCard = ({
               kg
             </P>
           </View>
-          <P className="text-[13px]" fontFamily="Rubik-SemiBold" style={{ color: KG_COLOR }}>
-            {typing ? "type the kg" : `${loadCaption(value, loadStyle)} ✎`}
-          </P>
+          <View className="flex-row items-center gap-1">
+            <P className="text-[13px]" fontFamily="Rubik-SemiBold" style={{ color: KG_COLOR }}>
+              {typing ? "type the kg" : loadCaption(value, loadStyle)}
+            </P>
+            {!typing && <EditPen color={KG_COLOR} />}
+          </View>
         </Pressable>
         <StepButton icon="add" label={`${step} kg more`} size={44} onStep={() => onStep(1)} />
       </View>
+      <KgSlider
+        kg={value.loadKg}
+        style={loadStyle}
+        color={KG_COLOR}
+        onSlide={loadKg => {
+          Haptics.selectionAsync().catch(() => {});
+          onChange({ ...value, loadKg });
+        }}
+      />
       <StepChips
         steps={LOAD_STEPS}
         value={step}

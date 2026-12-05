@@ -1,4 +1,5 @@
 import type { BandUse, ExerciseKind, SegmentKind, Side } from "../db/types";
+import { MAX_TARGET } from "./formatTarget";
 import type { SegmentDraft, SetDraft } from "./types";
 
 /** Load and bands of a block (or of a side group's start). */
@@ -166,7 +167,8 @@ const emptyBlockSegment = (side: Side): SegmentDraft => ({
 
 /** The bottom of the target range, in the unit a segment stores. */
 const targetValue = (kind: ExerciseKind, targetMin: number | null, targetMax: number | null) => {
-  const n = targetMin ?? targetMax;
+  // A max of 999 means "as many as you can": nothing to start from
+  const n = targetMin ?? (targetMax === MAX_TARGET ? null : targetMax);
   if (kind === "reps") return { reps: n ?? 0, seconds: null };
   // A run starts at its target km (in metres) with no time yet
   if (kind === "distance") return { reps: null, seconds: null, distanceM: n };

@@ -41,4 +41,5 @@ export const warmupTemplateRows = (presetId: number, newId: () => string) =>
     note: null,
     loadKg: null,
     setLoadsKg: null,
+    bands: null,
   }));

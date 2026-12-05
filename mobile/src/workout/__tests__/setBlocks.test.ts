@@ -84,6 +84,10 @@ describe("defaultDraft / editorInitial", () => {
   it("uses seconds for holds and minutes × 60 for durations", () => {
     expect(defaultDraft("time", false, 20, 30).segments[0].seconds).toBe(20);
     expect(defaultDraft("duration", false, 10, null).segments[0].seconds).toBe(600);
+    // A max of 999 is "as many as you can", not a number to start from
+    expect(defaultDraft("reps", false, null, 999).segments[0].reps).toBe(0);
+    expect(defaultDraft("time", false, null, 999).segments[0].seconds).toBe(0);
+    expect(defaultDraft("reps", false, 8, 999).segments[0].reps).toBe(8);
   });
 
   it("falls back to the top of the range, then to zero", () => {

@@ -13,6 +13,7 @@ import {
   togglePainSpot,
 } from "../../workout/setTags";
 import { P } from "../P";
+import { AskSheet } from "../ui/AskSheet";
 import { Field } from "../ui/Field";
 import { Lip } from "../ui/Lip";
 import { RealButton } from "../ui/RealButton";
@@ -78,29 +79,6 @@ export const TagHeading = ({ children }: { children: string }) => (
  * Pain is on, and a free note. Shown under the set as coloured labels.
  */
 type Ask = "dropPain" | "close" | null;
-
-/** A question over the tag sheet, in the app's own sheet like DiscardWorkoutSheet */
-const AskSheet = ({
-  title,
-  body,
-  onCancel,
-  children,
-}: {
-  title: string;
-  body: string;
-  onCancel: () => void;
-  children: React.ReactNode;
-}) => (
-  <Sheet visible onClose={onCancel}>
-    <View className="gap-1">
-      <P className="text-xl" fontFamily="Rubik-SemiBold">
-        {title}
-      </P>
-      <P className="text-[15px] text-[#a1a1a6]">{body}</P>
-    </View>
-    {children}
-  </Sheet>
-);
 
 export const SetNoteSheet = ({
   title,

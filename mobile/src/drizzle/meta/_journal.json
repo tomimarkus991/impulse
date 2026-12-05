@@ -218,6 +218,13 @@
       "when": 1796457111304,
       "tag": "0030_workout_source",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "6",
+      "when": 1796465243013,
+      "tag": "0031_preset_bands",
+      "breakpoints": true
     }
   ]
 }

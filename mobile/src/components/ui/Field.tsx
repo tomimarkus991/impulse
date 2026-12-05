@@ -27,12 +27,15 @@ export const Field = ({
   onBlur,
   style,
   onClear,
+  right,
   ...props
 }: {
   label?: string;
   ref?: React.Ref<TextInputInstance>;
   /** Shows a clear (×) button inside the field while it has text */
   onClear?: () => void;
+  /** Sits inside the field at its right edge, like a unit or a toggle chip */
+  right?: React.ReactNode;
 } & TextInputProps) => {
   const clearable = !!onClear && !!props.value;
   const [focused, setFocused] = useState(false);
@@ -65,7 +68,7 @@ export const Field = ({
               elevation: focused ? 6 : 3,
               ...edge,
             },
-            clearable && { paddingRight: 44 },
+            (clearable || right != null) && { paddingRight: 44 },
             props.multiline && { textAlignVertical: "top" as const },
             style,
           ]}
@@ -84,6 +87,14 @@ export const Field = ({
           >
             <Ionicons name="close-circle" size={20} color="#8e8e93" />
           </Pressable>
+        )}
+        {right != null && !clearable && (
+          <View
+            className="absolute right-1.5 top-0 bottom-[4px] justify-center"
+            style={{ elevation: 8, zIndex: 1 }}
+          >
+            {right}
+          </View>
         )}
       </View>
     </View>
