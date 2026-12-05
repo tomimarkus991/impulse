@@ -11,6 +11,7 @@ import type {
   SelectWorkoutSet,
   SelectWorkoutSetSegment,
 } from "../../db/types";
+import { reasonOf } from "../../workout/pain";
 import { BackupError, createBackup, emptyWorkoutData, parseBackup } from "../backup";
 
 const event: SelectEvent = {
@@ -362,12 +363,57 @@ describe("backup v3", () => {
           setId: null,
           workoutId: "w1",
           note: null,
+          reason: null,
+          workoutExerciseId: null,
+        },
+        {
+          id: "p2",
+          date: "2026-12-04",
+          kind: "muscle",
+          part: "traps",
+          side: null,
+          score: 0,
+          setId: null,
+          workoutId: "w1",
+          note: null,
+          reason: "protect",
+          workoutExerciseId: "we1",
         },
       ],
     };
     const backup = createBackup([event], [preset], now, data);
     expect(backup.version).toBe(3);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
+  });
+
+  it("reads pain rows saved before skip reasons as pain", () => {
+    const backup = JSON.parse(
+      JSON.stringify(
+        createBackup([event], [preset], now, {
+          ...emptyWorkoutData(),
+          pain: [
+            {
+              id: "p1",
+              date: "2026-12-04",
+              kind: "joint",
+              part: "elbow",
+              side: "left",
+              score: 6,
+              setId: "s1",
+              workoutId: "w1",
+              note: null,
+              reason: null,
+              workoutExerciseId: null,
+            },
+          ],
+        })
+      )
+    );
+    delete backup.pain[0].reason;
+    delete backup.pain[0].workoutExerciseId;
+    const [row] = parseBackup(JSON.stringify(backup)).pain;
+    expect(row).toMatchObject({ id: "p1", score: 6, reason: null, workoutExerciseId: null });
+    expect(reasonOf(row)).toBe("pain");
   });
 
   it("reads a v2 backup with no check-ins", () => {

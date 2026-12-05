@@ -36,6 +36,7 @@ import type { SessionExercise } from "../../db/workoutSession";
 import { toDraft } from "../../db/workoutSession";
 import { formatSet, splitLeadingReps } from "../../workout/formatSet";
 import { formatSeconds, formatTarget } from "../../workout/formatTarget";
+import { skipLabel } from "../../workout/pain";
 import {
   EMPTY_TAGS,
   isStyleTag,
@@ -709,7 +710,9 @@ const MemberHeader = ({
       >
         <P className="text-[17px]" fontFamily="Rubik-Medium" numberOfLines={2}>
           {we.exercise.name}
-          {we.status === "skipped" ? " · skipped" : ""}
+          {we.status === "skipped"
+            ? [" · skipped", skipLabel(we.skipPain)].filter(Boolean).join(" · ")
+            : ""}
           {/* The chevron says the name opens something */}
           <P className="text-[17px] text-[#8e8e93]"> ›</P>
         </P>
@@ -1030,6 +1033,7 @@ export const ExerciseCard = ({
                     kind: m.exercise.kind as ExerciseKind,
                     status: m.status,
                     sets: m.sets.map(toDraft),
+                    skip: skipLabel(m.skipPain),
                   }))
                 )}
               </P>

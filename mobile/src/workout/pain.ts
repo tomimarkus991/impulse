@@ -1,12 +1,29 @@
 import type { SelectPain } from "../db/types";
 import { AREAS, MUSCLES, type Area, type Muscle } from "../db/types";
-import type { PainSpot } from "./setTags";
+import { painSpotLabel, type PainSpot } from "./setTags";
 
 /**
  * A spot that hurt with how much, 1–10. Stored one row per spot in the pain table: a set's pain,
- * an injured day's, or pain logged on any day. The guardrails read only that table.
+ * an injured day's, pain logged on any day, or the spots an exercise was skipped for. The
+ * guardrails read only that table.
  */
 export type PainEntry = PainSpot & { score: number };
+
+/**
+ * Why a spot is in the pain table: it hurt, it is being protected (doesn't hurt), or it feels
+ * off (not pain). Only a skipped exercise's spots have protect or off; those store score 0.
+ */
+export const PAIN_REASONS = ["pain", "protect", "off"] as const;
+export type PainReason = (typeof PAIN_REASONS)[number];
+
+export const REASON_EMOJI: Record<PainReason, string> = { pain: "🤕", protect: "🛡", off: "〰️" };
+
+/** The spots an exercise was skipped for today, all with one reason */
+export type SkipPain = { reason: PainReason; spots: PainEntry[] };
+
+/** A row's reason; rows from before reasons (null) or with an unknown one are pain. */
+export const reasonOf = (row: Pick<SelectPain, "reason">): PainReason =>
+  row.reason === "protect" || row.reason === "off" ? row.reason : "pain";
 
 /** A spot picked on the body starts here, so marking one stays a single tap */
 export const DEFAULT_PAIN_SCORE = 3;
@@ -20,10 +37,19 @@ const sameSpot = (a: PainSpot, b: PainSpot) =>
 export const withScore = <T extends PainEntry>(entries: T[], spot: PainSpot, score: number): T[] =>
   entries.map(e => (sameSpot(e, spot) ? { ...e, score: clamp(score) } : e));
 
-/** Rows to insert for these entries on `date`, linked to a set and/or workout when given. */
+/**
+ * Rows to insert for these entries on `date`, linked to a set and/or workout when given, or to a
+ * skipped exercise (workoutExerciseId) with its reason. Protect and off spots store score 0.
+ */
 export const painRows = (
   entries: PainEntry[],
-  link: { date: string; setId?: string; workoutId?: string },
+  link: {
+    date: string;
+    setId?: string;
+    workoutId?: string;
+    workoutExerciseId?: string;
+    reason?: PainReason;
+  },
   newId: () => string
 ): SelectPain[] =>
   entries.map(e => ({
@@ -32,23 +58,59 @@ export const painRows = (
     kind: e.kind,
     part: e.part,
     side: e.side,
-    score: clamp(e.score),
+    score: link.reason && link.reason !== "pain" ? 0 : clamp(e.score),
     setId: link.setId ?? null,
     workoutId: link.workoutId ?? null,
     note: null,
+    reason: link.reason ?? null,
+    workoutExerciseId: link.workoutExerciseId ?? null,
   }));
 
 const isMuscle = (s: string): s is Muscle => (MUSCLES as readonly string[]).includes(s);
 const isArea = (s: string): s is Area => (AREAS as readonly string[]).includes(s);
 
-/** Stored rows as entries; a row with an unknown part or side is dropped. */
+/** A row's spot with `score`; null for an unknown part or side. */
+const entryOf = (r: SelectPain, score: number): PainEntry | null => {
+  const side = r.side === "left" || r.side === "right" ? r.side : null;
+  if (r.side != null && side === null) return null;
+  if (r.kind === "muscle" && isMuscle(r.part)) return { kind: "muscle", part: r.part, side, score };
+  if (r.kind === "joint" && isArea(r.part)) return { kind: "joint", part: r.part, side, score };
+  return null;
+};
+
+/**
+ * Stored set or day pain as entries; a row with an unknown part or side is dropped, and so is a
+ * skipped exercise's spot (see skipsFromRows), which isn't pain felt in a set or on the day.
+ */
 export const entriesFromRows = (rows: SelectPain[]): PainEntry[] =>
-  rows.flatMap((r): PainEntry[] => {
-    const side = r.side === "left" || r.side === "right" ? r.side : null;
-    if (r.side != null && side === null) return [];
-    const score = clamp(r.score);
-    if (r.kind === "muscle" && isMuscle(r.part))
-      return [{ kind: "muscle", part: r.part, side, score }];
-    if (r.kind === "joint" && isArea(r.part)) return [{ kind: "joint", part: r.part, side, score }];
-    return [];
+  rows.flatMap(r => {
+    if (r.workoutExerciseId || reasonOf(r) !== "pain") return [];
+    const e = entryOf(r, clamp(r.score));
+    return e ? [e] : [];
   });
+
+/** Skipped exercises' spots per workout exercise id; other rows are ignored. */
+export const skipsFromRows = (rows: SelectPain[]) => {
+  const result = new Map<string, SkipPain>();
+  for (const r of rows) {
+    if (!r.workoutExerciseId) continue;
+    const reason = reasonOf(r);
+    const e = entryOf(r, reason === "pain" ? clamp(r.score) : 0);
+    if (!e) continue;
+    const skip = result.get(r.workoutExerciseId) ?? { reason, spots: [] };
+    skip.spots.push(e);
+    result.set(r.workoutExerciseId, skip);
+  }
+  return result;
+};
+
+/** "🤕 Left elbow 5", "🛡 Traps": why the exercise was skipped; null with no spots. */
+export const skipLabel = (skip: SkipPain | null | undefined) => {
+  if (!skip?.spots.length) return null;
+  const spots = skip.spots.map(spot => {
+    const name = painSpotLabel(spot);
+    const label = name.charAt(0).toUpperCase() + name.slice(1);
+    return skip.reason === "pain" ? `${label} ${spot.score}` : label;
+  });
+  return `${REASON_EMOJI[skip.reason]} ${spots.join(", ")}`;
+};

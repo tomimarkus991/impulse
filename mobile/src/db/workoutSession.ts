@@ -1,6 +1,6 @@
 import type { Outcome } from "../workout/eventOutcome";
 import { add, format } from "date-fns";
-import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, or } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import { onDataChanged } from "../data/onDataChanged";
 import { markDataChanged } from "../sync/upload";
@@ -25,8 +25,15 @@ import { totalKg } from "../workout/totalKg";
 import type { HistoryEntry, SetDraft } from "../workout/types";
 import { restsBefore, workStyles } from "../workout/vsLast";
 import { newId } from "./ids";
-import { deletePainForSets, loadPainForSets, replaceSetPain } from "./pain";
-import type { PainEntry } from "../workout/pain";
+import {
+  deletePainForSets,
+  deleteSkipPain,
+  loadPainForSets,
+  loadSkipPain,
+  replaceSetPain,
+  replaceSkipPain,
+} from "./pain";
+import type { PainEntry, SkipPain } from "../workout/pain";
 import {
   eventsTable,
   exercisesTable,
@@ -59,6 +66,8 @@ export type LoggedSet = SelectWorkoutSet & {
 export type SessionExercise = SelectWorkoutExercise & {
   exercise: SelectExercise;
   sets: LoggedSet[];
+  /** The spots it was skipped for today, from the pain table; null when none */
+  skipPain: SkipPain | null;
 };
 export type SessionDetail = { workout: SelectWorkout; exercises: SessionExercise[] };
 
@@ -166,11 +175,17 @@ export const loadSession = async (workoutId: string): Promise<SessionDetail | nu
     .from(workoutExercisesTable)
     .innerJoin(exercisesTable, eq(exercisesTable.id, workoutExercisesTable.exerciseId))
     .where(eq(workoutExercisesTable.workoutId, workoutId));
-  const sets = await loadSets(rows.map(r => r.we.id));
+  const ids = rows.map(r => r.we.id);
+  const [sets, skips] = await Promise.all([loadSets(ids), loadSkipPain(ids)]);
 
   return {
     workout,
-    exercises: rows.map(r => ({ ...r.we, exercise: r.exercise, sets: sets.get(r.we.id) ?? [] })),
+    exercises: rows.map(r => ({
+      ...r.we,
+      exercise: r.exercise,
+      sets: sets.get(r.we.id) ?? [],
+      skipPain: skips.get(r.we.id) ?? null,
+    })),
   };
 };
 
@@ -586,14 +601,21 @@ const sessionRows = (tx: Pick<typeof db, "select">, workoutId: string) => {
         )
         .all()
     : [];
-  const pain = sets.length
+  // Its sets' pain and its skipped exercises' spots
+  const pain = exercises.length
     ? tx
         .select()
         .from(painTable)
         .where(
-          inArray(
-            painTable.setId,
-            sets.map(s => s.id)
+          or(
+            inArray(
+              painTable.setId,
+              sets.map(s => s.id)
+            ),
+            inArray(
+              painTable.workoutExerciseId,
+              exercises.map(e => e.id)
+            )
           )
         )
         .all()
@@ -665,16 +687,24 @@ export const removeSessionExercise = (id: string) => {
         .run();
       tx.delete(workoutSetsTable).where(inArray(workoutSetsTable.id, setIds)).run();
     }
+    deleteSkipPain(tx, [id]);
     tx.delete(workoutExercisesTable).where(eq(workoutExercisesTable.id, id)).run();
   });
   markDataChanged();
 };
 
-export const skipSessionExercise = async (id: string, reason: string) => {
-  await db
-    .update(workoutExercisesTable)
-    .set({ status: "skipped", ...(reason.trim() ? { note: reason.trim() } : {}) })
-    .where(eq(workoutExercisesTable.id, id));
+/**
+ * "Skip today", with a note and the spots it was skipped for (hurts, protecting, feels off); a
+ * new skip replaces any spots stored before.
+ */
+export const skipSessionExercise = (id: string, note: string, skip: SkipPain | null = null) => {
+  db.transaction(tx => {
+    tx.update(workoutExercisesTable)
+      .set({ status: "skipped", ...(note.trim() ? { note: note.trim() } : {}) })
+      .where(eq(workoutExercisesTable.id, id))
+      .run();
+    replaceSkipPain(tx, { id, ...workoutDay(tx, id) }, skip);
+  });
   markDataChanged();
 };
 

@@ -1008,8 +1008,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                 }
               : undefined
           }
-          onSkip={async reason => {
-            await skipSessionExercise(menuFor.id, reason);
+          onSkip={(note, skip) => {
+            skipSessionExercise(menuFor.id, note, skip);
             setMenuFor(null);
             reload();
             offerUndo(`Skipped ${menuFor.exercise.name}`, menuFor.exercise.name);

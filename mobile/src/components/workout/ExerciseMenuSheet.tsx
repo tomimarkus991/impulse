@@ -7,6 +7,15 @@ import { laddersFor } from "../../workout/progressions";
 import { ProgressionLadder } from "../exercises/ProgressionLadder";
 import { P } from "../P";
 import { formatClock } from "../../workout/formatClock";
+import {
+  REASON_EMOJI,
+  withScore,
+  type PainEntry,
+  type PainReason,
+  type SkipPain,
+} from "../../workout/pain";
+import { togglePainSpot } from "../../workout/setTags";
+import { PainPicker } from "./PainPicker";
 
 import { loadsFor } from "../../workout/setLoads";
 import { Field, toNumber } from "../ui/Field";
@@ -14,7 +23,76 @@ import { RealButton } from "../ui/RealButton";
 import { RestPicker } from "../ui/RestPicker";
 import { Sheet } from "../ui/Sheet";
 
-type Mode = "menu" | "skip" | "note" | "remove" | "step" | "kg" | "rest" | "move";
+type Mode = "menu" | "why" | "where" | "skip" | "note" | "remove" | "step" | "kg" | "rest" | "move";
+
+/** "Why skip it today?": a spot (hurts, protecting, feels off) or just skip */
+const REASONS: { reason: PainReason | null; emoji: string; title: string; subtitle: string }[] = [
+  {
+    reason: "pain",
+    emoji: REASON_EMOJI.pain,
+    title: "It hurts",
+    subtitle: "Pick the spot and how much",
+  },
+  {
+    reason: "protect",
+    emoji: REASON_EMOJI.protect,
+    title: "Protecting a spot",
+    subtitle: "Doesn't hurt, saving it",
+  },
+  { reason: "off", emoji: REASON_EMOJI.off, title: "Feels off", subtitle: "Not pain, just weird" },
+  { reason: null, emoji: "⏭", title: "Just skip", subtitle: "Tired, no time, no gear…" },
+];
+
+const WHERE: Record<PainReason, { title: string; hint?: string }> = {
+  pain: { title: "Where does it hurt?" },
+  protect: { title: "What are you protecting?", hint: "Tap what you're protecting" },
+  off: { title: "What feels off?", hint: "Tap what feels off" },
+};
+
+/** One big choice on the why page: emoji, title and a grey line */
+const ReasonRow = ({
+  emoji,
+  title,
+  subtitle,
+  onPress,
+}: {
+  emoji: string;
+  title: string;
+  subtitle: string;
+  onPress: () => void;
+}) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel={title}
+    accessibilityHint={subtitle}
+    onPress={onPress}
+    className="flex-row items-center gap-3.5 px-4 py-3.5 rounded-[16px] bg-[#2a2a29] active:bg-[#3a3a39]"
+  >
+    <P className="text-[26px] w-9 text-center">{emoji}</P>
+    <View className="flex-1">
+      <P className="text-[17px]" fontFamily="Rubik-SemiBold" numberOfLines={1}>
+        {title}
+      </P>
+      <P className="text-[13px] text-[#8e8e93]" numberOfLines={1}>
+        {subtitle}
+      </P>
+    </View>
+    <Ionicons name="chevron-forward" size={18} color="#8e8e93" />
+  </Pressable>
+);
+
+/** Back to the why page, left of a follow-up page's title */
+const BackButton = ({ onPress }: { onPress: () => void }) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel="Back to why"
+    onPress={onPress}
+    hitSlop={10}
+    className="items-center justify-center w-8 h-8 -ml-1 active:opacity-60"
+  >
+    <Ionicons name="chevron-back" size={22} color="#E5E5E7" />
+  </Pressable>
+);
 
 /** A tile for an everyday edit, showing its value now, e.g. "20 kg" over "kg" */
 const Tile = ({
@@ -152,7 +230,8 @@ export const ExerciseMenuSheet = ({
   onChangeStep: (exercise: SelectExercise) => void;
   /** "Swap exercise": picks any exercise for some of the sets left; hidden when not given */
   onSwap?: () => void;
-  onSkip: (reason: string) => void;
+  /** "Skip today" with a note and, unless it was just skipped, the spots it was skipped for */
+  onSkip: (note: string, skip: SkipPain | null) => void;
   /** Sets one kg for the sets not logged yet */
   onLoad: (kg: number | null) => void;
   /**
@@ -178,6 +257,8 @@ export const ExerciseMenuSheet = ({
   const [mode, setMode] = useState<Mode>("menu");
   const [text, setText] = useState("");
   const [restSec, setRestSec] = useState<number | null>(null);
+  const [reason, setReason] = useState<PainReason>("pain");
+  const [spots, setSpots] = useState<PainEntry[]>([]);
   const name = we.exercise.name;
   const addedKg = we.exercise.loadStyle === "bodyweight";
   const current = exercises.find(e => e.id === we.exerciseId);
@@ -193,21 +274,28 @@ export const ExerciseMenuSheet = ({
 
   return (
     <Sheet visible onClose={onClose}>
-      <P className="text-xl" fontFamily="Rubik-SemiBold" numberOfLines={2}>
-        {mode === "skip"
-          ? `Skip ${name}`
-          : mode === "remove"
-            ? `Remove ${name}?`
-            : mode === "step"
-              ? "Change step"
-              : mode === "kg"
-                ? `${addedKg ? "Added kg" : "Kg"} for ${name}`
-                : mode === "rest"
-                  ? `Rest for ${name}`
-                  : mode === "move"
-                    ? "Move in this workout"
-                    : name}
-      </P>
+      <View className="flex-row items-center gap-1">
+        {(mode === "where" || mode === "skip") && <BackButton onPress={() => setMode("why")} />}
+        <P className="flex-1 text-xl" fontFamily="Rubik-SemiBold" numberOfLines={2}>
+          {mode === "why"
+            ? "Why skip it today?"
+            : mode === "where"
+              ? WHERE[reason].title
+              : mode === "skip"
+                ? `Skip ${name}`
+                : mode === "remove"
+                  ? `Remove ${name}?`
+                  : mode === "step"
+                    ? "Change step"
+                    : mode === "kg"
+                      ? `${addedKg ? "Added kg" : "Kg"} for ${name}`
+                      : mode === "rest"
+                        ? `Rest for ${name}`
+                        : mode === "move"
+                          ? "Move in this workout"
+                          : name}
+        </P>
+      </View>
       {mode === "menu" && superset && (
         <P className="-mt-2 text-[13px] text-[#8e8e93]">
           Superset {superset.letter} · {superset.size} exercises
@@ -295,10 +383,7 @@ export const ExerciseMenuSheet = ({
               <Row
                 icon="play-skip-forward-outline"
                 label="Skip today"
-                onPress={() => {
-                  setText("");
-                  setMode("skip");
-                }}
+                onPress={() => setMode("why")}
               />
             )}
             <Row
@@ -309,6 +394,43 @@ export const ExerciseMenuSheet = ({
             />
           </Group>
         </View>
+      )}
+      {mode === "why" && (
+        <View className="gap-2">
+          {REASONS.map(r => (
+            <ReasonRow
+              key={r.title}
+              emoji={r.emoji}
+              title={r.title}
+              subtitle={r.subtitle}
+              onPress={() => {
+                setText("");
+                if (!r.reason) return setMode("skip");
+                // Another reason starts over: a protected spot has no score to carry
+                if (r.reason !== reason) setSpots([]);
+                setReason(r.reason);
+                setMode("where");
+              }}
+            />
+          ))}
+        </View>
+      )}
+      {mode === "where" && (
+        <>
+          <PainPicker
+            spots={spots}
+            scores={reason === "pain"}
+            hint={WHERE[reason].hint}
+            onPick={spot => setSpots(p => togglePainSpot({ tags: ["pain"], pain: p }, spot).pain)}
+            onScore={(spot, n) => setSpots(p => withScore(p, spot, n))}
+          />
+          <Field label="Note (optional)" value={text} onChangeText={setText} multiline />
+          <RealButton
+            title="Skip"
+            disabled={!spots.length}
+            onPress={() => onSkip(text, { reason, spots })}
+          />
+        </>
       )}
       {(mode === "skip" || mode === "note") && (
         <>
@@ -321,7 +443,7 @@ export const ExerciseMenuSheet = ({
           />
           <RealButton
             title={mode === "skip" ? "Skip" : "Save"}
-            onPress={() => (mode === "skip" ? onSkip(text) : onNote(text))}
+            onPress={() => (mode === "skip" ? onSkip(text, null) : onNote(text))}
           />
         </>
       )}

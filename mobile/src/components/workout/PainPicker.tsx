@@ -58,15 +58,22 @@ const ScoreRow = ({ value, onChange }: { value: number; onChange: (n: number) =>
 /**
  * Where it hurt, picked on the body: front and back side by side, muscles or joints. Each side of
  * a muscle or joint is its own spot; the picked spots show under the body and tap off there too.
+ * Without scores it picks spots that don't hurt (protecting one, one that feels off).
  */
 export const PainPicker = ({
   spots,
   onPick,
   onScore,
+  scores = true,
+  hint,
 }: {
   spots: PainEntry[];
   onPick: (spot: PainSpot) => void;
   onScore: (spot: PainSpot, score: number) => void;
+  /** Whether each picked spot gets a 1–10 row; off for spots that don't hurt */
+  scores?: boolean;
+  /** The line shown before any spot is picked, in place of "Tap the muscles that hurt" */
+  hint?: string;
 }) => {
   const [mode, setMode] = useState<Mode>("muscles");
   const [width, setWidth] = useState(0);
@@ -131,17 +138,19 @@ export const PainPicker = ({
                     <Ionicons name="close" size={18} color="#8e8e93" />
                   </Pressable>
                 </View>
-                <ScoreRow value={spot.score} onChange={n => onScore(spot, n)} />
+                {scores && <ScoreRow value={spot.score} onChange={n => onScore(spot, n)} />}
               </View>
             );
           })}
-          <P className="text-[12px] text-[#8e8e93]">
-            New spots start at 3 · tap a number to change it
-          </P>
+          {scores && (
+            <P className="text-[12px] text-[#8e8e93]">
+              New spots start at 3 · tap a number to change it
+            </P>
+          )}
         </View>
       ) : (
         <P className="text-[13px] text-[#8e8e93]">
-          {mode === "muscles" ? "Tap the muscles that hurt" : "Tap the joints that hurt"}
+          {hint ?? (mode === "muscles" ? "Tap the muscles that hurt" : "Tap the joints that hurt")}
         </P>
       )}
     </View>

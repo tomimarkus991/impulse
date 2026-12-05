@@ -166,8 +166,8 @@ export const workoutSetSegmentsTable = sqliteTable("workout_set_segment", {
 
 /**
  * One spot that hurt on one day, with how much (1–10). A set's pain has setId and workoutId; an
- * injured day's has the outcome's workoutId; pain logged on a day ("Log pain") has neither.
- * See workout/pain.ts.
+ * injured day's has the outcome's workoutId; pain logged on a day ("Log pain") has neither. An
+ * exercise skipped for a spot has workoutId and workoutExerciseId, and its reason. See workout/pain.ts.
  */
 export const painTable = sqliteTable("pain", {
   id: text().primaryKey(),
@@ -180,4 +180,8 @@ export const painTable = sqliteTable("pain", {
   setId: text(),
   workoutId: text(),
   note: text(),
+  /** pain | protect | off; null is pain. Protect and off spots don't hurt, so their score is 0 */
+  reason: text(),
+  /** Set only on the spots of a skipped exercise ("Skip today") */
+  workoutExerciseId: text(),
 });

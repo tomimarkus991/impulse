@@ -1,6 +1,15 @@
 import { describe, expect, it } from "@jest/globals";
 import type { SelectPain } from "../../db/types";
-import { DEFAULT_PAIN_SCORE, entriesFromRows, painRows, withScore, type PainEntry } from "../pain";
+import {
+  DEFAULT_PAIN_SCORE,
+  entriesFromRows,
+  painRows,
+  reasonOf,
+  skipLabel,
+  skipsFromRows,
+  withScore,
+  type PainEntry,
+} from "../pain";
 
 const elbow: PainEntry = { kind: "joint", part: "elbow", side: "left", score: 6 };
 const traps: PainEntry = { kind: "muscle", part: "traps", side: null, score: 3 };
@@ -24,6 +33,8 @@ describe("painRows", () => {
         setId: "s1",
         workoutId: "w1",
         note: null,
+        reason: null,
+        workoutExerciseId: null,
       },
       {
         id: "id2",
@@ -35,6 +46,8 @@ describe("painRows", () => {
         setId: "s1",
         workoutId: "w1",
         note: null,
+        reason: null,
+        workoutExerciseId: null,
       },
     ]);
   });
@@ -46,20 +59,23 @@ describe("painRows", () => {
   });
 });
 
+const row = (over: Partial<SelectPain>): SelectPain => ({
+  id: "a",
+  date: "2026-12-04",
+  kind: "joint",
+  part: "elbow",
+  side: "left",
+  score: 6,
+  setId: null,
+  workoutId: null,
+  note: null,
+  reason: null,
+  workoutExerciseId: null,
+  ...over,
+});
+
 describe("entriesFromRows", () => {
   it("reads rows back, dropping unknown parts and clamping the score", () => {
-    const row = (over: Partial<SelectPain>): SelectPain => ({
-      id: "a",
-      date: "2026-12-04",
-      kind: "joint",
-      part: "elbow",
-      side: "left",
-      score: 6,
-      setId: null,
-      workoutId: null,
-      note: null,
-      ...over,
-    });
     expect(
       entriesFromRows([
         row({}),
@@ -67,6 +83,82 @@ describe("entriesFromRows", () => {
         row({ kind: "muscle", part: "traps", side: null, score: 14 }),
       ])
     ).toEqual([elbow, { ...traps, score: 10 }]);
+  });
+
+  it("leaves out a skipped exercise's spots, so they never count as set or day pain", () => {
+    expect(
+      entriesFromRows([
+        row({ reason: "pain" }),
+        row({ id: "b", workoutId: "w1", workoutExerciseId: "we1", reason: "pain" }),
+        row({ id: "c", reason: "protect", score: 0 }),
+        row({ id: "d", reason: "off", score: 0 }),
+      ])
+    ).toEqual([elbow]);
+  });
+});
+
+describe("skip spots", () => {
+  const link = { date: "2026-12-04", workoutId: "w1", workoutExerciseId: "we1" };
+
+  it("stores a skip's reason and card, with the real score for pain", () => {
+    const [r] = painRows([elbow], { ...link, reason: "pain" }, () => "x");
+    expect(r).toMatchObject({
+      score: 6,
+      reason: "pain",
+      workoutId: "w1",
+      workoutExerciseId: "we1",
+      setId: null,
+    });
+  });
+
+  it("stores score 0 for a spot that doesn't hurt", () => {
+    const rows = painRows([elbow, traps], { ...link, reason: "protect" }, () => "x");
+    expect(rows.map(r => [r.reason, r.score])).toEqual([
+      ["protect", 0],
+      ["protect", 0],
+    ]);
+    expect(painRows([traps], { ...link, reason: "off" }, () => "x")[0].score).toBe(0);
+  });
+
+  it("reads an old row with no reason as pain", () => {
+    expect(reasonOf(row({}))).toBe("pain");
+    expect(reasonOf(row({ reason: "protect" }))).toBe("protect");
+    expect(reasonOf(row({ reason: "nonsense" }))).toBe("pain");
+  });
+
+  it("groups skip spots by card with their reason", () => {
+    const skips = skipsFromRows([
+      row({
+        workoutExerciseId: "we1",
+        reason: "protect",
+        score: 0,
+        kind: "muscle",
+        part: "traps",
+        side: null,
+      }),
+      row({ id: "b", workoutExerciseId: "we2", reason: "pain", score: 5 }),
+      row({ id: "c", setId: "s1" }),
+    ]);
+    expect([...skips.keys()]).toEqual(["we1", "we2"]);
+    expect(skips.get("we1")).toEqual({
+      reason: "protect",
+      spots: [{ kind: "muscle", part: "traps", side: null, score: 0 }],
+    });
+    expect(skips.get("we2")).toEqual({ reason: "pain", spots: [{ ...elbow, score: 5 }] });
+  });
+
+  it("labels a skip with its reason and spots", () => {
+    expect(skipLabel({ reason: "protect", spots: [{ ...traps, score: 0 }] })).toBe("🛡 Traps");
+    expect(skipLabel({ reason: "pain", spots: [{ ...elbow, score: 5 }] })).toBe("🤕 Left elbow 5");
+    expect(
+      skipLabel({
+        reason: "off",
+        spots: [{ kind: "joint", part: "lower_back", side: null, score: 0 }],
+      })
+    ).toBe("〰️ Lower back");
+    expect(skipLabel({ reason: "pain", spots: [elbow, traps] })).toBe("🤕 Left elbow 6, Traps 3");
+    expect(skipLabel(null)).toBeNull();
+    expect(skipLabel({ reason: "pain", spots: [] })).toBeNull();
   });
 });
 

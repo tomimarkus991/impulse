@@ -1,7 +1,13 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import { markDataChanged } from "../sync/upload";
-import { entriesFromRows, painRows, type PainEntry } from "../workout/pain";
+import {
+  entriesFromRows,
+  painRows,
+  skipsFromRows,
+  type PainEntry,
+  type SkipPain,
+} from "../workout/pain";
 import { newId } from "./ids";
 import { painTable } from "./schema";
 
@@ -24,7 +30,42 @@ export const deletePainForSets = (tx: Tx, setIds: string[]) => {
   if (setIds.length) tx.delete(painTable).where(inArray(painTable.setId, setIds)).run();
 };
 
-/** Every pain row of a workout: its sets' and, for an injured outcome, the day's spots. */
+/** The skipped exercise's spots replaced by `skip`'s (null removes them). */
+export const replaceSkipPain = (
+  tx: Tx,
+  we: { id: string; workoutId: string; date: string },
+  skip: SkipPain | null
+) => {
+  deleteSkipPain(tx, [we.id]);
+  if (skip?.spots.length)
+    tx.insert(painTable)
+      .values(
+        painRows(
+          skip.spots,
+          { date: we.date, workoutId: we.workoutId, workoutExerciseId: we.id, reason: skip.reason },
+          newId
+        )
+      )
+      .run();
+};
+
+export const deleteSkipPain = (tx: Tx, workoutExerciseIds: string[]) => {
+  if (workoutExerciseIds.length)
+    tx.delete(painTable).where(inArray(painTable.workoutExerciseId, workoutExerciseIds)).run();
+};
+
+/** Skipped exercises' spots per workout exercise id. */
+export const loadSkipPain = async (workoutExerciseIds: string[]) =>
+  workoutExerciseIds.length
+    ? skipsFromRows(
+        await db
+          .select()
+          .from(painTable)
+          .where(inArray(painTable.workoutExerciseId, workoutExerciseIds))
+      )
+    : new Map<string, SkipPain>();
+
+/** Every pain row of a workout: its sets', its skipped exercises' and, for an injured outcome, the day's spots. */
 export const deletePainForWorkout = (tx: Tx, workoutId: string) => {
   tx.delete(painTable).where(eq(painTable.workoutId, workoutId)).run();
 };
@@ -43,11 +84,24 @@ export const loadPainForSets = async (setIds: string[]) => {
   return result;
 };
 
-/** A day's own pain (never set pain): an injured outcome's spots (workoutId) or, without one, "Log pain" rows for the date. */
+/**
+ * A day's own pain (never set pain): an injured outcome's spots (workoutId) or, without one, "Log
+ * pain" rows for the date. A skipped exercise's spots share the workoutId with no setId, so they
+ * are left out by their workoutExerciseId: saving the day's pain must not delete or show them.
+ */
 const dayWhere = (date: string, workoutId: string | null) =>
   workoutId
-    ? and(eq(painTable.workoutId, workoutId), isNull(painTable.setId))
-    : and(eq(painTable.date, date), isNull(painTable.workoutId), isNull(painTable.setId));
+    ? and(
+        eq(painTable.workoutId, workoutId),
+        isNull(painTable.setId),
+        isNull(painTable.workoutExerciseId)
+      )
+    : and(
+        eq(painTable.date, date),
+        isNull(painTable.workoutId),
+        isNull(painTable.setId),
+        isNull(painTable.workoutExerciseId)
+      );
 
 export const loadDayPain = async (date: string, workoutId: string | null) =>
   entriesFromRows(await db.select().from(painTable).where(dayWhere(date, workoutId)));
