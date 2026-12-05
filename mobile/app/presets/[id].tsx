@@ -22,7 +22,10 @@ import { P } from "../../src/components/P";
 import { HERO_BAR, PresetHero, useHeroCollapse } from "../../src/components/presets/PresetHero";
 import { PresetEditForm } from "../../src/components/presets/PresetEditForm";
 import { PopoverMenu, type PopoverMenuItem } from "../../src/components/ui/PopoverMenu";
-import { RealButton } from "../../src/components/ui/RealButton";
+import { RealButton, type RealButtonVariant } from "../../src/components/ui/RealButton";
+import { AskSheet } from "../../src/components/ui/AskSheet";
+import { BulkEditSheet, RestForAllSheet } from "../../src/components/templates/BulkEditSheet";
+import { type Toast, WorkoutToast } from "../../src/components/workout/WorkoutToast";
 import {
   cardSummary,
   OpenCardHeader,
@@ -36,10 +39,27 @@ import {
   addTemplateItem,
   loadTemplate,
   removeTemplateItem,
+  removeTemplateItems,
+  restoreTemplateItems,
   saveTemplateLayout,
   updateTemplateItem,
+  updateTemplateItems,
 } from "../../src/db/templates";
-import type { SelectEquipment, SelectExercise, SelectTemplateItem } from "../../src/db/types";
+import type {
+  ExerciseKind,
+  LoadStyle,
+  Section,
+  SelectEquipment,
+  SelectExercise,
+  SelectTemplateItem,
+} from "../../src/db/types";
+import {
+  bulkPatch,
+  copySetup,
+  type BulkChanges,
+  type BulkFields,
+} from "../../src/workout/bulkEdit";
+import { KG_MAX } from "../../src/workout/plates";
 import { createEquipment, loadEquipment } from "../../src/db/equipment";
 import { EquipmentForm } from "../../src/components/equipment/EquipmentForm";
 import { archivePreset, updatePreset } from "../../src/db/presets";
@@ -53,11 +73,60 @@ import {
   canMove,
   group,
   moveAcross,
-  nextGroupLetter,
+  moveToSection,
   nextPosition,
   sortLayout,
+  supersetAction,
   ungroup,
 } from "../../src/workout/templateLayout";
+
+const exercisesText = (n: number) => `${n} ${n === 1 ? "exercise" : "exercises"}`;
+
+/** One of the select bar's four actions: an icon over a short label, a quarter of the row. */
+const BarAction = ({
+  icon,
+  label,
+  variant,
+  disabled,
+  onPress,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  variant: RealButtonVariant;
+  disabled: boolean;
+  onPress: () => void;
+}) => {
+  const color = disabled
+    ? "#8e8e93"
+    : variant === "danger"
+      ? "#ff6961"
+      : variant === "primary"
+        ? "#FFFFFF"
+        : "#E5E5E7";
+  return (
+    <RealButton
+      variant={variant}
+      className="flex-1"
+      disabled={disabled}
+      accessibilityLabel={label}
+      onPress={onPress}
+    >
+      <View className="items-center gap-0.5">
+        <Ionicons name={icon} size={18} color={color} />
+        <P
+          className="text-[13px]"
+          fontFamily={variant === "primary" ? "Rubik-SemiBold" : "Rubik-Medium"}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+          style={{ color }}
+        >
+          {label}
+        </P>
+      </View>
+    </RealButton>
+  );
+};
 
 export default function TemplateEditorScreen() {
   const presetId = Number(useLocalSearchParams<{ id: string }>().id);
@@ -70,12 +139,26 @@ export default function TemplateEditorScreen() {
   const [bands, setBands] = useState<SelectEquipment[]>([]);
   const [addingBands, setAddingBands] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
-  // Picking exercises for a superset: cards show a select circle and a tap selects instead of opening
-  const [supersetMode, setSupersetMode] = useState(false);
-  const endSupersetMode = () => {
-    setSupersetMode(false);
+  // Select mode: cards show a select circle and a tap selects instead of opening
+  const [selecting, setSelecting] = useState(false);
+  // "Copy to…" from an open card: select mode with that card as the source, which can't be picked
+  const [copySource, setCopySource] = useState<string | null>(null);
+  const selectMode = selecting || copySource != null;
+  const endSelectMode = () => {
+    setSelecting(false);
+    setCopySource(null);
     setSelected([]);
   };
+  // The bulk sheets; each open counts up so its form starts fresh
+  const [bulkEditing, setBulkEditing] = useState(false);
+  // The selection as the edit sheet opened, so the form stays put while the sheet slides away
+  const [bulkItems, setBulkItems] = useState<SelectTemplateItem[]>([]);
+  const [restForAll, setRestForAll] = useState(false);
+  const [sheetOpens, setSheetOpens] = useState(0);
+  const [movingSection, setMovingSection] = useState(false);
+  const [askRemove, setAskRemove] = useState(false);
+  const [toast, setToast] = useState<Toast | null>(null);
+  const toastId = useRef(0);
   // The open card is tracked here, so it stays open across reloads. A freshly added card opens.
   // One at a time: opening another card closes this one
   const [openIds, setOpenIds] = useState<string[]>([]);
@@ -185,7 +268,7 @@ export default function TemplateEditorScreen() {
   const activeBands = useMemo(() => bands.filter(b => !b.archived), [bands]);
   const bandNames = useMemo(() => new Map(bands.map(b => [b.id, b.name])), [bands]);
   const sorted = sortLayout(items);
-  const stuckItem = stuck && !supersetMode ? sorted.find(i => openIds.includes(i.id)) : undefined;
+  const stuckItem = stuck && !selectMode ? sorted.find(i => openIds.includes(i.id)) : undefined;
 
   const add = async (exercise: SelectExercise) => {
     // A Warm-up routine fills its Warm-up section, one set each
@@ -225,8 +308,81 @@ export default function TemplateEditorScreen() {
   const applyLayout = (changes: Parameters<typeof saveTemplateLayout>[0]) => {
     if (!changes.length) return;
     saveTemplateLayout(changes);
-    endSupersetMode();
+    endSelectMode();
     reload();
+  };
+
+  const kindOf = (item: SelectTemplateItem) =>
+    (byId.get(item.exerciseId)?.kind ?? "reps") as ExerciseKind;
+  const kgMaxOf = (item: SelectTemplateItem) =>
+    KG_MAX[(byId.get(item.exerciseId)?.loadStyle ?? "bodyweight") as LoadStyle];
+  const selectedItems = sorted.filter(i => selected.includes(i.id));
+  const sourceItem = copySource ? items.find(i => i.id === copySource) : undefined;
+  const sourceName = sourceItem
+    ? (byId.get(sourceItem.exerciseId)?.name ?? "this exercise")
+    : "this exercise";
+
+  /**
+   * Runs a bulk change, ends select mode and offers Undo, which puts every row of the routine back
+   * as it was (removed rows too).
+   */
+  const withUndo = (title: string, run: () => void) => {
+    const snapshot = items;
+    run();
+    endSelectMode();
+    reload();
+    setToast({
+      id: toastId.current++,
+      title,
+      detail: "Tap Undo to put it back",
+      ms: 8000,
+      action: {
+        label: "Undo",
+        onPress: () => {
+          restoreTemplateItems(snapshot);
+          reload();
+          setToast({ id: toastId.current++, title: "Undone", detail: "Back as it was" });
+        },
+      },
+    });
+  };
+  const writeEach = (list: SelectTemplateItem[], patch: (i: SelectTemplateItem) => BulkChanges) =>
+    updateTemplateItems(list.map(i => ({ id: i.id, changes: patch(i) })));
+
+  const applyBulk = (fields: BulkFields) => {
+    const list = bulkItems;
+    setBulkEditing(false);
+    withUndo(`${exercisesText(list.length)} updated`, () =>
+      writeEach(list, i => bulkPatch(i, kindOf(i), fields, kgMaxOf(i)))
+    );
+  };
+  const copyTo = () => {
+    const source = sourceItem;
+    if (!source) return;
+    const list = selectedItems.filter(i => i.id !== source.id);
+    withUndo(`${exercisesText(list.length)} updated`, () =>
+      writeEach(list, i => copySetup(source, kindOf(source), i, kindOf(i)))
+    );
+  };
+  const moveSelected = (section: Section) => {
+    const ids = selected;
+    setMovingSection(false);
+    withUndo(`${exercisesText(ids.length)} moved to ${SECTION_LABEL[section]}`, () =>
+      saveTemplateLayout(moveToSection(items, ids, section))
+    );
+  };
+  const removeSelected = () => {
+    const ids = selected;
+    setAskRemove(false);
+    setOpenIds(o => o.filter(id => !ids.includes(id)));
+    withUndo(`${exercisesText(ids.length)} removed`, () => removeTemplateItems(ids));
+  };
+  const resting = items.filter(i => i.section !== "warmup");
+  const applyRestForAll = (restSec: number | null) => {
+    setRestForAll(false);
+    withUndo(`${exercisesText(resting.length)} updated`, () =>
+      writeEach(resting, () => ({ restSec }))
+    );
   };
 
   // A section change puts the item at the end of its new section
@@ -244,14 +400,7 @@ export default function TemplateEditorScreen() {
     reload();
   };
 
-  const selectedGroups = [
-    ...new Set(
-      items
-        .filter(i => selected.includes(i.id))
-        .map(i => i.supersetGroup)
-        .filter(Boolean)
-    ),
-  ] as string[];
+  const superset = supersetAction(items, selected);
 
   const archive = () => {
     if (!preset) return;
@@ -294,6 +443,16 @@ export default function TemplateEditorScreen() {
       icon: "color-palette-outline",
       onPress: () => setEditing(true),
     });
+  if (resting.length)
+    menuItems.push({
+      key: "rest",
+      label: "Rest for all exercises",
+      icon: "timer-outline",
+      onPress: () => {
+        setSheetOpens(n => n + 1);
+        setRestForAll(true);
+      },
+    });
   // Rest is built in and can't be archived
   if (preset && !preset.archived && !isRestPreset(preset))
     menuItems.push({
@@ -331,11 +490,11 @@ export default function TemplateEditorScreen() {
           {sorted.length >= 2 && (
             <View className="flex-row justify-end">
               <RealButton
-                variant={supersetMode ? "primary" : "neutral"}
+                variant={selectMode ? "primary" : "neutral"}
                 size="pillSm"
-                icon={supersetMode ? "close" : "link"}
-                title={supersetMode ? "Cancel superset" : "Superset"}
-                onPress={() => (supersetMode ? endSupersetMode() : setSupersetMode(true))}
+                icon={selectMode ? "close" : "checkmark-circle-outline"}
+                title={selectMode ? "Cancel" : "Select"}
+                onPress={() => (selectMode ? endSelectMode() : setSelecting(true))}
               />
             </View>
           )}
@@ -349,11 +508,34 @@ export default function TemplateEditorScreen() {
           {SECTIONS.flatMap(section => {
             const inSection = sorted.filter(i => i.section === section);
             if (!inSection.length) return [];
+            const pickable = inSection.filter(i => i.id !== copySource).map(i => i.id);
+            const all = pickable.length > 0 && pickable.every(id => selected.includes(id));
             return [
-              <Animated.View key={`header-${section}`} {...motion}>
-                <P className="pt-3 text-[13px] uppercase tracking-wider text-[#a1a1a6]">
+              <Animated.View
+                key={`header-${section}`}
+                {...motion}
+                className="flex-row items-end justify-between pt-3"
+              >
+                <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">
                   {SECTION_LABEL[section]}
                 </P>
+                {selectMode && pickable.length > 0 && (
+                  <Pressable
+                    accessibilityRole="button"
+                    hitSlop={8}
+                    onPress={() =>
+                      setSelected(s =>
+                        all
+                          ? s.filter(id => !pickable.includes(id))
+                          : [...s, ...pickable.filter(id => !s.includes(id))]
+                      )
+                    }
+                  >
+                    <P className="text-[13px] text-primary" fontFamily="Rubik-Medium">
+                      {all ? "Deselect all" : "Select all"}
+                    </P>
+                  </Pressable>
+                )}
               </Animated.View>,
               ...inSection.map(item => (
                 <Animated.View
@@ -367,8 +549,9 @@ export default function TemplateEditorScreen() {
                     item={item}
                     exercise={byId.get(item.exerciseId)}
                     selected={selected.includes(item.id)}
-                    supersetMode={supersetMode}
-                    open={!supersetMode && openIds.includes(item.id)}
+                    selecting={selectMode}
+                    selectable={item.id !== copySource}
+                    open={!selectMode && openIds.includes(item.id)}
                     onToggleOpen={() => toggleOpen(item.id)}
                     onToggleSelect={() =>
                       setSelected(s =>
@@ -382,6 +565,10 @@ export default function TemplateEditorScreen() {
                       await removeTemplateItem(item.id);
                       setSelected(s => s.filter(x => x !== item.id));
                       reload();
+                    }}
+                    onCopy={() => {
+                      setSelected([]);
+                      setCopySource(item.id);
                     }}
                     canMoveUp={canMove(items, item.id, -1)}
                     canMoveDown={canMove(items, item.id, 1)}
@@ -418,18 +605,22 @@ export default function TemplateEditorScreen() {
           </Animated.View>
         )}
 
-        {!typing && (supersetMode || (items.length > 0 && preset)) && (
+        {!typing && (selectMode || (items.length > 0 && preset)) && (
           <View className="absolute bottom-0 left-0 right-0 gap-2 px-5 pt-3 pb-8 bg-background">
-            {supersetMode ? (
+            {selectMode ? (
               <>
                 <View className="flex-row items-center gap-2">
-                  <Ionicons name="link" size={15} color="#0A84FF" />
+                  <Ionicons
+                    name={copySource ? "copy-outline" : "checkmark-circle-outline"}
+                    size={15}
+                    color={copySource ? "#64D2FF" : "#0A84FF"}
+                  />
                   <P className="flex-1 text-[13px] text-[#a1a1a6]">
-                    {selected.length === 0
-                      ? "Tap exercises to put them in a superset"
-                      : selected.length === 1 && !selectedGroups.length
-                        ? "Select 2+ exercises to make a superset"
-                        : `${selected.length} selected for superset`}
+                    {copySource
+                      ? `Copy ${sourceName}'s sets, reps and rest to:`
+                      : selected.length === 0
+                        ? "Tap exercises to select them"
+                        : `${selected.length} selected`}
                   </P>
                   {selected.length > 0 && (
                     <Pressable onPress={() => setSelected([])} hitSlop={8}>
@@ -439,21 +630,53 @@ export default function TemplateEditorScreen() {
                     </Pressable>
                   )}
                 </View>
-                {selected.length >= 2 ? (
+                {copySource ? (
                   <RealButton
-                    variant="neutral"
-                    icon="link"
-                    title={`Make superset ${nextGroupLetter(items)}`}
-                    onPress={() => applyLayout(group(items, selected))}
+                    icon="copy-outline"
+                    title={`Copy to ${selected.length}`}
+                    disabled={selected.length === 0}
+                    onPress={copyTo}
                   />
-                ) : selectedGroups.length > 0 ? (
-                  <RealButton
-                    variant="neutral"
-                    icon="unlink"
-                    title={`Split superset ${selectedGroups.join(", ")}`}
-                    onPress={() => applyLayout(selectedGroups.flatMap(g => ungroup(items, g)))}
-                  />
-                ) : null}
+                ) : (
+                  <View className="flex-row gap-2">
+                    <BarAction
+                      icon="create-outline"
+                      label="Edit"
+                      variant="primary"
+                      disabled={selected.length === 0}
+                      onPress={() => {
+                        setSheetOpens(n => n + 1);
+                        setBulkItems(selectedItems);
+                        setBulkEditing(true);
+                      }}
+                    />
+                    <BarAction
+                      icon={superset?.kind === "split" ? "unlink" : "link"}
+                      label={superset?.kind === "split" ? "Split" : "Superset"}
+                      variant="neutral"
+                      disabled={!superset}
+                      onPress={() => {
+                        if (superset?.kind === "group") applyLayout(group(items, selected));
+                        if (superset?.kind === "split")
+                          applyLayout(superset.groups.flatMap(g => ungroup(items, g)));
+                      }}
+                    />
+                    <BarAction
+                      icon="swap-vertical"
+                      label="Section"
+                      variant="neutral"
+                      disabled={selected.length === 0}
+                      onPress={() => setMovingSection(true)}
+                    />
+                    <BarAction
+                      icon="trash-outline"
+                      label="Remove"
+                      variant="danger"
+                      disabled={selected.length === 0}
+                      onPress={() => setAskRemove(true)}
+                    />
+                  </View>
+                )}
               </>
             ) : (
               <RealButton
@@ -537,7 +760,66 @@ export default function TemplateEditorScreen() {
         />
       </Sheet>
 
+      <BulkEditSheet
+        visible={bulkEditing}
+        openCount={sheetOpens}
+        items={bulkItems}
+        kindOf={kindOf}
+        onClose={() => setBulkEditing(false)}
+        onApply={applyBulk}
+      />
+
+      <RestForAllSheet
+        visible={restForAll}
+        openCount={sheetOpens}
+        items={items}
+        onClose={() => setRestForAll(false)}
+        onApply={applyRestForAll}
+      />
+
+      <Sheet visible={movingSection} onClose={() => setMovingSection(false)}>
+        <View className="gap-1">
+          <P className="text-xl" fontFamily="Rubik-SemiBold">
+            Move {exercisesText(selected.length)} to
+          </P>
+          <P className="text-[15px] text-[#a1a1a6]">
+            They go to the end of the section and leave their supersets.
+          </P>
+        </View>
+        {SECTIONS.map(section => (
+          <RealButton
+            key={section}
+            variant="neutral"
+            title={SECTION_LABEL[section]}
+            onPress={() => moveSelected(section)}
+          />
+        ))}
+      </Sheet>
+
+      {askRemove && (
+        <AskSheet
+          title={`Remove ${exercisesText(selected.length)}?`}
+          body="They leave this routine. Past workouts keep them."
+          onCancel={() => setAskRemove(false)}
+        >
+          <RealButton
+            variant="danger"
+            icon="trash-outline"
+            title="Remove"
+            onPress={removeSelected}
+          />
+        </AskSheet>
+      )}
+
       <PopoverMenu visible={menuOpen} onClose={() => setMenuOpen(false)} items={menuItems} />
+
+      {toast && (
+        <WorkoutToast
+          key={toast.id}
+          toast={toast}
+          onDone={() => setToast(t => (t?.id === toast.id ? null : t))}
+        />
+      )}
     </SafeAreaView>
   );
 }

@@ -51,7 +51,7 @@ type LoadMode = "all" | "each";
 const LABEL = "text-[13px] uppercase tracking-wider text-[#a1a1a6]";
 
 /** One headed part of the open card, under a thin line: SETS & REPS, KG, REST, NOTE. */
-const CardSection = ({
+export const CardSection = ({
   title,
   right,
   children,
@@ -193,7 +193,7 @@ const LoadFields = ({
 };
 
 /** A step row: the label left, then − / the number / + (hold to repeat), then an optional chip. */
-const StepRow = ({
+export const StepRow = ({
   label,
   text,
   empty,
@@ -201,6 +201,8 @@ const StepRow = ({
   canLess,
   canMore,
   right,
+  tone,
+  width = 56,
 }: {
   label: string;
   text: string;
@@ -210,6 +212,10 @@ const StepRow = ({
   canMore: boolean;
   /** Sits after the +; rows of one block get the same width so the numbers line up */
   right?: React.ReactNode;
+  /** Editing several items: "mixed" is a grey, smaller "Mixed"; "touched" is light blue */
+  tone?: "mixed" | "touched";
+  /** The number's slot; wider for text like "No change" */
+  width?: number;
 }) => {
   const { style: nudgeStyle, nudge } = useStepNudge(6);
   return (
@@ -225,11 +231,14 @@ const StepRow = ({
           onStep(-1);
         }}
       />
-      <Animated.View style={[{ width: 56, alignItems: "center" }, nudgeStyle]}>
+      <Animated.View style={[{ width, alignItems: "center" }, nudgeStyle]}>
         <P
-          className="text-[20px]"
+          className={tone === "mixed" ? "text-[15px]" : "text-[20px]"}
           fontFamily="Rubik-SemiBold"
-          style={{ color: empty ? "#6b6b70" : "#fff" }}
+          numberOfLines={1}
+          style={{
+            color: tone === "touched" ? "#64D2FF" : tone === "mixed" || empty ? "#6b6b70" : "#fff",
+          }}
           accessibilityLabel={`${label} ${empty ? "empty" : text}`}
         >
           {text}
@@ -251,7 +260,7 @@ const StepRow = ({
 };
 
 /** The MAX chip after the max row: on, the top of the range is "as many as you can". */
-const MaxChip = ({ on, onPress }: { on: boolean; onPress: () => void }) => (
+export const MaxChip = ({ on, onPress }: { on: boolean; onPress: () => void }) => (
   <Pressable
     accessibilityRole="switch"
     accessibilityState={{ checked: on }}
@@ -554,13 +563,15 @@ export const TemplateItemCard = ({
   item,
   exercise,
   selected,
-  supersetMode,
+  selecting,
+  selectable = true,
   open,
   onToggleOpen,
   onToggleSelect,
   onChange,
   onMove,
   onRemove,
+  onCopy,
   canMoveUp,
   canMoveDown,
   bands,
@@ -570,8 +581,10 @@ export const TemplateItemCard = ({
   item: SelectTemplateItem;
   exercise: SelectExercise | undefined;
   selected: boolean;
-  /** Picking exercises for a superset: the card shows a select circle and a tap selects it */
-  supersetMode: boolean;
+  /** Select mode: the card shows a select circle and a tap selects it */
+  selecting: boolean;
+  /** False for the card whose setup is being copied: it can't be picked as a target */
+  selectable?: boolean;
   /** Owned by the page, so the card stays open when a section change remounts it */
   open: boolean;
   onToggleOpen: () => void;
@@ -579,6 +592,8 @@ export const TemplateItemCard = ({
   onChange: (changes: Changes) => void;
   onMove: (direction: -1 | 1) => void;
   onRemove: () => void;
+  /** "Copy to…": picks other exercises to take this one's sets, reps and rest */
+  onCopy: () => void;
   canMoveUp: boolean;
   canMoveDown: boolean;
   /** The user's bands to pick from (archived ones left out) */
@@ -611,12 +626,20 @@ export const TemplateItemCard = ({
         }}
       >
         <View className="flex-row items-center gap-2 pl-3 pr-2 min-h-[60px]">
-          {/* Only while picking a superset, so it can't be mistaken for a "done" checkbox */}
-          {supersetMode && (
+          {/* Only while selecting, so it can't be mistaken for a "done" checkbox */}
+          {selecting && !selectable && (
+            <Ionicons
+              name="copy-outline"
+              size={22}
+              color="#64D2FF"
+              accessibilityLabel="Copying from"
+            />
+          )}
+          {selecting && selectable && (
             <Pressable
               accessibilityRole="checkbox"
               accessibilityState={{ checked: selected }}
-              accessibilityLabel="Select for superset"
+              accessibilityLabel="Select"
               onPress={onToggleSelect}
               hitSlop={8}
             >
@@ -636,11 +659,10 @@ export const TemplateItemCard = ({
           )}
           <Pressable
             accessibilityRole="button"
-            accessibilityState={supersetMode ? { checked: selected } : { expanded: open }}
-            accessibilityLabel={
-              supersetMode ? "Select for superset" : open ? "Done editing" : "Edit exercise"
-            }
-            onPress={supersetMode ? onToggleSelect : onToggleOpen}
+            accessibilityState={selecting ? { checked: selected } : { expanded: open }}
+            accessibilityLabel={selecting ? "Select" : open ? "Done editing" : "Edit exercise"}
+            disabled={selecting && !selectable}
+            onPress={selecting ? onToggleSelect : onToggleOpen}
             className="flex-row items-center flex-1 gap-2 py-2"
           >
             <View className="flex-1">
@@ -651,7 +673,7 @@ export const TemplateItemCard = ({
                 {summary}
               </P>
             </View>
-            {!supersetMode &&
+            {!selecting &&
               (open ? (
                 <DoneButton onDone={onToggleOpen} />
               ) : (
@@ -722,13 +744,20 @@ export const TemplateItemCard = ({
               />
             </CardSection>
             {/* Done sits in the header, which stays pinned while the card is open */}
-            <View className="flex-row">
+            <View className="flex-row gap-2">
               <RealButton
                 variant="danger"
                 size="pillSm"
                 icon="trash-outline"
                 title="Remove"
                 onPress={onRemove}
+              />
+              <RealButton
+                variant="neutral"
+                size="pillSm"
+                icon="copy-outline"
+                title="Copy to…"
+                onPress={onCopy}
               />
             </View>
           </View>
