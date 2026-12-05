@@ -62,6 +62,8 @@ const BulkEditForm = ({
     max: shared(values.max),
   }));
   const [touched, setTouched] = useState<Set<TargetField>>(new Set());
+  /** Max as it was before the MAX chip turned on, so turning it off gives that back */
+  const [beforeMax, setBeforeMax] = useState<{ max: Maybe<number | null>; touched: boolean }>();
 
   const resting = items.filter(i => i.section !== "warmup");
   const warmups = items.length - resting.length;
@@ -157,8 +159,24 @@ const BulkEditForm = ({
               <MaxChip
                 on={isMax}
                 onPress={() => {
-                  setTargets(t => ({ ...t, max: isMax ? null : MAX_TARGET }));
-                  setTouched(t => new Set(t).add("max"));
+                  if (!isMax) {
+                    setBeforeMax({ max: targets.max, touched: touched.has("max") });
+                    setTargets(t => ({ ...t, max: MAX_TARGET }));
+                    setTouched(t => new Set(t).add("max"));
+                  } else if (beforeMax) {
+                    // Off again: Max goes back to how it was (Mixed / the shared value, untouched)
+                    setTargets(t => ({ ...t, max: beforeMax.max }));
+                    setTouched(t => {
+                      const next = new Set(t);
+                      if (!beforeMax.touched) next.delete("max");
+                      return next;
+                    });
+                    setBeforeMax(undefined);
+                  } else {
+                    // Every item already had MAX: turning it off clears their Max
+                    setTargets(t => ({ ...t, max: null }));
+                    setTouched(t => new Set(t).add("max"));
+                  }
                 }}
               />
             ) : undefined
