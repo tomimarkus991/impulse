@@ -70,6 +70,7 @@ import { useEvent } from "../../src/hooks/EventContext";
 import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
 import { DEFAULT_REST_SEC } from "../../src/workout/restInput";
 import { isWarmupName } from "../../src/workout/warmupRoutine";
+import { startTarget } from "../../src/workout/startTarget";
 import {
   canMove,
   group,
@@ -294,8 +295,9 @@ export default function TemplateEditorScreen() {
       // One run or warm-up set, three sets of anything else
       sets: warmup || exercise.kind === "distance" ? 1 : 3,
       // A rep exercise starts at 8–12 reps; warm-ups, holds and runs start without a target
-      targetMin: !warmup && exercise.kind === "reps" ? 8 : null,
-      targetMax: !warmup && exercise.kind === "reps" ? 12 : null,
+      ...(warmup
+        ? { targetMin: null, targetMax: null }
+        : startTarget(exercise.kind as ExerciseKind)),
       // Three minutes between work sets; warm-ups and runs don't rest
       restSec: warmup || exercise.kind === "distance" ? null : DEFAULT_REST_SEC,
       note: null,
