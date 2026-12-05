@@ -9,6 +9,7 @@ import type {
   SelectWorkoutSet,
   SelectWorkoutSetSegment,
 } from "../db/types";
+import { sourceByDate } from "../workout/source";
 
 export const BACKUP_APP = "impulse";
 export const BACKUP_VERSION = 2;
@@ -233,6 +234,8 @@ const parseWorkout = (value: unknown, i: number): SelectWorkout => {
     // Absent in backups made before workouts could pause
     pausedAt: str(r.pausedAt),
     pausedMs: num(r.pausedMs) ?? 0,
+    // Absent in backups made before workouts had a source
+    source: str(r.source) ?? sourceByDate(r.startedAt as string),
   };
 };
 

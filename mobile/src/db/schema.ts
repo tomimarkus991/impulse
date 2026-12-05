@@ -98,6 +98,8 @@ export const workoutsTable = sqliteTable("workout", {
   pausedAt: text(),
   /** Time spent paused before the current pause, left out of the workout's duration */
   pausedMs: int().notNull().default(0),
+  /** app | notion; see workout/source.ts */
+  source: text().notNull().default("app"),
 });
 
 export const workoutExercisesTable = sqliteTable("workout_exercise", {

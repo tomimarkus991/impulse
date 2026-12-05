@@ -159,6 +159,7 @@ const workoutData = {
       note: null,
       pausedAt: null,
       pausedMs: 0,
+      source: "app",
     } satisfies SelectWorkout,
   ],
   workoutExercises: [
@@ -288,6 +289,27 @@ describe("backup v2", () => {
 
     expect(current).toMatchObject({ tags: '["hard","pain:elbow"]', note: "slow negatives" });
     expect(old).toMatchObject({ tags: "[]", note: null });
+  });
+
+  it("keeps a workout's source", () => {
+    const notion = { ...workoutData.workouts[0], source: "notion" };
+    const backup = createBackup([event], [preset], now, { ...workoutData, workouts: [notion] });
+
+    expect(parseBackup(JSON.stringify(backup)).workouts[0].source).toBe("notion");
+  });
+
+  it("reads workouts from files without a source by date: before 2 Dec 2026 as notion", () => {
+    const { source: _s, ...base } = workoutData.workouts[0];
+    const old = { ...base, id: "old", startedAt: "2026-11-30T08:00:00.000Z" };
+    const recent = { ...base, id: "recent", startedAt: "2026-12-03T08:00:00.000Z" };
+    const text = JSON.stringify(
+      createBackup([event], [preset], now, {
+        ...workoutData,
+        workouts: [old, recent] as unknown as typeof workoutData.workouts,
+      })
+    );
+
+    expect(parseBackup(text).workouts.map(w => w.source)).toEqual(["notion", "app"]);
   });
 
   it("rejects a v2 file missing a workout list", () => {

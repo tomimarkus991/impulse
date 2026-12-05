@@ -359,6 +359,7 @@ class Import:
             "finishedAt": iso(start + timedelta(minutes=day.minutes)) if day.minutes else None,
             "bodyweightKg": bw,
             "programLabel": None, "note": "\n".join(n for n in note_lines if n).strip() or None,
+            "source": "notion",
         }
         self.out["workouts"].append(workout)
         self.event_has_workout.add(event["id"])
