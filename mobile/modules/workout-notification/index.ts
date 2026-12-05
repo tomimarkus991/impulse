@@ -6,6 +6,8 @@ type WorkoutNotificationNative = {
   /** Absent from builds made before pausing; see showPausedNotification */
   showPaused?(title: string, text: string, url: string): void;
   hide(): void;
+  /** Absent from builds made before it; the media volume step, 0 when muted */
+  mediaVolume?(): number;
   scheduleRestSound(atMs: number): void;
   cancelRestSound(): void;
   canDrawOverlays(): boolean;
@@ -70,6 +72,9 @@ export const hasNativeRestSound = native != null;
 export const scheduleRestSound = (atMs: number) => native?.scheduleRestSound(atMs);
 
 export const cancelRestSound = () => native?.cancelRestSound();
+
+/** True when the media volume (which the rest beeps play on) is at 0; false where it can't tell. */
+export const isMediaMuted = () => native?.mediaVolume?.() === 0;
 
 /** True where the workout bubble can float over other apps (Android builds with the module). */
 export const hasOverlayBubble = native != null;

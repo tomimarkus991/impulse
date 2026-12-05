@@ -6,6 +6,7 @@ import Animated, {
   LinearTransition,
   runOnJS,
   useAnimatedReaction,
+  useAnimatedRef,
   useAnimatedScrollHandler,
   useSharedValue,
 } from "react-native-reanimated";
@@ -39,6 +40,7 @@ import { SetEditor } from "../../src/components/workout/SetEditor";
 import { SetNoteSheet } from "../../src/components/workout/SetNoteSheet";
 import { ReadinessCard } from "../../src/components/workout/ReadinessCard";
 import { RpePicker } from "../../src/components/workout/RpePicker";
+import { isMediaMuted } from "../../modules/workout-notification";
 import { ExerciseInfoSheet } from "../../src/components/workout/ExerciseInfoSheet";
 import { SLIM_BAR_HEIGHT, SlimBar, WorkoutHero } from "../../src/components/workout/WorkoutHero";
 import { createEquipment, loadEquipment } from "../../src/db/equipment";
@@ -219,15 +221,24 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const cheers = useRef(0);
   const exerciseCheers = useRef(0);
   const toastId = useRef(0);
+  const warnedMuted = useRef(false);
+  // One cheer at a time: while one is up, adding more doesn't stack another (an Undo toast, with
+  // its button, still gives way to it)
   const cheer = (detail: string) => {
-    setToast({ id: toastId.current++, ...cheerAt(cheers.current++, CHEERS), detail });
+    setToast(t =>
+      t && !t.action ? t : { id: toastId.current++, ...cheerAt(cheers.current++, CHEERS), detail }
+    );
   };
   const cheerExercise = (name: string) => {
-    setToast({
-      id: toastId.current++,
-      ...cheerAt(exerciseCheers.current++, NEW_EXERCISE_CHEERS),
-      detail: `${name} added`,
-    });
+    setToast(t =>
+      t && !t.action
+        ? t
+        : {
+            id: toastId.current++,
+            ...cheerAt(exerciseCheers.current++, NEW_EXERCISE_CHEERS),
+            detail: `${name} added`,
+          }
+    );
   };
   // The workout as it was when the ••• menu opened: Undo puts it back for 8 s after a change
   const menuSnapshot = useRef<SessionSnapshot | null>(null);
@@ -335,6 +346,21 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   }, [detail]);
 
   const scrollY = useSharedValue(0);
+  const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  /** Each card's top inside the list (under the hero), by its first member's id */
+  const cardTops = useRef(new Map<string, number>());
+  /** After a move in the ••• menu: scroll so the moved card sits just under the slim bar */
+  const scrollToCard = (exerciseId: string) =>
+    // After the cards have glided to their new places (GLIDE is 450 ms)
+    setTimeout(() => {
+      const card = cards.find(c => c.some(m => m.id === exerciseId));
+      const top = card && cardTops.current.get(card[0].id);
+      if (top == null) return;
+      scrollRef.current?.scrollTo({
+        y: Math.max(0, heroHeight + top - insets.top - SLIM_BAR_HEIGHT - 12),
+        animated: true,
+      });
+    }, 500);
   const onScroll = useAnimatedScrollHandler(e => {
     scrollY.value = e.contentOffset.y;
   });
@@ -387,8 +413,18 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             )
           );
           // Nothing left to do: no rest after the last set, the finish comes next
-          if (up) await startRestTimer(next.seconds, we.id, nextUpText(up));
-          else await clearRestTimer();
+          if (up) {
+            await startRestTimer(next.seconds, we.id, nextUpText(up));
+            // Once per workout: a muted phone skips the beeps, so say so instead of failing quietly
+            if (!warnedMuted.current && isMediaMuted()) {
+              warnedMuted.current = true;
+              setToast({
+                id: toastId.current++,
+                title: "Media volume is off",
+                detail: "The rest timer won't beep until you turn it up",
+              });
+            }
+          } else await clearRestTimer();
         } else await clearRestTimer();
       }
     }
@@ -531,6 +567,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       {/* Shrinks the list above the keyboard, so the session note isn't typed blind */}
       <KeyboardAvoidingView behavior="padding" className="flex-1">
         <Animated.ScrollView
+          ref={scrollRef}
           onScroll={onScroll}
           scrollEventThrottle={16}
           contentContainerStyle={{
@@ -614,7 +651,11 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
               const header = members[0].section !== lastSection ? members[0].section : null;
               lastSection = members[0].section;
               return (
-                <Animated.View key={id} layout={GLIDE}>
+                <Animated.View
+                  key={id}
+                  layout={GLIDE}
+                  onLayout={e => cardTops.current.set(id, e.nativeEvent.layout.y)}
+                >
                   {header && (
                     <P className="pb-2 pl-9 text-[13px] uppercase tracking-wider text-[#a1a1a6]">
                       {SECTION_LABEL[header as keyof typeof SECTION_LABEL] ?? header}
@@ -903,7 +944,10 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           we={menuFor}
           exercises={exercises}
           onClose={() => {
-            if (moved.current) offerUndo(`Moved ${menuFor.exercise.name}`, menuFor.exercise.name);
+            if (moved.current) {
+              offerUndo(`Moved ${menuFor.exercise.name}`, menuFor.exercise.name);
+              scrollToCard(menuFor.id);
+            }
             setMenuFor(null);
           }}
           onChangeStep={async exercise => {

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -79,6 +80,12 @@ class WorkoutNotificationModule : Module() {
 
     Function("cancelRestSound") {
       RestSoundReceiver.cancel(context)
+    }
+
+    // The rest beeps play on the media volume (USAGE_MEDIA): at 0 they're silent
+    Function("mediaVolume") {
+      context.getSystemService(AudioManager::class.java)
+        .getStreamVolume(AudioManager.STREAM_MUSIC)
     }
 
     Function("hide") {

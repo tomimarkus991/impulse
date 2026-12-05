@@ -13,6 +13,7 @@ export const FEEL_TAGS = ["easy", "hard", "pain", "badForm", "failed"] as const;
 /** How the reps were done; the set editor offers these too, so they can be picked before ✓ */
 export const STYLE_TAGS = [
   "explosive",
+  "slow",
   "slowEccentric",
   "paused",
   "partialRange",
@@ -44,6 +45,7 @@ export const TAG_LABEL: Record<Tag, string> = {
   badForm: "Bad form",
   failed: "Failed",
   explosive: "Explosive",
+  slow: "Slow",
   slowEccentric: "Slow eccentric",
   paused: "Paused",
   partialRange: "Partial range",
@@ -57,6 +59,7 @@ export const TAG_COLOR: Record<Tag, string> = {
   badForm: "#BF5AF2",
   failed: "#8E8E93",
   explosive: "#FFD60A",
+  slow: "#5E5CE6",
   slowEccentric: "#0A84FF",
   paused: "#64D2FF",
   partialRange: "#AC8E68",
