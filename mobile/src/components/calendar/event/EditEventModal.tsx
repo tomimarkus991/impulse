@@ -17,9 +17,11 @@ import {
   saveOutcome,
   startWorkout,
 } from "../../../db/workoutSession";
-import { isOutcome, Outcome, outcomeText } from "../../../workout/eventOutcome";
+import { isOutcome, Outcome, outcomeIcon, outcomeText } from "../../../workout/eventOutcome";
 import { isRestPreset } from "../../../utils/presets";
 import { deleteWorkout } from "../../../db/workouts";
+import { saveDayPain } from "../../../db/pain";
+import { DayPainSheet } from "../DayPainSheet";
 import { resolveEventPreset } from "../../../workout/planWorkout";
 import { sortLayout } from "../../../workout/templateLayout";
 import { Field } from "../../ui/Field";
@@ -97,6 +99,7 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
   const [cancelNote, setCancelNote] = useState("");
   const [items, setItems] = useState<SelectTemplateItem[]>([]);
   const [exercises, setExercises] = useState<SelectExercise[]>([]);
+  const [painFor, setPainFor] = useState<"injured" | "log" | null>(null);
 
   const preset = selectedEvent ? resolveEventPreset(selectedEvent, presets) : null;
 
@@ -127,6 +130,7 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
   const event = events.get(dayKey)?.find(e => e.id === id) ?? selectedEvent;
 
   const rest = isRestPreset(preset ?? event);
+  const day = format(new Date(event.start), "yyyy-MM-dd");
   const outcome = async (status: Outcome, note = "") => {
     await saveOutcome(event, preset?.id ?? null, status, note);
     setWorkout(await getWorkoutForEvent(event.id));
@@ -231,6 +235,7 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
         {workout && isOutcome(workout.status) && (
           <View className="items-center gap-1">
             <P className="text-center text-[#a1a1a6]">
+              {outcomeIcon(workout.status) ? `${outcomeIcon(workout.status)} ` : ""}
               {outcomeText(workout.status, workout.note)}
             </P>
             {/* Outcomes save on one tap, so a mis-tap needs an easy way back */}
@@ -261,8 +266,18 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
                 />
               </View>
               <View className="flex-1">
-                <RealButton variant="neutral" title="Sick" onPress={() => outcome("sick")} />
+                <RealButton variant="neutral" title="🤒 Sick" onPress={() => outcome("sick")} />
               </View>
+            </View>
+            <View className="flex-row gap-2.5">
+              <View className="flex-1">
+                <RealButton
+                  variant="neutral"
+                  title="🤕 Injured"
+                  onPress={() => setPainFor("injured")}
+                />
+              </View>
+              <View className="flex-1" />
             </View>
           </View>
         )}
@@ -288,16 +303,28 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
               />
             </View>
           ) : (
-            <View className="flex-row gap-2.5">
-              <View className="flex-1">
-                <RealButton
-                  variant="neutral"
-                  title="Didn't train"
-                  onPress={() => setCancelling(true)}
-                />
+            <View className="gap-2.5">
+              <View className="flex-row gap-2.5">
+                <View className="flex-1">
+                  <RealButton
+                    variant="neutral"
+                    title="Didn't train"
+                    onPress={() => setCancelling(true)}
+                  />
+                </View>
+                <View className="flex-1">
+                  <RealButton variant="neutral" title="🤒 Sick" onPress={() => outcome("sick")} />
+                </View>
               </View>
-              <View className="flex-1">
-                <RealButton variant="neutral" title="Sick" onPress={() => outcome("sick")} />
+              <View className="flex-row gap-2.5">
+                <View className="flex-1">
+                  <RealButton
+                    variant="neutral"
+                    title="🤕 Injured"
+                    onPress={() => setPainFor("injured")}
+                  />
+                </View>
+                <View className="flex-1" />
               </View>
             </View>
           ))}
@@ -320,6 +347,16 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
           <Ionicons name="chevron-forward" size={16} color="#0A84FF" />
         </Pressable>
       )}
+      <Pressable
+        accessibilityRole="link"
+        onPress={() => setPainFor("log")}
+        hitSlop={8}
+        className="self-start px-1"
+      >
+        <P className="text-[15px] text-primary" fontFamily="Rubik-Medium">
+          Log pain
+        </P>
+      </Pressable>
       <View className="flex-row gap-2">
         <ActionChip
           label="Colour"
@@ -345,6 +382,32 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
           }}
         />
       </View>
+      {painFor === "injured" && (
+        <DayPainSheet
+          date={day}
+          workoutId={null}
+          fresh
+          onClose={() => setPainFor(null)}
+          onSave={async entries => {
+            setPainFor(null);
+            const workoutId = await saveOutcome(event, preset?.id ?? null, "injured");
+            saveDayPain(day, workoutId, entries);
+            setWorkout(await getWorkoutForEvent(event.id));
+            reloadWorkoutStatus();
+          }}
+        />
+      )}
+      {painFor === "log" && (
+        <DayPainSheet
+          date={day}
+          workoutId={null}
+          onClose={() => setPainFor(null)}
+          onSave={entries => {
+            saveDayPain(day, null, entries);
+            setPainFor(null);
+          }}
+        />
+      )}
       <ColorPicker
         onPick={async color => {
           await db.update(eventsTable).set({ color }).where(eq(eventsTable.id, id));

@@ -322,15 +322,19 @@ export const startWorkoutNow = async (preset: SelectPreset, presets: SelectPrese
   };
 };
 
-/** Saves what happened instead of a workout: didn't train, sick, rested or didn't rest. */
+/**
+ * Saves what happened instead of a workout: didn't train, sick, injured, rested or didn't rest.
+ * Returns the new workout's id (an injured day's pain spots hang off it).
+ */
 export const saveOutcome = async (
   event: SelectEvent,
   presetId: number | null,
   status: Outcome,
   note = ""
 ) => {
+  const id = newId();
   await db.insert(workoutsTable).values({
-    id: newId(),
+    id,
     eventId: event.id,
     presetId,
     status,
@@ -338,6 +342,7 @@ export const saveOutcome = async (
     note: note.trim() || null,
   });
   markDataChanged();
+  return id;
 };
 
 // ---------- sets ----------
