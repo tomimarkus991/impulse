@@ -8,7 +8,7 @@ export const LOAD_STEP_KG = 1;
 export const LOAD_STEPS = [0.5, 1, 2] as const;
 
 /** The seconds − / + change a timed exercise by, picked in the set editor; 5 s unless changed. */
-export const TIME_STEPS = [5, 15, 30, 60] as const;
+export const TIME_STEPS = [1, 5, 15, 30, 60] as const;
 export const TIME_STEP_SEC = 5;
 
 /** A time step's chip: "15 s", "1 min". */
