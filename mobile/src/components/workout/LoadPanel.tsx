@@ -163,7 +163,7 @@ export const BandChips = ({
         accessibilityLabel={expanded ? "Hide bands" : "Add a band"}
         onPress={() => setExpanded(e => !e)}
       >
-        <View className="flex-row items-center gap-1.5 px-3 h-9 rounded-full bg-[#3a3a39]">
+        <View className="flex-row items-center gap-1.5 px-3 min-h-9 rounded-[12px] bg-[#3a3a39]">
           <Ionicons name={expanded ? "chevron-up" : "add"} size={18} color="#fff" />
           <P className="text-[14px] text-white">{expanded ? "Hide" : "Band"}</P>
         </View>

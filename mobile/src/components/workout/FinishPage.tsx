@@ -357,16 +357,17 @@ export const FinishPage = ({
                   {subtitle}
                 </P>
                 {workout.readiness != null && (
-                  <>
-                    <P className="text-[15px] text-white/90" fontFamily="Rubik-Medium">
-                      ·
-                    </P>
+                  // A dark backing so every battery colour reads on any preset colour, as in the hero
+                  <View
+                    className="justify-center px-3 h-8 rounded-full"
+                    style={{ backgroundColor: "rgba(0,0,0,0.25)" }}
+                  >
                     <ReadinessBadge
                       value={workout.readiness}
-                      textClassName="text-[15px] text-white/90"
+                      textClassName="text-[15px] text-white"
                       fontFamily="Rubik-Medium"
                     />
-                  </>
+                  </View>
                 )}
               </View>
               {celebrate && (

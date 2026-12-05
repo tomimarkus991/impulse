@@ -522,12 +522,22 @@ export const OpenCardHeader = ({
   name,
   summary,
   onDone,
+  supersetGroup = null,
 }: {
   name: string;
   summary: string;
   onDone: () => void;
+  /** Shown only on the pinned copy; the card's own header already has the letter */
+  supersetGroup?: string | null;
 }) => (
   <View className="flex-row items-center gap-2">
+    {supersetGroup && (
+      <View className="items-center justify-center rounded-md size-6 bg-[#3a3a39]">
+        <P className="text-[13px]" fontFamily="Rubik-SemiBold">
+          {supersetGroup}
+        </P>
+      </View>
+    )}
     <View className="flex-1">
       <P className="text-[17px]" numberOfLines={1}>
         {name}

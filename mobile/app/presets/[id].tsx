@@ -412,6 +412,7 @@ export default function TemplateEditorScreen() {
                 name={byId.get(stuckItem.exerciseId)?.name ?? "Unknown exercise"}
                 summary={cardSummary(stuckItem, byId.get(stuckItem.exerciseId), bandNames)}
                 onDone={() => toggleOpen(stuckItem.id)}
+                supersetGroup={stuckItem.supersetGroup}
               />
             </View>
           </Animated.View>
