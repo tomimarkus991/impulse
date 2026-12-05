@@ -6,6 +6,8 @@ import {
   moveAcross,
   moveCard,
   moveItem,
+  moveToSection,
+  supersetAction,
   nextGroupLetter,
   sortLayout,
   takeOutOfSuperset,
@@ -254,5 +256,78 @@ describe("moveAcross", () => {
       "accessory:m2",
       "accessory:x1",
     ]);
+  });
+});
+
+describe("moveToSection", () => {
+  const items = [
+    item("w1", 0, "warmup"),
+    item("a", 0, "main", "A"),
+    item("b", 1, "main", "A"),
+    item("c", 2, "main"),
+    item("x", 0, "accessory"),
+  ];
+
+  it("appends the selection to the target section's end in its current order", () => {
+    const changes = moveToSection(items, ["c", "a"], "accessory");
+    expect(changes.filter(c => c.section === "accessory")).toEqual([
+      { id: "a", position: 1, section: "accessory", supersetGroup: null },
+      { id: "c", position: 2, section: "accessory", supersetGroup: null },
+    ]);
+  });
+
+  it("ends a superset left with one member", () => {
+    const changes = moveToSection(items, ["a"], "accessory");
+    expect(changes).toContainEqual({ id: "b", position: 1, section: "main", supersetGroup: null });
+  });
+
+  it("drops rest when moving into Warm-up", () => {
+    expect(moveToSection(items, ["c"], "warmup")).toEqual([
+      { id: "c", position: 1, section: "warmup", supersetGroup: null, restSec: null },
+    ]);
+  });
+
+  it("moves items already in the section to its end too", () => {
+    expect(moveToSection(items, ["a", "b", "c"], "main").map(c => [c.id, c.position])).toEqual([
+      ["a", 0],
+      ["b", 1],
+      ["c", 2],
+    ]);
+  });
+
+  it("is [] for nothing selected", () => {
+    expect(moveToSection(items, [], "main")).toEqual([]);
+  });
+});
+
+describe("supersetAction", () => {
+  const items = [
+    item("a", 0, "main", "A"),
+    item("b", 1, "main", "A"),
+    item("c", 2, "main"),
+    item("d", 3, "main", "B"),
+    item("e", 4, "main", "B"),
+  ];
+
+  it("splits when the selection is exactly whole supersets", () => {
+    expect(supersetAction(items, ["a", "b"])).toEqual({ kind: "split", groups: ["A"] });
+    expect(supersetAction(items, ["e", "a", "b", "d"])).toEqual({
+      kind: "split",
+      groups: ["A", "B"],
+    });
+  });
+
+  it("groups any other 2+ selection", () => {
+    expect(supersetAction(items, ["a", "c"])).toEqual({ kind: "group" });
+    expect(supersetAction(items, ["a", "b", "c"])).toEqual({ kind: "group" });
+  });
+
+  it("splits the superset of one selected member, as superset mode did", () => {
+    expect(supersetAction(items, ["a"])).toEqual({ kind: "split", groups: ["A"] });
+  });
+
+  it("does nothing for one exercise outside a superset", () => {
+    expect(supersetAction(items, ["c"])).toBe(null);
+    expect(supersetAction(items, [])).toBe(null);
   });
 });
