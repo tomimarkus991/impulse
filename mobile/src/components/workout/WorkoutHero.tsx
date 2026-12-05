@@ -36,6 +36,19 @@ export const useWorkoutClock = (timing: WorkoutTiming) => {
   return formatClock(activeMs(timing, now));
 };
 
+type ClockSource = WorkoutTiming & { status: string };
+
+/**
+ * The header's clock text: "12:34", "12:34 · Paused", or "" for a cancelled session.
+ * It ticks here, in the header, so the workout's cards don't redraw every second.
+ */
+const useClockText = (workout: ClockSource) => {
+  const elapsed = useWorkoutClock(workout);
+  const isActive = workout.status === "active";
+  if (isActive && isPaused(workout)) return `${elapsed} · Paused`;
+  return isActive || workout.finishedAt ? elapsed : "";
+};
+
 /**
  * A bar that glides to its new value instead of jumping. `linear` suits a countdown that
  * updates every second (each step blends into the next); the default eases out for set progress.
@@ -227,7 +240,8 @@ const RestStrip = ({ compact, color }: { compact?: boolean; color: string }) => 
 type HeroProps = {
   title: string;
   color: string;
-  clock: string;
+  /** Its clock ticks in the header */
+  workout: ClockSource;
   active: boolean;
   /** The clock stands still and Finish turns into Resume */
   paused?: boolean;
@@ -239,15 +253,13 @@ type HeroProps = {
   onFinish: () => void;
   onMenu: () => void;
   onBodyweight: () => void;
-  /** Stops the floating bubbles, e.g. while a sheet covers the header */
-  still?: boolean;
 };
 
 /** The workout header in the preset colour; it scrolls away and the slim bar takes over. */
 export const WorkoutHero = ({
   title,
   color,
-  clock,
+  workout,
   active,
   paused = false,
   onResume,
@@ -257,9 +269,9 @@ export const WorkoutHero = ({
   onFinish,
   onMenu,
   onBodyweight,
-  still = false,
 }: HeroProps) => {
   const insets = useSafeAreaInsets();
+  const clock = useClockText(workout);
   // While resting, the rest countdown replaces the workout clock
   const { timer } = useRestTimer();
   const resting = active && !!timer;
@@ -270,7 +282,7 @@ export const WorkoutHero = ({
       className="overflow-hidden rounded-b-[28px] px-5 pb-5"
       style={{ backgroundColor: color, paddingTop: insets.top + 8 }}
     >
-      <HeroBackdrop still={still} />
+      <HeroBackdrop />
       <View className="flex-row items-center gap-2">
         <HeroIconButton icon="chevron-back" label="Back" onPress={() => router.back()} />
         <View className="flex-1" />
@@ -387,7 +399,7 @@ export const SlimBar = ({
   visible,
   title,
   color,
-  clock,
+  workout,
   active,
   finished,
   done,
@@ -396,13 +408,14 @@ export const SlimBar = ({
   visible: boolean;
   title: string;
   color: string;
-  clock: string;
+  workout: ClockSource;
   active: boolean;
   finished: boolean;
   done: number;
   planned: number;
 }) => {
   const insets = useSafeAreaInsets();
+  const clock = useClockText(workout);
   const reduceMotion = useReducedMotion();
   const { timer, secondsLeft } = useRestTimer();
   const resting = active && !!timer;

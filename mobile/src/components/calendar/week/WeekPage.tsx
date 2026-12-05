@@ -15,7 +15,7 @@ const PRIMARY = "#0A84FF";
 interface Props {
   anchorWeek: Date;
   weekIndex: number;
-  /** The week on screen; its neighbours stay mounted but hold their bubbles still */
+  /** The week on screen; paging back to it centres today again */
   active: boolean;
   setSelectedEvent: (event: SelectEvent) => void;
   templateCounts: Map<number, number>;
@@ -127,7 +127,6 @@ export const WeekPage = React.memo(
                       key={event.id}
                       event={event}
                       isToday={today}
-                      active={active}
                       templateCounts={templateCounts}
                       durations={durations}
                       distances={distances}

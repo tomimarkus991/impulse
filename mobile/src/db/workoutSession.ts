@@ -476,6 +476,86 @@ export const addSessionExercise = async (
 };
 
 /** "Remove from workout": deletes the exercise and its sets from this session; the template stays. */
+/** This workout's exercises, sets and segments as stored, for Undo after a menu change. */
+export type SessionSnapshot = {
+  workoutId: string;
+  exercises: SelectWorkoutExercise[];
+  sets: SelectWorkoutSet[];
+  segments: SelectWorkoutSetSegment[];
+};
+
+const sessionRows = (tx: Pick<typeof db, "select">, workoutId: string) => {
+  const exercises = tx
+    .select()
+    .from(workoutExercisesTable)
+    .where(eq(workoutExercisesTable.workoutId, workoutId))
+    .all();
+  const sets = exercises.length
+    ? tx
+        .select()
+        .from(workoutSetsTable)
+        .where(
+          inArray(
+            workoutSetsTable.workoutExerciseId,
+            exercises.map(e => e.id)
+          )
+        )
+        .all()
+    : [];
+  const segments = sets.length
+    ? tx
+        .select()
+        .from(workoutSetSegmentsTable)
+        .where(
+          inArray(
+            workoutSetSegmentsTable.workoutSetId,
+            sets.map(s => s.id)
+          )
+        )
+        .all()
+    : [];
+  return { exercises, sets, segments };
+};
+
+export const snapshotSession = (workoutId: string): SessionSnapshot => ({
+  workoutId,
+  ...sessionRows(db, workoutId),
+});
+
+/** Puts the workout's exercises, sets and segments back as they were in `snapshot`. */
+export const restoreSession = (snapshot: SessionSnapshot) => {
+  db.transaction(tx => {
+    const now = sessionRows(tx, snapshot.workoutId);
+    if (now.segments.length)
+      tx.delete(workoutSetSegmentsTable)
+        .where(
+          inArray(
+            workoutSetSegmentsTable.id,
+            now.segments.map(s => s.id)
+          )
+        )
+        .run();
+    if (now.sets.length)
+      tx.delete(workoutSetsTable)
+        .where(
+          inArray(
+            workoutSetsTable.id,
+            now.sets.map(s => s.id)
+          )
+        )
+        .run();
+    tx.delete(workoutExercisesTable)
+      .where(eq(workoutExercisesTable.workoutId, snapshot.workoutId))
+      .run();
+    if (snapshot.exercises.length)
+      tx.insert(workoutExercisesTable).values(snapshot.exercises).run();
+    if (snapshot.sets.length) tx.insert(workoutSetsTable).values(snapshot.sets).run();
+    if (snapshot.segments.length)
+      tx.insert(workoutSetSegmentsTable).values(snapshot.segments).run();
+  });
+  markDataChanged();
+};
+
 export const removeSessionExercise = (id: string) => {
   db.transaction(tx => {
     const setIds = tx

@@ -15,42 +15,74 @@ import { Sheet } from "../ui/Sheet";
 
 type Mode = "menu" | "skip" | "note" | "remove" | "step" | "kg" | "rest" | "move";
 
-const Item = ({
+/** A tile for an everyday edit, showing its value now, e.g. "20 kg" over "kg" */
+const Tile = ({
+  icon,
+  value,
+  label,
+  onPress,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  value: string;
+  label: string;
+  onPress: () => void;
+}) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel={`${label}: ${value}`}
+    onPress={onPress}
+    className="px-3.5 py-2.5 rounded-[16px] bg-[#3a3a39] active:bg-[#4a4a49]"
+    style={{ flexBasis: "47%", flexGrow: 1 }}
+  >
+    <Ionicons name={icon} size={17} color="#E5E5E7" />
+    <P className="text-base mt-1.5" fontFamily="Rubik-SemiBold" numberOfLines={1}>
+      {value}
+    </P>
+    <P className="text-[13px] text-[#8e8e93]" numberOfLines={1}>
+      {label}
+    </P>
+  </Pressable>
+);
+
+/** One line in a grouped list; red when it takes something away */
+const Row = ({
   icon,
   label,
-  description,
   destructive,
   onPress,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
-  /** What the item does, in a grey line under it, so nothing is a mystery button */
-  description: string;
   destructive?: boolean;
   onPress: () => void;
 }) => {
-  const [pressed, setPressed] = useState(false);
   const color = destructive ? "#ff6961" : "#E5E5E7";
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      onPressIn={() => setPressed(true)}
-      onPressOut={() => setPressed(false)}
+      className="flex-row items-center gap-3 px-4 h-[52px] active:bg-[#4a4a49]"
     >
-      <View
-        className="flex-row items-center gap-3 px-4 py-3 rounded-[14px]"
-        style={{ backgroundColor: pressed ? "#3a3a39" : "#2c2c2b" }}
-      >
-        <Ionicons name={icon} size={20} color={color} />
-        <View className="flex-1">
-          <P className="text-base" fontFamily="Rubik-Medium" style={{ color }}>
-            {label}
-          </P>
-          <P className="text-[13px] leading-[17px] text-[#8e8e93] mt-0.5">{description}</P>
-        </View>
-      </View>
+      <Ionicons name={icon} size={19} color={color} />
+      <P className="flex-1 text-base" fontFamily="Rubik-Medium" style={{ color }} numberOfLines={1}>
+        {label}
+      </P>
     </Pressable>
+  );
+};
+
+/** Rows on one rounded panel with hairlines between them; renders nothing when all are hidden */
+const Group = ({ children }: { children: React.ReactNode }) => {
+  const rows = React.Children.toArray(children).filter(Boolean);
+  if (!rows.length) return null;
+  return (
+    <View className="overflow-hidden rounded-[16px] bg-[#3a3a39]">
+      {rows.map((row, i) => (
+        <View key={i} style={i > 0 ? { borderTopWidth: 1, borderTopColor: "#2c2c2b" } : null}>
+          {row}
+        </View>
+      ))}
+    </View>
   );
 };
 
@@ -80,8 +112,8 @@ const MoveButton = ({
 );
 
 /**
- * A card's ••• actions in one sheet: Move, Change step (on a progression), Change kg, Change rest,
- * Skip (optional reason), Edit note, Remove from workout.
+ * A card's ••• actions in one sheet: tiles for kg, rest, note and Move (each showing its value),
+ * then superset changes and Change step, then Skip and Remove.
  * The follow-up steps stay in the same sheet, so no second modal or alert opens over a closing one.
  */
 export const ExerciseMenuSheet = ({
@@ -134,6 +166,9 @@ export const ExerciseMenuSheet = ({
   const name = we.exercise.name;
   const addedKg = we.exercise.loadStyle === "bodyweight";
   const current = exercises.find(e => e.id === we.exerciseId);
+  // The kg the next set would take: what Change kg starts from
+  const currentKg =
+    loadsFor(we.targetLoadKg, we.targetSetLoadsKg, we.sets.length + 1).at(-1) ?? null;
   const ladders = useMemo(
     () => (current ? laddersFor(current, exercises) : []),
     [current, exercises]
@@ -156,104 +191,98 @@ export const ExerciseMenuSheet = ({
                     ? "Move in this workout"
                     : name}
       </P>
+      {mode === "menu" && superset && (
+        <P className="-mt-2 text-[13px] text-[#8e8e93]">
+          Superset {superset.letter} · {superset.size} exercises
+        </P>
+      )}
       {mode === "menu" && (
         <View className="gap-2">
-          {order.length > 1 && (
-            <Item
-              icon="swap-vertical-outline"
-              label="Move"
-              description="Do it earlier or later in this workout"
-              onPress={() => setMode("move")}
-            />
-          )}
-          {superset && (
-            <Item
-              icon="exit-outline"
-              label="Take out of superset"
-              description={`Do it on its own, right after superset ${superset.letter}`}
-              onPress={() => onSuperset("takeOut")}
-            />
-          )}
-          {superset && superset.size > 2 && (
-            <Item
-              icon="cut-outline"
-              label={`Split superset ${superset.letter}`}
-              description={`All ${superset.size} become separate exercises`}
-              onPress={() => onSuperset("split")}
-            />
-          )}
-          {joinName && (
-            <Item
-              icon="link-outline"
-              label={`Superset with ${joinName}`}
-              description="Joins the exercise above, for this workout"
-              onPress={() => onSuperset("join")}
-            />
-          )}
-          {ladders.length > 0 && (
-            <Item
-              icon="trending-up-outline"
-              label="Change step"
-              description="Swap to an easier or harder version, for this workout"
-              onPress={() => setMode("step")}
-            />
-          )}
-          {we.status !== "skipped" && (
-            <Item
-              icon="barbell-outline"
-              label="Change kg"
-              description="One kg for the sets you haven't logged yet"
+          <View className="flex-row flex-wrap gap-2">
+            {we.status !== "skipped" && (
+              <Tile
+                icon="barbell-outline"
+                value={currentKg != null ? `${currentKg} kg` : "none"}
+                label={addedKg ? "added kg" : "kg"}
+                onPress={() => {
+                  setText(currentKg?.toString() ?? "");
+                  setMode("kg");
+                }}
+              />
+            )}
+            {we.status !== "skipped" && rest && (
+              <Tile
+                icon="hourglass-outline"
+                value={rest.restSec ? formatClock(rest.restSec * 1000) : "none"}
+                label="rest"
+                onPress={() => {
+                  setRestFields(splitRest(rest.restSec));
+                  setMode("rest");
+                }}
+              />
+            )}
+            <Tile
+              icon="create-outline"
+              value="Note"
+              label={we.note || "none yet"}
               onPress={() => {
-                const kg = loadsFor(we.targetLoadKg, we.targetSetLoadsKg, we.sets.length + 1).at(
-                  -1
-                );
-                setText(kg?.toString() ?? "");
-                setMode("kg");
+                setText(we.note ?? "");
+                setMode("note");
               }}
             />
-          )}
-          {we.status !== "skipped" && rest && (
-            <Item
-              icon="hourglass-outline"
-              label="Change rest"
-              description={
-                rest.restSec
-                  ? `Now ${formatClock(rest.restSec * 1000)} after each set; shorten or lengthen it`
-                  : "No rest timer yet; set one for the sets to come"
-              }
-              onPress={() => {
-                setRestFields(splitRest(rest.restSec));
-                setMode("rest");
-              }}
+            {order.length > 1 && (
+              <Tile
+                icon="swap-vertical-outline"
+                value="Move"
+                label="earlier / later"
+                onPress={() => setMode("move")}
+              />
+            )}
+          </View>
+          <Group>
+            {superset && (
+              <Row
+                icon="exit-outline"
+                label={`Take out of superset ${superset.letter}`}
+                onPress={() => onSuperset("takeOut")}
+              />
+            )}
+            {superset && superset.size > 2 && (
+              <Row
+                icon="cut-outline"
+                label={`Split superset ${superset.letter}`}
+                onPress={() => onSuperset("split")}
+              />
+            )}
+            {joinName && (
+              <Row
+                icon="link-outline"
+                label={`Superset with ${joinName}`}
+                onPress={() => onSuperset("join")}
+              />
+            )}
+            {ladders.length > 0 && (
+              <Row icon="trending-up-outline" label="Change step" onPress={() => setMode("step")} />
+            )}
+          </Group>
+          <Group>
+            {we.status !== "skipped" && (
+              <Row
+                icon="play-skip-forward-outline"
+                label="Skip today"
+                onPress={() => {
+                  setText("");
+                  setMode("skip");
+                }}
+              />
+            )}
+            <Row
+              icon="trash-outline"
+              label="Remove from workout"
+              destructive
+              onPress={() => (we.sets.length ? setMode("remove") : onRemove())}
             />
-          )}
-          {we.status !== "skipped" && (
-            <Item
-              icon="play-skip-forward-outline"
-              label="Skip"
-              description="Not doing it today, with a reason if you like"
-              onPress={() => {
-                setText("");
-                setMode("skip");
-              }}
-            />
-          )}
-          <Item
-            icon="create-outline"
-            label="Edit note"
-            description="Shows on its card, and again the next time you do it"
-            onPress={() => {
-              setText(we.note ?? "");
-              setMode("note");
-            }}
-          />
-          <Item
-            icon="trash-outline"
-            label="Remove from workout"
-            description="Takes it and its logged sets out of this workout; the routine keeps it"
-            destructive
-            onPress={() => (we.sets.length ? setMode("remove") : onRemove())}
-          />
+          </Group>
         </View>
       )}
       {(mode === "skip" || mode === "note") && (

@@ -238,9 +238,6 @@ export default function TemplateEditorScreen() {
         subtitle={`${items.length} ${items.length === 1 ? "exercise" : "exercises"}`}
         color={preset?.color ?? "#3a3a39"}
         onMenu={menuItems.length ? () => setMenuOpen(true) : undefined}
-        // The picker covers the header; drifting bubbles under it redraw every frame and make
-        // the picker's own animations stutter
-        still={picking}
       />
       {/* Shrinks the list above the keyboard, so a focused field (e.g. rest) scrolls into view */}
       <KeyboardAvoidingView behavior="padding" className="flex-1">

@@ -14,14 +14,12 @@ import { StartEventWorkoutButton } from "./StartEventWorkoutButton";
 
 const LIP = 4;
 const SINK = 2;
-// The 5 largest bubbles; they only drift on the week on screen (see `active`)
+// The 5 largest bubbles
 const CARD_BUBBLES = 5;
 
 interface Props {
   event: SelectEvent;
   isToday: boolean;
-  /** On the week on screen: only then do the bubbles drift */
-  active: boolean;
   templateCounts: Map<number, number>;
   durations: Map<number, number>;
   /** eventId → metres of a finished session's runs and rides */
@@ -35,7 +33,6 @@ interface Props {
 export const WeekEventCard = ({
   event,
   isToday,
-  active,
   templateCounts,
   durations,
   distances,
@@ -85,7 +82,7 @@ export const WeekEventCard = ({
         style={cardLift}
         faceClassName="overflow-hidden"
       >
-        <HeroBackdrop seed={event.id} bubbles={CARD_BUBBLES} still={!active} />
+        <HeroBackdrop seed={event.id} bubbles={CARD_BUBBLES} />
         <View className="flex-row items-center gap-3 px-4 py-3">
           <View className="flex-1">
             <P

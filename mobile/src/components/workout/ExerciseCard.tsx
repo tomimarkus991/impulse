@@ -2,7 +2,19 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
-import Animated, { Easing, FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeOut,
+  LayoutAnimationConfig,
+  LinearTransition,
+  SlideOutLeft,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
 
 // The card's height glides between open and collapsed while its content cross-fades
 const CARD_GLIDE = LinearTransition.duration(450).easing(Easing.inOut(Easing.cubic));
@@ -226,6 +238,35 @@ const SkippedRow = ({
     )}
   </View>
 );
+
+/**
+ * A set row that fades in when added and slides out to the left when taken off (− Set).
+ * A `fresh` row, just added with + Set, glows green for a moment.
+ */
+const RowMotion = ({ fresh, children }: { fresh: boolean; children: React.ReactNode }) => {
+  const glow = useSharedValue(fresh ? 1 : 0);
+  // The row mounts before the screen marks it fresh, so the glow starts when `fresh` turns on
+  useEffect(() => {
+    if (fresh)
+      glow.value = withSequence(
+        withTiming(1, { duration: 0 }),
+        withTiming(0, { duration: 1400, easing: Easing.in(Easing.quad) })
+      );
+  }, [fresh]);
+  const glowStyle = useAnimatedStyle(() => ({ opacity: glow.value }));
+  return (
+    <Animated.View entering={FadeIn.duration(250)} exiting={SlideOutLeft.duration(220)}>
+      {children}
+      {fresh && (
+        <Animated.View
+          pointerEvents="none"
+          className="absolute inset-0 rounded-xl border-[1.5px] border-[#30D158] bg-[#30D1581f]"
+          style={glowStyle}
+        />
+      )}
+    </Animated.View>
+  );
+};
 
 const SetRow = ({
   we,
@@ -616,18 +657,36 @@ const RemoveSetLink = ({
   we: SessionExercise;
   ghostCount: number;
   h: CardHandlers;
-}) => (
-  <Pressable
-    accessibilityRole="button"
-    accessibilityLabel={`Remove the last unlogged set of ${we.exercise.name}`}
-    onPress={() => h.onRemoveSet(we, ghostCount - 1)}
-    className="flex-row items-center self-start gap-1 h-9"
-    hitSlop={6}
-  >
-    <Ionicons name="remove" size={18} color="#ff6961" />
-    <P className="text-[15px] text-[#ff6961]">Set</P>
-  </Pressable>
-);
+}) => {
+  // Squishes with a red flash, then springs back
+  const press = useSharedValue(0);
+  const squish = useAnimatedStyle(() => ({
+    transform: [{ scale: 1 - press.value * 0.15 }],
+    backgroundColor: `rgba(255,105,97,${press.value * 0.18})`,
+  }));
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Remove the last unlogged set of ${we.exercise.name}`}
+      onPressIn={() => (press.value = withTiming(1, { duration: 80 }))}
+      onPressOut={() => (press.value = withSpring(0, { damping: 9, stiffness: 260 }))}
+      onPress={() => {
+        press.value = withSequence(withTiming(1, { duration: 60 }), withSpring(0, { damping: 9 }));
+        h.onRemoveSet(we, ghostCount - 1);
+      }}
+      className="self-start"
+      hitSlop={6}
+    >
+      <Animated.View
+        className="flex-row items-center gap-1 h-9 px-2 -mx-2 rounded-xl"
+        style={squish}
+      >
+        <Ionicons name="remove" size={18} color="#ff6961" />
+        <P className="text-[15px] text-[#ff6961]">Set</P>
+      </Animated.View>
+    </Pressable>
+  );
+};
 
 /**
  * One timeline entry: an exercise, or a superset as one card with its rows in the order performed.
@@ -647,6 +706,7 @@ export const ExerciseCard = ({
   handlers,
   onToggle,
   onCelebrated,
+  freshId = null,
 }: {
   members: SessionExercise[];
   state: CardState;
@@ -663,6 +723,8 @@ export const ExerciseCard = ({
   handlers: CardHandlers;
   onToggle: () => void;
   onCelebrated: () => void;
+  /** The workout_exercise that just got a row with + Set: its last row glows */
+  freshId?: string | null;
 }) => {
   const group = members.length > 1 ? members[0].supersetGroup : null;
   const tagOf = (we: SessionExercise) =>
@@ -688,6 +750,8 @@ export const ExerciseCard = ({
       )
     : null;
   const next = order ? nextRow(order, members) : null;
+  const isFresh = (we: SessionExercise, row: CardRow) =>
+    we.id === freshId && row.index === rowsCache.get(we.id)!.length - 1;
 
   return (
     <View className="flex-row">
@@ -741,60 +805,64 @@ export const ExerciseCard = ({
                 onCollapse={state !== "open" && i === 0 ? onToggle : undefined}
               />
             ))}
-            <View className="gap-1.5">
-              {order
-                ? order.map((r, i) => {
-                    const we = members.find(m => m.id === r.memberId)!;
-                    const row = rowsCache.get(we.id)![r.row];
-                    return (
-                      <React.Fragment key={`${r.memberId}-${r.row}`}>
-                        {order[i - 1]?.round !== r.round && (
-                          <RoundLabel
-                            round={r.round + 1}
-                            first={i === 0}
-                            done={order
-                              .filter(o => o.round === r.round)
-                              .every(o => {
-                                const m = members.find(x => x.id === o.memberId)!;
-                                return m.status === "skipped" || o.row < m.sets.length;
-                              })}
-                          />
-                        )}
+            {/* Rows already there when the card opens or closes don't animate; added and removed ones do */}
+            <LayoutAnimationConfig skipEntering skipExiting>
+              <View className="gap-1.5">
+                {order
+                  ? order.map((r, i) => {
+                      const we = members.find(m => m.id === r.memberId)!;
+                      const row = rowsCache.get(we.id)![r.row];
+                      return (
+                        <React.Fragment key={`${r.memberId}-${r.row}`}>
+                          {order[i - 1]?.round !== r.round && (
+                            <RoundLabel
+                              round={r.round + 1}
+                              first={i === 0}
+                              done={order
+                                .filter(o => o.round === r.round)
+                                .every(o => {
+                                  const m = members.find(x => x.id === o.memberId)!;
+                                  return m.status === "skipped" || o.row < m.sets.length;
+                                })}
+                            />
+                          )}
+                          <RowMotion fresh={isFresh(we, row)}>
+                            <SetRow
+                              we={we}
+                              row={row}
+                              ghost={ghostFor(we, row)}
+                              lastWork={lastByExercise.get(we.id) ?? []}
+                              lastRests={lastRestsByExercise.get(we.id) ?? []}
+                              tag={r.tag}
+                              name={we.exercise.name}
+                              outlined={editable && next === r}
+                              color={color}
+                              bandNames={bandNames}
+                              editable={editable && we.status !== "skipped"}
+                              h={handlers}
+                            />
+                          </RowMotion>
+                        </React.Fragment>
+                      );
+                    })
+                  : rowsCache.get(members[0].id)!.map(row => (
+                      <RowMotion key={row.index} fresh={isFresh(members[0], row)}>
                         <SetRow
-                          we={we}
+                          we={members[0]}
                           row={row}
-                          ghost={ghostFor(we, row)}
-                          lastWork={lastByExercise.get(we.id) ?? []}
-                          lastRests={lastRestsByExercise.get(we.id) ?? []}
-                          tag={r.tag}
-                          name={we.exercise.name}
-                          outlined={editable && next === r}
+                          ghost={ghostFor(members[0], row)}
+                          lastWork={lastByExercise.get(members[0].id) ?? []}
+                          lastRests={lastRestsByExercise.get(members[0].id) ?? []}
+                          outlined={false}
                           color={color}
                           bandNames={bandNames}
-                          editable={editable && we.status !== "skipped"}
+                          editable={editable && members[0].status !== "skipped"}
                           h={handlers}
                         />
-                      </React.Fragment>
-                    );
-                  })
-                : rowsCache
-                    .get(members[0].id)!
-                    .map(row => (
-                      <SetRow
-                        key={row.index}
-                        we={members[0]}
-                        row={row}
-                        ghost={ghostFor(members[0], row)}
-                        lastWork={lastByExercise.get(members[0].id) ?? []}
-                        lastRests={lastRestsByExercise.get(members[0].id) ?? []}
-                        outlined={false}
-                        color={color}
-                        bandNames={bandNames}
-                        editable={editable && members[0].status !== "skipped"}
-                        h={handlers}
-                      />
+                      </RowMotion>
                     ))}
-            </View>
+              </View>
+            </LayoutAnimationConfig>
             {editable && (
               <View className="flex-row gap-4">
                 {members

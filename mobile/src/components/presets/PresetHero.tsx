@@ -1,16 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import React, { useEffect } from "react";
-import Animated, {
-  cancelAnimation,
-  Easing,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from "react-native-reanimated";
+import React, { useState } from "react";
 import { Pressable, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { P } from "../P";
@@ -19,82 +9,23 @@ import { P } from "../P";
 const SHADE = "linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.22) 100%)";
 
 // Translucent white circles bleeding off the right edge (service-permission-admin modal header).
-// Each drifts slowly on its own loop (design-library FloatingShapes); reduced motion keeps them still.
-type Bubble = { r: number; opacity: number; place: ViewStyle; dx: number; dy: number; ms: number };
+// They stand still: a week full of cards ran dozens of endless animations and slowed the UI.
+type Bubble = { r: number; opacity: number; place: ViewStyle };
 const BUBBLES: Bubble[] = [
-  { r: 90, opacity: 0.16, place: { right: -110, top: -120 }, dx: -14, dy: 12, ms: 9000 },
-  { r: 46, opacity: 0.12, place: { right: 104, bottom: -63 }, dx: 12, dy: -10, ms: 7000 },
-  { r: 28, opacity: 0.1, place: { right: 30, bottom: -20 }, dx: -10, dy: -8, ms: 8000 },
-  { r: 18, opacity: 0.14, place: { right: 150, top: 30 }, dx: 10, dy: 8, ms: 6500 },
-  {
-    r: 9,
-    opacity: 0.22,
-    place: { right: 201, top: "22%", marginTop: -9 },
-    dx: -12,
-    dy: 10,
-    ms: 5000,
-  },
-  { r: 7, opacity: 0.18, place: { right: 95, top: "55%" }, dx: 8, dy: -12, ms: 5500 },
-  {
-    r: 5,
-    opacity: 0.14,
-    place: { right: 255, top: "70%", marginTop: -5 },
-    dx: 10,
-    dy: -6,
-    ms: 6000,
-  },
-  { r: 4, opacity: 0.2, place: { right: 300, top: "35%" }, dx: -6, dy: 8, ms: 4500 },
+  { r: 90, opacity: 0.16, place: { right: -110, top: -120 } },
+  { r: 46, opacity: 0.12, place: { right: 104, bottom: -63 } },
+  { r: 28, opacity: 0.1, place: { right: 30, bottom: -20 } },
+  { r: 18, opacity: 0.14, place: { right: 150, top: 30 } },
+  { r: 9, opacity: 0.22, place: { right: 201, top: "22%", marginTop: -9 } },
+  { r: 7, opacity: 0.18, place: { right: 95, top: "55%" } },
+  { r: 5, opacity: 0.14, place: { right: 255, top: "70%", marginTop: -5 } },
+  { r: 4, opacity: 0.2, place: { right: 300, top: "35%" } },
 ];
 
 /** A repeatable 0..1 value from a seed, so one event always gets the same layout */
 const seeded = (seed: number, i: number) => {
   const x = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453;
   return x - Math.floor(x);
-};
-
-const FloatingBubble = ({
-  r,
-  opacity,
-  place,
-  dx,
-  dy,
-  ms,
-  shiftX = 0,
-  shiftY = 0,
-  phase = 0,
-  still = false,
-}: Bubble & { shiftX?: number; shiftY?: number; phase?: number; still?: boolean }) => {
-  const reduceMotion = useReducedMotion();
-  const t = useSharedValue(phase);
-  useEffect(() => {
-    if (reduceMotion || still) return;
-    // Carry on from where it stands (`phase` at first), finish that leg, then loop back and forth
-    const from = t.value;
-    t.value = withSequence(
-      withTiming(1, { duration: ms * (1 - from), easing: Easing.out(Easing.sin) }),
-      withRepeat(withTiming(0, { duration: ms, easing: Easing.inOut(Easing.sin) }), -1, true)
-    );
-    return () => cancelAnimation(t);
-  }, [reduceMotion, still, ms, t]);
-  const drift = useAnimatedStyle(() => ({
-    transform: [{ translateX: shiftX + t.value * dx }, { translateY: shiftY + t.value * dy }],
-  }));
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={[
-        {
-          position: "absolute",
-          width: r * 2,
-          height: r * 2,
-          borderRadius: r,
-          backgroundColor: `rgba(255,255,255,${opacity})`,
-          ...place,
-        },
-        drift,
-      ]}
-    />
-  );
 };
 
 export const HeroIconButton = ({
@@ -122,44 +53,49 @@ export const HeroIconButton = ({
 );
 
 /**
- * The shading and drifting bubbles behind a preset-coloured header. Render it as the first child
- * of a coloured, overflow-hidden view; the preset page and the event sheet share it.
- * A `seed` (the week cards pass the event id) moves each bubble and starts it at a different
- * point of its drift, so cards next to each other don't look the same.
+ * The shading and bubbles behind a preset-coloured header. Render it as the first child of a
+ * coloured, overflow-hidden view; the preset page and the event sheet share it.
+ * A `seed` (the week cards pass the event id) moves each bubble, so cards next to each other don't
+ * look the same and a card keeps its layout; without one, each mount picks a random layout.
  */
 export const HeroBackdrop = ({
   seed,
   bubbles = BUBBLES.length,
-  still = false,
 }: {
   seed?: number;
   /** How many bubbles to draw, largest first */
   bubbles?: number;
-  /** Holds the bubbles in place (week cards off screen don't run their animations) */
-  still?: boolean;
-}) => (
-  <>
-    <View
-      pointerEvents="none"
-      className="absolute inset-0"
-      style={{ experimental_backgroundImage: SHADE }}
-    />
-    {BUBBLES.slice(0, bubbles).map((b, i) =>
-      seed == null ? (
-        <FloatingBubble key={i} {...b} still={still} />
-      ) : (
-        <FloatingBubble
+}) => {
+  const [randomSeed] = useState(() => Math.random() * 1000);
+  const s = seed ?? randomSeed;
+  return (
+    <>
+      <View
+        pointerEvents="none"
+        className="absolute inset-0"
+        style={{ experimental_backgroundImage: SHADE }}
+      />
+      {BUBBLES.slice(0, bubbles).map(({ r, opacity, place }, i) => (
+        <View
           key={i}
-          {...b}
-          shiftX={(seeded(seed, i) - 0.5) * 160}
-          shiftY={(seeded(seed, i + 8) - 0.5) * 40}
-          phase={seeded(seed, i + 16)}
-          still={still}
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            width: r * 2,
+            height: r * 2,
+            borderRadius: r,
+            backgroundColor: `rgba(255,255,255,${opacity})`,
+            ...place,
+            transform: [
+              { translateX: (seeded(s, i) - 0.5) * 160 },
+              { translateY: (seeded(s, i + 8) - 0.5) * 40 },
+            ],
+          }}
         />
-      )
-    )}
-  </>
-);
+      ))}
+    </>
+  );
+};
 
 /** The preset page header: a block in the preset's colour that runs under the status bar. */
 export const PresetHero = ({
@@ -167,14 +103,11 @@ export const PresetHero = ({
   subtitle,
   color,
   onMenu,
-  still = false,
 }: {
   title: string;
   subtitle: string;
   color: string;
   onMenu?: () => void;
-  /** Stops the floating bubbles, e.g. while a sheet covers the header */
-  still?: boolean;
 }) => {
   const insets = useSafeAreaInsets();
   return (
@@ -182,7 +115,7 @@ export const PresetHero = ({
       className="overflow-hidden rounded-b-[28px] px-5 pb-6"
       style={{ backgroundColor: color, paddingTop: insets.top + 8 }}
     >
-      <HeroBackdrop still={still} />
+      <HeroBackdrop />
 
       <View className="flex-row items-center justify-between">
         <HeroIconButton icon="chevron-back" label="Back" onPress={() => router.back()} />

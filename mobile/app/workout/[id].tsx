@@ -29,16 +29,13 @@ import { ExerciseMenuSheet } from "../../src/components/workout/ExerciseMenuShee
 import { DiscardWorkoutSheet } from "../../src/components/workout/DiscardWorkoutSheet";
 import { EndWorkoutSheet } from "../../src/components/workout/EndWorkoutSheet";
 import { FinishDock, FINISH_DOCK_HEIGHT } from "../../src/components/workout/FinishDock";
+import { Toast, WorkoutToast } from "../../src/components/workout/WorkoutToast";
+import { cheerAt } from "../../src/workout/cheers";
 import { FinishPage } from "../../src/components/workout/FinishPage";
 import { RunEditor } from "../../src/components/workout/RunEditor";
 import { SetEditor } from "../../src/components/workout/SetEditor";
 import { SetNoteSheet } from "../../src/components/workout/SetNoteSheet";
-import {
-  SLIM_BAR_HEIGHT,
-  SlimBar,
-  useWorkoutClock,
-  WorkoutHero,
-} from "../../src/components/workout/WorkoutHero";
+import { SLIM_BAR_HEIGHT, SlimBar, WorkoutHero } from "../../src/components/workout/WorkoutHero";
 import { createEquipment, loadEquipment } from "../../src/db/equipment";
 import { loadExercises, setExerciseStep } from "../../src/db/exercises";
 import { libraryLoadStep } from "../../src/db/seed/library";
@@ -57,6 +54,9 @@ import {
   SessionExercise,
   changeSessionExercise,
   skipSessionExercise,
+  restoreSession,
+  SessionSnapshot,
+  snapshotSession,
   updateSessionExerciseNote,
   updateSet,
   toDraft,
@@ -75,12 +75,7 @@ import {
 } from "../../src/db/workoutSession";
 import { useEvent } from "../../src/hooks/EventContext";
 import { formatSet } from "../../src/workout/formatSet";
-import {
-  draftWithLoad,
-  ghostSets,
-  pickLastEntry,
-  singleBands,
-} from "../../src/workout/ghostValues";
+import { draftWithLoad, ghostSets, pickLastEntry } from "../../src/workout/ghostValues";
 import { discardCopy } from "../../src/workout/discardCopy";
 import { SECTION_LABEL } from "../../src/workout/labels";
 import { loadsFor } from "../../src/workout/setLoads";
@@ -146,11 +141,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const color = preset?.color ?? FALLBACK_COLOR;
   const editable = workout.status !== "cancelled";
   const isActive = workout.status === "active";
-  const elapsed = useWorkoutClock(workout);
-  // A cancelled session has no span to show
   const paused = isActive && isPaused(workout);
-  // A cancelled session has no span to show
-  const clock = paused ? `${elapsed} · Paused` : isActive || workout.finishedAt ? elapsed : "";
 
   const [lastByWe, setLastByWe] = useState<Map<string, SetDraft[]>>(new Map());
   // Last time's rest before each work set, to colour today's rest against
@@ -196,6 +187,36 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const [celebrating, setCelebrating] = useState<Set<string>>(new Set());
   const [pinned, setPinned] = useState(false);
   const [heroHeight, setHeroHeight] = useState(0);
+  // A quick cheer from the top for each set or exercise added; the new row glows meanwhile
+  const [toast, setToast] = useState<Toast | null>(null);
+  const [freshId, setFreshId] = useState<string | null>(null);
+  const cheers = useRef(0);
+  const toastId = useRef(0);
+  const cheer = (detail: string) => {
+    setToast({ id: toastId.current++, ...cheerAt(cheers.current++), detail });
+  };
+  // The workout as it was when the ••• menu opened: Undo puts it back for 8 s after a change
+  const menuSnapshot = useRef<SessionSnapshot | null>(null);
+  const moved = useRef(false);
+  const offerUndo = (title: string, name: string) => {
+    const snapshot = menuSnapshot.current;
+    menuSnapshot.current = null;
+    if (!snapshot) return;
+    setToast({
+      id: toastId.current++,
+      title,
+      detail: "Tap Undo to put it back",
+      ms: 8000,
+      action: {
+        label: "Undo",
+        onPress: () => {
+          restoreSession(snapshot);
+          reload();
+          setToast({ id: toastId.current++, title: "Undone", detail: `${name} is back as it was` });
+        },
+      },
+    });
+  };
 
   const exerciseIds = useMemo(
     () => [...new Set(detail.exercises.map(e => e.exerciseId))].sort().join(","),
@@ -341,6 +362,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   };
 
   const guard = (action: () => void) => {
+    // A new change ends the chance to undo the last one: its snapshot doesn't hold this change
+    setToast(t => (t?.action ? null : t));
     // Touching a set of a paused workout resumes it, so no set is saved on a stopped clock
     if (paused) resume();
     if (workout.status !== "finished" || unlocked) return action();
@@ -369,24 +392,26 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         })
       ),
     onAddSet: we =>
-      guard(() => {
-        const last = lastByWe.get(we.id)?.at(-1);
-        setEditing({
-          we,
-          draft: draftWithLoad(
-            last ? singleBands(last) : null,
-            we.exercise.perSide,
-            // A set past the plan takes the last planned set's kg
-            loadsFor(we.targetLoadKg, we.targetSetLoadsKg, we.sets.length + 1).at(-1) ?? null
-          ),
-        });
+      guard(async () => {
+        // One more planned row under the card's rows (logged or not); ✓ logs it like any other
+        const work = we.sets.filter(s => !s.warmup).length;
+        const rows = Math.max(ghostsByExercise.get(we.id)?.length ?? 0, work);
+        await setSessionExerciseSets(we.id, rows + 1);
+        await reload();
+        setFreshId(we.id);
+        cheer(`Set ${rows + 1} added · ${we.exercise.name}`);
       }),
     onRemoveSet: (we, sets) =>
       guard(async () => {
         await setSessionExerciseSets(we.id, sets);
         reload();
       }),
-    onMenu: we => guard(() => setMenuFor(we)),
+    onMenu: we =>
+      guard(() => {
+        menuSnapshot.current = snapshotSession(workout.id);
+        moved.current = false;
+        setMenuFor(we);
+      }),
     onDeleteSet: setId =>
       guard(() => {
         deleteSet(setId);
@@ -476,7 +501,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             onResume={resume}
             title={title}
             color={color}
-            clock={clock}
+            workout={workout}
             active={isActive}
             finishedAt={workout.status === "finished" ? workout.finishedAt : null}
             bodyweightKg={workout.bodyweightKg}
@@ -484,9 +509,6 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             onFinish={() => setConfirmingEnd(true)}
             onMenu={() => setMenuOpen(true)}
             onBodyweight={() => editable && setWeighing(true)}
-            // The picker covers the header; drifting bubbles under it redraw every frame and make
-            // the picker's own animations stutter
-            still={picking}
           />
         </View>
 
@@ -517,6 +539,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                   editable={editable}
                   handlers={handlers}
                   onToggle={() => toggle(id)}
+                  freshId={freshId}
                   onCelebrated={() =>
                     setCelebrating(c => {
                       const next = new Set(c);
@@ -556,7 +579,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         visible={pinned}
         title={title}
         color={color}
-        clock={clock}
+        workout={workout}
         active={isActive}
         finished={workout.status === "finished"}
         done={progress.done}
@@ -564,6 +587,16 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       />
 
       {allDone && <FinishDock bottom={insets.bottom} onFinish={() => setConfirmingEnd(true)} />}
+      {toast && (
+        <WorkoutToast
+          key={toast.id}
+          toast={toast}
+          onDone={() => {
+            setToast(null);
+            setFreshId(null);
+          }}
+        />
+      )}
 
       <PopoverMenu
         visible={menuOpen}
@@ -694,21 +727,27 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         <ExerciseMenuSheet
           we={menuFor}
           exercises={exercises}
-          onClose={() => setMenuFor(null)}
+          onClose={() => {
+            if (moved.current) offerUndo(`Moved ${menuFor.exercise.name}`, menuFor.exercise.name);
+            setMenuFor(null);
+          }}
           onChangeStep={async exercise => {
             await changeSessionExercise(menuFor.id, exercise.id);
             setMenuFor(null);
             reload();
+            offerUndo(`Switched to ${exercise.name}`, menuFor.exercise.name);
           }}
           onSkip={async reason => {
             await skipSessionExercise(menuFor.id, reason);
             setMenuFor(null);
             reload();
+            offerUndo(`Skipped ${menuFor.exercise.name}`, menuFor.exercise.name);
           }}
           onLoad={async kg => {
             await setSessionExerciseLoad(menuFor.id, kg);
             setMenuFor(null);
             reload();
+            offerUndo(`Changed kg · ${menuFor.exercise.name}`, menuFor.exercise.name);
           }}
           rest={
             restTarget && restTarget.section !== "warmup"
@@ -724,6 +763,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             setSessionExerciseRest(restTarget, restSec, alsoRoutine ? workout.presetId : null);
             setMenuFor(null);
             reload();
+            // Undo puts this workout back; a rest saved to the routine stays there
+            offerUndo(`Changed rest · ${menuFor.exercise.name}`, menuFor.exercise.name);
           }}
           order={cards
             .filter(c => c[0].section === menuFor.section)
@@ -733,6 +774,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             }))}
           onMove={direction => {
             saveSessionLayout(moveCard(detail.exercises, menuFor.id, direction));
+            moved.current = true;
             reload();
           }}
           superset={
@@ -763,16 +805,27 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             );
             setMenuFor(null);
             reload();
+            const name = menuFor.exercise.name;
+            offerUndo(
+              action === "takeOut"
+                ? `Took ${name} out of ${menuFor.supersetGroup}`
+                : action === "split"
+                  ? `Split superset ${menuFor.supersetGroup}`
+                  : `Put ${name} in a superset`,
+              name
+            );
           }}
           onNote={async note => {
             await updateSessionExerciseNote(menuFor.id, note);
             setMenuFor(null);
             reload();
+            offerUndo(`Changed note · ${menuFor.exercise.name}`, menuFor.exercise.name);
           }}
           onRemove={() => {
             removeSessionExercise(menuFor.id);
             setMenuFor(null);
             reload();
+            offerUndo(`Removed ${menuFor.exercise.name}`, menuFor.exercise.name);
           }}
         />
       )}
@@ -810,6 +863,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                 ) + 1
               );
               reload();
+              cheer(`New exercise · ${e.name} added`);
               return;
             }
             // The newest copy goes; logged sets would go with it, so those ask first

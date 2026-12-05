@@ -16,7 +16,9 @@ import {
 import { seedExercises } from "../db/seed/seedExercises";
 import { buildLocalSnapshot } from "../sync/localSnapshot";
 import { clearRestTimer } from "../workout/restTimerStore";
+import { newId } from "../db/ids";
 import { Backup, parseBackup } from "./backup";
+import { upgradeBackup } from "./upgradeBackup";
 
 // Keeps each insert well under SQLite's bound-parameter limit
 const INSERT_CHUNK = 500;
@@ -88,8 +90,10 @@ const TABLES = [
 ] as const;
 
 /** Replaces all local data with the backup's contents in one transaction. */
-export const restoreBackup = async (backup: Backup) => {
+export const restoreBackup = async (original: Backup) => {
   await clearRestTimer();
+  // A backup from an older app version gets what this version's updates added since
+  const backup = upgradeBackup(original, newId);
 
   db.transaction(tx => {
     for (const [table] of [...TABLES].reverse()) tx.delete(table).run();
