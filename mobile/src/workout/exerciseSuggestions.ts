@@ -60,3 +60,14 @@ export const suggestExercises = (
   }
   return picked;
 };
+
+/**
+ * The other exercises of the same movement pattern, for "Swap exercise": the app's own first in
+ * their seed order, then the user's own by name. Archived ones are left out.
+ */
+export const samePattern = (exercise: SelectExercise, exercises: SelectExercise[]) => {
+  const rank = (e: SelectExercise) => SEED_ORDER.get(e.id) ?? Number.MAX_SAFE_INTEGER;
+  return exercises
+    .filter(e => e.pattern === exercise.pattern && e.id !== exercise.id && !e.archived)
+    .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+};

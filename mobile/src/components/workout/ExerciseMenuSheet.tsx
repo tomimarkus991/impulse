@@ -49,11 +49,14 @@ const Tile = ({
 const Row = ({
   icon,
   label,
+  description,
   destructive,
   onPress,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
+  /** A grey line under the label */
+  description?: string;
   destructive?: boolean;
   onPress: () => void;
 }) => {
@@ -61,13 +64,21 @@ const Row = ({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityHint={description}
       onPress={onPress}
-      className="flex-row items-center gap-3 px-4 h-[52px] active:bg-[#4a4a49]"
+      className="flex-row items-center gap-3 px-4 py-2 min-h-[52px] active:bg-[#4a4a49]"
     >
       <Ionicons name={icon} size={19} color={color} />
-      <P className="flex-1 text-base" fontFamily="Rubik-Medium" style={{ color }} numberOfLines={1}>
-        {label}
-      </P>
+      <View className="flex-1">
+        <P className="text-base" fontFamily="Rubik-Medium" style={{ color }} numberOfLines={1}>
+          {label}
+        </P>
+        {description && (
+          <P className="text-[13px] text-[#8e8e93]" numberOfLines={1}>
+            {description}
+          </P>
+        )}
+      </View>
     </Pressable>
   );
 };
@@ -114,13 +125,14 @@ const MoveButton = ({
 
 /**
  * A card's ••• actions in one sheet: tiles for kg, rest, note and Move (each showing its value),
- * then superset changes and Change step, then Skip and Remove.
+ * then superset changes, Change step and Swap exercise, then Skip and Remove.
  * The follow-up steps stay in the same sheet, so no second modal or alert opens over a closing one.
  */
 export const ExerciseMenuSheet = ({
   we,
   exercises,
   onChangeStep,
+  onSwap,
   onSkip,
   onLoad,
   rest,
@@ -138,6 +150,8 @@ export const ExerciseMenuSheet = ({
   /** Every exercise, to find the steps of its progression */
   exercises: SelectExercise[];
   onChangeStep: (exercise: SelectExercise) => void;
+  /** "Swap exercise": picks any exercise for some of the sets left; hidden when not given */
+  onSwap?: () => void;
   onSkip: (reason: string) => void;
   /** Sets one kg for the sets not logged yet */
   onLoad: (kg: number | null) => void;
@@ -266,6 +280,14 @@ export const ExerciseMenuSheet = ({
             )}
             {ladders.length > 0 && (
               <Row icon="trending-up-outline" label="Change step" onPress={() => setMode("step")} />
+            )}
+            {onSwap && (
+              <Row
+                icon="swap-horizontal"
+                label="Swap exercise"
+                description="Any exercise, for some sets"
+                onPress={onSwap}
+              />
             )}
           </Group>
           <Group>

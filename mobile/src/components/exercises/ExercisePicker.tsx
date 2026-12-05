@@ -265,6 +265,8 @@ export const ExercisePicker = ({
   onToggle,
   onCreate,
   suggestFor,
+  suggested,
+  header,
   includeArchived = false,
   background = SHEET_COLOR,
   backRef,
@@ -282,6 +284,10 @@ export const ExercisePicker = ({
   onCreate: (name: string) => void;
   /** A preset name; names the app knows (Push, Pull, Legs…) get a suggestions row. */
   suggestFor?: string;
+  /** Suggestions of the caller's own, in place of suggestFor's, e.g. the same movement pattern */
+  suggested?: { label: string; items: SelectExercise[] };
+  /** Above the search field, e.g. a title or how many sets each added exercise gets */
+  header?: React.ReactNode;
   includeArchived?: boolean;
   /** What the picker sits on; the filter and info panels cover the list in this colour */
   background?: string;
@@ -387,13 +393,13 @@ export const ExercisePicker = ({
     .filter(id => !leaving.has(id))
     .sort()
     .join(",");
-  const suggestions = useMemo(
-    () =>
-      suggestFor && !trimmed && filterCount === 0
-        ? suggestExercises(suggestFor, exercises, hiddenKey ? hiddenKey.split(",") : [])
-        : [],
-    [suggestFor, trimmed, filterCount, exercises, hiddenKey]
-  );
+  const suggestions = useMemo(() => {
+    if (trimmed || filterCount > 0) return [];
+    const hidden = hiddenKey ? hiddenKey.split(",") : [];
+    if (suggested) return suggested.items.filter(e => !hidden.includes(e.id));
+    return suggestFor ? suggestExercises(suggestFor, exercises, hidden) : [];
+  }, [suggestFor, suggested, trimmed, filterCount, exercises, hiddenKey]);
+  const suggestedLabel = suggested?.label ?? `Suggested for ${suggestFor}`;
 
   const toggle =
     onToggle &&
@@ -446,7 +452,7 @@ export const ExercisePicker = ({
       : []),
     ...(suggestions.length > 0
       ? [
-          { type: "header", key: "suggested", label: `Suggested for ${suggestFor}` } as const,
+          { type: "header", key: "suggested", label: suggestedLabel } as const,
           ...foldedRows(suggestions, "suggested", SUGGESTED_FOLDED, openSections.has("suggested")),
         ]
       : []),
@@ -552,6 +558,14 @@ export const ExercisePicker = ({
   const covered = filterOpen || !!info;
   return (
     <View className="flex-1 gap-3">
+      {header && (
+        <View
+          style={{ opacity: covered ? 0 : 1 }}
+          importantForAccessibility={covered ? "no-hide-descendants" : "auto"}
+        >
+          {header}
+        </View>
+      )}
       {/* Android draws the raised search field over any overlay, whatever its zIndex, and an
           overlay raised above it casts a shadow; so the row hides while an overlay covers it */}
       <View

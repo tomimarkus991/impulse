@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import type { SelectExercise } from "../../db/types";
-import { suggestedPatterns, suggestExercises } from "../exerciseSuggestions";
+import { samePattern, suggestedPatterns, suggestExercises } from "../exerciseSuggestions";
 
 const ex = (id: string, name: string, pattern: string, archived = false) =>
   ({
@@ -70,5 +70,15 @@ describe("suggestExercises", () => {
     for (const name of ["Warm-up", "warmup", " Warm up "])
       expect(suggestExercises(name, withWarmup, []).map(e => e.id)).toEqual([armCircles.id]);
     expect(suggestExercises("Warm-up", withWarmup, [armCircles.id])).toEqual([]);
+  });
+});
+
+describe("samePattern", () => {
+  it("suggests the other exercises of its movement pattern, the app's own first", () => {
+    const row = library.find(e => e.id === "mine")!;
+    expect(samePattern(row, library).map(e => e.id)).toEqual([PULL_UP, CHIN_UP]);
+  });
+  it("is empty when nothing else shares the pattern", () => {
+    expect(samePattern(library.find(e => e.id === "squat")!, library)).toEqual([]);
   });
 });

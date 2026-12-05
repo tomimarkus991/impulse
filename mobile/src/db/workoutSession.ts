@@ -10,6 +10,7 @@ import { resumeChanges } from "../workout/pause";
 import { parsePlannedDrafts, withPlannedDraft } from "../workout/plannedDrafts";
 import { planFromTemplate } from "../workout/planWorkout";
 import { splitForStep } from "../workout/changeStep";
+import { planSwap, type Swap } from "../workout/swapExercise";
 import { todaysOpenEvent } from "../workout/todaysEvent";
 import {
   parseSetTags,
@@ -675,28 +676,36 @@ export const skipSessionExercise = async (id: string, reason: string) => {
  * switches whole; after, the done sets stay and the rest continue on the new step in a new card
  * right after it (see splitForStep).
  */
+/** A card with its sets' warm-up flags, and the workout's card places, for a split or swap. */
+const cardAndPlaces = (tx: Pick<typeof db, "select">, id: string) => {
+  const we = tx
+    .select()
+    .from(workoutExercisesTable)
+    .where(eq(workoutExercisesTable.id, id))
+    .all()[0];
+  if (!we) return null;
+  const sets = tx
+    .select({ warmup: workoutSetsTable.warmup })
+    .from(workoutSetsTable)
+    .where(eq(workoutSetsTable.workoutExerciseId, id))
+    .all();
+  const all = tx
+    .select({
+      id: workoutExercisesTable.id,
+      position: workoutExercisesTable.position,
+      section: workoutExercisesTable.section,
+    })
+    .from(workoutExercisesTable)
+    .where(eq(workoutExercisesTable.workoutId, we.workoutId))
+    .all();
+  return { we, sets, all };
+};
+
 export const changeSessionExercise = (id: string, exerciseId: string) => {
   db.transaction(tx => {
-    const we = tx
-      .select()
-      .from(workoutExercisesTable)
-      .where(eq(workoutExercisesTable.id, id))
-      .all()[0];
-    if (!we) return;
-    const sets = tx
-      .select({ warmup: workoutSetsTable.warmup })
-      .from(workoutSetsTable)
-      .where(eq(workoutSetsTable.workoutExerciseId, id))
-      .all();
-    const all = tx
-      .select({
-        id: workoutExercisesTable.id,
-        position: workoutExercisesTable.position,
-        section: workoutExercisesTable.section,
-      })
-      .from(workoutExercisesTable)
-      .where(eq(workoutExercisesTable.workoutId, we.workoutId))
-      .all();
+    const found = cardAndPlaces(tx, id);
+    if (!found) return;
+    const { we, sets, all } = found;
     const split = splitForStep({ ...we, sets }, all, exerciseId);
     if (!split) {
       tx.update(workoutExercisesTable)
@@ -714,6 +723,29 @@ export const changeSessionExercise = (id: string, exerciseId: string) => {
     tx.insert(workoutExercisesTable)
       .values({ id: newId(), ...split.added })
       .run();
+  });
+  markDataChanged();
+};
+
+/**
+ * "Swap exercise": some of the sets left go to another exercise in a new card right after this
+ * one; done sets stay here and the original's remaining sets follow (see planSwap).
+ */
+export const swapSessionExercise = (id: string, swap: Swap) => {
+  db.transaction(tx => {
+    const found = cardAndPlaces(tx, id);
+    if (!found) return;
+    const plan = planSwap({ ...found.we, sets: found.sets }, found.all, swap);
+    for (const { id: shifted, position } of plan.shifts)
+      tx.update(workoutExercisesTable)
+        .set({ position })
+        .where(eq(workoutExercisesTable.id, shifted))
+        .run();
+    tx.update(workoutExercisesTable).set(plan.update).where(eq(workoutExercisesTable.id, id)).run();
+    if (plan.added.length)
+      tx.insert(workoutExercisesTable)
+        .values(plan.added.map(card => ({ id: newId(), ...card })))
+        .run();
   });
   markDataChanged();
 };

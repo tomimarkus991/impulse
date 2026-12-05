@@ -3,7 +3,7 @@ import { parsePlannedDrafts } from "./plannedDrafts";
 import { bandsFor, setBandsText } from "./setBands";
 import { loadsFor, setLoadsChanges } from "./setLoads";
 
-type Placed = Pick<SelectWorkoutExercise, "id" | "position" | "section">;
+export type Placed = Pick<SelectWorkoutExercise, "id" | "position" | "section">;
 
 /** What "Change step" does to a card that already has done sets. */
 export type StepSplit = {
@@ -16,7 +16,37 @@ export type StepSplit = {
 };
 
 /** The stored draft list, or null when no row in it has a draft. */
-const draftsText = (list: unknown[]) => (list.some(Boolean) ? JSON.stringify(list) : null);
+export const draftsText = (list: unknown[]) => (list.some(Boolean) ? JSON.stringify(list) : null);
+
+/**
+ * The targets of the card's planned rows from `from` on (`rows` of them), for a card that takes
+ * them over: their drafts, kg and bands. Past the plan, the last row's kg and bands carry on.
+ */
+export const rowsFrom = (we: SelectWorkoutExercise, from: number, rows: number) => {
+  const drafts = parsePlannedDrafts(we.plannedDrafts);
+  const at = Math.min(from, Math.max(0, we.plannedSets - 1));
+  const count = Math.max(1, rows);
+  const loads = setLoadsChanges(
+    loadsFor(we.targetLoadKg, we.targetSetLoadsKg, at + count).slice(at)
+  );
+  const bands = bandsFor(we.targetBands, at + count)?.slice(at);
+  return {
+    targetLoadKg: loads.loadKg,
+    targetSetLoadsKg: loads.setLoadsKg,
+    targetBands: bands ? setBandsText(bands) : null,
+    plannedDrafts: draftsText(drafts.slice(from)),
+  };
+};
+
+/** The card keeps its first `done` rows' drafts. */
+export const keptDrafts = (we: SelectWorkoutExercise, done: number) =>
+  draftsText(parsePlannedDrafts(we.plannedDrafts).slice(0, done));
+
+/** Later exercises of the card's section, `by` places down to make room after it. */
+export const shiftsAfter = (we: Placed, all: Placed[], by: number) =>
+  all
+    .filter(e => e.id !== we.id && e.section === we.section && e.position > we.position)
+    .map(e => ({ id: e.id, position: e.position + by }));
 
 /**
  * "Change step" on a card with done work sets (confirmed or skipped): they stay with the exercise
@@ -32,19 +62,11 @@ export const splitForStep = (
   const done = we.sets.filter(s => !s.warmup).length;
   if (!done) return null;
   const remaining = Math.max(0, we.plannedSets - done);
-
   // Planned rows are numbered by work set, so the new card's row 0 is the old card's row `done`
-  const drafts = parsePlannedDrafts(we.plannedDrafts);
-  // The kg and bands of the rows taken over; with none left, the last row's
-  const from = Math.min(done, Math.max(0, we.plannedSets - 1));
-  const rows = Math.max(1, remaining);
-  const loads = setLoadsChanges(
-    loadsFor(we.targetLoadKg, we.targetSetLoadsKg, from + rows).slice(from)
-  );
-  const bands = bandsFor(we.targetBands, from + rows)?.slice(from);
+  const rows = rowsFrom(we, done, remaining);
 
   return {
-    keep: { plannedSets: done, plannedDrafts: draftsText(drafts.slice(0, done)) },
+    keep: { plannedSets: done, plannedDrafts: keptDrafts(we, done) },
     added: {
       workoutId: we.workoutId,
       exerciseId,
@@ -55,15 +77,10 @@ export const splitForStep = (
       targetMin: we.targetMin,
       targetMax: we.targetMax,
       restSec: we.restSec,
-      targetLoadKg: loads.loadKg,
-      targetSetLoadsKg: loads.setLoadsKg,
-      targetBands: bands ? setBandsText(bands) : null,
-      plannedDrafts: draftsText(drafts.slice(done)),
+      ...rows,
       status: "added",
       note: null,
     },
-    shifts: all
-      .filter(e => e.id !== we.id && e.section === we.section && e.position > we.position)
-      .map(e => ({ id: e.id, position: e.position + 1 })),
+    shifts: shiftsAfter(we, all, 1),
   };
 };

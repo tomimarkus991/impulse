@@ -29,6 +29,7 @@ import {
   ExerciseCard,
 } from "../../src/components/workout/ExerciseCard";
 import { ExerciseMenuSheet } from "../../src/components/workout/ExerciseMenuSheet";
+import { SwapSetsSheet } from "../../src/components/workout/SwapSetsSheet";
 import { DiscardWorkoutSheet } from "../../src/components/workout/DiscardWorkoutSheet";
 import { EndWorkoutSheet } from "../../src/components/workout/EndWorkoutSheet";
 import { FinishDock, FINISH_DOCK_HEIGHT } from "../../src/components/workout/FinishDock";
@@ -62,6 +63,7 @@ import {
   SessionDetail,
   SessionExercise,
   changeSessionExercise,
+  swapSessionExercise,
   skipSessionExercise,
   restoreSession,
   SessionSnapshot,
@@ -87,6 +89,7 @@ import { formatSet } from "../../src/workout/formatSet";
 import { draftWithLoad, ghostSets, pickLastEntry } from "../../src/workout/ghostValues";
 import { discardCopy } from "../../src/workout/discardCopy";
 import { SECTION_LABEL } from "../../src/workout/labels";
+import { samePattern } from "../../src/workout/exerciseSuggestions";
 import { loadsFor } from "../../src/workout/setLoads";
 import { bandsFor } from "../../src/workout/setBands";
 import { applyPlannedDrafts } from "../../src/workout/plannedDrafts";
@@ -165,6 +168,11 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const [editing, setEditing] = useState<Editing | null>(null);
   const [addingBands, setAddingBands] = useState(false);
   const [picking, setPicking] = useState(false);
+  // "Swap exercise": the card some sets are swapped on, and the exercise picked for them
+  const [swapping, setSwapping] = useState<{
+    we: SessionExercise;
+    picked: SelectExercise | null;
+  } | null>(null);
   // Closes the picker's open info or filter panel; set by the picker
   const pickerBack = useRef<(() => boolean) | null>(null);
   const [finishing, setFinishing] = useState(false);
@@ -244,14 +252,14 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   // The workout as it was when the ••• menu opened: Undo puts it back for 8 s after a change
   const menuSnapshot = useRef<SessionSnapshot | null>(null);
   const moved = useRef(false);
-  const offerUndo = (title: string, name: string) => {
+  const offerUndo = (title: string, name: string, detail = "Tap Undo to put it back") => {
     const snapshot = menuSnapshot.current;
     menuSnapshot.current = null;
     if (!snapshot) return;
     setToast({
       id: toastId.current++,
       title,
-      detail: "Tap Undo to put it back",
+      detail,
       ms: 8000,
       action: {
         label: "Undo",
@@ -322,6 +330,17 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   );
   const rowCount = (we: SessionExercise) =>
     exerciseRows(we.sets, ghostsByExercise.get(we.id)?.length ?? 0).length;
+
+  // Swap exercise: the work sets done on the card stay; the ones still planned can be swapped
+  const swapWe = swapping && (detail.exercises.find(e => e.id === swapping.we.id) ?? swapping.we);
+  const swapDone = swapWe ? swapWe.sets.filter(s => !s.warmup).length : 0;
+  const swapLeft = swapWe
+    ? Math.max(1, Math.max(ghostsByExercise.get(swapWe.id)?.length ?? 0, swapDone) - swapDone)
+    : 1;
+  const swapSuggested = useMemo(() => {
+    const own = swapping && exercises.find(e => e.id === swapping.we.exerciseId);
+    return own ? { label: "Same movement", items: samePattern(own, exercises) } : undefined;
+  }, [swapping?.we.exerciseId, exercises]);
 
   const cards = useMemo(() => toCards(sortLayout(detail.exercises)), [detail.exercises]);
   const states = new Map(cards.map(c => [c[0].id, cardState(c)]));
@@ -960,6 +979,14 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             reload();
             offerUndo(`Switched to ${exercise.name}`, menuFor.exercise.name);
           }}
+          onSwap={
+            editable
+              ? () => {
+                  setSwapping({ we: menuFor, picked: null });
+                  setMenuFor(null);
+                }
+              : undefined
+          }
           onSkip={async reason => {
             await skipSessionExercise(menuFor.id, reason);
             setMenuFor(null);
@@ -1113,6 +1140,59 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           }}
         />
       </Sheet>
+
+      <Sheet
+        visible={!!swapping && !swapping.picked}
+        onClose={() => setSwapping(null)}
+        stepBack={() => pickerBack.current?.() ?? false}
+        tall
+        fill
+      >
+        {swapping && (
+          <ExercisePicker
+            backRef={pickerBack}
+            exercises={exercises}
+            addedIds={[]}
+            header={
+              <P className="text-xl" fontFamily="Rubik-SemiBold" numberOfLines={2}>
+                Swap {swapping.we.exercise.name} for…
+              </P>
+            }
+            suggested={swapSuggested}
+            // One pick: it opens how many sets to swap
+            onToggle={(e, adding) => adding && setSwapping(s => s && { ...s, picked: e })}
+            onCreate={() => {
+              setSwapping(null);
+              router.push("/exercises");
+            }}
+          />
+        )}
+      </Sheet>
+      {swapWe && swapping?.picked && (
+        <SwapSetsSheet
+          picked={swapping.picked.name}
+          original={swapWe.exercise.name}
+          done={swapDone}
+          left={swapLeft}
+          onClose={() => setSwapping(null)}
+          onSwap={sets => {
+            const picked = swapping.picked!;
+            swapSessionExercise(swapWe.id, {
+              exerciseId: picked.id,
+              kind: picked.kind as ExerciseKind,
+              sets,
+              left: swapLeft,
+            });
+            setSwapping(null);
+            reload();
+            offerUndo(
+              `Swapped ${sets} ${sets === 1 ? "set" : "sets"}`,
+              swapWe.exercise.name,
+              picked.name
+            );
+          }}
+        />
+      )}
 
       {confirmingDiscard && (
         <DiscardWorkoutSheet
