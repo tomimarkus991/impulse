@@ -12,6 +12,22 @@ export type ReadinessLevel = (typeof READINESS)[number];
 export const readinessLevel = (value: number | null): ReadinessLevel | null =>
   READINESS.find(r => r.value === value) ?? null;
 
+/** eventId → readiness for the calendar cards; workouts without an answer are left out. */
+export const readinessByEvent = (rows: { eventId: number; readiness: number | null }[]) =>
+  new Map(
+    rows.flatMap(r => (r.readiness == null ? [] : [[r.eventId, r.readiness] as [number, number]]))
+  );
+
+/** "Push, 45 min" → "Push, 45 min, readiness Fresh" when a readiness was picked. */
+export const withReadinessLabel = (label: string, value: number | undefined) => {
+  const level = readinessLevel(value ?? null);
+  return level ? `${label}, readiness ${level.label}` : label;
+};
+
+/** The month pill's corner holds one thing: a sick or injured face wins over the battery. */
+export const pillReadiness = (icon: string | null, value: number | undefined) =>
+  icon ? null : readinessLevel(value ?? null);
+
 /**
  * The card asks once, at the start: on an active workout with no answer, until a battery is
  * tapped, × is tapped (remembered for that workout), or the first set is logged. "How ready are

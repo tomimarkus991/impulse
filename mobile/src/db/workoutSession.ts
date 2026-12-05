@@ -7,6 +7,7 @@ import { markDataChanged } from "../sync/upload";
 import { pickLastEntry, startingLoad } from "../workout/ghostValues";
 import { DEFAULT_REST_SEC } from "../workout/restInput";
 import { resumeChanges } from "../workout/pause";
+import { readinessByEvent } from "../workout/readiness";
 import { parsePlannedDrafts, withPlannedDraft } from "../workout/plannedDrafts";
 import { planFromTemplate } from "../workout/planWorkout";
 import { splitForStep } from "../workout/changeStep";
@@ -114,12 +115,22 @@ export const getWorkoutForEvent = async (eventId: number) =>
   (await db.select().from(workoutsTable).where(eq(workoutsTable.eventId, eventId)).limit(1))[0] ??
   null;
 
+/** eventId → status, and eventId → readiness where one was picked, from one query. */
 export const loadWorkoutStatuses = async () => {
-  const rows = await db
-    .select({ eventId: workoutsTable.eventId, status: workoutsTable.status })
-    .from(workoutsTable)
-    .where(isNotNull(workoutsTable.eventId));
-  return new Map(rows.map(r => [r.eventId as number, r.status]));
+  const rows = (
+    await db
+      .select({
+        eventId: workoutsTable.eventId,
+        status: workoutsTable.status,
+        readiness: workoutsTable.readiness,
+      })
+      .from(workoutsTable)
+      .where(isNotNull(workoutsTable.eventId))
+  ).map(r => ({ ...r, eventId: r.eventId as number }));
+  return {
+    status: new Map(rows.map(r => [r.eventId, r.status])),
+    readiness: readinessByEvent(rows),
+  };
 };
 
 export const hasTemplate = async (presetId: number) =>

@@ -6,9 +6,11 @@ import { isRestPreset } from "../../../utils/presets";
 import { eventSubline } from "../../../utils/week";
 import { isMissed } from "../../../workout/eventOutcome";
 import { resolveEventPreset } from "../../../workout/planWorkout";
+import { readinessLevel, withReadinessLabel } from "../../../workout/readiness";
 import { P } from "../../P";
 import { HeroBackdrop } from "../../presets/PresetHero";
 import { Lip } from "../../ui/Lip";
+import { Battery } from "../../workout/Battery";
 import { cardLift } from "../../ui/RealButton";
 import { StartEventWorkoutButton } from "./StartEventWorkoutButton";
 
@@ -39,7 +41,7 @@ export const WeekEventCard = ({
   notes,
   onPress,
 }: Props) => {
-  const { presets, workoutStatus } = useEvent();
+  const { presets, workoutStatus, workoutReadiness } = useEvent();
   const preset = resolveEventPreset(event, presets);
   const exerciseCount = preset ? (templateCounts.get(preset.id) ?? 0) : null;
   const status = workoutStatus.get(event.id);
@@ -51,6 +53,8 @@ export const WeekEventCard = ({
     note: notes.get(event.id),
   });
   const missed = isMissed(status, isRestPreset(preset ?? event));
+  const readinessValue = workoutReadiness.get(event.id);
+  const readiness = readinessLevel(readinessValue ?? null);
   // Start needs a template to copy; Resume only needs the running session
   const showStart = isToday && preset != null && (status === "active" || !!exerciseCount);
 
@@ -64,7 +68,10 @@ export const WeekEventCard = ({
     // rendered without background on Android. Today is marked by the blue weekday only.
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={subline ? `${event.title}, ${subline}` : event.title}
+      accessibilityLabel={withReadinessLabel(
+        subline ? `${event.title}, ${subline}` : event.title,
+        readinessValue
+      )}
       onPress={onPress}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
@@ -104,6 +111,24 @@ export const WeekEventCard = ({
               </P>
             )}
           </View>
+          {readiness && (
+            <View
+              className="flex-row items-center"
+              style={{
+                backgroundColor: "rgba(0,0,0,0.35)",
+                borderRadius: 8,
+                paddingHorizontal: 6,
+                paddingVertical: 4,
+                gap: 4,
+              }}
+              accessible={false}
+            >
+              <Battery level={readiness} width={20} />
+              <P className="text-[11px] text-white" fontFamily="Rubik-SemiBold">
+                {readiness.label}
+              </P>
+            </View>
+          )}
           {showStart && <StartEventWorkoutButton event={event} preset={preset} />}
         </View>
       </Lip>

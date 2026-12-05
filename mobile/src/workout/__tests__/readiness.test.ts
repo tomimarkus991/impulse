@@ -4,8 +4,11 @@ import {
   parseDismissedReadiness,
   pushDismissedReadiness,
   READINESS,
+  pillReadiness,
+  readinessByEvent,
   readinessLevel,
   showReadiness,
+  withReadinessLabel,
 } from "../readiness";
 
 const fresh = { status: "active", readiness: null };
@@ -71,5 +74,29 @@ describe("dismissed list", () => {
     expect(next).toHaveLength(DISMISSED_READINESS_MAX);
     expect(next[0]).toBe("w1");
     expect(next.at(-1)).toBe("new");
+  });
+});
+
+describe("calendar cards", () => {
+  it("maps events to readiness, skipping workouts without an answer", () => {
+    const map = readinessByEvent([
+      { eventId: 1, readiness: 4 },
+      { eventId: 2, readiness: null },
+      { eventId: 3, readiness: 1 },
+    ]);
+    expect([...map]).toEqual([
+      [1, 4],
+      [3, 1],
+    ]);
+  });
+  it("appends the readiness word to a card's label only when set", () => {
+    expect(withReadinessLabel("Push, 45 min", 5)).toBe("Push, 45 min, readiness Fired up");
+    expect(withReadinessLabel("Push", undefined)).toBe("Push");
+    expect(withReadinessLabel("Push", 9)).toBe("Push");
+  });
+  it("shows the pill battery only when no outcome icon takes the corner", () => {
+    expect(pillReadiness(null, 2)?.label).toBe("Tired");
+    expect(pillReadiness("🤒", 2)).toBeNull();
+    expect(pillReadiness(null, undefined)).toBeNull();
   });
 });

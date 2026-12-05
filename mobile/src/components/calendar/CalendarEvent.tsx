@@ -5,6 +5,8 @@ import { useEvent } from "../../hooks/EventContext";
 import { isRestPreset } from "../../utils/presets";
 import { isMissed, outcomeIcon, outcomeTag } from "../../workout/eventOutcome";
 import { resolveEventPreset } from "../../workout/planWorkout";
+import { pillReadiness, withReadinessLabel } from "../../workout/readiness";
+import { Battery } from "../workout/Battery";
 import { P } from "../P";
 
 interface Props extends SelectEvent {
@@ -13,17 +15,21 @@ interface Props extends SelectEvent {
 
 export const CalendarEvent = ({ onPress, ...event }: Props) => {
   const { id, color, title } = event;
-  const { workoutStatus, presets } = useEvent();
+  const { workoutStatus, workoutReadiness, presets } = useEvent();
   const textColor = color === "#eab308" ? "#121212" : "#FFFFFF";
   const status = workoutStatus.get(id);
   // Trained days look like planned ones; only a plan that didn't happen is struck through
   const missed = isMissed(status, isRestPreset(resolveEventPreset(event, presets) ?? event));
   const tag = outcomeTag(status);
   const icon = outcomeIcon(status);
+  const readinessValue = workoutReadiness.get(id);
+  // The corner holds one mark: a sick or injured face wins over the battery
+  const readiness = pillReadiness(icon, readinessValue);
   return (
     <Pressable
       onPress={onPress}
       key={id}
+      accessibilityLabel={withReadinessLabel(title, readinessValue)}
       className="mb-1"
       android_ripple={{ color: "transparent" }}
     >
@@ -49,6 +55,16 @@ export const CalendarEvent = ({ onPress, ...event }: Props) => {
           <P className="absolute -top-1.5 -right-1 text-[12px]" accessible={false}>
             {icon}
           </P>
+        )}
+        {readiness && (
+          // A dark backing so the battery reads on any pill colour; below 16px its fill vanishes
+          <View
+            className="absolute -top-1.5 -right-1"
+            style={{ backgroundColor: "#121212", borderRadius: 4, padding: 1.5 }}
+            accessible={false}
+          >
+            <Battery level={readiness} width={16} />
+          </View>
         )}
       </View>
       {tag && (
