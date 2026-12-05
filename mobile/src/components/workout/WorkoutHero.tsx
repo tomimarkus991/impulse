@@ -16,7 +16,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatClock } from "../../workout/formatClock";
 import { activeMs, isPaused, WorkoutTiming } from "../../workout/pause";
-import { clearRestTimer, extendRestTimer } from "../../workout/restTimerStore";
+import { endRestTimer, extendRestTimer } from "../../workout/restTimerStore";
 import { useRestTimer } from "../../workout/useRestTimer";
 import { P } from "../P";
 import { HeroBackdrop, HeroIconButton } from "../presets/PresetHero";
@@ -196,7 +196,7 @@ const RestStrip = ({ compact, color }: { compact?: boolean; color: string }) => 
         label="Skip rest"
         base={base}
         wide={wide}
-        onPress={() => clearRestTimer()}
+        onPress={() => endRestTimer()}
       />
     </>
   );

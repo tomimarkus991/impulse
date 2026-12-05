@@ -43,23 +43,17 @@ export const compareRest = (today: number | null, last: number | null): Trend | 
   return diff <= -REST_SLACK_SEC ? "better" : diff >= REST_SLACK_SEC ? "worse" : null;
 };
 
+/** A rest shorter than this isn't a rest worth showing. */
+export const MIN_REST_SEC = 10;
+
 /**
- * Seconds between each work set and the set logged before it, one per work set in order.
- * The first work set has none (what came before it was a warm-up or nothing).
+ * The rest stored with each work set (the rest timer that ran before it), one per work set in
+ * order. Null for a set without one (no timer, or logged before sets kept it), a skipped set,
+ * or one under MIN_REST_SEC.
  */
 export const restsBefore = (
-  sets: { warmup: boolean; completedAt: string; skipped?: boolean }[]
-) => {
-  const rests: (number | null)[] = [];
-  sets.forEach((s, i) => {
-    if (s.warmup) return;
-    const prev = sets[i - 1];
-    // A skipped set, and the set after one, have no rest worth comparing
-    rests.push(
-      rests.length === 0 || !prev || s.skipped || prev.skipped
-        ? null
-        : Math.max(0, Math.round((Date.parse(s.completedAt) - Date.parse(prev.completedAt)) / 1000))
-    );
-  });
-  return rests;
-};
+  sets: { warmup: boolean; restSec?: number | null; skipped?: boolean }[]
+) =>
+  sets
+    .filter(s => !s.warmup)
+    .map(s => (!s.skipped && s.restSec != null && s.restSec >= MIN_REST_SEC ? s.restSec : null));

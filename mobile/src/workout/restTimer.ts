@@ -1,3 +1,5 @@
+import { MIN_REST_SEC } from "./vsLast";
+
 type RestItem = {
   id: string;
   position: number;
@@ -47,4 +49,46 @@ export const remainingSec = (endsAt: string, now: Date) =>
 export const extendEndsAt = (endsAt: string, now: Date, seconds: number) => {
   const from = Math.max(Date.parse(endsAt), now.getTime());
   return new Date(Math.max(now.getTime(), from + seconds * 1000)).toISOString();
+};
+
+/** A rest timer's times, as the store keeps them; older stored timers have no startedAt. */
+type RestSpan = { startedAt?: string; endsAt: string; totalSec?: number };
+
+/**
+ * Seconds a rest timer ran: its full length (with any ±30 s) when it reached the end, or the time
+ * until `endedAt` when it was skipped. Null under MIN_REST_SEC or when its start is unknown.
+ */
+export const restedSec = (timer: RestSpan, endedAt: Date) => {
+  const end = Date.parse(timer.endsAt);
+  const start = timer.startedAt
+    ? Date.parse(timer.startedAt)
+    : timer.totalSec != null
+      ? end - timer.totalSec * 1000
+      : NaN;
+  if (isNaN(start)) return null;
+  const sec = Math.round((Math.min(end, endedAt.getTime()) - start) / 1000);
+  return sec >= MIN_REST_SEC ? sec : null;
+};
+
+/** A finished or skipped rest, kept until the next set is confirmed. */
+export type LastRest = { workoutExerciseId: string; sec: number };
+
+/**
+ * The rest that belongs to a set of `id` being confirmed: the last rest when that exercise started
+ * it, or (for a superset, which rests after the round) any member of the same group did.
+ */
+export const restForSet = (
+  last: LastRest | null,
+  id: string,
+  exercises: Pick<RestItem, "id" | "section" | "supersetGroup">[]
+) => {
+  if (!last) return null;
+  if (last.workoutExerciseId === id) return last.sec;
+  const current = exercises.find(e => e.id === id);
+  const starter = exercises.find(e => e.id === last.workoutExerciseId);
+  return current?.supersetGroup &&
+    starter?.supersetGroup === current.supersetGroup &&
+    starter.section === current.section
+    ? last.sec
+    : null;
 };

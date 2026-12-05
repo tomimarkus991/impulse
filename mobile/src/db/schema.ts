@@ -143,6 +143,9 @@ export const workoutSetsTable = sqliteTable("workout_set", {
   // JSON array of set tags, e.g. ["hard","pain:elbow"]; see workout/setTags.ts
   tags: text().notNull().default("[]"),
   note: text(),
+  // Seconds of the rest timer that ran before this set (see restTimer.restedSec); null when no
+  // timer ran, it was under 10 s, or the set is older than this column
+  restSec: int(),
 });
 
 export const workoutSetSegmentsTable = sqliteTable("workout_set_segment", {

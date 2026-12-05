@@ -36,7 +36,7 @@ export type HistoryEntry = {
   presetId: number | null;
   startedAt: string;
   sets: SetDraft[];
-  /** Seconds of rest before each work set (see restsBefore); missing in older fixtures */
+  /** Seconds of rest timer before each work set (see restsBefore); missing in older fixtures */
   rests?: (number | null)[];
 };
 

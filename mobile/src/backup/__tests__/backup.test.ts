@@ -196,6 +196,7 @@ const workoutData = {
       completedAt: "2026-10-09T08:20:00.000Z",
       tags: '["hard","pain:elbow"]',
       note: "slow negatives",
+      restSec: 150,
     } satisfies SelectWorkoutSet,
   ],
   workoutSetSegments: [
@@ -295,6 +296,23 @@ describe("backup v2", () => {
 
     expect(current).toMatchObject({ tags: '["hard","pain:elbow"]', note: "slow negatives" });
     expect(old).toMatchObject({ tags: "[]", note: null });
+  });
+
+  it("keeps a set's rest, and reads older sets without one as null", () => {
+    const { restSec: _r, ...oldSet } = workoutData.workoutSets[0];
+    const current = parseBackup(JSON.stringify(createBackup([event], [preset], now, workoutData)))
+      .workoutSets[0];
+    const old = parseBackup(
+      JSON.stringify(
+        createBackup([event], [preset], now, {
+          ...workoutData,
+          workoutSets: [oldSet as (typeof workoutData.workoutSets)[number]],
+        })
+      )
+    ).workoutSets[0];
+
+    expect(current.restSec).toBe(150);
+    expect(old.restSec).toBeNull();
   });
 
   it("keeps a workout's source", () => {

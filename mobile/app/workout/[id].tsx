@@ -94,11 +94,12 @@ import { defaultDraft } from "../../src/workout/setBlocks";
 import { isPaused } from "../../src/workout/pause";
 import { showReadiness } from "../../src/workout/readiness";
 import { dismissReadiness, isReadinessDismissed } from "../../src/settings/readinessDismissed";
-import { afterConfirm } from "../../src/workout/restTimer";
+import { afterConfirm, restForSet } from "../../src/workout/restTimer";
 import {
   clearRestTimer,
   getStoredRestTimer,
   startRestTimer,
+  takeLastRest,
 } from "../../src/workout/restTimerStore";
 import {
   canWarmupAt,
@@ -385,7 +386,9 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       updateSet(setId, draft, loadStyle, workout.bodyweightKg);
     } else {
       const round = we.sets.length;
-      confirmSet(we.id, draft, loadStyle, workout.bodyweightKg);
+      // The rest timer that ran before this set, if it belongs to this exercise or its superset
+      const restSec = restForSet(takeLastRest(), we.id, detail.exercises);
+      confirmSet(we.id, draft, loadStyle, workout.bodyweightKg, restSec);
       if (isActive) {
         const next = afterConfirm(
           detail.exercises.map(e => ({ ...e, rows: rowCount(e) })),

@@ -55,24 +55,33 @@ describe("compareRest", () => {
 });
 
 describe("restsBefore", () => {
-  it("gives each work set the gap since the set before it", () => {
-    const at = (warmup: boolean, sec: number) => ({
-      warmup,
-      completedAt: new Date(Date.UTC(2026, 0, 1, 10, 0, sec)).toISOString(),
-    });
-    expect(restsBefore([at(true, 0), at(false, 60), at(false, 240), at(false, 420)])).toEqual([
+  const set = (warmup: boolean, restSec: number | null, skipped = false) => ({
+    warmup,
+    skipped,
+    restSec,
+  });
+
+  it("gives each work set the rest stored with it", () => {
+    expect(restsBefore([set(true, null), set(false, 90), set(false, 180)])).toEqual([90, 180]);
+  });
+
+  it("has no rest for a set stored without one, as older sets are", () => {
+    expect(restsBefore([set(false, null), set(false, 120), { warmup: false }])).toEqual([
       null,
-      180,
-      180,
+      120,
+      null,
     ]);
   });
 
-  it("has no rest for a skipped set or the set after it", () => {
-    const at = (sec: number, skipped = false) => ({
-      warmup: false,
-      skipped,
-      completedAt: new Date(Date.UTC(2026, 0, 1, 10, 0, sec)).toISOString(),
-    });
-    expect(restsBefore([at(0), at(60, true), at(240), at(420)])).toEqual([null, null, null, 180]);
+  it("never shows a rest under 10 s", () => {
+    expect(restsBefore([set(false, 9), set(false, 10)])).toEqual([null, 10]);
+  });
+
+  it("has no rest for a skipped set", () => {
+    expect(restsBefore([set(false, 60), set(false, 60, true), set(false, 60)])).toEqual([
+      60,
+      null,
+      60,
+    ]);
   });
 });

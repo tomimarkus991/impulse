@@ -388,12 +388,16 @@ const insertSegments = (
     .run();
 };
 
-/** Confirms a set (✓ or editor save). totalKg uses today's bodyweight. */
+/**
+ * Confirms a set (✓ or editor save). totalKg uses today's bodyweight. `restSec` is the rest timer
+ * that ran before it (see restTimer.restForSet).
+ */
 export const confirmSet = (
   workoutExerciseId: string,
   draft: SetDraft,
   loadStyle: LoadStyle,
-  bodyweightKg: number | null
+  bodyweightKg: number | null,
+  restSec: number | null = null
 ) => {
   db.transaction(tx => {
     const last = tx
@@ -413,6 +417,7 @@ export const confirmSet = (
         completedAt: new Date().toISOString(),
         tags: tagsOnConfirm(draft.pending?.tags, draft.style),
         note: draft.pending?.note.trim() || null,
+        restSec,
       })
       .run();
     insertSegments(tx, setId, draft, loadStyle, bodyweightKg);

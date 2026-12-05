@@ -6,9 +6,11 @@ import {
   hasNativeRestSound,
   scheduleRestSound,
 } from "../../modules/workout-notification";
-import { extendEndsAt } from "./restTimer";
+import { extendEndsAt, LastRest, restedSec } from "./restTimer";
 
 export const REST_TIMER_KEY = "workout.restTimer";
+/** The rest that last finished or was skipped, until the next set takes it (see takeLastRest) */
+export const LAST_REST_KEY = "workout.lastRest";
 export const REST_NOTIFICATION_TYPE = "rest";
 // Android fixes a channel's sound and audio stream when it's created, so each change needs a new
 // channel. Earlier ones played the sound themselves ("rest" the default one, "rest-countdown",
@@ -27,6 +29,8 @@ const syncRestSound = (endsAt: string | null) => {
 };
 
 export type StoredRestTimer = {
+  /** Missing on timers started before it was kept */
+  startedAt?: string;
   endsAt: string;
   notificationId: string | null;
   workoutExerciseId: string;
@@ -53,14 +57,55 @@ export const getStoredRestTimer = (): StoredRestTimer | null => {
   }
 };
 
-/** Cancels the pending rest notification (if any) and forgets the timer. */
+/**
+ * Cancels the pending rest notification (if any) and forgets the timer, and any rest kept for the
+ * next set: a cleared timer (undo, pause, end) isn't a rest.
+ */
 export const clearRestTimer = async () => {
   const timer = getStoredRestTimer();
   Storage.removeItemSync(REST_TIMER_KEY);
+  Storage.removeItemSync(LAST_REST_KEY);
   emit();
   syncRestSound(null);
   if (timer?.notificationId) {
     await Notifications.cancelScheduledNotificationAsync(timer.notificationId).catch(() => {});
+  }
+};
+
+/**
+ * Skip, or the countdown reached 0: clears the timer like clearRestTimer, but keeps how long it
+ * ran for the next set of its exercise (see takeLastRest).
+ */
+export const endRestTimer = () => {
+  const timer = getStoredRestTimer();
+  // Its synchronous part runs first, forgetting any older rest
+  const cleared = clearRestTimer();
+  const sec = timer ? restedSec(timer, new Date()) : null;
+  if (timer && sec != null) {
+    const rest: LastRest = { workoutExerciseId: timer.workoutExerciseId, sec };
+    Storage.setItemSync(LAST_REST_KEY, JSON.stringify(rest));
+  }
+  return cleared;
+};
+
+/**
+ * The rest before the set being confirmed, forgotten once read. A timer still counting down has
+ * none: the set was done during it, so how long the rest was is unknown.
+ */
+export const takeLastRest = (now = new Date()): LastRest | null => {
+  const timer = getStoredRestTimer();
+  // Reached 0 without the watcher ending it yet (the app was closed): it ran all the same
+  if (timer && Date.parse(timer.endsAt) <= now.getTime()) endRestTimer();
+  else if (timer) {
+    Storage.removeItemSync(LAST_REST_KEY);
+    return null;
+  }
+  try {
+    const raw = Storage.getItemSync(LAST_REST_KEY);
+    Storage.removeItemSync(LAST_REST_KEY);
+    return raw ? (JSON.parse(raw) as LastRest) : null;
+  } catch {
+    return null;
   }
 };
 
@@ -92,10 +137,18 @@ const schedule = async (endsAt: string, body: string) => {
 /** Starts (or restarts) the rest countdown; `body` names what comes next. */
 export const startRestTimer = async (seconds: number, workoutExerciseId: string, body: string) => {
   await clearRestTimer();
-  const endsAt = new Date(Date.now() + seconds * 1000).toISOString();
+  const startedAt = new Date();
+  const endsAt = new Date(startedAt.getTime() + seconds * 1000).toISOString();
   Storage.setItemSync(
     REST_TIMER_KEY,
-    JSON.stringify({ endsAt, notificationId: null, workoutExerciseId, body, totalSec: seconds })
+    JSON.stringify({
+      startedAt: startedAt.toISOString(),
+      endsAt,
+      notificationId: null,
+      workoutExerciseId,
+      body,
+      totalSec: seconds,
+    })
   );
   emit();
   syncRestSound(endsAt);

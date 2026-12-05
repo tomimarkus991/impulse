@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { afterConfirm, extendEndsAt, remainingSec } from "../restTimer";
+import { afterConfirm, extendEndsAt, remainingSec, restedSec, restForSet } from "../restTimer";
 
 const we = (
   id: string,
@@ -65,5 +65,60 @@ describe("countdown math", () => {
   it("shortens with a negative number, but never to before now", () => {
     expect(extendEndsAt("2026-12-02T10:01:00.000Z", now, -30)).toBe("2026-12-02T10:00:30.000Z");
     expect(extendEndsAt("2026-12-02T10:00:10.000Z", now, -30)).toBe(now.toISOString());
+  });
+});
+
+describe("restedSec", () => {
+  const timer = {
+    startedAt: "2026-01-01T10:00:00.000Z",
+    endsAt: "2026-01-01T10:02:00.000Z",
+    totalSec: 120,
+  };
+
+  it("is the timer's full length when it ran to the end", () => {
+    expect(restedSec(timer, new Date("2026-01-01T10:02:00.000Z"))).toBe(120);
+    // Seen later (the app was closed at 0): still only its length
+    expect(restedSec(timer, new Date("2026-01-01T10:09:00.000Z"))).toBe(120);
+  });
+
+  it("counts a +30 s or −30 s change, since it moves the end", () => {
+    expect(restedSec({ ...timer, endsAt: "2026-01-01T10:02:30.000Z" }, new Date(2e12))).toBe(150);
+    expect(restedSec({ ...timer, endsAt: "2026-01-01T10:01:30.000Z" }, new Date(2e12))).toBe(90);
+  });
+
+  it("is the time until Skip for a skipped timer", () => {
+    expect(restedSec(timer, new Date("2026-01-01T10:01:05.400Z"))).toBe(65);
+  });
+
+  it("is null under 10 s", () => {
+    expect(restedSec(timer, new Date("2026-01-01T10:00:09.000Z"))).toBeNull();
+  });
+
+  it("works out the start of a timer saved before it kept one", () => {
+    const { startedAt: _s, ...old } = timer;
+    expect(restedSec(old, new Date("2026-01-01T10:01:00.000Z"))).toBe(60);
+  });
+});
+
+describe("restForSet", () => {
+  const exercises = [
+    we("a", 0, null, 120),
+    we("b1", 1, "g", null),
+    we("b2", 2, "g", 90),
+    we("c", 3, null, 60),
+  ];
+
+  it("gives the rest to the next set of the exercise that started it", () => {
+    expect(restForSet({ workoutExerciseId: "a", sec: 125 }, "a", exercises)).toBe(125);
+  });
+
+  it("gives a superset's rest to the next round, whichever member comes first", () => {
+    expect(restForSet({ workoutExerciseId: "b2", sec: 95 }, "b1", exercises)).toBe(95);
+  });
+
+  it("is null for another exercise, or with no rest", () => {
+    expect(restForSet({ workoutExerciseId: "a", sec: 125 }, "c", exercises)).toBeNull();
+    expect(restForSet({ workoutExerciseId: "a", sec: 125 }, "b1", exercises)).toBeNull();
+    expect(restForSet(null, "a", exercises)).toBeNull();
   });
 });

@@ -291,6 +291,8 @@ const parseWorkoutSet = (value: unknown, i: number): SelectWorkoutSet => {
     completedAt: r.completedAt as string,
     tags: str(r.tags) ?? "[]",
     note: str(r.note),
+    // Absent from backups made before sets kept their rest
+    restSec: num(r.restSec),
   };
 };
 

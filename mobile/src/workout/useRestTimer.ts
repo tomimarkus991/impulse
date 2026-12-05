@@ -4,7 +4,7 @@ import { hasNativeRestSound } from "../../modules/workout-notification";
 import { remainingSec } from "./restTimer";
 import { playRestCountdown, startsCountdown } from "./restSound";
 import {
-  clearRestTimer,
+  endRestTimer,
   getStoredRestTimer,
   StoredRestTimer,
   subscribeRestTimer,
@@ -51,7 +51,8 @@ export const useRestTimer = (watch = false) => {
     // Buzz only when it just ran out with the app open; a timer that expired while closed clears silently
     const justEnded = Date.now() - Date.parse(timer.endsAt) < 2000;
     if (justEnded && AppState.currentState === "active") Vibration.vibrate([0, 400, 200, 400]);
-    clearRestTimer();
+    // Ran to the end: its length is the rest before the next set
+    endRestTimer();
   }, [watch, timer, left]);
 
   return { timer, secondsLeft: left };
