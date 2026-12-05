@@ -3,6 +3,7 @@ import { View } from "react-native";
 import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, Stop } from "react-native-svg";
 import type { Area, Muscle } from "../../db/types";
 import { AREA_LABEL, MUSCLE_LABEL } from "../../workout/labels";
+import { isPainLit, TAG_COLOR, type PainSide, type PainSpot } from "../../workout/setTags";
 import { P } from "../P";
 import {
   BACK,
@@ -13,6 +14,7 @@ import {
   QUAD_LEFT,
   THIGH_EXTRAS,
 } from "./bodyPaths";
+import { handSide, musclePathSides, sideAt } from "./bodySides";
 
 const OFF = "#4a4a49";
 const SEAM = "#262625";
@@ -24,12 +26,15 @@ export const MAIN_COLOR = "#FF7A45";
 export const ALSO_COLOR = "#FFB347";
 export const JOINT_COLOR = "#FF453A";
 
+export const PAIN_COLOR = TAG_COLOR.pain;
+
 /** Mirrors the viewer's left half onto the right. */
 const MIRROR = `translate(${BODY_WIDTH} 0) scale(-1 1)`;
 
 /**
  * One view of the body. With `allJoints`, every joint shows as a grey ring (red when stressed),
- * and `onToggleJoint` makes the rings and hands tappable.
+ * and `onToggleJoint` makes the rings and hands tappable. With `pain`, each side of a muscle or
+ * joint is its own spot, lit in the pain colour; it replaces the other colouring and taps.
  */
 export const Figure = memo(function Figure({
   view,
@@ -43,6 +48,7 @@ export const Figure = memo(function Figure({
   allJoints,
   onToggleJoint,
   rim,
+  pain,
 }: {
   view: BodyView;
   label?: string;
@@ -59,26 +65,57 @@ export const Figure = memo(function Figure({
    * (head, neck, knees, feet) show against the background; the seams between muscles stay dark.
    */
   rim?: string;
+  /** Picking where it hurt. With `joints` the rings and hands take the taps, else the muscles */
+  pain?: { spots: PainSpot[]; joints: boolean; onPick: (spot: PainSpot) => void };
 }) {
   // useId gives ":r1:"; colons don't survive url(#…)
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   const heat = `heat${id}`;
   const thigh = `thigh${id}`;
-  const fill = (muscle: Muscle) =>
-    selected.includes(muscle) ? `url(#${heat})` : secondary.includes(muscle) ? ALSO_FILL : OFF;
-  const press = (muscle: Muscle) => (onToggle ? () => onToggle(muscle) : undefined);
-  const extras = THIGH_EXTRAS.map(({ muscle, d }) => (
-    <Path
-      key={muscle}
-      d={d}
-      fill={fill(muscle)}
-      stroke={SEAM}
-      strokeWidth={3.5}
-      clipPath={`url(#${thigh})`}
-      onPress={press(muscle)}
-    />
-  ));
-  const handsLit = stressed.includes("fingers");
+  const muscleSpot = (muscle: Muscle, side: PainSide | null): PainSpot => ({
+    kind: "muscle",
+    part: muscle,
+    side,
+  });
+  const jointSpot = (area: Area, side: PainSide | null): PainSpot => ({
+    kind: "joint",
+    part: area,
+    side,
+  });
+  const fill = (muscle: Muscle, side: PainSide | null) => {
+    if (pain) return isPainLit(pain.spots, muscleSpot(muscle, side)) ? PAIN_COLOR : OFF;
+    return selected.includes(muscle)
+      ? `url(#${heat})`
+      : secondary.includes(muscle)
+        ? ALSO_FILL
+        : OFF;
+  };
+  const press = (muscle: Muscle, side: PainSide | null) => {
+    if (pain) return pain.joints ? undefined : () => pain.onPick(muscleSpot(muscle, side));
+    return onToggle ? () => onToggle(muscle) : undefined;
+  };
+  const pressJoint = (area: Area, side: PainSide | null) => {
+    if (pain) return pain.joints ? () => pain.onPick(jointSpot(area, side)) : undefined;
+    return onToggleJoint ? () => onToggleJoint(area) : undefined;
+  };
+  const jointLit = (area: Area, side: PainSide | null) =>
+    pain ? isPainLit(pain.spots, jointSpot(area, side)) : stressed.includes(area);
+  const jointsTappable = pain ? pain.joints : !!onToggleJoint;
+  const showAllJoints = pain ? pain.joints : allJoints;
+  const pathSides = musclePathSides(view);
+  // The extras are drawn on the figure's left thigh, then mirrored onto its right
+  const extrasFor = (side: PainSide | null) =>
+    THIGH_EXTRAS.map(({ muscle, d }) => (
+      <Path
+        key={muscle}
+        d={d}
+        fill={fill(muscle, side)}
+        stroke={SEAM}
+        strokeWidth={3.5}
+        clipPath={`url(#${thigh})`}
+        onPress={press(muscle, side)}
+      />
+    ));
 
   return (
     <View className="items-center gap-1">
@@ -110,20 +147,28 @@ export const Figure = memo(function Figure({
             />
           ))}
         {view.muscles.map(({ muscle, d }, i) => (
-          <Path key={i} d={d} fill={fill(muscle)} onPress={press(muscle)} />
-        ))}
-        {view.hands.map((d, i) => (
           <Path
-            key={`h${i}`}
+            key={i}
             d={d}
-            fill={handsLit ? JOINT_COLOR : OFF}
-            onPress={onToggleJoint ? () => onToggleJoint("fingers") : undefined}
+            fill={fill(muscle, pathSides[i])}
+            onPress={press(muscle, pathSides[i])}
           />
         ))}
+        {view.hands.map((d, i) => {
+          const side = handSide(view, d);
+          return (
+            <Path
+              key={`h${i}`}
+              d={d}
+              fill={jointLit("fingers", side) ? (pain ? PAIN_COLOR : JOINT_COLOR) : OFF}
+              onPress={pressJoint("fingers", side)}
+            />
+          );
+        })}
         {withThighExtras && (
           <>
-            <G>{extras}</G>
-            <G transform={MIRROR}>{extras}</G>
+            <G>{extrasFor(sideAt(view, 0))}</G>
+            <G transform={MIRROR}>{extrasFor(sideAt(view, BODY_WIDTH))}</G>
           </>
         )}
         {/* Drawn over the muscles, so on Android its closed shapes (around the glutes) would catch
@@ -141,20 +186,22 @@ export const Figure = memo(function Figure({
           />
         ))}
         {view.joints
-          .filter(j => allJoints || stressed.includes(j.area))
+          .map(j => ({ ...j, side: sideAt(view, j.x) }))
+          .filter(j => showAllJoints || jointLit(j.area, j.side))
           .map((j, i) => {
-            const on = stressed.includes(j.area);
+            const on = jointLit(j.area, j.side);
+            const color = pain ? PAIN_COLOR : JOINT_COLOR;
             return (
-              <G key={`j${i}`} onPress={onToggleJoint ? () => onToggleJoint(j.area) : undefined}>
+              <G key={`j${i}`} onPress={pressJoint(j.area, j.side)}>
                 {/* A wider see-through ring, so the small joint is easy to hit */}
-                {onToggleJoint && <Circle cx={j.x} cy={j.y} r={40} fill="transparent" />}
-                {on && <Circle cx={j.x} cy={j.y} r={26} fill={JOINT_COLOR} opacity={0.25} />}
+                {jointsTappable && <Circle cx={j.x} cy={j.y} r={40} fill="transparent" />}
+                {on && <Circle cx={j.x} cy={j.y} r={26} fill={color} opacity={0.25} />}
                 <Circle
                   cx={j.x}
                   cy={j.y}
                   r={13}
                   fill="#1b1b1a"
-                  stroke={on ? JOINT_COLOR : "#8e8e93"}
+                  stroke={on ? color : "#8e8e93"}
                   strokeWidth={on ? 6 : 4}
                 />
               </G>
