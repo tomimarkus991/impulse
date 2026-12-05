@@ -58,6 +58,45 @@ export const moveItem = (items: LayoutItem[], id: string, direction: -1 | 1): La
   ];
 };
 
+export type CrossChange = LayoutChange & { restSec?: null };
+
+/**
+ * Changes for an item's ↑ / ↓ arrow: it swaps with its neighbour in the section (see moveItem);
+ * at a section's edge it crosses into the next section that has items, in SECTIONS order, as its
+ * first item going down or its last going up. Leaving a section takes it out of its superset (one
+ * left alone stops being one), and moving into Warm-up drops its rest. [] at the very top or end.
+ */
+export const moveAcross = (items: LayoutItem[], id: string, direction: -1 | 1): CrossChange[] => {
+  const target = items.find(i => i.id === id);
+  if (!target) return [];
+  const within = moveItem(items, id, direction);
+  if (within.length) return within;
+  const order = SECTIONS.map(String);
+  const from = order.indexOf(target.section);
+  const section = (
+    direction > 0 ? order.slice(from + 1) : order.slice(0, Math.max(0, from)).reverse()
+  ).find(s => items.some(i => i.section === s));
+  if (from === -1 || !section) return [];
+  const others = sortLayout(items.filter(i => i.section === section));
+  const moved: CrossChange = {
+    ...pick(target),
+    section,
+    supersetGroup: null,
+    position: direction > 0 ? 0 : nextPosition(items, section),
+    ...(section === "warmup" ? { restSec: null } : {}),
+  };
+  // Going down it goes on top, so the section is numbered again under it
+  const below = direction > 0 ? renumber([moved, ...others]).filter(c => c.id !== id) : [];
+  const letter = target.supersetGroup;
+  const alone = letter ? items.filter(i => i.supersetGroup === letter && i.id !== id) : [];
+  const ended = alone.length === 1 ? [{ ...pick(alone[0]), supersetGroup: null }] : [];
+  return [moved, ...below, ...ended];
+};
+
+/** Whether the item's ↑ / ↓ arrow does anything. */
+export const canMove = (items: LayoutItem[], id: string, direction: -1 | 1) =>
+  moveAcross(items, id, direction).length > 0;
+
 /** Position for an item appended to a section. */
 export const nextPosition = (items: LayoutItem[], section: string) =>
   Math.max(-1, ...items.filter(i => i.section === section).map(i => i.position)) + 1;

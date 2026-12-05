@@ -1,23 +1,34 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, View } from "react-native";
+import { Alert, Keyboard, KeyboardAvoidingView, Pressable, View } from "react-native";
 import Animated, {
   Easing,
   FadeIn,
   FadeOut,
   LinearTransition,
+  runOnJS,
+  useAnimatedReaction,
+  useAnimatedRef,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
   useReducedMotion,
+  useSharedValue,
 } from "react-native-reanimated";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { ExerciseForm } from "../../src/components/exercises/ExerciseForm";
 import { ExercisePicker } from "../../src/components/exercises/ExercisePicker";
 import { P } from "../../src/components/P";
-import { PresetHero } from "../../src/components/presets/PresetHero";
+import { HERO_BAR, PresetHero, useHeroCollapse } from "../../src/components/presets/PresetHero";
 import { PresetEditForm } from "../../src/components/presets/PresetEditForm";
 import { PopoverMenu, type PopoverMenuItem } from "../../src/components/ui/PopoverMenu";
 import { RealButton } from "../../src/components/ui/RealButton";
-import { TemplateItemCard } from "../../src/components/templates/TemplateItemCard";
+import {
+  cardSummary,
+  OpenCardHeader,
+  TemplateItemCard,
+} from "../../src/components/templates/TemplateItemCard";
+import { cardLift } from "../../src/components/ui/RealButton";
 import { Sheet } from "../../src/components/ui/Sheet";
 import { ensureNoActiveWorkout } from "../../src/components/workout/useStartWorkout";
 import { createExercise, loadExercises } from "../../src/db/exercises";
@@ -39,8 +50,9 @@ import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
 import { DEFAULT_REST_SEC } from "../../src/workout/restInput";
 import { isWarmupName } from "../../src/workout/warmupRoutine";
 import {
+  canMove,
   group,
-  moveItem,
+  moveAcross,
   nextGroupLetter,
   nextPosition,
   sortLayout,
@@ -67,7 +79,14 @@ export default function TemplateEditorScreen() {
   // The open card is tracked here, so it stays open across reloads. A freshly added card opens.
   // One at a time: opening another card closes this one
   const [openIds, setOpenIds] = useState<string[]>([]);
-  const toggleOpen = (id: string) => setOpenIds(o => (o.includes(id) ? [] : [id]));
+  // A card that opens scrolls up under the hero bar once its layout settles (see cardLayout)
+  const scrollToCard = useRef<string | null>(null);
+  const scrollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const open = (id: string) => {
+    scrollToCard.current = id;
+    setOpenIds([id]);
+  };
+  const toggleOpen = (id: string) => (openIds.includes(id) ? setOpenIds([]) : open(id));
   const [picking, setPicking] = useState(false);
   // Closes the picker's open info or filter panel; set by the picker
   const pickerBack = useRef<(() => boolean) | null>(null);
@@ -78,6 +97,60 @@ export default function TemplateEditorScreen() {
   // The name and colour sheet
   const [editing, setEditing] = useState(false);
   const reduceMotion = useReducedMotion();
+
+  // The hero collapses into a slim bar as the list scrolls; the list leaves its full height free
+  const insets = useSafeAreaInsets();
+  const [heroHeight, setHeroHeight] = useState(0);
+  const barHeight = insets.top + HERO_BAR;
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler(e => {
+    scrollY.value = e.contentOffset.y;
+  });
+  const collapse = useHeroCollapse(scrollY, heroHeight, barHeight, reduceMotion);
+  const scrollRef = useAnimatedRef<Animated.ScrollView>();
+
+  // The open card's place in the list, for its header that sticks under the hero bar
+  const openBox = useSharedValue({ y: 0, height: 0 });
+  const stickyHeight = useSharedValue(0);
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    if (!openIds.length) openBox.value = { y: 0, height: 0 };
+  }, [openIds]);
+  // Stuck while the card's own header is under the hero and some of its body is still below it
+  useAnimatedReaction(
+    () => {
+      const { y, height } = openBox.value;
+      const top = y - scrollY.value;
+      return height > 0 && top < collapse.height.value && top + height > collapse.height.value + 60;
+    },
+    (now, before) => {
+      if (now !== before) runOnJS(setStuck)(now);
+    }
+  );
+  // Rides under the hero, and is pushed up and away as the card's end passes
+  const stickyStyle = useAnimatedStyle(() => {
+    const bottom = openBox.value.y + openBox.value.height - scrollY.value;
+    return {
+      top: collapse.height.value,
+      transform: [{ translateY: Math.min(0, bottom - collapse.height.value - stickyHeight.value) }],
+    };
+  });
+  const cardLayout = (id: string, y: number, height: number) => {
+    if (openIds.includes(id)) openBox.value = { y, height };
+    if (scrollToCard.current !== id) return;
+    // The card closing above it moves it too: scroll once the layout stops changing
+    if (scrollTimer.current) clearTimeout(scrollTimer.current);
+    scrollTimer.current = setTimeout(() => {
+      scrollToCard.current = null;
+      scrollRef.current?.scrollTo({ y: Math.max(0, y - barHeight - 8), animated: !reduceMotion });
+    }, 80);
+  };
+  useEffect(
+    () => () => {
+      if (scrollTimer.current) clearTimeout(scrollTimer.current);
+    },
+    []
+  );
   // The bottom bar would ride up on the keyboard and cover the field being typed in
   const [typing, setTyping] = useState(false);
   useEffect(() => {
@@ -112,6 +185,7 @@ export default function TemplateEditorScreen() {
   const activeBands = useMemo(() => bands.filter(b => !b.archived), [bands]);
   const bandNames = useMemo(() => new Map(bands.map(b => [b.id, b.name])), [bands]);
   const sorted = sortLayout(items);
+  const stuckItem = stuck && !supersetMode ? sorted.find(i => openIds.includes(i.id)) : undefined;
 
   const add = async (exercise: SelectExercise) => {
     // A Warm-up routine fills its Warm-up section, one set each
@@ -136,7 +210,7 @@ export default function TemplateEditorScreen() {
       setLoadsKg: null,
       bands: null,
     });
-    setOpenIds([row.id]);
+    open(row.id);
     reload();
   };
 
@@ -148,7 +222,7 @@ export default function TemplateEditorScreen() {
     reload();
   };
 
-  const applyLayout = (changes: ReturnType<typeof moveItem>) => {
+  const applyLayout = (changes: Parameters<typeof saveTemplateLayout>[0]) => {
     if (!changes.length) return;
     saveTemplateLayout(changes);
     endSupersetMode();
@@ -243,16 +317,15 @@ export default function TemplateEditorScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["bottom"]}>
-      <PresetHero
-        title={preset?.title ?? "Template"}
-        subtitle={`${items.length} ${items.length === 1 ? "exercise" : "exercises"}`}
-        color={preset?.color ?? "#3a3a39"}
-        onMenu={menuItems.length ? () => setMenuOpen(true) : undefined}
-      />
       {/* Shrinks the list above the keyboard, so a focused field (e.g. rest) scrolls into view */}
       <KeyboardAvoidingView behavior="padding" className="flex-1">
-        <ScrollView
-          contentContainerClassName="gap-3 px-5 pt-4 pb-36"
+        <Animated.ScrollView
+          ref={scrollRef}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          contentContainerClassName="gap-3 px-5 pb-36"
+          // The hero sits over the list's top
+          contentContainerStyle={{ paddingTop: (heroHeight || barHeight) + 16 }}
           keyboardShouldPersistTaps="handled"
         >
           {sorted.length >= 2 && (
@@ -282,8 +355,14 @@ export default function TemplateEditorScreen() {
                   {SECTION_LABEL[section]}
                 </P>
               </Animated.View>,
-              ...inSection.map((item, i) => (
-                <Animated.View key={item.id} {...motion}>
+              ...inSection.map(item => (
+                <Animated.View
+                  key={item.id}
+                  {...motion}
+                  onLayout={e =>
+                    cardLayout(item.id, e.nativeEvent.layout.y, e.nativeEvent.layout.height)
+                  }
+                >
                   <TemplateItemCard
                     item={item}
                     exercise={byId.get(item.exerciseId)}
@@ -297,14 +376,15 @@ export default function TemplateEditorScreen() {
                       )
                     }
                     onChange={c => change(item, c)}
-                    onMove={d => applyLayout(moveItem(items, item.id, d))}
+                    // At a section's edge an arrow carries it into the next section
+                    onMove={d => applyLayout(moveAcross(items, item.id, d))}
                     onRemove={async () => {
                       await removeTemplateItem(item.id);
                       setSelected(s => s.filter(x => x !== item.id));
                       reload();
                     }}
-                    canMoveUp={i > 0}
-                    canMoveDown={i < inSection.length - 1}
+                    canMoveUp={canMove(items, item.id, -1)}
+                    canMoveDown={canMove(items, item.id, 1)}
                     bands={activeBands}
                     bandNames={bandNames}
                     onAddBands={() => setAddingBands(true)}
@@ -314,7 +394,28 @@ export default function TemplateEditorScreen() {
             ];
           })}
           {addButton}
-        </ScrollView>
+        </Animated.ScrollView>
+
+        {/* The open card's header, pinned under the hero while its long body scrolls by */}
+        {stuckItem && (
+          <Animated.View
+            pointerEvents="box-none"
+            className="absolute left-5 right-5"
+            style={[{ zIndex: 5 }, stickyStyle]}
+            onLayout={e => (stickyHeight.value = e.nativeEvent.layout.height)}
+          >
+            <View
+              className="justify-center pl-3 pr-2 min-h-[60px] rounded-[18px] bg-[#2c2c2b]"
+              style={[cardLift, { borderWidth: 2, borderColor: "transparent" }]}
+            >
+              <OpenCardHeader
+                name={byId.get(stuckItem.exerciseId)?.name ?? "Unknown exercise"}
+                summary={cardSummary(stuckItem, byId.get(stuckItem.exerciseId), bandNames)}
+                onDone={() => toggleOpen(stuckItem.id)}
+              />
+            </View>
+          </Animated.View>
+        )}
 
         {!typing && (supersetMode || (items.length > 0 && preset)) && (
           <View className="absolute bottom-0 left-0 right-0 gap-2 px-5 pt-3 pb-8 bg-background">
@@ -375,6 +476,16 @@ export default function TemplateEditorScreen() {
           </View>
         )}
       </KeyboardAvoidingView>
+
+      <PresetHero
+        title={preset?.title ?? "Template"}
+        subtitle={`${items.length} ${items.length === 1 ? "exercise" : "exercises"}`}
+        color={preset?.color ?? "#3a3a39"}
+        onMenu={menuItems.length ? () => setMenuOpen(true) : undefined}
+        collapse={collapse}
+        expanded={heroHeight}
+        onMeasure={setHeroHeight}
+      />
 
       <Sheet
         visible={picking}

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "@jest/globals";
 import {
   group,
+  canMove,
   joinCardAbove,
+  moveAcross,
   moveCard,
   moveItem,
   nextGroupLetter,
@@ -155,5 +157,102 @@ describe("joinCardAbove", () => {
     const items = [item("a", 0), item("b", 1, "main", "A")];
     expect(joinCardAbove(items, "a")).toEqual([]);
     expect(joinCardAbove(items, "b")).toEqual([]);
+  });
+});
+
+/** Every item after `changes`, in order, as "section:id" with a superset's letter: "main:a(A)". */
+const layoutAfter = (items: Item[], changes: Partial<Item>[]) =>
+  sortLayout(items.map(i => ({ ...i, ...changes.find(c => c.id === i.id) }))).map(
+    i => `${i.section}:${i.id}${i.supersetGroup ? `(${i.supersetGroup})` : ""}`
+  );
+
+describe("moveAcross", () => {
+  const items = [
+    item("w1", 0, "warmup"),
+    item("w2", 1, "warmup"),
+    item("m1", 0, "main"),
+    item("m2", 1, "main"),
+    item("x1", 0, "accessory"),
+  ];
+
+  it("swaps with a neighbour inside the section", () => {
+    expect(layoutAfter(items, moveAcross(items, "m1", 1))).toEqual([
+      "warmup:w1",
+      "warmup:w2",
+      "main:m2",
+      "main:m1",
+      "accessory:x1",
+    ]);
+  });
+
+  it("moves the last item of a section to the top of the next one", () => {
+    expect(layoutAfter(items, moveAcross(items, "w2", 1))).toEqual([
+      "warmup:w1",
+      "main:w2",
+      "main:m1",
+      "main:m2",
+      "accessory:x1",
+    ]);
+  });
+
+  it("moves the first item of a section to the end of the previous one", () => {
+    expect(layoutAfter(items, moveAcross(items, "x1", -1))).toEqual([
+      "warmup:w1",
+      "warmup:w2",
+      "main:m1",
+      "main:m2",
+      "main:x1",
+    ]);
+  });
+
+  it("skips an empty section", () => {
+    const two = [item("w1", 0, "warmup"), item("x1", 0, "accessory")];
+    expect(layoutAfter(two, moveAcross(two, "w1", 1))).toEqual(["accessory:w1", "accessory:x1"]);
+    expect(layoutAfter(two, moveAcross(two, "x1", -1))).toEqual(["warmup:w1", "warmup:x1"]);
+  });
+
+  it("drops the rest of an item moved into Warm-up, and only then", () => {
+    expect(moveAcross(items, "m1", -1).find(c => c.id === "m1")).toMatchObject({
+      section: "warmup",
+      restSec: null,
+    });
+    expect(moveAcross(items, "w2", 1).find(c => c.id === "w2")).not.toHaveProperty("restSec");
+  });
+
+  it("does nothing for the very first item going up or the very last going down", () => {
+    expect(moveAcross(items, "w1", -1)).toEqual([]);
+    expect(moveAcross(items, "x1", 1)).toEqual([]);
+    expect(canMove(items, "w1", -1)).toBe(false);
+    expect(canMove(items, "x1", 1)).toBe(false);
+    expect(canMove(items, "w2", 1)).toBe(true);
+    expect(canMove(items, "m1", -1)).toBe(true);
+  });
+
+  it("takes an item out of its superset when it leaves the section", () => {
+    const grouped = [
+      item("m1", 0, "main", "A"),
+      item("m2", 1, "main", "A"),
+      item("m3", 2, "main", "A"),
+      item("x1", 0, "accessory"),
+    ];
+    expect(layoutAfter(grouped, moveAcross(grouped, "m3", 1))).toEqual([
+      "main:m1(A)",
+      "main:m2(A)",
+      "accessory:m3",
+      "accessory:x1",
+    ]);
+  });
+
+  it("ends a superset left with one member", () => {
+    const pair = [
+      item("m1", 0, "main", "A"),
+      item("m2", 1, "main", "A"),
+      item("x1", 0, "accessory"),
+    ];
+    expect(layoutAfter(pair, moveAcross(pair, "m2", 1))).toEqual([
+      "main:m1",
+      "accessory:m2",
+      "accessory:x1",
+    ]);
   });
 });

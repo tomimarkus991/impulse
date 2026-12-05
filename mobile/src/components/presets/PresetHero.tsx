@@ -2,6 +2,13 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import { Pressable, View, type ViewStyle } from "react-native";
+import Animated, {
+  Extrapolation,
+  interpolate,
+  type SharedValue,
+  useAnimatedStyle,
+  useDerivedValue,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { P } from "../P";
 
@@ -97,43 +104,107 @@ export const HeroBackdrop = ({
   );
 };
 
-/** The preset page header: a block in the preset's colour that runs under the status bar. */
+/** The slim bar's height under the status bar: the back and ⋯ buttons with padding. */
+export const HERO_BAR = 60;
+
+/**
+ * How far the preset hero has collapsed as the page scrolls: `progress` 0 (big title) to 1 (slim
+ * bar) over the scroll that takes the hero from `expanded` to `collapsed` tall, and its `height`.
+ * Reduced motion snaps between the two halfway instead of sliding.
+ */
+export const useHeroCollapse = (
+  scrollY: SharedValue<number>,
+  expanded: number,
+  collapsed: number,
+  reduceMotion: boolean
+) => {
+  const distance = Math.max(1, expanded - collapsed);
+  const progress = useDerivedValue(() => {
+    const p = Math.min(1, Math.max(0, scrollY.value / distance));
+    return reduceMotion ? (p >= 0.5 ? 1 : 0) : p;
+  });
+  const height = useDerivedValue(() =>
+    expanded ? expanded - progress.value * distance : collapsed
+  );
+  return { progress, height };
+};
+
+/**
+ * The preset page header: a block in the preset's colour that runs under the status bar and sits
+ * over the top of the page's list. As the list scrolls it collapses (see useHeroCollapse) into a
+ * slim bar with the title beside the back button. `onMeasure` reports its full height, which the
+ * list leaves free at its top.
+ */
 export const PresetHero = ({
   title,
   subtitle,
   color,
   onMenu,
+  collapse,
+  expanded,
+  onMeasure,
 }: {
   title: string;
   subtitle: string;
   color: string;
   onMenu?: () => void;
+  collapse: ReturnType<typeof useHeroCollapse>;
+  /** The full height once measured; 0 lets it size itself */
+  expanded: number;
+  onMeasure: (height: number) => void;
 }) => {
   const insets = useSafeAreaInsets();
+  const { progress, height } = collapse;
+  const box = useAnimatedStyle(() => (expanded ? { height: height.value } : {}));
+  const slim = useAnimatedStyle(() => ({
+    opacity: interpolate(progress.value, [0.6, 1], [0, 1], Extrapolation.CLAMP),
+  }));
+  const big = useAnimatedStyle(() => ({
+    opacity: interpolate(progress.value, [0, 0.6], [1, 0], Extrapolation.CLAMP),
+    transform: [{ scale: interpolate(progress.value, [0, 1], [1, 0.6], Extrapolation.CLAMP) }],
+  }));
   return (
-    <View
-      className="overflow-hidden rounded-b-[28px] px-5 pb-6"
-      style={{ backgroundColor: color, paddingTop: insets.top + 8 }}
+    <Animated.View
+      className="absolute top-0 left-0 right-0 overflow-hidden rounded-b-[28px]"
+      style={[{ backgroundColor: color, zIndex: 10 }, box]}
     >
       <HeroBackdrop />
-
-      <View className="flex-row items-center justify-between">
-        <HeroIconButton icon="chevron-back" label="Back" onPress={() => router.back()} />
-        {onMenu && (
-          <HeroIconButton icon="ellipsis-horizontal" label="More options" onPress={onMenu} />
-        )}
-      </View>
-      <P
-        className="mt-5 text-[34px] leading-[40px] text-white"
-        fontFamily="Rubik-ExtraBold"
-        numberOfLines={2}
-        accessibilityRole="header"
+      {/* Its natural height, whatever the collapse */}
+      <View
+        className="px-5 pb-6"
+        style={{ paddingTop: insets.top + 8 }}
+        onLayout={e => onMeasure(e.nativeEvent.layout.height)}
       >
-        {title}
-      </P>
-      <P className="mt-0.5 text-[15px] text-white/75" fontFamily="Rubik-Medium">
-        {subtitle}
-      </P>
-    </View>
+        <View className="flex-row items-center gap-3">
+          <HeroIconButton icon="chevron-back" label="Back" onPress={() => router.back()} />
+          <Animated.View className="flex-1" style={slim} importantForAccessibility="no">
+            <P
+              className="text-[17px] text-white"
+              fontFamily="Rubik-Bold"
+              numberOfLines={1}
+              accessibilityElementsHidden
+            >
+              {title}
+            </P>
+          </Animated.View>
+          {onMenu && (
+            <HeroIconButton icon="ellipsis-horizontal" label="More options" onPress={onMenu} />
+          )}
+        </View>
+        <Animated.View style={[{ transformOrigin: "left top" }, big]}>
+          <P
+            className="mt-5 text-[34px] leading-[40px] text-white"
+            fontFamily="Rubik-ExtraBold"
+            numberOfLines={2}
+            accessibilityRole="header"
+          >
+            {title}
+          </P>
+          <P className="mt-0.5 text-[15px] text-white/75" fontFamily="Rubik-Medium">
+            {subtitle}
+          </P>
+        </Animated.View>
+      </View>
+    </Animated.View>
   );
 };

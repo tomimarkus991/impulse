@@ -46,7 +46,14 @@ export const removeTemplateItem = async (id: string) => {
 
 /** Writes many position/section/group changes at once (reorder, group, ungroup). */
 export const saveTemplateLayout = (
-  changes: { id: string; position: number; section: string; supersetGroup: string | null }[]
+  changes: {
+    id: string;
+    position: number;
+    section: string;
+    supersetGroup: string | null;
+    /** null when a move into Warm-up drops the rest */
+    restSec?: null;
+  }[]
 ) => {
   db.transaction(tx => {
     for (const { id, ...rest } of changes) {
