@@ -398,12 +398,13 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
         />
       )}
       {painFor === "log" && (
+        // On an injured day this edits the injury's spots, so the same pain isn't stored twice
         <DayPainSheet
           date={day}
-          workoutId={null}
+          workoutId={workout?.status === "injured" ? workout.id : null}
           onClose={() => setPainFor(null)}
           onSave={entries => {
-            saveDayPain(day, null, entries);
+            saveDayPain(day, workout?.status === "injured" ? workout.id : null, entries);
             setPainFor(null);
           }}
         />
