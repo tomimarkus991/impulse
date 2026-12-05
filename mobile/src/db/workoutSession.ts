@@ -9,6 +9,7 @@ import { DEFAULT_REST_SEC } from "../workout/restInput";
 import { resumeChanges } from "../workout/pause";
 import { parsePlannedDrafts, withPlannedDraft } from "../workout/plannedDrafts";
 import { planFromTemplate } from "../workout/planWorkout";
+import { splitForStep } from "../workout/changeStep";
 import { todaysOpenEvent } from "../workout/todaysEvent";
 import {
   parseSetTags,
@@ -669,12 +670,51 @@ export const skipSessionExercise = async (id: string, reason: string) => {
   markDataChanged();
 };
 
-/** Swaps the exercise for another step of its progression; confirmed sets go with it. */
-export const changeSessionExercise = async (id: string, exerciseId: string) => {
-  await db
-    .update(workoutExercisesTable)
-    .set({ exerciseId })
-    .where(eq(workoutExercisesTable.id, id));
+/**
+ * Switches to another step of the exercise's progression. Before any work set is done the card
+ * switches whole; after, the done sets stay and the rest continue on the new step in a new card
+ * right after it (see splitForStep).
+ */
+export const changeSessionExercise = (id: string, exerciseId: string) => {
+  db.transaction(tx => {
+    const we = tx
+      .select()
+      .from(workoutExercisesTable)
+      .where(eq(workoutExercisesTable.id, id))
+      .all()[0];
+    if (!we) return;
+    const sets = tx
+      .select({ warmup: workoutSetsTable.warmup })
+      .from(workoutSetsTable)
+      .where(eq(workoutSetsTable.workoutExerciseId, id))
+      .all();
+    const all = tx
+      .select({
+        id: workoutExercisesTable.id,
+        position: workoutExercisesTable.position,
+        section: workoutExercisesTable.section,
+      })
+      .from(workoutExercisesTable)
+      .where(eq(workoutExercisesTable.workoutId, we.workoutId))
+      .all();
+    const split = splitForStep({ ...we, sets }, all, exerciseId);
+    if (!split) {
+      tx.update(workoutExercisesTable)
+        .set({ exerciseId })
+        .where(eq(workoutExercisesTable.id, id))
+        .run();
+      return;
+    }
+    for (const { id: shifted, position } of split.shifts)
+      tx.update(workoutExercisesTable)
+        .set({ position })
+        .where(eq(workoutExercisesTable.id, shifted))
+        .run();
+    tx.update(workoutExercisesTable).set(split.keep).where(eq(workoutExercisesTable.id, id)).run();
+    tx.insert(workoutExercisesTable)
+      .values({ id: newId(), ...split.added })
+      .run();
+  });
   markDataChanged();
 };
 

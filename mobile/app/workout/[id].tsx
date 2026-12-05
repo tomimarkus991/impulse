@@ -953,8 +953,9 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             }
             setMenuFor(null);
           }}
-          onChangeStep={async exercise => {
-            await changeSessionExercise(menuFor.id, exercise.id);
+          onChangeStep={exercise => {
+            // Done sets stay on this card; the rest continue on the new step's card after it
+            changeSessionExercise(menuFor.id, exercise.id);
             setMenuFor(null);
             reload();
             offerUndo(`Switched to ${exercise.name}`, menuFor.exercise.name);

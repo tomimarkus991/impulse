@@ -170,6 +170,8 @@ export const ExerciseMenuSheet = ({
   // The kg the next set would take: what Change kg starts from
   const currentKg =
     loadsFor(we.targetLoadKg, we.targetSetLoadsKg, we.sets.length + 1).at(-1) ?? null;
+  // Work sets logged (confirmed or skipped): they stay put when the step changes
+  const doneSets = we.sets.filter(s => !s.warmup).length;
   const ladders = useMemo(
     () => (current ? laddersFor(current, exercises) : []),
     [current, exercises]
@@ -391,8 +393,8 @@ export const ExerciseMenuSheet = ({
       {mode === "step" && ladders.length > 0 && (
         <>
           <P className="text-[15px] text-[#a1a1a6]">
-            {we.sets.length
-              ? `Easier or harder, for this workout. Its ${we.sets.length} confirmed ${we.sets.length === 1 ? "set moves" : "sets move"} to the step you pick.`
+            {doneSets
+              ? `Easier or harder, for this workout. Its ${doneSets} done ${doneSets === 1 ? "set stays" : "sets stay"} here; the rest continue on the step you pick.`
               : "Easier or harder, for this workout."}
           </P>
           {ladders.map(ladder => (
