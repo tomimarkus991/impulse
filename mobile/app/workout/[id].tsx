@@ -559,11 +559,28 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                 </P>
                 <RpePicker
                   value={workout.rpe}
-                  onChange={n =>
-                    guard(() => {
-                      updateWorkout(workout.id, { rpe: n }).then(reload);
-                    })
-                  }
+                  // Saves straight away, without "This workout is finished": Undo puts it back
+                  onChange={n => {
+                    const before = workout.rpe;
+                    updateWorkout(workout.id, { rpe: n }).then(reload);
+                    setToast({
+                      id: toastId.current++,
+                      title: "RPE saved",
+                      detail: "Tap Undo to put it back",
+                      ms: 8000,
+                      action: {
+                        label: "Undo",
+                        onPress: () => {
+                          updateWorkout(workout.id, { rpe: before }).then(reload);
+                          setToast({
+                            id: toastId.current++,
+                            title: "Undone",
+                            detail: "RPE is back as it was",
+                          });
+                        },
+                      },
+                    });
+                  }}
                 />
               </View>
             )}
