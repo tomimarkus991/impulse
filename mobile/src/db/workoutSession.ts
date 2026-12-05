@@ -520,10 +520,12 @@ export const deleteSet = (setId: string) => {
 
 // ---------- exercises ----------
 
+/** `plannedSets` 0 plans as many sets as last time. */
 export const addSessionExercise = async (
   workoutId: string,
   exerciseId: string,
-  position: number
+  position: number,
+  plannedSets = 0
 ) => {
   await db.insert(workoutExercisesTable).values({
     id: newId(),
@@ -532,7 +534,7 @@ export const addSessionExercise = async (
     position,
     section: "main",
     supersetGroup: null,
-    plannedSets: 0,
+    plannedSets,
     restSec: DEFAULT_REST_SEC,
     status: "added",
   });

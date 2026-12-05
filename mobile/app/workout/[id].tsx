@@ -22,6 +22,7 @@ import { PopoverMenu, PopoverMenuItem } from "../../src/components/ui/PopoverMen
 import { AskSheet } from "../../src/components/ui/AskSheet";
 import { RealButton } from "../../src/components/ui/RealButton";
 import { Sheet } from "../../src/components/ui/Sheet";
+import { StepRow } from "../../src/components/templates/TemplateItemCard";
 import { BodyweightSheet } from "../../src/components/workout/BodyweightSheet";
 import {
   AddExerciseRow,
@@ -168,6 +169,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const [editing, setEditing] = useState<Editing | null>(null);
   const [addingBands, setAddingBands] = useState(false);
   const [picking, setPicking] = useState(false);
+  // How many sets each exercise added from the picker plans; kept for the visit
+  const [setsEach, setSetsEach] = useState(3);
   // "Swap exercise": the card some sets are swapped on, and the exercise picked for them
   const [swapping, setSwapping] = useState<{
     we: SessionExercise;
@@ -1103,6 +1106,16 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           backRef={pickerBack}
           exercises={exercises}
           addedIds={detail.exercises.map(x => x.exerciseId)}
+          header={
+            <StepRow
+              label="Sets for each"
+              text={String(setsEach)}
+              empty={false}
+              onStep={dir => setSetsEach(n => Math.min(10, Math.max(1, n + dir)))}
+              canLess={setsEach > 1}
+              canMore={setsEach < 10}
+            />
+          }
           onToggle={async (e, adding) => {
             if (adding) {
               await addSessionExercise(
@@ -1111,7 +1124,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                 Math.max(
                   -1,
                   ...detail.exercises.filter(x => x.section === "main").map(x => x.position)
-                ) + 1
+                ) + 1,
+                setsEach
               );
               reload();
               cheerExercise(e.name);
