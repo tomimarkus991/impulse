@@ -1,5 +1,5 @@
 import type { Outcome } from "../workout/eventOutcome";
-import { add } from "date-fns";
+import { add, format } from "date-fns";
 import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import { onDataChanged } from "../data/onDataChanged";
@@ -22,9 +22,12 @@ import { totalKg } from "../workout/totalKg";
 import type { HistoryEntry, SetDraft } from "../workout/types";
 import { restsBefore } from "../workout/vsLast";
 import { newId } from "./ids";
+import { deletePainForSets, loadPainForSets, replaceSetPain } from "./pain";
+import type { PainEntry } from "../workout/pain";
 import {
   eventsTable,
   exercisesTable,
+  painTable,
   templateItemsTable,
   workoutExercisesTable,
   workoutSetSegmentsTable,
@@ -36,6 +39,7 @@ import type {
   LoadStyle,
   SelectEvent,
   SelectExercise,
+  SelectPain,
   SelectPreset,
   SelectWorkout,
   SelectWorkoutExercise,
@@ -43,7 +47,11 @@ import type {
   SelectWorkoutSetSegment,
 } from "./types";
 
-export type LoggedSet = SelectWorkoutSet & { segments: SelectWorkoutSetSegment[] };
+export type LoggedSet = SelectWorkoutSet & {
+  segments: SelectWorkoutSetSegment[];
+  /** Where it hurt, from the pain table */
+  pain: PainEntry[];
+};
 export type SessionExercise = SelectWorkoutExercise & {
   exercise: SelectExercise;
   sets: LoggedSet[];
@@ -131,10 +139,15 @@ const loadSets = async (workoutExerciseIds: string[]): Promise<Map<string, Logge
         )
         .orderBy(asc(workoutSetSegmentsTable.position))
     : [];
+  const pain = await loadPainForSets(sets.map(s => s.id));
 
   for (const s of sets) {
     const list = result.get(s.workoutExerciseId) ?? [];
-    list.push({ ...s, segments: segments.filter(g => g.workoutSetId === s.id) });
+    list.push({
+      ...s,
+      segments: segments.filter(g => g.workoutSetId === s.id),
+      pain: pain.get(s.id) ?? [],
+    });
     result.set(s.workoutExerciseId, list);
   }
   return result;
@@ -329,8 +342,22 @@ export const saveOutcome = async (
 
 // ---------- sets ----------
 
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** The workout a set's exercise belongs to and its local day, which date the set's pain rows. */
+const workoutDay = (tx: Tx, workoutExerciseId: string) => {
+  const row = tx
+    .select({ workoutId: workoutsTable.id, startedAt: workoutsTable.startedAt })
+    .from(workoutExercisesTable)
+    .innerJoin(workoutsTable, eq(workoutsTable.id, workoutExercisesTable.workoutId))
+    .where(eq(workoutExercisesTable.id, workoutExerciseId))
+    .all()[0];
+  if (!row) throw new Error(`No workout for exercise ${workoutExerciseId}`);
+  return { workoutId: row.workoutId, date: format(new Date(row.startedAt), "yyyy-MM-dd") };
+};
+
 const insertSegments = (
-  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  tx: Tx,
   setId: string,
   draft: SetDraft,
   loadStyle: LoadStyle,
@@ -384,6 +411,12 @@ export const confirmSet = (
       })
       .run();
     insertSegments(tx, setId, draft, loadStyle, bodyweightKg);
+    const pain = draft.pending?.pain ?? [];
+    if (
+      pain.length &&
+      parseSetTags(tagsOnConfirm(draft.pending?.tags, draft.style)).tags.includes("pain")
+    )
+      replaceSetPain(tx, { id: setId, ...workoutDay(tx, workoutExerciseId) }, pain);
   });
   markDataChanged();
 };
@@ -445,16 +478,28 @@ export const updateSet = (
 };
 
 /** Saves a set's quick tags and note; an empty note is stored as none. */
-export const updateSetNote = (setId: string, tags: SetTags, note: string) => {
-  db.update(workoutSetsTable)
-    .set({ tags: serializeSetTags(tags), note: note.trim() || null })
-    .where(eq(workoutSetsTable.id, setId))
-    .run();
+export const updateSetNote = (
+  set: { id: string; workoutExerciseId: string },
+  tags: SetTags,
+  note: string
+) => {
+  db.transaction(tx => {
+    tx.update(workoutSetsTable)
+      .set({ tags: serializeSetTags(tags), note: note.trim() || null })
+      .where(eq(workoutSetsTable.id, set.id))
+      .run();
+    replaceSetPain(
+      tx,
+      { id: set.id, ...workoutDay(tx, set.workoutExerciseId) },
+      tags.tags.includes("pain") ? tags.pain : []
+    );
+  });
   markDataChanged();
 };
 
 export const deleteSet = (setId: string) => {
   db.transaction(tx => {
+    deletePainForSets(tx, [setId]);
     tx.delete(workoutSetSegmentsTable).where(eq(workoutSetSegmentsTable.workoutSetId, setId)).run();
     tx.delete(workoutSetsTable).where(eq(workoutSetsTable.id, setId)).run();
   });
@@ -489,6 +534,7 @@ export type SessionSnapshot = {
   exercises: SelectWorkoutExercise[];
   sets: SelectWorkoutSet[];
   segments: SelectWorkoutSetSegment[];
+  pain: SelectPain[];
 };
 
 const sessionRows = (tx: Pick<typeof db, "select">, workoutId: string) => {
@@ -521,7 +567,19 @@ const sessionRows = (tx: Pick<typeof db, "select">, workoutId: string) => {
         )
         .all()
     : [];
-  return { exercises, sets, segments };
+  const pain = sets.length
+    ? tx
+        .select()
+        .from(painTable)
+        .where(
+          inArray(
+            painTable.setId,
+            sets.map(s => s.id)
+          )
+        )
+        .all()
+    : [];
+  return { exercises, sets, segments, pain };
 };
 
 export const snapshotSession = (workoutId: string): SessionSnapshot => ({
@@ -533,6 +591,15 @@ export const snapshotSession = (workoutId: string): SessionSnapshot => ({
 export const restoreSession = (snapshot: SessionSnapshot) => {
   db.transaction(tx => {
     const now = sessionRows(tx, snapshot.workoutId);
+    if (now.pain.length)
+      tx.delete(painTable)
+        .where(
+          inArray(
+            painTable.id,
+            now.pain.map(p => p.id)
+          )
+        )
+        .run();
     if (now.segments.length)
       tx.delete(workoutSetSegmentsTable)
         .where(
@@ -559,6 +626,7 @@ export const restoreSession = (snapshot: SessionSnapshot) => {
     if (snapshot.sets.length) tx.insert(workoutSetsTable).values(snapshot.sets).run();
     if (snapshot.segments.length)
       tx.insert(workoutSetSegmentsTable).values(snapshot.segments).run();
+    if (snapshot.pain.length) tx.insert(painTable).values(snapshot.pain).run();
   });
   markDataChanged();
 };
@@ -572,6 +640,7 @@ export const removeSessionExercise = (id: string) => {
       .all()
       .map(s => s.id);
     if (setIds.length) {
+      deletePainForSets(tx, setIds);
       tx.delete(workoutSetSegmentsTable)
         .where(inArray(workoutSetSegmentsTable.workoutSetId, setIds))
         .run();

@@ -3,6 +3,7 @@ import { and, eq, gte, inArray, isNotNull, lt } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import { markDataChanged } from "../sync/upload";
 import { workoutMinutes } from "../utils/week";
+import { deletePainForWorkout } from "./pain";
 import {
   workoutExercisesTable,
   workoutSetSegmentsTable,
@@ -134,6 +135,7 @@ export const deleteWorkoutTx = (tx: Tx, workoutId: string) => {
       .where(inArray(workoutSetsTable.workoutExerciseId, exerciseIds))
       .run();
   }
+  deletePainForWorkout(tx, workoutId);
   tx.delete(workoutExercisesTable).where(eq(workoutExercisesTable.workoutId, workoutId)).run();
   tx.delete(workoutsTable).where(eq(workoutsTable.id, workoutId)).run();
 };

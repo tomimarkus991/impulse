@@ -770,7 +770,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           initialNote={noting.set.note}
           onClose={() => setNotingSetId(null)}
           onSave={(tags, note) => {
-            updateSetNote(noting.set.id, tags, note);
+            updateSetNote(noting.set, tags, note);
             setNotingSetId(null);
             reload();
           }}
