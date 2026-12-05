@@ -332,48 +332,51 @@ export const KgPicker = ({
           size={buttonSize}
           disabled={kg == null}
         />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${kg ?? 0} kg, tap to type`}
-          onPress={() => !typing && startTyping()}
-          className="items-center flex-1"
-        >
-          {typing ? (
-            <TextInput
-              autoFocus
-              accessibilityLabel="Kg"
-              keyboardType="decimal-pad"
-              defaultValue={kg?.toString() ?? ""}
-              placeholder="0"
-              placeholderTextColor="#6b6b6e"
-              selectTextOnFocus
-              onChangeText={t => (typed.current = t)}
-              onEndEditing={finishTyping}
-              className="text-center text-white"
-              style={[
-                inputTextStyle,
-                { fontFamily: "Rubik-SemiBold", fontSize: numberSize, minWidth: 100 },
-              ]}
-            />
-          ) : (
-            <Animated.View style={nudgeStyle}>
-              <P
-                style={{
-                  fontSize: numberSize,
-                  lineHeight: numberSize * 1.3,
-                  color: kg == null ? "#6b6b70" : "#fff",
-                }}
-                fontFamily="Rubik-SemiBold"
-              >
-                {kg == null ? "0" : `${plus}${kg}`}
-                <P className="text-[#a1a1a6]" style={{ fontSize: numberSize * 0.5 }}>
-                  {" kg"}
+        {/* Only the number and pen open typing, so a slightly-off tap on − / + doesn't */}
+        <View className="items-center flex-1">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${kg ?? 0} kg, tap to type`}
+            onPress={() => !typing && startTyping()}
+            className="items-center"
+          >
+            {typing ? (
+              <TextInput
+                autoFocus
+                accessibilityLabel="Kg"
+                keyboardType="decimal-pad"
+                defaultValue={kg?.toString() ?? ""}
+                placeholder="0"
+                placeholderTextColor="#6b6b6e"
+                selectTextOnFocus
+                onChangeText={t => (typed.current = t)}
+                onEndEditing={finishTyping}
+                className="text-center text-white"
+                style={[
+                  inputTextStyle,
+                  { fontFamily: "Rubik-SemiBold", fontSize: numberSize, minWidth: 100 },
+                ]}
+              />
+            ) : (
+              <Animated.View style={nudgeStyle}>
+                <P
+                  style={{
+                    fontSize: numberSize,
+                    lineHeight: numberSize * 1.3,
+                    color: kg == null ? "#6b6b70" : "#fff",
+                  }}
+                  fontFamily="Rubik-SemiBold"
+                >
+                  {kg == null ? "0" : `${plus}${kg}`}
+                  <P className="text-[#a1a1a6]" style={{ fontSize: numberSize * 0.5 }}>
+                    {" kg"}
+                  </P>
                 </P>
-              </P>
-            </Animated.View>
-          )}
-          <EditPen />
-        </Pressable>
+              </Animated.View>
+            )}
+            <EditPen />
+          </Pressable>
+        </View>
         <StepButton
           icon="add"
           label={`${step} kg more`}

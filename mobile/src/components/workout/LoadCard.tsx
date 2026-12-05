@@ -77,64 +77,67 @@ export const LoadCard = ({
       <PlateStack kg={value.loadKg} onBar={onBar} scale={0.7} />
       <View className="flex-row items-center justify-between">
         <StepButton icon="remove" label={`${step} kg less`} size={44} onStep={() => onStep(-1)} />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Type the weight"
-          onPress={() => (typing ? input.current?.focus() : startTyping())}
-          hitSlop={6}
-          className="items-center flex-1"
-        >
-          <View className="flex-row items-baseline gap-1">
-            {typing ? (
-              <>
-                {loadStyle === "bodyweight" && <P style={[NUMBER_STYLE, { color: "#fff" }]}>+</P>}
-                <TextInput
-                  ref={input}
-                  accessibilityLabel={loadStyle === "bodyweight" ? "Added kg" : "Weight kg"}
-                  autoFocus
-                  selectTextOnFocus
-                  keyboardType="decimal-pad"
-                  returnKeyType="done"
-                  placeholder="0"
-                  placeholderTextColor="#6b6b6e"
-                  value={text}
-                  onChangeText={t => {
-                    setText(t);
-                    onChange({ ...value, loadKg: toNumber(t) || null });
-                  }}
-                  onBlur={() => setTyping(false)}
-                  onSubmitEditing={() => setTyping(false)}
-                  // Underlined while typing, so it reads as a field and not the plain number
-                  style={[
-                    inputTextStyle,
-                    NUMBER_STYLE,
-                    {
-                      color: "#fff",
-                      minWidth: 56,
-                      textAlign: "center",
-                      paddingVertical: 0,
-                      borderBottomWidth: 2,
-                      borderBottomColor: KG_COLOR,
-                    },
-                  ]}
-                />
-              </>
-            ) : (
-              <RollingNumber value={loadNumber(value, loadStyle)} distance={14}>
-                {v => <P style={[NUMBER_STYLE, { color: empty ? "#6b6b6e" : "#fff" }]}>{v}</P>}
-              </RollingNumber>
-            )}
-            <P className="text-lg text-[#a1a1a6]" fontFamily="Rubik-SemiBold">
-              kg
-            </P>
-          </View>
-          <View className="flex-row items-center gap-1">
-            <P className="text-[13px]" fontFamily="Rubik-SemiBold" style={{ color: KG_COLOR }}>
-              {typing ? "type the kg" : loadCaption(value, loadStyle)}
-            </P>
-            {!typing && <EditPen />}
-          </View>
-        </Pressable>
+        {/* Only the number, caption and pen open typing: the gap beside them belongs to − and +,
+            so a slightly-off tap on − doesn't open the keyboard */}
+        <View className="items-center flex-1">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Type the weight"
+            onPress={() => (typing ? input.current?.focus() : startTyping())}
+            className="items-center"
+          >
+            <View className="flex-row items-baseline gap-1">
+              {typing ? (
+                <>
+                  {loadStyle === "bodyweight" && <P style={[NUMBER_STYLE, { color: "#fff" }]}>+</P>}
+                  <TextInput
+                    ref={input}
+                    accessibilityLabel={loadStyle === "bodyweight" ? "Added kg" : "Weight kg"}
+                    autoFocus
+                    selectTextOnFocus
+                    keyboardType="decimal-pad"
+                    returnKeyType="done"
+                    placeholder="0"
+                    placeholderTextColor="#6b6b6e"
+                    value={text}
+                    onChangeText={t => {
+                      setText(t);
+                      onChange({ ...value, loadKg: toNumber(t) || null });
+                    }}
+                    onBlur={() => setTyping(false)}
+                    onSubmitEditing={() => setTyping(false)}
+                    // Underlined while typing, so it reads as a field and not the plain number
+                    style={[
+                      inputTextStyle,
+                      NUMBER_STYLE,
+                      {
+                        color: "#fff",
+                        minWidth: 56,
+                        textAlign: "center",
+                        paddingVertical: 0,
+                        borderBottomWidth: 2,
+                        borderBottomColor: KG_COLOR,
+                      },
+                    ]}
+                  />
+                </>
+              ) : (
+                <RollingNumber value={loadNumber(value, loadStyle)} distance={14}>
+                  {v => <P style={[NUMBER_STYLE, { color: empty ? "#6b6b6e" : "#fff" }]}>{v}</P>}
+                </RollingNumber>
+              )}
+              <P className="text-lg text-[#a1a1a6]" fontFamily="Rubik-SemiBold">
+                kg
+              </P>
+            </View>
+            <View className="flex-row items-center gap-1">
+              <P className="text-[13px]" fontFamily="Rubik-SemiBold" style={{ color: KG_COLOR }}>
+                {typing ? "type the kg" : loadCaption(value, loadStyle)}
+              </P>
+              {!typing && <EditPen />}
+            </View>
+          </Pressable>
+        </View>
         <StepButton icon="add" label={`${step} kg more`} size={44} onStep={() => onStep(1)} />
       </View>
       <KgSlider
