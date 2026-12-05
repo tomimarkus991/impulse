@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { diffLineText, removeReason, templateDiff, toSkip } from "../templateDiff";
+import { diffRowText, templateDiff, toSkip } from "../templateDiff";
 
 const item = (id: string, exerciseId: string, sets: number) => ({ id, exerciseId, sets });
 const done = (exerciseId: string, status: string, plannedSets: number, workSets: number) => ({
@@ -54,7 +54,16 @@ describe("toSkip", () => {
   });
 });
 
-describe("diffLineText", () => {
+describe("diffRowText", () => {
+  const names: Record<string, string> = {
+    push: "Push-ups",
+    dip: "Dips",
+    hspu: "Wall HSPU",
+    pike: "Pike",
+    raise: "Raises",
+    lsit: "L-sit",
+  };
+  const name = (id: string) => names[id] ?? "Exercise";
   const add = {
     type: "add" as const,
     workoutExerciseId: "we",
@@ -62,36 +71,103 @@ describe("diffLineText", () => {
     sets: 3,
     checked: true,
   };
+  const remove = {
+    type: "remove" as const,
+    templateItemId: "t",
+    exerciseId: "dip",
+    checked: false,
+  };
 
-  it("says nothing extra the first time an exercise is added", () => {
-    expect(diffLineText(add, "Push-ups")).toBe("Add Push-ups to template");
-    expect(diffLineText(add, "Push-ups", 0)).toBe("Add Push-ups to template");
+  it("names an added exercise and how many sets it got", () => {
+    expect(diffRowText(add, { name })).toEqual({
+      kind: "add",
+      title: "Push-ups",
+      reason: "did 3 sets",
+      label: "Add Push-ups to template, did 3 sets",
+    });
+    expect(diffRowText({ ...add, sets: 1 }, { name, pastAdds: 0 }).reason).toBe("did 1 set");
   });
 
   it("counts this workout on top of earlier adds", () => {
-    expect(diffLineText(add, "Push-ups", 1)).toBe("Add Push-ups to template · added 2 times");
+    expect(diffRowText(add, { name, pastAdds: 1 }).reason).toBe("did 3 sets · added 2 times");
   });
 
-  it("keeps the remove and sets wording", () => {
+  it("says a remove line was skipped, with why when spots were given", () => {
+    expect(diffRowText(remove, { name, skipped: { label: null } })).toEqual({
+      kind: "remove",
+      title: "Dips",
+      reason: "skipped",
+      label: "Remove Dips from template, skipped",
+    });
+    expect(diffRowText(remove, { name, skipped: { label: "🤕 Left elbow 5" } }).reason).toBe(
+      "skipped · 🤕 Left elbow 5"
+    );
+  });
+
+  it("says a remove line with no workout row was removed from the workout", () => {
+    expect(diffRowText(remove, { name }).reason).toBe("removed from the workout");
+    expect(diffRowText(remove, { name, skipped: null }).reason).toBe("removed from the workout");
+  });
+
+  it("shows a set change as from → to", () => {
     expect(
-      diffLineText(
-        { type: "remove", templateItemId: "t", exerciseId: "dip", checked: false },
-        "Dips"
-      )
-    ).toBe("Remove Dips from template");
-    expect(
-      diffLineText(
+      diffRowText(
         { type: "sets", templateItemId: "t", exerciseId: "dip", from: 3, to: 4, checked: false },
-        "Dips"
+        { name }
       )
-    ).toBe("Dips: 3 → 4 sets");
+    ).toEqual({
+      kind: "sets",
+      title: "Dips",
+      reason: "3 → 4 sets",
+      label: "Dips: 3 → 4 sets",
+    });
   });
-});
 
-describe("removeReason", () => {
-  it("says why removing is suggested", () => {
-    expect(removeReason("skipped")).toBe("Suggested because you skipped it today");
-    expect(removeReason("planned")).toBe("Suggested because you didn't do it today");
-    expect(removeReason(undefined)).toBe("Suggested because you removed it from this workout");
+  it("titles the order line and lists what moved", () => {
+    expect(
+      diffRowText(
+        {
+          type: "order",
+          moves: [
+            { exerciseId: "dip", afterExerciseId: "hspu" },
+            { exerciseId: "pike", afterExerciseId: null },
+          ],
+          changes: [],
+          checked: false,
+        },
+        { name }
+      )
+    ).toEqual({
+      kind: "order",
+      title: "Keep today's order",
+      reason: "Dips after Wall HSPU, Pike first",
+      label: "Keep today's order: Dips after Wall HSPU, Pike first",
+    });
+  });
+
+  it("titles the supersets line and lists the groups", () => {
+    expect(
+      diffRowText(
+        {
+          type: "supersets",
+          together: [["raise", "dip"]],
+          alone: ["pike", "lsit"],
+          changes: [],
+          checked: false,
+        },
+        { name }
+      )
+    ).toEqual({
+      kind: "supersets",
+      title: "Keep today's supersets",
+      reason: "Raises + Dips together; Pike, L-sit on their own",
+      label: "Keep today's supersets: Raises + Dips together; Pike, L-sit on their own",
+    });
+    expect(
+      diffRowText(
+        { type: "supersets", together: [["raise", "dip"]], alone: [], changes: [], checked: false },
+        { name }
+      ).reason
+    ).toBe("Raises + Dips together");
   });
 });

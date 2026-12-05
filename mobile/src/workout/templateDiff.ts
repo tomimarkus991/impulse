@@ -96,50 +96,66 @@ export const templateDiff = (template: TemplateRef[], done: DoneRef[]): DiffLine
   return [...added, ...removed, ...removedFromWorkout, ...more];
 };
 
-/**
- * The small grey line under a "Remove X from template" line, saying why it's suggested.
- * `statusBefore` is the exercise's status before finishing (undefined: removed from the workout).
- */
-export const removeReason = (statusBefore: string | undefined) =>
-  statusBefore === undefined
-    ? "Suggested because you removed it from this workout"
-    : statusBefore === "skipped"
-      ? "Suggested because you skipped it today"
-      : "Suggested because you didn't do it today";
-
 /** Planned exercises with zero confirmed sets (warm-ups count) become `skipped` at finish. */
 export const toSkip = (done: DoneRef[]) =>
   done.filter(d => d.status === "planned" && (d.confirmedSets ?? d.workSets) === 0).map(d => d.id);
 
+/** What a checklist row says: an icon kind, a bold title, a small grey reason, and one spoken sentence. */
+export type DiffRowText = { kind: DiffLine["type"]; title: string; reason: string; label: string };
+
 /**
- * The checklist text for a line. `pastAdds` counts earlier finished workouts of the same preset
+ * The checklist row for a line. `pastAdds` counts earlier finished workouts of the same preset
  * where this exercise was added on top of the template; the current workout makes one more.
+ * `skipped` is a remove line's session row (with its skip label, null without spots); none means
+ * the exercise was removed from the workout.
  */
-export const diffLineText = (
-  line: Exclude<DiffLine, { type: "order" } | { type: "supersets" }>,
-  name: string,
-  pastAdds = 0
-) =>
-  line.type === "add"
-    ? `Add ${name} to template${pastAdds > 0 ? ` · added ${pastAdds + 1} times` : ""}`
-    : line.type === "remove"
-      ? `Remove ${name} from template`
-      : `${name}: ${line.from} → ${line.to} sets`;
-
-/** "Keep today's supersets: Raises + Dips together; Pike, L-sit on their own" */
-export const supersetLineText = (change: SupersetChange, name: (exerciseId: string) => string) => {
-  const parts = [
-    ...change.together.map(g => `${g.map(name).join(" + ")} together`),
-    ...(change.alone.length ? [`${change.alone.map(name).join(", ")} on their own`] : []),
-  ];
-  return `Keep today's supersets: ${parts.join("; ")}`;
+export const diffRowText = (
+  line: DiffLine,
+  ctx: {
+    name: (exerciseId: string) => string;
+    pastAdds?: number;
+    skipped?: { label: string | null } | null;
+  }
+): DiffRowText => {
+  const { name } = ctx;
+  switch (line.type) {
+    case "add": {
+      const pastAdds = ctx.pastAdds ?? 0;
+      const title = name(line.exerciseId);
+      const reason = `did ${line.sets} ${line.sets === 1 ? "set" : "sets"}${
+        pastAdds > 0 ? ` · added ${pastAdds + 1} times` : ""
+      }`;
+      return { kind: "add", title, reason, label: `Add ${title} to template, ${reason}` };
+    }
+    case "remove": {
+      const title = name(line.exerciseId);
+      const reason = ctx.skipped
+        ? ["skipped", ctx.skipped.label].filter(Boolean).join(" · ")
+        : "removed from the workout";
+      return { kind: "remove", title, reason, label: `Remove ${title} from template, ${reason}` };
+    }
+    case "sets": {
+      const title = name(line.exerciseId);
+      const reason = `${line.from} → ${line.to} sets`;
+      return { kind: "sets", title, reason, label: `${title}: ${reason}` };
+    }
+    case "order": {
+      const title = "Keep today's order";
+      const reason = line.moves
+        .map(
+          m =>
+            `${name(m.exerciseId)} ${m.afterExerciseId ? `after ${name(m.afterExerciseId)}` : "first"}`
+        )
+        .join(", ");
+      return { kind: "order", title, reason, label: `${title}: ${reason}` };
+    }
+    case "supersets": {
+      const title = "Keep today's supersets";
+      const reason = [
+        ...line.together.map(g => `${g.map(name).join(" + ")} together`),
+        ...(line.alone.length ? [`${line.alone.map(name).join(", ")} on their own`] : []),
+      ].join("; ");
+      return { kind: "supersets", title, reason, label: `${title}: ${reason}` };
+    }
+  }
 };
-
-/** "Keep today's order: Dips after Wall HSPU, Pike first" */
-export const orderLineText = (moves: OrderMove[], name: (exerciseId: string) => string) =>
-  `Keep today's order: ${moves
-    .map(
-      m =>
-        `${name(m.exerciseId)} ${m.afterExerciseId ? `after ${name(m.afterExerciseId)}` : "first"}`
-    )
-    .join(", ")}`;

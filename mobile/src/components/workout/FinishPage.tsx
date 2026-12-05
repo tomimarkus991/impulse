@@ -22,14 +22,8 @@ import {
   workoutVolumeKg,
 } from "../../workout/finishSummary";
 import { routineOrder, routineSupersets } from "../../workout/routineOrder";
-import {
-  DiffLine,
-  diffLineText,
-  orderLineText,
-  supersetLineText,
-  removeReason,
-  templateDiff,
-} from "../../workout/templateDiff";
+import { skipLabel } from "../../workout/pain";
+import { DiffLine, DiffRowText, diffRowText, templateDiff } from "../../workout/templateDiff";
 import { sortLayout } from "../../workout/templateLayout";
 import type { SetDraft } from "../../workout/types";
 import { P } from "../P";
@@ -44,6 +38,42 @@ const GREEN = "#30D158";
 const RED = "#FF6961";
 const MUTED = "#8e8e93";
 const CARD = "#2c2c2b";
+
+/** The checklist's icon tile per line kind: what it shows, in which colour, on which tint */
+const ROW_ICON: Record<
+  DiffRowText["kind"],
+  {
+    icon?: React.ComponentProps<typeof Ionicons>["name"];
+    glyph?: string;
+    color: string;
+    bg: string;
+  }
+> = {
+  add: { icon: "add", color: GREEN, bg: "rgba(48,209,88,0.15)" },
+  remove: { icon: "remove", color: "#ff6961", bg: "rgba(255,69,58,0.15)" },
+  // "×" as in sets × reps: the count changes, nothing is added
+  sets: { glyph: "×", color: GREEN, bg: "rgba(48,209,88,0.15)" },
+  order: { icon: "swap-vertical", color: "#64d2ff", bg: "rgba(10,132,255,0.15)" },
+  supersets: { icon: "link", color: "#64d2ff", bg: "rgba(10,132,255,0.15)" },
+};
+
+const RowIcon = ({ kind }: { kind: DiffRowText["kind"] }) => {
+  const { icon, glyph, color, bg } = ROW_ICON[kind];
+  return (
+    <View
+      className="items-center justify-center size-6 rounded-[7px]"
+      style={{ backgroundColor: bg }}
+    >
+      {icon ? (
+        <Ionicons name={icon} size={16} color={color} />
+      ) : (
+        <P className="text-[16px] leading-[18px]" fontFamily="Rubik-Bold" style={{ color }}>
+          {glyph}
+        </P>
+      )}
+    </View>
+  );
+};
 
 /** One block of the page. A section with no body is left out, title and all. */
 type Section = { key: string; title?: string; body: React.ReactNode | null };
@@ -237,39 +267,48 @@ export const FinishPage = ({
     </View>
   );
 
+  const rowText = (line: DiffLine) => {
+    if (line.type !== "remove")
+      return diffRowText(line, {
+        name,
+        pastAdds: line.type === "add" ? pastAdds.get(line.exerciseId) : undefined,
+      });
+    // A remove line's exercise still has its row when skipped; removed from the workout, it has none
+    const we = detail.exercises.find(e => e.exerciseId === line.exerciseId);
+    return diffRowText(line, { name, skipped: we ? { label: skipLabel(we.skipPain) } : null });
+  };
+
   const checklist = (
-    <View className="px-3 py-1 rounded-[14px]" style={{ backgroundColor: CARD }}>
-      {lines.map((line, i) => (
-        <Pressable
-          key={i}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: line.checked }}
-          onPress={() =>
-            setLines(ls => ls.map((l, j) => (j === i ? { ...l, checked: !l.checked } : l)))
-          }
-          className="flex-row items-center gap-3 min-h-[48px]"
-        >
-          <Ionicons
-            name={line.checked ? "checkbox" : "square-outline"}
-            size={24}
-            color={line.checked ? "#0A84FF" : MUTED}
-          />
-          <View className="flex-1 py-2">
-            <P className="text-[16px]">
-              {line.type === "order"
-                ? orderLineText(line.moves, name)
-                : line.type === "supersets"
-                  ? supersetLineText(line, name)
-                  : diffLineText(line, name(line.exerciseId), pastAdds.get(line.exerciseId))}
-            </P>
-            {line.type === "remove" && (
-              <P className="text-[13px] text-[#8e8e93]">
-                {removeReason(detail.exercises.find(e => e.exerciseId === line.exerciseId)?.status)}
+    <View className="overflow-hidden rounded-[14px]" style={{ backgroundColor: "#2a2a29" }}>
+      {lines.map((line, i) => {
+        const row = rowText(line);
+        return (
+          <Pressable
+            key={i}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: line.checked }}
+            accessibilityLabel={row.label}
+            onPress={() =>
+              setLines(ls => ls.map((l, j) => (j === i ? { ...l, checked: !l.checked } : l)))
+            }
+            className="flex-row items-center gap-3 px-3 py-2.5 min-h-[52px]"
+            style={i > 0 ? { borderTopWidth: 1, borderTopColor: "#353534" } : undefined}
+          >
+            <RowIcon kind={row.kind} />
+            <View className="flex-1 gap-0.5">
+              <P className="text-[15px] text-white" fontFamily="Rubik-Medium" numberOfLines={2}>
+                {row.title}
               </P>
-            )}
-          </View>
-        </Pressable>
-      ))}
+              <P className="text-[12px] text-[#8e8e93]">{row.reason}</P>
+            </View>
+            <Ionicons
+              name={line.checked ? "checkbox" : "square-outline"}
+              size={24}
+              color={line.checked ? "#0A84FF" : MUTED}
+            />
+          </Pressable>
+        );
+      })}
     </View>
   );
 
