@@ -18,6 +18,7 @@ import { formatClock } from "../../workout/formatClock";
 import { activeMs, isPaused, WorkoutTiming } from "../../workout/pause";
 import { clearRestTimer, extendRestTimer } from "../../workout/restTimerStore";
 import { useRestTimer } from "../../workout/useRestTimer";
+import { READINESS, readinessFace } from "../../workout/readiness";
 import { P } from "../P";
 import { HeroBackdrop, HeroIconButton } from "../presets/PresetHero";
 import { Lip } from "../ui/Lip";
@@ -269,6 +270,8 @@ type HeroProps = {
   /** Set once the workout is finished: shows a green "Finished" label with when */
   finishedAt: string | null;
   bodyweightKg: number | null;
+  /** The face picked at the start, shown next to bodyweight */
+  readiness: number | null;
   progress: { done: number; planned: number; ratio: number };
   onFinish: () => void;
   onMenu: () => void;
@@ -285,6 +288,7 @@ export const WorkoutHero = ({
   onResume,
   finishedAt,
   bodyweightKg,
+  readiness,
   progress,
   onFinish,
   onMenu,
@@ -295,6 +299,8 @@ export const WorkoutHero = ({
   // While resting, the rest countdown replaces the workout clock
   const { timer } = useRestTimer();
   const resting = active && !!timer;
+  const face = readinessFace(readiness);
+  const feltLabel = READINESS.find(r => r.value === readiness)?.label;
   return (
     // Glides to its new height when the rest panel comes and goes
     <Animated.View
@@ -385,6 +391,11 @@ export const WorkoutHero = ({
             <Ionicons name="pencil" size={13} color="#fff" />
           </View>
         </Pressable>
+        {face && (
+          <P className="text-[22px] leading-8" accessibilityLabel={`Felt ${feltLabel}`}>
+            {face}
+          </P>
+        )}
       </View>
       <View className="gap-1.5 mt-4">
         <ProgressBar ratio={progress.ratio} height={8} />

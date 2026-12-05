@@ -37,6 +37,7 @@ import { FinishPage } from "../../src/components/workout/FinishPage";
 import { RunEditor } from "../../src/components/workout/RunEditor";
 import { SetEditor } from "../../src/components/workout/SetEditor";
 import { SetNoteSheet } from "../../src/components/workout/SetNoteSheet";
+import { ReadinessCard } from "../../src/components/workout/ReadinessCard";
 import { RpePicker } from "../../src/components/workout/RpePicker";
 import { SLIM_BAR_HEIGHT, SlimBar, WorkoutHero } from "../../src/components/workout/WorkoutHero";
 import { createEquipment, loadEquipment } from "../../src/db/equipment";
@@ -86,6 +87,7 @@ import { bandsFor } from "../../src/workout/setBands";
 import { applyPlannedDrafts } from "../../src/workout/plannedDrafts";
 import { defaultDraft } from "../../src/workout/setBlocks";
 import { isPaused } from "../../src/workout/pause";
+import { showReadiness } from "../../src/workout/readiness";
 import { afterConfirm } from "../../src/workout/restTimer";
 import {
   clearRestTimer,
@@ -200,6 +202,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const [celebrating, setCelebrating] = useState<Set<string>>(new Set());
   const [pinned, setPinned] = useState(false);
   const [heroHeight, setHeroHeight] = useState(0);
+  const [readinessDismissed, setReadinessDismissed] = useState(false);
   // A quick cheer from the top for each set or exercise added; the new row glows meanwhile
   const [toast, setToast] = useState<Toast | null>(null);
   const [freshId, setFreshId] = useState<string | null>(null);
@@ -533,6 +536,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
               active={isActive}
               finishedAt={workout.status === "finished" ? workout.finishedAt : null}
               bodyweightKg={workout.bodyweightKg}
+              readiness={workout.readiness}
               progress={progress}
               onFinish={() => setConfirmingEnd(true)}
               onMenu={() => setMenuOpen(true)}
@@ -553,6 +557,16 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                       updateWorkout(workout.id, { rpe: n }).then(reload);
                     })
                   }
+                />
+              </View>
+            )}
+            {showReadiness(workout, { loggedSets: setCount, dismissed: readinessDismissed }) && (
+              <View className="mb-4">
+                <ReadinessCard
+                  onPick={value => {
+                    updateWorkout(workout.id, { readiness: value }).then(reload);
+                  }}
+                  onDismiss={() => setReadinessDismissed(true)}
                 />
               </View>
             )}

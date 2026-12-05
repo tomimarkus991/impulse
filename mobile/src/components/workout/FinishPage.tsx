@@ -21,6 +21,7 @@ import {
   vsLastTime,
   workoutVolumeKg,
 } from "../../workout/finishSummary";
+import { readinessFace } from "../../workout/readiness";
 import { routineOrder, routineSupersets } from "../../workout/routineOrder";
 import {
   DiffLine,
@@ -310,6 +311,7 @@ export const FinishPage = ({
   const subtitle = [
     format(new Date(workout.startedAt), "EEE d MMM"),
     workout.bodyweightKg != null ? `${workout.bodyweightKg} kg` : null,
+    workout.readiness != null ? `${readinessFace(workout.readiness)} ready` : null,
   ]
     .filter(Boolean)
     .join(" · ");
