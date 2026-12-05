@@ -71,7 +71,7 @@ public class SnapshotService {
         return new SnapshotInfoDto(user.getLastSnapshotAt(), events.size(), presets.size());
     }
 
-    /** Same checks and messages as @Valid gave, plus the v2 list shape. */
+    /** Same checks and messages as @Valid gave, plus the v2 list shapes and, from v3, the pain list. */
     private SnapshotDto validate(JsonNode body) {
         if (body == null || !body.isObject()) {
             throw new SnapshotValidationException("Malformed request body");
@@ -90,12 +90,15 @@ public class SnapshotService {
                     throw new SnapshotValidationException(v.getPropertyPath() + " " + v.getMessage());
                 });
 
-        if (snapshot.version() == 2) {
+        if (snapshot.version() >= 2) {
             for (String list : V2_LISTS) {
                 if (!body.path(list).isArray()) {
                     throw new SnapshotValidationException(list + " must be an array");
                 }
             }
+        }
+        if (snapshot.version() >= 3 && !body.path("pain").isArray()) {
+            throw new SnapshotValidationException("pain must be an array");
         }
         return snapshot;
     }

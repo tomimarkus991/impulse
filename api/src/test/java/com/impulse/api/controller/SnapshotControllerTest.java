@@ -152,6 +152,24 @@ class SnapshotControllerTest extends IntegrationTest {
     }
 
     @Test
+    void putV3_isAcceptedWithPain() throws Exception {
+        putSnapshot(token, SNAPSHOT_V2.replace("\"version\": 2", "\"version\": 3, \"pain\": []"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get(PATH).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(3))
+                .andExpect(jsonPath("$.pain").isEmpty());
+    }
+
+    @Test
+    void put_rejectsAV3BodyWithoutPain() throws Exception {
+        putSnapshot(token, SNAPSHOT_V2.replace("\"version\": 2", "\"version\": 3"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("pain must be an array"));
+    }
+
+    @Test
     void putV1_isStillAcceptedAndReturnedAsUploaded() throws Exception {
         putSnapshot(token, SNAPSHOT).andExpect(status().isOk());
 
@@ -186,9 +204,9 @@ class SnapshotControllerTest extends IntegrationTest {
 
     @Test
     void put_rejectsAWrongVersion() throws Exception {
-        putSnapshot(token, SNAPSHOT.replace("\"version\": 1", "\"version\": 3"))
+        putSnapshot(token, SNAPSHOT.replace("\"version\": 1", "\"version\": 4"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("version must be 1 or 2"));
+                .andExpect(jsonPath("$.error").value("version must be 1, 2 or 3"));
     }
 
     @Test

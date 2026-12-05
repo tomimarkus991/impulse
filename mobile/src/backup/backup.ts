@@ -2,6 +2,7 @@ import type {
   SelectEquipment,
   SelectEvent,
   SelectExercise,
+  SelectPain,
   SelectPreset,
   SelectTemplateItem,
   SelectWorkout,
@@ -12,7 +13,7 @@ import type {
 import { sourceByDate } from "../workout/source";
 
 export const BACKUP_APP = "impulse";
-export const BACKUP_VERSION = 2;
+export const BACKUP_VERSION = 3;
 
 export type WorkoutData = {
   equipment: SelectEquipment[];
@@ -22,13 +23,14 @@ export type WorkoutData = {
   workoutExercises: SelectWorkoutExercise[];
   workoutSets: SelectWorkoutSet[];
   workoutSetSegments: SelectWorkoutSetSegment[];
+  pain: SelectPain[];
 };
 
 export type Backup = WorkoutData & {
   app: typeof BACKUP_APP;
   version: typeof BACKUP_VERSION;
   /** Version of the parsed file. Restore reseeds exercises after a v1 file. Not serialised meaningfully. */
-  sourceVersion: 1 | 2;
+  sourceVersion: 1 | 2 | 3;
   exportedAt: string;
   events: SelectEvent[];
   presets: SelectPreset[];
@@ -42,6 +44,7 @@ export const emptyWorkoutData = (): WorkoutData => ({
   workoutExercises: [],
   workoutSets: [],
   workoutSetSegments: [],
+  pain: [],
 });
 
 export class BackupError extends Error {}
@@ -314,6 +317,27 @@ const parseSegment = (value: unknown, i: number): SelectWorkoutSetSegment => {
   };
 };
 
+const parsePain = (value: unknown, i: number): SelectPain => {
+  const r = requireFields("Pain", value, i, {
+    id: "string",
+    date: "string",
+    kind: "string",
+    part: "string",
+    score: "number",
+  });
+  return {
+    id: r.id as string,
+    date: r.date as string,
+    kind: r.kind as string,
+    part: r.part as string,
+    side: str(r.side),
+    score: r.score as number,
+    setId: str(r.setId),
+    workoutId: str(r.workoutId),
+    note: str(r.note),
+  };
+};
+
 const listOf = <T>(
   data: Record<string, unknown>,
   key: string,
@@ -335,7 +359,7 @@ export const parseBackup = (text: string): Backup => {
   }
 
   if (!isRecord(data) || data.app !== BACKUP_APP) return fail("The file isn't an Impulse backup");
-  if (data.version !== 1 && data.version !== 2) {
+  if (data.version !== 1 && data.version !== 2 && data.version !== 3) {
     return fail(`Unsupported backup version ${data.version}`);
   }
   if (!Array.isArray(data.events) || !Array.isArray(data.presets)) {
@@ -353,6 +377,8 @@ export const parseBackup = (text: string): Backup => {
           workoutExercises: listOf(data, "workoutExercises", parseWorkoutExercise),
           workoutSets: listOf(data, "workoutSets", parseWorkoutSet),
           workoutSetSegments: listOf(data, "workoutSetSegments", parseSegment),
+          // Absent before version 3
+          pain: data.version === 3 ? listOf(data, "pain", parsePain) : [],
         };
 
   return {

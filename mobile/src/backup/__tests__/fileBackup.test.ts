@@ -33,6 +33,7 @@ import {
   exercisesTable,
   presetsTable,
   workoutSetSegmentsTable,
+  painTable,
 } from "../../db/schema";
 import seed from "../../db/seed/exercises.json";
 import { planSeed, seedExercises } from "../../db/seed/seedExercises";
@@ -139,9 +140,9 @@ describe("restoreBackup", () => {
     await restoreBackup(createBackup([], [], now));
 
     const deletes = calls.filter(c => c.op === "delete").map(c => c.table);
-    expect(deletes).toHaveLength(9);
-    expect(deletes[0]).toBe(workoutSetSegmentsTable);
-    expect(deletes[8]).toBe(presetsTable);
+    expect(deletes).toHaveLength(10);
+    expect(deletes[0]).toBe(painTable);
+    expect(deletes[9]).toBe(presetsTable);
   });
 
   it("inserts backup rows", async () => {

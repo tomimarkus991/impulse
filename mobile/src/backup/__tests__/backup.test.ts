@@ -3,6 +3,7 @@ import type {
   SelectEquipment,
   SelectEvent,
   SelectExercise,
+  SelectPain,
   SelectPreset,
   SelectTemplateItem,
   SelectWorkout,
@@ -66,7 +67,7 @@ describe("createBackup / parseBackup", () => {
   it.each([
     ["not JSON", "{oops"],
     ["another app", JSON.stringify({ app: "other", version: 1, events: [], presets: [] })],
-    ["a newer version", JSON.stringify({ app: "impulse", version: 3, events: [], presets: [] })],
+    ["a newer version", JSON.stringify({ app: "impulse", version: 4, events: [], presets: [] })],
     ["missing events", JSON.stringify({ app: "impulse", version: 1, presets: [] })],
     [
       "an event with a bad date",
@@ -90,6 +91,23 @@ describe("createBackup / parseBackup", () => {
     expect(() => parseBackup(text)).toThrow(BackupError);
   });
 });
+
+const workoutRow = {
+  id: "w1",
+  eventId: 7,
+  presetId: 2,
+  status: "finished",
+  startedAt: "2026-10-09T08:00:00.000Z",
+  finishedAt: "2026-10-09T09:10:00.000Z",
+  bodyweightKg: 80,
+  programLabel: null,
+  note: null,
+  pausedAt: null,
+  pausedMs: 0,
+  source: "app",
+  rpe: null,
+  readiness: null,
+} satisfies SelectWorkout;
 
 const workoutData = {
   equipment: [
@@ -147,24 +165,7 @@ const workoutData = {
       bands: null,
     } satisfies SelectTemplateItem,
   ],
-  workouts: [
-    {
-      id: "w1",
-      eventId: 7,
-      presetId: 2,
-      status: "finished",
-      startedAt: "2026-10-09T08:00:00.000Z",
-      finishedAt: "2026-10-09T09:10:00.000Z",
-      bodyweightKg: 80,
-      programLabel: null,
-      note: null,
-      pausedAt: null,
-      pausedMs: 0,
-      source: "app",
-      rpe: null,
-      readiness: null,
-    } satisfies SelectWorkout,
-  ],
+  workouts: [workoutRow],
   workoutExercises: [
     {
       id: "we1",
@@ -213,13 +214,14 @@ const workoutData = {
       avgHr: null,
     } satisfies SelectWorkoutSetSegment,
   ],
+  pain: [] as SelectPain[],
 };
 
 describe("backup v2", () => {
   it("round-trips all workout tables", () => {
     const backup = createBackup([event], [preset], now, workoutData);
 
-    expect(backup.version).toBe(2);
+    expect(backup.version).toBe(3);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -323,5 +325,38 @@ describe("backup v2", () => {
     delete backup.workoutSets;
 
     expect(() => parseBackup(JSON.stringify(backup))).toThrow(BackupError);
+  });
+});
+
+describe("backup v3", () => {
+  it("round-trips check-ins and pain in a v3 backup", () => {
+    const data = {
+      ...emptyWorkoutData(),
+      workouts: [{ ...workoutRow, rpe: 7, readiness: 4 }],
+      pain: [
+        {
+          id: "p1",
+          date: "2026-12-04",
+          kind: "joint",
+          part: "elbow",
+          side: "left",
+          score: 6,
+          setId: null,
+          workoutId: "w1",
+          note: null,
+        },
+      ],
+    };
+    const backup = createBackup([event], [preset], now, data);
+    expect(backup.version).toBe(3);
+    expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
+  });
+
+  it("reads a v2 backup with no check-ins", () => {
+    const v2 = { ...createBackup([event], [preset], now), version: 2 } as Record<string, unknown>;
+    delete v2.pain;
+    const parsed = parseBackup(JSON.stringify(v2));
+    expect(parsed.pain).toEqual([]);
+    expect(parsed.sourceVersion).toBe(2);
   });
 });
