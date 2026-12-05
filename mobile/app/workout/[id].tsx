@@ -1138,7 +1138,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             if (adding) {
               await addSessionExercise(
                 workout.id,
-                e.id,
+                { id: e.id, kind: e.kind as ExerciseKind },
                 Math.max(
                   -1,
                   ...detail.exercises.filter(x => x.section === "main").map(x => x.position)

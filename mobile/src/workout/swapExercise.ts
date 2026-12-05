@@ -1,6 +1,7 @@
 import type { ExerciseKind, SelectWorkoutExercise } from "../db/types";
 import { keptDrafts, type Placed, rowsFrom, shiftsAfter } from "./changeStep";
 import { DEFAULT_REST_SEC } from "./restInput";
+import { startTarget } from "./startTarget";
 
 type Card = Omit<SelectWorkoutExercise, "id">;
 
@@ -33,8 +34,7 @@ export const planSwap = (
   const swapped = {
     exerciseId: swap.exerciseId,
     plannedSets: swap.sets,
-    targetMin: swap.kind === "reps" ? 8 : null,
-    targetMax: swap.kind === "reps" ? 12 : null,
+    ...startTarget(swap.kind),
     restSec: DEFAULT_REST_SEC,
     targetLoadKg: null,
     targetSetLoadsKg: null,

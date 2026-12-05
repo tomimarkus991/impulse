@@ -11,6 +11,7 @@ import { parsePlannedDrafts, withPlannedDraft } from "../workout/plannedDrafts";
 import { planFromTemplate } from "../workout/planWorkout";
 import { splitForStep } from "../workout/changeStep";
 import { planSwap, type Swap } from "../workout/swapExercise";
+import { startTarget } from "../workout/startTarget";
 import { todaysOpenEvent } from "../workout/todaysEvent";
 import {
   parseSetTags,
@@ -38,6 +39,7 @@ import {
 } from "./schema";
 import type {
   BandUse,
+  ExerciseKind,
   LoadStyle,
   SelectEvent,
   SelectExercise,
@@ -522,21 +524,22 @@ export const deleteSet = (setId: string) => {
 
 // ---------- exercises ----------
 
-/** `plannedSets` 0 plans as many sets as last time. */
+/** `plannedSets` 0 plans as many sets as last time. A rep exercise starts at 8–12 reps. */
 export const addSessionExercise = async (
   workoutId: string,
-  exerciseId: string,
+  exercise: { id: string; kind: ExerciseKind },
   position: number,
   plannedSets = 0
 ) => {
   await db.insert(workoutExercisesTable).values({
     id: newId(),
     workoutId,
-    exerciseId,
+    exerciseId: exercise.id,
     position,
     section: "main",
     supersetGroup: null,
     plannedSets,
+    ...startTarget(exercise.kind),
     restSec: DEFAULT_REST_SEC,
     status: "added",
   });
