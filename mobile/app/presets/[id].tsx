@@ -55,6 +55,7 @@ import type {
 } from "../../src/db/types";
 import {
   bulkPatch,
+  takesRest,
   copySetup,
   type BulkChanges,
   type BulkFields,
@@ -398,7 +399,7 @@ export default function TemplateEditorScreen() {
     setOpenIds(o => o.filter(id => !ids.includes(id)));
     withUndo(`${exercisesText(ids.length)} removed`, ids, () => removeTemplateItems(ids));
   };
-  const resting = items.filter(i => i.section !== "warmup");
+  const resting = items.filter(i => takesRest(i.section, kindOf(i)));
   const applyRestForAll = (restSec: number | null) => {
     setRestForAll(false);
     withUndo(`${exercisesText(resting.length)} updated`, idsOf(resting), () =>
@@ -796,6 +797,7 @@ export default function TemplateEditorScreen() {
         visible={restForAll}
         openCount={sheetOpens}
         items={items}
+        kindOf={kindOf}
         onClose={() => setRestForAll(false)}
         onApply={applyRestForAll}
       />

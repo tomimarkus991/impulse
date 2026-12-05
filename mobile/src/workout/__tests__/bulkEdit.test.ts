@@ -142,6 +142,10 @@ describe("bulkPatch", () => {
     expect(bulkPatch(item(), "reps", { restSec: 90 })).toEqual({ restSec: 90 });
   });
 
+  it("skips rest for a run", () => {
+    expect(bulkPatch(item({ restSec: null }), "distance", { restSec: 90 })).toEqual({});
+  });
+
   it("skips targets for a distance", () => {
     expect(bulkPatch(item(), "distance", { targetMin: 5, sets: 2 })).toEqual({ sets: 2 });
   });
@@ -189,6 +193,12 @@ describe("copySetup", () => {
 
   it("skips targets for a different kind and rest for a warm-up", () => {
     expect(copySetup(source, "reps", item({ section: "warmup" }), "time")).toEqual({ sets: 4 });
+  });
+
+  it("skips rest to or from a run", () => {
+    expect(copySetup(source, "reps", item({ restSec: null }), "distance")).toEqual({ sets: 4 });
+    const run = item({ sets: 1, restSec: null });
+    expect(copySetup(run, "distance", item(), "reps")).toEqual({ sets: 1 });
   });
 
   it("doesn't copy a warm-up source's missing rest over a work exercise's rest", () => {

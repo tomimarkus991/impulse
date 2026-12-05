@@ -140,9 +140,13 @@ const orderBounds = (item: BulkItem, changes: BulkChanges): BulkChanges => {
     : { ...changes, targetMin: max };
 };
 
+/** Whether an item has a rest timer: a warm-up and a run (distance) don't. */
+export const takesRest = (section: string, kind: ExerciseKind) =>
+  section !== "warmup" && kind !== "distance";
+
 /**
  * The columns to write to one item for the touched fields. Targets skip a distance (typed km),
- * rest skips a warm-up (no rest timer), and the kg shift skips a distance and an item without kg.
+ * rest skips a warm-up and a run (no rest timer), and the kg shift skips a distance and an item without kg.
  */
 export const bulkPatch = (
   item: BulkItem,
@@ -158,13 +162,13 @@ export const bulkPatch = (
     out = orderBounds(item, out);
     if (fields.kgDelta) Object.assign(out, shiftKg(item, fields.kgDelta, kgMax) ?? {});
   }
-  if ("restSec" in fields && item.section !== "warmup") out.restSec = fields.restSec;
+  if ("restSec" in fields && takesRest(item.section, kind)) out.restSec = fields.restSec;
   return out;
 };
 
 /**
  * The columns that copy `source`'s setup onto `target`: sets always, targets only between items of
- * the same kind, and rest only between two non-warm-ups (a warm-up has none to give or take).
+ * the same kind, and rest only between two items with a rest timer (not a warm-up or a run).
  */
 export const copySetup = (
   source: BulkItem,
@@ -176,7 +180,7 @@ export const copySetup = (
   ...(sourceKind === targetKind
     ? { targetMin: source.targetMin, targetMax: source.targetMax }
     : {}),
-  ...(source.section !== "warmup" && target.section !== "warmup"
+  ...(takesRest(source.section, sourceKind) && takesRest(target.section, targetKind)
     ? { restSec: source.restSec }
     : {}),
 });

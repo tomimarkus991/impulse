@@ -11,6 +11,7 @@ import {
   stepBulkRest,
   stepBulkTargets,
   takesKgShift,
+  takesRest,
   targetUnit,
 } from "../../workout/bulkEdit";
 import { formatRest, MAX_TARGET } from "../../workout/formatTarget";
@@ -65,8 +66,8 @@ const BulkEditForm = ({
   /** Max as it was before the MAX chip turned on, so turning it off gives that back */
   const [beforeMax, setBeforeMax] = useState<{ max: Maybe<number | null>; touched: boolean }>();
 
-  const resting = items.filter(i => i.section !== "warmup");
-  const warmups = items.length - resting.length;
+  const resting = items.filter((i, n) => takesRest(i.section, kinds[n]));
+  const noRest = items.length - resting.length;
   const restValues = resting.map(i => i.restSec);
   const [rest, setRest] = useState<Maybe<number | null>>(() => shared(restValues));
   const [restTouched, setRestTouched] = useState(false);
@@ -206,11 +207,11 @@ const BulkEditForm = ({
           canLess={resting.length > 0 && rest !== null}
           canMore={resting.length > 0}
         />
-        {warmups > 0 && (
+        {noRest > 0 && (
           <P className={NOTE}>
-            {warmups === items.length
-              ? "Warm-ups have no rest."
-              : `Warm-ups have no rest: ${exercises(warmups)} keep none.`}
+            {noRest === items.length
+              ? "Warm-ups and runs have no rest."
+              : `Warm-ups and runs have no rest: ${exercises(noRest)} keep none.`}
           </P>
         )}
       </CardSection>
@@ -272,21 +273,23 @@ export const BulkEditSheet = ({
   </Sheet>
 );
 
-/** "Rest for all exercises": the rest wheels, applied to every non-warm-up item. */
+/** "Rest for all exercises": the rest wheels, applied to every item but warm-ups and runs. */
 export const RestForAllSheet = ({
   visible,
   openCount,
   items,
+  kindOf,
   onClose,
   onApply,
 }: {
   visible: boolean;
   openCount: number;
   items: SelectTemplateItem[];
+  kindOf: (item: SelectTemplateItem) => ExerciseKind;
   onClose: () => void;
   onApply: (restSec: number | null) => void;
 }) => {
-  const resting = items.filter(i => i.section !== "warmup");
+  const resting = items.filter(i => takesRest(i.section, kindOf(i)));
   const now = shared(resting.map(i => i.restSec));
   return (
     <Sheet visible={visible} onClose={onClose}>
@@ -320,7 +323,8 @@ const RestForAllForm = ({
           Rest for all exercises
         </P>
         <P className="text-[15px] text-[#a1a1a6]">
-          {mixed ? "Their rest differs now. " : ""}Warm-ups have no rest and stay as they are.
+          {mixed ? "Their rest differs now. " : ""}Warm-ups and runs have no rest and stay as they
+          are.
         </P>
       </View>
       <P className="text-[13px] text-[#6b6b70] text-center">0:00 for none</P>
