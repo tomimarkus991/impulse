@@ -553,12 +553,57 @@
         "shoulders"
       ]
     },
-    "instructions": [],
+    "instructions": [
+      "Hang from the rings with straight arms.",
+      "Pull your shoulders down and brace your core.",
+      "Keeping your arms straight, hinge at the hips and lift your hips and legs toward the rings. Bending your knees makes it easier.",
+      "Lower back to the hang under control."
+    ],
     "equipment": "body only",
     "level": null,
     "source": null,
     "batch": 1,
     "priority": 1,
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "a9a133d7-8342-4236-81df-0b9a5b343329",
+        "step": 1
+      }
+    ]
+  },
+  {
+    "id": "a9a133d7-8342-4236-81df-0b9a5b343329",
+    "name": "Reverse deadlift",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "straight_arm",
+    "areas": [
+      "elbow",
+      "shoulder",
+      "wrist"
+    ],
+    "muscles": {
+      "primary": [
+        "lats"
+      ],
+      "secondary": [
+        "abs",
+        "shoulders"
+      ]
+    },
+    "instructions": [
+      "Hang from a pull-up bar with an overhand, shoulder-width grip and straight arms.",
+      "Pull your shoulders down and brace your core so your body stays tight.",
+      "Keeping your arms straight, hinge at the hips and lift your hips and legs toward the bar until your torso is about level with the floor.",
+      "Pause briefly, then lower back to the hang under control."
+    ],
+    "equipment": "body only",
+    "level": null,
+    "source": null,
+    "batch": 7,
+    "priority": null,
     "calisthenics": true
   },
   {

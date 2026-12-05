@@ -12,6 +12,7 @@ describe("isCalisthenics", () => {
       "Pistol squat",
       "Toes to bar",
       "Wall handstand",
+      "Reverse deadlift",
     ])
       expect([name, isCalisthenics(id(name))]).toEqual([name, true]);
   });
@@ -67,5 +68,21 @@ describe("progression ladders", () => {
 
   it("no longer lists Handstand Push-Ups, merged into Freestanding HSPU by migration 0026", () => {
     expect(ids.has("f133b91c-1429-5981-b22b-8fa9295ac1b4")).toBe(false);
+  });
+});
+
+describe("Reverse deadlift", () => {
+  const plain = seed.find(e => e.name === "Reverse deadlift")!;
+  const rings = seed.find(e => e.name === "Reverse deadlift on rings")!;
+
+  it("matches the rings version's pattern, muscles and kind, with how-to steps on both", () => {
+    for (const key of ["pattern", "kind", "loadStyle", "perSide", "areas", "muscles"] as const)
+      expect([key, plain[key]]).toEqual([key, rings[key]]);
+    expect(plain.instructions.length).toBeGreaterThanOrEqual(3);
+    expect(rings.instructions.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("comes in a new batch so phones that have the app receive it", () => {
+    expect(plain.batch).toBe(Math.max(...seed.filter(e => e !== plain).map(e => e.batch)) + 1);
   });
 });

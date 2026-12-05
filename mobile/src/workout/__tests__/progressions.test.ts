@@ -116,6 +116,10 @@ describe("library progressions", () => {
     expect(goals).toEqual(["Front lever", "One arm front lever", "Front lever pull-up"]);
   });
 
+  it("leads from the rings version to Reverse deadlift on a bar", () => {
+    expect(names("Reverse deadlift")).toEqual(["Reverse deadlift on rings", "Reverse deadlift"]);
+  });
+
   it("points only at library exercises", () => {
     const known = new Set(seed.map(e => e.id));
     for (const e of library) for (const p of progressionsOf(e)) expect(known.has(p.of)).toBe(true);
