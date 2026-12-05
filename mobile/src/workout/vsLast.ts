@@ -1,9 +1,11 @@
 import type { ExerciseKind } from "../db/types";
+import { isStyleTag, parseSetTags, type StyleTag, type Tag } from "./setTags";
 import type { SetDraft } from "./types";
 
 /**
  * How a logged number did against the same set last time:
- * better (green), traded (orange: fewer reps, but heavier) or worse (red). Null: no change.
+ * better (green), traded (orange: fewer reps but heavier, or more reps but lighter) or worse (red).
+ * Null: no change.
  */
 export type Trend = "better" | "traded" | "worse";
 
@@ -16,8 +18,9 @@ const repsOf = (s: SetDraft) => s.segments.reduce((sum, seg) => sum + (seg.reps 
 const loadOf = (s: SetDraft) => s.segments[0]?.loadKg ?? 0;
 
 /**
- * Today's set against last time's set with the same number. More reps is better; fewer reps is a
- * trade when the kg went up and worse otherwise. Heavier is better, lighter is worse.
+ * Today's set against last time's set with the same number. More reps is better, but a trade when
+ * the kg went down; fewer reps is a trade when the kg went up and worse otherwise. Heavier is
+ * better, lighter is worse.
  * Only reps exercises get a reps trend.
  */
 export const compareSet = (
@@ -31,10 +34,35 @@ export const compareSet = (
   if (kind !== "reps") return { reps: null, load };
   const reps = repsOf(today) - repsOf(last);
   return {
-    reps: reps > 0 ? "better" : reps < 0 ? (kg > 0 ? "traded" : "worse") : null,
+    reps:
+      reps > 0 ? (kg < 0 ? "traded" : "better") : reps < 0 ? (kg > 0 ? "traded" : "worse") : null,
     load,
   };
 };
+
+/**
+ * "−10 kg": how much lighter today's set was than last time's, for a row whose text has no kg left
+ * to colour red (all the kg came off). Null when it wasn't lighter.
+ */
+export const kgDropText = (today: SetDraft, last: SetDraft | undefined) => {
+  if (!last) return null;
+  const drop = Math.round((loadOf(last) - loadOf(today)) * 100) / 100;
+  return drop > 0 ? `−${drop} kg` : null;
+};
+
+/**
+ * Whether two sets were done the same way: the same style tags (Slow, Paused…) in any order.
+ * How the set felt doesn't count. A set with no style known (undefined) was done plainly.
+ */
+export const sameStyle = (today: readonly Tag[], last: readonly Tag[] | undefined) => {
+  const a = new Set(today.filter(isStyleTag));
+  const b = new Set((last ?? []).filter(isStyleTag));
+  return a.size === b.size && [...a].every(t => b.has(t));
+};
+
+/** The style tags of each work set (workout_set.tags), one per work set in order, like restsBefore. */
+export const workStyles = (sets: { warmup: boolean; tags: string | null }[]): StyleTag[][] =>
+  sets.filter(s => !s.warmup).map(s => parseSetTags(s.tags).tags.filter(isStyleTag));
 
 /** Shorter rest than last time is better, longer is worse; close enough is no change. */
 export const compareRest = (today: number | null, last: number | null): Trend | null => {

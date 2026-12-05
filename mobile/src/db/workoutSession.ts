@@ -22,7 +22,7 @@ import {
 import { DiffLine, toSkip } from "../workout/templateDiff";
 import { totalKg } from "../workout/totalKg";
 import type { HistoryEntry, SetDraft } from "../workout/types";
-import { restsBefore } from "../workout/vsLast";
+import { restsBefore, workStyles } from "../workout/vsLast";
 import { newId } from "./ids";
 import { deletePainForSets, loadPainForSets, replaceSetPain } from "./pain";
 import type { PainEntry } from "../workout/pain";
@@ -208,13 +208,15 @@ export const loadHistory = async (exerciseIds: string[], excludeWorkoutId: strin
 
   for (const r of kept) {
     const list = result.get(r.exerciseId) ?? [];
+    // Skipped sets were never done: ghosts and comparisons use only the real ones
+    const done = (sets.get(r.id) ?? []).filter(s => !s.skipped);
     list.push({
       workoutExerciseId: r.id,
       presetId: r.presetId,
       startedAt: r.startedAt,
-      // Skipped sets were never done: ghosts and comparisons use only the real ones
-      sets: (sets.get(r.id) ?? []).filter(s => !s.skipped).map(toDraft),
-      rests: restsBefore((sets.get(r.id) ?? []).filter(s => !s.skipped)),
+      sets: done.map(toDraft),
+      rests: restsBefore(done),
+      styles: workStyles(done),
     });
     result.set(r.exerciseId, list);
   }

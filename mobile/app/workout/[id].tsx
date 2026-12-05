@@ -123,7 +123,12 @@ import {
   takeOutOfSuperset,
   ungroup,
 } from "../../src/workout/templateLayout";
-import { isStyleTag, serializeSetTags, tagsOnConfirm } from "../../src/workout/setTags";
+import {
+  isStyleTag,
+  serializeSetTags,
+  type StyleTag,
+  tagsOnConfirm,
+} from "../../src/workout/setTags";
 import type { SetDraft } from "../../src/workout/types";
 
 /**
@@ -165,6 +170,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const [lastByWe, setLastByWe] = useState<Map<string, SetDraft[]>>(new Map());
   // Last time's rest before each work set, to colour today's rest against
   const [lastRestsByWe, setLastRestsByWe] = useState<Map<string, (number | null)[]>>(new Map());
+  // Last time's style tags per work set, apart from lastByWe so ghosts never carry them
+  const [lastStylesByWe, setLastStylesByWe] = useState<Map<string, StyleTag[][]>>(new Map());
   const [bands, setBands] = useState<SelectEquipment[]>([]);
   const [exercises, setExercises] = useState<SelectExercise[]>([]);
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -296,6 +303,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       // Ghosts follow last time's work sets; warm-ups get their own rows when logged
       setLastByWe(new Map(last.map(([id, e]) => [id, (e?.sets ?? []).filter(s => !s.warmup)])));
       setLastRestsByWe(new Map(last.map(([id, e]) => [id, e?.rests ?? []])));
+      setLastStylesByWe(new Map(last.map(([id, e]) => [id, e?.styles ?? []])));
     });
     // History only changes with the set of exercises, not with each confirmed set
   }, [exerciseIds, workout.id, workout.presetId]);
@@ -705,6 +713,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                     ghostsByExercise={ghostsByExercise}
                     lastByExercise={lastByWe}
                     lastRestsByExercise={lastRestsByWe}
+                    lastStylesByExercise={lastStylesByWe}
                     bandNames={bandNames}
                     editable={editable}
                     handlers={handlers}

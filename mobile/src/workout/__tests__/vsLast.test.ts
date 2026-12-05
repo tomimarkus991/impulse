@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import type { SetDraft } from "../types";
-import { compareRest, compareSet, restsBefore } from "../vsLast";
+import { compareRest, compareSet, kgDropText, restsBefore, sameStyle, workStyles } from "../vsLast";
 
 const set = (reps: number, loadKg: number | null = null): SetDraft => ({
   warmup: false,
@@ -22,6 +22,17 @@ describe("compareSet", () => {
   it("is red for fewer reps at the same or lighter kg", () => {
     expect(compareSet(set(6, 10), set(8, 10), "reps").reps).toBe("worse");
     expect(compareSet(set(6, 5), set(8, 10), "reps")).toEqual({ reps: "worse", load: "worse" });
+  });
+
+  it("is orange for more reps when the kg went down, and red for the kg", () => {
+    expect(compareSet(set(10, 7.5), set(8, 10), "reps")).toEqual({
+      reps: "traded",
+      load: "worse",
+    });
+    expect(compareSet(set(10, null), set(8, 10), "reps")).toEqual({
+      reps: "traded",
+      load: "worse",
+    });
   });
 
   it("has nothing to say without last time or when nothing changed", () => {
@@ -83,5 +94,60 @@ describe("restsBefore", () => {
       null,
       60,
     ]);
+  });
+});
+
+describe("kgDropText", () => {
+  it("says how many kg came off", () => {
+    expect(kgDropText(set(8, null), set(8, 10))).toBe("−10 kg");
+    expect(kgDropText(set(8, 0), set(8, 12.5))).toBe("−12.5 kg");
+    expect(kgDropText(set(8, 7.5), set(8, 10))).toBe("−2.5 kg");
+  });
+
+  it("has nothing when the kg didn't go down or there is no last time", () => {
+    expect(kgDropText(set(8, 10), set(8, 10))).toBeNull();
+    expect(kgDropText(set(8, 12), set(8, 10))).toBeNull();
+    expect(kgDropText(set(8, null), set(8, null))).toBeNull();
+    expect(kgDropText(set(8, null), undefined)).toBeNull();
+  });
+
+  it("doesn't show float noise", () => {
+    expect(kgDropText(set(8, 0.1), set(8, 0.3))).toBe("−0.2 kg");
+  });
+});
+
+describe("sameStyle", () => {
+  it("is the same for the same style tags in any order", () => {
+    expect(sameStyle([], [])).toBe(true);
+    expect(sameStyle(["slow", "paused"], ["paused", "slow"])).toBe(true);
+  });
+
+  it("differs when a style tag was added, dropped or swapped", () => {
+    expect(sameStyle(["slow"], [])).toBe(false);
+    expect(sameStyle([], ["kipping"])).toBe(false);
+    expect(sameStyle(["explosive"], ["slowEccentric"])).toBe(false);
+    expect(sameStyle(["slow", "paused"], ["slow"])).toBe(false);
+  });
+
+  it("ignores how the set felt", () => {
+    expect(sameStyle(["hard", "slow"], ["slow", "easy", "pain"])).toBe(true);
+  });
+
+  it("takes a set with no style known as plain", () => {
+    expect(sameStyle([], undefined)).toBe(true);
+    expect(sameStyle(["slow"], undefined)).toBe(false);
+  });
+});
+
+describe("workStyles", () => {
+  it("gives each work set its style tags, without warm-ups or how it felt", () => {
+    expect(
+      workStyles([
+        { warmup: true, tags: '["slow"]' },
+        { warmup: false, tags: '["hard","explosive"]' },
+        { warmup: false, tags: "[]" },
+        { warmup: false, tags: '["paused","pain:elbow","slowEccentric"]' },
+      ])
+    ).toEqual([["explosive"], [], ["slowEccentric", "paused"]]);
   });
 });

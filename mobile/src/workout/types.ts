@@ -38,6 +38,11 @@ export type HistoryEntry = {
   sets: SetDraft[];
   /** Seconds of rest timer before each work set (see restsBefore); missing in older fixtures */
   rests?: (number | null)[];
+  /**
+   * The style tags (Slow, Paused…) of each work set (see workStyles), to tell a set done another
+   * way. Kept apart from `sets` so ghosts never carry them; missing in older fixtures.
+   */
+  styles?: StyleTag[][];
 };
 
 export type ExerciseShape = { kind: ExerciseKind; perSide: boolean; loadStyle: LoadStyle };

@@ -41,6 +41,7 @@ import {
   isStyleTag,
   parseSetTags,
   type SetTags,
+  type StyleTag,
   tagLabels,
   withStyle,
 } from "../../workout/setTags";
@@ -54,7 +55,14 @@ import {
   supersetOrder,
 } from "../../workout/sessionFlow";
 import type { SetDraft } from "../../workout/types";
-import { compareRest, compareSet, restsBefore, type Trend } from "../../workout/vsLast";
+import {
+  compareRest,
+  compareSet,
+  kgDropText,
+  restsBefore,
+  sameStyle,
+  type Trend,
+} from "../../workout/vsLast";
 import { P } from "../P";
 import { Lip } from "../ui/Lip";
 import { cardLift, RealButton } from "../ui/RealButton";
@@ -91,7 +99,7 @@ export type CardHandlers = {
 const GREEN = "#30D158";
 const WARMUP_COLOR = "#FF9F0A";
 
-// A logged number against last time: green better, orange fewer reps but heavier, red worse
+// A logged number against last time: green better, orange a reps-for-kg trade, red worse
 const TREND_COLOR: Record<Trend, string> = {
   better: GREEN,
   traded: "#FF9F0A",
@@ -333,6 +341,7 @@ const SetRow = ({
   ghost,
   lastWork,
   lastRests,
+  lastStyles,
   tag,
   name,
   outlined,
@@ -345,9 +354,10 @@ const SetRow = ({
   we: SessionExercise;
   row: CardRow;
   ghost: SetDraft | null;
-  /** Last time's work sets and the rest before each, to colour this set against */
+  /** Last time's work sets, the rest before each and their style tags, to colour this set against */
   lastWork: SetDraft[];
   lastRests: (number | null)[];
+  lastStyles: StyleTag[][];
   tag?: string;
   /** A superset row's exercise name, small above the numbers, so A1 needn't be looked up */
   name?: string;
@@ -378,8 +388,14 @@ const SetRow = ({
   // A logged work set against the same set number last time
   const workIndex =
     set && !set.warmup ? we.sets.slice(0, row.index).filter(s => !s.warmup).length : null;
-  const trend =
-    set && workIndex != null ? compareSet(toDraft(set), lastWork[workIndex], kind) : null;
+  const lastSet = workIndex != null ? lastWork[workIndex] : undefined;
+  // Done another way than last time (Slow, Paused...): the numbers don't compare, so no colours
+  const otherStyle =
+    !!set && !!lastSet && !sameStyle(parseSetTags(set.tags).tags, lastStyles[workIndex!]);
+  const trend = set && lastSet && !otherStyle ? compareSet(toDraft(set), lastSet, kind) : null;
+  // All the kg came off: no kg in the text to colour red, so say how much is gone
+  const kgDrop =
+    set && trend?.load === "worse" && !splitKg(text) ? kgDropText(toDraft(set), lastSet) : null;
   const restToday = workIndex != null ? (restsBefore(we.sets)[workIndex] ?? null) : null;
   const restLast = workIndex != null ? (lastRests[workIndex] ?? null) : null;
 
@@ -510,6 +526,12 @@ const SetRow = ({
             ) : (
               <KgText text={text} trend={trend?.load} />
             )}
+            {kgDrop ? (
+              <P className="text-[13px]" style={trendStyle("worse")}>
+                {` ${kgDrop}`}
+              </P>
+            ) : null}
+            {otherStyle ? <P className="text-[13px] text-[#8e8e93]"> · different style</P> : null}
           </P>
         </Pressable>
         {set && editable && latest ? (
@@ -899,6 +921,7 @@ export const ExerciseCard = ({
   ghostsByExercise,
   lastByExercise,
   lastRestsByExercise,
+  lastStylesByExercise,
   bandNames,
   editable,
   handlers,
@@ -913,9 +936,10 @@ export const ExerciseCard = ({
   color: string;
   /** ghostSets per workout_exercise id */
   ghostsByExercise: Map<string, (SetDraft | null)[]>;
-  /** Last time's work sets, and the rest before each, per workout_exercise id */
+  /** Last time's work sets, the rest before each and their style tags, per workout_exercise id */
   lastByExercise: Map<string, SetDraft[]>;
   lastRestsByExercise: Map<string, (number | null)[]>;
+  lastStylesByExercise: Map<string, StyleTag[][]>;
   bandNames: Map<string, string>;
   editable: boolean;
   handlers: CardHandlers;
@@ -1069,6 +1093,7 @@ export const ExerciseCard = ({
                               ghost={ghostFor(we, row)}
                               lastWork={lastByExercise.get(we.id) ?? []}
                               lastRests={lastRestsByExercise.get(we.id) ?? []}
+                              lastStyles={lastStylesByExercise.get(we.id) ?? []}
                               tag={r.tag}
                               name={we.exercise.name}
                               outlined={editable && next === r}
@@ -1094,6 +1119,7 @@ export const ExerciseCard = ({
                           ghost={ghostFor(members[0], row)}
                           lastWork={lastByExercise.get(members[0].id) ?? []}
                           lastRests={lastRestsByExercise.get(members[0].id) ?? []}
+                          lastStyles={lastStylesByExercise.get(members[0].id) ?? []}
                           outlined={false}
                           color={color}
                           bandNames={bandNames}
