@@ -34,11 +34,20 @@ export const nextGroupLetter = (items: LayoutItem[]) => {
   return "Z";
 };
 
-/** Changes that put the selected items into a new superset group. Needs 2+ items. */
+/**
+ * Changes that put the selected items into a new superset group. Needs 2+ items. A superset a
+ * selected item leaves with one member stops being one.
+ */
 export const group = (items: LayoutItem[], ids: string[]): LayoutChange[] => {
   if (ids.length < 2) return [];
   const letter = nextGroupLetter(items);
-  return items.filter(i => ids.includes(i.id)).map(i => ({ ...pick(i), supersetGroup: letter }));
+  const chosen = items.filter(i => ids.includes(i.id));
+  const letters = new Set(chosen.map(i => i.supersetGroup).filter(Boolean));
+  const ended = [...letters].flatMap(old => {
+    const left = items.filter(i => i.supersetGroup === old && !ids.includes(i.id));
+    return left.length === 1 ? [{ ...pick(left[0]), supersetGroup: null }] : [];
+  });
+  return [...chosen.map(i => ({ ...pick(i), supersetGroup: letter })), ...ended];
 };
 
 export const ungroup = (items: LayoutItem[], letter: string): LayoutChange[] =>
@@ -175,4 +184,50 @@ export const joinCardAbove = (items: LayoutItem[], id: string): LayoutChange[] =
   const letter = above[0].supersetGroup;
   if (letter) return [{ ...pick(target), supersetGroup: letter }];
   return group(items, [above[0].id, id]);
+};
+
+/**
+ * Changes that move the selected items to the end of `section`, in their current order. Moved items
+ * leave their superset (one left alone stops being one), and moving into Warm-up drops their rest.
+ */
+export const moveToSection = (
+  items: LayoutItem[],
+  ids: string[],
+  section: string
+): CrossChange[] => {
+  const moving = sortLayout(items.filter(i => ids.includes(i.id)));
+  if (!moving.length) return [];
+  const staying = items.filter(i => !ids.includes(i.id));
+  const start = nextPosition(staying, section);
+  const moved: CrossChange[] = moving.map((i, n) => ({
+    ...pick(i),
+    section,
+    position: start + n,
+    supersetGroup: null,
+    ...(section === "warmup" ? { restSec: null } : {}),
+  }));
+  const letters = new Set(moving.map(i => i.supersetGroup).filter(Boolean));
+  const ended = [...letters].flatMap(letter => {
+    const left = staying.filter(i => i.supersetGroup === letter);
+    return left.length === 1 ? [{ ...pick(left[0]), supersetGroup: null }] : [];
+  });
+  return [...moved, ...ended];
+};
+
+export type SupersetAction = { kind: "group" } | { kind: "split"; groups: string[] } | null;
+
+/**
+ * What the bulk bar's Superset button does for a selection: split when it is exactly whole
+ * supersets (or one member of one, as superset mode always allowed), else group 2+ items.
+ */
+export const supersetAction = (items: LayoutItem[], ids: string[]): SupersetAction => {
+  const chosen = items.filter(i => ids.includes(i.id));
+  const groups = [...new Set(chosen.map(i => i.supersetGroup).filter(Boolean))].sort() as string[];
+  const whole =
+    groups.length > 0 &&
+    chosen.every(i => i.supersetGroup) &&
+    items.every(i => !i.supersetGroup || !groups.includes(i.supersetGroup) || ids.includes(i.id));
+  if (chosen.length >= 2) return whole ? { kind: "split", groups } : { kind: "group" };
+  if (chosen.length === 1 && groups.length) return { kind: "split", groups };
+  return null;
 };
