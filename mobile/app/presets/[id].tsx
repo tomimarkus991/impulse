@@ -159,6 +159,15 @@ export default function TemplateEditorScreen() {
   const [askRemove, setAskRemove] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
   const toastId = useRef(0);
+  // The id of the toast whose Undo still applies; any other edit ends it (see dismissUndo)
+  const undoToast = useRef<number | null>(null);
+  /** Any edit after a bulk change: Undo would put old rows back over it, so the toast goes. */
+  const dismissUndo = () => {
+    const id = undoToast.current;
+    if (id == null) return;
+    undoToast.current = null;
+    setToast(t => (t?.id === id ? null : t));
+  };
   // The open card is tracked here, so it stays open across reloads. A freshly added card opens.
   // One at a time: opening another card closes this one
   const [openIds, setOpenIds] = useState<string[]>([]);
@@ -271,6 +280,7 @@ export default function TemplateEditorScreen() {
   const stuckItem = stuck && !selectMode ? sorted.find(i => openIds.includes(i.id)) : undefined;
 
   const add = async (exercise: SelectExercise) => {
+    dismissUndo();
     // A Warm-up routine fills its Warm-up section, one set each
     const warmup = !!preset && isWarmupName(preset.title);
     const section = warmup ? "warmup" : "main";
@@ -301,12 +311,14 @@ export default function TemplateEditorScreen() {
   const removeLatest = async (exercise: SelectExercise) => {
     const latest = items.filter(i => i.exerciseId === exercise.id).at(-1);
     if (!latest) return;
+    dismissUndo();
     await removeTemplateItem(latest.id);
     reload();
   };
 
   const applyLayout = (changes: Parameters<typeof saveTemplateLayout>[0]) => {
     if (!changes.length) return;
+    dismissUndo();
     saveTemplateLayout(changes);
     endSelectMode();
     reload();
@@ -323,22 +335,26 @@ export default function TemplateEditorScreen() {
     : "this exercise";
 
   /**
-   * Runs a bulk change, ends select mode and offers Undo, which puts every row of the routine back
-   * as it was (removed rows too).
+   * Runs a bulk change, ends select mode and offers Undo, which puts back only the rows the change
+   * touched (`ids`: written, moved or removed), as they were. Any other edit ends the Undo.
    */
-  const withUndo = (title: string, run: () => void) => {
-    const snapshot = items;
+  const withUndo = (title: string, ids: string[], run: () => void) => {
+    const snapshot = items.filter(i => ids.includes(i.id));
     run();
     endSelectMode();
     reload();
+    const id = toastId.current++;
+    undoToast.current = id;
     setToast({
-      id: toastId.current++,
+      id,
       title,
       detail: "Tap Undo to put it back",
       ms: 8000,
       action: {
         label: "Undo",
         onPress: () => {
+          if (undoToast.current !== id) return;
+          undoToast.current = null;
           restoreTemplateItems(snapshot);
           reload();
           setToast({ id: toastId.current++, title: "Undone", detail: "Back as it was" });
@@ -346,13 +362,14 @@ export default function TemplateEditorScreen() {
       },
     });
   };
+  const idsOf = (list: SelectTemplateItem[]) => list.map(i => i.id);
   const writeEach = (list: SelectTemplateItem[], patch: (i: SelectTemplateItem) => BulkChanges) =>
     updateTemplateItems(list.map(i => ({ id: i.id, changes: patch(i) })));
 
   const applyBulk = (fields: BulkFields) => {
     const list = bulkItems;
     setBulkEditing(false);
-    withUndo(`${exercisesText(list.length)} updated`, () =>
+    withUndo(`${exercisesText(list.length)} updated`, idsOf(list), () =>
       writeEach(list, i => bulkPatch(i, kindOf(i), fields, kgMaxOf(i)))
     );
   };
@@ -360,27 +377,31 @@ export default function TemplateEditorScreen() {
     const source = sourceItem;
     if (!source) return;
     const list = selectedItems.filter(i => i.id !== source.id);
-    withUndo(`${exercisesText(list.length)} updated`, () =>
+    withUndo(`${exercisesText(list.length)} updated`, idsOf(list), () =>
       writeEach(list, i => copySetup(source, kindOf(source), i, kindOf(i)))
     );
   };
   const moveSelected = (section: Section) => {
     const ids = selected;
     setMovingSection(false);
-    withUndo(`${exercisesText(ids.length)} moved to ${SECTION_LABEL[section]}`, () =>
-      saveTemplateLayout(moveToSection(items, ids, section))
+    // Moved rows and any superset partner it leaves alone
+    const changes = moveToSection(items, ids, section);
+    withUndo(
+      `${exercisesText(ids.length)} moved to ${SECTION_LABEL[section]}`,
+      changes.map(c => c.id),
+      () => saveTemplateLayout(changes)
     );
   };
   const removeSelected = () => {
     const ids = selected;
     setAskRemove(false);
     setOpenIds(o => o.filter(id => !ids.includes(id)));
-    withUndo(`${exercisesText(ids.length)} removed`, () => removeTemplateItems(ids));
+    withUndo(`${exercisesText(ids.length)} removed`, ids, () => removeTemplateItems(ids));
   };
   const resting = items.filter(i => i.section !== "warmup");
   const applyRestForAll = (restSec: number | null) => {
     setRestForAll(false);
-    withUndo(`${exercisesText(resting.length)} updated`, () =>
+    withUndo(`${exercisesText(resting.length)} updated`, idsOf(resting), () =>
       writeEach(resting, () => ({ restSec }))
     );
   };
@@ -390,6 +411,7 @@ export default function TemplateEditorScreen() {
     item: SelectTemplateItem,
     changes: Parameters<typeof updateTemplateItem>[1]
   ) => {
+    dismissUndo();
     const moved = changes.section && changes.section !== item.section;
     const update = moved
       ? { ...changes, position: nextPosition(items, changes.section!) }
@@ -562,6 +584,7 @@ export default function TemplateEditorScreen() {
                     // At a section's edge an arrow carries it into the next section
                     onMove={d => applyLayout(moveAcross(items, item.id, d))}
                     onRemove={async () => {
+                      dismissUndo();
                       await removeTemplateItem(item.id);
                       setSelected(s => s.filter(x => x !== item.id));
                       reload();
