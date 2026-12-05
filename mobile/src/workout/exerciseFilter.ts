@@ -73,6 +73,8 @@ export type ExerciseFilter = {
   mineOnly: boolean;
   /** Only the library's warm-up exercises */
   warmupOnly: boolean;
+  /** Only the library exercises to film first that have no photo yet; outside production only */
+  toFilmOnly: boolean;
   showArchived: boolean;
 };
 
@@ -88,6 +90,7 @@ export const NO_FILTER: ExerciseFilter = {
   perSideOnly: false,
   mineOnly: false,
   warmupOnly: false,
+  toFilmOnly: false,
   showArchived: false,
 };
 
@@ -101,9 +104,21 @@ export const activeFilterCount = (f: ExerciseFilter) =>
   [f.kind, f.load, f.level].filter(v => v != null).length +
   (f.perSideOnly ? 1 : 0) +
   (f.mineOnly ? 1 : 0) +
-  (f.warmupOnly ? 1 : 0);
+  (f.warmupOnly ? 1 : 0) +
+  (f.toFilmOnly ? 1 : 0);
 
 type Lookup = (exercise: SelectExercise) => LibraryInfo | null;
+type ToFilm = (exercise: SelectExercise) => boolean;
+
+/**
+ * Whether the library wants this exercise filmed first (priority 1) and it has no photo yet: the
+ * picker's camera badge and the "To film first" filter. The lookups come in so this stays pure.
+ */
+export const isToFilm = (
+  e: SelectExercise,
+  priorityOf: (exerciseId: string) => number | null,
+  hasPhoto: (exercise: SelectExercise) => boolean
+) => priorityOf(e.id) === 1 && !hasPhoto(e);
 
 // db/exercises has the same parse but loads the database, which this pure module must not
 const areasOf = (e: SelectExercise): Area[] => {
@@ -118,13 +133,15 @@ const areasOf = (e: SelectExercise): Area[] => {
  * Whether the exercise passes every filter except `skip`. Skipping one gives the counts shown
  * on its own options (how many each pattern would show with the other filters kept).
  * Muscles, equipment and level come from `lookup` (db/exerciseInfo): an exercise without them
- * fails those filters.
+ * fails those filters. `toFilm` is left out where the filming tools are hidden, which ignores
+ * `toFilmOnly`.
  */
 export const matchesFilter = (
   e: SelectExercise,
   f: ExerciseFilter,
   lookup: Lookup,
-  skip?: keyof ExerciseFilter
+  skip?: keyof ExerciseFilter,
+  toFilm?: ToFilm
 ) => {
   const on = (key: keyof ExerciseFilter) => key !== skip;
   if (!f.showArchived && e.archived) return false;
@@ -135,6 +152,7 @@ export const matchesFilter = (
   if (on("perSideOnly") && f.perSideOnly && !e.perSide) return false;
   if (on("mineOnly") && f.mineOnly && !isPersonal(e.id)) return false;
   if (on("warmupOnly") && f.warmupOnly && !isWarmup(e.id)) return false;
+  if (on("toFilmOnly") && f.toFilmOnly && toFilm && !toFilm(e)) return false;
   if (on("avoid") && f.avoid.length && areasOf(e).some(a => f.avoid.includes(a))) return false;
 
   const needsLibrary =
@@ -167,11 +185,12 @@ export const countBy = <K extends string>(
   f: ExerciseFilter,
   lookup: Lookup,
   skip: keyof ExerciseFilter,
-  keyOf: (e: SelectExercise, info: LibraryInfo | null) => K | K[] | null
+  keyOf: (e: SelectExercise, info: LibraryInfo | null) => K | K[] | null,
+  toFilm?: ToFilm
 ) => {
   const counts = new Map<K, number>();
   for (const e of exercises) {
-    if (!matchesFilter(e, f, lookup, skip)) continue;
+    if (!matchesFilter(e, f, lookup, skip, toFilm)) continue;
     const keys = keyOf(e, lookup(e));
     for (const k of Array.isArray(keys) ? keys : keys == null ? [] : [keys])
       counts.set(k, (counts.get(k) ?? 0) + 1);

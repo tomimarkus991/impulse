@@ -5,6 +5,7 @@ import {
   activeFilterCount,
   countBy,
   equipmentGroup,
+  isToFilm,
   matchesFilter,
   NO_FILTER,
   type ExerciseFilter,
@@ -143,6 +144,48 @@ describe("matchesFilter", () => {
   it("combines different filters", () => {
     expect(ids(all, f({ kind: "time", perSideOnly: true }))).toEqual(["mine"]);
     expect(ids(all, f({ load: "external", patterns: ["vertical_pull"] }))).toEqual([]);
+  });
+});
+
+describe("to film first", () => {
+  // Only "first" is priority 1; "later" waits; "shot" has its photo; "mine" has no priority
+  const priority = (id: string) => ({ first: 1, later: 2, shot: 1, coreFirst: 1 })[id] ?? null;
+  const hasPhoto = (e: SelectExercise) => e.image != null;
+  const toFilm = (e: SelectExercise) => isToFilm(e, priority, hasPhoto);
+  const first = ex("first");
+  const later = ex("later");
+  const shot = ex("shot", { image: "shot.jpg" });
+  const list = [first, later, shot, mine];
+
+  it("is a priority 1 exercise without its photo", () => {
+    expect(list.filter(toFilm).map(e => e.id)).toEqual(["first"]);
+  });
+
+  it("keeps only the exercises to film first", () => {
+    const pick = (filter: ExerciseFilter) =>
+      list.filter(e => matchesFilter(e, filter, lookup, undefined, toFilm)).map(e => e.id);
+    expect(pick(f({ toFilmOnly: true }))).toEqual(["first"]);
+    expect(pick(f({ toFilmOnly: true, patterns: ["core"] }))).toEqual([]);
+  });
+
+  it("is ignored without the filming tools", () => {
+    expect(ids(list, f({ toFilmOnly: true }))).toEqual(["first", "later", "shot", "mine"]);
+  });
+
+  it("counts against the rest of the filter", () => {
+    const counts = countBy(
+      [...list, ex("coreFirst", { pattern: "core" })],
+      f({ toFilmOnly: true, patterns: ["vertical_pull"] }),
+      lookup,
+      "toFilmOnly",
+      e => (toFilm(e) ? "yes" : null),
+      toFilm
+    );
+    expect(counts.get("yes")).toBe(1);
+  });
+
+  it("counts as one active filter", () => {
+    expect(activeFilterCount(f({ toFilmOnly: true }))).toBe(1);
   });
 });
 

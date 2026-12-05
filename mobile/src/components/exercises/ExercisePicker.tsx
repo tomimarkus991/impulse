@@ -17,7 +17,6 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { exerciseImageUri } from "../../db/exerciseImages";
 import { type Pattern, type SelectExercise } from "../../db/types";
 import {
   activeFilterCount,
@@ -32,7 +31,7 @@ import {
   spellOut,
 } from "../../workout/exerciseSearch";
 import { exerciseInfo } from "../../db/exerciseInfo";
-import { isCalisthenics, isPersonal, libraryPriority } from "../../db/seed/library";
+import { isCalisthenics, isPersonal } from "../../db/seed/library";
 import { suggestExercises } from "../../workout/exerciseSuggestions";
 import { PATTERN_COLOR, PATTERN_LABEL } from "../../workout/labels";
 import { P } from "../P";
@@ -50,6 +49,7 @@ import {
 import { ExerciseFilterPanel } from "./ExerciseFilterPanel";
 import { CornerButton, ExerciseDetails, metaOf } from "./ExerciseInfo";
 import { Picture } from "./ExercisePicture";
+import { toFilm } from "./toFilm";
 
 // Drawing every card in the same frame the sheet opens drops the slide's frames and stalls the
 // tap, and the library has hundreds of exercises: the list draws only the rows near the screen,
@@ -99,11 +99,11 @@ const pairs = <T,>(list: T[]) =>
   Array.from({ length: Math.ceil(list.length / 2) }, (_, i) => list.slice(i * 2, i * 2 + 2));
 
 /**
- * Development builds only: a camera on the exercises to film first (priority 1), until it has its
- * own photo. The rest wait their turn without a mark.
+ * Every build but production: a camera on the exercises to film first (priority 1), until it has
+ * its own photo. The rest wait their turn without a mark.
  */
 const PriorityBadge = ({ exercise }: { exercise: SelectExercise }) => {
-  if (!__DEV__ || libraryPriority(exercise.id) !== 1 || exerciseImageUri(exercise)) return null;
+  if (!toFilm?.(exercise)) return null;
   return (
     <View
       accessibilityLabel="Film this one first"
@@ -356,7 +356,7 @@ export const ExercisePicker = ({
     [exercises, query]
   );
   const matches = useMemo(
-    () => searched.filter(e => matchesFilter(e, filter, exerciseInfo)),
+    () => searched.filter(e => matchesFilter(e, filter, exerciseInfo, undefined, toFilm)),
     [searched, filter]
   );
   const filterCount = activeFilterCount(filter);

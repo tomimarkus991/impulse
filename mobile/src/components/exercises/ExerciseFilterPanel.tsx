@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import React, { memo, useCallback, useDeferredValue, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Switch, View } from "react-native";
 import Animated, {
@@ -43,11 +44,13 @@ import { P } from "../P";
 import { Lip } from "../ui/Lip";
 import { RealButton } from "../ui/RealButton";
 import { RollingNumber } from "../ui/RollingNumber";
+import { showFilmingTools } from "../../utils/buildVariant";
 import { SlidingTabs } from "../ui/SlidingTabs";
 import { SheetScrollView } from "../ui/Sheet";
 import { EquipmentIcon } from "./EquipmentIcon";
 import { LevelBars } from "./LevelBars";
 import { LabeledBody, type BodyMode, type BodySide } from "./LabeledBody";
+import { toFilm } from "./toFilm";
 
 type Tab = "pattern" | "muscles" | "equipment" | "more";
 const TABS: { value: Tab; label: string }[] = [
@@ -111,6 +114,55 @@ const AnyOf = <T extends string>({
     value={value ?? "any"}
     onChange={v => onChange(v === "any" ? null : (v as T))}
   />
+);
+
+const KIND_ICON: Record<ExerciseKind, React.ComponentProps<typeof Ionicons>["name"]> = {
+  reps: "repeat",
+  time: "pause",
+  duration: "timer-outline",
+  distance: "location-outline",
+};
+
+/** A "Logged as" tile: icon and kind; a green border when picked. */
+const KindTile = ({
+  kind,
+  selected,
+  onPress,
+}: {
+  kind: ExerciseKind;
+  selected: boolean;
+  onPress: () => void;
+}) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityState={{ selected }}
+    accessibilityLabel={`Logged as ${KIND_SHORT[kind]}`}
+    accessibilityHint={selected ? "Shows every kind again" : undefined}
+    onPress={onPress}
+    style={({ pressed }) => ({
+      flex: 1,
+      height: 52,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      paddingHorizontal: 14,
+      borderRadius: 12,
+      borderWidth: 2,
+      borderColor: selected ? "#30D158" : "transparent",
+      backgroundColor: "#2a2a29",
+      transform: [{ scale: pressed ? 0.97 : 1 }],
+    })}
+  >
+    <Ionicons name={KIND_ICON[kind]} size={20} color={selected ? "#fff" : "#8e8e93"} />
+    <P
+      className="text-[15px]"
+      fontFamily="Rubik-SemiBold"
+      numberOfLines={1}
+      style={{ color: selected ? "#fff" : "#c7c7cc" }}
+    >
+      {KIND_SHORT[kind]}
+    </P>
+  </Pressable>
 );
 
 /**
@@ -314,6 +366,15 @@ const activeFilters = (f: ExerciseFilter): ActiveFilter[] => {
           },
         ]
       : []),
+    ...(f.toFilmOnly && showFilmingTools
+      ? [
+          {
+            id: "film",
+            label: "To film",
+            remove: (g: ExerciseFilter) => ({ ...g, toFilmOnly: false }),
+          },
+        ]
+      : []),
   ];
 };
 
@@ -445,22 +506,27 @@ export const ExerciseFilterPanel = ({
   );
   const set = (patch: Partial<ExerciseFilter>) => setDraft({ ...draft, ...patch });
   const shown = useMemo(
-    () => exercises.filter(e => matchesFilter(e, counted, exerciseInfo)).length,
+    () => exercises.filter(e => matchesFilter(e, counted, exerciseInfo, undefined, toFilm)).length,
     [exercises, counted]
   );
   // Only the open tab's counts
   const patternCounts = useMemo(
     () =>
       contentTab === "pattern"
-        ? countBy(exercises, counted, exerciseInfo, "patterns", e => e.pattern)
+        ? countBy(exercises, counted, exerciseInfo, "patterns", e => e.pattern, toFilm)
         : new Map<string, number>(),
     [contentTab, exercises, counted]
   );
   const muscleCounts = useMemo(
     () =>
       contentTab === "muscles"
-        ? countBy(exercises, counted, exerciseInfo, "muscles", (_, i) =>
-            i ? i.muscles.primary : null
+        ? countBy(
+            exercises,
+            counted,
+            exerciseInfo,
+            "muscles",
+            (_, i) => (i ? i.muscles.primary : null),
+            toFilm
           )
         : new Map<string, number>(),
     [contentTab, exercises, counted]
@@ -469,8 +535,13 @@ export const ExerciseFilterPanel = ({
   const gluteCounts = useMemo(
     () =>
       contentTab === "muscles" && counted.muscles.includes("glutes")
-        ? countBy(exercises, counted, exerciseInfo, "muscles", (_, i) =>
-            i?.muscles.primary.includes("glutes") ? i.gluteParts : null
+        ? countBy(
+            exercises,
+            counted,
+            exerciseInfo,
+            "muscles",
+            (_, i) => (i?.muscles.primary.includes("glutes") ? i.gluteParts : null),
+            toFilm
           )
         : new Map<string, number>(),
     [contentTab, exercises, counted]
@@ -478,8 +549,13 @@ export const ExerciseFilterPanel = ({
   const equipmentCounts = useMemo(
     () =>
       contentTab === "equipment"
-        ? countBy(exercises, counted, exerciseInfo, "equipment", (_, i) =>
-            i ? equipmentGroup(i.equipment) : null
+        ? countBy(
+            exercises,
+            counted,
+            exerciseInfo,
+            "equipment",
+            (_, i) => (i ? equipmentGroup(i.equipment) : null),
+            toFilm
           )
         : new Map<string, number>(),
     [contentTab, exercises, counted]
@@ -488,8 +564,23 @@ export const ExerciseFilterPanel = ({
   const levelCounts = useMemo(
     () =>
       contentTab === "more"
-        ? countBy(exercises, counted, exerciseInfo, "level", (_, i) => i?.level ?? null)
+        ? countBy(exercises, counted, exerciseInfo, "level", (_, i) => i?.level ?? null, toFilm)
         : new Map<string, number>(),
+    [contentTab, exercises, counted]
+  );
+  // How many the "To film first" switch would show, with the other filters kept
+  const toFilmCount = useMemo(
+    () =>
+      contentTab === "more" && toFilm
+        ? (countBy(
+            exercises,
+            counted,
+            exerciseInfo,
+            "toFilmOnly",
+            e => (toFilm?.(e) ? "film" : null),
+            toFilm
+          ).get("film") ?? 0)
+        : 0,
     [contentTab, exercises, counted]
   );
 
@@ -586,11 +677,21 @@ export const ExerciseFilterPanel = ({
         {contentTab === "more" && (
           <View>
             <Heading>Logged as</Heading>
-            <AnyOf
-              labels={KIND_SHORT}
-              value={draft.kind}
-              onChange={(kind: ExerciseKind | null) => set({ kind })}
-            />
+            <View className="gap-2.5">
+              {chunk(Object.keys(KIND_SHORT) as ExerciseKind[], 2).map(row => (
+                <View key={row[0]} className="flex-row gap-2.5">
+                  {row.map(k => (
+                    <KindTile
+                      key={k}
+                      kind={k}
+                      selected={draft.kind === k}
+                      // The picked tile again clears it: any kind
+                      onPress={() => set({ kind: draft.kind === k ? null : k })}
+                    />
+                  ))}
+                </View>
+              ))}
+            </View>
             <Heading>Load</Heading>
             <AnyOf
               labels={
@@ -608,6 +709,9 @@ export const ExerciseFilterPanel = ({
             <Heading>Other</Heading>
             {(
               [
+                ...(showFilmingTools
+                  ? [["toFilmOnly", `🎥 To film first · ${toFilmCount}`] as const]
+                  : []),
                 ["warmupOnly", "Warm-up exercises only"],
                 ["mineOnly", "My exercises only"],
                 ["perSideOnly", "One side at a time only"],
@@ -620,7 +724,9 @@ export const ExerciseFilterPanel = ({
               >
                 <P className="text-[15px]">{label}</P>
                 <Switch
-                  accessibilityLabel={label}
+                  accessibilityLabel={
+                    key === "toFilmOnly" ? `To film first, ${toFilmCount} exercises` : label
+                  }
                   value={draft[key]}
                   onValueChange={v => set({ [key]: v })}
                   trackColor={{ true: "#30D158", false: "#3a3a39" }}
@@ -641,6 +747,7 @@ export const ExerciseFilterPanel = ({
       gluteCounts,
       equipmentCounts,
       levelCounts,
+      toFilmCount,
       togglePattern,
       toggleMuscle,
       toggleGlutePart,
