@@ -95,34 +95,41 @@ const ProgressBar = ({
   );
 };
 
-/** `hex` with `over` laid on top at `alpha`, as one solid colour */
-const mix = (hex: string, over: [number, number, number], alpha: number) => {
-  const n = parseInt(hex.replace("#", "").slice(0, 6), 16);
-  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c, i) =>
-    Math.round(c * (1 - alpha) + over[i] * alpha)
-  );
+/** `color` (hex or `rgb(...)`) with `over` laid on top at `alpha`, as one solid colour */
+const mix = (color: string, over: [number, number, number], alpha: number) => {
+  const rgb = color.match(/\d+/g);
+  const n = parseInt(color.replace("#", "").slice(0, 6), 16);
+  const from = color.startsWith("rgb")
+    ? rgb!.slice(0, 3).map(Number)
+    : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const ch = from.map((c, i) => Math.round(c * (1 - alpha) + over[i] * alpha));
   return `rgb(${ch.join(",")})`;
 };
 const WHITE: [number, number, number] = [255, 255, 255];
 const BLACK: [number, number, number] = [0, 0, 0];
 
 /**
- * A pill button for the preset-coloured bars: a lighter shade of the colour under it, solid so
- * the drifting balls don't show through.
+ * A pressable button for the preset-coloured bars: its face is the colour under it lifted a
+ * little, so it nearly blends in, and its lip is the face 60 % darker. Solid, so the drifting
+ * balls don't show through.
  */
 const BarPill = ({
   title,
   label,
   base,
+  wide = false,
   onPress,
 }: {
   title: string;
   label?: string;
   /** The colour the pill sits on */
   base: string;
+  /** Shares a row with its neighbours and is taller, for the hero's rest panel */
+  wide?: boolean;
   onPress: () => void;
 }) => {
   const [pressed, setPressed] = useState(false);
+  const face = mix(base, WHITE, 0.1);
   return (
     <Pressable
       accessibilityRole="button"
@@ -131,18 +138,22 @@ const BarPill = ({
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
       hitSlop={4}
+      style={wide ? { flex: 1 } : undefined}
     >
       <Lip
         pressed={pressed}
         lip={3}
         sink={2}
-        color={mix(base, WHITE, pressed ? 0.4 : 0.28)}
-        lipColor={mix(base, BLACK, 0.25)}
-        radius={10}
-        height={32}
+        color={pressed ? mix(base, WHITE, 0.16) : face}
+        lipColor={mix(face, BLACK, 0.6)}
+        radius={wide ? 12 : 10}
+        height={wide ? 42 : 32}
         faceStyle={{ alignItems: "center", justifyContent: "center", paddingHorizontal: 12 }}
       >
-        <P className="text-[14px] text-white" fontFamily="Rubik-SemiBold">
+        <P
+          className={wide ? "text-[16px] text-white" : "text-[14px] text-white"}
+          fontFamily="Rubik-SemiBold"
+        >
           {title}
         </P>
       </Lip>
@@ -162,21 +173,30 @@ const RestStrip = ({ compact, color }: { compact?: boolean; color: string }) => 
   const left = formatClock(secondsLeft * 1000);
   // The hero's rest panel darkens the colour by 22 %; the slim bar is the plain colour
   const base = compact ? color : mix(color, BLACK, 0.22);
+  const wide = !compact;
   const buttons = (
     <>
       <BarPill
         title="−30 s"
         label="Take off 30 seconds"
         base={base}
+        wide={wide}
         onPress={() => extendRestTimer(-30)}
       />
       <BarPill
         title="+30 s"
         label="Add 30 seconds"
         base={base}
+        wide={wide}
         onPress={() => extendRestTimer(30)}
       />
-      <BarPill title="Skip" label="Skip rest" base={base} onPress={() => clearRestTimer()} />
+      <BarPill
+        title="Skip"
+        label="Skip rest"
+        base={base}
+        wide={wide}
+        onPress={() => clearRestTimer()}
+      />
     </>
   );
 
@@ -222,17 +242,17 @@ const RestStrip = ({ compact, color }: { compact?: boolean; color: string }) => 
           </P>
         ) : null}
       </View>
-      <View className="flex-row items-center gap-2">
-        <P
-          className="flex-1 text-[56px] leading-[62px] text-white"
-          fontFamily="Rubik-ExtraBold"
-          style={{ fontVariant: ["tabular-nums"] }}
-        >
-          {left}
-        </P>
-        {buttons}
-      </View>
+      {/* The countdown gets the whole width, so it never wraps; the buttons sit in their own row */}
+      <P
+        className="text-[56px] leading-[62px] text-white"
+        fontFamily="Rubik-ExtraBold"
+        style={{ fontVariant: ["tabular-nums"] }}
+        numberOfLines={1}
+      >
+        {left}
+      </P>
       <ProgressBar ratio={ratio} height={6} linear rest />
+      <View className="flex-row gap-2 mt-1">{buttons}</View>
     </Animated.View>
   );
 };
@@ -333,10 +353,11 @@ export const WorkoutHero = ({
           </P>
         </View>
       )}
-      <View className="flex-row items-center gap-3 mt-1.5">
+      {/* Bottom-aligned: the clock sits level with the pill, under the pill's "Bodyweight" label */}
+      <View className="flex-row items-end gap-3 mt-1.5">
         {!resting && (
           <P
-            className="text-[17px] text-white/90"
+            className="text-[17px] leading-8 text-white/90"
             fontFamily="Rubik-SemiBold"
             style={{ fontVariant: ["tabular-nums"] }}
             accessibilityLabel={`${active ? "Elapsed" : "Duration"} ${clock}`}
@@ -349,7 +370,11 @@ export const WorkoutHero = ({
           accessibilityLabel={`Bodyweight ${bodyweightKg ?? "unknown"} kg, edit`}
           onPress={onBodyweight}
           hitSlop={6}
+          className="items-center"
         >
+          <P className="text-[11px] text-white/60 mb-0.5" fontFamily="Rubik-Medium">
+            Bodyweight
+          </P>
           <View
             className="flex-row items-center gap-1.5 px-3 h-8 rounded-full"
             style={{ backgroundColor: "rgba(255,255,255,0.2)" }}

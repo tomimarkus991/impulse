@@ -7,10 +7,16 @@ import { markDataChanged } from "../sync/upload";
 import { pickLastEntry, startingLoad } from "../workout/ghostValues";
 import { DEFAULT_REST_SEC } from "../workout/restInput";
 import { resumeChanges } from "../workout/pause";
-import { withPlannedDraft } from "../workout/plannedDrafts";
+import { parsePlannedDrafts, withPlannedDraft } from "../workout/plannedDrafts";
 import { planFromTemplate } from "../workout/planWorkout";
 import { todaysOpenEvent } from "../workout/todaysEvent";
-import { EMPTY_TAGS, parseSetTags, SetTags, serializeSetTags, withStyle } from "../workout/setTags";
+import {
+  parseSetTags,
+  SetTags,
+  serializeSetTags,
+  tagsOnConfirm,
+  withStyle,
+} from "../workout/setTags";
 import { DiffLine, toSkip } from "../workout/templateDiff";
 import { totalKg } from "../workout/totalKg";
 import type { HistoryEntry, SetDraft } from "../workout/types";
@@ -373,7 +379,8 @@ export const confirmSet = (
         position: (last?.position ?? -1) + 1,
         warmup: draft.warmup,
         completedAt: new Date().toISOString(),
-        tags: serializeSetTags(withStyle(EMPTY_TAGS, draft.style ?? [])),
+        tags: tagsOnConfirm(draft.pending?.tags, draft.style),
+        note: draft.pending?.note.trim() || null,
       })
       .run();
     insertSegments(tx, setId, draft, loadStyle, bodyweightKg);
@@ -680,15 +687,20 @@ export const saveSessionLayout = (
   markDataChanged();
 };
 
-/** Keeps a changed planned row (`index` 0 is the first work set) without logging it. */
+/**
+ * Keeps a changed planned row (`index` 0 is the first work set) without logging it. A draft from
+ * the set editor keeps the tags and note picked for the row before.
+ */
 export const setSessionPlannedDraft = async (
   we: SelectWorkoutExercise,
   index: number,
   draft: SetDraft
 ) => {
+  const pending = draft.pending ?? parsePlannedDrafts(we.plannedDrafts)[index]?.pending;
+  const kept = pending ? { ...draft, pending } : draft;
   await db
     .update(workoutExercisesTable)
-    .set({ plannedDrafts: withPlannedDraft(we.plannedDrafts, index, draft) })
+    .set({ plannedDrafts: withPlannedDraft(we.plannedDrafts, index, kept) })
     .where(eq(workoutExercisesTable.id, we.id));
   markDataChanged();
 };

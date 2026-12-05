@@ -138,6 +138,15 @@ export const serializeSetTags = ({ tags, pain }: SetTags): string =>
     )
   );
 
+/**
+ * A planned row's tags as ✓ will save them: those picked with "Tag or note" before (stored text),
+ * with the set editor's style chips in place of their style ones when the editor set any.
+ */
+export const tagsOnConfirm = (picked: string | undefined, style: StyleTag[] | undefined) => {
+  const tags = parseSetTags(picked);
+  return serializeSetTags(withStyle(tags, style ?? tags.tags.filter(isStyleTag)));
+};
+
 /** Turns one tag on or off, keeping TAGS order; turning Pain off forgets where. */
 export const toggleTag = (current: SetTags, tag: Tag): SetTags => {
   if (current.tags.includes(tag)) {

@@ -6,6 +6,7 @@ import {
   parseSetTags,
   serializeSetTags,
   tagLabels,
+  tagsOnConfirm,
   toggleTag,
   togglePainSpot,
   withStyle,
@@ -163,5 +164,23 @@ describe("style tags", () => {
       pain: [wrist],
     });
     expect(withStyle(current, [])).toEqual({ tags: ["hard", "pain"], pain: [wrist] });
+  });
+});
+
+describe("tagsOnConfirm", () => {
+  it("logs the tags picked before ✓", () => {
+    expect(tagsOnConfirm('["hard","pain:muscle:traps:left","explosive"]', undefined)).toBe(
+      '["hard","pain:muscle:traps:left","explosive"]'
+    );
+  });
+
+  it("takes the editor's style chips over the picked ones", () => {
+    expect(tagsOnConfirm('["hard","explosive"]', ["paused"])).toBe('["hard","paused"]');
+    expect(tagsOnConfirm('["hard","explosive"]', [])).toBe('["hard"]');
+  });
+
+  it("is only the style chips when nothing was picked", () => {
+    expect(tagsOnConfirm(undefined, ["kipping"])).toBe('["kipping"]');
+    expect(tagsOnConfirm(undefined, undefined)).toBe("[]");
   });
 });

@@ -8,7 +8,7 @@ import Animated, {
   FadeOut,
   LayoutAnimationConfig,
   LinearTransition,
-  SlideOutLeft,
+  withDelay,
   useAnimatedStyle,
   useSharedValue,
   withSequence,
@@ -72,6 +72,11 @@ export type CardHandlers = {
   onUndoSet: (we: SessionExercise, setId: string) => void;
   /** Hold on a confirmed set: quick tags and a note */
   onNote: (setId: string) => void;
+  /**
+   * "Tag or note" on the exercise's last row before it is logged: logging it closes the card, so
+   * the tags are picked first and kept on the planned row until ✓
+   */
+  onNotePlanned: (we: SessionExercise, ghostIndex: number, draft: SetDraft) => void;
 };
 
 const GREEN = "#30D158";
@@ -239,11 +244,50 @@ const SkippedRow = ({
   </View>
 );
 
+const ROW_OUT_MS = 220;
+const ROW_SHUT_MS = 200;
+/** The gap between rows (gap-1.5) */
+const ROW_GAP = 6;
+
 /**
- * A set row that fades in when added and slides out to the left when taken off (− Set).
+ * A set row that fades in when added. A `leaving` row (− Set) slides out to the left, then its
+ * space closes so what is below rises into it; the card keeps its size meanwhile (see `removeSet`).
  * A `fresh` row, just added with + Set, glows green for a moment.
  */
-const RowMotion = ({ fresh, children }: { fresh: boolean; children: React.ReactNode }) => {
+const RowMotion = ({
+  fresh,
+  leaving = false,
+  children,
+}: {
+  fresh: boolean;
+  leaving?: boolean;
+  children: React.ReactNode;
+}) => {
+  const out = useSharedValue(0);
+  const shut = useSharedValue(0);
+  const height = useSharedValue(0);
+  useEffect(() => {
+    out.value = leaving
+      ? withTiming(1, { duration: ROW_OUT_MS, easing: Easing.in(Easing.cubic) })
+      : 0;
+    shut.value = leaving
+      ? withDelay(
+          ROW_OUT_MS,
+          withTiming(1, { duration: ROW_SHUT_MS, easing: Easing.inOut(Easing.cubic) })
+        )
+      : 0;
+  }, [leaving]);
+  const outStyle = useAnimatedStyle(() =>
+    shut.value > 0
+      ? {
+          opacity: 0,
+          height: height.value * (1 - shut.value),
+          // The gap above it closes too, so nothing jumps when the row is finally deleted
+          marginTop: -ROW_GAP * shut.value,
+          overflow: "hidden",
+        }
+      : { opacity: 1 - out.value, transform: [{ translateX: -out.value * 420 }] }
+  );
   const glow = useSharedValue(fresh ? 1 : 0);
   // The row mounts before the screen marks it fresh, so the glow starts when `fresh` turns on
   useEffect(() => {
@@ -255,7 +299,13 @@ const RowMotion = ({ fresh, children }: { fresh: boolean; children: React.ReactN
   }, [fresh]);
   const glowStyle = useAnimatedStyle(() => ({ opacity: glow.value }));
   return (
-    <Animated.View entering={FadeIn.duration(250)} exiting={SlideOutLeft.duration(220)}>
+    <Animated.View
+      entering={FadeIn.duration(250)}
+      style={outStyle}
+      onLayout={e => {
+        if (!leaving) height.value = e.nativeEvent.layout.height;
+      }}
+    >
       {children}
       {fresh && (
         <Animated.View
@@ -280,6 +330,7 @@ const SetRow = ({
   color,
   bandNames,
   editable,
+  last = false,
   h,
 }: {
   we: SessionExercise;
@@ -295,6 +346,8 @@ const SetRow = ({
   color: string;
   bandNames: Map<string, string>;
   editable: boolean;
+  /** The exercise's last row */
+  last?: boolean;
   h: CardHandlers;
 }) => {
   const kind = we.exercise.kind as ExerciseKind;
@@ -321,11 +374,23 @@ const SetRow = ({
   const restToday = workIndex != null ? (restsBefore(we.sets)[workIndex] ?? null) : null;
   const restLast = workIndex != null ? (lastRests[workIndex] ?? null) : null;
 
-  const labels = set ? tagLabels(parseSetTags(set.tags)) : [];
-  const note = set?.note ?? null;
-  const openNote = set && editable ? () => h.onNote(set.id) : undefined;
+  // The last row not logged yet offers "Tag or note" too: logging it closes the card
+  const plannedNote = !set && editable && last && row.ghostIndex != null ? shown : null;
+  const pending = plannedNote?.pending;
+  const labels = set
+    ? tagLabels(parseSetTags(set.tags))
+    : pending
+      ? tagLabels(parseSetTags(pending.tags))
+      : [];
+  const note = set?.note ?? (pending?.note.trim() || null);
+  const openNote =
+    set && editable
+      ? () => h.onNote(set.id)
+      : plannedNote
+        ? () => h.onNotePlanned(we, row.ghostIndex!, plannedNote)
+        : undefined;
   // The exercise's latest set: its ✓ undoes it, and it offers "Tag or note" until it has one
-  const latest = !!set && row.index === we.sets.length - 1;
+  const latest = (!!set && row.index === we.sets.length - 1) || !!plannedNote;
 
   // A small pop from the ✓ when this row's set is logged now (not for sets logged before opening)
   const [burst, setBurst] = useState(0);
@@ -649,20 +714,13 @@ const AddSetLink = ({ we, h }: { we: SessionExercise; h: CardHandlers }) => (
 );
 
 /** Takes off the last set not logged yet, e.g. a planned 4th set you won't do. */
-const RemoveSetLink = ({
-  we,
-  ghostCount,
-  h,
-}: {
-  we: SessionExercise;
-  ghostCount: number;
-  h: CardHandlers;
-}) => {
+const RemoveSetLink = ({ we, onRemove }: { we: SessionExercise; onRemove: () => void }) => {
   // Squishes with a red flash, then springs back
   const press = useSharedValue(0);
   const squish = useAnimatedStyle(() => ({
     transform: [{ scale: 1 - press.value * 0.15 }],
-    backgroundColor: `rgba(255,105,97,${press.value * 0.18})`,
+    // Fixed decimals: the spring overshoots below 0 and tiny values print as "7e-8", both invalid colours
+    backgroundColor: `rgba(255,105,97,${(Math.max(0, press.value) * 0.18).toFixed(3)})`,
   }));
   return (
     <Pressable
@@ -672,7 +730,7 @@ const RemoveSetLink = ({
       onPressOut={() => (press.value = withSpring(0, { damping: 9, stiffness: 260 }))}
       onPress={() => {
         press.value = withSequence(withTiming(1, { duration: 60 }), withSpring(0, { damping: 9 }));
-        h.onRemoveSet(we, ghostCount - 1);
+        onRemove();
       }}
       className="self-start"
       hitSlop={6}
@@ -687,6 +745,111 @@ const RemoveSetLink = ({
     </Pressable>
   );
 };
+
+/**
+ * A square − or + button on a superset tile: tinted in its colour, it sinks and lights up while
+ * pressed. A disabled one (nothing left to take off) stays in place, greyed out.
+ */
+const TileButton = ({
+  icon,
+  rgb,
+  label,
+  disabled = false,
+  onPress,
+}: {
+  icon: "add" | "remove";
+  /** The colour as "r,g,b" */
+  rgb: string;
+  label: string;
+  disabled?: boolean;
+  onPress: () => void;
+}) => {
+  const press = useSharedValue(0);
+  const style = useAnimatedStyle(() => {
+    const p = Math.min(1, Math.max(0, press.value));
+    return {
+      transform: [{ scale: 1 - press.value * 0.12 }],
+      // Fixed decimals: tiny values would print as "7e-8", an invalid colour
+      backgroundColor: disabled
+        ? "rgba(255,255,255,0.04)"
+        : `rgba(${rgb},${(0.15 + p * 0.25).toFixed(3)})`,
+    };
+  });
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPressIn={() => (press.value = withTiming(1, { duration: 80 }))}
+      onPressOut={() => (press.value = withSpring(0, { damping: 10, stiffness: 260 }))}
+      onPress={onPress}
+      hitSlop={4}
+    >
+      <Animated.View
+        className="items-center justify-center size-[30px] rounded-[9px]"
+        style={style}
+      >
+        <Ionicons name={icon} size={18} color={disabled ? "#5a5a5e" : `rgb(${rgb})`} />
+      </Animated.View>
+    </Pressable>
+  );
+};
+
+/** Room left at the end of a tile's name for its two buttons */
+const TILE_BUTTONS_ROOM = "\u2003".repeat(6);
+/** Room at the start of a tile's name for its tag badge */
+const TILE_TAG_ROOM = "\u2003\u2003\u2002";
+
+/**
+ * A superset's sets: a tile per exercise with its tag and name (up to two lines) and − / +
+ * buttons at the end of the last line.
+ */
+const SupersetSetTile = ({
+  we,
+  tag,
+  removable,
+  onAdd,
+  onRemove,
+}: {
+  we: SessionExercise;
+  tag: string;
+  removable: boolean;
+  onAdd: () => void;
+  onRemove: () => void;
+}) => (
+  <View
+    className="relative px-2.5 py-2 rounded-xl bg-[#2c2c2b] min-h-[68px]"
+    style={{ flexBasis: "47%", flexGrow: 1 }}
+  >
+    {/* The tag badge, as on the rows; the name leaves room for it at the start of its first line */}
+    <View className="absolute items-center justify-center px-1.5 h-6 rounded-md bg-[#3a3a39] left-2.5 top-[9px]">
+      <P className="text-[12px]" fontFamily="Rubik-SemiBold">
+        {tag}
+      </P>
+    </View>
+    <P className="text-[14px] leading-[26px]" numberOfLines={2}>
+      <P className="text-transparent">{TILE_TAG_ROOM}</P>
+      {we.exercise.name}
+      <P className="text-transparent">{TILE_BUTTONS_ROOM}</P>
+    </P>
+    <View className="absolute flex-row gap-1.5 right-1.5 bottom-1.5">
+      <TileButton
+        icon="remove"
+        rgb="255,105,97"
+        label={`Remove the last unlogged set of ${we.exercise.name}`}
+        disabled={!removable}
+        onPress={onRemove}
+      />
+      <TileButton
+        icon="add"
+        rgb="10,132,255"
+        label={`Add a set of ${we.exercise.name}`}
+        onPress={onAdd}
+      />
+    </View>
+  </View>
+);
 
 /**
  * One timeline entry: an exercise, or a superset as one card with its rows in the order performed.
@@ -726,6 +889,11 @@ export const ExerciseCard = ({
   /** The workout_exercise that just got a row with + Set: its last row glows */
   freshId?: string | null;
 }) => {
+  /** The row − Set is sliding out, as "memberId:rowIndex" */
+  const [leaving, setLeaving] = useState<string | null>(null);
+  /** The card's height, held while a leaving row's space closes, so the background shrinks after */
+  const [hold, setHold] = useState<number | null>(null);
+  const cardHeight = useRef(0);
   const group = members.length > 1 ? members[0].supersetGroup : null;
   const tagOf = (we: SessionExercise) =>
     group ? `${group}${members.findIndex(m => m.id === we.id) + 1}` : undefined;
@@ -752,6 +920,28 @@ export const ExerciseCard = ({
   const next = order ? nextRow(order, members) : null;
   const isFresh = (we: SessionExercise, row: CardRow) =>
     we.id === freshId && row.index === rowsCache.get(we.id)!.length - 1;
+  const keyOf = (memberId: string, row: number) => `${memberId}:${row}`;
+  const isLeaving = (we: SessionExercise, row: CardRow) => leaving === keyOf(we.id, row.index);
+  const totalRows = [...rowsCache.values()].reduce((n, rows) => n + rows.length, 0);
+  // The set is gone: let the card go, and its background glides to the new height
+  useEffect(() => {
+    setLeaving(null);
+    setHold(null);
+  }, [totalRows]);
+  /**
+   * − Set takes off the last row in three steps: it slides out, its space closes so what is below
+   * rises into it, then the set is deleted and the card's background shrinks.
+   */
+  const removeSet = (we: SessionExercise, sets: number) => {
+    setHold(cardHeight.current);
+    setLeaving(keyOf(we.id, rowsCache.get(we.id)!.length - 1));
+    setTimeout(() => handlers.onRemoveSet(we, sets), ROW_OUT_MS + ROW_SHUT_MS);
+    // If the delete never happened (another action was still running), put everything back
+    setTimeout(() => {
+      setLeaving(null);
+      setHold(null);
+    }, 2000);
+  };
 
   return (
     <View className="flex-row">
@@ -792,8 +982,10 @@ export const ExerciseCard = ({
             key="open"
             entering={FadeIn.duration(300).delay(120)}
             exiting={FadeOut.duration(180)}
+            layout={CARD_GLIDE}
+            onLayout={e => (cardHeight.current = e.nativeEvent.layout.height)}
             className="gap-3 p-4 rounded-[18px] bg-[#222221]"
-            style={cardLift}
+            style={[cardLift, hold != null && { minHeight: hold }]}
           >
             {members.map((we, i) => (
               <MemberHeader
@@ -815,18 +1007,26 @@ export const ExerciseCard = ({
                       return (
                         <React.Fragment key={`${r.memberId}-${r.row}`}>
                           {order[i - 1]?.round !== r.round && (
-                            <RoundLabel
-                              round={r.round + 1}
-                              first={i === 0}
-                              done={order
+                            // A round whose only row is leaving takes its label along
+                            <RowMotion
+                              fresh={false}
+                              leaving={order
                                 .filter(o => o.round === r.round)
-                                .every(o => {
-                                  const m = members.find(x => x.id === o.memberId)!;
-                                  return m.status === "skipped" || o.row < m.sets.length;
-                                })}
-                            />
+                                .every(o => leaving === keyOf(o.memberId, o.row))}
+                            >
+                              <RoundLabel
+                                round={r.round + 1}
+                                first={i === 0}
+                                done={order
+                                  .filter(o => o.round === r.round)
+                                  .every(o => {
+                                    const m = members.find(x => x.id === o.memberId)!;
+                                    return m.status === "skipped" || o.row < m.sets.length;
+                                  })}
+                              />
+                            </RowMotion>
                           )}
-                          <RowMotion fresh={isFresh(we, row)}>
+                          <RowMotion fresh={isFresh(we, row)} leaving={isLeaving(we, row)}>
                             <SetRow
                               we={we}
                               row={row}
@@ -839,6 +1039,7 @@ export const ExerciseCard = ({
                               color={color}
                               bandNames={bandNames}
                               editable={editable && we.status !== "skipped"}
+                              last={row.index === rowsCache.get(we.id)!.length - 1}
                               h={handlers}
                             />
                           </RowMotion>
@@ -846,7 +1047,11 @@ export const ExerciseCard = ({
                       );
                     })
                   : rowsCache.get(members[0].id)!.map(row => (
-                      <RowMotion key={row.index} fresh={isFresh(members[0], row)}>
+                      <RowMotion
+                        key={row.index}
+                        fresh={isFresh(members[0], row)}
+                        leaving={isLeaving(members[0], row)}
+                      >
                         <SetRow
                           we={members[0]}
                           row={row}
@@ -857,13 +1062,35 @@ export const ExerciseCard = ({
                           color={color}
                           bandNames={bandNames}
                           editable={editable && members[0].status !== "skipped"}
+                          last={row.index === rowsCache.get(members[0].id)!.length - 1}
                           h={handlers}
                         />
                       </RowMotion>
                     ))}
               </View>
             </LayoutAnimationConfig>
-            {editable && (
+            {editable && group && (
+              <View className="flex-row flex-wrap gap-1.5">
+                {members
+                  .filter(m => m.status !== "skipped")
+                  .map(m => {
+                    const ghostCount = ghostsOf(m).length;
+                    return (
+                      <SupersetSetTile
+                        key={m.id}
+                        we={m}
+                        tag={tagOf(m)!}
+                        removable={
+                          ghostCount > 1 && (rowsCache.get(m.id) ?? []).some(r => !r.confirmed)
+                        }
+                        onAdd={() => handlers.onAddSet(m)}
+                        onRemove={() => removeSet(m, ghostCount - 1)}
+                      />
+                    );
+                  })}
+              </View>
+            )}
+            {editable && !group && (
               <View className="flex-row gap-4">
                 {members
                   .filter(m => m.status !== "skipped")
@@ -875,7 +1102,9 @@ export const ExerciseCard = ({
                     return (
                       <React.Fragment key={m.id}>
                         <AddSetLink we={m} h={handlers} />
-                        {removable && <RemoveSetLink we={m} ghostCount={ghostCount} h={handlers} />}
+                        {removable && (
+                          <RemoveSetLink we={m} onRemove={() => removeSet(m, ghostCount - 1)} />
+                        )}
                       </React.Fragment>
                     );
                   })}

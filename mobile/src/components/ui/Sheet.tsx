@@ -227,12 +227,15 @@ export const Sheet = ({
   onBack,
   stepBack,
   overlay,
+  front,
 }: {
   visible: boolean;
   onClose: () => void;
   onBack?: () => void;
   stepBack?: () => boolean;
   overlay?: ReactNode;
+  /** Drawn above the whole sheet, e.g. a toast, which would otherwise hide behind the Modal */
+  front?: ReactNode;
   children: ReactNode;
   tall?: boolean;
   locked?: boolean;
@@ -441,6 +444,7 @@ export const Sheet = ({
               </Animated.View>
             </GestureDetector>
           </KeyboardAvoidingView>
+          {front}
         </ReportRoot>
       </GestureHandlerRootView>
     </Modal>

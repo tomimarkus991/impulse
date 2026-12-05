@@ -22,6 +22,11 @@ export type SetDraft = {
    * Undefined leaves a logged set's style tags as they are; history never carries it to ghosts.
    */
   style?: StyleTag[];
+  /**
+   * Tags (serialised like workout_set.tags) and a note picked with "Tag or note" on a planned row
+   * before it is logged; ✓ saves them with the set. Only planned rows carry it.
+   */
+  pending?: { tags: string; note: string };
 };
 
 /** One past workout_exercise of an exercise, with its confirmed sets in position order. */

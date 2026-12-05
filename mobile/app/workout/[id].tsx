@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, View } from "react-native";
+import { Alert, KeyboardAvoidingView, View } from "react-native";
 import Animated, {
   Easing,
   LinearTransition,
@@ -30,7 +30,7 @@ import { DiscardWorkoutSheet } from "../../src/components/workout/DiscardWorkout
 import { EndWorkoutSheet } from "../../src/components/workout/EndWorkoutSheet";
 import { FinishDock, FINISH_DOCK_HEIGHT } from "../../src/components/workout/FinishDock";
 import { Toast, WorkoutToast } from "../../src/components/workout/WorkoutToast";
-import { cheerAt } from "../../src/workout/cheers";
+import { CHEERS, NEW_EXERCISE_CHEERS, cheerAt } from "../../src/workout/cheers";
 import { FinishPage } from "../../src/components/workout/FinishPage";
 import { RunEditor } from "../../src/components/workout/RunEditor";
 import { SetEditor } from "../../src/components/workout/SetEditor";
@@ -105,6 +105,7 @@ import {
   takeOutOfSuperset,
   ungroup,
 } from "../../src/workout/templateLayout";
+import { isStyleTag, serializeSetTags, tagsOnConfirm } from "../../src/workout/setTags";
 import type { SetDraft } from "../../src/workout/types";
 
 /**
@@ -180,6 +181,12 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   }, [restTarget?.exerciseId, restTarget?.section, workout.presetId]);
   const [weighing, setWeighing] = useState(false);
   const [notingSetId, setNotingSetId] = useState<string | null>(null);
+  // The last planned row's tags and note, picked before ✓
+  const [notingPlanned, setNotingPlanned] = useState<{
+    we: SessionExercise;
+    index: number;
+    draft: SetDraft;
+  } | null>(null);
   // A finished workout asks once per visit before its first change
   const [unlocked, setUnlocked] = useState(false);
   // Cards the user opened or closed by hand, against their default (done/skipped = collapsed)
@@ -191,9 +198,17 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const [toast, setToast] = useState<Toast | null>(null);
   const [freshId, setFreshId] = useState<string | null>(null);
   const cheers = useRef(0);
+  const exerciseCheers = useRef(0);
   const toastId = useRef(0);
   const cheer = (detail: string) => {
-    setToast({ id: toastId.current++, ...cheerAt(cheers.current++), detail });
+    setToast({ id: toastId.current++, ...cheerAt(cheers.current++, CHEERS), detail });
+  };
+  const cheerExercise = (name: string) => {
+    setToast({
+      id: toastId.current++,
+      ...cheerAt(exerciseCheers.current++, NEW_EXERCISE_CHEERS),
+      detail: `${name} added`,
+    });
   };
   // The workout as it was when the ••• menu opened: Undo puts it back for 8 s after a change
   const menuSnapshot = useRef<SessionSnapshot | null>(null);
@@ -307,8 +322,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     () => scrollY.value > pinAt,
     (now, before) => {
       if (now !== before) runOnJS(setPinned)(now);
-    },
-    [pinAt]
+    }
   );
 
   /** Keeps a planned row's change; only ✓ logs it. */
@@ -430,6 +444,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         reload();
       }),
     onNote: setId => setNotingSetId(setId),
+    onNotePlanned: (we, index, draft) => setNotingPlanned({ we, index, draft }),
   };
 
   // The editor's Delete: the set goes, and so does the rest it started when it was the latest
@@ -485,88 +500,102 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
 
   let lastSection: string | null = null;
 
+  const toastView = toast && (
+    <WorkoutToast
+      key={toast.id}
+      toast={toast}
+      onDone={() => {
+        setToast(null);
+        setFreshId(null);
+      }}
+    />
+  );
+
   return (
     <View className="flex-1 bg-background">
-      <Animated.ScrollView
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        contentContainerStyle={{
-          paddingBottom: insets.bottom + 40 + (allDone ? FINISH_DOCK_HEIGHT : 0),
-        }}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View onLayout={e => setHeroHeight(e.nativeEvent.layout.height)}>
-          <WorkoutHero
-            paused={paused}
-            onResume={resume}
-            title={title}
-            color={color}
-            workout={workout}
-            active={isActive}
-            finishedAt={workout.status === "finished" ? workout.finishedAt : null}
-            bodyweightKg={workout.bodyweightKg}
-            progress={progress}
-            onFinish={() => setConfirmingEnd(true)}
-            onMenu={() => setMenuOpen(true)}
-            onBodyweight={() => editable && setWeighing(true)}
-          />
-        </View>
-
-        <Animated.View layout={GLIDE} className="px-4 pt-5">
-          {cards.map(members => {
-            const id = members[0].id;
-            const state = states.get(id) ?? "open";
-            const header = members[0].section !== lastSection ? members[0].section : null;
-            lastSection = members[0].section;
-            return (
-              <Animated.View key={id} layout={GLIDE}>
-                {header && (
-                  <P className="pb-2 pl-9 text-[13px] uppercase tracking-wider text-[#a1a1a6]">
-                    {SECTION_LABEL[header as keyof typeof SECTION_LABEL] ?? header}
-                  </P>
-                )}
-                <ExerciseCard
-                  members={members}
-                  state={state}
-                  // A card closes the moment it's done; its confetti bursts in the gutter meanwhile
-                  collapsed={state !== "open" && !toggled.has(id)}
-                  celebrate={celebrating.has(id)}
-                  color={color}
-                  ghostsByExercise={ghostsByExercise}
-                  lastByExercise={lastByWe}
-                  lastRestsByExercise={lastRestsByWe}
-                  bandNames={bandNames}
-                  editable={editable}
-                  handlers={handlers}
-                  onToggle={() => toggle(id)}
-                  freshId={freshId}
-                  onCelebrated={() =>
-                    setCelebrating(c => {
-                      const next = new Set(c);
-                      next.delete(id);
-                      return next;
-                    })
-                  }
-                />
-              </Animated.View>
-            );
-          })}
-          <Animated.View layout={GLIDE}>
-            {editable && <AddExerciseRow onPress={() => guard(() => setPicking(true))} />}
-          </Animated.View>
-
-          <Animated.View layout={GLIDE} className="mt-6">
-            <Field
-              label="Session note"
-              multiline
-              defaultValue={workout.note ?? ""}
-              onEndEditing={e =>
-                updateWorkout(workout.id, { note: e.nativeEvent.text.trim() || null })
-              }
+      {/* Shrinks the list above the keyboard, so the session note isn't typed blind */}
+      <KeyboardAvoidingView behavior="padding" className="flex-1">
+        <Animated.ScrollView
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          contentContainerStyle={{
+            paddingBottom: insets.bottom + 40 + (allDone ? FINISH_DOCK_HEIGHT : 0),
+          }}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View onLayout={e => setHeroHeight(e.nativeEvent.layout.height)}>
+            <WorkoutHero
+              paused={paused}
+              onResume={resume}
+              title={title}
+              color={color}
+              workout={workout}
+              active={isActive}
+              finishedAt={workout.status === "finished" ? workout.finishedAt : null}
+              bodyweightKg={workout.bodyweightKg}
+              progress={progress}
+              onFinish={() => setConfirmingEnd(true)}
+              onMenu={() => setMenuOpen(true)}
+              onBodyweight={() => editable && setWeighing(true)}
             />
+          </View>
+
+          <Animated.View layout={GLIDE} className="px-4 pt-5">
+            {cards.map(members => {
+              const id = members[0].id;
+              const state = states.get(id) ?? "open";
+              const header = members[0].section !== lastSection ? members[0].section : null;
+              lastSection = members[0].section;
+              return (
+                <Animated.View key={id} layout={GLIDE}>
+                  {header && (
+                    <P className="pb-2 pl-9 text-[13px] uppercase tracking-wider text-[#a1a1a6]">
+                      {SECTION_LABEL[header as keyof typeof SECTION_LABEL] ?? header}
+                    </P>
+                  )}
+                  <ExerciseCard
+                    members={members}
+                    state={state}
+                    // A card closes the moment it's done; its confetti bursts in the gutter meanwhile
+                    collapsed={state !== "open" && !toggled.has(id)}
+                    celebrate={celebrating.has(id)}
+                    color={color}
+                    ghostsByExercise={ghostsByExercise}
+                    lastByExercise={lastByWe}
+                    lastRestsByExercise={lastRestsByWe}
+                    bandNames={bandNames}
+                    editable={editable}
+                    handlers={handlers}
+                    onToggle={() => toggle(id)}
+                    freshId={freshId}
+                    onCelebrated={() =>
+                      setCelebrating(c => {
+                        const next = new Set(c);
+                        next.delete(id);
+                        return next;
+                      })
+                    }
+                  />
+                </Animated.View>
+              );
+            })}
+            <Animated.View layout={GLIDE}>
+              {editable && <AddExerciseRow onPress={() => guard(() => setPicking(true))} />}
+            </Animated.View>
+
+            <Animated.View layout={GLIDE} className="mt-6">
+              <Field
+                label="Session note"
+                multiline
+                defaultValue={workout.note ?? ""}
+                onEndEditing={e =>
+                  updateWorkout(workout.id, { note: e.nativeEvent.text.trim() || null })
+                }
+              />
+            </Animated.View>
           </Animated.View>
-        </Animated.View>
-      </Animated.ScrollView>
+        </Animated.ScrollView>
+      </KeyboardAvoidingView>
 
       {/* The status bar is see-through: without this, the list showed behind the clock and battery
         once the hero scrolled up. The slim bar covers it when pinned. */}
@@ -587,16 +616,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       />
 
       {allDone && <FinishDock bottom={insets.bottom} onFinish={() => setConfirmingEnd(true)} />}
-      {toast && (
-        <WorkoutToast
-          key={toast.id}
-          toast={toast}
-          onDone={() => {
-            setToast(null);
-            setFreshId(null);
-          }}
-        />
-      )}
+      {/* While the picker is open the toast goes inside its sheet, or the sheet would cover it */}
+      {!picking && toastView}
 
       <PopoverMenu
         visible={menuOpen}
@@ -688,6 +709,32 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
               : undefined
           }
           onDelete={editing.setId ? () => deleteEditing(editing.we, editing.setId!) : undefined}
+        />
+      )}
+
+      {notingPlanned && (
+        <SetNoteSheet
+          title={notingPlanned.we.exercise.name}
+          subtitle={formatSet(
+            notingPlanned.draft.segments,
+            notingPlanned.we.exercise.kind as ExerciseKind,
+            notingPlanned.we.exercise.loadStyle as LoadStyle,
+            bandNames
+          )}
+          // The editor's style chips win over the ones picked here before, as on ✓
+          initialTags={tagsOnConfirm(notingPlanned.draft.pending?.tags, notingPlanned.draft.style)}
+          initialNote={notingPlanned.draft.pending?.note ?? null}
+          onClose={() => setNotingPlanned(null)}
+          onSave={async (tags, note) => {
+            const { we, index, draft } = notingPlanned;
+            setNotingPlanned(null);
+            await setSessionPlannedDraft(we, index, {
+              ...draft,
+              style: tags.tags.filter(isStyleTag),
+              pending: { tags: serializeSetTags(tags), note },
+            });
+            reload();
+          }}
         />
       )}
 
@@ -847,6 +894,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         stepBack={() => pickerBack.current?.() ?? false}
         tall
         fill
+        front={toastView}
       >
         <ExercisePicker
           backRef={pickerBack}
@@ -863,7 +911,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                 ) + 1
               );
               reload();
-              cheer(`New exercise · ${e.name} added`);
+              cheerExercise(e.name);
               return;
             }
             // The newest copy goes; logged sets would go with it, so those ask first
