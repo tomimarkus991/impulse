@@ -5,7 +5,9 @@ import Animated from "react-native-reanimated";
 import type { BandUse, LoadStyle, SelectEquipment } from "../../db/types";
 import type { Load } from "../../workout/setBlocks";
 import { inputTextStyle } from "../calendar/addSheet/ColorSwatches";
+import { formatAssist } from "../../workout/formatAssist";
 import { BandPicture } from "../equipment/BandPicture";
+import { brandOf, Logo } from "../equipment/brands";
 import { P } from "../P";
 import { toNumber } from "../ui/Field";
 import { useStepNudge } from "../ui/RollingNumber";
@@ -120,20 +122,37 @@ export const BandChips = ({
     <View className="flex-row flex-wrap gap-2">
       {shown.map(b => {
         const use = value.bands.find(u => u.equipmentId === b.id);
+        const brand = brandOf(b.brand);
+        const kg = formatAssist(b.assistKg, b.assistKgMax);
         return (
           <Pressable
             key={b.id}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: !!use }}
-            accessibilityLabel={b.name}
+            accessibilityLabel={[b.brand?.trim(), b.name, kg].filter(Boolean).join(", ")}
             onPress={() => onChange({ ...value, bands: toggleBand(value.bands, b.id) })}
           >
+            {/* Two rows: the brand and name, then the band's kg */}
             <View
-              className="flex-row items-center gap-2 px-3 h-9 rounded-full"
+              className="flex-row items-center gap-2 pl-2.5 pr-3 py-1.5 min-h-9 rounded-[12px]"
               style={{ backgroundColor: use ? "#0A84FF" : "#3a3a39" }}
             >
               <BandPicture image={b.image} color={b.color} size={20} />
-              <P className="text-[14px] text-white">{b.name}</P>
+              <View>
+                <View className="flex-row items-center gap-1">
+                  {brand ? (
+                    <>
+                      <Logo brand={brand} size={brand.tint ? 14 : 16} tint={brand.tint} />
+                      <P className="text-[14px] text-white">· {b.name}</P>
+                    </>
+                  ) : (
+                    <P className="text-[14px] text-white">
+                      {b.brand?.trim() ? `${b.brand.trim()} · ${b.name}` : b.name}
+                    </P>
+                  )}
+                </View>
+                {kg && <P className="text-[11px] text-white/65">{kg}</P>}
+              </View>
             </View>
           </Pressable>
         );

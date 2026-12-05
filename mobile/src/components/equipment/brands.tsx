@@ -62,7 +62,7 @@ export const brandOf = (name: string | null | undefined) => {
 };
 
 /** The Decathlon square is rounded so it sits in a pill; the Gornation mark keeps its triangle. */
-const Logo = ({ brand, size, tint }: { brand: Brand; size: number; tint?: string }) => (
+export const Logo = ({ brand, size, tint }: { brand: Brand; size: number; tint?: string }) => (
   <Image
     source={brand.logo}
     resizeMode="contain"
