@@ -1,11 +1,11 @@
-import { AREAS, MUSCLES, type Area, type Muscle } from "../db/types";
+import type { Area, Muscle } from "../db/types";
 import { AREA_LABEL, MUSCLE_LABEL } from "./labels";
+import { DEFAULT_PAIN_SCORE, type PainEntry } from "./pain";
 
 /**
  * Quick tags on a logged set: how it felt and what went wrong, and how it was done (Explosive…). Stored as a JSON array of
- * strings on workout_set.tags. Pain carries where it hurt, one entry per spot picked on the body:
- * "pain:muscle:traps:left", "pain:joint:trapezius_neck" (no side), or plain "pain". Nothing reads
- * them back into training logic yet.
+ * tag names on workout_set.tags, e.g. ["hard","pain"]. Where it hurt is no longer in that string: the spots,
+ * each with a score, are pain rows (see workout/pain.ts); the "pain" tag is only the on/off flag.
  */
 
 /** How the set felt and what went wrong */
@@ -33,7 +33,7 @@ export type PainSpot =
   | { kind: "muscle"; part: Muscle; side: PainSide | null }
   | { kind: "joint"; part: Area; side: PainSide | null };
 
-export type SetTags = { tags: Tag[]; pain: PainSpot[] };
+export type SetTags = { tags: Tag[]; pain: PainEntry[] };
 
 export const EMPTY_TAGS: SetTags = { tags: [], pain: [] };
 
@@ -73,38 +73,12 @@ export const withStyle = (current: SetTags, style: StyleTag[]): SetTags => {
 };
 
 const isTag = (s: string): s is Tag => (TAGS as readonly string[]).includes(s);
-const isMuscle = (s: string): s is Muscle => (MUSCLES as readonly string[]).includes(s);
-const isArea = (s: string): s is Area => (AREAS as readonly string[]).includes(s);
-
-/** Pain tags from before the body map named one of six areas, all joints; "other" said nothing */
-const OLD_AREAS: Record<string, Area> = {
-  elbow: "elbow",
-  wrist: "wrist",
-  shoulder: "shoulder",
-  neck: "trapezius_neck",
-  lowerBack: "lower_back",
-  knee: "knee",
-};
 
 const sameSpot = (a: PainSpot, b: PainSpot) =>
   a.kind === b.kind && a.part === b.part && a.side === b.side;
 const samePart = (a: PainSpot, b: PainSpot) => a.kind === b.kind && a.part === b.part;
 
-/** "muscle:traps:left" → the spot; null when it isn't one */
-const parseSpot = (rest: string[]): PainSpot | null => {
-  if (rest.length === 1) {
-    const area = OLD_AREAS[rest[0]];
-    return area ? { kind: "joint", part: area, side: null } : null;
-  }
-  const [kind, part, sideRaw] = rest;
-  const side = sideRaw === undefined ? null : sideRaw;
-  if (side !== null && side !== "left" && side !== "right") return null;
-  if (kind === "muscle" && isMuscle(part)) return { kind, part, side };
-  if (kind === "joint" && isArea(part)) return { kind, part, side };
-  return null;
-};
-
-/** Reads the stored column; anything unknown or malformed is dropped. */
+/** Reads the stored column: known tag names only; spot strings, unknown and duplicate entries are ignored. */
 export const parseSetTags = (raw: string | null | undefined): SetTags => {
   let list: unknown;
   try {
@@ -114,29 +88,16 @@ export const parseSetTags = (raw: string | null | undefined): SetTags => {
   }
   if (!Array.isArray(list)) return EMPTY_TAGS;
   const tags: Tag[] = [];
-  const pain: PainSpot[] = [];
   for (const item of list) {
-    if (typeof item !== "string") continue;
-    const [name, ...rest] = item.split(":");
-    if (!isTag(name)) continue;
-    if (!tags.includes(name)) tags.push(name);
-    if (name !== "pain" || rest.length === 0) continue;
-    const spot = parseSpot(rest);
-    if (spot && !pain.some(p => sameSpot(p, spot))) pain.push(spot);
+    if (typeof item !== "string" || item.includes(":") || !isTag(item)) continue;
+    if (!tags.includes(item)) tags.push(item);
   }
-  return { tags: TAGS.filter(t => tags.includes(t)), pain };
+  return { tags: TAGS.filter(t => tags.includes(t)), pain: [] };
 };
 
-const spotTag = ({ kind, part, side }: PainSpot) =>
-  side ? `pain:${kind}:${part}:${side}` : `pain:${kind}:${part}`;
-
-/** The column value, in TAGS order with one entry per pain spot; spots without Pain are dropped. */
-export const serializeSetTags = ({ tags, pain }: SetTags): string =>
-  JSON.stringify(
-    TAGS.filter(t => tags.includes(t)).flatMap(t =>
-      t === "pain" && pain.length ? pain.map(spotTag) : [t]
-    )
-  );
+/** The column value, tag names in TAGS order; the pain spots are stored as pain rows. */
+export const serializeSetTags = ({ tags }: SetTags): string =>
+  JSON.stringify(TAGS.filter(t => tags.includes(t)));
 
 /**
  * A planned row's tags as ✓ will save them: those picked with "Tag or note" before (stored text),
@@ -165,6 +126,8 @@ export const isPainLit = (pain: PainSpot[], spot: PainSpot) =>
     p => samePart(p, spot) && (spot.side === null || p.side === null || p.side === spot.side)
   );
 
+const newEntry = (spot: PainSpot) => ({ ...spot, score: DEFAULT_PAIN_SCORE }) as PainEntry;
+
 /**
  * A tap on the body. A part with no side turns off every side of it, or turns itself on. One side
  * of a part picked as a whole leaves the other side.
@@ -173,7 +136,7 @@ export const togglePainSpot = (current: SetTags, spot: PainSpot): SetTags => {
   const { pain } = current;
   if (spot.side === null) {
     const rest = pain.filter(p => !samePart(p, spot));
-    return { ...current, pain: rest.length < pain.length ? rest : [...pain, spot] };
+    return { ...current, pain: rest.length < pain.length ? rest : [...pain, newEntry(spot)] };
   }
   if (pain.some(p => sameSpot(p, spot))) {
     return { ...current, pain: pain.filter(p => !sameSpot(p, spot)) };
@@ -183,10 +146,12 @@ export const togglePainSpot = (current: SetTags, spot: PainSpot): SetTags => {
     const other: PainSide = spot.side === "left" ? "right" : "left";
     return {
       ...current,
-      pain: pain.map(p => (p === whole ? ({ ...spot, side: other } as PainSpot) : p)),
+      pain: pain.map(p =>
+        p === whole ? ({ ...spot, side: other, score: whole.score } as PainEntry) : p
+      ),
     };
   }
-  return { ...current, pain: [...pain, spot] };
+  return { ...current, pain: [...pain, newEntry(spot)] };
 };
 
 /** e.g. "left traps", "trapezius / neck" */
@@ -197,11 +162,17 @@ export const painSpotLabel = (spot: PainSpot) => {
   return spot.side ? `${spot.side} ${name}` : name;
 };
 
-/** One label per tag for the row under a set, e.g. Hard · Pain · left traps. */
+/** One label per tag for the row under a set, e.g. Hard · Pain · left traps · 3. */
 export const tagLabels = ({ tags, pain }: SetTags) =>
   tags.flatMap(tag => {
     const label = { text: TAG_LABEL[tag], color: TAG_COLOR[tag] };
     return tag === "pain"
-      ? [label, ...pain.map(spot => ({ text: painSpotLabel(spot), color: TAG_COLOR.pain }))]
+      ? [
+          label,
+          ...pain.map(spot => ({
+            text: `${painSpotLabel(spot)} · ${spot.score}`,
+            color: TAG_COLOR.pain,
+          })),
+        ]
       : [label];
   });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
+import type { PainEntry } from "../pain";
 import {
   EMPTY_TAGS,
   isPainLit,
@@ -10,40 +11,23 @@ import {
   toggleTag,
   togglePainSpot,
   withStyle,
-  type PainSpot,
   type SetTags,
 } from "../setTags";
 
-const leftTrap: PainSpot = { kind: "muscle", part: "traps", side: "left" };
-const rightTrap: PainSpot = { kind: "muscle", part: "traps", side: "right" };
-const traps: PainSpot = { kind: "muscle", part: "traps", side: null };
-const rightElbow: PainSpot = { kind: "joint", part: "elbow", side: "right" };
-const neck: PainSpot = { kind: "joint", part: "trapezius_neck", side: null };
+const leftTrap: PainEntry = { kind: "muscle", part: "traps", side: "left", score: 3 };
+const rightTrap: PainEntry = { kind: "muscle", part: "traps", side: "right", score: 3 };
+const traps: PainEntry = { kind: "muscle", part: "traps", side: null, score: 3 };
+const rightElbow: PainEntry = { kind: "joint", part: "elbow", side: "right", score: 3 };
+const neck: PainEntry = { kind: "joint", part: "trapezius_neck", side: null, score: 3 };
 
-const painWith = (...pain: PainSpot[]): SetTags => ({ tags: ["pain"], pain });
+const painWith = (...pain: PainEntry[]): SetTags => ({ tags: ["pain"], pain });
 
 describe("parseSetTags", () => {
-  it("reads tags and every pain spot", () => {
-    expect(parseSetTags('["hard","pain:muscle:traps:left","pain:joint:elbow:right"]')).toEqual({
+  it("reads tag names and ignores spot strings", () => {
+    expect(parseSetTags('["hard","pain:muscle:traps:left","pain"]')).toEqual({
       tags: ["hard", "pain"],
-      pain: [leftTrap, rightElbow],
+      pain: [],
     });
-  });
-
-  it("reads a spot with no side", () => {
-    expect(parseSetTags('["pain:joint:trapezius_neck"]')).toEqual(painWith(neck));
-  });
-
-  it("reads the old one-area pain tags as joints with no side", () => {
-    expect(parseSetTags('["pain:neck"]')).toEqual(painWith(neck));
-    expect(parseSetTags('["pain:lowerBack"]').pain).toEqual([
-      { kind: "joint", part: "lower_back", side: null },
-    ]);
-    expect(parseSetTags('["pain:elbow"]').pain).toEqual([
-      { kind: "joint", part: "elbow", side: null },
-    ]);
-    // "Other" never said where
-    expect(parseSetTags('["pain:other"]')).toEqual(painWith());
   });
 
   it("returns no tags for empty, null or malformed values", () => {
@@ -53,28 +37,18 @@ describe("parseSetTags", () => {
     expect(parseSetTags('{"a":1}')).toEqual(EMPTY_TAGS);
   });
 
-  it("drops unknown tags, unknown spots and duplicates", () => {
+  it("drops unknown tags, spot strings and duplicates", () => {
     expect(
       parseSetTags(
-        '["failed","sleepy","pain:muscle:tail:left","pain:joint:elbow:up","pain:knee","failed",3,"pain:muscle:traps:left","pain:muscle:traps:left"]'
+        '["failed","sleepy","pain:muscle:tail:left","pain:knee","failed",3,"pain:muscle:traps:left"]'
       )
-    ).toEqual({
-      tags: ["pain", "failed"],
-      pain: [{ kind: "joint", part: "knee", side: null }, leftTrap],
-    });
+    ).toEqual({ tags: ["failed"], pain: [] });
   });
 });
 
 describe("serializeSetTags", () => {
-  it("round-trips through parse, one entry per spot in Pain's place", () => {
-    const tags: SetTags = { tags: ["easy", "pain", "badForm"], pain: [leftTrap, neck] };
-    const raw = serializeSetTags(tags);
-    expect(raw).toBe('["easy","pain:muscle:traps:left","pain:joint:trapezius_neck","badForm"]');
-    expect(parseSetTags(raw)).toEqual(tags);
-  });
-
-  it("writes plain pain with no spots", () => {
-    expect(serializeSetTags(painWith())).toBe('["pain"]');
+  it("writes only the tag names; spots are stored as pain rows", () => {
+    expect(serializeSetTags(painWith(leftTrap, rightElbow))).toBe('["pain"]');
   });
 
   it("drops the spots when Pain is off", () => {
@@ -115,9 +89,18 @@ describe("togglePainSpot", () => {
     expect(togglePainSpot(painWith(traps), leftTrap).pain).toEqual([rightTrap]);
   });
 
+  it("a new spot starts at 3 and splitting a whole part keeps its score", () => {
+    const spot = { kind: "joint", part: "elbow", side: "left" } as const;
+    expect(togglePainSpot(EMPTY_TAGS, spot).pain).toEqual([{ ...spot, score: 3 }]);
+    const whole = painWith({ ...traps, score: 7 });
+    expect(togglePainSpot(whole, { kind: "muscle", part: "traps", side: "left" }).pain).toEqual([
+      { kind: "muscle", part: "traps", side: "right", score: 7 },
+    ]);
+  });
+
   it("a muscle and a joint with the same name stay apart", () => {
-    const back: PainSpot = { kind: "muscle", part: "lower_back", side: null };
-    const joint: PainSpot = { kind: "joint", part: "lower_back", side: null };
+    const back: PainEntry = { kind: "muscle", part: "lower_back", side: null, score: 3 };
+    const joint: PainEntry = { kind: "joint", part: "lower_back", side: null, score: 3 };
     expect(togglePainSpot(painWith(back), joint).pain).toEqual([back, joint]);
   });
 });
@@ -144,33 +127,31 @@ describe("labels", () => {
   it("puts each spot right after Pain", () => {
     expect(
       tagLabels({ tags: ["hard", "pain"], pain: [leftTrap, rightElbow] }).map(l => l.text)
-    ).toEqual(["Hard", "Pain", "left traps", "right elbow"]);
+    ).toEqual(["Hard", "Pain", "left traps · 3", "right elbow · 3"]);
   });
 });
 
 describe("style tags", () => {
   it("round-trip next to how it felt, in TAGS order", () => {
-    const tags = parseSetTags('["explosive","hard","pain:joint:elbow:left"]');
-    const elbow: PainSpot = { kind: "joint", part: "elbow", side: "left" };
-    expect(tags).toEqual({ tags: ["hard", "pain", "explosive"], pain: [elbow] });
-    expect(serializeSetTags(tags)).toBe('["hard","pain:joint:elbow:left","explosive"]');
+    const tags = parseSetTags('["explosive","hard","pain"]');
+    expect(tags).toEqual({ tags: ["hard", "pain", "explosive"], pain: [] });
+    expect(serializeSetTags(tags)).toBe('["hard","pain","explosive"]');
   });
 
   it("withStyle swaps only the style tags", () => {
-    const current = parseSetTags('["hard","explosive","pain:wrist"]');
-    const wrist: PainSpot = { kind: "joint", part: "wrist", side: null };
+    const current = parseSetTags('["hard","explosive","pain"]');
     expect(withStyle(current, ["slowEccentric", "paused"])).toEqual({
       tags: ["hard", "pain", "slowEccentric", "paused"],
-      pain: [wrist],
+      pain: [],
     });
-    expect(withStyle(current, [])).toEqual({ tags: ["hard", "pain"], pain: [wrist] });
+    expect(withStyle(current, [])).toEqual({ tags: ["hard", "pain"], pain: [] });
   });
 });
 
 describe("tagsOnConfirm", () => {
   it("logs the tags picked before ✓", () => {
-    expect(tagsOnConfirm('["hard","pain:muscle:traps:left","explosive"]', undefined)).toBe(
-      '["hard","pain:muscle:traps:left","explosive"]'
+    expect(tagsOnConfirm('["hard","pain","explosive"]', undefined)).toBe(
+      '["hard","pain","explosive"]'
     );
   });
 

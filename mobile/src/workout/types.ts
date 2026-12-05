@@ -1,3 +1,4 @@
+import type { PainEntry } from "./pain";
 import type { StyleTag } from "./setTags";
 import type { BandUse, ExerciseKind, LoadStyle, SegmentKind, Side } from "../db/types";
 
@@ -23,10 +24,10 @@ export type SetDraft = {
    */
   style?: StyleTag[];
   /**
-   * Tags (serialised like workout_set.tags) and a note picked with "Tag or note" on a planned row
-   * before it is logged; ✓ saves them with the set. Only planned rows carry it.
+   * Tags (serialised like workout_set.tags), a note and pain spots picked with "Tag or note" on a
+   * planned row before it is logged; ✓ saves them with the set. Only planned rows carry it.
    */
-  pending?: { tags: string; note: string };
+  pending?: { tags: string; note: string; pain?: PainEntry[] };
 };
 
 /** One past workout_exercise of an exercise, with its confirmed sets in position order. */
