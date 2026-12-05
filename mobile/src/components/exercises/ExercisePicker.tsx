@@ -17,9 +17,8 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { parseAreas } from "../../db/exercises";
 import { exerciseImageUri } from "../../db/exerciseImages";
-import { type ExerciseKind, type Pattern, type SelectExercise } from "../../db/types";
+import { type Pattern, type SelectExercise } from "../../db/types";
 import {
   activeFilterCount,
   matchesFilter,
@@ -35,19 +34,12 @@ import {
 import { exerciseInfo } from "../../db/exerciseInfo";
 import { isCalisthenics, isPersonal, libraryPriority } from "../../db/seed/library";
 import { suggestExercises } from "../../workout/exerciseSuggestions";
-import {
-  AREA_LABEL,
-  KIND_SHORT,
-  MUSCLE_LABEL,
-  PATTERN_COLOR,
-  PATTERN_LABEL,
-} from "../../workout/labels";
+import { PATTERN_COLOR, PATTERN_LABEL } from "../../workout/labels";
 import { P } from "../P";
 import { Field } from "../ui/Field";
 import { Lip } from "../ui/Lip";
 import { cardLift, RealButton } from "../ui/RealButton";
 import { SHEET_COLOR, SheetFlatList, SheetScrollView, useSheetLayer } from "../ui/Sheet";
-import { laddersFor } from "../../workout/progressions";
 import { RECENT_FOLDED, recentExercises } from "../../workout/recents";
 import {
   getRecentExerciseIds,
@@ -56,10 +48,8 @@ import {
   rememberSearch,
 } from "../../settings/pickerRecents";
 import { ExerciseFilterPanel } from "./ExerciseFilterPanel";
-import { ProgressionLadder } from "./ProgressionLadder";
+import { CornerButton, ExerciseDetails, metaOf } from "./ExerciseInfo";
 import { Picture } from "./ExercisePicture";
-import { ALSO_COLOR, BodyMap, JOINT_COLOR, MAIN_COLOR } from "./BodyMap";
-import { MetaBadge, PatternTag, tint } from "./PatternTag";
 
 // Drawing every card in the same frame the sheet opens drops the slide's frames and stalls the
 // tap, and the library has hundreds of exercises: the list draws only the rows near the screen,
@@ -107,40 +97,6 @@ const SUGGESTED_FOLDED = 10;
 
 const pairs = <T,>(list: T[]) =>
   Array.from({ length: Math.ceil(list.length / 2) }, (_, i) => list.slice(i * 2, i * 2 + 2));
-
-const metaOf = (exercise: SelectExercise) => [
-  KIND_SHORT[exercise.kind as ExerciseKind] ?? exercise.kind,
-  exercise.loadStyle === "external" ? "Weighted" : "Bodyweight",
-  ...(exercise.perSide ? ["Per side"] : []),
-  ...(exercise.archived ? ["Archived"] : []),
-];
-
-/** A small RealButton (icon only, with its lip) pinned to a corner of the picture. */
-const CornerButton = ({
-  icon,
-  label,
-  onPress,
-  variant,
-  style,
-}: {
-  icon: React.ComponentProps<typeof Ionicons>["name"];
-  label: string;
-  onPress: () => void;
-  variant: "primary" | "success" | "neutral";
-  style: object;
-}) => (
-  // The wrapper does the positioning: RealButton's className lands on its Pressable, where
-  // NativeWind's style handling dropped absolute positioning before
-  <View style={{ position: "absolute", ...style }}>
-    <RealButton
-      size="pillSm"
-      variant={variant}
-      icon={icon}
-      accessibilityLabel={label}
-      onPress={onPress}
-    />
-  </View>
-);
 
 /**
  * Development builds only: a camera on the exercises to film first (priority 1), until it has its
@@ -248,53 +204,6 @@ const ExerciseCard = React.memo(function ExerciseCard({
 });
 
 /** A heading with a swatch in the colour its items have on the body, so the body reads as a key */
-const InfoHeading = ({ children, swatch }: { children: string; swatch?: string }) => (
-  <View className="flex-row items-center gap-2">
-    {swatch && <View className="h-2.5 w-2.5 rounded-[3px]" style={{ backgroundColor: swatch }} />}
-    <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">{children}</P>
-  </View>
-);
-
-/** Filled for main muscles and stressed areas, outlined for secondary muscles. */
-const InfoPill = ({ label, color, filled }: { label: string; color: string; filled?: boolean }) => (
-  <View
-    className="h-7 justify-center rounded-full px-3"
-    style={{
-      backgroundColor: filled ? tint(color) : "transparent",
-      borderWidth: 1,
-      borderColor: filled ? "transparent" : tint(color, "88"),
-    }}
-  >
-    <P className="text-[13px]" fontFamily="Rubik-Medium" style={{ color }}>
-      {label}
-    </P>
-  </View>
-);
-
-/** A heading over numbered steps or bullet points; nothing when the list is empty */
-const InfoList = ({
-  title,
-  items,
-  numbered = false,
-}: {
-  title: string;
-  items: string[];
-  numbered?: boolean;
-}) =>
-  items.length === 0 ? null : (
-    <View className="gap-1.5">
-      <InfoHeading>{title}</InfoHeading>
-      {items.map((item, i) => (
-        <View key={i} className="flex-row gap-2">
-          <P className="w-4 text-[14px] text-[#8e8e93]" fontFamily="Rubik-Medium">
-            {numbered ? `${i + 1}.` : "•"}
-          </P>
-          <P className="flex-1 text-[14px] leading-5">{item}</P>
-        </View>
-      ))}
-    </View>
-  );
-
 /** The exercise's details: what tapping a card opens. */
 const ExerciseInfo = ({
   exercise,
@@ -319,9 +228,6 @@ const ExerciseInfo = ({
   dismissRef: MutableRefObject<(() => void) | null>;
   background: string;
 }) => {
-  const areas = parseAreas(exercise);
-  const { muscles, instructions, mistakes, benefits } = exerciseInfo(exercise);
-  const ladders = useMemo(() => laddersFor(exercise, all), [exercise, all]);
   // In a sheet, a drag down slides this page off the list instead of closing the whole sheet
   const { style: slide, dismiss } = useSheetLayer(onClose);
   useEffect(() => {
@@ -337,78 +243,7 @@ const ExerciseInfo = ({
       style={[{ zIndex: 10, backgroundColor: background }, slide]}
     >
       <SheetScrollView contentContainerStyle={{ gap: 14, paddingBottom: 24 }}>
-        <View className="overflow-hidden rounded-2xl">
-          <Picture exercise={exercise} height={200} />
-          <CornerButton
-            icon="close"
-            label="Close"
-            onPress={dismiss}
-            variant="neutral"
-            style={{ top: 10, right: 10 }}
-          />
-        </View>
-        <P className="text-2xl" fontFamily="Rubik-SemiBold" accessibilityRole="header">
-          {exercise.name}
-        </P>
-        <View className="flex-row flex-wrap gap-1.5">
-          <PatternTag pattern={exercise.pattern as Pattern} />
-          {metaOf(exercise).map(m => (
-            <MetaBadge key={m} label={m} />
-          ))}
-        </View>
-        {(muscles.primary.length > 0 || areas.length > 0) && (
-          <BodyMap selected={muscles.primary} secondary={muscles.secondary} stressed={areas} />
-        )}
-        {muscles.primary.length > 0 && (
-          <View className="gap-1.5">
-            <InfoHeading swatch={MAIN_COLOR}>Main muscles</InfoHeading>
-            <View className="flex-row flex-wrap gap-1.5">
-              {muscles.primary.map(m => (
-                <InfoPill key={m} label={MUSCLE_LABEL[m]} color={MAIN_COLOR} filled />
-              ))}
-            </View>
-          </View>
-        )}
-        {muscles.secondary.length > 0 && (
-          <View className="gap-1.5">
-            <InfoHeading swatch={ALSO_COLOR}>Also works</InfoHeading>
-            <View className="flex-row flex-wrap gap-1.5">
-              {muscles.secondary.map(m => (
-                <InfoPill key={m} label={MUSCLE_LABEL[m]} color={ALSO_COLOR} />
-              ))}
-            </View>
-          </View>
-        )}
-        {areas.length > 0 && (
-          <View className="gap-1.5">
-            <InfoHeading swatch={JOINT_COLOR}>Stressed areas</InfoHeading>
-            <View className="flex-row flex-wrap gap-1.5">
-              {areas.map(a => (
-                <InfoPill key={a} label={AREA_LABEL[a]} color={JOINT_COLOR} filled />
-              ))}
-            </View>
-          </View>
-        )}
-        <InfoList title="How to do it" items={instructions} numbered />
-        <InfoList title="Mistakes to avoid" items={mistakes} />
-        <InfoList title="Benefits" items={benefits} />
-        {ladders.map(ladder => (
-          <View key={ladder.goal.id} className="gap-1.5">
-            <InfoHeading>
-              {ladder.goal.id === exercise.id ? "Progression" : `Toward ${ladder.goal.name}`}
-            </InfoHeading>
-            <P className="text-[13px] text-[#8e8e93]">
-              {ladder.goal.id === exercise.id
-                ? "Steps that lead up to it, easiest first."
-                : "Each step is easier than the one below it. Move on when this one feels solid."}
-            </P>
-            <ProgressionLadder
-              steps={ladder.steps}
-              index={ladder.index}
-              onPick={e => e.id !== exercise.id && onOpen(e)}
-            />
-          </View>
-        ))}
+        <ExerciseDetails exercise={exercise} all={all} onOpen={onOpen} onClose={dismiss} />
         {onToggle && (
           <RealButton
             variant={added ? "neutral" : "primary"}

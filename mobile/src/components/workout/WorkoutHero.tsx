@@ -278,6 +278,17 @@ type HeroProps = {
   onMenu: () => void;
 };
 
+/** The rest countdown on the routine's colour, for a sheet over the workout; nothing when not resting */
+export const RestBanner = ({ color }: { color: string }) => {
+  const { timer } = useRestTimer();
+  if (!timer) return null;
+  return (
+    <View className="px-3 py-2 mb-3 rounded-[16px]" style={{ backgroundColor: color }}>
+      <RestStrip compact color={color} />
+    </View>
+  );
+};
+
 /** The workout header in the preset colour; it scrolls away and the slim bar takes over. */
 export const WorkoutHero = ({
   title,

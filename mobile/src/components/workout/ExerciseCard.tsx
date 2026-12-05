@@ -65,6 +65,8 @@ export type CardHandlers = {
   /** Drops the last unlogged set: the exercise is planned with `sets` sets for this workout */
   onRemoveSet: (we: SessionExercise, sets: number) => void;
   onMenu: (we: SessionExercise) => void;
+  /** Tap the name: the exercise's info page */
+  onInfo: (we: SessionExercise) => void;
   onDeleteSet: (setId: string) => void;
   /** Swipe the next open row: skips that set this once */
   onSkipSet: (we: SessionExercise) => void;
@@ -657,10 +659,20 @@ const MemberHeader = ({
           </P>
         </View>
       )}
-      <P className="flex-1 text-[17px]" fontFamily="Rubik-Medium" numberOfLines={2}>
-        {we.exercise.name}
-        {we.status === "skipped" ? " · skipped" : ""}
-      </P>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${we.exercise.name}, about this exercise`}
+        onPress={() => h.onInfo(we)}
+        hitSlop={6}
+        className="flex-1"
+      >
+        <P className="text-[17px]" fontFamily="Rubik-Medium" numberOfLines={2}>
+          {we.exercise.name}
+          {we.status === "skipped" ? " · skipped" : ""}
+          {/* The chevron says the name opens something */}
+          <P className="text-[17px] text-[#8e8e93]"> ›</P>
+        </P>
+      </Pressable>
       {onCollapse && (
         <Pressable
           accessibilityRole="button"

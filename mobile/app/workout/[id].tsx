@@ -39,6 +39,7 @@ import { SetEditor } from "../../src/components/workout/SetEditor";
 import { SetNoteSheet } from "../../src/components/workout/SetNoteSheet";
 import { ReadinessCard } from "../../src/components/workout/ReadinessCard";
 import { RpePicker } from "../../src/components/workout/RpePicker";
+import { ExerciseInfoSheet } from "../../src/components/workout/ExerciseInfoSheet";
 import { SLIM_BAR_HEIGHT, SlimBar, WorkoutHero } from "../../src/components/workout/WorkoutHero";
 import { createEquipment, loadEquipment } from "../../src/db/equipment";
 import { loadExercises, setExerciseStep } from "../../src/db/exercises";
@@ -189,6 +190,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     };
   }, [restTarget?.exerciseId, restTarget?.section, workout.presetId]);
   const [weighing, setWeighing] = useState(false);
+  /** The exercise whose info page is open (its name was tapped) */
+  const [infoFor, setInfoFor] = useState<SelectExercise | null>(null);
   const [notingSetId, setNotingSetId] = useState<string | null>(null);
   // The last planned row's tags and note, picked before ✓
   const [notingPlanned, setNotingPlanned] = useState<{
@@ -404,6 +407,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   };
 
   const handlers: CardHandlers = {
+    // Read only, so no guard: it works on a finished or paused workout as is
+    onInfo: we => setInfoFor(we.exercise),
     onConfirmGhost: (we, ghost) => guard(() => save(we, ghost)),
     onOpenRow: (we, row) =>
       guard(() =>
@@ -881,6 +886,15 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             setWeighing(false);
             reload();
           }}
+        />
+      )}
+
+      {infoFor && (
+        <ExerciseInfoSheet
+          exercise={infoFor}
+          all={exercises}
+          color={color}
+          onClose={() => setInfoFor(null)}
         />
       )}
 
