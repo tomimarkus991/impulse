@@ -130,6 +130,8 @@ export const workoutExercisesTable = sqliteTable("workout_exercise", {
   plannedDrafts: text(),
   status: text().notNull(), // planned | skipped | added
   note: text(),
+  // Undo on the progression bump (workout/progression): this workout starts from the unbumped value
+  bumpUndone: int({ mode: "boolean" }).notNull().default(false),
 });
 
 export const workoutSetsTable = sqliteTable("workout_set", {

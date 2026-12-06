@@ -272,6 +272,7 @@ const parseWorkoutExercise = (value: unknown, i: number): SelectWorkoutExercise 
     plannedDrafts: str(r.plannedDrafts),
     status: r.status as string,
     note: str(r.note),
+    bumpUndone: bool(r.bumpUndone),
   };
 };
 

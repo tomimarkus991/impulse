@@ -185,6 +185,7 @@ const workoutData = {
       plannedDrafts: null,
       status: "planned",
       note: null,
+      bumpUndone: false,
     } satisfies SelectWorkoutExercise,
   ],
   workoutSets: [
@@ -335,6 +336,19 @@ describe("backup v2", () => {
     );
 
     expect(parseBackup(text).workouts.map(w => w.source)).toEqual(["notion", "app"]);
+  });
+
+  it("defaults a workout exercise's bumpUndone to false and keeps true", () => {
+    const { bumpUndone: _b, ...without } = workoutData.workoutExercises[0] as Record<string, unknown>;
+    const withUndo = { ...without, id: "we2", bumpUndone: true };
+    const text = JSON.stringify(
+      createBackup([event], [preset], now, {
+        ...workoutData,
+        workoutExercises: [without, withUndo] as unknown as typeof workoutData.workoutExercises,
+      })
+    );
+
+    expect(parseBackup(text).workoutExercises.map(r => r.bumpUndone)).toEqual([false, true]);
   });
 
   it("rejects a v2 file missing a workout list", () => {
