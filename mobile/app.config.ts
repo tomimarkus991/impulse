@@ -52,8 +52,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     adaptiveIcon: {
-      foregroundImage: "./assets/images/splash.png",
-      backgroundColor: "#1e1f1f",
+      // The logo shrunk onto its own background: Android crops the outer third of the foreground
+      foregroundImage: "./assets/images/adaptive-icon.png",
+      backgroundColor: "#111318",
     },
     package: appConfig.package,
     // Rest notifications must fire on the second: without exact alarms Android delays them,
@@ -82,8 +83,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         image: "./assets/images/splash.png",
         resizeMode: "contain",
-        imageWidth: 200,
-        backgroundColor: "#1e1f1f",
+        imageWidth: 260,
+        // The logo's own background, so the image has no visible edge
+        backgroundColor: "#111318",
       },
     ],
     [
