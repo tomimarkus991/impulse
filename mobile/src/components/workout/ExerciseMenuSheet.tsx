@@ -367,13 +367,19 @@ export const ExerciseMenuSheet = ({
               />
             )}
             {ladders.length > 0 && (
-              <Row icon="trending-up-outline" label="Change step" onPress={() => setMode("step")} />
+              <Row
+                icon="trending-up-outline"
+                label="Change step"
+                // Set apart from Swap: same move, other difficulty vs. a different exercise
+                description="Easier or harder version of this move"
+                onPress={() => setMode("step")}
+              />
             )}
             {onSwap && (
               <Row
                 icon="swap-horizontal"
                 label="Swap exercise"
-                description="Any exercise, for some sets"
+                description="A different exercise, for some sets"
                 onPress={onSwap}
               />
             )}
