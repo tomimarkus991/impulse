@@ -156,4 +156,4 @@ v3 = every v2 list + `weighIns`, `measurementSessions` and `measurements`.
 
 ## Out of scope
 
-Progress photos, body-fat estimates, measurement charts (added to spec 4's scope in the roadmap), imperial units, a daily weigh-in reminder, and back-view sites.
+Progress photos, body-fat estimates, measurement charts (now in this spec's roadmap row, not designed yet), imperial units, a daily weigh-in reminder, and back-view sites.
