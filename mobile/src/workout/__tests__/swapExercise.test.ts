@@ -26,6 +26,7 @@ const we = (over: Partial<SelectWorkoutExercise> = {}): SelectWorkoutExercise =>
   plannedDrafts: null,
   status: "planned",
   note: "slow",
+  bumpUndone: false,
   ...over,
 });
 const work = { warmup: false };
@@ -44,6 +45,7 @@ const swapped = {
   plannedDrafts: null,
   status: "added",
   note: null,
+  bumpUndone: false,
 };
 
 describe("planSwap", () => {
@@ -84,6 +86,7 @@ describe("planSwap", () => {
         plannedDrafts: null,
         status: "added",
         note: null,
+        bumpUndone: false,
       },
     ]);
   });

@@ -101,7 +101,7 @@ export const workoutsTable = sqliteTable("workout", {
   pausedAt: text(),
   /** Time spent paused before the current pause, left out of the workout's duration */
   pausedMs: int().notNull().default(0),
-  /** app | notion; see workout/source.ts */
+  /** app | notion | log; see workout/source.ts */
   source: text().notNull().default("app"),
   /** How hard the whole workout was, 1–10; null when not rated (and for Notion workouts) */
   rpe: int(),
@@ -130,6 +130,8 @@ export const workoutExercisesTable = sqliteTable("workout_exercise", {
   plannedDrafts: text(),
   status: text().notNull(), // planned | skipped | added
   note: text(),
+  // Undo on the progression bump (workout/progression): this workout starts from the unbumped value
+  bumpUndone: int({ mode: "boolean" }).notNull().default(false),
 });
 
 export const workoutSetsTable = sqliteTable("workout_set", {

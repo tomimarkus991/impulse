@@ -187,6 +187,8 @@ function RootLayoutNav() {
                     name="workout/[id]"
                     options={{ headerShown: false, gestureEnabled: false }}
                   />
+                  <Stack.Screen name="progress/[exerciseId]" options={{ headerShown: false }} />
+                  <Stack.Screen name="progress/latest" options={{ headerShown: false }} />
                 </Stack>
                 <WorkoutBubble />
                 <OverlayWorkoutBubble />

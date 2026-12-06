@@ -1,0 +1,47 @@
+import type { ExerciseKind, LoadStyle } from "../../db/types";
+import type { WorkoutSource } from "../source";
+import type { SegmentDraft } from "../types";
+
+/** One working set (not a warm-up, not skipped) of a finished workout, oldest first. */
+export type ProgressSet = {
+  setId: string;
+  workoutId: string;
+  exerciseId: string;
+  /** The workout's start, ISO */
+  startedAt: string;
+  source: WorkoutSource;
+  segments: SegmentDraft[];
+};
+
+export type ProgressExercise = {
+  id: string;
+  name: string;
+  pattern: string;
+  kind: ExerciseKind;
+  perSide: boolean;
+  loadStyle: LoadStyle;
+};
+
+/** The band fields assistance needs. */
+export type BandInfo = { id: string; name: string; assistKg: number | null; strength: string };
+
+/** A set's values, as spec 2.1 counts them. Null means the set has none of that. */
+export type SetValues = {
+  /** Most added kg on a full segment with ≥ 1 rep or second */
+  kg: number | null;
+  /** Most reps on a full segment without band or kg */
+  reps: number | null;
+  /** Most seconds on a full segment without band or kg */
+  seconds: number | null;
+  /** Least assistance on a full segment with bands and ≥ 1 rep or second */
+  assist: number | null;
+  /** That segment's band ids, for the label */
+  bandIds: string[];
+  /** Has a full segment with no band */
+  noBand: boolean;
+  /** Has a full segment with a band */
+  banded: boolean;
+  /** The best reps / seconds of any full segment (any load), for chart "Reps" / "Time" */
+  anyReps: number | null;
+  anySeconds: number | null;
+};

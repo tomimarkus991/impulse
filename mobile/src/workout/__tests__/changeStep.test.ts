@@ -26,6 +26,7 @@ const we = (over: Partial<SelectWorkoutExercise> = {}): SelectWorkoutExercise =>
   plannedDrafts: null,
   status: "planned",
   note: "slow",
+  bumpUndone: false,
   ...over,
 });
 const work = { warmup: false };
@@ -58,6 +59,7 @@ describe("splitForStep", () => {
       plannedDrafts: null,
       status: "added",
       note: null,
+      bumpUndone: false,
     });
   });
 

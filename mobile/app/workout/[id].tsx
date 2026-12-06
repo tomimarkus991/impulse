@@ -85,16 +85,18 @@ import {
   setSessionExerciseSets,
   setSessionPlannedDraft,
   resumeWorkout,
+  setBumpUndone,
 } from "../../src/db/workoutSession";
 import { useEvent } from "../../src/hooks/EventContext";
 import { formatSet } from "../../src/workout/formatSet";
-import { draftWithLoad, ghostSets, pickLastEntry } from "../../src/workout/ghostValues";
+import { draftWithLoad, pickLastEntry } from "../../src/workout/ghostValues";
+import { bumpReason, bumpRows, startingRows, type BumpKind } from "../../src/workout/progression";
 import { discardCopy } from "../../src/workout/discardCopy";
 import { SECTION_LABEL } from "../../src/workout/labels";
 import { samePattern } from "../../src/workout/exerciseSuggestions";
 import { loadsFor } from "../../src/workout/setLoads";
 import { bandsFor } from "../../src/workout/setBands";
-import { applyPlannedDrafts } from "../../src/workout/plannedDrafts";
+import { applyPlannedDrafts, parsePlannedDrafts } from "../../src/workout/plannedDrafts";
 import { defaultDraft } from "../../src/workout/setBlocks";
 import { isPaused } from "../../src/workout/pause";
 import { showReadiness } from "../../src/workout/readiness";
@@ -129,7 +131,7 @@ import {
   type StyleTag,
   tagsOnConfirm,
 } from "../../src/workout/setTags";
-import type { SetDraft } from "../../src/workout/types";
+import type { HistoryEntry, SetDraft } from "../../src/workout/types";
 
 /**
  * The set editor's target: a logged set (`setId`), a planned row not logged yet (`ghostIndex`;
@@ -168,6 +170,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const paused = isActive && isPaused(workout);
 
   const [lastByWe, setLastByWe] = useState<Map<string, SetDraft[]>>(new Map());
+  // The entry ghosts come from, for the progression bump's trigger (targets and every set)
+  const [lastEntryByWe, setLastEntryByWe] = useState<Map<string, HistoryEntry | null>>(new Map());
   // Last time's rest before each work set, to colour today's rest against
   const [lastRestsByWe, setLastRestsByWe] = useState<Map<string, (number | null)[]>>(new Map());
   // Last time's style tags per work set, apart from lastByWe so ghosts never carry them
@@ -310,6 +314,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       setLastByWe(new Map(last.map(([id, e]) => [id, (e?.sets ?? []).filter(s => !s.warmup)])));
       setLastRestsByWe(new Map(last.map(([id, e]) => [id, e?.rests ?? []])));
       setLastStylesByWe(new Map(last.map(([id, e]) => [id, e?.styles ?? []])));
+      setLastEntryByWe(new Map(last));
     });
     // History only changes with the set of exercises, not with each confirmed set
   }, [exerciseIds, workout.id, workout.presetId]);
@@ -325,35 +330,115 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const activeBands = bands.filter(b => !b.archived);
   const bandNames = useMemo(() => new Map(bands.map(b => [b.id, b.name])), [bands]);
   const bandsById = useMemo(() => new Map(bands.map(b => [b.id, b])), [bands]);
-  const ghostsByExercise = useMemo(
+  const bandInfos = useMemo(
+    () =>
+      bands
+        .filter(b => !b.archived)
+        .map(b => ({ id: b.id, name: b.name, assistKg: b.assistKg, strength: b.strength })),
+    [bands]
+  );
+  const bandInfoById = useMemo(
+    () =>
+      new Map(
+        bands.map(b => [
+          b.id,
+          { id: b.id, name: b.name, assistKg: b.assistKg, strength: b.strength },
+        ])
+      ),
+    [bands]
+  );
+
+  /** Each exercise's rows before and after the bump; the bump is null when it doesn't apply */
+  const startByWe = useMemo(
     () =>
       new Map(
         detail.exercises.map(we => {
           const last = lastByWe.get(we.id) ?? [];
           const kind = we.exercise.kind as ExerciseKind;
+          const n = Math.max(we.plannedSets, last.length);
+          const rows = startingRows(
+            last,
+            we.plannedSets,
+            // The routine's kg for each row: one for all, or each set's own
+            loadsFor(we.targetLoadKg, we.targetSetLoadsKg, n),
+            defaultDraft(kind, we.exercise.perSide, we.targetMin, we.targetMax),
+            // The routine's bands for each row, like its kg
+            bandsFor(we.targetBands, n),
+            bandInfoById
+          );
+          const loadStepKg = loadStepFor(we.exercise.loadStepKg, libraryLoadStep(we.exerciseId));
+          const timeStepSec = we.exercise.timeStepSec ?? TIME_STEP_SEC;
+          const bump = bumpRows({
+            last: lastEntryByWe.get(we.id) ?? null,
+            rows,
+            kind,
+            targetMin: we.targetMin,
+            loadStepKg,
+            timeStepSec,
+            bands: bandInfos,
+          });
+          const reason = bump ? bumpReason(bump.kinds, last, kind, loadStepKg, timeStepSec) : null;
+          return [we.id, { rows, bump, reason }] as const;
+        })
+      ),
+    [detail.exercises, lastByWe, lastEntryByWe, bandInfos, bandInfoById]
+  );
+  /** Each exercise's bump while it applies: not undone, and only while the workout is on */
+  const activeBumpByWe = useMemo(
+    () =>
+      new Map(
+        detail.exercises.map(we => {
+          const s = startByWe.get(we.id)!;
+          // A finished or cancelled workout shows its rows as they started, with no bump line
+          return [we.id, isActive && s.bump && !we.bumpUndone ? s.bump : null] as const;
+        })
+      ),
+    [detail.exercises, startByWe, isActive]
+  );
+  const ghostsByExercise = useMemo(
+    () =>
+      new Map(
+        detail.exercises.map(we => {
+          const bump = activeBumpByWe.get(we.id);
+          // Rows changed in the set editor but not logged yet replace their ghosts
           return [
             we.id,
-            // Rows changed in the set editor but not logged yet replace their ghosts
-            applyPlannedDrafts(
-              ghostSets(
-                last,
-                we.plannedSets,
-                // The routine's kg for each row: one for all, or each set's own
-                loadsFor(
-                  we.targetLoadKg,
-                  we.targetSetLoadsKg,
-                  Math.max(we.plannedSets, last.length)
-                ),
-                defaultDraft(kind, we.exercise.perSide, we.targetMin, we.targetMax),
-                // The routine's bands for each row, like its kg
-                bandsFor(we.targetBands, Math.max(we.plannedSets, last.length))
-              ),
-              we.plannedDrafts
-            ),
+            applyPlannedDrafts(bump ? bump.rows : startByWe.get(we.id)!.rows, we.plannedDrafts),
           ];
         })
       ),
-    [detail.exercises, lastByWe]
+    [detail.exercises, startByWe, activeBumpByWe]
+  );
+
+  /** Per row, the bump's kind when the bump stepped that row up and it wasn't changed since */
+  const bumpedByWe = useMemo(
+    () =>
+      new Map(
+        detail.exercises.map(we => {
+          const bump = activeBumpByWe.get(we.id);
+          const planned = parsePlannedDrafts(we.plannedDrafts);
+          return [
+            we.id,
+            startByWe.get(we.id)!.rows.map((r, i): BumpKind | null => {
+              // bumpRows hands back a row it leaves alone as is; a changed row replaces the bump's
+              const edited = !!planned[i] && !planned[i]!.warmup;
+              return bump && bump.rows[i] !== r && !edited ? bump.rowKinds[i] : null;
+            }),
+          ];
+        })
+      ),
+    [detail.exercises, startByWe, activeBumpByWe]
+  );
+
+  /** The bump line per workout_exercise, only while the bump applies */
+  const bumpByWe = useMemo(
+    () =>
+      new Map(
+        detail.exercises.flatMap(we =>
+          activeBumpByWe.get(we.id) ? [[we.id, startByWe.get(we.id)!.reason!] as const] : []
+        )
+      ),
+    [detail.exercises, startByWe, activeBumpByWe]
   );
   const rowCount = (we: SessionExercise) =>
     exerciseRows(we.sets, ghostsByExercise.get(we.id)?.length ?? 0).length;
@@ -545,6 +630,11 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       }),
     onNote: setId => setNotingSetId(setId),
     onNotePlanned: (we, index, draft) => setNotingPlanned({ we, index, draft }),
+    onUndoBump: we =>
+      guard(() => {
+        setBumpUndone(we.id);
+        reload();
+      }),
   };
 
   // The editor's Delete: the set goes, and so does the rest it started when it was the latest
@@ -730,6 +820,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                     celebrate={celebrating.has(id)}
                     color={color}
                     ghostsByExercise={ghostsByExercise}
+                    bumpByExercise={bumpByWe}
+                    bumpedByExercise={bumpedByWe}
                     lastByExercise={lastByWe}
                     lastRestsByExercise={lastRestsByWe}
                     lastStylesByExercise={lastStylesByWe}

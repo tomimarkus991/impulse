@@ -1,0 +1,77 @@
+import { and, asc, eq, inArray, min, ne } from "drizzle-orm";
+import { db } from "../../app/_layout";
+import type { BandUse } from "./types";
+import { workoutExercisesTable, workoutSetSegmentsTable, workoutSetsTable, workoutsTable } from "./schema";
+import type { ProgressSet } from "../workout/progress/types";
+import type { Outcome } from "../workout/progress/chart";
+import type { WorkoutSource } from "../workout/source";
+
+/**
+ * Every working set (not a warm-up, not skipped) of every finished workout, oldest first, one join
+ * so there is no parameter limit. Log results included; callers drop them where they don't count.
+ */
+export const loadProgressSets = async (): Promise<ProgressSet[]> => {
+  const rows = await db
+    .select({
+      setId: workoutSetsTable.id,
+      workoutId: workoutsTable.id,
+      exerciseId: workoutExercisesTable.exerciseId,
+      startedAt: workoutsTable.startedAt,
+      source: workoutsTable.source,
+      kind: workoutSetSegmentsTable.kind,
+      side: workoutSetSegmentsTable.side,
+      reps: workoutSetSegmentsTable.reps,
+      seconds: workoutSetSegmentsTable.seconds,
+      loadKg: workoutSetSegmentsTable.loadKg,
+      bands: workoutSetSegmentsTable.bands,
+    })
+    .from(workoutSetSegmentsTable)
+    .innerJoin(workoutSetsTable, eq(workoutSetsTable.id, workoutSetSegmentsTable.workoutSetId))
+    .innerJoin(workoutExercisesTable, eq(workoutExercisesTable.id, workoutSetsTable.workoutExerciseId))
+    .innerJoin(workoutsTable, eq(workoutsTable.id, workoutExercisesTable.workoutId))
+    .where(
+      and(
+        eq(workoutsTable.status, "finished"),
+        eq(workoutSetsTable.warmup, false),
+        eq(workoutSetsTable.skipped, false)
+      )
+    )
+    .orderBy(
+      asc(workoutsTable.startedAt),
+      asc(workoutExercisesTable.position),
+      asc(workoutSetsTable.position),
+      asc(workoutSetSegmentsTable.position)
+    );
+
+  const sets = new Map<string, ProgressSet>();
+  for (const r of rows) {
+    const set =
+      sets.get(r.setId) ??
+      { setId: r.setId, workoutId: r.workoutId, exerciseId: r.exerciseId, startedAt: r.startedAt,
+        source: r.source as WorkoutSource, segments: [] };
+    set.segments.push({
+      kind: r.kind as ProgressSet["segments"][number]["kind"],
+      side: r.side as ProgressSet["segments"][number]["side"],
+      reps: r.reps, seconds: r.seconds, loadKg: r.loadKg,
+      bands: JSON.parse(r.bands) as BandUse[],
+    });
+    sets.set(r.setId, set);
+  }
+  return [...sets.values()];
+};
+
+/** Sick and injured days, for the chart's red lines. */
+export const loadIllness = async (): Promise<Outcome[]> =>
+  (await db
+    .select({ startedAt: workoutsTable.startedAt, status: workoutsTable.status })
+    .from(workoutsTable)
+    .where(inArray(workoutsTable.status, ["sick", "injured"]))) as Outcome[];
+
+/** The oldest finished workout that isn't a log result: firsts near it are hidden. */
+export const loadFirstWorkoutAt = async (): Promise<string | null> => {
+  const [r] = await db
+    .select({ at: min(workoutsTable.startedAt) })
+    .from(workoutsTable)
+    .where(and(eq(workoutsTable.status, "finished"), ne(workoutsTable.source, "log")));
+  return r?.at ?? null;
+};

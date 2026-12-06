@@ -54,7 +54,7 @@ const bandKey = (bands: BandUse[]) =>
     .join();
 
 /** The set with `ids` in place of its starting bands; a drop with its own bands keeps them. */
-const withBands = (set: SetDraft, ids: string[] | null): SetDraft => {
+export const withBands = (set: SetDraft, ids: string[] | null): SetDraft => {
   if (ids == null) return set;
   const start = bandKey(set.segments[0]?.bands ?? []);
   const bands = ids.map(equipmentId => ({ equipmentId, wraps: 1 as const }));
@@ -70,7 +70,7 @@ const withLoad = (set: SetDraft, loadKg: number | null): SetDraft =>
   loadKg == null ? set : replaceLoad(set, loadKg);
 
 /** The set's starting kg set to `loadKg` (null empties it); a drop's lighter kg stays. */
-const replaceLoad = (set: SetDraft, loadKg: number | null): SetDraft => {
+export const replaceLoad = (set: SetDraft, loadKg: number | null): SetDraft => {
   const start = set.segments[0]?.loadKg ?? null;
   return {
     ...set,

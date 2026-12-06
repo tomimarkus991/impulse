@@ -42,6 +42,7 @@ export const planSwap = (
     plannedDrafts: null,
     status: "added",
     note: null,
+    bumpUndone: false,
   };
   const place = (offset: number) => ({
     workoutId: we.workoutId,
@@ -60,6 +61,7 @@ export const planSwap = (
     ...rowsFrom(we, done + swap.sets, later),
     status,
     note: null,
+    bumpUndone: false,
   });
 
   if (!done) {

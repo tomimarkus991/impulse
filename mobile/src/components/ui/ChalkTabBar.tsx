@@ -16,6 +16,7 @@ type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
 const TABS: Record<string, { label: string; icon: IconName }> = {
   index: { label: "Calendar", icon: "calendar-outline" },
+  progress: { label: "Progress", icon: "trending-up-outline" },
   coach: { label: "Coach", icon: "sparkles-outline" },
   presets: { label: "Presets", icon: "barbell-outline" },
 };

@@ -80,6 +80,7 @@ export const splitForStep = (
       ...rows,
       status: "added",
       note: null,
+      bumpUndone: false,
     },
     shifts: shiftsAfter(we, all, 1),
   };
