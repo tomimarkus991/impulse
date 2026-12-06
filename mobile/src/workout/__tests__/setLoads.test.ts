@@ -22,6 +22,11 @@ describe("resizeLoads", () => {
     expect(resizeLoads([10, 12.5], 4)).toEqual([10, 12.5, 12.5, 12.5]);
     expect(resizeLoads([10, 12.5, 15], 2)).toEqual([10, 12.5]);
   });
+
+  it("keeps a set with no kg empty", () => {
+    expect(resizeLoads([10, null, 15], 3)).toEqual([10, null, 15]);
+    expect(resizeLoads([10, null], 3)).toEqual([10, null, null]);
+  });
 });
 
 describe("loadsFor", () => {

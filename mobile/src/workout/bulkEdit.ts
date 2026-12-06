@@ -2,7 +2,7 @@ import type { ExerciseKind } from "../db/types";
 import { MAX_TARGET } from "./formatTarget";
 import { REST_WHEEL } from "./restInput";
 import { bandsFor } from "./setBands";
-import { parseSetLoads, setLoadsChanges } from "./setLoads";
+import { loadsFor, setLoadsChanges } from "./setLoads";
 import { stepTargets, type TargetField, type Targets } from "./targetStep";
 
 /**
@@ -107,13 +107,8 @@ const roundKg = (kg: number) => Math.round(kg * 100) / 100;
 
 type KgItem = Pick<BulkItem, "sets" | "loadKg" | "setLoadsKg" | "bands">;
 
-/** Each set's kg as stored; extra sets repeat the last. An empty set stays empty (loadsFor would fill it). */
-const storedKg = (item: KgItem): (number | null)[] => {
-  const list = parseSetLoads(item.setLoadsKg) ?? [item.loadKg];
-  return Array.from({ length: Math.max(0, item.sets) }, (_, i) =>
-    i < list.length ? list[i] : (list.at(-1) ?? null)
-  );
-};
+/** Each set's kg as stored; extra sets repeat the last, and an empty set stays empty. */
+const storedKg = (item: KgItem) => loadsFor(item.loadKg, item.setLoadsKg, item.sets);
 
 /**
  * Each set's kg before the shift, or "band" for a set that has a band and no kg: a band and kg

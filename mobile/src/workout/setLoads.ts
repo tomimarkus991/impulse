@@ -16,9 +16,14 @@ export const parseSetLoads = (text: string | null): (number | null)[] | null => 
   }
 };
 
-/** `loads` at `count` sets: extra sets repeat the last kg, removed sets drop theirs. */
+/**
+ * `loads` at `count` sets: extra sets repeat the last kg, removed sets drop theirs. A set with no
+ * kg (a band set) stays empty.
+ */
 export const resizeLoads = (loads: (number | null)[], count: number): (number | null)[] =>
-  Array.from({ length: Math.max(0, count) }, (_, i) => loads[i] ?? loads.at(-1) ?? null);
+  Array.from({ length: Math.max(0, count) }, (_, i) =>
+    i < loads.length ? loads[i] : (loads.at(-1) ?? null)
+  );
 
 /** The kg for each of `count` sets: the per-set list when there is one, else `loadKg` for all. */
 export const loadsFor = (
