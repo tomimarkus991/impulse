@@ -41,12 +41,15 @@ export const RecordCards = ({
           onPress={() => onOpen(e.exerciseId)}
           className="flex-row items-center bg-[#2c2c2b] rounded-xl px-3 py-2.5 mr-2 min-w-[130px] gap-3"
         >
-          <View className="flex-1">
+          {/* Sized to its text, so a long value isn't cut off */}
+          <View>
             <P className="text-[14px]" fontFamily="Rubik-Medium" numberOfLines={1}>
               {exercises.get(e.exerciseId)!.name}
             </P>
             <P
-              className="text-[20px] text-[#FFD60A] mt-1"
+              className="text-[20px] mt-1"
+              // Colour in style: a colour class loses to P's own text colour
+              style={{ color: "#FFD60A" }}
               fontFamily="Rubik-SemiBold"
               numberOfLines={1}
             >

@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import React, { useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { Pressable, TextInput, useWindowDimensions, View } from "react-native";
 import { matchesQuery } from "../../workout/exerciseSearch";
 import { bestText, headlineBest, when } from "../../workout/progress/format";
 import type { Best } from "../../workout/progress/records";
@@ -17,14 +17,19 @@ export const ExerciseList = ({
   bandNames,
   now,
   onOpen,
+  onSearchFocus,
 }: {
   best: Map<string, Best>;
   exercises: Map<string, ProgressExercise>;
   bandNames: Map<string, string>;
   now: Date;
   onOpen: (exerciseId: string) => void;
+  /** The screen scrolls the list's top up, so the keyboard doesn't cover the field */
+  onSearchFocus?: () => void;
 }) => {
   const [query, setQuery] = useState("");
+  const [searching, setSearching] = useState(false);
+  const { height } = useWindowDimensions();
   const rows = [...best.entries()]
     .flatMap(([id, b]) => {
       const exercise = exercises.get(id);
@@ -33,7 +38,8 @@ export const ExerciseList = ({
     .sort((x, y) => y.b.lastTrained.localeCompare(x.b.lastTrained));
 
   return (
-    <View>
+    // While searching, the list keeps a screen of height, so few results don't pull the field down
+    <View style={searching ? { minHeight: height } : undefined}>
       <Label left="Exercises" right="last trained" />
       <View className="justify-center mb-1">
         <TextInput
@@ -43,6 +49,11 @@ export const ExerciseList = ({
           cursorColor="#fff"
           value={query}
           onChangeText={setQuery}
+          onFocus={() => {
+            setSearching(true);
+            onSearchFocus?.();
+          }}
+          onBlur={() => setSearching(false)}
           className="h-11 rounded-[10px] pl-10 pr-3 text-[15px] text-white bg-[#2c2c2b]"
           style={{ fontFamily: "Rubik-Regular" }}
         />
@@ -70,7 +81,8 @@ export const ExerciseList = ({
               </P>
             </View>
             {recentPr && (
-              <P className="text-[12px] text-[#FFD60A]" fontFamily="Rubik-SemiBold">
+              // Colour in style: a colour class loses to P's own text colour
+              <P className="text-[12px]" style={{ color: "#FFD60A" }} fontFamily="Rubik-SemiBold">
                 PR
               </P>
             )}

@@ -13,6 +13,8 @@ const BOTTOM = 20;
 /** Keeps the end dots inside the edges */
 const SIDE = 6;
 const FLAG = 26;
+/** Width an illness label ("injured") needs to the right of its line */
+const LABEL_ROOM = 48;
 
 /** One exercise's sessions over time: a blue line, yellow PR dots, purple flags, red illness lines. */
 export const ProgressChart = ({
@@ -21,12 +23,15 @@ export const ProgressChart = ({
   width,
   height = 160,
   format,
+  whole = false,
 }: {
   points: ChartPoint[];
   illness: IllnessStart[];
   width: number;
   height?: number;
   format: (value: number) => string;
+  /** Counts (reps, sets): the middle grid line sits on a whole number */
+  whole?: boolean;
 }) => {
   if (!points.length) {
     return (
@@ -51,7 +56,9 @@ export const ProgressChart = ({
   const x = (t: number) => (t1 === t0 ? width / 2 : SIDE + ((t - t0) / (t1 - t0)) * (width - SIDE * 2));
   const y = (v: number) => TOP + ((hi - v) / (hi - lo)) * (plotBottom - TOP);
 
-  const grid = min === max ? [min] : [max, (min + max) / 2, min];
+  const mid = whole ? Math.round((min + max) / 2) : (min + max) / 2;
+  // Two counts a step apart have no whole number between them
+  const grid = min === max ? [min] : mid === min || mid === max ? [max, min] : [max, mid, min];
   const dates =
     t1 === t0
       ? [{ t: t0, anchor: "middle" as const }]
@@ -86,15 +93,24 @@ export const ProgressChart = ({
           fontSize={10}
           fontFamily="Rubik-Regular"
         >
-          {formatDate(new Date(d.t), "MMM yy")}
+          {formatDate(new Date(d.t), "MMM yyyy")}
         </SvgText>
       ))}
       {lines.map((i, n) => {
         const lx = x(Date.parse(i.at));
+        // Near the right edge the label goes on the line's left, so it isn't cut off
+        const left = lx > width - LABEL_ROOM;
         return (
           <React.Fragment key={n}>
             <Line x1={lx} y1={TOP} x2={lx} y2={plotBottom} stroke="#FF453A" strokeDasharray="3 3" />
-            <SvgText x={lx + 4} y={TOP - 4} fill="#FF453A" fontSize={10} fontFamily="Rubik-Regular">
+            <SvgText
+              x={left ? lx - 4 : lx + 4}
+              y={TOP - 4}
+              textAnchor={left ? "end" : "start"}
+              fill="#FF453A"
+              fontSize={10}
+              fontFamily="Rubik-Regular"
+            >
               {i.status}
             </SvgText>
           </React.Fragment>

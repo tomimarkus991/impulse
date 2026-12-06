@@ -1,6 +1,6 @@
 import { router } from "expo-router";
-import React, { useState } from "react";
-import { ScrollView, View } from "react-native";
+import React, { useRef, useState } from "react";
+import { ScrollView, type ScrollViewInstance, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { P } from "../../src/components/P";
 import { BalanceBar } from "../../src/components/progress/BalanceBar";
@@ -15,6 +15,9 @@ import { useProgress } from "../../src/hooks/useProgress";
 export default function ProgressScreen() {
   const { data, reload } = useProgress();
   const [logging, setLogging] = useState(false);
+  const scroll = useRef<ScrollViewInstance>(null);
+  // Where the exercise list starts in the scroll content
+  const listY = useRef(0);
   const open = (exerciseId: string) =>
     router.push({ pathname: "/progress/[exerciseId]", params: { exerciseId } });
   const now = new Date();
@@ -37,6 +40,7 @@ export default function ProgressScreen() {
         <P className="px-4 text-[#a1a1a6]">Log a workout to see your progress here</P>
       ) : data ? (
         <ScrollView
+          ref={scroll}
           contentContainerClassName="px-4 pb-24 gap-3"
           keyboardShouldPersistTaps="handled"
         >
@@ -56,13 +60,17 @@ export default function ProgressScreen() {
           />
           <WeekVolumeCard rows={data.volume.rows} />
           <BalanceBar push={data.volume.push} pull={data.volume.pull} />
-          <ExerciseList
-            best={data.best}
-            exercises={data.exercises}
-            bandNames={data.bandNames}
-            now={now}
-            onOpen={open}
-          />
+          <View onLayout={e => (listY.current = e.nativeEvent.layout.y)}>
+            <ExerciseList
+              best={data.best}
+              exercises={data.exercises}
+              bandNames={data.bandNames}
+              now={now}
+              onOpen={open}
+              // After the list's minHeight lands, so there is room to scroll that far
+              onSearchFocus={() => requestAnimationFrame(() => scroll.current?.scrollTo({ y: listY.current }))}
+            />
+          </View>
         </ScrollView>
       ) : null}
       {logging && (

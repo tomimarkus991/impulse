@@ -3,6 +3,7 @@ import type { SegmentDraft } from "../types";
 import { PR_ORDER, type Best, type PrKind, type ProgressEvent } from "./records";
 
 const kg = (n: number) => `+${n} kg`;
+const reps = (n: number) => `${n} ${n === 1 ? "rep" : "reps"}`;
 const bandLabel = (ids: string[], names: Map<string, string>) =>
   ids.map(id => names.get(id) ?? "Band").join(" + ");
 
@@ -12,7 +13,7 @@ export const bestText = (kind: PrKind, best: Best, names: Map<string, string>): 
     const per = best.load.reps != null ? ` × ${best.load.reps}` : best.load.seconds != null ? ` × ${best.load.seconds} s` : "";
     return `${kg(best.load.kg)}${per}`;
   }
-  if (kind === "reps" && best.reps) return `${best.reps.reps} reps`;
+  if (kind === "reps" && best.reps) return reps(best.reps.reps);
   if (kind === "hold" && best.hold) return `${best.hold.seconds} s`;
   if (kind === "band" && best.band) return "none" in best.band ? "No band" : bandLabel(best.band.bandIds, names);
   return "—";
@@ -57,6 +58,6 @@ export const eventValue = (e: ProgressEvent, names: Map<string, string>): string
     return `${kg(e.values.kg)}${times(full.find(s => s.loadKg === e.values.kg))}`;
   if (e.type === "pr" && e.kind === "band") return `${bandLabel(e.values.bandIds, names)}${times(full.find(sameBands))}`;
   if (e.type === "pr" && e.kind === "hold" && e.values.seconds != null) return `${e.values.seconds} s`;
-  if (e.type === "pr" && e.kind === "reps" && e.values.reps != null) return `${e.values.reps} reps`;
-  return top?.reps != null ? `${top.reps} ${top.reps === 1 ? "rep" : "reps"}` : count;
+  if (e.type === "pr" && e.kind === "reps" && e.values.reps != null) return reps(e.values.reps);
+  return top?.reps != null ? reps(top.reps) : count;
 };

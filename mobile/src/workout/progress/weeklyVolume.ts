@@ -39,7 +39,10 @@ export const weeklyVolume = (
   return { rows, push: sum(PUSH), pull: sum(PULL) };
 };
 
-/** One exercise's working sets per Monday week, oldest first, without log results (chart "Volume"). */
+/**
+ * One exercise's working sets per Monday week, oldest first, without log results (chart "Volume").
+ * Weeks without sets between the first and the last count 0, so the chart doesn't skip them.
+ */
 export const exerciseWeeks = (sets: ProgressSet[]) => {
   const weeks = new Map<string, number>();
   for (const s of sets) {
@@ -47,7 +50,14 @@ export const exerciseWeeks = (sets: ProgressSet[]) => {
     const key = monday(new Date(s.startedAt)).toISOString();
     weeks.set(key, (weeks.get(key) ?? 0) + 1);
   }
-  return [...weeks.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([weekStart, count]) => ({ weekStart, count }));
+  if (!weeks.size) return [];
+  const starts = [...weeks.keys()].sort();
+  const out: { weekStart: string; count: number }[] = [];
+  const last = Date.parse(starts.at(-1)!);
+  // addWeeks keeps local Mondays across a daylight-saving change
+  for (let d = new Date(starts[0]); d.getTime() <= last; d = addWeeks(d, 1)) {
+    const weekStart = d.toISOString();
+    out.push({ weekStart, count: weeks.get(weekStart) ?? 0 });
+  }
+  return out;
 };

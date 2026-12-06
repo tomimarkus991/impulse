@@ -9,6 +9,7 @@ describe("bestText", () => {
   it("formats each kind", () => {
     expect(bestText("load", { load: { kg: 22.5, reps: 3, seconds: null, at: "" } } as Best, names)).toBe("+22.5 kg × 3");
     expect(bestText("reps", { reps: { reps: 14, at: "" } } as Best, names)).toBe("14 reps");
+    expect(bestText("reps", { reps: { reps: 1, at: "" } } as Best, names)).toBe("1 rep");
     expect(bestText("hold", { hold: { seconds: 18, at: "" } } as Best, names)).toBe("18 s");
     expect(bestText("band", { band: { assist: 40, bandIds: ["red", "green"], at: "" } } as Best, names)).toBe("Red + Green");
     expect(bestText("band", { band: { none: true, since: "" } } as Best, names)).toBe("No band");

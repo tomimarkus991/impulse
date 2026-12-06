@@ -52,4 +52,14 @@ describe("exerciseWeeks", () => {
     const weeks = exerciseWeeks([set("pull", 2025, 12, 8), set("pull", 2025, 12, 10), set("pull", 2025, 12, 9, "log")]);
     expect(weeks).toEqual([{ weekStart: new Date(2025, 11, 8).toISOString(), count: 2 }]);
   });
+
+  it("fills the weeks between with 0, so the line drops instead of skipping them", () => {
+    const weeks = exerciseWeeks([set("pull", 2025, 11, 17), set("pull", 2025, 12, 10)]);
+    expect(weeks).toEqual([
+      { weekStart: new Date(2025, 10, 17).toISOString(), count: 1 },
+      { weekStart: new Date(2025, 10, 24).toISOString(), count: 0 },
+      { weekStart: new Date(2025, 11, 1).toISOString(), count: 0 },
+      { weekStart: new Date(2025, 11, 8).toISOString(), count: 1 },
+    ]);
+  });
 });

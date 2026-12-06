@@ -1,5 +1,5 @@
 import { format } from "date-fns";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -46,7 +46,9 @@ const Card = ({ label, value, sub, yellow }: { label: string; value: string; sub
   <View className="bg-[#2c2c2b] rounded-xl px-3 py-2.5" style={{ width: "48.8%" }}>
     <P className="text-[12px] text-[#8e8e93]">{label}</P>
     <P
-      className={`text-[18px] my-0.5 ${yellow ? "text-[#FFD60A]" : ""}`}
+      className="text-[18px] my-0.5"
+      // Set in style: a colour class loses to P's own text colour
+      style={yellow ? { color: "#FFD60A" } : undefined}
       fontFamily="Rubik-SemiBold"
       numberOfLines={2}
     >
@@ -106,6 +108,7 @@ export default function ExerciseProgressScreen() {
             illness={illnessStarts(data.illness)}
             width={chartWidth}
             format={VALUE_FORMAT[metric]}
+            whole={metric === "reps" || metric === "volume"}
           />
         </View>
         <View className="flex-row flex-wrap justify-between gap-y-2">
@@ -126,7 +129,10 @@ export default function ExerciseProgressScreen() {
           {last && <Card label="Last time" value={setsText(last)} sub={when(last.startedAt, now)} />}
         </View>
         <View className="mt-2">
-          <Label left="History" />
+          <Label
+            left="History"
+            right={sessions.some(s => s.source === "log") ? "Hold a log row to delete it" : undefined}
+          />
           {sessions.map(s => (
             <Pressable
               key={s.workoutId}
@@ -163,9 +169,12 @@ export default function ExerciseProgressScreen() {
             icon="trash-outline"
             title="Delete result"
             onPress={() => {
+              const left = data?.sets.some(s => s.exerciseId === exerciseId && s.workoutId !== askDelete);
               deleteResult(askDelete);
               setAskDelete(null);
-              reload();
+              // Its only result gone, the exercise has no progress left to show
+              if (left) reload();
+              else router.back();
             }}
           />
         </AskSheet>

@@ -40,7 +40,8 @@ export const LatestRow = ({
           </P>
           {badge && (
             <View className="border border-[#BF5AF2] rounded-md px-1.5">
-              <P className="text-[11px] text-[#BF5AF2]" fontFamily="Rubik-Medium">
+              {/* Colour in style: a colour class loses to P's own text colour */}
+              <P className="text-[11px]" style={{ color: "#BF5AF2" }} fontFamily="Rubik-Medium">
                 {badge}
               </P>
             </View>
