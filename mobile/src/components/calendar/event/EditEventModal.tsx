@@ -1,9 +1,8 @@
-import FontAwesome from "@expo/vector-icons/FontAwesome";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { format, isToday } from "date-fns";
 import { eq } from "drizzle-orm";
 import { router } from "expo-router";
-import React, { ReactNode, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { db } from "../../../../app/_layout";
 import { loadExercises } from "../../../db/exercises";
@@ -26,28 +25,33 @@ import { resolveEventPreset } from "../../../workout/planWorkout";
 import { sortLayout } from "../../../workout/templateLayout";
 import { Field } from "../../ui/Field";
 import { Lip } from "../../ui/Lip";
+import { PopoverMenu } from "../../ui/PopoverMenu";
+import { AskSheet } from "../../ui/AskSheet";
 import { Sheet } from "../../ui/Sheet";
 import { ensureNoActiveWorkout } from "../../workout/useStartWorkout";
 import { useModal } from "../../../hooks/ModalContext";
 import { P } from "../../P";
-import { HeroBackdrop } from "../../presets/PresetHero";
+import { HeroBackdrop, HeroIconButton } from "../../presets/PresetHero";
 import { RealButton } from "../../ui/RealButton";
 import { ColorPicker } from "../ColorPicker";
 import { RoutinePreview } from "./RoutinePreview";
 import { useEvent } from "../../../hooks/EventContext";
 import { onDataChanged } from "../../../data/onDataChanged";
 
-/** A raised square action under the header (Colour, Delete). */
+/** A raised action under the routine (Edit routine, Log pain): a tinted icon tile and a label. */
 const ActionChip = ({
   label,
   icon,
+  tile,
+  iconColor,
   onPress,
-  danger = false,
 }: {
   label: string;
-  icon: ReactNode;
+  icon: keyof typeof Ionicons.glyphMap;
+  /** The icon tile's background */
+  tile: string;
+  iconColor: string;
   onPress: () => void;
-  danger?: boolean;
 }) => (
   <Pressable
     accessibilityRole="button"
@@ -70,13 +74,18 @@ const ActionChip = ({
           shadowOffset: { width: 0, height: 3 },
           elevation: pressed ? 1 : 4,
         }}
-        faceClassName="items-center gap-1.5 py-3"
+        faceClassName="flex-row items-center gap-2.5 px-3 py-3"
       >
-        {icon}
+        <View
+          className="items-center justify-center rounded-[10px] size-9"
+          style={{ backgroundColor: tile }}
+        >
+          <Ionicons name={icon} size={18} color={iconColor} />
+        </View>
         <P
-          className="text-[13px]"
+          className="shrink text-[15px] text-[#E5E5E7]"
           fontFamily="Rubik-Medium"
-          style={{ color: danger ? "#ff6b6b" : "#E5E5E7" }}
+          numberOfLines={1}
         >
           {label}
         </P>
@@ -100,6 +109,8 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
   const [items, setItems] = useState<SelectTemplateItem[]>([]);
   const [exercises, setExercises] = useState<SelectExercise[]>([]);
   const [painFor, setPainFor] = useState<"injured" | "log" | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [askDelete, setAskDelete] = useState(false);
 
   const preset = selectedEvent ? resolveEventPreset(selectedEvent, presets) : null;
 
@@ -149,7 +160,23 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
   };
 
   const closeModal = () => {
+    setMenuOpen(false);
+    setAskDelete(false);
     setIsEditEventModalVisible(false);
+  };
+
+  const removeEvent = () => {
+    deleteEvent(id);
+    setEvents(prev => {
+      const next = new Map(prev);
+      next.set(
+        dayKey,
+        (prev.get(dayKey) ?? []).filter(e => e.id !== id)
+      );
+      return next;
+    });
+    onDataChanged();
+    closeModal();
   };
 
   const dateLabel = `${isToday(start) ? "Today · " : ""}${format(start, "EEE d MMM")}`;
@@ -160,7 +187,38 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
   const onColor = event.color === "#eab308" ? "#121212" : "#FFFFFF";
 
   return (
-    <Sheet visible={isEditEventModalVisible} onClose={closeModal}>
+    <Sheet
+      visible={isEditEventModalVisible}
+      onClose={closeModal}
+      // Only mounted while open: an empty overlay would still swallow taps on the sheet
+      overlay={
+        menuOpen ? (
+          <PopoverMenu
+            visible
+            onClose={() => setMenuOpen(false)}
+            // Under the ··· button: the grab handle (34) + the header's top padding (16) + the button (44)
+            top={100}
+            safeArea={false}
+            items={[
+              {
+                key: "colour",
+                label: "Colour",
+                icon: "color-palette-outline",
+                swatch: event.color,
+                onPress: () => setIsColorPickerModalVisible(true),
+              },
+              {
+                key: "delete",
+                label: "Delete event",
+                icon: "trash-outline",
+                destructive: true,
+                onPress: () => setAskDelete(true),
+              },
+            ]}
+          />
+        ) : undefined
+      }
+    >
       {/* Header in the event's colour with the preset page's drifting bubbles */}
       <Lip
         lip={5}
@@ -170,15 +228,23 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
         faceClassName="overflow-hidden px-5 pt-4 pb-5"
       >
         <HeroBackdrop />
+        <View className="absolute top-4 right-4" style={{ zIndex: 1 }}>
+          <HeroIconButton
+            icon="ellipsis-horizontal"
+            label="More options"
+            onPress={() => setMenuOpen(true)}
+          />
+        </View>
+        {/* Right padding keeps the date and title clear of the ··· button */}
         <P
-          className="text-[13px]"
+          className="pr-12 text-[13px]"
           fontFamily="Rubik-Medium"
           style={{ color: onColor, opacity: 0.8 }}
         >
           {dateLabel}
         </P>
         <P
-          className="mt-0.5 text-[34px] leading-[40px]"
+          className="mt-0.5 pr-12 text-[34px] leading-[40px]"
           style={{ color: onColor }}
           fontFamily="Rubik-ExtraBold"
           numberOfLines={2}
@@ -319,7 +385,7 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
                 <View className="flex-1">
                   <RealButton
                     variant="neutral"
-                    title="Didn't train"
+                    title="😴 Didn't train"
                     onPress={() => setCancelling(true)}
                   />
                 </View>
@@ -342,55 +408,25 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
       </View>
       {/* The day first (start or skip it), then the routine folded away until you want it */}
       {!rest && items.length > 0 && <RoutinePreview items={items} exercises={exercises} />}
-      {preset && !rest && (
-        <Pressable
-          accessibilityRole="link"
-          onPress={() => {
-            closeModal();
-            router.push(`/presets/${preset.id}`);
-          }}
-          hitSlop={8}
-          className="flex-row items-center self-start gap-1 px-1"
-        >
-          <P className="text-[15px] text-primary" fontFamily="Rubik-Medium">
-            Edit routine
-          </P>
-          <Ionicons name="chevron-forward" size={16} color="#0A84FF" />
-        </Pressable>
-      )}
-      <Pressable
-        accessibilityRole="link"
-        onPress={() => setPainFor("log")}
-        hitSlop={8}
-        className="self-start px-1"
-      >
-        <P className="text-[15px] text-primary" fontFamily="Rubik-Medium">
-          Log pain
-        </P>
-      </Pressable>
       <View className="flex-row gap-2">
+        {preset && !rest && (
+          <ActionChip
+            label="Edit routine"
+            icon="pencil"
+            tile="#4f8cff33"
+            iconColor="#6fa0ff"
+            onPress={() => {
+              closeModal();
+              router.push(`/presets/${preset.id}`);
+            }}
+          />
+        )}
         <ActionChip
-          label="Colour"
-          icon={<View className="rounded-full size-5" style={{ backgroundColor: event.color }} />}
-          onPress={() => setIsColorPickerModalVisible(true)}
-        />
-        <ActionChip
-          label="Delete"
-          danger
-          icon={<FontAwesome name="trash" size={20} color="#ff6b6b" />}
-          onPress={async () => {
-            deleteEvent(id);
-            setEvents(prev => {
-              const next = new Map(prev);
-              next.set(
-                dayKey,
-                (prev.get(dayKey) ?? []).filter(e => e.id !== id)
-              );
-              return next;
-            });
-            onDataChanged();
-            closeModal();
-          }}
+          label="Log pain"
+          icon="medkit"
+          tile="#ff5a5a33"
+          iconColor="#ff7a7a"
+          onPress={() => setPainFor("log")}
         />
       </View>
       {painFor === "injured" && (
@@ -419,6 +455,16 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
             setPainFor(null);
           }}
         />
+      )}
+      {askDelete && (
+        // A logged workout is kept and only loses its link to the day (deleteEvent)
+        <AskSheet
+          title="Delete this event?"
+          body="It leaves the calendar. A workout you logged on it is kept."
+          onCancel={() => setAskDelete(false)}
+        >
+          <RealButton variant="danger" icon="trash-outline" title="Delete" onPress={removeEvent} />
+        </AskSheet>
       )}
       <ColorPicker
         onPick={async color => {

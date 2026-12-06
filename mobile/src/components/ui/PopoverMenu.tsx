@@ -13,6 +13,8 @@ export type PopoverMenuItem = {
   /** A short grey line under the label saying what the item does */
   description?: string;
   destructive?: boolean;
+  /** A rounded square in this colour drawn in place of the icon (e.g. an event's colour) */
+  swatch?: string;
   onPress: () => void;
 };
 
@@ -25,12 +27,15 @@ export const PopoverMenu = ({
   onClose,
   items,
   top = 56,
+  safeArea = true,
 }: {
   visible: boolean;
   onClose: () => void;
   items: PopoverMenuItem[];
   /** Distance below the safe-area top where the card starts */
   top?: number;
+  /** Off inside a sheet, where `top` counts from the sheet's top, not the safe area's */
+  safeArea?: boolean;
 }) => {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
@@ -60,7 +65,7 @@ export const PopoverMenu = ({
           {
             position: "absolute",
             right: 16,
-            top: insets.top + top,
+            top: (safeArea ? insets.top : 0) + top,
             minWidth: 220,
             // Room for a description to wrap rather than stretch the card across the screen
             maxWidth: 300,
@@ -88,7 +93,14 @@ export const PopoverMenu = ({
                 borderTopColor: "#3a3a39",
               })}
             >
-              <Ionicons name={item.icon} size={19} color={color} />
+              {item.swatch ? (
+                <View
+                  className="size-[19px] rounded-[6px]"
+                  style={{ backgroundColor: item.swatch }}
+                />
+              ) : (
+                <Ionicons name={item.icon} size={19} color={color} />
+              )}
               <View className="shrink">
                 <P className="text-base" fontFamily="Rubik-Medium" style={{ color }}>
                   {item.label}
