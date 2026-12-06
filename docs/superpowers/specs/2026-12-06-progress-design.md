@@ -84,7 +84,7 @@ When the bump applies (section 2.5), the prefilled rows show the bumped kg, band
 
 ### 2.2 PRs
 
-For each exercise, walking sets in time order, a set is a PR when it beats every earlier set on one of these:
+For each exercise, walking workouts in time order, a session (the exercise's sets in one workout) is judged against the bests of earlier sessions only, not against its own sets. It is a PR when one of its sets beats those bests on one of these, and it shows one event per exercise: its best set for the headline kind:
 
 | PR | Applies to | Beat means |
 |---|---|---|
@@ -93,7 +93,7 @@ For each exercise, walking sets in time order, a set is a PR when it beats every
 | Lightest band | band sets with ≥ 1 rep | less assistance. A no-band set of an exercise that had band sets ends this PR ("No band since <date>") and counts as a NO BAND first (2.3) |
 | Longest hold | time sets with no band and no added kg | more seconds |
 
-The first set of each kind is not a PR, because there is nothing to beat; it is covered by firsts. One set can be a PR on several kinds, and it shows as one event with the headline kind (in table order).
+The first set of each kind is not a PR, because there is nothing to beat; it is covered by firsts. A session can be a PR on several kinds, and it shows as one event with the headline kind (in table order).
 
 ### 2.3 Firsts
 

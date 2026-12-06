@@ -107,6 +107,24 @@ describe("records", () => {
     );
     expect(events[0]).toMatchObject({ type: "pr", source: "log" });
   });
+  it("counts one PR per workout, its best set, against earlier workouts", () => {
+    const { events, best } = records(
+      [set("2025-03-01", [{ reps: 4 }]),
+       set("2025-03-04", [{ reps: 5 }]), set("2025-03-04", [{ reps: 6 }]), set("2025-03-04", [{ reps: 7 }])],
+      bands, START
+    );
+    const prs = events.filter(e => e.type === "pr");
+    expect(prs).toHaveLength(1);
+    expect(prs[0]).toMatchObject({ kind: "reps", kinds: ["reps"] });
+    expect(prs[0].values.reps).toBe(7);
+    expect(best.get("pull")?.reps?.reps).toBe(7);
+  });
+  it("gives an exercise's first workout one FIRST and no PR", () => {
+    const sets = [set("2025-03-04", [{ reps: 5 }]), set("2025-03-04", [{ reps: 6 }]), set("2025-03-04", [{ reps: 7 }])];
+    const { events } = records(sets, bands, START);
+    expect(events.map(e => e.type)).toEqual(["first"]);
+    expect(events[0].setId).toBe(sets[0].setId);
+  });
   it("lists events newest first", () => {
     const { events } = records(
       [set("2025-03-01", [{ reps: 5 }]), set("2025-03-04", [{ reps: 7 }]), set("2025-03-08", [{ reps: 9 }])],
