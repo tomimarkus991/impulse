@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, min, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, min, notInArray } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import type { BandUse } from "./types";
 import { workoutExercisesTable, workoutSetSegmentsTable, workoutSetsTable, workoutsTable } from "./schema";
@@ -60,18 +60,28 @@ export const loadProgressSets = async (): Promise<ProgressSet[]> => {
   return [...sets.values()];
 };
 
-/** Sick and injured days, for the chart's red lines. */
+/** Sick and injured days with their notes (which injury), for the chart's red lines. */
 export const loadIllness = async (): Promise<Outcome[]> =>
   (await db
-    .select({ startedAt: workoutsTable.startedAt, status: workoutsTable.status })
+    .select({
+      startedAt: workoutsTable.startedAt,
+      status: workoutsTable.status,
+      note: workoutsTable.note,
+      finishedAt: workoutsTable.finishedAt,
+    })
     .from(workoutsTable)
     .where(inArray(workoutsTable.status, ["sick", "injured"]))) as Outcome[];
 
-/** The oldest finished workout that isn't a log result: firsts near it are hidden. */
+/**
+ * The oldest finished strength workout (not a log result, timer session or calendar day): firsts
+ * near it are hidden.
+ */
 export const loadFirstWorkoutAt = async (): Promise<string | null> => {
   const [r] = await db
     .select({ at: min(workoutsTable.startedAt) })
     .from(workoutsTable)
-    .where(and(eq(workoutsTable.status, "finished"), ne(workoutsTable.source, "log")));
+    .where(
+      and(eq(workoutsTable.status, "finished"), notInArray(workoutsTable.source, ["log", "timer", "calendar"]))
+    );
   return r?.at ?? null;
 };

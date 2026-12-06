@@ -253,6 +253,55 @@
       "when": 1796562955063,
       "tag": "0035_bump_undone",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1796649355063,
+      "tag": "0036_drop_fake_january_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "6",
+      "when": 1796735755063,
+      "tag": "0037_drop_countless_notion_sets",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "6",
+      "when": 1796822155063,
+      "tag": "0038_calendar_outcomes",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "6",
+      "when": 1796908555063,
+      "tag": "0039_timer_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "6",
+      "when": 1796994955063,
+      "tag": "0040_broken_finger",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "6",
+      "when": 1797081355063,
+      "tag": "0041_calendar_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "6",
+      "when": 1797167755063,
+      "tag": "0042_done_planner_days",
+      "breakpoints": true
     }
   ]
 }

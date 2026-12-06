@@ -37,6 +37,13 @@ import m0032 from './0032_check_ins.sql';
 import m0033 from './0033_set_rest.sql';
 import m0034 from './0034_skip_reason.sql';
 import m0035 from './0035_bump_undone.sql';
+import m0036 from './0036_drop_fake_january_events.sql';
+import m0037 from './0037_drop_countless_notion_sets.sql';
+import m0038 from './0038_calendar_outcomes.sql';
+import m0039 from './0039_timer_history.sql';
+import m0040 from './0040_broken_finger.sql';
+import m0041 from './0041_calendar_history.sql';
+import m0042 from './0042_done_planner_days.sql';
 
   export default {
     journal,
@@ -76,7 +83,14 @@ m0031,
 m0032,
 m0033,
 m0034,
-m0035
+m0035,
+m0036,
+m0037,
+m0038,
+m0039,
+m0040,
+m0041,
+m0042
     }
   }
   
