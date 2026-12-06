@@ -17,6 +17,12 @@ export const PAIN_REASONS = ["pain", "protect", "off"] as const;
 export type PainReason = (typeof PAIN_REASONS)[number];
 
 export const REASON_EMOJI: Record<PainReason, string> = { pain: "🤕", protect: "🛡", off: "〰️" };
+/** The reason in words, next to its emoji: the emoji alone (〰️) doesn't say what it means */
+export const REASON_WORD: Record<PainReason, string> = {
+  pain: "Pain",
+  protect: "Protecting",
+  off: "Feels off",
+};
 
 /** The spots an exercise was skipped for today, all with one reason */
 export type SkipPain = { reason: PainReason; spots: PainEntry[] };
@@ -29,6 +35,33 @@ export const reasonOf = (row: Pick<SelectPain, "reason">): PainReason =>
 export const DEFAULT_PAIN_SCORE = 3;
 
 const clamp = (n: number) => Math.min(10, Math.max(1, Math.round(n)));
+
+type PainInfo = { word: string; sentence: string; color: string };
+// Yellow to red in even steps; the picked score's card takes this colour (see PainPicker)
+const PAIN_COLORS = [
+  "#facc15",
+  "#f7ba17",
+  "#f3a719",
+  "#f0951b",
+  "#ed821d",
+  "#e9701e",
+  "#e65d20",
+  "#e34b22",
+  "#df3824",
+  "#dc2626",
+];
+const painWords = (n: number): Omit<PainInfo, "color"> => {
+  if (n <= 2) return { word: "Barely there", sentence: "You only notice it if you think about it" };
+  if (n <= 4) return { word: "Mild pain", sentence: "Noticeable, but you train as normal" };
+  if (n <= 6) return { word: "Moderate pain", sentence: "Changes how you move or what you pick" };
+  if (n <= 8) return { word: "Strong pain", sentence: "Hard to ignore, changes how you move" };
+  return { word: "Severe pain", sentence: "Stop training today" };
+};
+/** What a pain score 1–10 means: a word, a plain sentence and its colour, like rpeInfo */
+export const painInfo = (n: number): PainInfo => {
+  const v = clamp(n);
+  return { ...painWords(v), color: PAIN_COLORS[v - 1] };
+};
 
 const sameSpot = (a: PainSpot, b: PainSpot) =>
   a.kind === b.kind && a.part === b.part && a.side === b.side;
@@ -104,7 +137,7 @@ export const skipsFromRows = (rows: SelectPain[]) => {
   return result;
 };
 
-/** "🤕 Left elbow 5", "🛡 Traps": why the exercise was skipped; null with no spots. */
+/** "🤕 Pain: Left elbow 5", "🛡 Protecting: Traps": why the exercise was skipped; null with no spots. */
 export const skipLabel = (skip: SkipPain | null | undefined) => {
   if (!skip?.spots.length) return null;
   const spots = skip.spots.map(spot => {
@@ -112,5 +145,5 @@ export const skipLabel = (skip: SkipPain | null | undefined) => {
     const label = name.charAt(0).toUpperCase() + name.slice(1);
     return skip.reason === "pain" ? `${label} ${spot.score}` : label;
   });
-  return `${REASON_EMOJI[skip.reason]} ${spots.join(", ")}`;
+  return `${REASON_EMOJI[skip.reason]} ${REASON_WORD[skip.reason]}: ${spots.join(", ")}`;
 };

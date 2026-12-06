@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, View } from "react-native";
-import type { PainEntry } from "../../workout/pain";
-import { painSpotLabel, TAG_COLOR, type PainSpot } from "../../workout/setTags";
+import { painInfo, type PainEntry } from "../../workout/pain";
+import { painSpotLabel, type PainSpot } from "../../workout/setTags";
 import { BODY_HEIGHT, BODY_WIDTH, BACK, FRONT } from "../exercises/bodyPaths";
 import { Figure } from "../exercises/BodyMap";
 import { P } from "../P";
@@ -30,30 +30,73 @@ const Sides = ({ label, flipped }: { label?: string; flipped: boolean }) => (
   </View>
 );
 
-/** 1–10 in a row; the picked one is filled with the pain colour */
-const ScoreRow = ({ value, onChange }: { value: number; onChange: (n: number) => void }) => (
-  <View className="flex-row gap-1 mt-2">
-    {Array.from({ length: 10 }, (_, i) => i + 1).map(n => (
-      <Pressable
-        key={n}
-        accessibilityRole="radio"
-        accessibilityState={{ selected: n === value }}
-        accessibilityLabel={`Pain ${n} of 10`}
-        onPress={() => onChange(n)}
-        className="flex-1 h-8 items-center justify-center rounded-[7px]"
-        style={{ backgroundColor: n === value ? TAG_COLOR.pain : "#383837" }}
-      >
-        <P
-          className="text-[13px]"
-          fontFamily="Rubik-SemiBold"
-          style={{ color: n === value ? "#111" : "#8e8e93" }}
+/**
+ * 1–10 in a row tinted yellow to red, the picked one filled and ringed (as in RpePicker), with a
+ * card under it saying what the picked score means
+ */
+const ScoreRow = ({ value, onChange }: { value: number; onChange: (n: number) => void }) => {
+  const picked = value >= 1 && value <= 10 ? painInfo(value) : null;
+  return (
+    <View className="gap-2 mt-2">
+      <View className="flex-row gap-1">
+        {Array.from({ length: 10 }, (_, i) => i + 1).map(n => {
+          const info = painInfo(n);
+          const selected = n === value;
+          return (
+            <Pressable
+              key={n}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              accessibilityLabel={`Pain ${n} of 10, ${info.word}`}
+              onPress={() => onChange(n)}
+              className="flex-1 h-8 items-center justify-center rounded-[7px]"
+              style={{
+                backgroundColor: info.color + (selected ? "" : "33"),
+                ...(selected ? { borderWidth: 2, borderColor: "#fff" } : null),
+              }}
+            >
+              <P
+                className="text-[13px]"
+                fontFamily="Rubik-SemiBold"
+                style={{ color: selected ? "#111" : "#c7c7cc" }}
+              >
+                {n}
+              </P>
+            </Pressable>
+          );
+        })}
+      </View>
+      <View className="flex-row justify-between">
+        <P className="text-[12px] text-[#8e8e93]">Barely there</P>
+        <P className="text-[12px] text-[#8e8e93]">Severe</P>
+      </View>
+      {picked && (
+        <View
+          className="flex-row items-center gap-3 rounded-[12px] px-3 py-2"
+          style={{
+            backgroundColor: picked.color + "22",
+            borderWidth: 1,
+            borderColor: picked.color + "66",
+          }}
         >
-          {n}
-        </P>
-      </Pressable>
-    ))}
-  </View>
-);
+          <P
+            className="text-[32px] leading-[36px]"
+            fontFamily="Rubik-ExtraBold"
+            style={{ color: picked.color }}
+          >
+            {value}
+          </P>
+          <View className="flex-1">
+            <P className="text-[16px] text-white" fontFamily="Rubik-Bold">
+              {picked.word}
+            </P>
+            <P className="text-[13px] text-[#c7c7cc]">{picked.sentence}</P>
+          </View>
+        </View>
+      )}
+    </View>
+  );
+};
 
 /**
  * Where it hurt, picked on the body: front and back side by side, muscles or joints. Each side of

@@ -130,14 +130,14 @@ export const shortSet = (segments: SegmentDraft[], kind: ExerciseKind) => {
   return [both, sided].filter(Boolean).join(" ");
 };
 
-/** The collapsed card line: "Chin-up · 10, 9, 8", "Chin-up · skipped · 🛡 Traps". */
+/** The collapsed card line: "Chin-up · 10, 9, 8", "Chin-up · skipped · 🛡 Protecting: Traps". */
 export const summaryLine = (
   members: {
     name: string;
     kind: ExerciseKind;
     status: string;
     sets: { warmup: boolean; skipped?: boolean; segments: SegmentDraft[] }[];
-    /** Why it was skipped, e.g. "🛡 Traps" (see skipLabel) */
+    /** Why it was skipped, e.g. "🛡 Protecting: Traps" (see skipLabel) */
     skip?: string | null;
   }[]
 ) =>

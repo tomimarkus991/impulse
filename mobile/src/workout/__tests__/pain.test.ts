@@ -3,6 +3,7 @@ import type { SelectPain } from "../../db/types";
 import {
   DEFAULT_PAIN_SCORE,
   entriesFromRows,
+  painInfo,
   painRows,
   reasonOf,
   skipLabel,
@@ -148,15 +149,21 @@ describe("skip spots", () => {
   });
 
   it("labels a skip with its reason and spots", () => {
-    expect(skipLabel({ reason: "protect", spots: [{ ...traps, score: 0 }] })).toBe("🛡 Traps");
-    expect(skipLabel({ reason: "pain", spots: [{ ...elbow, score: 5 }] })).toBe("🤕 Left elbow 5");
+    expect(skipLabel({ reason: "protect", spots: [{ ...traps, score: 0 }] })).toBe(
+      "🛡 Protecting: Traps"
+    );
+    expect(skipLabel({ reason: "pain", spots: [{ ...elbow, score: 5 }] })).toBe(
+      "🤕 Pain: Left elbow 5"
+    );
     expect(
       skipLabel({
         reason: "off",
         spots: [{ kind: "joint", part: "lower_back", side: null, score: 0 }],
       })
-    ).toBe("〰️ Lower back");
-    expect(skipLabel({ reason: "pain", spots: [elbow, traps] })).toBe("🤕 Left elbow 6, Traps 3");
+    ).toBe("〰️ Feels off: Lower back");
+    expect(skipLabel({ reason: "pain", spots: [elbow, traps] })).toBe(
+      "🤕 Pain: Left elbow 6, Traps 3"
+    );
     expect(skipLabel(null)).toBeNull();
     expect(skipLabel({ reason: "pain", spots: [] })).toBeNull();
   });
@@ -169,5 +176,37 @@ describe("withScore", () => {
 
   it("starts new spots at 3", () => {
     expect(DEFAULT_PAIN_SCORE).toBe(3);
+  });
+});
+
+describe("painInfo", () => {
+  it("names each band of scores", () => {
+    expect([1, 2].map(n => painInfo(n).word)).toEqual(["Barely there", "Barely there"]);
+    expect([3, 4].map(n => painInfo(n).word)).toEqual(["Mild pain", "Mild pain"]);
+    expect([5, 6].map(n => painInfo(n).word)).toEqual(["Moderate pain", "Moderate pain"]);
+    expect([7, 8].map(n => painInfo(n).word)).toEqual(["Strong pain", "Strong pain"]);
+    expect([9, 10].map(n => painInfo(n).word)).toEqual(["Severe pain", "Severe pain"]);
+  });
+
+  it("explains each band in a sentence", () => {
+    expect(painInfo(1).sentence).toBe("You only notice it if you think about it");
+    expect(painInfo(3).sentence).toBe("Noticeable, but you train as normal");
+    expect(painInfo(5).sentence).toBe("Changes how you move or what you pick");
+    expect(painInfo(7).sentence).toBe("Hard to ignore, changes how you move");
+    expect(painInfo(9).sentence).toBe("Stop training today");
+  });
+
+  it("goes from yellow at 1 to red at 10, a different colour per score", () => {
+    expect(painInfo(1).color).toBe("#facc15");
+    expect(painInfo(10).color).toBe("#dc2626");
+    const colors = Array.from({ length: 10 }, (_, i) => painInfo(i + 1).color);
+    expect(new Set(colors).size).toBe(10);
+    colors.forEach(c => expect(c).toMatch(/^#[0-9a-f]{6}$/));
+  });
+
+  it("clamps and rounds out-of-range scores", () => {
+    expect(painInfo(0)).toEqual(painInfo(1));
+    expect(painInfo(14)).toEqual(painInfo(10));
+    expect(painInfo(4.6)).toEqual(painInfo(5));
   });
 });
