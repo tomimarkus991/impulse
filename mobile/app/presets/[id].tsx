@@ -409,6 +409,17 @@ export default function TemplateEditorScreen() {
       () => saveTemplateLayout(changes)
     );
   };
+  // Undo gives the supersets their letters back
+  const splitSelected = (groups: string[]) => {
+    const changes = groups.flatMap(g => ungroup(items, g));
+    if (!changes.length) return;
+    withUndo(
+      groups.length > 1 ? `Supersets ${groups.join(" and ")} split` : `Superset ${groups[0]} split`,
+      changes.length,
+      changes.map(c => c.id),
+      () => saveTemplateLayout(changes)
+    );
+  };
   const removeSelected = () => {
     const ids = selected;
     setAskRemove(false);
@@ -686,8 +697,7 @@ export default function TemplateEditorScreen() {
                       disabled={!superset}
                       onPress={() => {
                         if (superset?.kind === "group") supersetSelected();
-                        if (superset?.kind === "split")
-                          applyLayout(superset.groups.flatMap(g => ungroup(items, g)));
+                        if (superset?.kind === "split") splitSelected(superset.groups);
                       }}
                     />
                     <BarAction
