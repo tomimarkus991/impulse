@@ -1,6 +1,6 @@
 import type { Outcome } from "../workout/eventOutcome";
 import { add, format } from "date-fns";
-import { and, asc, desc, eq, inArray, isNotNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, ne, or } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import { onDataChanged } from "../data/onDataChanged";
 import { markDataChanged } from "../sync/upload";
@@ -215,13 +215,17 @@ export const loadHistory = async (exerciseIds: string[], excludeWorkoutId: strin
       presetId: workoutsTable.presetId,
       startedAt: workoutsTable.startedAt,
       workoutId: workoutsTable.id,
+      targetMax: workoutExercisesTable.targetMax,
+      plannedSets: workoutExercisesTable.plannedSets,
     })
     .from(workoutExercisesTable)
     .innerJoin(workoutsTable, eq(workoutsTable.id, workoutExercisesTable.workoutId))
     .where(
       and(
         inArray(workoutExercisesTable.exerciseId, exerciseIds),
-        eq(workoutsTable.status, "finished")
+        eq(workoutsTable.status, "finished"),
+        // A result logged on the Progress tab is never "last time"
+        ne(workoutsTable.source, "log")
       )
     )
     .orderBy(desc(workoutsTable.startedAt));
@@ -248,10 +252,21 @@ export const loadHistory = async (exerciseIds: string[], excludeWorkoutId: strin
       sets: done.map(toDraft),
       rests: restsBefore(done),
       styles: workStyles(done),
+      targetMax: r.targetMax,
+      plannedSets: r.plannedSets,
     });
     result.set(r.exerciseId, list);
   }
   return result;
+};
+
+/** Undo on the progression bump: this workout's rows start from the unbumped value. */
+export const setBumpUndone = (workoutExerciseId: string) => {
+  db.update(workoutExercisesTable)
+    .set({ bumpUndone: true })
+    .where(eq(workoutExercisesTable.id, workoutExerciseId))
+    .run();
+  markDataChanged();
 };
 
 /** The kg the exercise started at last time (same preset first), for a new template item. */

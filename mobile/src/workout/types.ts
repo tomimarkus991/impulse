@@ -43,6 +43,9 @@ export type HistoryEntry = {
    * way. Kept apart from `sets` so ghosts never carry them; missing in older fixtures.
    */
   styles?: StyleTag[][];
+  /** That workout_exercise's targetMax and plannedSets, for the progression bump; missing in fixtures */
+  targetMax?: number | null;
+  plannedSets?: number;
 };
 
 export type ExerciseShape = { kind: ExerciseKind; perSide: boolean; loadStyle: LoadStyle };
