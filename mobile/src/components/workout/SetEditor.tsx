@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import type { ExerciseKind, LoadStyle, SelectEquipment, Side } from "../../db/types";
+import { draftSnapshot, isChanged } from "../../workout/draftChanged";
 import { formatLoad } from "../../workout/formatSet";
 import { formatSeconds } from "../../workout/formatTarget";
 import {
@@ -454,6 +455,9 @@ export const SetEditor = ({
   // How the reps were done; saved with the set as its tags
   const [style, setStyle] = useState<StyleTag[]>(() => initial?.style ?? []);
   const draft = (): SetDraft => ({ ...toDraft(state), ...(kind === "reps" ? { style } : {}) });
+  // Swiping the sheet away keeps what was changed, even with a side not viewed yet
+  const [opened] = useState(() => draftSnapshot(draft()));
+  const dismiss = () => (isChanged(opened, draft()) ? onSave(draft()) : onClose());
 
   const targetLoad = (t: LoadTarget): Load => {
     const start = groupStart(state, t.side);
@@ -514,7 +518,7 @@ export const SetEditor = ({
 
   return (
     // As tall as what's in it: a plain set is one big stepper, the add-ons and Save
-    <Sheet visible onClose={onClose}>
+    <Sheet visible onClose={dismiss}>
       <View className="flex-row items-center justify-between gap-3">
         <P className="flex-1 text-xl" fontFamily="Rubik-SemiBold" numberOfLines={1}>
           {title}
