@@ -377,7 +377,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             timeStepSec,
             bands: bandInfos,
           });
-          const reason = bump ? bumpReason(bump.kind, last, kind, loadStepKg, timeStepSec) : null;
+          const reason = bump ? bumpReason(bump.kinds, last, kind, loadStepKg, timeStepSec) : null;
           return [we.id, { rows, bump, reason }] as const;
         })
       ),
@@ -422,7 +422,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             startByWe.get(we.id)!.rows.map((r, i): BumpKind | null => {
               // bumpRows hands back a row it leaves alone as is; a changed row replaces the bump's
               const edited = !!planned[i] && !planned[i]!.warmup;
-              return bump && bump.rows[i] !== r && !edited ? bump.kind : null;
+              return bump && bump.rows[i] !== r && !edited ? bump.rowKinds[i] : null;
             }),
           ];
         })

@@ -44,7 +44,7 @@ describe("bumpRows", () => {
 
   it("adds the kg step and resets reps to targetMin", () => {
     const out = bumpRows({ ...base, last: entry(hit), rows: hit });
-    expect(out?.kind).toBe("kg");
+    expect(out?.kinds).toEqual(["kg"]);
     expect(out?.rows.map(r => [r?.segments[0].loadKg, r?.segments[0].reps])).toEqual([[17.5, 6], [17.5, 6], [17.5, 6]]);
   });
   it("doesn't bump when one set missed targetMax", () => {
@@ -74,7 +74,7 @@ describe("bumpRows", () => {
   it("adds the time step to a hold", () => {
     const holds = [row({ seconds: 30 }), row({ seconds: 30 })];
     const out = bumpRows({ ...base, kind: "time", targetMin: 20, last: entry(holds, 30, 2), rows: holds });
-    expect(out?.kind).toBe("time");
+    expect(out?.kinds).toEqual(["time"]);
     expect(out?.rows.map(r => r?.segments[0].seconds)).toEqual([35, 35]);
   });
   it("judges a per-side set by its weaker side", () => {
@@ -134,24 +134,36 @@ describe("bumpRows", () => {
     const zero = [row({ reps: 10, loadKg: 0 })];
     expect(bumpRows({ ...base, last: entry(zero, 10, 1), rows: zero })).toBeNull();
   });
-  it("bumps only the rows of the bump's kind", () => {
-    const rows = [row({ reps: 10, loadKg: 15 }), row({ reps: 10, bands: band("mid") })];
+  it("bumps each row by its own kind: a band row gets lighter, a kg row heavier", () => {
+    const rows = [row({ reps: 15, bands: band("mid") }), row({ reps: 20, loadKg: 10 }), row({ reps: 21, loadKg: 6 })];
+    const out = bumpRows({ ...base, last: entry(rows, 12, 3), rows });
+    expect(out?.kinds).toEqual(["band", "kg"]);
+    expect(out?.rowKinds).toEqual(["band", "kg", "kg"]);
+    expect(out?.rows[0]?.segments[0]).toMatchObject({ bands: band("light"), reps: 6 });
+    expect(out?.rows[1]?.segments[0]).toMatchObject({ loadKg: 12.5, reps: 6 });
+    expect(out?.rows[2]?.segments[0]).toMatchObject({ loadKg: 8.5, reps: 6 });
+  });
+  it("leaves a plain bodyweight row as it is next to a bumped kg row", () => {
+    const rows = [row({ reps: 10, loadKg: 15 }), row({ reps: 10 })];
     const out = bumpRows({ ...base, last: entry(rows, 10, 2), rows });
-    expect(out?.kind).toBe("kg");
-    expect(out?.rows[0]?.segments[0]).toMatchObject({ loadKg: 17.5, reps: 6 });
+    expect(out?.rowKinds).toEqual(["kg", null]);
     expect(out?.rows[1]).toBe(rows[1]);
   });
   it("ignores warm-ups when checking", () => {
     const withWarmup = [{ ...row({ reps: 5, loadKg: 5 }), warmup: true }, ...hit];
-    expect(bumpRows({ ...base, last: entry(withWarmup), rows: hit })?.kind).toBe("kg");
+    expect(bumpRows({ ...base, last: entry(withWarmup), rows: hit })?.kinds).toEqual(["kg"]);
   });
 });
 
 describe("bumpReason", () => {
   it("says what changed and what was hit", () => {
     const hit = [row({ reps: 10, loadKg: 15 }), row({ reps: 10, loadKg: 15 })];
-    expect(bumpReason("kg", hit, "reps", 2.5, 5)).toBe("▲ +2.5 kg — you hit 10, 10 last time");
-    expect(bumpReason("band", hit, "reps", 2.5, 5)).toBe("▲ Lighter band — you hit 10, 10 last time");
-    expect(bumpReason("time", [row({ seconds: 30 })], "time", 2.5, 5)).toBe("▲ +5 s — you hit 30 s last time");
+    expect(bumpReason(["kg"], hit, "reps", 2.5, 5)).toBe("▲ +2.5 kg — you hit 10, 10 last time");
+    expect(bumpReason(["band"], hit, "reps", 2.5, 5)).toBe("▲ Lighter band — you hit 10, 10 last time");
+    expect(bumpReason(["time"], [row({ seconds: 30 })], "time", 2.5, 5)).toBe("▲ +5 s — you hit 30 s last time");
+  });
+  it("names every change when rows stepped up in different ways", () => {
+    const hit = [row({ reps: 15, bands: band("mid") }), row({ reps: 20, loadKg: 10 })];
+    expect(bumpReason(["band", "kg"], hit, "reps", 2.5, 5)).toBe("▲ Lighter band, +2.5 kg — you hit 15, 20 last time");
   });
 });

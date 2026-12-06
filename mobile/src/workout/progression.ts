@@ -52,14 +52,21 @@ const reached = (set: SetDraft, kind: ExerciseKind) => {
 };
 
 export type BumpKind = "kg" | "band" | "time";
-export type Bump = { kind: BumpKind; rows: (SetDraft | null)[] };
+export type Bump = {
+  /** Each way rows stepped up, in row order without repeats, for the bump line */
+  kinds: BumpKind[];
+  rows: (SetDraft | null)[];
+  /** Per row, how it stepped up; null for a row left as it was */
+  rowKinds: (BumpKind | null)[];
+};
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * The bump (spec 2.5): when last time's every work set reached its targetMax, with at least its
- * planned count, the starting rows go one step on. Kg first, then band, then a hold's seconds; a
- * kg or band bump sets reps (seconds for a hold) to targetMin. Null when it doesn't apply.
+ * planned count, the starting rows go one step on. Each row steps by its own kind: a kg row gets
+ * heavier, a band row a lighter band, a hold with neither more seconds; a kg or band bump sets reps
+ * (seconds for a hold) to targetMin. Null when no row can step up.
  */
 export const bumpRows = ({
   last,
@@ -85,14 +92,18 @@ export const bumpRows = ({
   if (!work.length || work.length < (last.plannedSets ?? 0)) return null;
   if (!work.every(s => reached(s, kind) >= last.targetMax!)) return null;
 
-  const first = rows.find(r => r != null) ?? null;
-  const shape = shapeOf(first);
-  const bumpKind: BumpKind | null =
-    shape === "kg" ? "kg" : shape === "band" ? "band" : kind === "time" && first ? "time" : null;
-  if (!bumpKind) return null;
-  // A band no longer owned (archived) has no known lighter step: no band bump then
-  if (bumpKind === "band" && !first!.segments[0].bands.every(b => bands.some(o => o.id === b.equipmentId)))
-    return null;
+  /** How a row steps up, or null when it can't */
+  const kindOf = (r: SetDraft | null): BumpKind | null => {
+    if (!r) return null;
+    const shape = shapeOf(r);
+    if (shape === "kg") return "kg";
+    // A band no longer owned (archived) has no known lighter step
+    if (shape === "band") return r.segments[0].bands.every(b => bands.some(o => o.id === b.equipmentId)) ? "band" : null;
+    return kind === "time" ? "time" : null;
+  };
+  const rowKinds = rows.map(kindOf);
+  const kinds = [...new Set(rowKinds.filter((k): k is BumpKind => k != null))];
+  if (!kinds.length) return null;
 
   const byId = new Map(bands.map(b => [b.id, b]));
   const assistOf = (id: string) => bandAssist([{ equipmentId: id, wraps: 1 }], byId)!;
@@ -127,16 +138,16 @@ export const bumpRows = ({
   };
   const withCount = (set: SetDraft): SetDraft =>
     targetMin == null ? set : onLeads(set, s => ({ ...s, ...(kind === "time" ? { seconds: targetMin } : { reps: targetMin }) }));
-  const rowShape: Record<BumpKind, Shape> = { kg: "kg", band: "band", time: "none" };
-
   return {
-    kind: bumpKind,
-    rows: rows.map(r => {
-      // A row of another kind than the bump's stays as it is
-      if (!r || shapeOf(r) !== rowShape[bumpKind]) return r;
+    kinds,
+    rowKinds,
+    rows: rows.map((r, i) => {
+      const k = rowKinds[i];
+      // A row that can't step up stays as it is
+      if (!r || !k) return r;
       const s0 = r.segments[0];
-      if (bumpKind === "kg") return withCount(replaceLoad(r, round((s0.loadKg ?? 0) + loadStepKg)));
-      if (bumpKind === "band") return withCount(withBands(r, lighterBands(s0.bands.map(b => b.equipmentId))));
+      if (k === "kg") return withCount(replaceLoad(r, round((s0.loadKg ?? 0) + loadStepKg)));
+      if (k === "band") return withCount(withBands(r, lighterBands(s0.bands.map(b => b.equipmentId))));
       return onLeads(r, s => ({ ...s, seconds: (s.seconds ?? 0) + timeStepSec }));
     }),
   };
@@ -144,13 +155,15 @@ export const bumpRows = ({
 
 /** The line under the exercise header: "▲ +2.5 kg — you hit 10, 10, 10 last time". */
 export const bumpReason = (
-  kind: BumpKind,
+  kinds: BumpKind[],
   lastWork: SetDraft[],
   exerciseKind: ExerciseKind,
   loadStepKg: number,
   timeStepSec: number
 ) => {
-  const what = kind === "kg" ? `+${loadStepKg} kg` : kind === "band" ? "Lighter band" : `+${timeStepSec} s`;
+  const what = kinds
+    .map(k => (k === "kg" ? `+${loadStepKg} kg` : k === "band" ? "Lighter band" : `+${timeStepSec} s`))
+    .join(", ");
   const hits = lastWork.filter(s => !s.warmup).map(s => reached(s, exerciseKind));
   const list = exerciseKind === "time" ? `${hits.join(", ")} s` : hits.join(", ");
   return `▲ ${what} — you hit ${list} last time`;
