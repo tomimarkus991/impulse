@@ -16,11 +16,14 @@ import { formatTarget, MAX_TARGET } from "../../workout/formatTarget";
 import { SECTION_LABEL } from "../../workout/labels";
 import { KG_STEP, usesBar } from "../../workout/plates";
 import { SETS_MAX, stepTargets, type TargetField, type Targets } from "../../workout/targetStep";
+import { goalOf, REP_GOALS, type RepGoal } from "../../workout/repGoal";
 import { loadsFor, parseSetLoads, setLoadsChanges } from "../../workout/setLoads";
 import { bandsFor, parseSetBands, setBandsText } from "../../workout/setBands";
 import type { Load } from "../../workout/setBlocks";
 import { BandChips } from "../workout/LoadPanel";
 import { KgPicker, KgStepChips } from "./KgPicker";
+import { PickedBands } from "./PickedBands";
+import { RepGoalTiles } from "./RepGoalTiles";
 import { P } from "../P";
 import { RealButton, cardLift } from "../ui/RealButton";
 import { optionsOf } from "../ui/Chips";
@@ -116,8 +119,18 @@ const LoadFields = ({
   const saveBands = (i: number, load: Load) => {
     const next = [...bandLists];
     next[i] = load.bands.map(b => b.equipmentId);
-    onChange({ bands: setBandsText(each ? next : [next[0]]) });
+    const bandsChange = { bands: setBandsText(each ? next : [next[0]]) };
+    // A first band replaces the set's kg; removing it later doesn't bring the kg back
+    const picked = (bandLists[i]?.length ?? 0) === 0 && next[i].length > 0;
+    if (!picked) return onChange(bandsChange);
+    if (!each) return onChange({ ...bandsChange, loadKg: null });
+    const all = [...loads];
+    all[i] = null;
+    onChange({ ...bandsChange, ...setLoadsChanges(all) });
   };
+  /** The set's picked bands from the library; archived ones can't be shown */
+  const pickedFor = (i: number) =>
+    (bandLists[i] ?? []).flatMap(id => bands.find(b => b.id === id) ?? []);
 
   return (
     <CardSection title={label}>
@@ -150,19 +163,30 @@ const LoadFields = ({
               className="gap-2 pt-3"
               style={i > 0 ? { borderTopWidth: 1, borderTopColor: "#3a3a39" } : undefined}
             >
-              <P className={LABEL}>Set {i + 1}</P>
-              <KgPicker
-                compact
-                step={step}
-                value={kg}
-                style={loadStyle}
-                onBar={onBar}
-                onChange={next => {
-                  const all = [...loads];
-                  all[i] = next;
-                  onChange(setLoadsChanges(all));
-                }}
-              />
+              {/* Centred and bigger than the section labels, so each set reads as its own block */}
+              <P
+                className="text-[17px] text-center uppercase tracking-widest text-[#E5E5E7]"
+                fontFamily="Rubik-Bold"
+                accessibilityRole="header"
+              >
+                Set {i + 1}
+              </P>
+              {pickedFor(i).length > 0 ? (
+                <PickedBands compact bands={pickedFor(i)} />
+              ) : (
+                <KgPicker
+                  compact
+                  step={step}
+                  value={kg}
+                  style={loadStyle}
+                  onBar={onBar}
+                  onChange={next => {
+                    const all = [...loads];
+                    all[i] = next;
+                    onChange(setLoadsChanges(all));
+                  }}
+                />
+              )}
               <BandChips
                 bands={bands}
                 value={asLoad(bandLists[i] ?? [])}
@@ -174,12 +198,16 @@ const LoadFields = ({
         </>
       ) : (
         <>
-          <KgPicker
-            value={item.loadKg}
-            style={loadStyle}
-            onBar={onBar}
-            onChange={loadKg => onChange({ loadKg })}
-          />
+          {pickedFor(0).length > 0 ? (
+            <PickedBands bands={pickedFor(0)} />
+          ) : (
+            <KgPicker
+              value={item.loadKg}
+              style={loadStyle}
+              onBar={onBar}
+              onChange={loadKg => onChange({ loadKg })}
+            />
+          )}
           <BandChips
             bands={bands}
             value={asLoad(bandLists[0] ?? [])}
@@ -286,7 +314,8 @@ const TARGET_STEP: Record<Exclude<ExerciseKind, "distance">, number> = {
 /**
  * Sets and the target range as − / + rows (hold to repeat). The rows change at once and save once
  * the steps stop, not on every step. A distance keeps typed km fields: its targets are kept in
- * metres and a step that suits a 5 km run doesn't suit a 400 m sprint.
+ * metres and a step that suits a 5 km run doesn't suit a 400 m sprint. Reps pick a goal instead;
+ * their min / max rows sit behind "Custom range".
  */
 const SetsRepsFields = ({
   item,
@@ -360,6 +389,15 @@ const SetsRepsFields = ({
     set(next);
   };
 
+  const reps = kind === "reps";
+  const goal = goalOf(shown.min, shown.max);
+  // Open when the range fits no goal; stays open if stepping lands on one
+  const [customOpen, setCustomOpen] = useState(
+    () => goalOf(item.targetMin, item.targetMax) === "custom"
+  );
+  const pick = (g: RepGoal) =>
+    set({ ...latest.current, min: REP_GOALS[g].min, max: REP_GOALS[g].max }, true);
+
   const hasMax = kind === "reps" || kind === "time";
   const isMax = shown.max === MAX_TARGET;
   const text = (n: number | null) => (n == null ? "–" : String(n));
@@ -371,17 +409,66 @@ const SetsRepsFields = ({
     return n == null ? null : Math.round(n * 1000);
   };
 
-  return (
-    <View className="gap-3">
+  const setsRow = (
+    <StepRow
+      label="Sets"
+      text={String(shown.sets)}
+      empty={false}
+      onStep={dir => step("sets", dir)}
+      canLess={shown.sets > 1}
+      canMore={shown.sets < SETS_MAX}
+      right={hasMax ? null : undefined}
+    />
+  );
+  const rangeRows = (
+    <>
       <StepRow
-        label="Sets"
-        text={String(shown.sets)}
-        empty={false}
-        onStep={dir => step("sets", dir)}
-        canLess={shown.sets > 1}
-        canMore={shown.sets < SETS_MAX}
+        label={label("Min")}
+        text={text(shown.min)}
+        empty={shown.min == null}
+        onStep={dir => step("min", dir)}
+        canLess={shown.min != null}
+        canMore={shown.min == null || shown.min < MAX_TARGET - 1}
         right={hasMax ? null : undefined}
       />
+      <StepRow
+        label={label("Max")}
+        text={isMax ? "MAX" : text(shown.max)}
+        empty={shown.max == null}
+        onStep={dir => step("max", dir)}
+        canLess={!isMax && shown.max != null}
+        canMore={!isMax && (shown.max == null || shown.max < MAX_TARGET - 1)}
+        right={
+          hasMax ? (
+            <MaxChip
+              on={isMax}
+              onPress={() => set({ ...latest.current, max: isMax ? null : MAX_TARGET }, true)}
+            />
+          ) : undefined
+        }
+      />
+    </>
+  );
+
+  if (reps)
+    return (
+      <>
+        <CardSection title="Sets">{setsRow}</CardSection>
+        <CardSection title="What are you training?">
+          <RepGoalTiles
+            selected={goal === "custom" ? null : goal}
+            onPick={pick}
+            customOpen={customOpen}
+            onToggleCustom={() => setCustomOpen(o => !o)}
+          />
+          {customOpen && rangeRows}
+        </CardSection>
+      </>
+    );
+
+  return (
+    <CardSection title={`Sets & ${unit}`}>
+      {setsRow}
       {kind === "distance" ? (
         <View className="flex-row gap-2">
           <View className="flex-1">
@@ -404,35 +491,9 @@ const SetsRepsFields = ({
           </View>
         </View>
       ) : (
-        <>
-          <StepRow
-            label={label("Min")}
-            text={text(shown.min)}
-            empty={shown.min == null}
-            onStep={dir => step("min", dir)}
-            canLess={shown.min != null}
-            canMore={shown.min == null || shown.min < MAX_TARGET - 1}
-            right={hasMax ? null : undefined}
-          />
-          <StepRow
-            label={label("Max")}
-            text={isMax ? "MAX" : text(shown.max)}
-            empty={shown.max == null}
-            onStep={dir => step("max", dir)}
-            canLess={!isMax && shown.max != null}
-            canMore={!isMax && (shown.max == null || shown.max < MAX_TARGET - 1)}
-            right={
-              hasMax ? (
-                <MaxChip
-                  on={isMax}
-                  onPress={() => set({ ...latest.current, max: isMax ? null : MAX_TARGET }, true)}
-                />
-              ) : undefined
-            }
-          />
-        </>
+        rangeRows
       )}
-    </View>
+    </CardSection>
   );
 };
 
@@ -472,7 +533,7 @@ const RestSection = ({
             fontFamily="Rubik-SemiBold"
             style={{ color: locked ? "#FFD60A" : "#FFFFFF" }}
           >
-            {locked ? "Locked" : "Unlocked"}
+            {locked ? "Tap to unlock" : "Tap to lock"}
           </P>
         </Pressable>
       }
@@ -686,26 +747,27 @@ export const TemplateItemCard = ({
               ))}
           </Pressable>
           <View className="w-px h-8 bg-[#3a3a39]" />
-          <View className="items-center rounded-[10px] bg-[#222221] py-0.5">
+          {/* Two separate keys with a gap, big enough to hit without nudging the other */}
+          <View className="items-center gap-1.5">
             <Pressable
               accessibilityLabel="Move up"
               disabled={!canMoveUp}
               onPress={() => onMove(-1)}
-              hitSlop={{ left: 6, right: 6 }}
-              className="px-1.5"
+              hitSlop={{ left: 6, right: 6, top: 6 }}
+              className="items-center justify-center w-10 h-8 rounded-[9px] bg-[#3a3a39]"
               style={{ opacity: canMoveUp ? 1 : 0.25 }}
             >
-              <Ionicons name="arrow-up" size={16} color="#a1a1a6" />
+              <Ionicons name="arrow-up" size={20} color="#E5E5E7" />
             </Pressable>
             <Pressable
               accessibilityLabel="Move down"
               disabled={!canMoveDown}
               onPress={() => onMove(1)}
-              hitSlop={{ left: 6, right: 6 }}
-              className="px-1.5"
+              hitSlop={{ left: 6, right: 6, bottom: 6 }}
+              className="items-center justify-center w-10 h-8 rounded-[9px] bg-[#3a3a39]"
               style={{ opacity: canMoveDown ? 1 : 0.25 }}
             >
-              <Ionicons name="arrow-down" size={16} color="#a1a1a6" />
+              <Ionicons name="arrow-down" size={20} color="#E5E5E7" />
             </Pressable>
           </View>
         </View>
@@ -720,9 +782,7 @@ export const TemplateItemCard = ({
                 onChange(section === "warmup" ? { section, restSec: null } : { section })
               }
             />
-            <CardSection title={kind === "reps" ? "Sets & reps" : `Sets & ${unit}`}>
-              <SetsRepsFields item={item} kind={kind} unit={unit} onChange={onChange} />
-            </CardSection>
+            <SetsRepsFields item={item} kind={kind} unit={unit} onChange={onChange} />
             {!distance && (
               <LoadFields
                 item={item}

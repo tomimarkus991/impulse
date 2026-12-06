@@ -13,3 +13,21 @@ export const orderAssist = (
   min != null && max != null && min > max
     ? { assistKg: max, assistKgMax: min }
     : { assistKg: min, assistKgMax: max };
+
+/**
+ * Bands used together: their assistance adds up, so the low ends and high ends are summed. A band
+ * with only one end counts it as both; unrated bands are left out; null when none is rated.
+ */
+export const combinedAssist = (
+  bands: { assistKg: number | null; assistKgMax: number | null }[]
+): { min: number; max: number } | null => {
+  const rated = bands.filter(b => b.assistKg != null || b.assistKgMax != null);
+  if (rated.length === 0) return null;
+  return rated.reduce(
+    (sum, b) => ({
+      min: sum.min + (b.assistKg ?? b.assistKgMax!),
+      max: sum.max + (b.assistKgMax ?? b.assistKg!),
+    }),
+    { min: 0, max: 0 }
+  );
+};

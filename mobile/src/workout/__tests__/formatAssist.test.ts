@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { formatAssist, orderAssist } from "../formatAssist";
+import { combinedAssist, formatAssist, orderAssist } from "../formatAssist";
 
 describe("formatAssist", () => {
   it("shows a range with an en dash", () => {
@@ -34,5 +34,35 @@ describe("orderAssist", () => {
 
   it("keeps a single end where it was typed", () => {
     expect(orderAssist(null, 15)).toEqual({ assistKg: null, assistKgMax: 15 });
+  });
+});
+
+describe("combinedAssist", () => {
+  it("adds the low ends and the high ends", () => {
+    expect(
+      combinedAssist([
+        { assistKg: 5, assistKgMax: 10 },
+        { assistKg: 10, assistKgMax: 15 },
+      ])
+    ).toEqual({ min: 15, max: 25 });
+  });
+
+  it("counts a one-ended rating as both ends", () => {
+    expect(
+      combinedAssist([
+        { assistKg: 10, assistKgMax: null },
+        { assistKg: null, assistKgMax: 5 },
+      ])
+    ).toEqual({ min: 15, max: 15 });
+  });
+
+  it("leaves out unrated bands, and is null when none is rated", () => {
+    expect(
+      combinedAssist([
+        { assistKg: 5, assistKgMax: 10 },
+        { assistKg: null, assistKgMax: null },
+      ])
+    ).toEqual({ min: 5, max: 10 });
+    expect(combinedAssist([{ assistKg: null, assistKgMax: null }])).toBeNull();
   });
 });
