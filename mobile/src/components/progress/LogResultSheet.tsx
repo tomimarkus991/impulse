@@ -128,7 +128,13 @@ export const LogResultSheet = ({
   const [text, setText] = useState(String(startFor(kind)));
   const parsed = toNumber(text);
   const value = parsed != null ? Math.round(parsed) : 0;
-  const [loadKg, setLoadKg] = useState<number | null>(null);
+  const [loadKg, setLoadKgState] = useState<number | null>(null);
+  // The kg as of now: the picker saves after a pause, so its last step can land after Save's press
+  const kgNow = useRef<number | null>(null);
+  const setLoadKg = (kg: number | null) => {
+    kgNow.current = kg;
+    setLoadKgState(kg);
+  };
   const [bandIds, setBandIds] = useState<string[]>([]);
   const [panel, setPanel] = useState<Panel>(null);
   const [note, setNote] = useState("");
@@ -156,8 +162,9 @@ export const LogResultSheet = ({
   const onBar = !!exercise && usesBar(loadStyle, exerciseInfo(exercise).equipment);
 
   const canSave = !!exercise && value >= 1;
-  const save = () => {
+  const write = () => {
     if (!exercise || value < 1) return;
+    const kg = kgNow.current;
     saveResult({
       exerciseId: exercise.id,
       perSide: exercise.perSide,
@@ -165,11 +172,26 @@ export const LogResultSheet = ({
       loadStyle: exercise.loadStyle as LoadStyle,
       date: atNoon(date),
       value,
-      loadKg,
-      bands: bandIds.map(equipmentId => ({ equipmentId, wraps: 1 as const })),
+      loadKg: kg,
+      // Kg and bands don't mix: a kg picked last clears the bands
+      bands: kg != null ? [] : bandIds.map(equipmentId => ({ equipmentId, wraps: 1 as const })),
       note: note.trim() || null,
     });
     onSaved();
+  };
+  // With the kg picker open, Save closes it first: its unmount hands over a kg still waiting to
+  // save, and this effect runs after that
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (saving) write();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saving]);
+  const save = () => {
+    if (!canSave || saving) return;
+    if (panel === "kg") {
+      setPanel(null);
+      setSaving(true);
+    } else write();
   };
 
   return (

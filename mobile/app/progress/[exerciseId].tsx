@@ -67,7 +67,9 @@ export default function ExerciseProgressScreen() {
   const now = new Date();
 
   const body = () => {
-    if (!data || !exercise) return null;
+    if (!data) return null;
+    if (!exercise)
+      return <P className="px-5 pt-6 text-[15px] text-[#8e8e93] text-center">Exercise not found</P>;
     const sets = data.sets.filter(s => s.exerciseId === exerciseId);
     const metrics = metricsFor(exercise, sets);
     const metric = picked && metrics.includes(picked) ? picked : metrics[0];
@@ -148,7 +150,7 @@ export default function ExerciseProgressScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
-      <ScreenHeader title={exercise?.name ?? ""} onBack={() => false} />
+      <ScreenHeader title={exercise?.name ?? ""} />
       {body()}
       {askDelete && (
         <AskSheet
