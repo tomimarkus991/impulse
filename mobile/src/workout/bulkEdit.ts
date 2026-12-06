@@ -1,6 +1,7 @@
 import type { ExerciseKind } from "../db/types";
 import { MAX_TARGET } from "./formatTarget";
 import { REST_WHEEL } from "./restInput";
+import { bandsFor } from "./setBands";
 import { parseSetLoads, setLoadsChanges } from "./setLoads";
 import { stepTargets, type TargetField, type Targets } from "./targetStep";
 
@@ -22,6 +23,8 @@ export type BulkItem = {
   restSec: number | null;
   loadKg: number | null;
   setLoadsKg: string | null;
+  /** Each set's planned band ids (see setBands); a set with a band and no kg keeps no kg */
+  bands: string | null;
 };
 
 /** What the user touched; a missing key is left alone. */
@@ -102,33 +105,69 @@ export const stepBulkRest = (
 
 const roundKg = (kg: number) => Math.round(kg * 100) / 100;
 
+type KgItem = Pick<BulkItem, "sets" | "loadKg" | "setLoadsKg" | "bands">;
+
+/** Each set's kg as stored; extra sets repeat the last. An empty set stays empty (loadsFor would fill it). */
+const storedKg = (item: KgItem): (number | null)[] => {
+  const list = parseSetLoads(item.setLoadsKg) ?? [item.loadKg];
+  return Array.from({ length: Math.max(0, item.sets) }, (_, i) =>
+    i < list.length ? list[i] : (list.at(-1) ?? null)
+  );
+};
+
 /**
- * Every kg of the item moved by `delta`: the one kg, or each set's kg when it has a list. 0 or
- * less empties a kg; `max` caps it. Null when there is nothing to change (no kg, or a 0 shift).
+ * Each set's kg before the shift, or "band" for a set that has a band and no kg: a band and kg
+ * don't mix, so that set is left alone. An empty kg counts as 0, so a shift can give kg.
+ */
+const kgSets = (item: KgItem): (number | "band")[] => {
+  const bands = bandsFor(item.bands, item.sets);
+  return storedKg(item).map((kg, i) => (kg == null && bands?.[i]?.length ? "band" : (kg ?? 0)));
+};
+
+/**
+ * Every kg of the item moved by `delta`, set by set; an empty kg starts from 0. 0 or less empties
+ * a kg; `max` caps it. Null when nothing changes (only band sets, a 0 shift, or all at a limit).
  */
 export const shiftKg = (
-  item: Pick<BulkItem, "loadKg" | "setLoadsKg">,
+  item: KgItem,
   delta: number,
   max: number
 ): Pick<BulkChanges, "loadKg" | "setLoadsKg"> | null => {
   if (!delta) return null;
-  const shift = (kg: number | null) => {
-    if (kg == null) return null;
+  const before = storedKg(item);
+  const after = kgSets(item).map((kg, i) => {
+    if (kg === "band") return before[i];
     const n = roundKg(Math.min(max, kg + delta));
     return n <= 0 ? null : n;
-  };
-  const list = parseSetLoads(item.setLoadsKg);
-  if (list) {
-    if (list.every(kg => kg == null)) return null;
-    return setLoadsChanges(list.map(shift));
-  }
-  if (item.loadKg == null) return null;
-  return { loadKg: shift(item.loadKg) };
+  });
+  if (after.every((kg, i) => kg === before[i])) return null;
+  return setLoadsChanges(after);
 };
 
-/** Whether a kg shift changes the item: it has a kg and isn't a distance. */
-export const takesKgShift = (item: Pick<BulkItem, "loadKg" | "setLoadsKg">, kind: ExerciseKind) =>
-  kind !== "distance" && shiftKg(item, 1, Infinity) != null;
+/**
+ * The sets (1-based) a kg increase stops short on, held at `max`; empty for none. Shown so a set
+ * that doesn't move isn't a surprise.
+ */
+export const cappedSets = (item: KgItem, delta: number, max: number): number[] =>
+  delta > 0
+    ? kgSets(item).flatMap((kg, i) => (kg !== "band" && kg + delta > max ? [i + 1] : []))
+    : [];
+
+/** "Wall HSPU set 1 stops at the 60 kg max"; the whole exercise when every set does. */
+export const capNote = (name: string, sets: number[], setCount: number, max: number) => {
+  const which =
+    sets.length === setCount
+      ? ""
+      : ` ${sets.length === 1 ? "set" : "sets"} ${
+          sets.length === 1 ? sets[0] : `${sets.slice(0, -1).join(", ")} and ${sets.at(-1)}`
+        }`;
+  const verb = sets.length > 1 && which ? "stop" : "stops";
+  return `${name}${which} ${verb} at the ${max} kg max`;
+};
+
+/** Whether a kg shift can change the item: not a distance, and a set without only a band. */
+export const takesKgShift = (item: KgItem, kind: ExerciseKind) =>
+  kind !== "distance" && kgSets(item).some(kg => kg !== "band");
 
 /** Keeps min at or under max after one of them is written; a MAX top never moves. */
 const orderBounds = (item: BulkItem, changes: BulkChanges): BulkChanges => {

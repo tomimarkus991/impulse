@@ -791,6 +791,8 @@ export default function TemplateEditorScreen() {
         openCount={sheetOpens}
         items={bulkItems}
         kindOf={kindOf}
+        nameOf={i => byId.get(i.exerciseId)?.name ?? "Exercise"}
+        kgMaxOf={kgMaxOf}
         onClose={() => setBulkEditing(false)}
         onApply={applyBulk}
       />

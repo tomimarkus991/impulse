@@ -5,6 +5,8 @@ import type { ExerciseKind, SelectTemplateItem } from "../../db/types";
 import {
   type BulkFields,
   type BulkTargets,
+  capNote,
+  cappedSets,
   type Maybe,
   MIXED,
   shared,
@@ -16,6 +18,7 @@ import {
 } from "../../workout/bulkEdit";
 import { formatRest, MAX_TARGET } from "../../workout/formatTarget";
 import { KG_MAX, KG_STEP } from "../../workout/plates";
+import { goalOf, REP_GOALS, type RepGoal } from "../../workout/repGoal";
 import { DEFAULT_REST_SEC } from "../../workout/restInput";
 import { SETS_MAX, type TargetField } from "../../workout/targetStep";
 import { P } from "../P";
@@ -23,6 +26,7 @@ import { RealButton } from "../ui/RealButton";
 import { RestPicker } from "../ui/RestPicker";
 import { Sheet } from "../ui/Sheet";
 import { KgStepChips } from "./KgPicker";
+import { RepGoalTiles } from "./RepGoalTiles";
 import { CardSection, MaxChip, StepRow } from "./TemplateItemCard";
 
 /** How far one − / + moves a target, per kind (as on the card) */
@@ -41,10 +45,15 @@ const kgText = (delta: number) =>
 const BulkEditForm = ({
   items,
   kindOf,
+  nameOf,
+  kgMaxOf,
   onApply,
 }: {
   items: SelectTemplateItem[];
   kindOf: (item: SelectTemplateItem) => ExerciseKind;
+  nameOf: (item: SelectTemplateItem) => string;
+  /** The most kg the exercise takes (bodyweight or weighted) */
+  kgMaxOf: (item: SelectTemplateItem) => number;
   onApply: (fields: BulkFields) => void;
 }) => {
   const kinds = items.map(kindOf);
@@ -66,6 +75,19 @@ const BulkEditForm = ({
   /** Max as it was before the MAX chip turned on, so turning it off gives that back */
   const [beforeMax, setBeforeMax] = useState<{ max: Maybe<number | null>; touched: boolean }>();
 
+  const reps = unit === "reps";
+  const mixedRange = targets.min === MIXED || targets.max === MIXED;
+  const goal =
+    targets.min === MIXED || targets.max === MIXED ? "custom" : goalOf(targets.min, targets.max);
+  // Open for a shared range that fits no goal; a mixed one starts closed behind the tiles
+  const [customOpen, setCustomOpen] = useState(() => !mixedRange && goal === "custom");
+  const pick = (g: RepGoal) => {
+    setTargets(t => ({ ...t, min: REP_GOALS[g].min, max: REP_GOALS[g].max }));
+    setTouched(t => new Set(t).add("min").add("max"));
+    // A goal replaces whatever MAX had, so the chip has nothing to give back
+    setBeforeMax(undefined);
+  };
+
   const resting = items.filter((i, n) => takesRest(i.section, kinds[n]));
   const noRest = items.length - resting.length;
   const restValues = resting.map(i => i.restSec);
@@ -75,6 +97,12 @@ const BulkEditForm = ({
   const kgCount = items.filter((i, n) => takesKgShift(i, kinds[n])).length;
   const [kgDelta, setKgDelta] = useState(0);
   const [kgStep, setKgStep] = useState<number>(KG_STEP);
+  // Sets an increase holds at the cap, named so a set that doesn't move isn't a surprise
+  const capNotes = items.flatMap((i, n) => {
+    if (!takesKgShift(i, kinds[n])) return [];
+    const sets = cappedSets(i, kgDelta, kgMaxOf(i));
+    return sets.length ? [capNote(nameOf(i), sets, i.sets, kgMaxOf(i))] : [];
+  });
 
   const tick = () => Haptics.selectionAsync().catch(() => {});
   const step = (field: TargetField, dir: 1 | -1) => {
@@ -115,6 +143,57 @@ const BulkEditForm = ({
   const maxV = numeric(targets.max);
   const setsV = numeric(targets.sets) ?? 1;
 
+  const rangeRows = (
+    <>
+      <StepRow
+        label={label("Min")}
+        text={text(targets.min)}
+        empty={targets.min == null}
+        tone={unit ? tone("min") : "mixed"}
+        onStep={dir => step("min", dir)}
+        canLess={!!unit && minV != null}
+        canMore={!!unit && (minV == null || minV < MAX_TARGET - 1)}
+        right={hasMax ? null : undefined}
+      />
+      <StepRow
+        label={label("Max")}
+        text={text(targets.max)}
+        empty={targets.max == null}
+        tone={unit ? tone("max") : "mixed"}
+        onStep={dir => step("max", dir)}
+        canLess={!!unit && !isMax && maxV != null}
+        canMore={!!unit && !isMax && (maxV == null || maxV < MAX_TARGET - 1)}
+        right={
+          hasMax ? (
+            <MaxChip
+              on={isMax}
+              onPress={() => {
+                if (!isMax) {
+                  setBeforeMax({ max: targets.max, touched: touched.has("max") });
+                  setTargets(t => ({ ...t, max: MAX_TARGET }));
+                  setTouched(t => new Set(t).add("max"));
+                } else if (beforeMax) {
+                  // Off again: Max goes back to how it was (Mixed / the shared value, untouched)
+                  setTargets(t => ({ ...t, max: beforeMax.max }));
+                  setTouched(t => {
+                    const next = new Set(t);
+                    if (!beforeMax.touched) next.delete("max");
+                    return next;
+                  });
+                  setBeforeMax(undefined);
+                } else {
+                  // Every item already had MAX: turning it off clears their Max
+                  setTargets(t => ({ ...t, max: null }));
+                  setTouched(t => new Set(t).add("max"));
+                }
+              }}
+            />
+          ) : undefined
+        }
+      />
+    </>
+  );
+
   return (
     <View className="gap-4">
       <View className="gap-1">
@@ -126,7 +205,8 @@ const BulkEditForm = ({
         </P>
       </View>
 
-      <CardSection title={unit && unit !== "reps" ? `Sets & ${unit}` : "Sets & reps"}>
+      {/* Reps: Sets on its own, then the goal tiles with min / max behind "Custom range" */}
+      <CardSection title={reps ? "Sets" : unit ? `Sets & ${unit}` : "Sets & reps"}>
         <StepRow
           label="Sets"
           text={text(targets.sets)}
@@ -137,52 +217,7 @@ const BulkEditForm = ({
           canMore={targets.sets === MIXED || setsV < SETS_MAX}
           right={hasMax ? null : undefined}
         />
-        <StepRow
-          label={label("Min")}
-          text={text(targets.min)}
-          empty={targets.min == null}
-          tone={unit ? tone("min") : "mixed"}
-          onStep={dir => step("min", dir)}
-          canLess={!!unit && minV != null}
-          canMore={!!unit && (minV == null || minV < MAX_TARGET - 1)}
-          right={hasMax ? null : undefined}
-        />
-        <StepRow
-          label={label("Max")}
-          text={text(targets.max)}
-          empty={targets.max == null}
-          tone={unit ? tone("max") : "mixed"}
-          onStep={dir => step("max", dir)}
-          canLess={!!unit && !isMax && maxV != null}
-          canMore={!!unit && !isMax && (maxV == null || maxV < MAX_TARGET - 1)}
-          right={
-            hasMax ? (
-              <MaxChip
-                on={isMax}
-                onPress={() => {
-                  if (!isMax) {
-                    setBeforeMax({ max: targets.max, touched: touched.has("max") });
-                    setTargets(t => ({ ...t, max: MAX_TARGET }));
-                    setTouched(t => new Set(t).add("max"));
-                  } else if (beforeMax) {
-                    // Off again: Max goes back to how it was (Mixed / the shared value, untouched)
-                    setTargets(t => ({ ...t, max: beforeMax.max }));
-                    setTouched(t => {
-                      const next = new Set(t);
-                      if (!beforeMax.touched) next.delete("max");
-                      return next;
-                    });
-                    setBeforeMax(undefined);
-                  } else {
-                    // Every item already had MAX: turning it off clears their Max
-                    setTargets(t => ({ ...t, max: null }));
-                    setTouched(t => new Set(t).add("max"));
-                  }
-                }}
-              />
-            ) : undefined
-          }
-        />
+        {!reps && rangeRows}
         {!unit && (
           <P className={NOTE}>
             {kinds.includes("distance")
@@ -191,6 +226,18 @@ const BulkEditForm = ({
           </P>
         )}
       </CardSection>
+
+      {reps && (
+        <CardSection title="What are you training?">
+          <RepGoalTiles
+            selected={goal === "custom" ? null : goal}
+            onPick={pick}
+            customOpen={customOpen}
+            onToggleCustom={() => setCustomOpen(o => !o)}
+          />
+          {customOpen && rangeRows}
+        </CardSection>
+      )}
 
       <CardSection title="Rest between sets">
         <StepRow
@@ -221,7 +268,8 @@ const BulkEditForm = ({
           label="Change kg by"
           text={kgText(kgDelta)}
           empty={kgDelta === 0}
-          tone={kgDelta ? "touched" : undefined}
+          // "No change" is a grey placeholder in the smaller Mixed size, so it fits the slot
+          tone={kgDelta ? "touched" : "mixed"}
           width={92}
           onStep={dir => {
             tick();
@@ -233,9 +281,15 @@ const BulkEditForm = ({
         <KgStepChips value={kgStep} onChange={setKgStep} />
         <P className={NOTE}>
           {kgCount === items.length
-            ? "Only exercises with kg change."
-            : `Only exercises with kg change: ${kgCount} of ${items.length}.`}
+            ? "Adds to every set's kg; an exercise without kg starts from 0."
+            : `Adds to every set's kg; band-only sets stay as they are: ${kgCount} of ${items.length} change.`}
         </P>
+        {capNotes.length > 0 && (
+          <P className={NOTE} style={{ color: "#FFD60A" }}>
+            {capNotes.slice(0, 3).join(". ")}
+            {capNotes.length > 3 ? `, and ${capNotes.length - 3} more.` : "."}
+          </P>
+        )}
       </CardSection>
 
       <RealButton
@@ -255,6 +309,8 @@ export const BulkEditSheet = ({
   openCount,
   items,
   kindOf,
+  nameOf,
+  kgMaxOf,
   onClose,
   onApply,
 }: {
@@ -263,12 +319,21 @@ export const BulkEditSheet = ({
   openCount: number;
   items: SelectTemplateItem[];
   kindOf: (item: SelectTemplateItem) => ExerciseKind;
+  nameOf: (item: SelectTemplateItem) => string;
+  kgMaxOf: (item: SelectTemplateItem) => number;
   onClose: () => void;
   onApply: (fields: BulkFields) => void;
 }) => (
   <Sheet visible={visible} onClose={onClose}>
     {items.length > 0 && (
-      <BulkEditForm key={openCount} items={items} kindOf={kindOf} onApply={onApply} />
+      <BulkEditForm
+        key={openCount}
+        items={items}
+        kindOf={kindOf}
+        nameOf={nameOf}
+        kgMaxOf={kgMaxOf}
+        onApply={onApply}
+      />
     )}
   </Sheet>
 );

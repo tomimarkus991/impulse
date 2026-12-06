@@ -4,8 +4,11 @@ import {
   copySetup,
   MIXED,
   shared,
+  capNote,
+  cappedSets,
   shiftKg,
   stepBulkRest,
+  takesKgShift,
   stepBulkTargets,
   targetUnit,
   type BulkItem,
@@ -21,6 +24,7 @@ const item = (over: Partial<BulkItem> = {}): BulkItem => ({
   restSec: 180,
   loadKg: null,
   setLoadsKg: null,
+  bands: null,
   ...over,
 });
 
@@ -104,7 +108,7 @@ describe("stepBulkRest", () => {
 
 describe("shiftKg", () => {
   it("adds to the one kg", () => {
-    expect(shiftKg(item({ loadKg: 20 }), 2.5, 200)).toEqual({ loadKg: 22.5 });
+    expect(shiftKg(item({ loadKg: 20 }), 2.5, 200)).toEqual({ loadKg: 22.5, setLoadsKg: null });
   });
 
   it("adds to every set's kg when the item has per-set loads", () => {
@@ -115,17 +119,56 @@ describe("shiftKg", () => {
   });
 
   it("clamps at 0, which empties the kg, and at the most kg", () => {
-    expect(shiftKg(item({ loadKg: 2 }), -5, 200)).toEqual({ loadKg: null });
-    expect(shiftKg(item({ loadKg: 58 }), 5, 60)).toEqual({ loadKg: 60 });
-    expect(shiftKg(item({ loadKg: 2, setLoadsKg: "[2,4]" }), -3, 200)).toEqual({
+    expect(shiftKg(item({ loadKg: 2 }), -5, 200)).toEqual({ loadKg: null, setLoadsKg: null });
+    expect(shiftKg(item({ loadKg: 58 }), 5, 60)).toEqual({ loadKg: 60, setLoadsKg: null });
+    expect(shiftKg(item({ sets: 2, loadKg: 2, setLoadsKg: "[2,4]" }), -3, 200)).toEqual({
       loadKg: null,
       setLoadsKg: "[null,1]",
     });
   });
 
-  it("skips an item with no kg, and a zero shift", () => {
-    expect(shiftKg(item(), 2, 200)).toBe(null);
+  it("gives kg to an exercise that has none, starting from 0", () => {
+    expect(shiftKg(item(), 2, 200)).toEqual({ loadKg: 2, setLoadsKg: null });
+    expect(shiftKg(item({ setLoadsKg: "[null,5,null]" }), 2, 200)).toEqual({
+      loadKg: 2,
+      setLoadsKg: "[2,7,2]",
+    });
+  });
+
+  it("leaves a set that has a band and no kg alone", () => {
+    const dip = item({ loadKg: null, setLoadsKg: "[null,10,6]", bands: '[["a"],[],[]]' });
+    expect(shiftKg(dip, 2, 60)).toEqual({ loadKg: null, setLoadsKg: "[null,12,8]" });
+    expect(shiftKg(item({ bands: '[["a"]]' }), 2, 60)).toBe(null);
+  });
+
+  it("is null for a zero shift, an empty kg going down, and a kg already at the cap", () => {
     expect(shiftKg(item({ loadKg: 10 }), 0, 200)).toBe(null);
+    expect(shiftKg(item(), -2, 200)).toBe(null);
+    expect(shiftKg(item({ loadKg: 60 }), 2, 60)).toBe(null);
+  });
+});
+
+describe("takesKgShift", () => {
+  it("takes any exercise with a set that isn't band-only, but never a distance", () => {
+    expect(takesKgShift(item(), "reps")).toBe(true);
+    expect(takesKgShift(item({ bands: '[["a"]]' }), "reps")).toBe(false);
+    expect(takesKgShift(item({ loadKg: 10 }), "distance")).toBe(false);
+  });
+});
+
+describe("cappedSets", () => {
+  it("lists the sets an increase holds at the max", () => {
+    expect(cappedSets(item({ setLoadsKg: "[60,37,43]", loadKg: 60 }), 2, 60)).toEqual([1]);
+    expect(cappedSets(item({ loadKg: 59 }), 2, 60)).toEqual([1, 2, 3]);
+    expect(cappedSets(item({ loadKg: 59 }), -2, 60)).toEqual([]);
+  });
+});
+
+describe("capNote", () => {
+  it("names the sets, or the whole exercise when every set stops", () => {
+    expect(capNote("Wall HSPU", [1], 3, 60)).toBe("Wall HSPU set 1 stops at the 60 kg max");
+    expect(capNote("Dip", [1, 2], 3, 60)).toBe("Dip sets 1 and 2 stop at the 60 kg max");
+    expect(capNote("Dip", [1, 2, 3], 3, 60)).toBe("Dip stops at the 60 kg max");
   });
 });
 
@@ -172,10 +215,13 @@ describe("bulkPatch", () => {
     expect(b).toEqual({ targetMin: 11 });
   });
 
-  it("shifts kg, skipping a distance and an item without kg", () => {
-    expect(bulkPatch(item({ loadKg: 20 }), "reps", { kgDelta: -2 }, 200)).toEqual({ loadKg: 18 });
+  it("shifts kg, skipping a distance and a band-only item", () => {
+    expect(bulkPatch(item({ loadKg: 20 }), "reps", { kgDelta: -2 }, 200)).toEqual({
+      loadKg: 18,
+      setLoadsKg: null,
+    });
     expect(bulkPatch(item({ loadKg: 20 }), "distance", { kgDelta: 2 }, 200)).toEqual({});
-    expect(bulkPatch(item(), "reps", { kgDelta: 2 }, 200)).toEqual({});
+    expect(bulkPatch(item({ bands: '[["a"]]' }), "reps", { kgDelta: 2 }, 200)).toEqual({});
   });
 });
 
