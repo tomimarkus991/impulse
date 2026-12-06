@@ -41,7 +41,8 @@ export const PopoverMenu = ({
   const reduceMotion = useReducedMotion();
   if (!visible) return null;
   return (
-    <View style={StyleSheet.absoluteFill}>
+    // Above anything the screen raises, like the routine hero (zIndex 10)
+    <View style={[StyleSheet.absoluteFill, { zIndex: 100, elevation: 100 }]}>
       <Animated.View
         entering={reduceMotion ? undefined : FadeIn.duration(150)}
         style={StyleSheet.absoluteFill}
