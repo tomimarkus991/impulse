@@ -1,20 +1,119 @@
 {
   "planPath": "docs/superpowers/plans/2026-12-06-progress.md",
   "tasks": [
-    {"id": 1, "subject": "Task 1: Log source, bumpUndone column, backup default", "status": "pending"},
-    {"id": 2, "subject": "Task 2: Shared progress types and band assistance", "status": "pending"},
-    {"id": 3, "subject": "Task 3: loadHistory skips log results and returns targets", "status": "pending", "blockedBy": [1]},
-    {"id": 4, "subject": "Task 4: PR and first events", "status": "pending", "blockedBy": [2]},
-    {"id": 5, "subject": "Task 5: Weekly sets and push/pull", "status": "pending", "blockedBy": [2]},
-    {"id": 6, "subject": "Task 6: Chart data and history sessions", "status": "pending", "blockedBy": [2]},
-    {"id": 7, "subject": "Task 7: Display strings", "status": "pending", "blockedBy": [4]},
-    {"id": 8, "subject": "Task 8: Progression (further along wins, bump, reason)", "status": "pending", "blockedBy": [2, 3]},
-    {"id": 9, "subject": "Task 9: Bump in the workout screen", "status": "pending", "blockedBy": [8]},
-    {"id": 10, "subject": "Task 10: Progress history query, log results, hook", "status": "pending", "blockedBy": [1, 4, 5, 6]},
-    {"id": 11, "subject": "Task 11: Progress tab", "status": "pending", "blockedBy": [7, 10]},
-    {"id": 12, "subject": "Task 12: Exercise page and Latest page", "status": "pending", "blockedBy": [11]},
-    {"id": 13, "subject": "Task 13: Log result sheet", "status": "pending", "blockedBy": [11]},
-    {"id": 14, "subject": "Task 14: Check on the phone", "status": "pending", "blockedBy": [9, 12, 13]}
+    {
+      "id": 1,
+      "subject": "Task 1: Log source, bumpUndone column, backup default",
+      "status": "completed"
+    },
+    {
+      "id": 2,
+      "subject": "Task 2: Shared progress types and band assistance",
+      "status": "completed"
+    },
+    {
+      "id": 3,
+      "subject": "Task 3: loadHistory skips log results and returns targets",
+      "status": "completed",
+      "blockedBy": [
+        1
+      ]
+    },
+    {
+      "id": 4,
+      "subject": "Task 4: PR and first events",
+      "status": "completed",
+      "blockedBy": [
+        2
+      ]
+    },
+    {
+      "id": 5,
+      "subject": "Task 5: Weekly sets and push/pull",
+      "status": "completed",
+      "blockedBy": [
+        2
+      ]
+    },
+    {
+      "id": 6,
+      "subject": "Task 6: Chart data and history sessions",
+      "status": "completed",
+      "blockedBy": [
+        2
+      ]
+    },
+    {
+      "id": 7,
+      "subject": "Task 7: Display strings",
+      "status": "completed",
+      "blockedBy": [
+        4
+      ]
+    },
+    {
+      "id": 8,
+      "subject": "Task 8: Progression (further along wins, bump, reason)",
+      "status": "completed",
+      "blockedBy": [
+        2,
+        3
+      ]
+    },
+    {
+      "id": 9,
+      "subject": "Task 9: Bump in the workout screen",
+      "status": "completed",
+      "blockedBy": [
+        8
+      ]
+    },
+    {
+      "id": 10,
+      "subject": "Task 10: Progress history query, log results, hook",
+      "status": "completed",
+      "blockedBy": [
+        1,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "id": 11,
+      "subject": "Task 11: Progress tab",
+      "status": "completed",
+      "blockedBy": [
+        7,
+        10
+      ]
+    },
+    {
+      "id": 12,
+      "subject": "Task 12: Exercise page and Latest page",
+      "status": "completed",
+      "blockedBy": [
+        11
+      ]
+    },
+    {
+      "id": 13,
+      "subject": "Task 13: Log result sheet",
+      "status": "completed",
+      "blockedBy": [
+        11
+      ]
+    },
+    {
+      "id": 14,
+      "subject": "Task 14: Check on the phone",
+      "status": "pending",
+      "blockedBy": [
+        9,
+        12,
+        13
+      ]
+    }
   ],
-  "lastUpdated": "2026-12-06T00:00:00Z"
+  "lastUpdated": "2026-12-06T13:49:23.559028Z"
 }
