@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ExerciseForm } from "../src/components/exercises/ExerciseForm";
 import { ExercisePicker } from "../src/components/exercises/ExercisePicker";
+import { AskSheet } from "../src/components/ui/AskSheet";
 import { RealButton } from "../src/components/ui/RealButton";
 import { ScreenHeader } from "../src/components/ui/ScreenHeader";
 import { Sheet } from "../src/components/ui/Sheet";
@@ -41,23 +42,13 @@ export default function ExercisesScreen() {
     reload();
   };
 
-  const remove = (exercise: SelectExercise) =>
-    Alert.alert(
-      `Remove ${exercise.name}?`,
-      "If it has history it is archived instead, and old workouts keep it.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Remove",
-          style: "destructive",
-          onPress: async () => {
-            await removeExercise(exercise.id);
-            setEditing(null);
-            reload();
-          },
-        },
-      ]
-    );
+  const [askRemove, setAskRemove] = useState<SelectExercise | null>(null);
+  const remove = async (exercise: SelectExercise) => {
+    setAskRemove(null);
+    await removeExercise(exercise.id);
+    setEditing(null);
+    reload();
+  };
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
@@ -94,11 +85,25 @@ export default function ExercisesScreen() {
             initialName={isNew ? (editing as { newName: string }).newName : ""}
             onSave={save}
             onCancel={() => setEditing(null)}
-            onRemove={isNew ? undefined : () => remove(editing as SelectExercise)}
+            onRemove={isNew ? undefined : () => setAskRemove(editing as SelectExercise)}
             onPhotoChanged={reload}
           />
         )}
       </Sheet>
+      {askRemove && (
+        <AskSheet
+          title={`Remove ${askRemove.name}?`}
+          body="If it has history it is archived instead, and old workouts keep it."
+          onCancel={() => setAskRemove(null)}
+        >
+          <RealButton
+            variant="danger"
+            icon="trash-outline"
+            title="Remove"
+            onPress={() => remove(askRemove)}
+          />
+        </AskSheet>
+      )}
     </SafeAreaView>
   );
 }

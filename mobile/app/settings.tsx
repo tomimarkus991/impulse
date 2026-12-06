@@ -9,7 +9,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Backup, BackupError } from "../src/backup/backup";
 import { pickBackup, restoreBackup, saveBackupToFolder } from "../src/backup/fileBackup";
 import { P } from "../src/components/P";
-import { cardLift } from "../src/components/ui/RealButton";
+import { AskSheet } from "../src/components/ui/AskSheet";
+import { cardLift, RealButton } from "../src/components/ui/RealButton";
 import { ScreenHeader } from "../src/components/ui/ScreenHeader";
 import { onDataChanged } from "../src/data/onDataChanged";
 import { loadPresets } from "../src/db/presets";
@@ -46,6 +47,12 @@ export default function SettingsScreen() {
   const [permissionBlocked, setPermissionBlocked] = useState(false);
   const [isPickingTime, setIsPickingTime] = useState(false);
   const [busy, setBusy] = useState<"save" | "import" | null>(null);
+  /** A message in the app's own sheet, closed with OK */
+  const [notice, setNotice] = useState<{ title: string; body: string } | null>(null);
+  const [askReplace, setAskReplace] = useState<{
+    backup: Backup;
+    source: "file" | "server";
+  } | null>(null);
   const overlayPref = useOverlayPref();
   const overlayAllowed = useOverlayAllowed();
 
@@ -87,10 +94,10 @@ export default function SettingsScreen() {
     try {
       const saved = await saveBackupToFolder();
       if (saved) {
-        Alert.alert(
-          "Backup saved",
-          `${saved.name}\n\n${saved.events} trainings and ${saved.presets} presets.`
-        );
+        setNotice({
+          title: "Backup saved",
+          body: `${saved.name}\n\n${saved.events} trainings and ${saved.presets} presets.`,
+        });
       }
     } catch (error) {
       Alert.alert("Saving failed", String(error));
@@ -112,10 +119,10 @@ export default function SettingsScreen() {
         // Not awaited: it queues behind any in-flight upload, which can be slow on a bad network
         markRestoredFromServer().catch(error => console.warn("Failed to mark restore", error));
       }
-      Alert.alert(
-        "Backup imported",
-        `${backup.events.length} trainings and ${backup.presets.length} presets restored.`
-      );
+      setNotice({
+        title: "Backup imported",
+        body: `${backup.events.length} trainings and ${backup.presets.length} presets restored.`,
+      });
     } catch (error) {
       Alert.alert("Import failed", `Nothing was changed.\n\n${String(error)}`);
     } finally {
@@ -123,17 +130,12 @@ export default function SettingsScreen() {
     }
   };
 
-  const confirmReplace = (backup: Backup, source: "file" | "server") => {
-    const exported = backup.exportedAt ? ` from ${format(backup.exportedAt, "d MMM yyyy")}` : "";
+  const confirmReplace = (backup: Backup, source: "file" | "server") =>
+    setAskReplace({ backup, source });
 
-    Alert.alert(
-      "Replace all data?",
-      `This backup${exported} has ${backup.events.length} trainings and ${backup.presets.length} presets. Everything currently in the app will be replaced.`,
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "Replace", style: "destructive", onPress: () => replaceWith(backup, source) },
-      ]
-    );
+  const replaceText = (backup: Backup) => {
+    const exported = backup.exportedAt ? ` from ${format(backup.exportedAt, "d MMM yyyy")}` : "";
+    return `This backup${exported} has ${backup.events.length} trainings and ${backup.presets.length} presets. Everything currently in the app will be replaced.`;
   };
 
   const onImport = async () => {
@@ -141,10 +143,10 @@ export default function SettingsScreen() {
     try {
       backup = await pickBackup();
     } catch (error) {
-      Alert.alert(
-        "Can't import this file",
-        error instanceof BackupError ? error.message : String(error)
-      );
+      setNotice({
+        title: "Can't import this file",
+        body: error instanceof BackupError ? error.message : String(error),
+      });
       return;
     }
     if (!backup) return;
@@ -290,6 +292,28 @@ export default function SettingsScreen() {
           </Section>
         )}
       </ScrollView>
+      {askReplace && (
+        <AskSheet
+          title="Replace all data?"
+          body={replaceText(askReplace.backup)}
+          onCancel={() => setAskReplace(null)}
+        >
+          <RealButton
+            variant="danger"
+            icon="refresh-outline"
+            title="Replace"
+            onPress={() => {
+              setAskReplace(null);
+              replaceWith(askReplace.backup, askReplace.source);
+            }}
+          />
+        </AskSheet>
+      )}
+      {notice && (
+        <AskSheet title={notice.title} body={notice.body} onCancel={() => setNotice(null)}>
+          <RealButton variant="neutral" title="OK" onPress={() => setNotice(null)} />
+        </AskSheet>
+      )}
     </SafeAreaView>
   );
 }

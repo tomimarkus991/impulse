@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import React, { useCallback, useEffect, useState } from "react";
-import { Alert, Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import Animated, {
   Easing,
   FadeIn,
@@ -13,6 +13,8 @@ import { BandPicture } from "../src/components/equipment/BandPicture";
 import { BrandBadge } from "../src/components/equipment/brands";
 import { EquipmentForm } from "../src/components/equipment/EquipmentForm";
 import { P } from "../src/components/P";
+import { AskSheet } from "../src/components/ui/AskSheet";
+import { RealButton } from "../src/components/ui/RealButton";
 import { ScreenHeader } from "../src/components/ui/ScreenHeader";
 import { Sheet } from "../src/components/ui/Sheet";
 import { Divider, Section } from "../src/settings/SettingsRows";
@@ -107,19 +109,13 @@ export default function EquipmentScreen() {
     reload();
   };
 
-  const remove = (item: SelectEquipment) =>
-    Alert.alert(`Remove ${item.name}?`, "Logged sets keep showing it.", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Remove",
-        style: "destructive",
-        onPress: async () => {
-          await removeEquipment(item.id);
-          setEditing(null);
-          reload();
-        },
-      },
-    ]);
+  const [askRemove, setAskRemove] = useState<SelectEquipment | null>(null);
+  const remove = async (item: SelectEquipment) => {
+    setAskRemove(null);
+    await removeEquipment(item.id);
+    setEditing(null);
+    reload();
+  };
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
@@ -192,10 +188,24 @@ export default function EquipmentScreen() {
             initial={editing === "new" ? undefined : editing}
             onSave={save}
             onCancel={() => setEditing(null)}
-            onRemove={editing === "new" ? undefined : () => remove(editing)}
+            onRemove={editing === "new" ? undefined : () => setAskRemove(editing)}
           />
         )}
       </Sheet>
+      {askRemove && (
+        <AskSheet
+          title={`Remove ${askRemove.name}?`}
+          body="Logged sets keep showing it."
+          onCancel={() => setAskRemove(null)}
+        >
+          <RealButton
+            variant="danger"
+            icon="trash-outline"
+            title="Remove"
+            onPress={() => remove(askRemove)}
+          />
+        </AskSheet>
+      )}
     </SafeAreaView>
   );
 }

@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Keyboard, KeyboardAvoidingView, Pressable, View } from "react-native";
+import { Keyboard, KeyboardAvoidingView, Pressable, View } from "react-native";
 import Animated, {
   Easing,
   FadeIn,
@@ -426,29 +426,16 @@ export default function TemplateEditorScreen() {
   };
 
   const superset = supersetAction(items, selected);
+  const [askArchive, setAskArchive] = useState(false);
 
-  const archive = () => {
+  const archive = async () => {
     if (!preset) return;
-    Alert.alert(
-      `Archive ${preset.title}?`,
-      "It disappears from your presets. Calendar events, workout history and its template stay.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Archive",
-          style: "destructive",
-          onPress: async () => {
-            await archivePreset(preset.id);
-            setPresets(all =>
-              all.map(p =>
-                p.id === preset.id ? { ...p, archived: true, pinned: false, position: 0 } : p
-              )
-            );
-            router.back();
-          },
-        },
-      ]
+    setAskArchive(false);
+    await archivePreset(preset.id);
+    setPresets(all =>
+      all.map(p => (p.id === preset.id ? { ...p, archived: true, pinned: false, position: 0 } : p))
     );
+    router.back();
   };
 
   const saveEdit = async (title: string, color: string) => {
@@ -485,7 +472,7 @@ export default function TemplateEditorScreen() {
       label: "Archive preset",
       icon: "archive-outline",
       destructive: true,
-      onPress: archive,
+      onPress: () => setAskArchive(true),
     });
 
   const addButton = (
@@ -837,6 +824,16 @@ export default function TemplateEditorScreen() {
             title="Remove"
             onPress={removeSelected}
           />
+        </AskSheet>
+      )}
+
+      {askArchive && preset && (
+        <AskSheet
+          title={`Archive ${preset.title}?`}
+          body="It disappears from your presets. Calendar events, workout history and its template stay."
+          onCancel={() => setAskArchive(false)}
+        >
+          <RealButton variant="danger" icon="archive-outline" title="Archive" onPress={archive} />
         </AskSheet>
       )}
 
