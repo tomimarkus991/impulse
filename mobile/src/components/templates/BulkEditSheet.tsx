@@ -281,8 +281,8 @@ const BulkEditForm = ({
         <KgStepChips value={kgStep} onChange={setKgStep} />
         <P className={NOTE}>
           {kgCount === items.length
-            ? "Adds to every set's kg; an exercise without kg starts from 0."
-            : `Adds to every set's kg; band-only sets stay as they are: ${kgCount} of ${items.length} change.`}
+            ? "Changes every set's kg; an exercise without kg starts from 0."
+            : `Changes every set's kg; band-only sets stay as they are: ${kgCount} of ${items.length} change.`}
         </P>
         {capNotes.length > 0 && (
           <P className={NOTE} style={{ color: "#FFD60A" }}>
