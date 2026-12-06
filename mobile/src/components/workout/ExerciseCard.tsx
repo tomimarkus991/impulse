@@ -96,6 +96,8 @@ export type CardHandlers = {
    * the tags are picked first and kept on the planned row until ✓
    */
   onNotePlanned: (we: SessionExercise, ghostIndex: number, draft: SetDraft) => void;
+  /** Undo on the progression bump line: the rows go back to the unbumped start */
+  onUndoBump: (we: SessionExercise) => void;
 };
 
 const GREEN = "#30D158";
@@ -354,6 +356,7 @@ const SetRow = ({
   bandsById,
   editable,
   last = false,
+  bumped = false,
   h,
 }: {
   we: SessionExercise;
@@ -373,6 +376,8 @@ const SetRow = ({
   editable: boolean;
   /** The exercise's last row */
   last?: boolean;
+  /** Prefilled one step up by the progression bump: the stepped value shows green */
+  bumped?: boolean;
   h: CardHandlers;
 }) => {
   const kind = we.exercise.kind as ExerciseKind;
@@ -416,6 +421,9 @@ const SetRow = ({
   // All the kg came off: no kg in the text to colour red, so say how much is gone
   const kgDrop =
     set && trend?.load === "worse" && !splitKg(text) ? kgDropText(toDraft(set), lastSet) : null;
+  // An unconfirmed row the bump stepped up: its kg, or the whole number without kg, shows green
+  const bumpGreen = !set && bumped;
+  const loadTrend = bumpGreen ? "better" : trend?.load;
   const restToday = workIndex != null ? (restsBefore(we.sets)[workIndex] ?? null) : null;
   const restLast = workIndex != null ? (lastRests[workIndex] ?? null) : null;
 
@@ -537,6 +545,7 @@ const SetRow = ({
                   ? "flex-shrink text-[17px] text-white"
                   : "flex-shrink text-[17px] text-[#6b6b6e]"
               }
+              style={bumpGreen && !splitKg(text) ? { color: GREEN } : undefined}
               fontFamily="Arimo-Bold"
               numberOfLines={1}
             >
@@ -551,10 +560,10 @@ const SetRow = ({
                     {reps.count}
                   </P>
                   <P className="text-[13px] text-[#8e8e93]"> reps</P>
-                  <KgText text={reps.rest} trend={trend?.load} />
+                  <KgText text={reps.rest} trend={loadTrend} />
                 </>
               ) : (
-                <KgText text={text} trend={trend?.load} />
+                <KgText text={text} trend={loadTrend} />
               )}
               {kgDrop ? (
                 <P className="text-[13px]" style={trendStyle("worse")}>
@@ -716,11 +725,14 @@ const MemberHeader = ({
   editable,
   h,
   onCollapse,
+  bump,
 }: {
   we: SessionExercise;
   tag?: string;
   editable: boolean;
   h: CardHandlers;
+  /** The progression bump line, while it applies and wasn't undone */
+  bump?: string;
   /** Shown on a done or skipped card that was opened, left of the actions button */
   onCollapse?: () => void;
 }) => (
@@ -782,6 +794,25 @@ const MemberHeader = ({
         we.restSec
       )}
     </P>
+    {bump && (
+      <View className="flex-row flex-wrap items-center gap-x-2">
+        <P className="text-sm" style={{ color: GREEN }}>
+          {bump}
+        </P>
+        {editable && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Undo the step up"
+            onPress={() => h.onUndoBump(we)}
+            hitSlop={8}
+          >
+            <P className="text-sm text-primary" fontFamily="Rubik-Medium">
+              Undo
+            </P>
+          </Pressable>
+        )}
+      </View>
+    )}
     {we.note && <P className="text-sm text-[#8e8e93]">{we.note}</P>}
   </View>
 );
@@ -948,6 +979,7 @@ export const ExerciseCard = ({
   celebrate,
   color,
   ghostsByExercise,
+  bumpByExercise,
   lastByExercise,
   lastRestsByExercise,
   lastStylesByExercise,
@@ -966,6 +998,8 @@ export const ExerciseCard = ({
   color: string;
   /** ghostSets per workout_exercise id */
   ghostsByExercise: Map<string, (SetDraft | null)[]>;
+  /** The bump line per workout_exercise id */
+  bumpByExercise: Map<string, string>;
   /** Last time's work sets, the rest before each and their style tags, per workout_exercise id */
   lastByExercise: Map<string, SetDraft[]>;
   lastRestsByExercise: Map<string, (number | null)[]>;
@@ -1086,6 +1120,7 @@ export const ExerciseCard = ({
                 tag={tagOf(we)}
                 editable={editable}
                 h={handlers}
+                bump={bumpByExercise.get(we.id)}
                 onCollapse={state !== "open" && i === 0 ? onToggle : undefined}
               />
             ))}
@@ -1134,6 +1169,7 @@ export const ExerciseCard = ({
                               bandsById={bandsById}
                               editable={editable && we.status !== "skipped"}
                               last={row.index === rowsCache.get(we.id)!.length - 1}
+                              bumped={bumpByExercise.has(we.id)}
                               h={handlers}
                             />
                           </RowMotion>
@@ -1159,6 +1195,7 @@ export const ExerciseCard = ({
                           bandsById={bandsById}
                           editable={editable && members[0].status !== "skipped"}
                           last={row.index === rowsCache.get(members[0].id)!.length - 1}
+                          bumped={bumpByExercise.has(members[0].id)}
                           h={handlers}
                         />
                       </RowMotion>
