@@ -324,6 +324,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
 
   const activeBands = bands.filter(b => !b.archived);
   const bandNames = useMemo(() => new Map(bands.map(b => [b.id, b.name])), [bands]);
+  const bandsById = useMemo(() => new Map(bands.map(b => [b.id, b])), [bands]);
   const ghostsByExercise = useMemo(
     () =>
       new Map(
@@ -733,6 +734,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                     lastRestsByExercise={lastRestsByWe}
                     lastStylesByExercise={lastStylesByWe}
                     bandNames={bandNames}
+                    bandsById={bandsById}
                     editable={editable}
                     handlers={handlers}
                     onToggle={() => toggle(id)}

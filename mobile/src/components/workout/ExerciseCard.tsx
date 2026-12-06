@@ -31,7 +31,7 @@ const SWIPE = {
   dragOffsetFromRight: -30,
   dragOffsetFromLeft: 10000,
 } as const;
-import type { ExerciseKind, LoadStyle } from "../../db/types";
+import type { ExerciseKind, LoadStyle, SelectEquipment } from "../../db/types";
 import type { SessionExercise } from "../../db/workoutSession";
 import { toDraft } from "../../db/workoutSession";
 import { formatSet, splitLeadingReps } from "../../workout/formatSet";
@@ -67,6 +67,7 @@ import {
 import { P } from "../P";
 import { Lip } from "../ui/Lip";
 import { cardLift, RealButton } from "../ui/RealButton";
+import { BandChip } from "./BandChip";
 import { Confetti } from "./Confetti";
 
 export type CardHandlers = {
@@ -125,7 +126,9 @@ const KgText = ({ text, trend }: { text: string; trend: Trend | null | undefined
   return (
     <>
       {parts.before}
-      <P style={trendStyle(trend)}>{parts.kg}</P>
+      <P style={trendStyle(trend)} fontFamily="Arimo-Bold">
+        {parts.kg}
+      </P>
       {parts.after}
     </>
   );
@@ -348,6 +351,7 @@ const SetRow = ({
   outlined,
   color,
   bandNames,
+  bandsById,
   editable,
   last = false,
   h,
@@ -365,6 +369,7 @@ const SetRow = ({
   outlined: boolean;
   color: string;
   bandNames: Map<string, string>;
+  bandsById: Map<string, SelectEquipment>;
   editable: boolean;
   /** The exercise's last row */
   last?: boolean;
@@ -381,7 +386,21 @@ const SetRow = ({
   const shown =
     draft ??
     (editable ? confirmDraft(null, kind, we.exercise.perSide, we.targetMin, we.targetMax) : null);
-  const text = shown ? formatSet(shown.segments, kind, loadStyle, bandNames) : "—";
+  // The bands show as chips after the text, so the text leaves them out
+  const text = shown
+    ? formatSet(
+        shown.segments.map(s => ({ ...s, bands: [] })),
+        kind,
+        loadStyle,
+        bandNames
+      )
+    : "—";
+  const fullText = shown ? formatSet(shown.segments, kind, loadStyle, bandNames) : "—";
+  // A drop set's later bands stay off the row: only its first segment's bands get chips
+  const chips = (shown?.segments[0]?.bands ?? []).flatMap(b => {
+    const band = bandsById.get(b.equipmentId);
+    return band ? [{ band, wraps: b.wraps }] : [];
+  });
   // A small grey "reps" after the count, so a bare "8" reads as 8 reps
   const reps = kind === "reps" ? splitLeadingReps(text) : null;
   const warmupRow = row.label === "W";
@@ -456,7 +475,9 @@ const SetRow = ({
       style={{ borderWidth: 2, borderColor: outlined ? color : "transparent" }}
     >
       <View
-        className={name ? "flex-row items-center gap-3 h-14" : "flex-row items-center gap-3 h-12"}
+        className={
+          name ? "flex-row items-center gap-3 min-h-14" : "flex-row items-center gap-3 min-h-12"
+        }
       >
         <View className="items-center w-8">
           {tag ? (
@@ -487,7 +508,7 @@ const SetRow = ({
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${tag ?? `Set ${row.label}`}: ${text}, edit`}
+          accessibilityLabel={`${tag ?? `Set ${row.label}`}: ${fullText}, edit`}
           disabled={!editable}
           onPress={() =>
             h.onOpenRow(we, {
@@ -502,38 +523,50 @@ const SetRow = ({
             openNote ? [{ name: "longpress", label: "Tag or note" }] : undefined
           }
           onAccessibilityAction={e => e.nativeEvent.actionName === "longpress" && openNote?.()}
-          className="justify-center flex-1 h-full"
+          className="justify-center self-stretch flex-1 py-1.5"
         >
           {name && (
             <P className="text-[12px] leading-[14px] text-[#a1a1a6]" numberOfLines={1}>
               {name}
             </P>
           )}
-          <P
-            className={set ? "text-[17px] text-white" : "text-[17px] text-[#6b6b6e]"}
-            numberOfLines={1}
-          >
-            {tag && set?.warmup ? (
-              <>
-                <Ionicons name="flame" size={16} color={WARMUP_COLOR} />{" "}
-              </>
-            ) : null}
-            {reps ? (
-              <>
-                <P style={trendStyle(trend?.reps)}>{reps.count}</P>
-                <P className="text-[13px] text-[#8e8e93]"> reps</P>
-                <KgText text={reps.rest} trend={trend?.load} />
-              </>
-            ) : (
-              <KgText text={text} trend={trend?.load} />
-            )}
-            {kgDrop ? (
-              <P className="text-[13px]" style={trendStyle("worse")}>
-                {` ${kgDrop}`}
-              </P>
-            ) : null}
-            {otherStyle ? <P className="text-[13px] text-[#8e8e93]"> · different style</P> : null}
-          </P>
+          <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
+            <P
+              className={
+                set
+                  ? "flex-shrink text-[17px] text-white"
+                  : "flex-shrink text-[17px] text-[#6b6b6e]"
+              }
+              fontFamily="Arimo-Bold"
+              numberOfLines={1}
+            >
+              {tag && set?.warmup ? (
+                <>
+                  <Ionicons name="flame" size={16} color={WARMUP_COLOR} />{" "}
+                </>
+              ) : null}
+              {reps ? (
+                <>
+                  <P style={trendStyle(trend?.reps)} fontFamily="Arimo-Bold">
+                    {reps.count}
+                  </P>
+                  <P className="text-[13px] text-[#8e8e93]"> reps</P>
+                  <KgText text={reps.rest} trend={trend?.load} />
+                </>
+              ) : (
+                <KgText text={text} trend={trend?.load} />
+              )}
+              {kgDrop ? (
+                <P className="text-[13px]" style={trendStyle("worse")}>
+                  {` ${kgDrop}`}
+                </P>
+              ) : null}
+              {otherStyle ? <P className="text-[13px] text-[#8e8e93]"> · different style</P> : null}
+            </P>
+            {chips.map((c, i) => (
+              <BandChip key={`${c.band.id}-${i}`} band={c.band} wraps={c.wraps} />
+            ))}
+          </View>
         </Pressable>
         {set && editable && latest ? (
           <Pressable
@@ -589,8 +622,9 @@ const SetRow = ({
           {note ? <P className="flex-shrink text-[14px] text-[#a1a1a6]">{note}</P> : null}
         </Pressable>
       ) : openNote && latest ? (
-        // Holding a set opens the same sheet, but nothing shows that; this chip does
-        <View className="flex-row pb-2.5 pl-11 -mt-1">
+        // Holding a set opens the same sheet, but nothing shows that; this chip does. Its own
+        // space above and below, so it doesn't crowd the set's numbers or the next row
+        <View className="flex-row pt-1 pb-3 pl-11">
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Add a tag or note to this set"
@@ -681,14 +715,12 @@ const MemberHeader = ({
   tag,
   editable,
   h,
-  bandNames,
   onCollapse,
 }: {
   we: SessionExercise;
   tag?: string;
   editable: boolean;
   h: CardHandlers;
-  bandNames: Map<string, string>;
   /** Shown on a done or skipped card that was opened, left of the actions button */
   onCollapse?: () => void;
 }) => (
@@ -740,20 +772,14 @@ const MemberHeader = ({
         </Pressable>
       )}
     </View>
+    {/* Sets, target and rest only: each set row shows its own kg and bands */}
     <P className="text-sm text-[#a1a1a6]">
       {formatTarget(
         we.exercise.kind as ExerciseKind,
         we.plannedSets,
         we.targetMin,
         we.targetMax,
-        we.restSec,
-        {
-          kg: we.targetLoadKg,
-          style: we.exercise.loadStyle as LoadStyle,
-          perSet: we.targetSetLoadsKg,
-          bands: we.targetBands,
-          bandNames,
-        }
+        we.restSec
       )}
     </P>
     {we.note && <P className="text-sm text-[#8e8e93]">{we.note}</P>}
@@ -926,6 +952,7 @@ export const ExerciseCard = ({
   lastRestsByExercise,
   lastStylesByExercise,
   bandNames,
+  bandsById,
   editable,
   handlers,
   onToggle,
@@ -944,6 +971,8 @@ export const ExerciseCard = ({
   lastRestsByExercise: Map<string, (number | null)[]>;
   lastStylesByExercise: Map<string, StyleTag[][]>;
   bandNames: Map<string, string>;
+  /** Every band by id, for the chips on the set rows */
+  bandsById: Map<string, SelectEquipment>;
   editable: boolean;
   handlers: CardHandlers;
   onToggle: () => void;
@@ -1057,7 +1086,6 @@ export const ExerciseCard = ({
                 tag={tagOf(we)}
                 editable={editable}
                 h={handlers}
-                bandNames={bandNames}
                 onCollapse={state !== "open" && i === 0 ? onToggle : undefined}
               />
             ))}
@@ -1103,6 +1131,7 @@ export const ExerciseCard = ({
                               outlined={editable && next === r}
                               color={color}
                               bandNames={bandNames}
+                              bandsById={bandsById}
                               editable={editable && we.status !== "skipped"}
                               last={row.index === rowsCache.get(we.id)!.length - 1}
                               h={handlers}
@@ -1127,6 +1156,7 @@ export const ExerciseCard = ({
                           outlined={false}
                           color={color}
                           bandNames={bandNames}
+                          bandsById={bandsById}
                           editable={editable && members[0].status !== "skipped"}
                           last={row.index === rowsCache.get(members[0].id)!.length - 1}
                           h={handlers}

@@ -3,6 +3,7 @@ import React from "react";
 import { Text, TextProps } from "react-native";
 
 type Family =
+  | "Arimo-Bold"
   | "Rubik-Black"
   | "Rubik-BlackItalic"
   | "Rubik-Bold"

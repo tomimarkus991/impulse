@@ -74,6 +74,7 @@ export default function RootLayout() {
   }, [success]);
 
   const [loaded, error] = useFonts({
+    "Arimo-Bold": require("../assets/fonts/Arimo-Bold.ttf"),
     "Rubik-Black": require("../assets/fonts/Rubik-Black.ttf"),
     "Rubik-BlackItalic": require("../assets/fonts/Rubik-BlackItalic.ttf"),
     "Rubik-Bold": require("../assets/fonts/Rubik-Bold.ttf"),
