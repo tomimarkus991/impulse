@@ -90,13 +90,13 @@ import {
 import { useEvent } from "../../src/hooks/EventContext";
 import { formatSet } from "../../src/workout/formatSet";
 import { draftWithLoad, pickLastEntry } from "../../src/workout/ghostValues";
-import { bumpReason, bumpRows, startingRows } from "../../src/workout/progression";
+import { bumpReason, bumpRows, startingRows, type BumpKind } from "../../src/workout/progression";
 import { discardCopy } from "../../src/workout/discardCopy";
 import { SECTION_LABEL } from "../../src/workout/labels";
 import { samePattern } from "../../src/workout/exerciseSuggestions";
 import { loadsFor } from "../../src/workout/setLoads";
 import { bandsFor } from "../../src/workout/setBands";
-import { applyPlannedDrafts } from "../../src/workout/plannedDrafts";
+import { applyPlannedDrafts, parsePlannedDrafts } from "../../src/workout/plannedDrafts";
 import { defaultDraft } from "../../src/workout/setBlocks";
 import { isPaused } from "../../src/workout/pause";
 import { showReadiness } from "../../src/workout/readiness";
@@ -383,32 +383,62 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       ),
     [detail.exercises, lastByWe, lastEntryByWe, bandInfos, bandInfoById]
   );
+  /** Each exercise's bump while it applies: not undone, and only while the workout is on */
+  const activeBumpByWe = useMemo(
+    () =>
+      new Map(
+        detail.exercises.map(we => {
+          const s = startByWe.get(we.id)!;
+          // A finished or cancelled workout shows its rows as they started, with no bump line
+          return [we.id, isActive && s.bump && !we.bumpUndone ? s.bump : null] as const;
+        })
+      ),
+    [detail.exercises, startByWe, isActive]
+  );
   const ghostsByExercise = useMemo(
     () =>
       new Map(
         detail.exercises.map(we => {
-          const start = startByWe.get(we.id)!;
-          const useBump = start.bump && !we.bumpUndone;
+          const bump = activeBumpByWe.get(we.id);
           // Rows changed in the set editor but not logged yet replace their ghosts
           return [
             we.id,
-            applyPlannedDrafts(useBump ? start.bump!.rows : start.rows, we.plannedDrafts),
+            applyPlannedDrafts(bump ? bump.rows : startByWe.get(we.id)!.rows, we.plannedDrafts),
           ];
         })
       ),
-    [detail.exercises, startByWe]
+    [detail.exercises, startByWe, activeBumpByWe]
   );
 
-  /** The bump line per workout_exercise, only while it applies and wasn't undone */
+  /** Per row, the bump's kind when the bump stepped that row up and it wasn't changed since */
+  const bumpedByWe = useMemo(
+    () =>
+      new Map(
+        detail.exercises.map(we => {
+          const bump = activeBumpByWe.get(we.id);
+          const planned = parsePlannedDrafts(we.plannedDrafts);
+          return [
+            we.id,
+            startByWe.get(we.id)!.rows.map((r, i): BumpKind | null => {
+              // bumpRows hands back a row it leaves alone as is; a changed row replaces the bump's
+              const edited = !!planned[i] && !planned[i]!.warmup;
+              return bump && bump.rows[i] !== r && !edited ? bump.kind : null;
+            }),
+          ];
+        })
+      ),
+    [detail.exercises, startByWe, activeBumpByWe]
+  );
+
+  /** The bump line per workout_exercise, only while the bump applies */
   const bumpByWe = useMemo(
     () =>
       new Map(
-        detail.exercises.flatMap(we => {
-          const s = startByWe.get(we.id)!;
-          return s.bump && !we.bumpUndone ? [[we.id, s.reason!] as const] : [];
-        })
+        detail.exercises.flatMap(we =>
+          activeBumpByWe.get(we.id) ? [[we.id, startByWe.get(we.id)!.reason!] as const] : []
+        )
       ),
-    [detail.exercises, startByWe]
+    [detail.exercises, startByWe, activeBumpByWe]
   );
   const rowCount = (we: SessionExercise) =>
     exerciseRows(we.sets, ghostsByExercise.get(we.id)?.length ?? 0).length;
@@ -791,6 +821,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                     color={color}
                     ghostsByExercise={ghostsByExercise}
                     bumpByExercise={bumpByWe}
+                    bumpedByExercise={bumpedByWe}
                     lastByExercise={lastByWe}
                     lastRestsByExercise={lastRestsByWe}
                     lastStylesByExercise={lastStylesByWe}
