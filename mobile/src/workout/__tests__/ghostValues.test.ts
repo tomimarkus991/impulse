@@ -180,3 +180,60 @@ describe("ghostSets with the routine's bands", () => {
     expect(ghostSets([banded(8, ["old"])], 1, null, blank, null).map(ids)).toEqual([[["old"]]]);
   });
 });
+
+describe("ghostSets keeps a band and kg apart", () => {
+  const blank = { warmup: false, segments: [{ ...set(8).segments[0] }] };
+  const withBoth = (reps: number, loadKg: number | null, bandIds: string[]): SetDraft => ({
+    warmup: false,
+    segments: [
+      {
+        ...set(reps).segments[0],
+        loadKg,
+        bands: bandIds.map(equipmentId => ({ equipmentId, wraps: 1 as const })),
+      },
+    ],
+  });
+  const load = (g: SetDraft | null) =>
+    g ? { kg: g.segments[0].loadKg, bands: g.segments[0].bands.map(b => b.equipmentId) } : null;
+
+  it("drops last time's kg on a row planned with only a band", () => {
+    // Last time +6 kg dips, now the routine plans a band: the band alone, not +6 kg and a band
+    const ghosts = ghostSets([withBoth(8, 6, [])], 1, null, blank, [["gornation"]]);
+    expect(ghosts.map(load)).toEqual([{ kg: null, bands: ["gornation"] }]);
+    expect(ghosts[0]?.segments[0].reps).toBe(8);
+  });
+
+  it("drops last time's band on a row planned with only kg", () => {
+    const ghosts = ghostSets([withBoth(8, null, ["red"])], 1, 5, blank, null);
+    expect(ghosts.map(load)).toEqual([{ kg: 5, bands: [] }]);
+  });
+
+  it("works per row: a band row and a kg row from the same history", () => {
+    const ghosts = ghostSets([withBoth(8, 6, ["red"])], 2, [null, 10], blank, [["g"], []]);
+    expect(ghosts.map(load)).toEqual([
+      { kg: null, bands: ["g"] },
+      { kg: 10, bands: [] },
+    ]);
+  });
+
+  it("keeps a drop's own kg when the band replaces the start", () => {
+    const drop: SetDraft = {
+      warmup: false,
+      segments: [withBoth(8, 20, []).segments[0], { ...withBoth(6, 10, []).segments[0] }],
+    };
+    const [ghost] = ghostSets([drop], 1, null, blank, [["g"]]);
+    expect(ghost?.segments.map(s => s.loadKg)).toEqual([null, 10]);
+  });
+
+  it("leaves last time's set alone when the routine plans neither", () => {
+    expect(ghostSets([withBoth(8, 6, ["red"])], 1, null, blank, null).map(load)).toEqual([
+      { kg: 6, bands: ["red"] },
+    ]);
+  });
+
+  it("keeps both when the routine plans both", () => {
+    expect(ghostSets([withBoth(8, 6, [])], 1, 4, blank, [["g"]]).map(load)).toEqual([
+      { kg: 4, bands: ["g"] },
+    ]);
+  });
+});

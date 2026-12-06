@@ -37,7 +37,13 @@ export const ghostSets = (
     const from = last[i] ?? last[last.length - 1];
     const planned = loadKg != null || !!bandIds?.length;
     const base = from ? singleBands(from) : planned ? blank : null;
-    return base ? withBands(withLoad(base, loadKg), bandIds) : null;
+    if (!base) return null;
+    // A band and kg don't mix in a routine, so a row planned with only one drops last time's other:
+    // last time's +6 kg doesn't stay on a row now planned with a band, nor an old band on planned kg
+    const kgOnly = loadKg != null && !bandIds?.length;
+    const bandsOnly = loadKg == null && !!bandIds?.length;
+    const loaded = bandsOnly ? replaceLoad(base, null) : withLoad(base, loadKg);
+    return withBands(loaded, kgOnly ? [] : bandIds);
   });
 };
 
@@ -60,8 +66,11 @@ const withBands = (set: SetDraft, ids: string[] | null): SetDraft => {
   };
 };
 
-const withLoad = (set: SetDraft, loadKg: number | null): SetDraft => {
-  if (loadKg == null) return set;
+const withLoad = (set: SetDraft, loadKg: number | null): SetDraft =>
+  loadKg == null ? set : replaceLoad(set, loadKg);
+
+/** The set's starting kg set to `loadKg` (null empties it); a drop's lighter kg stays. */
+const replaceLoad = (set: SetDraft, loadKg: number | null): SetDraft => {
   const start = set.segments[0]?.loadKg ?? null;
   return {
     ...set,
