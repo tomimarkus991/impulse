@@ -1,0 +1,117 @@
+import { describe, expect, it } from "@jest/globals";
+import { records } from "../records";
+import type { BandInfo, ProgressSet } from "../types";
+import type { SegmentDraft } from "../../types";
+
+const bands = new Map<string, BandInfo>([
+  ["red", { id: "red", name: "Red", assistKg: 15, strength: "medium" }],
+  ["green", { id: "green", name: "Green", assistKg: 25, strength: "heavy" }],
+]);
+const seg = (p: Partial<SegmentDraft>): SegmentDraft => ({
+  kind: "full", side: "both", reps: null, seconds: null, loadKg: null, bands: [], ...p,
+});
+const band = (...ids: string[]) => ids.map(equipmentId => ({ equipmentId, wraps: 1 as const }));
+let n = 0;
+const set = (day: string, segs: Partial<SegmentDraft>[], p: Partial<ProgressSet> = {}): ProgressSet => ({
+  setId: `s${++n}`,
+  workoutId: `w-${day}`,
+  exerciseId: "pull",
+  startedAt: `${day}T08:00:00.000Z`,
+  source: "app",
+  segments: segs.map(seg),
+  ...p,
+});
+const START = "2025-01-01T08:00:00.000Z";
+
+describe("records", () => {
+  it("makes the first set a FIRST, not a PR", () => {
+    const { events } = records([set("2025-03-01", [{ reps: 3, loadKg: 10 }])], bands, START);
+    expect(events.map(e => e.type)).toEqual(["first"]);
+  });
+  it("finds a heaviest-load PR", () => {
+    const { events, best } = records(
+      [set("2025-03-01", [{ reps: 5, loadKg: 10 }]), set("2025-03-04", [{ reps: 3, loadKg: 12.5 }])],
+      bands, START
+    );
+    expect(events[0]).toMatchObject({ type: "pr", kind: "load", startedAt: "2025-03-04T08:00:00.000Z" });
+    expect(best.get("pull")?.load).toMatchObject({ kg: 12.5, reps: 3 });
+  });
+  it("needs a strictly better value", () => {
+    const { events } = records(
+      [set("2025-03-01", [{ reps: 5, loadKg: 10 }]), set("2025-03-04", [{ reps: 6, loadKg: 10 }])],
+      bands, START
+    );
+    expect(events.filter(e => e.type === "pr")).toHaveLength(0);
+  });
+  it("counts the first set of a kind as nothing to beat", () => {
+    // Weighted sets first, then the first bodyweight reps: no reps PR yet
+    const { events } = records(
+      [set("2025-03-01", [{ reps: 5, loadKg: 10 }]), set("2025-03-04", [{ reps: 12 }]),
+       set("2025-03-08", [{ reps: 14 }])],
+      bands, START
+    );
+    expect(events.filter(e => e.type === "pr").map(e => e.kind)).toEqual(["reps"]);
+  });
+  it("finds a lighter band with summed assistance", () => {
+    const { events } = records(
+      [set("2025-03-01", [{ reps: 5, bands: band("red", "green") }]),
+       set("2025-03-04", [{ reps: 5, bands: band("green") }])],
+      bands, START
+    );
+    expect(events[0]).toMatchObject({ type: "pr", kind: "band" });
+  });
+  it("ends the band PR with a NO BAND first", () => {
+    const { events, best } = records(
+      [set("2025-03-01", [{ reps: 5, bands: band("green") }]), set("2025-03-04", [{ reps: 2 }]),
+       set("2025-03-08", [{ reps: 5, bands: band("red") }])],
+      bands, START
+    );
+    expect(events.map(e => e.type)).toEqual(["no_band", "first"]);
+    expect(best.get("pull")?.band).toEqual({ none: true, since: "2025-03-04T08:00:00.000Z" });
+  });
+  it("gives no NO BAND first when an earlier set already had no band", () => {
+    const { events } = records(
+      [set("2025-03-01", [{ reps: 2 }]), set("2025-03-04", [{ reps: 5, bands: band("green") }]),
+       set("2025-03-08", [{ reps: 3 }])],
+      bands, START
+    );
+    expect(events.map(e => e.type)).toEqual(["pr", "first"]);
+  });
+  it("finds a longest hold", () => {
+    const { events } = records(
+      [set("2025-03-01", [{ seconds: 12 }]), set("2025-03-04", [{ seconds: 18 }])], bands, START
+    );
+    expect(events[0]).toMatchObject({ type: "pr", kind: "hold" });
+  });
+  it("shows one event with the headline kind when a set beats several", () => {
+    const { events } = records(
+      [set("2025-03-01", [{ reps: 5, loadKg: 10 }, { reps: 8 }]),
+       set("2025-03-04", [{ reps: 3, loadKg: 12.5 }, { reps: 10 }])],
+      bands, START
+    );
+    const prs = events.filter(e => e.type === "pr");
+    expect(prs).toHaveLength(1);
+    expect(prs[0]).toMatchObject({ kind: "load", kinds: ["load", "reps"] });
+  });
+  it("hides firsts within 14 days of the first workout, keeps later ones", () => {
+    const { events } = records(
+      [set("2025-01-10", [{ reps: 3 }]), set("2025-02-01", [{ reps: 4 }], { exerciseId: "dip" })],
+      bands, START
+    );
+    expect(events.map(e => e.exerciseId)).toEqual(["dip"]);
+  });
+  it("counts log results", () => {
+    const { events } = records(
+      [set("2025-03-01", [{ reps: 5 }]), set("2025-03-04", [{ reps: 7 }], { source: "log" })],
+      bands, START
+    );
+    expect(events[0]).toMatchObject({ type: "pr", source: "log" });
+  });
+  it("lists events newest first", () => {
+    const { events } = records(
+      [set("2025-03-01", [{ reps: 5 }]), set("2025-03-04", [{ reps: 7 }]), set("2025-03-08", [{ reps: 9 }])],
+      bands, START
+    );
+    expect(events.map(e => e.startedAt.slice(0, 10))).toEqual(["2025-03-08", "2025-03-04", "2025-03-01"]);
+  });
+});
