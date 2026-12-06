@@ -6,15 +6,15 @@ import { P } from "../../src/components/P";
 import { BalanceBar } from "../../src/components/progress/BalanceBar";
 import { ExerciseList } from "../../src/components/progress/ExerciseList";
 import { LatestFeed } from "../../src/components/progress/LatestFeed";
+import { LogResultSheet } from "../../src/components/progress/LogResultSheet";
 import { RecordCards } from "../../src/components/progress/RecordCards";
 import { WeekVolumeCard } from "../../src/components/progress/WeekVolumeCard";
 import { RealButton } from "../../src/components/ui/RealButton";
 import { useProgress } from "../../src/hooks/useProgress";
 
 export default function ProgressScreen() {
-  const { data } = useProgress();
-  // The Log result sheet comes in Task 13
-  const [, setLogging] = useState(false);
+  const { data, reload } = useProgress();
+  const [logging, setLogging] = useState(false);
   const open = (exerciseId: string) =>
     router.push({ pathname: "/progress/[exerciseId]", params: { exerciseId } });
   const now = new Date();
@@ -36,7 +36,10 @@ export default function ProgressScreen() {
       {data && data.sets.length === 0 ? (
         <P className="px-4 text-[#a1a1a6]">Log a workout to see your progress here</P>
       ) : data ? (
-        <ScrollView contentContainerClassName="px-4 pb-24 gap-3" keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerClassName="px-4 pb-24 gap-3"
+          keyboardShouldPersistTaps="handled"
+        >
           <RecordCards
             events={data.events}
             exercises={data.exercises}
@@ -62,6 +65,15 @@ export default function ProgressScreen() {
           />
         </ScrollView>
       ) : null}
+      {logging && (
+        <LogResultSheet
+          onClose={() => setLogging(false)}
+          onSaved={() => {
+            setLogging(false);
+            reload();
+          }}
+        />
+      )}
     </SafeAreaView>
   );
 }
