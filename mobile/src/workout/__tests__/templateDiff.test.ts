@@ -1,5 +1,11 @@
 import { describe, expect, it } from "@jest/globals";
-import { diffRowText, templateDiff, toSkip } from "../templateDiff";
+import {
+  type DiffRowText,
+  diffRowText,
+  savedChangesText,
+  templateDiff,
+  toSkip,
+} from "../templateDiff";
 
 const item = (id: string, exerciseId: string, sets: number) => ({ id, exerciseId, sets });
 const done = (exerciseId: string, status: string, plannedSets: number, workSets: number) => ({
@@ -84,6 +90,7 @@ describe("diffRowText", () => {
       title: "Push-ups",
       reason: "did 3 sets",
       label: "Add Push-ups to template, did 3 sets",
+      action: { text: "Add", at: "start" },
     });
     expect(diffRowText({ ...add, sets: 1 }, { name, pastAdds: 0 }).reason).toBe("did 1 set");
   });
@@ -98,9 +105,10 @@ describe("diffRowText", () => {
       title: "Dips",
       reason: "skipped",
       label: "Remove Dips from template, skipped",
+      action: { text: "Remove", at: "start" },
     });
-    expect(diffRowText(remove, { name, skipped: { label: "🤕 Left elbow 5" } }).reason).toBe(
-      "skipped · 🤕 Left elbow 5"
+    expect(diffRowText(remove, { name, skipped: { label: "🤕 Pain: Left elbow 5" } }).reason).toBe(
+      "skipped · 🤕 Pain: Left elbow 5"
     );
   });
 
@@ -109,7 +117,7 @@ describe("diffRowText", () => {
     expect(diffRowText(remove, { name, skipped: null }).reason).toBe("removed from the workout");
   });
 
-  it("shows a set change as from → to", () => {
+  it("puts a set change after the name and says what you did today", () => {
     expect(
       diffRowText(
         { type: "sets", templateItemId: "t", exerciseId: "dip", from: 3, to: 4, checked: false },
@@ -118,8 +126,9 @@ describe("diffRowText", () => {
     ).toEqual({
       kind: "sets",
       title: "Dips",
-      reason: "3 → 4 sets",
-      label: "Dips: 3 → 4 sets",
+      reason: "you did 4 today",
+      label: "Dips: 3 → 4 sets, you did 4 today",
+      action: { text: "3 → 4 sets", at: "end" },
     });
   });
 
@@ -169,5 +178,40 @@ describe("diffRowText", () => {
         { name }
       ).reason
     ).toBe("Raises + Dips together");
+  });
+});
+
+describe("savedChangesText", () => {
+  const row = (kind: DiffRowText["kind"], title: string, action?: DiffRowText["action"]) => ({
+    kind,
+    title,
+    reason: "",
+    label: "",
+    action,
+  });
+
+  it("says nothing with nothing ticked", () => {
+    expect(savedChangesText([])).toBeNull();
+  });
+
+  it("names each change in words", () => {
+    expect(savedChangesText([row("remove", "Dips"), row("add", "Face pulls")])).toBe(
+      "Dips removed, Face pulls added"
+    );
+    expect(savedChangesText([row("sets", "Bench", { text: "3 → 4 sets", at: "end" })])).toBe(
+      "Bench 3 → 4 sets"
+    );
+    expect(savedChangesText([row("order", "Keep today's order")])).toBe("today's order kept");
+  });
+
+  it("names two and counts the rest", () => {
+    expect(
+      savedChangesText([
+        row("remove", "Dips"),
+        row("add", "Face pulls"),
+        row("order", "x"),
+        row("supersets", "y"),
+      ])
+    ).toBe("Dips removed, Face pulls added +2 more");
   });
 });

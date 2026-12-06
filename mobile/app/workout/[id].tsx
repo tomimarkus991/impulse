@@ -1288,9 +1288,18 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           lastByWe={lastByWe}
           bandNames={bandNames}
           celebrate={finishing === "ended"}
-          onDone={() => {
+          onDone={saved => {
             setFinishing(null);
             reload();
+            // Ticked template changes saved on the way out: confirm what changed
+            if (saved)
+              setToast({
+                id: toastId.current++,
+                icon: "✓",
+                title: `${title} updated`,
+                detail: saved,
+                ms: 3000,
+              });
           }}
         />
       )}

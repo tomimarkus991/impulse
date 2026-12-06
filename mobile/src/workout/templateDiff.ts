@@ -100,8 +100,18 @@ export const templateDiff = (template: TemplateRef[], done: DoneRef[]): DiffLine
 export const toSkip = (done: DoneRef[]) =>
   done.filter(d => d.status === "planned" && (d.confirmedSets ?? d.workSets) === 0).map(d => d.id);
 
-/** What a checklist row says: an icon kind, a bold title, a small grey reason, and one spoken sentence. */
-export type DiffRowText = { kind: DiffLine["type"]; title: string; reason: string; label: string };
+/**
+ * What a checklist row says: an icon kind, a bold title, a small grey reason, and one spoken
+ * sentence. `action` is the coloured words that say what ticking does, before or after the title
+ * ("Add Face pulls", "Bench press 3 → 4 sets"), so the row reads without knowing the icons.
+ */
+export type DiffRowText = {
+  kind: DiffLine["type"];
+  title: string;
+  reason: string;
+  label: string;
+  action?: { text: string; at: "start" | "end" };
+};
 
 /**
  * The checklist row for a line. `pastAdds` counts earlier finished workouts of the same preset
@@ -125,19 +135,38 @@ export const diffRowText = (
       const reason = `did ${line.sets} ${line.sets === 1 ? "set" : "sets"}${
         pastAdds > 0 ? ` · added ${pastAdds + 1} times` : ""
       }`;
-      return { kind: "add", title, reason, label: `Add ${title} to template, ${reason}` };
+      return {
+        kind: "add",
+        title,
+        reason,
+        label: `Add ${title} to template, ${reason}`,
+        action: { text: "Add", at: "start" },
+      };
     }
     case "remove": {
       const title = name(line.exerciseId);
       const reason = ctx.skipped
         ? ["skipped", ctx.skipped.label].filter(Boolean).join(" · ")
         : "removed from the workout";
-      return { kind: "remove", title, reason, label: `Remove ${title} from template, ${reason}` };
+      return {
+        kind: "remove",
+        title,
+        reason,
+        label: `Remove ${title} from template, ${reason}`,
+        action: { text: "Remove", at: "start" },
+      };
     }
     case "sets": {
       const title = name(line.exerciseId);
-      const reason = `${line.from} → ${line.to} sets`;
-      return { kind: "sets", title, reason, label: `${title}: ${reason}` };
+      const change = `${line.from} → ${line.to} sets`;
+      const reason = `you did ${line.to} today`;
+      return {
+        kind: "sets",
+        title,
+        reason,
+        label: `${title}: ${change}, ${reason}`,
+        action: { text: change, at: "end" },
+      };
     }
     case "order": {
       const title = "Keep today's order";
@@ -158,4 +187,33 @@ export const diffRowText = (
       return { kind: "supersets", title, reason, label: `${title}: ${reason}` };
     }
   }
+};
+
+/** How many changes the saved toast names before "+N more" */
+const TOAST_NAMES = 2;
+
+/**
+ * The toast line after saving ticked rows: "Dips removed, Face pulls added +2 more"; null with
+ * nothing ticked.
+ */
+export const savedChangesText = (rows: DiffRowText[]): string | null => {
+  if (!rows.length) return null;
+  const phrase = (r: DiffRowText) => {
+    switch (r.kind) {
+      case "add":
+        return `${r.title} added`;
+      case "remove":
+        return `${r.title} removed`;
+      case "sets":
+        return `${r.title} ${r.action?.text ?? ""}`.trim();
+      case "order":
+        return "today's order kept";
+      case "supersets":
+        return "today's supersets kept";
+    }
+  };
+  const named = rows.slice(0, TOAST_NAMES).map(phrase);
+  const text = named.join(", ");
+  const rest = rows.length - named.length;
+  return rest > 0 ? `${text} +${rest} more` : text;
 };

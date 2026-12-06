@@ -14,6 +14,7 @@ import {
   toDraft,
   updateWorkout,
 } from "../../db/workoutSession";
+import { useEvent } from "../../hooks/EventContext";
 import {
   formatVolume,
   setsLine,
@@ -23,7 +24,13 @@ import {
 } from "../../workout/finishSummary";
 import { routineOrder, routineSupersets } from "../../workout/routineOrder";
 import { skipLabel } from "../../workout/pain";
-import { DiffLine, DiffRowText, diffRowText, templateDiff } from "../../workout/templateDiff";
+import {
+  DiffLine,
+  DiffRowText,
+  diffRowText,
+  savedChangesText,
+  templateDiff,
+} from "../../workout/templateDiff";
 import { sortLayout } from "../../workout/templateLayout";
 import type { SetDraft } from "../../workout/types";
 import { P } from "../P";
@@ -144,7 +151,8 @@ export const FinishPage = ({
   bandNames: Map<string, string>;
   /** Confetti on opening; false when the results are reopened later */
   celebrate?: boolean;
-  onDone: () => void;
+  /** `saved` says what the ticked rows changed, for a toast; none when nothing was ticked */
+  onDone: (saved?: string) => void;
 }) => {
   const insets = useSafeAreaInsets();
   const { workout } = detail;
@@ -156,6 +164,7 @@ export const FinishPage = ({
   const [busy, setBusy] = useState(false);
   const [celebrate, setCelebrate] = useState(celebrateOnOpen);
   const [rpe, setRpe] = useState(workout.rpe);
+  const { reloadWorkoutStatus } = useEvent();
 
   // Final statuses (already written when the workout ended)
   const counts = finalCounts(detail);
@@ -221,6 +230,9 @@ export const FinishPage = ({
     }))
   );
 
+  // What Head back saves; nothing while the checklist is still loading
+  const ticked = ready ? lines.filter(l => l.checked) : [];
+
   const headBack = () => {
     if (busy) return; // a double tap would add template items twice
     setBusy(true);
@@ -233,7 +245,7 @@ export const FinishPage = ({
       Alert.alert("Couldn't update the template", e instanceof Error ? e.message : String(e));
       return;
     }
-    onDone();
+    onDone(savedChangesText(ticked.map(rowText)) ?? undefined);
   };
 
   const timeline = (
@@ -283,36 +295,52 @@ export const FinishPage = ({
   };
 
   const checklist = (
-    <View className="overflow-hidden rounded-[14px]" style={{ backgroundColor: "#2a2a29" }}>
-      {lines.map((line, i) => {
-        const row = rowText(line);
-        return (
-          <Pressable
-            key={i}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: line.checked }}
-            accessibilityLabel={row.label}
-            onPress={() =>
-              setLines(ls => ls.map((l, j) => (j === i ? { ...l, checked: !l.checked } : l)))
-            }
-            className="flex-row items-center gap-3 px-3 py-2.5 min-h-[52px]"
-            style={i > 0 ? { borderTopWidth: 1, borderTopColor: "#353534" } : undefined}
-          >
-            <RowIcon kind={row.kind} />
-            <View className="flex-1 gap-0.5">
-              <P className="text-[15px] text-white" fontFamily="Rubik-Medium" numberOfLines={2}>
-                {row.title}
-              </P>
-              <P className="text-[12px] text-[#8e8e93]">{row.reason}</P>
-            </View>
-            <Ionicons
-              name={line.checked ? "checkbox" : "square-outline"}
-              size={24}
-              color={line.checked ? "#0A84FF" : MUTED}
-            />
-          </Pressable>
-        );
-      })}
+    <View className="gap-2.5">
+      {/* First-timers don't know the icons: say what ticking does */}
+      <P className="text-[13px] text-[#a1a1a6]">
+        Tick what should change next time. Unticked stays as it is.
+      </P>
+      <View className="overflow-hidden rounded-[14px]" style={{ backgroundColor: "#2a2a29" }}>
+        {lines.map((line, i) => {
+          const row = rowText(line);
+          return (
+            <Pressable
+              key={i}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: line.checked }}
+              accessibilityLabel={row.label}
+              onPress={() =>
+                setLines(ls => ls.map((l, j) => (j === i ? { ...l, checked: !l.checked } : l)))
+              }
+              className="flex-row items-center gap-3 px-3 py-2.5 min-h-[52px]"
+              style={i > 0 ? { borderTopWidth: 1, borderTopColor: "#353534" } : undefined}
+            >
+              <RowIcon kind={row.kind} />
+              <View className="flex-1 gap-0.5">
+                <P className="text-[15px] text-white" fontFamily="Rubik-Medium" numberOfLines={2}>
+                  {row.action?.at === "start" && (
+                    <P fontFamily="Rubik-Bold" style={{ color: ROW_ICON[row.kind].color }}>
+                      {`${row.action.text} `}
+                    </P>
+                  )}
+                  {row.title}
+                  {row.action?.at === "end" && (
+                    <P fontFamily="Rubik-Bold" style={{ color: ROW_ICON[row.kind].color }}>
+                      {` ${row.action.text}`}
+                    </P>
+                  )}
+                </P>
+                <P className="text-[12px] text-[#8e8e93]">{row.reason}</P>
+              </View>
+              <Ionicons
+                name={line.checked ? "checkbox" : "square-outline"}
+                size={24}
+                color={line.checked ? "#0A84FF" : MUTED}
+              />
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 
@@ -325,7 +353,8 @@ export const FinishPage = ({
           value={rpe}
           onChange={n => {
             setRpe(n);
-            updateWorkout(workout.id, { rpe: n });
+            // The calendar card's effort reads the workout status
+            updateWorkout(workout.id, { rpe: n }).then(reloadWorkoutStatus);
           }}
         />
       ),
@@ -343,7 +372,7 @@ export const FinishPage = ({
     // Badges and PRs go here once achievements exist; until then the section stays hidden
     { key: "achievements", title: "Achievements", body: null },
     { key: "exercises", title: "vs last time", body: timeline },
-    { key: "template", title: "Update template?", body: lines.length ? checklist : null },
+    { key: "template", title: `Update ${title}?`, body: lines.length ? checklist : null },
     {
       key: "note",
       title: "Note",
@@ -438,8 +467,9 @@ export const FinishPage = ({
           <View className="px-4 pt-3" style={{ paddingBottom: insets.bottom + 12 }}>
             <RealButton
               variant="success"
-              icon="arrow-back"
-              title="Head back"
+              // Ticked rows save on the way out: say so
+              icon={ticked.length ? "checkmark" : "arrow-back"}
+              title={ticked.length ? "Save and head back" : "Head back"}
               disabled={busy}
               onPress={headBack}
             />
