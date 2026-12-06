@@ -1,11 +1,12 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { format } from "date-fns";
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
-import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
+import Animated, { FadeInDown, FadeInUp, FadeOutDown, FadeOutUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SelectEvent } from "../../../db/types";
 import { P } from "../../P";
+import { calendarAtBottom } from "../calendarScroll";
 import { textColorOn } from "./PresetTile";
 
 const VISIBLE_MS = 4000;
@@ -18,6 +19,9 @@ interface Props {
 
 export const AddedToast = ({ event, onUndo, onDismiss }: Props) => {
   const insets = useSafeAreaInsets();
+  // Scrolled to the bottom, the new event sits where the toast would: show it at the top instead.
+  // Read once, so the toast doesn't jump while it's up
+  const [top] = useState(calendarAtBottom);
 
   useEffect(() => {
     const timeout = setTimeout(onDismiss, VISIBLE_MS);
@@ -27,11 +31,11 @@ export const AddedToast = ({ event, onUndo, onDismiss }: Props) => {
 
   return (
     <Animated.View
-      entering={FadeInDown.duration(200)}
-      exiting={FadeOutDown.duration(200)}
+      entering={(top ? FadeInUp : FadeInDown).duration(200)}
+      exiting={(top ? FadeOutUp : FadeOutDown).duration(200)}
       accessibilityLiveRegion="polite"
       className="absolute flex-row items-center gap-3 py-2.5 pl-4 pr-2.5 left-4 right-4 rounded-[18px] bg-[#2c2c2b]"
-      style={{ bottom: insets.bottom + 24, elevation: 8 }}
+      style={[top ? { top: insets.top + 8 } : { bottom: insets.bottom + 24 }, { elevation: 8 }]}
     >
       <View
         className="items-center justify-center rounded-full size-8"

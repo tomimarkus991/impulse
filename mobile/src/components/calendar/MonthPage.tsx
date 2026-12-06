@@ -11,6 +11,7 @@ import { ScrollView } from "react-native-gesture-handler";
 import { SelectEvent } from "../../db/types";
 import { useEvent } from "../../hooks/EventContext";
 import { CalendarWeek } from "./CalendarWeek";
+import { onCalendarScroll } from "./calendarScroll";
 
 interface Props {
   anchorMonth: Date;
@@ -33,7 +34,13 @@ export const MonthPage = React.memo(({ anchorMonth, monthIndex, setSelectedEvent
   );
 
   return (
-    <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+    <ScrollView
+      className="flex-1"
+      showsVerticalScrollIndicator={false}
+      // Tells the "added" toast whether the month is scrolled to its last week
+      onScroll={onCalendarScroll}
+      scrollEventThrottle={100}
+    >
       {weekStartDates.map((weekStartDate, i) => (
         <CalendarWeek
           key={i}

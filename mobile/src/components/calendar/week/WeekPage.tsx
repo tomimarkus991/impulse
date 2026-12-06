@@ -9,6 +9,7 @@ import { useSelect } from "../../../hooks/SelectContext";
 import { weekDays } from "../../../utils/week";
 import { P } from "../../P";
 import { WeekEventCard } from "./WeekEventCard";
+import { onCalendarScroll, resetCalendarScroll } from "../calendarScroll";
 
 const PRIMARY = "#0A84FF";
 
@@ -63,6 +64,7 @@ export const WeekPage = React.memo(
     // Paging back to this week brings today back to the middle
     useEffect(() => {
       if (!active) return;
+      resetCalendarScroll();
       userScrolled.current = false;
       centreToday(true);
     }, [active]);
@@ -77,6 +79,9 @@ export const WeekPage = React.memo(
         onScrollBeginDrag={() => {
           userScrolled.current = true;
         }}
+        // Only the week in view tells the "added" toast where it can show
+        onScroll={active ? onCalendarScroll : undefined}
+        scrollEventThrottle={100}
         className="flex-1"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 4, paddingBottom: 32 }}
