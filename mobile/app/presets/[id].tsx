@@ -25,7 +25,7 @@ import { PopoverMenu, type PopoverMenuItem } from "../../src/components/ui/Popov
 import { RealButton, type RealButtonVariant } from "../../src/components/ui/RealButton";
 import { AskSheet } from "../../src/components/ui/AskSheet";
 import { BulkEditSheet, RestForAllSheet } from "../../src/components/templates/BulkEditSheet";
-import { type Toast, WorkoutToast } from "../../src/components/workout/WorkoutToast";
+import { type Toast, UNDO_MS, WorkoutToast } from "../../src/components/workout/WorkoutToast";
 import {
   cardSummary,
   OpenCardHeader,
@@ -339,9 +339,10 @@ export default function TemplateEditorScreen() {
 
   /**
    * Runs a bulk change, ends select mode and offers Undo, which puts back only the rows the change
-   * touched (`ids`: written, moved or removed), as they were. Any other edit ends the Undo.
+   * touched (`ids`: written, moved or removed), as they were. `count` is how many exercises the
+   * user changed, for the wording. Any other edit ends the Undo.
    */
-  const withUndo = (title: string, ids: string[], run: () => void) => {
+  const withUndo = (title: string, count: number, ids: string[], run: () => void) => {
     const snapshot = items.filter(i => ids.includes(i.id));
     run();
     endSelectMode();
@@ -351,8 +352,8 @@ export default function TemplateEditorScreen() {
     setToast({
       id,
       title,
-      detail: "Tap Undo to put it back",
-      ms: 8000,
+      detail: count > 1 ? "Tap Undo to put them back" : "Tap Undo to put it back",
+      ms: UNDO_MS,
       action: {
         label: "Undo",
         onPress: () => {
@@ -372,7 +373,7 @@ export default function TemplateEditorScreen() {
   const applyBulk = (fields: BulkFields) => {
     const list = bulkItems;
     setBulkEditing(false);
-    withUndo(`${exercisesText(list.length)} updated`, idsOf(list), () =>
+    withUndo(`${exercisesText(list.length)} updated`, list.length, idsOf(list), () =>
       writeEach(list, i => bulkPatch(i, kindOf(i), fields, kgMaxOf(i)))
     );
   };
@@ -380,7 +381,7 @@ export default function TemplateEditorScreen() {
     const source = sourceItem;
     if (!source) return;
     const list = selectedItems.filter(i => i.id !== source.id);
-    withUndo(`${exercisesText(list.length)} updated`, idsOf(list), () =>
+    withUndo(`${exercisesText(list.length)} updated`, list.length, idsOf(list), () =>
       writeEach(list, i => copySetup(source, kindOf(source), i, kindOf(i)))
     );
   };
@@ -391,6 +392,7 @@ export default function TemplateEditorScreen() {
     const changes = moveToSection(items, ids, section);
     withUndo(
       `${exercisesText(ids.length)} moved to ${SECTION_LABEL[section]}`,
+      ids.length,
       changes.map(c => c.id),
       () => saveTemplateLayout(changes)
     );
@@ -399,12 +401,14 @@ export default function TemplateEditorScreen() {
     const ids = selected;
     setAskRemove(false);
     setOpenIds(o => o.filter(id => !ids.includes(id)));
-    withUndo(`${exercisesText(ids.length)} removed`, ids, () => removeTemplateItems(ids));
+    withUndo(`${exercisesText(ids.length)} removed`, ids.length, ids, () =>
+      removeTemplateItems(ids)
+    );
   };
   const resting = items.filter(i => takesRest(i.section, kindOf(i)));
   const applyRestForAll = (restSec: number | null) => {
     setRestForAll(false);
-    withUndo(`${exercisesText(resting.length)} updated`, idsOf(resting), () =>
+    withUndo(`${exercisesText(resting.length)} updated`, resting.length, idsOf(resting), () =>
       writeEach(resting, () => ({ restSec }))
     );
   };

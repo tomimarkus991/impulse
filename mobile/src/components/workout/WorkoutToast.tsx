@@ -12,6 +12,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { P } from "../P";
 
 const VISIBLE_MS = 1600;
+/** How long a toast with Undo stays: long enough to read it and reach the button */
+export const UNDO_MS = 15000;
 const BLUE = "#0A84FF";
 
 export type Toast = {

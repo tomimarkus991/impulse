@@ -34,7 +34,7 @@ import { SwapSetsSheet } from "../../src/components/workout/SwapSetsSheet";
 import { DiscardWorkoutSheet } from "../../src/components/workout/DiscardWorkoutSheet";
 import { EndWorkoutSheet } from "../../src/components/workout/EndWorkoutSheet";
 import { FinishDock, FINISH_DOCK_HEIGHT } from "../../src/components/workout/FinishDock";
-import { Toast, WorkoutToast } from "../../src/components/workout/WorkoutToast";
+import { Toast, UNDO_MS, WorkoutToast } from "../../src/components/workout/WorkoutToast";
 import { CHEERS, NEW_EXERCISE_CHEERS, cheerAt } from "../../src/workout/cheers";
 import { addedToast } from "../../src/workout/addedToast";
 import { FinishPage } from "../../src/components/workout/FinishPage";
@@ -274,7 +274,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           }
     );
   };
-  // The workout as it was when the ••• menu opened: Undo puts it back for 8 s after a change
+  // The workout as it was when the ••• menu opened: Undo puts it back for a while after a change
   const menuSnapshot = useRef<SessionSnapshot | null>(null);
   const moved = useRef(false);
   const offerUndo = (title: string, name: string, detail = "Tap Undo to put it back") => {
@@ -285,7 +285,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       id: toastId.current++,
       title,
       detail,
-      ms: 8000,
+      ms: UNDO_MS,
       action: {
         label: "Undo",
         onPress: () => {
@@ -662,7 +662,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                       id: toastId.current++,
                       title: "RPE saved",
                       detail: "Tap Undo to put it back",
-                      ms: 8000,
+                      ms: UNDO_MS,
                       action: {
                         label: "Undo",
                         onPress: () => {
