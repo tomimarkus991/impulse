@@ -304,8 +304,9 @@ export const ExercisePicker = ({
   });
   const [filterOpen, setFilterOpen] = useState(false);
   // What you added and searched for lately, so the usual picks are at the top
-  const [recentIds, setRecentIds] = useState(getRecentExerciseIds);
-  const [recentSearches, setRecentSearches] = useState(getRecentSearches);
+  // Read once: the list stays put while the picker is open
+  const [recentIds] = useState(getRecentExerciseIds);
+  const [recentSearches] = useState(getRecentSearches);
   // Sections opened with Show more (recent, mine)
   const [openSections, setOpenSections] = useState<ReadonlySet<string>>(new Set());
   const toggleSection = (section: string) =>
@@ -407,9 +408,10 @@ export const ExercisePicker = ({
       const next = !added.has(e.id);
       setPending(p => new Map(p).set(e.id, next));
       if (next) {
-        setRecentIds(rememberExercise(e.id));
+        // Saved for next time only: moving the card into Recent now would yank it from under you
+        rememberExercise(e.id);
         // A search that ended in an add is one worth offering again
-        if (trimmed) setRecentSearches(rememberSearch(trimmed));
+        if (trimmed) rememberSearch(trimmed);
       }
       if (next && suggestions.some(s => s.id === e.id)) setLeaving(s => new Set(s).add(e.id));
       // After this frame, so the button changes before the save and reload start
@@ -581,7 +583,7 @@ export const ExercisePicker = ({
             onChangeText={setQuery}
             onClear={() => setQuery("")}
             returnKeyType="search"
-            onSubmitEditing={() => trimmed && setRecentSearches(rememberSearch(trimmed))}
+            onSubmitEditing={() => trimmed && rememberSearch(trimmed)}
           />
         </View>
         <View style={{ width: 52 }}>
