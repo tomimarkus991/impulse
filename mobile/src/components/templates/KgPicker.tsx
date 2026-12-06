@@ -346,8 +346,6 @@ export const KgPicker = ({
                 accessibilityLabel="Kg"
                 keyboardType="decimal-pad"
                 defaultValue={kg?.toString() ?? ""}
-                placeholder="0"
-                placeholderTextColor="#6b6b6e"
                 selectTextOnFocus
                 onChangeText={t => (typed.current = t)}
                 onEndEditing={finishTyping}

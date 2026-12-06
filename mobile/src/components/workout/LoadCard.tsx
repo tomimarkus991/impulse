@@ -97,8 +97,6 @@ export const LoadCard = ({
                     selectTextOnFocus
                     keyboardType="decimal-pad"
                     returnKeyType="done"
-                    placeholder="0"
-                    placeholderTextColor="#6b6b6e"
                     value={text}
                     onChangeText={t => {
                       setText(t);
