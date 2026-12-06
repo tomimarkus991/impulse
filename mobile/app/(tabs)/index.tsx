@@ -18,7 +18,7 @@ import { DynamicHeader } from "../../src/components/ScrollHeader";
 import { SlidingTabs } from "../../src/components/ui/SlidingTabs";
 import { SelectEvent } from "../../src/db/types";
 import { useMonthEvents } from "../../src/hooks/useMonthEvents";
-import { monthOfWeek, weekStartOf, weekTitle } from "../../src/utils/week";
+import { monthOfWeek, weekForMonth, weekStartOf, weekTitle } from "../../src/utils/week";
 
 type CalendarView = "week" | "month";
 
@@ -83,6 +83,14 @@ export default function TabOneScreen() {
               : monthPager.current?.goTo(differenceInCalendarMonths(new Date(), anchorMonth))
           }
           step={view === "week" ? weekIndex : monthIndex}
+          stripMonth={view === "week" ? monthOfWeek(currentWeek, new Date()) : currentMonth}
+          onPickMonth={m =>
+            view === "week"
+              ? weekPager.current?.goTo(
+                  differenceInCalendarWeeks(weekForMonth(m, new Date()), anchorWeek, WEEK)
+                )
+              : monthPager.current?.goTo(differenceInCalendarMonths(m, anchorMonth))
+          }
           accessory={
             <SlidingTabs tone="primary" options={VIEWS} value={tab} onChange={changeView} />
           }

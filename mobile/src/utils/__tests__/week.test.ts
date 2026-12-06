@@ -7,6 +7,8 @@ import {
   weekTitle,
   workoutMinutes,
   monthOfWeek,
+  monthChips,
+  weekForMonth,
 } from "../week";
 
 const day = (iso: string) => new Date(`${iso}T12:00:00`);
@@ -148,5 +150,29 @@ describe("monthOfWeek", () => {
     expect(monthOfWeek(new Date(2026, 6, 27), new Date(2026, 11, 1)).getMonth()).toBe(6);
     // 29 Jun – 5 Jul: Thursday is 2 Jul → July
     expect(monthOfWeek(new Date(2026, 5, 29), new Date(2026, 11, 1)).getMonth()).toBe(6);
+  });
+});
+
+describe("weekForMonth", () => {
+  const today = day("2026-12-06");
+  it("is today's week for the current month", () => {
+    expect(ymd(weekForMonth(new Date(2026, 11, 1), today))).toBe("2026-11-30");
+  });
+  it("is the first week whose Thursday is in the month, so the header names that month", () => {
+    // Jan 2027 starts on a Friday: 28 Dec – 3 Jan is mostly December, so 4–10 Jan
+    expect(ymd(weekForMonth(new Date(2027, 0, 1), today))).toBe("2027-01-04");
+    // Oct 2026 starts on a Thursday: 28 Sep – 4 Oct already belongs to October
+    expect(ymd(weekForMonth(new Date(2026, 9, 1), today))).toBe("2026-09-28");
+    const jan = weekForMonth(new Date(2027, 0, 1), today);
+    expect(monthOfWeek(jan, today).getMonth()).toBe(0);
+  });
+});
+
+describe("monthChips", () => {
+  it("puts a year chip first and before each January", () => {
+    const chips = monthChips(new Date(2026, 11, 15), 2, 2).map(c =>
+      c.kind === "year" ? String(c.year) : format(c.month, "MMM")
+    );
+    expect(chips).toEqual(["2026", "Oct", "Nov", "Dec", "2027", "Jan", "Feb"]);
   });
 });

@@ -9,6 +9,7 @@ import Animated, {
   FadeOutLeft,
   FadeOutRight,
 } from "react-native-reanimated";
+import { MonthStrip } from "./calendar/MonthStrip";
 import { P } from "./P";
 import { Lip } from "./ui/Lip";
 
@@ -39,6 +40,9 @@ interface Props {
   onToday?: () => void;
   /** The week or month offset; when it grows the title slides in from the right, else the left */
   step?: number;
+  /** With these, tapping the title opens a month strip: the month shown, and where a pick goes */
+  stripMonth?: Date;
+  onPickMonth?: (month: Date) => void;
 }
 
 const EASE = Easing.out(Easing.cubic);
@@ -118,7 +122,11 @@ export const DynamicHeader = ({
   onNext,
   onToday,
   step,
+  stripMonth,
+  onPickMonth,
 }: Props) => {
+  const [stripOpen, setStripOpen] = useState(false);
+  const canPick = stripMonth != null && onPickMonth != null;
   const heading = title ?? format(month, "MMMM yy");
   // Direction of the last change: 1 forward, -1 back, 0 for a Week / Month switch (fade only)
   // (only the week view passes a title, so a change of `weekly` means the view switched)
@@ -140,20 +148,32 @@ export const DynamicHeader = ({
     <View className={accessory ? "pt-7 pb-3" : "h-28 pt-7"}>
       <View className="flex-row items-center justify-between mx-5 mb-3">
         {/* Old and new titles overlap while one slides out and the other slides in */}
-        <View className="flex-1 h-9 overflow-hidden">
-          <Animated.View
-            key={heading}
-            entering={entering}
-            exiting={exiting}
-            className="absolute inset-0 justify-center"
-          >
-            <P className="text-2xl" fontFamily="Rubik-SemiBold" numberOfLines={1}>
-              {heading}
-            </P>
-          </Animated.View>
-        </View>
+        <Pressable
+          className="flex-1 h-9 flex-row items-center"
+          disabled={!canPick}
+          onPress={() => setStripOpen(o => !o)}
+          accessibilityRole="button"
+          accessibilityLabel={canPick ? `${heading}, choose a month` : heading}
+          accessibilityState={{ expanded: stripOpen }}
+        >
+          <View className="flex-1 h-9 overflow-hidden">
+            <Animated.View
+              key={heading}
+              entering={entering}
+              exiting={exiting}
+              className="absolute inset-0 flex-row items-center gap-1"
+            >
+              <P className="text-2xl shrink" fontFamily="Rubik-SemiBold" numberOfLines={1}>
+                {heading}
+              </P>
+              {canPick && (
+                <Ionicons name={stripOpen ? "caret-up" : "caret-down"} size={11} color="#8e8e93" />
+              )}
+            </Animated.View>
+          </View>
+        </Pressable>
         {(onToday || (onPrev && onNext)) && (
-          <View className="flex-row gap-2 mr-4">
+          <View className="flex-row gap-2 mr-3">
             {onToday && <TodayButton onPress={onToday} />}
             {onPrev && onNext && (
               <>
@@ -173,6 +193,15 @@ export const DynamicHeader = ({
           </Pressable>
         </View>
       </View>
+      {canPick && stripOpen && (
+        <MonthStrip
+          selected={stripMonth}
+          onPick={m => {
+            setStripOpen(false);
+            onPickMonth(m);
+          }}
+        />
+      )}
       {accessory && <View className="mx-5 mb-1">{accessory}</View>}
       {showWeekdays && (
         // Without the fixed height there is nothing for flex to fill, so size to the labels

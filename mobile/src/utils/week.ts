@@ -33,6 +33,30 @@ export const monthOfWeek = (date: Date, today: Date) =>
       : addDays(weekStartOf(date), 3)
   );
 
+/**
+ * The week the month strip jumps to in the week view: today's week for this month, otherwise the
+ * month's first week whose Thursday is in it, so the header's month (monthOfWeek) matches the pick.
+ */
+export const weekForMonth = (month: Date, today: Date) =>
+  weekStartOf(isSameMonth(month, today) ? today : addDays(startOfMonth(month), 3));
+
+export type MonthChip = { kind: "year"; year: number } | { kind: "month"; month: Date };
+
+/**
+ * The month strip: `before` months back to `after` ahead of `center`, with a year chip before each
+ * January (and before the first month, so the strip always says which year it starts in).
+ */
+export const monthChips = (center: Date, before: number, after: number): MonthChip[] => {
+  const out: MonthChip[] = [];
+  const first = startOfMonth(center);
+  for (let i = -before; i <= after; i++) {
+    const month = new Date(first.getFullYear(), first.getMonth() + i, 1);
+    if (i === -before || month.getMonth() === 0) out.push({ kind: "year", year: month.getFullYear() });
+    out.push({ kind: "month", month });
+  }
+  return out;
+};
+
 /** Header title for a week: "1–7 Dec", or "29 Dec – 4 Jan" when it spans two months. */
 export const weekTitle = (date: Date) => {
   const [first, , , , , , last] = weekDays(date);
