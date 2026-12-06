@@ -97,9 +97,16 @@ export const RepGoalTiles = ({
         />
       ))}
     </View>
-    {selected && (
-      <View className="px-3 py-2.5" style={{ backgroundColor: "#0A84FF1f", borderRadius: 10 }}>
-        <P className="text-[13px] text-[#E5E5E7]">{goalHint(selected)}</P>
+    {/* While the custom rows are open, a step onto a goal's range shows its hint: the box keeps
+        its space when hidden, so the min / max rows under it don't jump */}
+    {(selected || customOpen) && (
+      <View
+        className="px-3 py-2.5"
+        style={{ backgroundColor: "#0A84FF1f", borderRadius: 10, opacity: selected ? 1 : 0 }}
+        accessibilityElementsHidden={!selected}
+        importantForAccessibility={selected ? "auto" : "no-hide-descendants"}
+      >
+        <P className="text-[13px] text-[#E5E5E7]">{goalHint(selected ?? REP_GOAL_KEYS[0])}</P>
       </View>
     )}
     <Pressable
