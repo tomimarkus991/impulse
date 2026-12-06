@@ -1,0 +1,54 @@
+import { differenceInCalendarDays, format } from "date-fns";
+import { PR_ORDER, type Best, type PrKind, type ProgressEvent } from "./records";
+
+const kg = (n: number) => `+${n} kg`;
+const bandLabel = (ids: string[], names: Map<string, string>) =>
+  ids.map(id => names.get(id) ?? "Band").join(" + ");
+
+/** A best value: "+22.5 kg × 3", "14 reps", "Red + Green", "No band", "18 s". */
+export const bestText = (kind: PrKind, best: Best, names: Map<string, string>): string => {
+  if (kind === "load" && best.load) {
+    const per = best.load.reps != null ? ` × ${best.load.reps}` : best.load.seconds != null ? ` × ${best.load.seconds} s` : "";
+    return `${kg(best.load.kg)}${per}`;
+  }
+  if (kind === "reps" && best.reps) return `${best.reps.reps} reps`;
+  if (kind === "hold" && best.hold) return `${best.hold.seconds} s`;
+  if (kind === "band" && best.band) return "none" in best.band ? "No band" : bandLabel(best.band.bandIds, names);
+  return "—";
+};
+
+/** The kind the list shows as "Best …": the first one the exercise has, in table order. */
+export const headlineBest = (best: Best): PrKind | null =>
+  PR_ORDER.find(k => (k === "load" ? best.load : k === "reps" ? best.reps : k === "band" ? best.band : best.hold)) ?? null;
+
+export const PR_LABEL: Record<PrKind, string> = {
+  load: "Heaviest load", reps: "Most reps", band: "Lightest band", hold: "Longest hold",
+};
+
+/** "2 days ago" within a week, else "12 Nov" (with the year when it isn't this year). */
+export const when = (iso: string, now: Date) => {
+  const d = new Date(iso);
+  const days = differenceInCalendarDays(now, d);
+  if (days === 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days < 7) return `${days} days ago`;
+  return format(d, d.getFullYear() === now.getFullYear() ? "d MMM" : "d MMM yyyy");
+};
+
+/** The feed row's second line: "Heaviest load · 2 days ago". */
+export const eventDetail = (e: Pick<ProgressEvent, "type" | "kind" | "startedAt">, now: Date) => {
+  const what =
+    e.type === "first" ? "First time logged" : e.type === "no_band" ? "First time without a band" : PR_LABEL[e.kind!];
+  return `${what} · ${when(e.startedAt, now)}`;
+};
+
+/** The feed row's value: the PR's own number, or the set's reps / seconds for a first. */
+export const eventValue = (e: ProgressEvent, names: Map<string, string>): string => {
+  const top = e.segments.find(s => s.kind === "full");
+  const count = top?.reps != null ? `${top.reps}` : top?.seconds != null ? `${top.seconds} s` : "";
+  if (e.type === "pr" && e.kind === "load" && e.values.kg != null) return `${kg(e.values.kg)} × ${count}`;
+  if (e.type === "pr" && e.kind === "band") return `${bandLabel(e.values.bandIds, names)} × ${count}`;
+  if (e.type === "pr" && e.kind === "hold" && e.values.seconds != null) return `${e.values.seconds} s`;
+  if (e.type === "pr" && e.kind === "reps" && e.values.reps != null) return `${e.values.reps} reps`;
+  return top?.reps != null ? `${top.reps} ${top.reps === 1 ? "rep" : "reps"}` : count;
+};
