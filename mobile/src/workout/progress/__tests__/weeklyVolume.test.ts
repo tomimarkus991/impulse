@@ -1,0 +1,55 @@
+import { describe, expect, it } from "@jest/globals";
+import { exerciseWeeks, weeklyVolume } from "../weeklyVolume";
+import type { ProgressExercise, ProgressSet } from "../types";
+
+const ex = (id: string, pattern: string): ProgressExercise => ({
+  id, name: id, pattern, kind: "reps", perSide: false, loadStyle: "bodyweight",
+});
+const exercises = new Map([
+  ["pull", ex("pull", "vertical_pull")], ["row", ex("row", "horizontal_pull")],
+  ["dip", ex("dip", "vertical_push")], ["fl", ex("fl", "straight_arm")],
+]);
+let n = 0;
+// Local noon, so the day doesn't move across a time zone
+const set = (exerciseId: string, y: number, m: number, d: number, source: ProgressSet["source"] = "app"): ProgressSet => ({
+  setId: `s${++n}`, workoutId: `w${n}`, exerciseId,
+  startedAt: new Date(y, m - 1, d, 12).toISOString(), source, segments: [],
+});
+// Wednesday 10 Dec 2025; its week starts Monday 8 Dec
+const NOW = new Date(2025, 11, 10, 18);
+
+describe("weeklyVolume", () => {
+  it("counts this week's sets per pattern from Monday", () => {
+    const v = weeklyVolume([set("pull", 2025, 12, 8), set("pull", 2025, 12, 7)], exercises, NOW);
+    expect(v.rows.find(r => r.pattern === "vertical_pull")?.thisWeek).toBe(1);
+  });
+  it("averages the 4 full weeks before, zero weeks included", () => {
+    // 8 sets in the week of 1 Dec, none in the 3 weeks before: (8+0+0+0)/4 = 2
+    const sets = Array.from({ length: 8 }, () => set("pull", 2025, 12, 2));
+    expect(weeklyVolume(sets, exercises, NOW).rows[0]).toMatchObject({ pattern: "vertical_pull", thisWeek: 0, avg: 2 });
+  });
+  it("ignores weeks older than the 4", () => {
+    expect(weeklyVolume([set("pull", 2025, 11, 3)], exercises, NOW).rows).toEqual([]);
+  });
+  it("leaves straight_arm out of push/pull and log results out of everything", () => {
+    const v = weeklyVolume(
+      [set("dip", 2025, 12, 9), set("pull", 2025, 12, 9), set("row", 2025, 12, 9),
+       set("fl", 2025, 12, 9), set("pull", 2025, 12, 9, "log")],
+      exercises, NOW
+    );
+    expect(v.push).toBe(1);
+    expect(v.pull).toBe(2);
+    expect(v.rows.find(r => r.pattern === "vertical_pull")?.thisWeek).toBe(1);
+  });
+  it("lists patterns in PATTERNS order", () => {
+    const v = weeklyVolume([set("dip", 2025, 12, 9), set("pull", 2025, 12, 9)], exercises, NOW);
+    expect(v.rows.map(r => r.pattern)).toEqual(["vertical_pull", "vertical_push"]);
+  });
+});
+
+describe("exerciseWeeks", () => {
+  it("counts one exercise's working sets per Monday week, without log results", () => {
+    const weeks = exerciseWeeks([set("pull", 2025, 12, 8), set("pull", 2025, 12, 10), set("pull", 2025, 12, 9, "log")]);
+    expect(weeks).toEqual([{ weekStart: new Date(2025, 11, 8).toISOString(), count: 2 }]);
+  });
+});

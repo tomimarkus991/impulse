@@ -1,0 +1,53 @@
+import { addWeeks, startOfWeek } from "date-fns";
+import { PATTERNS } from "../../db/types";
+import type { ProgressExercise, ProgressSet } from "./types";
+
+const PUSH = ["vertical_push", "horizontal_push"];
+const PULL = ["vertical_pull", "horizontal_pull"];
+const monday = (d: Date) => startOfWeek(d, { weekStartsOn: 1 });
+
+export type PatternRow = { pattern: string; thisWeek: number; avg: number };
+
+/**
+ * This week's working sets per pattern, the mean of the 4 full weeks before (zero weeks count),
+ * and push / pull this week (spec 2.4). Log results don't count. Weeks run Monday to Sunday, local.
+ */
+export const weeklyVolume = (
+  sets: ProgressSet[],
+  exercises: Map<string, ProgressExercise>,
+  now: Date
+) => {
+  const thisStart = monday(now).getTime();
+  const fourBack = addWeeks(monday(now), -4).getTime();
+  const counts = new Map<string, { thisWeek: number; before: number }>();
+  for (const s of sets) {
+    if (s.source === "log") continue;
+    const pattern = exercises.get(s.exerciseId)?.pattern;
+    if (!pattern) continue;
+    const t = Date.parse(s.startedAt);
+    if (t < fourBack) continue;
+    const c = counts.get(pattern) ?? { thisWeek: 0, before: 0 };
+    if (t >= thisStart) c.thisWeek++;
+    else c.before++;
+    counts.set(pattern, c);
+  }
+  const rows: PatternRow[] = PATTERNS.flatMap(p => {
+    const c = counts.get(p);
+    return c ? [{ pattern: p, thisWeek: c.thisWeek, avg: c.before / 4 }] : [];
+  });
+  const sum = (ps: string[]) => ps.reduce((n, p) => n + (counts.get(p)?.thisWeek ?? 0), 0);
+  return { rows, push: sum(PUSH), pull: sum(PULL) };
+};
+
+/** One exercise's working sets per Monday week, oldest first, without log results (chart "Volume"). */
+export const exerciseWeeks = (sets: ProgressSet[]) => {
+  const weeks = new Map<string, number>();
+  for (const s of sets) {
+    if (s.source === "log") continue;
+    const key = monday(new Date(s.startedAt)).toISOString();
+    weeks.set(key, (weeks.get(key) ?? 0) + 1);
+  }
+  return [...weeks.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([weekStart, count]) => ({ weekStart, count }));
+};
