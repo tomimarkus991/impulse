@@ -1,7 +1,7 @@
 import { format } from "date-fns";
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import React, { useRef, useState } from "react";
+import { Pressable, ScrollView, type ScrollViewInstance, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { P } from "../../src/components/P";
 import { Label } from "../../src/components/progress/parts";
@@ -12,7 +12,8 @@ import { ScreenHeader } from "../../src/components/ui/ScreenHeader";
 import { SlidingTabs } from "../../src/components/ui/SlidingTabs";
 import { deleteResult } from "../../src/db/logResult";
 import { useProgress } from "../../src/hooks/useProgress";
-import { formatSet } from "../../src/workout/formatSet";
+import { getChartRange, setChartRange } from "../../src/settings/chartRange";
+import { formatSetParts, readoutSet } from "../../src/workout/formatSet";
 import {
   historySessions,
   illnessStarts,
@@ -20,6 +21,7 @@ import {
   metricsFor,
   sessionPoints,
   type Metric,
+  type Range,
 } from "../../src/workout/progress/chart";
 import { bestText, PR_LABEL, when } from "../../src/workout/progress/format";
 import { PR_ORDER, type Best, type PrKind } from "../../src/workout/progress/records";
@@ -34,6 +36,17 @@ const VALUE_FORMAT: Record<Metric, (v: number) => string> = {
   volume: v => `${round(v)} sets`,
 };
 
+const signed = (d: number, unit: string) => `${d > 0 ? "+" : d < 0 ? "−" : "±"}${round(Math.abs(d))}${unit}`;
+/** The change over the chart's range: "+1.5 kg", "−2 reps"; a band going down means less help */
+const CHANGE_FORMAT: Record<Metric, (d: number) => string> = {
+  load: d => signed(d, " kg"),
+  reps: d => signed(d, " reps"),
+  time: d => signed(d, " s"),
+  band: d => `${round(Math.abs(d))} kg ${d >= 0 ? "less" : "more"} band help`,
+  volume: d => signed(d, " sets a week"),
+};
+const WEEK_MS = 7 * 86_400_000;
+
 /** When a best was set; a "no band" best counts from when it began. */
 const bestAt = (kind: PrKind, b: Best) => {
   if (kind === "load") return b.load?.at;
@@ -42,7 +55,17 @@ const bestAt = (kind: PrKind, b: Best) => {
   return b.band && ("none" in b.band ? b.band.since : b.band.at);
 };
 
-const Card = ({ label, value, sub, yellow }: { label: string; value: string; sub: string; yellow?: boolean }) => (
+const Card = ({
+  label,
+  value,
+  sub,
+  yellow,
+}: {
+  label: string;
+  value: string;
+  sub: string;
+  yellow?: boolean;
+}) => (
   <View className="bg-[#2c2c2b] rounded-xl px-3 py-2.5" style={{ width: "48.8%" }}>
     <P className="text-[12px] text-[#8e8e93]">{label}</P>
     <P
@@ -58,12 +81,42 @@ const Card = ({ label, value, sub, yellow }: { label: string; value: string; sub
   </View>
 );
 
+type SetParts = { what: string; load: string };
+
+/** A session's sets, one per line: grey number, what was done, the load in its own column. */
+const SetLines = ({ sets }: { sets: SetParts[] }) => (
+  <View>
+    {sets.map((set, i) => (
+      <View key={i} className="flex-row items-baseline gap-2.5 py-1">
+        <P className="w-4 text-[13px] text-[#8e8e93]">{i + 1}</P>
+        <P className="flex-1 text-[14px]">{set.what}</P>
+        {!!set.load && (
+          <P className="text-[14px]" fontFamily="Rubik-Medium">
+            {set.load}
+          </P>
+        )}
+      </View>
+    ))}
+  </View>
+);
+
 export default function ExerciseProgressScreen() {
   const { exerciseId } = useLocalSearchParams<{ exerciseId: string }>();
   const { data, reload } = useProgress();
   const [picked, setPicked] = useState<Metric | null>(null);
   const [chartWidth, setChartWidth] = useState(0);
   const [askDelete, setAskDelete] = useState<string | null>(null);
+  const [range, setRange] = useState<Range>(getChartRange);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  // Where History and each of its rows sit, so a chart tap can scroll to a session
+  const historyY = useRef(0);
+  const rowY = useRef(new Map<string, number>());
+  const [flash, setFlash] = useState<string | null>(null);
+  const flashTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const pickRange = (r: Range) => {
+    setRange(r);
+    setChartRange(r);
+  };
 
   const exercise = data?.exercises.get(exerciseId);
   const now = new Date();
@@ -79,20 +132,56 @@ export default function ExerciseProgressScreen() {
     const mine = data.events.filter(e => e.exerciseId === exerciseId);
     const prSetIds = new Set(mine.filter(e => e.type === "pr").map(e => e.setId));
     const flagWorkoutIds = new Set(mine.filter(e => e.type !== "pr").map(e => e.workoutId));
+    const setById = new Map(sets.map(s => [s.setId, s]));
     const points: ChartPoint[] =
       metric === "volume"
-        ? exerciseWeeks(sets).map(w => ({ at: w.weekStart, value: w.count, pr: false, flag: false }))
-        : sessionPoints(sets, metric, data.bands, prSetIds, flagWorkoutIds);
+        ? exerciseWeeks(sets).map(w => ({
+            at: w.weekStart,
+            value: w.count,
+            pr: false,
+            flag: false,
+            detail: `${w.count} ${w.count === 1 ? "set" : "sets"}`,
+            id: w.weekStart,
+          }))
+        : sessionPoints(sets, metric, data.bands, prSetIds, flagWorkoutIds).map(p => {
+            const best = setById.get(p.setId);
+            return {
+              ...p,
+              id: p.workoutId,
+              // The hold readout: the session's best set
+              detail: best
+                ? readoutSet(best.segments, exercise.kind, exercise.loadStyle, data.bandNames)
+                : undefined,
+            };
+          });
 
     const best = data.best.get(exerciseId);
     const kinds = best ? PR_ORDER.filter(k => bestAt(k, best)) : [];
     const sessions = historySessions(sets);
-    const setsText = (s: (typeof sessions)[number]) =>
-      s.sets.map(segs => formatSet(segs, exercise.kind, exercise.loadStyle, data.bandNames)).join(", ");
+    const setParts = (s: (typeof sessions)[number]) =>
+      s.sets.map(segs => formatSetParts(segs, exercise.kind, exercise.loadStyle, data.bandNames));
     const last = sessions.find(s => s.source !== "log");
 
+    /** A chart tap: scroll History to that session (for a week, its newest session) and flash it */
+    const jumpTo = (id: string) => {
+      const week = metric === "volume" ? Date.parse(id) : null;
+      const session =
+        week == null
+          ? sessions.find(s => s.workoutId === id)
+          : sessions.find(s => {
+              const t = Date.parse(s.startedAt);
+              return t >= week && t < week + WEEK_MS;
+            });
+      const y = session && rowY.current.get(session.workoutId);
+      if (!session || y == null) return;
+      scrollRef.current?.scrollTo({ y: historyY.current + y - 8, animated: true });
+      setFlash(session.workoutId);
+      clearTimeout(flashTimer.current);
+      flashTimer.current = setTimeout(() => setFlash(null), 1500);
+    };
+
     return (
-      <ScrollView contentContainerClassName="px-4 pb-10 gap-3">
+      <ScrollView ref={scrollRef} contentContainerClassName="px-4 pb-10 gap-3">
         <SlidingTabs
           options={metrics.map(m => ({ value: m, label: METRIC_LABEL[m] }))}
           value={metric}
@@ -109,6 +198,11 @@ export default function ExerciseProgressScreen() {
             width={chartWidth}
             format={VALUE_FORMAT[metric]}
             whole={metric === "reps" || metric === "volume"}
+            weekly={metric === "volume"}
+            range={range}
+            onRangeChange={pickRange}
+            formatChange={CHANGE_FORMAT[metric]}
+            onPointPress={jumpTo}
           />
         </View>
         <View className="flex-row flex-wrap justify-between gap-y-2">
@@ -126,27 +220,41 @@ export default function ExerciseProgressScreen() {
                 yellow={k === "load" && best.lastPrKind === "load"}
               />
             ))}
-          {last && <Card label="Last time" value={setsText(last)} sub={when(last.startedAt, now)} />}
         </View>
-        <View className="mt-2">
+        {last && (
+          <View className="bg-[#2c2c2b] rounded-xl px-3 py-2.5">
+            <P className="text-[12px] text-[#8e8e93] mb-1">
+              Last time · {when(last.startedAt, now)}
+            </P>
+            <SetLines sets={setParts(last)} />
+          </View>
+        )}
+        <View className="mt-2" onLayout={e => (historyY.current = e.nativeEvent.layout.y)}>
           <Label
             left="History"
-            right={sessions.some(s => s.source === "log") ? "Hold a log row to delete it" : undefined}
+            right={
+              sessions.some(s => s.source === "log") ? "Hold a log row to delete it" : undefined
+            }
           />
           {sessions.map(s => (
             <Pressable
               key={s.workoutId}
               disabled={s.source !== "log"}
               onLongPress={s.source === "log" ? () => setAskDelete(s.workoutId) : undefined}
-              className="flex-row items-center gap-3 py-2.5 border-b border-[#3a3a39]"
+              onLayout={e => rowY.current.set(s.workoutId, e.nativeEvent.layout.y)}
+              className="py-2.5 border-b border-[#3a3a39] -mx-2 px-2 rounded-lg"
+              // The session a chart tap jumped to lights up for a moment
+              style={{ backgroundColor: flash === s.workoutId ? "#2c2c2b" : undefined }}
             >
-              <P className="w-[78px] text-[14px] text-[#8e8e93]">
-                {format(new Date(s.startedAt), "EEE d MMM")}
-              </P>
-              <P className="flex-1 text-[14px]">{setsText(s)}</P>
-              <View className="border border-[#3a3a39] rounded-md px-1.5">
-                <P className="text-[11px] text-[#6b6b6e]">{s.source}</P>
+              <View className="flex-row items-center justify-between mb-0.5">
+                <P className="text-[15px]" fontFamily="Rubik-SemiBold">
+                  {format(new Date(s.startedAt), "EEE d MMM yyyy")}
+                </P>
+                <View className="border border-[#3a3a39] rounded-md px-1.5">
+                  <P className="text-[11px] text-[#6b6b6e]">{s.source}</P>
+                </View>
               </View>
+              <SetLines sets={setParts(s)} />
             </Pressable>
           ))}
         </View>
@@ -169,7 +277,9 @@ export default function ExerciseProgressScreen() {
             icon="trash-outline"
             title="Delete result"
             onPress={() => {
-              const left = data?.sets.some(s => s.exerciseId === exerciseId && s.workoutId !== askDelete);
+              const left = data?.sets.some(
+                s => s.exerciseId === exerciseId && s.workoutId !== askDelete
+              );
               deleteResult(askDelete);
               setAskDelete(null);
               // Its only result gone, the exercise has no progress left to show

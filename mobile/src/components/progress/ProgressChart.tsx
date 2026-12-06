@@ -1,49 +1,225 @@
 import { format as formatDate } from "date-fns";
-import React from "react";
-import { View } from "react-native";
-import Svg, { Circle, Line, Path, Polyline, Text as SvgText } from "react-native-svg";
+import * as Haptics from "expo-haptics";
+import React, { useMemo, useRef, useState } from "react";
+import { Pressable, View } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import Svg, { Circle, Line, Path, Polyline, Text as SvgText, Rect } from "react-native-svg";
+import { outcomeText } from "../../workout/eventOutcome";
+import {
+  availableRanges,
+  dateTicks,
+  gridLines,
+  illnessNear,
+  inRange,
+  movingAverage,
+  nearestIndex,
+  rangeChange,
+  RANGES,
+  rangeStart,
+  type IllnessRun,
+  type Range,
+} from "../../workout/progress/chart";
 import { P } from "../P";
 
-export type ChartPoint = { at: string; value: number; pr: boolean; flag: boolean };
-export type IllnessStart = { at: string; status: "sick" | "injured" };
+export type ChartPoint = {
+  at: string;
+  value: number;
+  pr: boolean;
+  flag: boolean;
+  /** What the hold readout says for this point, e.g. "8 reps · +7 kg"; the formatted value without it */
+  detail?: string;
+  /** Passed to onPointPress: the workout, or the week for volume */
+  id?: string;
+};
 
-/** Room above the plot for illness labels and flags, and below it for the dates */
+/** Room above the plot for flags, and below it for the dates */
 const TOP = 16;
 const BOTTOM = 20;
 /** Keeps the end dots inside the edges */
 const SIDE = 6;
 const FLAG = 26;
-/** Width an illness label ("injured") needs to the right of its line */
-const LABEL_ROOM = 48;
+/** A date label this close to an edge is anchored to it, so it isn't cut off */
+const EDGE = 24;
+/** How long a finger rests before the readout starts; a quicker move scrolls the page */
+const HOLD_MS = 200;
 
-/** One exercise's sessions over time: a blue line, yellow PR dots, purple flags, red illness lines. */
+type Held = { kind: "point"; i: number } | { kind: "illness"; i: number };
+
+/** "Injured next day": a sick or injured run beside the held session */
+const nearText = (status: IllnessRun["status"], days: number) => {
+  const what = outcomeText(status, null);
+  if (days === 0) return `${what} that day`;
+  if (days === 1) return `${what} next day`;
+  if (days === -1) return `${what} day before`;
+  return days > 0 ? `${what} in ${days} days` : `${what} ${-days} days before`;
+};
+
+/** 1M · 2M · 6M · 1Y · All; a range with no sessions in it is greyed out. */
+const RangeRow = ({
+  range,
+  ranges,
+  onRange,
+}: {
+  range: Range;
+  ranges: Range[];
+  onRange: (r: Range) => void;
+}) => (
+  <View className="flex-row gap-1 h-7">
+    {RANGES.map(r => {
+      const on = r === range;
+      const enabled = ranges.includes(r);
+      return (
+        <Pressable
+          key={r}
+          accessibilityRole="button"
+          accessibilityState={{ selected: on, disabled: !enabled }}
+          disabled={!enabled}
+          onPress={() => onRange(r)}
+          className="flex-1 items-center justify-center rounded-lg"
+          style={{ backgroundColor: on ? "#3a3a39" : undefined, opacity: enabled ? 1 : 0.3 }}
+        >
+          <P
+            className="text-[12px]"
+            // Colour in style: a colour class loses to P's own text colour
+            style={{ color: on ? "#E5E5E7" : "#8e8e93" }}
+            fontFamily="Rubik-SemiBold"
+          >
+            {r}
+          </P>
+        </Pressable>
+      );
+    })}
+  </View>
+);
+
+/**
+ * One exercise's sessions over time: a blue line, yellow PR dots, purple flags, red illness lines
+ * and red bands over long injuries.
+ * Range buttons pick how far back it shows; holding a finger on it reads out the nearest session or
+ * sick/injured run in place of the buttons.
+ */
 export const ProgressChart = ({
-  points,
-  illness,
+  points: allPoints,
+  illness: allIllness,
   width,
   height = 160,
   format,
   whole = false,
+  weekly = false,
+  range: picked,
+  onRangeChange,
+  formatChange,
+  onPointPress,
+  now: nowProp,
 }: {
   points: ChartPoint[];
-  illness: IllnessStart[];
+  illness: IllnessRun[];
   width: number;
   height?: number;
   format: (value: number) => string;
-  /** Counts (reps, sets): the middle grid line sits on a whole number */
+  /** Counts (reps, sets): grid lines sit on whole numbers */
   whole?: boolean;
+  /** Each point is a week (volume), so the readout says "Week of …" */
+  weekly?: boolean;
+  range: Range;
+  onRangeChange: (range: Range) => void;
+  /** "+1.5 kg": the change over the shown range, beside the legend */
+  formatChange?: (change: number) => string;
+  /** A tap on the chart: the nearest point's id */
+  onPointPress?: (id: string) => void;
+  now?: Date;
 }) => {
-  if (!points.length) {
+  const [now] = useState(() => nowProp ?? new Date());
+  const [held, setHeld] = useState<Held | null>(null);
+
+  const ranges = useMemo(() => availableRanges(allPoints, now), [allPoints, now]);
+  // A remembered range with nothing in it for this exercise shows everything
+  const range = ranges.includes(picked) ? picked : "All";
+  const points = useMemo(() => inRange(allPoints, range, now), [allPoints, range, now]);
+
+  // Time span: a range runs from its start to today; All runs from the first session to the last
+  const start = rangeStart(range, now);
+  const t0 = start ? start.getTime() : points.length ? Date.parse(points[0].at) : 0;
+  const t1 = start ? now.getTime() : points.length ? Date.parse(points.at(-1)!.at) : 0;
+  const x = (t: number) =>
+    t1 === t0 ? width / 2 : SIDE + ((t - t0) / (t1 - t0)) * (width - SIDE * 2);
+
+  const xy = points.map((p, i) => ({ ...p, i, cx: x(Date.parse(p.at)) }));
+  // A long injury (until set) is a band over its time off, clipped to the span; others are lines
+  const lines = allIllness
+    .filter(r => {
+      const t = Date.parse(r.at);
+      return t <= t1 && Date.parse(r.until ?? r.at) >= t0 && t1 > t0;
+    })
+    .map(r => {
+      const from = Date.parse(r.at);
+      const lx = x(Math.max(from, t0));
+      const rx = r.until ? x(Math.min(Date.parse(r.until), t1)) : null;
+      // The hold snaps to a band's middle, so anywhere across it finds it
+      return { ...r, lx, rx, startShown: from >= t0, hx: rx == null ? lx : (lx + rx) / 2 };
+    });
+
+  // Hold: snap to the nearest session or illness line, with a tick on each new one. The gesture is
+  // made once, so it reads the current targets through a ref
+  const targetsRef = useRef<{ kind: Held["kind"]; i: number; x: number }[]>([]);
+  const pointIdsRef = useRef<(string | undefined)[]>([]);
+  pointIdsRef.current = xy.map(p => p.id);
+  targetsRef.current = [
+    ...xy.map(p => ({ kind: "point" as const, i: p.i, x: p.cx })),
+    ...lines.map((l, i) => ({ kind: "illness" as const, i, x: l.hx })),
+  ];
+  const heldRef = useRef<Held | null>(null);
+  const pressRef = useRef(onPointPress);
+  pressRef.current = onPointPress;
+  const gesture = useMemo(() => {
+    const snap = (fingerX: number) => {
+      const ts = targetsRef.current;
+      const k = nearestIndex(
+        ts.map(t => t.x),
+        fingerX
+      );
+      if (k < 0) return;
+      const prev = heldRef.current;
+      if (prev?.kind === ts[k].kind && prev.i === ts[k].i) return;
+      const next = { kind: ts[k].kind, i: ts[k].i } as Held;
+      heldRef.current = next;
+      setHeld(next);
+      Haptics.selectionAsync().catch(() => {});
+    };
+    const hold = Gesture.Pan()
+      .activateAfterLongPress(HOLD_MS)
+      .runOnJS(true)
+      .onStart(e => snap(e.x))
+      .onUpdate(e => snap(e.x))
+      .onFinalize(() => {
+        heldRef.current = null;
+        setHeld(null);
+      });
+    // A quick tap jumps to the nearest session; holding past HOLD_MS starts the readout instead
+    const tap = Gesture.Tap()
+      .maxDuration(HOLD_MS)
+      .runOnJS(true)
+      .onEnd((e, ok) => {
+        const pts = targetsRef.current.filter(t => t.kind === "point");
+        const k = nearestIndex(
+          pts.map(t => t.x),
+          e.x
+        );
+        const id = k < 0 ? undefined : pointIdsRef.current[pts[k].i];
+        if (ok && id) pressRef.current?.(id);
+      });
+    return Gesture.Race(hold, tap);
+  }, []);
+
+  if (!allPoints.length) {
     return (
       <View style={{ height }} className="items-center justify-center">
         <P className="text-[14px] text-[#8e8e93]">No sets for this yet</P>
       </View>
     );
   }
-  if (width <= 0) return <View style={{ height }} />;
+  if (width <= 0) return <View style={{ height: height + 36 }} />;
 
-  const t0 = Date.parse(points[0].at);
-  const t1 = Date.parse(points.at(-1)!.at);
   const values = points.map(p => p.value);
   const min = Math.min(...values);
   const max = Math.max(...values);
@@ -52,97 +228,241 @@ export const ProgressChart = ({
   const lo = min - pad;
   const hi = max + pad;
   const plotBottom = height - BOTTOM;
-
-  const x = (t: number) => (t1 === t0 ? width / 2 : SIDE + ((t - t0) / (t1 - t0)) * (width - SIDE * 2));
   const y = (v: number) => TOP + ((hi - v) / (hi - lo)) * (plotBottom - TOP);
 
-  const mid = whole ? Math.round((min + max) / 2) : (min + max) / 2;
-  // Two counts a step apart have no whole number between them
-  const grid = min === max ? [min] : mid === min || mid === max ? [max, min] : [max, mid, min];
-  const dates =
-    t1 === t0
-      ? [{ t: t0, anchor: "middle" as const }]
-      : [
-          { t: t0, anchor: "start" as const },
-          { t: (t0 + t1) / 2, anchor: "middle" as const },
-          { t: t1, anchor: "end" as const },
-        ];
-  const lines = illness.filter(i => {
-    const t = Date.parse(i.at);
-    return t >= t0 && t <= t1 && t1 > t0;
-  });
-  const xy = points.map((p, i) => ({ ...p, i, cx: x(Date.parse(p.at)), cy: y(p.value) }));
+  const grid = gridLines(lo, hi, whole);
+  // The faint 4-week average, once there's enough to average
+  const trend = xy.length >= 3 ? movingAverage(points) : null;
+  const change = formatChange ? rangeChange(points) : null;
+  const changeText =
+    change == null || !formatChange
+      ? null
+      : `${formatChange(change)} ${
+          range === "All" ? `since ${formatDate(new Date(points[0].at), "MMM yyyy")}` : `in ${range}`
+        }`;
+  const ticks =
+    t1 === t0 ? [{ t: t0, label: formatDate(new Date(t0), "d MMM yyyy") }] : dateTicks(t0, t1);
+
+  const key = [
+    xy.some(p => p.pr) && {
+      label: "PR",
+      mark: <View className="size-2.5 rounded-full" style={{ backgroundColor: "#FFD60A" }} />,
+    },
+    xy.some(p => p.flag) && {
+      label: "First or Log result",
+      mark: <View className="size-2.5 rounded-sm" style={{ backgroundColor: "#BF5AF2" }} />,
+    },
+    trend && {
+      label: "4-week average",
+      mark: <View className="w-3 h-1 rounded-full" style={{ backgroundColor: "#0A84FF", opacity: 0.35 }} />,
+    },
+    lines.some(l => l.rx != null) && {
+      label: "Time off injured",
+      mark: <View className="w-3 h-2.5 rounded-sm" style={{ backgroundColor: "rgba(255,69,58,0.3)" }} />,
+    },
+    lines.some(l => l.rx == null) && {
+      label: "Sick or injured",
+      // A dashed line, as drawn on the chart
+      mark: (
+        <View className="flex-row gap-0.5">
+          {[0, 1, 2].map(i => (
+            <View key={i} className="w-1 h-0.5" style={{ backgroundColor: "#FF453A" }} />
+          ))}
+        </View>
+      ),
+    },
+  ].filter(Boolean) as { label: string; mark: React.ReactNode }[];
+
+  // The held target, if it's still on the chart
+  const heldPoint = held?.kind === "point" ? xy[held.i] : undefined;
+  const heldLine = held?.kind === "illness" ? lines[held.i] : undefined;
+  const heldX = heldPoint?.cx ?? heldLine?.hx;
+
+  const readout = () => {
+    if (heldPoint) {
+      const d = new Date(heldPoint.at);
+      // Sick or injured beside it: said in the readout, as its line can sit right on the session
+      const near = weekly ? null : illnessNear(heldPoint.at, allIllness);
+      return (
+        <>
+          <P className="text-[12px] text-[#8e8e93]">
+            {weekly
+              ? `Week of ${formatDate(d, "d MMM yyyy")}`
+              : formatDate(d, near ? "d MMM yyyy" : "EEE d MMM yyyy")}
+          </P>
+          <P className="text-[14px] shrink" fontFamily="Rubik-SemiBold" numberOfLines={1}>
+            {heldPoint.detail ?? format(heldPoint.value)}
+            {near && (
+              <P className="text-[14px]" style={{ color: "#FF453A" }} fontFamily="Rubik-SemiBold">
+                {` · ${nearText(near.run.status, near.days)}`}
+              </P>
+            )}
+          </P>
+        </>
+      );
+    }
+    if (heldLine) {
+      return (
+        <>
+          <P className="text-[12px] text-[#8e8e93]">
+            {heldLine.until
+              ? `${formatDate(new Date(heldLine.at), "d MMM")} – ${formatDate(new Date(heldLine.until), "d MMM yyyy")}`
+              : formatDate(new Date(heldLine.at), "EEE d MMM yyyy")}
+          </P>
+          <P
+            className="text-[14px] shrink"
+            // Colour in style: a colour class loses to P's own text colour
+            style={{ color: "#FF453A" }}
+            fontFamily="Rubik-SemiBold"
+            numberOfLines={1}
+          >
+            {outcomeText(heldLine.status, heldLine.note)}
+            {heldLine.days > 1 ? ` · ${heldLine.days} days` : ""}
+          </P>
+        </>
+      );
+    }
+    return null;
+  };
 
   return (
-    <Svg width={width} height={height}>
-      {grid.map(v => (
-        <React.Fragment key={v}>
-          <Line x1={0} y1={y(v)} x2={width} y2={y(v)} stroke="#3a3a39" strokeWidth={1} />
-          <SvgText x={0} y={y(v) - 4} fill="#6b6b6e" fontSize={10} fontFamily="Rubik-Regular">
-            {format(v)}
-          </SvgText>
-        </React.Fragment>
-      ))}
-      {dates.map(d => (
-        <SvgText
-          key={d.anchor}
-          x={d.anchor === "start" ? 0 : d.anchor === "end" ? width : width / 2}
-          y={height - 4}
-          textAnchor={d.anchor}
-          fill="#6b6b6e"
-          fontSize={10}
-          fontFamily="Rubik-Regular"
-        >
-          {formatDate(new Date(d.t), "MMM yyyy")}
-        </SvgText>
-      ))}
-      {lines.map((i, n) => {
-        const lx = x(Date.parse(i.at));
-        // Near the right edge the label goes on the line's left, so it isn't cut off
-        const left = lx > width - LABEL_ROOM;
-        return (
-          <React.Fragment key={n}>
-            <Line x1={lx} y1={TOP} x2={lx} y2={plotBottom} stroke="#FF453A" strokeDasharray="3 3" />
-            <SvgText
-              x={left ? lx - 4 : lx + 4}
-              y={TOP - 4}
-              textAnchor={left ? "end" : "start"}
-              fill="#FF453A"
-              fontSize={10}
-              fontFamily="Rubik-Regular"
-            >
-              {i.status}
-            </SvgText>
-          </React.Fragment>
-        );
-      })}
-      {xy.length > 1 && (
-        <Polyline
-          points={xy.map(p => `${p.cx},${p.cy}`).join(" ")}
-          fill="none"
-          stroke="#0A84FF"
-          strokeWidth={2.5}
-          strokeLinejoin="round"
-        />
+    <View>
+      {heldX != null ? (
+        <View className="flex-row items-center justify-between gap-3 h-7 px-0.5">{readout()}</View>
+      ) : (
+        <RangeRow range={range} ranges={ranges} onRange={onRangeChange} />
       )}
-      {xy
-        .filter(p => p.flag)
-        .map(p => {
-          const top = Math.max(p.cy - FLAG, 2);
-          return (
-            <React.Fragment key={`f${p.i}`}>
-              <Line x1={p.cx} y1={top} x2={p.cx} y2={p.cy} stroke="#BF5AF2" strokeWidth={2} />
-              <Path d={`M${p.cx} ${top} l10 4 l-10 4z`} fill="#BF5AF2" />
-            </React.Fragment>
-          );
-        })}
-      {xy.map(p =>
-        p.pr ? (
-          <Circle key={`p${p.i}`} cx={p.cx} cy={p.cy} r={4} fill="#FFD60A" />
-        ) : xy.length === 1 ? (
-          <Circle key={`p${p.i}`} cx={p.cx} cy={p.cy} r={4} fill="#0A84FF" />
-        ) : null
+      <GestureDetector gesture={gesture}>
+        <View className="mt-2" collapsable={false}>
+          <Svg width={width} height={height}>
+            {grid.map(v => (
+              <React.Fragment key={v}>
+                <Line x1={0} y1={y(v)} x2={width} y2={y(v)} stroke="#3a3a39" strokeWidth={1} />
+                <SvgText x={0} y={y(v) - 4} fill="#6b6b6e" fontSize={10} fontFamily="Rubik-Regular">
+                  {format(v)}
+                </SvgText>
+              </React.Fragment>
+            ))}
+            {ticks.map(k => {
+              const px = x(k.t);
+              const anchor = px < EDGE ? "start" : px > width - EDGE ? "end" : "middle";
+              return (
+                <SvgText
+                  key={k.t}
+                  x={anchor === "start" ? 0 : anchor === "end" ? width : px}
+                  y={height - 4}
+                  textAnchor={anchor}
+                  fill="#6b6b6e"
+                  fontSize={10}
+                  fontFamily="Rubik-Regular"
+                >
+                  {k.label}
+                </SvgText>
+              );
+            })}
+            {/* No label on the lines: close days made them overlap, and the legend says what they are */}
+            {lines.map((l, n) =>
+              l.rx != null ? (
+                // A long injury: its whole time off shaded, with a solid line where it began
+                <React.Fragment key={n}>
+                  <Rect
+                    x={l.lx}
+                    y={TOP}
+                    width={Math.max(l.rx - l.lx, 2)}
+                    height={plotBottom - TOP}
+                    fill="#FF453A"
+                    fillOpacity={0.16}
+                  />
+                  {l.startShown && (
+                    <Line x1={l.lx} y1={TOP} x2={l.lx} y2={plotBottom} stroke="#FF453A" strokeWidth={2} />
+                  )}
+                </React.Fragment>
+              ) : (
+                <Line
+                  key={n}
+                  x1={l.lx}
+                  y1={TOP}
+                  x2={l.lx}
+                  y2={plotBottom}
+                  stroke="#FF453A"
+                  strokeDasharray="3 3"
+                />
+              )
+            )}
+            {trend && (
+              <Polyline
+                points={xy.map((p, i) => `${p.cx},${y(trend[i])}`).join(" ")}
+                fill="none"
+                stroke="#0A84FF"
+                strokeOpacity={0.35}
+                strokeWidth={4}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+            )}
+            {xy.length > 1 && (
+              <Polyline
+                points={xy.map(p => `${p.cx},${y(p.value)}`).join(" ")}
+                fill="none"
+                stroke="#0A84FF"
+                strokeWidth={2.5}
+                strokeLinejoin="round"
+              />
+            )}
+            {xy
+              .filter(p => p.flag)
+              .map(p => {
+                const cy = y(p.value);
+                const top = Math.max(cy - FLAG, 2);
+                return (
+                  <React.Fragment key={`f${p.i}`}>
+                    <Line x1={p.cx} y1={top} x2={p.cx} y2={cy} stroke="#BF5AF2" strokeWidth={2} />
+                    <Path d={`M${p.cx} ${top} l10 4 l-10 4z`} fill="#BF5AF2" />
+                  </React.Fragment>
+                );
+              })}
+            {xy.map(p =>
+              p.pr ? (
+                <Circle key={`p${p.i}`} cx={p.cx} cy={y(p.value)} r={4} fill="#FFD60A" />
+              ) : xy.length === 1 ? (
+                <Circle key={`p${p.i}`} cx={p.cx} cy={y(p.value)} r={4} fill="#0A84FF" />
+              ) : null
+            )}
+            {heldX != null && (
+              <>
+                <Line x1={heldX} y1={0} x2={heldX} y2={plotBottom} stroke="#E5E5E7" strokeWidth={1} />
+                {heldPoint && (
+                  <Circle
+                    cx={heldPoint.cx}
+                    cy={y(heldPoint.value)}
+                    r={5}
+                    fill="#0A84FF"
+                    stroke="#E5E5E7"
+                    strokeWidth={2}
+                  />
+                )}
+              </>
+            )}
+          </Svg>
+        </View>
+      </GestureDetector>
+      {(key.length > 0 || changeText) && (
+        <View className="flex-row items-start gap-3 mt-2">
+          <View className="flex-1 flex-row flex-wrap gap-x-3.5 gap-y-1">
+            {key.map(k => (
+              <View key={k.label} className="flex-row items-center gap-1.5">
+                {k.mark}
+                <P className="text-[12px] text-[#8e8e93]">{k.label}</P>
+              </View>
+            ))}
+          </View>
+          {changeText && (
+            <P className="text-[12px]" fontFamily="Rubik-Medium">
+              {changeText}
+            </P>
+          )}
+        </View>
       )}
-    </Svg>
+    </View>
   );
 };

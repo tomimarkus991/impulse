@@ -1,4 +1,6 @@
-import { differenceInCalendarDays } from "date-fns";
+import {
+  addMonths, addWeeks, differenceInCalendarDays, format, startOfMonth, startOfWeek, subDays, subMonths,
+} from "date-fns";
 import { setValues } from "./assist";
 import type { BandInfo, ProgressExercise, ProgressSet } from "./types";
 
@@ -19,7 +21,11 @@ export const metricsFor = (exercise: ProgressExercise, sets: ProgressSet[]): Met
   return out;
 };
 
-export type Point = { at: string; workoutId: string; value: number; pr: boolean; flag: boolean };
+export type Point = {
+  at: string; workoutId: string; value: number; pr: boolean; flag: boolean;
+  /** The set that gave the value, for the hold readout */
+  setId: string;
+};
 
 /**
  * One point per session: the best set for the metric. Band points are the negative assistance, so
@@ -46,10 +52,12 @@ export const sessionPoints = (
     });
     const real = values.filter((x): x is number => x != null);
     if (!real.length) continue;
+    const value = Math.max(...real);
     points.push({
       at: group[0].startedAt,
       workoutId,
-      value: Math.max(...real),
+      value,
+      setId: group[values.indexOf(value)].setId,
       pr: group.some(s => prSetIds.has(s.setId)),
       flag: flagWorkoutIds.has(workoutId) || group[0].source === "log",
     });
@@ -57,22 +65,91 @@ export const sessionPoints = (
   return points.sort((a, b) => a.at.localeCompare(b.at));
 };
 
-export type Outcome = { startedAt: string; status: "sick" | "injured" };
+/** A sick or injured day; a long injury (a broken bone) is one row whose finishedAt is the last day off. */
+export type Outcome = {
+  startedAt: string; status: "sick" | "injured"; note?: string | null; finishedAt?: string | null;
+};
+export type IllnessRun = {
+  at: string; status: Outcome["status"]; note: string | null; days: number;
+  /** The last day off, for a long injury saved as one row; drawn as a band instead of a line */
+  until: string | null;
+};
 
-/** The first day of each run of sick or injured days; a gap of more than a day starts a new run. */
-export const illnessStarts = (outcomes: Outcome[]) => {
+/**
+ * Each run of sick or injured days: its first day, its note (which injury) and how many days it
+ * lasted. A gap of more than a day, or a change of status, starts a new run.
+ */
+export const illnessStarts = (outcomes: Outcome[]): IllnessRun[] => {
   const sorted = [...outcomes].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
-  const starts: { at: string; status: Outcome["status"] }[] = [];
+  const runs: IllnessRun[] = [];
+  const span = (o?: Outcome) =>
+    o?.finishedAt ? differenceInCalendarDays(new Date(o.finishedAt), new Date(o.startedAt)) : 0;
   sorted.forEach((o, i) => {
     const prev = sorted[i - 1];
+    const note = o.note?.trim() || null;
+    // A long injury stands on its own; single days next to it don't join it
+    if (span(o) >= 1) {
+      runs.push({ at: o.startedAt, status: o.status, note, days: span(o) + 1, until: o.finishedAt! });
+      return;
+    }
     const continues =
       prev &&
+      span(prev) < 1 &&
       prev.status === o.status &&
       differenceInCalendarDays(new Date(o.startedAt), new Date(prev.startedAt)) <= 1;
-    if (!continues) starts.push({ at: o.startedAt, status: o.status });
+    if (continues) runs[runs.length - 1].days += 1;
+    else runs.push({ at: o.startedAt, status: o.status, note, days: 1, until: null });
   });
-  return starts;
+  return runs;
 };
+
+export const RANGES = ["1M", "2M", "6M", "1Y", "All"] as const;
+export type Range = (typeof RANGES)[number];
+const RANGE_MONTHS: Record<Exclude<Range, "All">, number> = { "1M": 1, "2M": 2, "6M": 6, "1Y": 12 };
+
+/** Where a range begins, counting back from now; All has no start. */
+export const rangeStart = (range: Range, now: Date) =>
+  range === "All" ? null : subMonths(now, RANGE_MONTHS[range]);
+
+/** The points (or illness runs) inside the range. */
+export const inRange = <T extends { at: string }>(items: T[], range: Range, now: Date) => {
+  const start = rangeStart(range, now);
+  return start ? items.filter(i => Date.parse(i.at) >= start.getTime()) : items;
+};
+
+/** The ranges with at least one point, so empty ones can be greyed out. All is always there. */
+export const availableRanges = (items: { at: string }[], now: Date): Range[] =>
+  RANGES.filter(r => r === "All" || inRange(items, r, now).length > 0);
+
+export type DateTick = { t: number; label: string };
+
+/** Keeps at most 6 ticks: every other one (or every third) when there are more */
+const thin = (ticks: DateTick[]) => {
+  const step = Math.ceil(ticks.length / 6);
+  return ticks.filter((_, i) => i % step === 0);
+};
+
+/**
+ * Date labels for a chart spanning t0–t1: Mondays ("9 Nov") up to about two months, month starts
+ * ("Jul") up to a year, and beyond that the start, middle and end with the year ("Jun 2025").
+ */
+export const dateTicks = (t0: number, t1: number): DateTick[] => {
+  const days = (t1 - t0) / 86_400_000;
+  if (days > 400) {
+    return [t0, (t0 + t1) / 2, t1].map(t => ({ t, label: format(new Date(t), "MMM yyyy") }));
+  }
+  const weeks = days <= 70;
+  const ticks: DateTick[] = [];
+  let d = weeks ? startOfWeek(new Date(t0), { weekStartsOn: 1 }) : startOfMonth(new Date(t0));
+  for (; d.getTime() <= t1; d = weeks ? addWeeks(d, 1) : addMonths(d, 1)) {
+    if (d.getTime() >= t0) ticks.push({ t: d.getTime(), label: format(d, weeks ? "d MMM" : "MMM") });
+  }
+  return thin(ticks);
+};
+
+/** The index of the target x closest to the finger, or -1 with none. */
+export const nearestIndex = (xs: number[], x: number) =>
+  xs.reduce((best, v, i) => (best < 0 || Math.abs(v - x) < Math.abs(xs[best] - x) ? i : best), -1);
 
 /** Sessions for the history list, newest first, with each one's sets in order. */
 export const historySessions = (sets: ProgressSet[]) => {
@@ -86,4 +163,51 @@ export const historySessions = (sets: ProgressSet[]) => {
       sets: group.map(s => s.segments),
     }))
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+};
+
+/**
+ * Grid line values for a chart spanning lo–hi, highest first: about 3 on a round step
+ * (1, 2, 2.5 or 5 × a power of ten), so labels read "+25 kg", never "+30.1 kg". Counts use whole steps.
+ */
+export const gridLines = (lo: number, hi: number, whole: boolean) => {
+  const raw = (hi - lo) / 3;
+  if (!(raw > 0)) return [Math.round(lo * 10) / 10];
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10]
+    .map(c => c * mag)
+    .find(v => v >= raw - 1e-9 && (!whole || (v >= 1 && Number.isInteger(v)))) ?? Math.max(1, Math.ceil(raw));
+  const out: number[] = [];
+  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-9; v += step) out.push(Math.round(v * 1e6) / 1e6 + 0);
+  return out.reverse();
+};
+
+/**
+ * Each point's average with the points in the 4 weeks before it: the faint trend line, so one bad
+ * day doesn't read as a drop.
+ */
+export const movingAverage = (points: { at: string; value: number }[], days = 28) =>
+  points.map((p, i) => {
+    const from = subDays(new Date(p.at), days).getTime();
+    const window = points.slice(0, i + 1).filter(q => Date.parse(q.at) >= from);
+    return window.reduce((sum, q) => sum + q.value, 0) / window.length;
+  });
+
+/** How much the line moved over what's shown: last value minus first, null with under two points. */
+export const rangeChange = (points: { value: number }[]) =>
+  points.length < 2 ? null : Math.round((points.at(-1)!.value - points[0].value) * 10) / 10;
+
+/**
+ * A sick or injured run near a session, for the readout: the session falls inside it (days 0) or
+ * it starts or ends up to two days away (days > 0 after the session, < 0 before it).
+ */
+export const illnessNear = (at: string, runs: IllnessRun[]): { run: IllnessRun; days: number } | null => {
+  const day = new Date(at);
+  let best: { run: IllnessRun; days: number } | null = null;
+  for (const run of runs) {
+    const toStart = differenceInCalendarDays(new Date(run.at), day);
+    const toEnd = toStart + run.days - 1;
+    const days = toStart <= 0 && toEnd >= 0 ? 0 : toStart > 0 ? toStart : toEnd;
+    if (Math.abs(days) <= 2 && (!best || Math.abs(days) < Math.abs(best.days))) best = { run, days };
+  }
+  return best;
 };

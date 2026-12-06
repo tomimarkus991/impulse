@@ -57,6 +57,33 @@ const sideLoads = (
   return `${text(left)} / ${text(right)}`;
 };
 
+/**
+ * A set as what was done and the load it shared: `{ what: "5 + 1 × 4 s negative", load: "+60 kg" }`.
+ * Load is "" when there is none, or when segments differ ("9 (+10 kg) + 3" stays in `what`).
+ */
+export const formatSetParts = (
+  segments: SegmentDraft[],
+  kind: ExerciseKind,
+  loadStyle: LoadStyle,
+  bandNames: Map<string, string>
+) => {
+  // A run or ride is one segment: "5.2 km · 26:10 · 11.9 km/h · 148 bpm"
+  if (kind === "distance") return { what: segments[0] ? formatRun(segments[0]) : "—", load: "" };
+  const loads = segments.map(s => load(s, loadStyle, bandNames));
+  const sameLoad = loads.every(l => l === loads[0]);
+  const sideBySide =
+    segments.every(s => s.side !== "both") && segments.every(s => s.kind === "full");
+
+  if (sameLoad)
+    return { what: segments.map(s => value(s, kind)).join(sideBySide ? " " : " + "), load: loads[0] ?? "" };
+  const sides = sideBySide ? sideLoads(segments, loadStyle, bandNames) : null;
+  if (sides) return { what: segments.map(s => value(s, kind)).join(" "), load: sides };
+  return {
+    what: segments.map((s, i) => (loads[i] ? `${value(s, kind)} (${loads[i]})` : value(s, kind))).join(" + "),
+    load: "",
+  };
+};
+
 /** Ghost/confirmed set text: "8 · +14 kg", "12 · Gornation heavy ×2", "5L 5R", "5L 5R · 10/12 kg", "9 + 3 (Gornation heavy)". */
 export const formatSet = (
   segments: SegmentDraft[],
@@ -64,22 +91,8 @@ export const formatSet = (
   loadStyle: LoadStyle,
   bandNames: Map<string, string>
 ) => {
-  // A run or ride is one segment: "5.2 km · 26:10 · 11.9 km/h · 148 bpm"
-  if (kind === "distance") return segments[0] ? formatRun(segments[0]) : "—";
-  const loads = segments.map(s => load(s, loadStyle, bandNames));
-  const sameLoad = loads.every(l => l === loads[0]);
-  const sideBySide =
-    segments.every(s => s.side !== "both") && segments.every(s => s.kind === "full");
-
-  if (sameLoad) {
-    const values = segments.map(s => value(s, kind)).join(sideBySide ? " " : " + ");
-    return loads[0] ? `${values} · ${loads[0]}` : values;
-  }
-  const sides = sideBySide ? sideLoads(segments, loadStyle, bandNames) : null;
-  if (sides) return `${segments.map(s => value(s, kind)).join(" ")} · ${sides}`;
-  return segments
-    .map((s, i) => (loads[i] ? `${value(s, kind)} (${loads[i]})` : value(s, kind)))
-    .join(" + ");
+  const { what, load: shared } = formatSetParts(segments, kind, loadStyle, bandNames);
+  return shared ? `${what} · ${shared}` : what;
 };
 
 /** The set editor's load line: "+20 kg · Medium band", "Bodyweight" / "No weight" when empty. */
@@ -101,4 +114,19 @@ export const formatLoad = (
 export const splitLeadingReps = (text: string) => {
   const m = text.match(/^(\d+)(?=$| [·+])/);
   return m ? { count: m[1], rest: text.slice(m[1].length) } : null;
+};
+
+/**
+ * A set for the chart's hold readout: like History, but a plain count says what it counts
+ * ("10 reps · +6 kg" rather than "10 · +6 kg").
+ */
+export const readoutSet = (
+  segments: SegmentDraft[],
+  kind: ExerciseKind,
+  loadStyle: LoadStyle,
+  bandNames: Map<string, string>
+) => {
+  const { what, load } = formatSetParts(segments, kind, loadStyle, bandNames);
+  const named = kind === "reps" && /^\d+$/.test(what) ? `${what} ${what === "1" ? "rep" : "reps"}` : what;
+  return load ? `${named} · ${load}` : named;
 };

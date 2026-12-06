@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { formatLoad, formatSet, splitLeadingReps } from "../formatSet";
+import { formatLoad, formatSet, formatSetParts, readoutSet, splitLeadingReps } from "../formatSet";
 import type { SegmentDraft } from "../types";
 
 const seg = (s: Partial<SegmentDraft>): SegmentDraft => ({
@@ -154,5 +154,38 @@ describe("formatSet for a distance", () => {
     expect(formatSet([run], "distance", "bodyweight", new Map())).toBe(
       "5.2 km · 26:10 · 11.9 km/h · 148 bpm"
     );
+  });
+});
+
+describe("formatSetParts", () => {
+  it("splits one shared load off the values", () => {
+    expect(
+      formatSetParts([seg({ reps: 5, loadKg: 60 }), seg({ kind: "negative", reps: 1, seconds: 4, loadKg: 60 })], "reps", "bodyweight", names)
+    ).toEqual({ what: "5 + 1 × 4 s negative", load: "+60 kg" });
+  });
+  it("has no load for a bodyweight set", () => {
+    expect(formatSetParts([seg({ reps: 7 })], "reps", "bodyweight", names)).toEqual({ what: "7", load: "" });
+  });
+  it("splits per-side loads off", () => {
+    expect(
+      formatSetParts([seg({ reps: 5, side: "left", loadKg: 10 }), seg({ reps: 5, side: "right", loadKg: 12 })], "reps", "bodyweight", names)
+    ).toEqual({ what: "5L 5R", load: "+10/12 kg" });
+  });
+  it("keeps differing loads inside the values", () => {
+    expect(
+      formatSetParts([seg({ reps: 9, loadKg: 10 }), seg({ reps: 3 })], "reps", "bodyweight", names)
+    ).toEqual({ what: "9 (+10 kg) + 3", load: "" });
+  });
+});
+
+describe("readoutSet", () => {
+  it("names plain reps and keeps the load", () => {
+    expect(readoutSet([seg({ reps: 10, loadKg: 6 })], "reps", "bodyweight", names)).toBe("10 reps · +6 kg");
+    expect(readoutSet([seg({ reps: 1 })], "reps", "bodyweight", names)).toBe("1 rep");
+    expect(readoutSet([seg({ reps: 8, loadKg: 7 })], "reps", "external", names)).toBe("8 reps · 7 kg");
+  });
+  it("leaves anything more than a count as History writes it", () => {
+    expect(readoutSet([seg({ seconds: 40 })], "time", "bodyweight", names)).toBe("40 s");
+    expect(readoutSet([seg({ reps: 5, side: "left" }), seg({ reps: 5, side: "right" })], "reps", "bodyweight", names)).toBe("5L 5R");
   });
 });

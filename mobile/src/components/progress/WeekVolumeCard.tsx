@@ -15,7 +15,7 @@ export const WeekVolumeCard = ({ rows }: { rows: PatternRow[] }) => {
   const scale = Math.max(...rows.flatMap(r => [r.thisWeek, r.avg]), 1);
   return (
     <View className="bg-[#2c2c2b] rounded-2xl p-3.5">
-      <Label left="This week · sets" right="| = 4-wk avg" />
+      <Label left="This week · sets" right="| = 4 week average" />
       <View className="gap-2">
         {rows.map(r => (
           <View key={r.pattern} className="flex-row items-center gap-2">

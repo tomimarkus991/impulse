@@ -41,8 +41,8 @@ export const RecordCards = ({
           onPress={() => onOpen(e.exerciseId)}
           className="flex-row items-center bg-[#2c2c2b] rounded-xl px-3 py-2.5 mr-2 min-w-[130px] gap-3"
         >
-          {/* Sized to its text, so a long value isn't cut off */}
-          <View>
+          {/* At least its text's width, so a long value isn't cut off; grows so the chevron sits at the right */}
+          <View className="grow">
             <P className="text-[14px]" fontFamily="Rubik-Medium" numberOfLines={1}>
               {exercises.get(e.exerciseId)!.name}
             </P>

@@ -7,7 +7,7 @@ import type { ProgressExercise } from "../../workout/progress/types";
 import { P } from "../P";
 import { Chevron, Label } from "./parts";
 
-/** One timeline row: a yellow dot for a PR, a purple dot and badge for a first. */
+/** One timeline row: a yellow dot and PR badge for a PR, a purple dot and badge for a first. */
 export const LatestRow = ({
   event: e,
   name,
@@ -22,7 +22,8 @@ export const LatestRow = ({
   onOpen: (exerciseId: string) => void;
 }) => {
   const pr = e.type === "pr";
-  const badge = e.type === "first" ? "FIRST" : e.type === "no_band" ? "NO BAND" : null;
+  const badge = pr ? "PR" : e.type === "first" ? "FIRST" : "NO BAND";
+  const colour = pr ? "#FFD60A" : "#BF5AF2";
   return (
     <Pressable
       accessibilityRole="button"
@@ -31,21 +32,19 @@ export const LatestRow = ({
     >
       <View
         className="absolute size-3 rounded-full"
-        style={{ left: -21, top: 4, backgroundColor: pr ? "#FFD60A" : "#BF5AF2" }}
+        style={{ left: -21, top: 4, backgroundColor: colour }}
       />
       <View className="flex-1">
         <View className="flex-row flex-wrap items-center gap-1.5">
           <P className="text-[15px] shrink" fontFamily="Rubik-Medium">
             {name} · {eventValue(e, bandNames)}
           </P>
-          {badge && (
-            <View className="border border-[#BF5AF2] rounded-md px-1.5">
-              {/* Colour in style: a colour class loses to P's own text colour */}
-              <P className="text-[11px]" style={{ color: "#BF5AF2" }} fontFamily="Rubik-Medium">
-                {badge}
-              </P>
-            </View>
-          )}
+          <View className="border rounded-md px-1.5" style={{ borderColor: colour }}>
+            {/* Colour in style: a colour class loses to P's own text colour */}
+            <P className="text-[11px]" style={{ color: colour }} fontFamily="Rubik-Medium">
+              {badge}
+            </P>
+          </View>
         </View>
         <P className="text-[13px] text-[#8e8e93]">{eventDetail(e, now)}</P>
       </View>

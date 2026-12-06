@@ -1,5 +1,8 @@
 import { describe, expect, it } from "@jest/globals";
-import { historySessions, illnessStarts, metricsFor, sessionPoints } from "../chart";
+import {
+  availableRanges, dateTicks, gridLines, historySessions, illnessNear, illnessStarts, inRange, metricsFor,
+  movingAverage, nearestIndex, rangeChange, rangeStart, sessionPoints,
+} from "../chart";
 import type { BandInfo, ProgressExercise, ProgressSet } from "../types";
 import type { SegmentDraft } from "../../types";
 
@@ -46,6 +49,11 @@ describe("sessionPoints", () => {
     );
     expect(pts.map(p => [p.flag])).toEqual([[false], [true]]);
   });
+  it("names the session's best set", () => {
+    const a = set("a", "2025-03-01", { reps: 5, loadKg: 10 });
+    const b = set("a", "2025-03-01", { reps: 3, loadKg: 12.5 });
+    expect(sessionPoints([a, b], "load", bands, new Set(), new Set())[0].setId).toBe(b.setId);
+  });
 });
 
 describe("illnessStarts", () => {
@@ -58,10 +66,25 @@ describe("illnessStarts", () => {
         { startedAt: "2025-03-11T08:00:00.000Z", status: "injured" },
       ])
     ).toEqual([
-      { at: "2025-03-01T08:00:00.000Z", status: "sick" },
-      { at: "2025-03-10T08:00:00.000Z", status: "sick" },
-      { at: "2025-03-11T08:00:00.000Z", status: "injured" },
+      { at: "2025-03-01T08:00:00.000Z", status: "sick", note: null, days: 2, until: null },
+      { at: "2025-03-10T08:00:00.000Z", status: "sick", note: null, days: 1, until: null },
+      { at: "2025-03-11T08:00:00.000Z", status: "injured", note: null, days: 1, until: null },
     ]);
+  });
+  it("keeps the first day's note, e.g. which injury", () => {
+    const [run] = illnessStarts([
+      { startedAt: "2025-03-01T08:00:00.000Z", status: "injured", note: "Rotator cuff injury" },
+      { startedAt: "2025-03-02T08:00:00.000Z", status: "injured", note: null },
+    ]);
+    expect([run.note, run.days]).toEqual(["Rotator cuff injury", 2]);
+  });
+  it("counts a long injury's days to its finishedAt and keeps it apart from days beside it", () => {
+    const broken = {
+      startedAt: "2025-09-12T06:00:00.000Z", finishedAt: "2025-10-17T20:59:59.000Z",
+      status: "injured" as const, note: "Broken left index finger",
+    };
+    const runs = illnessStarts([{ startedAt: "2025-09-11T08:00:00.000Z", status: "injured" }, broken]);
+    expect(runs.map(r => [r.days, r.until])).toEqual([[1, null], [36, "2025-10-17T20:59:59.000Z"]]);
   });
 });
 
@@ -69,5 +92,96 @@ describe("historySessions", () => {
   it("groups sets by workout, newest first", () => {
     const h = historySessions([set("a", "2025-03-01", { reps: 5 }), set("a", "2025-03-01", { reps: 4 }), set("b", "2025-03-04", { reps: 6 }, "log")]);
     expect(h.map(s => [s.workoutId, s.sets.length, s.source])).toEqual([["b", 1, "log"], ["a", 2, "app"]]);
+  });
+});
+
+describe("gridLines", () => {
+  it("puts lines on round values, not on the data's own ends", () => {
+    // 0.1 to 60 kg with 10 % padding: no "+30.1 kg"
+    expect(gridLines(0.1 - 6, 60 + 6, false)).toEqual([50, 25, 0]);
+  });
+  it("uses whole steps for counts", () => {
+    expect(gridLines(4.8, 7.2, true)).toEqual([7, 6, 5]);
+  });
+  it("allows 2.5 kg steps", () => {
+    expect(gridLines(2, 9.5, false)).toEqual([7.5, 5, 2.5]);
+  });
+});
+
+describe("ranges", () => {
+  const now = new Date("2026-12-06T12:00:00.000Z");
+  const at = (d: string) => ({ at: `${d}T08:00:00.000Z` });
+
+  it("starts a range that many months back; All has no start", () => {
+    // Local dates: across a clock change the UTC hour moves, the day doesn't
+    expect(rangeStart("2M", new Date(2026, 11, 6, 12))).toEqual(new Date(2026, 9, 6, 12));
+    expect(rangeStart("1Y", new Date(2026, 11, 6, 12))).toEqual(new Date(2025, 11, 6, 12));
+    expect(rangeStart("All", now)).toBeNull();
+  });
+  it("keeps what's inside the range", () => {
+    const pts = [at("2026-05-01"), at("2026-11-20"), at("2026-12-01")];
+    expect(inRange(pts, "1M", now)).toEqual([at("2026-11-20"), at("2026-12-01")]);
+    expect(inRange(pts, "All", now)).toEqual(pts);
+  });
+  it("offers the ranges with a session in them, and always All", () => {
+    expect(availableRanges([at("2026-09-20")], now)).toEqual(["6M", "1Y", "All"]);
+  });
+});
+
+describe("dateTicks", () => {
+  const t = (d: string) => Date.parse(`${d}T12:00:00`);
+  it("labels weeks for a month or two", () => {
+    const ticks = dateTicks(t("2026-11-06"), t("2026-12-06"));
+    expect(ticks.map(k => k.label)).toEqual(["9 Nov", "16 Nov", "23 Nov", "30 Nov"]);
+  });
+  it("labels months for half a year, at most 6", () => {
+    expect(dateTicks(t("2026-06-06"), t("2026-12-06")).map(k => k.label)).toEqual(["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]);
+    expect(dateTicks(t("2025-12-06"), t("2026-12-06")).map(k => k.label)).toEqual(["Jan", "Mar", "May", "Jul", "Sep", "Nov"]);
+  });
+  it("labels start, middle and end with the year for longer spans", () => {
+    const ticks = dateTicks(t("2025-06-24"), t("2026-12-06"));
+    expect(ticks.map(k => k.label)).toEqual(["Jun 2025", "Mar 2026", "Dec 2026"]);
+  });
+});
+
+describe("nearestIndex", () => {
+  it("is the target closest to the finger", () => {
+    expect(nearestIndex([10, 50, 90], 62)).toBe(1);
+    expect(nearestIndex([10, 50, 90], 200)).toBe(2);
+    expect(nearestIndex([], 5)).toBe(-1);
+  });
+});
+
+describe("movingAverage", () => {
+  const p = (d: string, value: number) => ({ at: `${d}T08:00:00.000Z`, value });
+  it("averages each point with the ones in the 4 weeks before it", () => {
+    const pts = [p("2026-01-01", 4), p("2026-01-15", 6), p("2026-01-29", 2), p("2026-03-01", 10)];
+    // 29 Jan: 1 Jan is exactly 28 days back, so it counts
+    expect(movingAverage(pts)).toEqual([4, 5, 4, 10]);
+  });
+});
+
+describe("rangeChange", () => {
+  it("is the last value minus the first, none with under two points", () => {
+    expect(rangeChange([{ value: 6 }, { value: 9 }, { value: 7.5 }])).toBe(1.5);
+    expect(rangeChange([{ value: 6 }])).toBeNull();
+  });
+});
+
+describe("illnessNear", () => {
+  // Local times, as outcomes start at local midnight, so the test works in any time zone
+  const local = (d: string) => new Date(`${d}T00:00:00`).toISOString();
+  const run = (at: string, days: number, status: "sick" | "injured" = "injured") =>
+    ({ at: local(at), status, note: null, days, until: null });
+  const noon = (d: string) => new Date(`${d}T12:00:00`).toISOString();
+  it("finds a run up to two days away, or one the session falls inside", () => {
+    const runs = [run("2026-12-04", 1), run("2026-11-10", 3, "sick")];
+    expect(illnessNear(noon("2026-12-03"), runs)).toEqual({ run: runs[0], days: 1 });
+    expect(illnessNear(noon("2026-11-12"), runs)).toEqual({ run: runs[1], days: 0 });
+    expect(illnessNear(noon("2026-11-25"), runs)).toBeNull();
+  });
+  it("finds a session in the middle of a long injury", () => {
+    const runs = [run("2025-09-12", 36)];
+    expect(illnessNear(noon("2025-10-01"), runs)).toEqual({ run: runs[0], days: 0 });
   });
 });
