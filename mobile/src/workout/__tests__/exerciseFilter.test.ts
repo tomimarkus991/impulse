@@ -200,6 +200,23 @@ describe("countBy", () => {
     );
     expect(Object.fromEntries(counts)).toEqual({ vertical_pull: 1, vertical_push: 1, core: 1 });
   });
+
+  it("counts each logged-as kind for the tiles, keeping the other filters", () => {
+    const list = [
+      ex("a"),
+      ex("b", { kind: "time" }),
+      ex("c", { kind: "time" }),
+      ex("d", { kind: "distance", loadStyle: "external" }),
+    ];
+    const counts = countBy(
+      list,
+      f({ kind: "reps", load: "bodyweight" }),
+      () => null,
+      "kind",
+      e => e.kind
+    );
+    expect(Object.fromEntries(counts)).toEqual({ reps: 1, time: 2 });
+  });
 });
 
 describe("activeFilterCount", () => {

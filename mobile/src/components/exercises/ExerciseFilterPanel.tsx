@@ -1,4 +1,3 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import React, { memo, useCallback, useDeferredValue, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Switch, View } from "react-native";
 import Animated, {
@@ -116,54 +115,77 @@ const AnyOf = <T extends string>({
   />
 );
 
-const KIND_ICON: Record<ExerciseKind, React.ComponentProps<typeof Ionicons>["name"]> = {
-  reps: "repeat",
-  time: "pause",
-  duration: "timer-outline",
-  distance: "location-outline",
+/** Each kind's emoji, colour when picked, and a sample of what it logs, for first-timers */
+const KIND_LOOK: Record<ExerciseKind, { emoji: string; color: string; example: string }> = {
+  reps: { emoji: "🔁", color: "#30D158", example: "3 × 10" },
+  time: { emoji: "⏸", color: "#64d2ff", example: "0:30" },
+  duration: { emoji: "⏱", color: "#FFD60A", example: "20 min" },
+  distance: { emoji: "📍", color: "#FF9F0A", example: "5 km" },
 };
 
-/** A "Logged as" tile: icon and kind; a green border when picked. */
+/** A "Logged as" tile: the Pattern tile's lip, with an emoji, a sample and a count. */
 const KindTile = ({
   kind,
+  count,
   selected,
   onPress,
 }: {
   kind: ExerciseKind;
+  count: number;
   selected: boolean;
   onPress: () => void;
-}) => (
-  <Pressable
-    accessibilityRole="button"
-    accessibilityState={{ selected }}
-    accessibilityLabel={`Logged as ${KIND_SHORT[kind]}`}
-    accessibilityHint={selected ? "Shows every kind again" : undefined}
-    onPress={onPress}
-    style={({ pressed }) => ({
-      flex: 1,
-      height: 52,
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 10,
-      paddingHorizontal: 14,
-      borderRadius: 12,
-      borderWidth: 2,
-      borderColor: selected ? "#30D158" : "transparent",
-      backgroundColor: "#2a2a29",
-      transform: [{ scale: pressed ? 0.97 : 1 }],
-    })}
-  >
-    <Ionicons name={KIND_ICON[kind]} size={20} color={selected ? "#fff" : "#8e8e93"} />
-    <P
-      className="text-[15px]"
-      fontFamily="Rubik-SemiBold"
-      numberOfLines={1}
-      style={{ color: selected ? "#fff" : "#c7c7cc" }}
+}) => {
+  const { emoji, color, example } = KIND_LOOK[kind];
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      accessibilityLabel={`Logged as ${KIND_SHORT[kind]}, for example ${example}, ${count} exercises`}
+      accessibilityHint={selected ? "Shows every kind again" : undefined}
+      onPress={onPress}
+      style={{ flex: 1 }}
     >
-      {KIND_SHORT[kind]}
-    </P>
-  </Pressable>
-);
+      {({ pressed }) => (
+        <Lip
+          pressed={pressed}
+          lip={4}
+          sink={2}
+          color={selected ? color : "#3a3a39"}
+          lipColor={selected ? "rgba(0,0,0,0.35)" : "#1f1f1e"}
+          radius={14}
+          height={60}
+          faceStyle={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 9,
+            paddingHorizontal: 11,
+          }}
+        >
+          <P className="text-[20px]" accessible={false}>
+            {emoji}
+          </P>
+          <View className="flex-1">
+            <P
+              className="text-[14px]"
+              fontFamily="Rubik-SemiBold"
+              numberOfLines={1}
+              style={{ color: selected ? "#111" : "#E5E5E7" }}
+            >
+              {KIND_SHORT[kind]}
+            </P>
+            <P
+              className="text-[12px]"
+              numberOfLines={1}
+              style={{ color: selected ? "#111111aa" : "#8e8e93" }}
+            >
+              {`${example} · ${count} exercises`}
+            </P>
+          </View>
+        </Lip>
+      )}
+    </Pressable>
+  );
+};
 
 /**
  * A big pattern tile in the pattern's colour when picked, grey when not. Memoised with a stable
@@ -561,6 +583,13 @@ export const ExerciseFilterPanel = ({
     [contentTab, exercises, counted]
   );
 
+  const kindCounts = useMemo(
+    () =>
+      contentTab === "more"
+        ? countBy(exercises, counted, exerciseInfo, "kind", e => e.kind as ExerciseKind, toFilm)
+        : new Map<string, number>(),
+    [contentTab, exercises, counted]
+  );
   const levelCounts = useMemo(
     () =>
       contentTab === "more"
@@ -684,6 +713,7 @@ export const ExerciseFilterPanel = ({
                     <KindTile
                       key={k}
                       kind={k}
+                      count={kindCounts.get(k) ?? 0}
                       selected={draft.kind === k}
                       // The picked tile again clears it: any kind
                       onPress={() => set({ kind: draft.kind === k ? null : k })}
