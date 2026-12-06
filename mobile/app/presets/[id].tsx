@@ -806,14 +806,17 @@ export default function TemplateEditorScreen() {
             They go to the end of the section and leave their supersets.
           </P>
         </View>
-        {SECTIONS.map(section => (
-          <RealButton
-            key={section}
-            variant="neutral"
-            title={SECTION_LABEL[section]}
-            onPress={() => moveSelected(section)}
-          />
-        ))}
+        {/* The section they are all in already isn't a move */}
+        {SECTIONS.filter(section => !selectedItems.every(i => i.section === section)).map(
+          section => (
+            <RealButton
+              key={section}
+              variant="neutral"
+              title={SECTION_LABEL[section]}
+              onPress={() => moveSelected(section)}
+            />
+          )
+        )}
       </Sheet>
 
       {askRemove && (
