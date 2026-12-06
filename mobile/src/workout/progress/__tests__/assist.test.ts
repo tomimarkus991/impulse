@@ -54,6 +54,12 @@ describe("setValues", () => {
     const v = setValues([seg({ side: "left", reps: 6 }), seg({ side: "right", reps: 5 })], bands);
     expect(v.reps).toBe(5);
   });
+  it("calls a per-side set no-band only when both sides are", () => {
+    const v = setValues([seg({ side: "left", reps: 5 }), seg({ side: "right", reps: 5, bands: band("red") })], bands);
+    expect(v.noBand).toBe(false);
+    expect(v.banded).toBe(true);
+    expect(setValues([seg({ side: "left", reps: 5 }), seg({ side: "right", reps: 5 })], bands).noBand).toBe(true);
+  });
   it("has no per-side value when one side is missing", () => {
     expect(setValues([seg({ side: "left", reps: 6 })], bands).reps).toBeNull();
   });

@@ -88,6 +88,59 @@ describe("bumpRows", () => {
     const sets = [sides(10, 9)];
     expect(bumpRows({ ...base, last: entry(sets, 10, 1), rows: sets })).toBeNull();
   });
+  const sides = (l: Partial<SegmentDraft>, r: Partial<SegmentDraft>): SetDraft => ({
+    warmup: false,
+    segments: [
+      { kind: "full", side: "left", reps: null, seconds: null, loadKg: null, bands: [], ...l },
+      { kind: "full", side: "right", reps: null, seconds: null, loadKg: null, bands: [], ...r },
+    ],
+  });
+  it("bumps both sides of a per-side reps set", () => {
+    const sets = [sides({ reps: 10, loadKg: 20 }, { reps: 10, loadKg: 20 }), sides({ reps: 10, loadKg: 20 }, { reps: 10, loadKg: 20 })];
+    const out = bumpRows({ ...base, targetMin: 8, last: entry(sets, 10, 2), rows: sets });
+    expect(out?.rows.map(r => r?.segments.map(s => [s.loadKg, s.reps]))).toEqual([
+      [[22.5, 8], [22.5, 8]],
+      [[22.5, 8], [22.5, 8]],
+    ]);
+  });
+  it("adds the time step to both sides of a per-side hold", () => {
+    const sets = [sides({ seconds: 30 }, { seconds: 30 })];
+    const out = bumpRows({ ...base, kind: "time", targetMin: 20, last: entry(sets, 30, 1), rows: sets });
+    expect(out?.rows[0]?.segments.map(s => s.seconds)).toEqual([35, 35]);
+  });
+  it("keeps a drop segment's own reps", () => {
+    const drop: SetDraft = {
+      warmup: false,
+      segments: [
+        { kind: "full", side: "both", reps: 10, seconds: null, loadKg: 20, bands: [] },
+        { kind: "full", side: "both", reps: 4, seconds: null, loadKg: 10, bands: [] },
+      ],
+    };
+    const out = bumpRows({ ...base, last: entry([drop], 10, 1), rows: [drop] });
+    expect(out?.rows[0]?.segments.map(s => [s.loadKg, s.reps])).toEqual([[22.5, 6], [10, 4]]);
+  });
+  it("lightens a rated band only to a rated band, an unrated one only to an unrated one", () => {
+    const mixed: BandInfo[] = [
+      { id: "red", name: "Red", assistKg: 5, strength: "medium" },
+      { id: "old", name: "Old", assistKg: null, strength: "extra_heavy" },
+      { id: "oldLight", name: "Old light", assistKg: null, strength: "light" },
+    ];
+    const red = [row({ reps: 10, bands: band("red") })];
+    expect(bumpRows({ ...base, bands: mixed, last: entry(red, 10, 1), rows: red })?.rows[0]?.segments[0].bands).toEqual([]);
+    const old = [row({ reps: 10, bands: band("old") })];
+    expect(bumpRows({ ...base, bands: mixed, last: entry(old, 10, 1), rows: old })?.rows[0]?.segments[0].bands).toEqual(band("oldLight"));
+  });
+  it("doesn't bump a reps row with 0 kg and no band", () => {
+    const zero = [row({ reps: 10, loadKg: 0 })];
+    expect(bumpRows({ ...base, last: entry(zero, 10, 1), rows: zero })).toBeNull();
+  });
+  it("bumps only the rows of the bump's kind", () => {
+    const rows = [row({ reps: 10, loadKg: 15 }), row({ reps: 10, bands: band("mid") })];
+    const out = bumpRows({ ...base, last: entry(rows, 10, 2), rows });
+    expect(out?.kind).toBe("kg");
+    expect(out?.rows[0]?.segments[0]).toMatchObject({ loadKg: 17.5, reps: 6 });
+    expect(out?.rows[1]).toBe(rows[1]);
+  });
   it("ignores warm-ups when checking", () => {
     const withWarmup = [{ ...row({ reps: 5, loadKg: 5 }), warmup: true }, ...hit];
     expect(bumpRows({ ...base, last: entry(withWarmup), rows: hit })?.kind).toBe("kg");

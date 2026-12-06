@@ -47,8 +47,12 @@ const sideValues = (segs: SegmentDraft[], bands: Map<string, BandInfo>) => {
 export const setValues = (segments: SegmentDraft[], bands: Map<string, BandInfo>): SetValues => {
   const full = segments.filter(s => s.kind === "full");
   const perSide = full.some(s => s.side !== "both");
+  const noBandOn = (segs: SegmentDraft[]) => segs.some(s => !s.bands.length && did(s));
   const flags = {
-    noBand: full.some(s => !s.bands.length && did(s)),
+    // Per side: no band only when both sides have a no-band segment; banded when either has a band
+    noBand: perSide
+      ? noBandOn(full.filter(s => s.side !== "right")) && noBandOn(full.filter(s => s.side !== "left"))
+      : noBandOn(full),
     banded: full.some(s => s.bands.length > 0 && did(s)),
   };
   if (!perSide) return { ...sideValues(full, bands), ...flags };

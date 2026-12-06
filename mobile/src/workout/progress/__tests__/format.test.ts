@@ -33,4 +33,14 @@ describe("eventValue", () => {
   it("shows the PR's own value", () => {
     expect(eventValue({ type: "pr", kind: "load", values: { kg: 22.5 }, segments: [{ kind: "full", side: "both", reps: 3, seconds: null, loadKg: 22.5, bands: [] }] } as never, names)).toBe("+22.5 kg × 3");
   });
+  it("takes the count from the segment holding the PR value", () => {
+    const full = (p: object) => ({ kind: "full", side: "both", reps: null, seconds: null, loadKg: null, bands: [], ...p });
+    expect(eventValue({ type: "pr", kind: "load", values: { kg: 22.5 }, segments: [full({ reps: 5, loadKg: 20 }), full({ reps: 3, loadKg: 22.5 })] } as never, names)).toBe("+22.5 kg × 3");
+    const red = [{ equipmentId: "red", wraps: 1 }];
+    const green = [{ equipmentId: "green", wraps: 1 }];
+    expect(eventValue({ type: "pr", kind: "band", values: { bandIds: ["red"] }, segments: [full({ reps: 8, bands: green }), full({ reps: 4, bands: red })] } as never, names)).toBe("Red × 4");
+  });
+  it("leaves out the count when there is none", () => {
+    expect(eventValue({ type: "pr", kind: "load", values: { kg: 22.5 }, segments: [{ kind: "full", side: "both", reps: null, seconds: null, loadKg: 22.5, bands: [] }] } as never, names)).toBe("+22.5 kg");
+  });
 });

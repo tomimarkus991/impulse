@@ -2,14 +2,15 @@ import type { ExerciseKind } from "../db/types";
 import { ghostSets, replaceLoad, withBands } from "./ghostValues";
 import { bandAssist } from "./progress/assist";
 import type { BandInfo } from "./progress/types";
-import type { HistoryEntry, SetDraft } from "./types";
+import type { HistoryEntry, SegmentDraft, SetDraft } from "./types";
 
 type Shape = "kg" | "band" | "none";
 const shapeOf = (set: SetDraft | null): Shape => {
   const first = set?.segments[0];
   if (!first) return "none";
-  if (first.bands.length && first.loadKg == null) return "band";
-  if (first.loadKg != null && !first.bands.length) return "kg";
+  const kg = (first.loadKg ?? 0) > 0;
+  if (first.bands.length && !kg) return "band";
+  if (kg && !first.bands.length) return "kg";
   return "none";
 };
 
@@ -101,23 +102,42 @@ export const bumpRows = ({
       const weakest = [...ids].sort((a, b) => assistOf(a) - assistOf(b))[0];
       return ids.filter(id => id !== weakest);
     }
-    const cur = bandAssist([{ equipmentId: ids[0], wraps: 1 }], byId) ?? 0;
-    const next = owned.filter(b => assistOf(b.id) < cur).at(-1);
+    // A rated band steps down among rated bands, an unrated one among unrated bands by strength
+    const cur = byId.get(ids[0]);
+    const next =
+      cur?.assistKg != null
+        ? owned.filter(b => b.assistKg != null && b.assistKg < cur.assistKg!).at(-1)
+        : owned.filter(b => b.assistKg == null && assistOf(b.id) < assistOf(ids[0])).at(-1);
     return next ? [next.id] : [];
   };
+  /** The starting work's segments: the first, and on a per-side set the other side's first too */
+  const leads = (set: SetDraft): Set<number> => {
+    const s0 = set.segments[0];
+    const out = new Set([0]);
+    if (s0.side !== "both") {
+      const other = s0.side === "left" ? "right" : "left";
+      const i = set.segments.findIndex(s => s.kind === "full" && s.side === other);
+      if (i >= 0) out.add(i);
+    }
+    return out;
+  };
+  const onLeads = (set: SetDraft, f: (s: SegmentDraft) => SegmentDraft): SetDraft => {
+    const lead = leads(set);
+    return { ...set, segments: set.segments.map((s, i) => (lead.has(i) ? f(s) : s)) };
+  };
   const withCount = (set: SetDraft): SetDraft =>
-    targetMin == null
-      ? set
-      : { ...set, segments: set.segments.map((s, i) => (i === 0 ? { ...s, ...(kind === "time" ? { seconds: targetMin } : { reps: targetMin }) } : s)) };
+    targetMin == null ? set : onLeads(set, s => ({ ...s, ...(kind === "time" ? { seconds: targetMin } : { reps: targetMin }) }));
+  const rowShape: Record<BumpKind, Shape> = { kg: "kg", band: "band", time: "none" };
 
   return {
     kind: bumpKind,
     rows: rows.map(r => {
-      if (!r) return r;
+      // A row of another kind than the bump's stays as it is
+      if (!r || shapeOf(r) !== rowShape[bumpKind]) return r;
       const s0 = r.segments[0];
       if (bumpKind === "kg") return withCount(replaceLoad(r, round((s0.loadKg ?? 0) + loadStepKg)));
       if (bumpKind === "band") return withCount(withBands(r, lighterBands(s0.bands.map(b => b.equipmentId))));
-      return { ...r, segments: r.segments.map((s, i) => (i === 0 ? { ...s, seconds: (s.seconds ?? 0) + timeStepSec } : s)) };
+      return onLeads(r, s => ({ ...s, seconds: (s.seconds ?? 0) + timeStepSec }));
     }),
   };
 };

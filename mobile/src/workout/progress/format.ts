@@ -1,4 +1,5 @@
 import { differenceInCalendarDays, format } from "date-fns";
+import type { SegmentDraft } from "../types";
 import { PR_ORDER, type Best, type PrKind, type ProgressEvent } from "./records";
 
 const kg = (n: number) => `+${n} kg`;
@@ -44,10 +45,17 @@ export const eventDetail = (e: Pick<ProgressEvent, "type" | "kind" | "startedAt"
 
 /** The feed row's value: the PR's own number, or the set's reps / seconds for a first. */
 export const eventValue = (e: ProgressEvent, names: Map<string, string>): string => {
-  const top = e.segments.find(s => s.kind === "full");
-  const count = top?.reps != null ? `${top.reps}` : top?.seconds != null ? `${top.seconds} s` : "";
-  if (e.type === "pr" && e.kind === "load" && e.values.kg != null) return `${kg(e.values.kg)} × ${count}`;
-  if (e.type === "pr" && e.kind === "band") return `${bandLabel(e.values.bandIds, names)} × ${count}`;
+  const full = e.segments.filter(s => s.kind === "full");
+  const top = full[0];
+  const countOf = (s: SegmentDraft | undefined) =>
+    s?.reps != null ? `${s.reps}` : s?.seconds != null ? `${s.seconds} s` : "";
+  const count = countOf(top);
+  // " × n" from the segment that holds the PR value; nothing when it has no count
+  const times = (s: SegmentDraft | undefined) => (countOf(s) ? ` × ${countOf(s)}` : "");
+  const sameBands = (s: SegmentDraft) => s.bands.map(b => b.equipmentId).join("|") === e.values.bandIds.join("|");
+  if (e.type === "pr" && e.kind === "load" && e.values.kg != null)
+    return `${kg(e.values.kg)}${times(full.find(s => s.loadKg === e.values.kg))}`;
+  if (e.type === "pr" && e.kind === "band") return `${bandLabel(e.values.bandIds, names)}${times(full.find(sameBands))}`;
   if (e.type === "pr" && e.kind === "hold" && e.values.seconds != null) return `${e.values.seconds} s`;
   if (e.type === "pr" && e.kind === "reps" && e.values.reps != null) return `${e.values.reps} reps`;
   return top?.reps != null ? `${top.reps} ${top.reps === 1 ? "rep" : "reps"}` : count;
