@@ -397,6 +397,18 @@ export default function TemplateEditorScreen() {
       () => saveTemplateLayout(changes)
     );
   };
+  // A superset can move cards and end an old superset, so Undo puts every touched row back
+  const supersetSelected = () => {
+    const changes = group(items, selected);
+    if (!changes.length) return;
+    const letter = changes.find(c => selected.includes(c.id))?.supersetGroup;
+    withUndo(
+      `Superset ${letter} made`,
+      selected.length,
+      changes.map(c => c.id),
+      () => saveTemplateLayout(changes)
+    );
+  };
   const removeSelected = () => {
     const ids = selected;
     setAskRemove(false);
@@ -673,7 +685,7 @@ export default function TemplateEditorScreen() {
                       variant="neutral"
                       disabled={!superset}
                       onPress={() => {
-                        if (superset?.kind === "group") applyLayout(group(items, selected));
+                        if (superset?.kind === "group") supersetSelected();
                         if (superset?.kind === "split")
                           applyLayout(superset.groups.flatMap(g => ungroup(items, g)));
                       }}
