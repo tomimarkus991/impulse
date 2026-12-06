@@ -7,6 +7,7 @@ import { eventSubline } from "../../../utils/week";
 import { isMissed } from "../../../workout/eventOutcome";
 import { resolveEventPreset } from "../../../workout/planWorkout";
 import { readinessLevel, withReadinessLabel } from "../../../workout/readiness";
+import { rpeInfo, withRpeLabel } from "../../../workout/rpe";
 import { P } from "../../P";
 import { HeroBackdrop } from "../../presets/PresetHero";
 import { Lip } from "../../ui/Lip";
@@ -41,7 +42,7 @@ export const WeekEventCard = ({
   notes,
   onPress,
 }: Props) => {
-  const { presets, workoutStatus, workoutReadiness } = useEvent();
+  const { presets, workoutStatus, workoutReadiness, workoutRpe } = useEvent();
   const preset = resolveEventPreset(event, presets);
   const exerciseCount = preset ? (templateCounts.get(preset.id) ?? 0) : null;
   const status = workoutStatus.get(event.id);
@@ -55,6 +56,7 @@ export const WeekEventCard = ({
   const missed = isMissed(status, isRestPreset(preset ?? event));
   const readinessValue = workoutReadiness.get(event.id);
   const readiness = readinessLevel(readinessValue ?? null);
+  const rpe = workoutRpe.get(event.id);
   // Start needs a template to copy; Resume only needs the running session
   const showStart = isToday && preset != null && (status === "active" || !!exerciseCount);
 
@@ -68,9 +70,9 @@ export const WeekEventCard = ({
     // rendered without background on Android. Today is marked by the blue weekday only.
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={withReadinessLabel(
-        subline ? `${event.title}, ${subline}` : event.title,
-        readinessValue
+      accessibilityLabel={withRpeLabel(
+        withReadinessLabel(subline ? `${event.title}, ${subline}` : event.title, readinessValue),
+        rpe
       )}
       onPress={onPress}
       onPressIn={() => setPressed(true)}
@@ -111,7 +113,8 @@ export const WeekEventCard = ({
               </P>
             )}
           </View>
-          {readiness && (
+          {/* One chip holds both: how ready you were, then how hard it was */}
+          {(readiness || rpe != null) && (
             <View
               className="flex-row items-center"
               style={{
@@ -123,10 +126,38 @@ export const WeekEventCard = ({
               }}
               accessible={false}
             >
-              <Battery level={readiness} width={20} />
-              <P className="text-[11px] text-white" fontFamily="Rubik-SemiBold">
-                {readiness.label}
-              </P>
+              {readiness && (
+                <>
+                  <Battery level={readiness} width={20} />
+                  <P className="text-[11px] text-white" fontFamily="Rubik-SemiBold">
+                    {readiness.label}
+                  </P>
+                </>
+              )}
+              {readiness && rpe != null && (
+                <View
+                  style={{
+                    width: 1,
+                    height: 12,
+                    marginHorizontal: 3,
+                    backgroundColor: "rgba(255,255,255,0.35)",
+                  }}
+                />
+              )}
+              {rpe != null && (
+                <>
+                  <P
+                    className="text-[11px]"
+                    fontFamily="Rubik-Bold"
+                    style={{ color: rpeInfo(rpe).color }}
+                  >
+                    {rpe}
+                  </P>
+                  <P className="text-[11px] text-white" fontFamily="Rubik-SemiBold">
+                    {rpeInfo(rpe).word}
+                  </P>
+                </>
+              )}
             </View>
           )}
           {showStart && <StartEventWorkoutButton event={event} preset={preset} />}

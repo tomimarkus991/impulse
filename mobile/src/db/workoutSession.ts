@@ -8,6 +8,7 @@ import { pickLastEntry, startingLoad } from "../workout/ghostValues";
 import { DEFAULT_REST_SEC } from "../workout/restInput";
 import { resumeChanges } from "../workout/pause";
 import { readinessByEvent } from "../workout/readiness";
+import { rpeByEvent } from "../workout/rpe";
 import { parsePlannedDrafts, withPlannedDraft } from "../workout/plannedDrafts";
 import { planFromTemplate } from "../workout/planWorkout";
 import { splitForStep } from "../workout/changeStep";
@@ -115,7 +116,7 @@ export const getWorkoutForEvent = async (eventId: number) =>
   (await db.select().from(workoutsTable).where(eq(workoutsTable.eventId, eventId)).limit(1))[0] ??
   null;
 
-/** eventId → status, and eventId → readiness where one was picked, from one query. */
+/** eventId → status, and eventId → readiness and effort where picked, from one query. */
 export const loadWorkoutStatuses = async () => {
   const rows = (
     await db
@@ -123,6 +124,7 @@ export const loadWorkoutStatuses = async () => {
         eventId: workoutsTable.eventId,
         status: workoutsTable.status,
         readiness: workoutsTable.readiness,
+        rpe: workoutsTable.rpe,
       })
       .from(workoutsTable)
       .where(isNotNull(workoutsTable.eventId))
@@ -130,6 +132,7 @@ export const loadWorkoutStatuses = async () => {
   return {
     status: new Map(rows.map(r => [r.eventId, r.status])),
     readiness: readinessByEvent(rows),
+    rpe: rpeByEvent(rows),
   };
 };
 

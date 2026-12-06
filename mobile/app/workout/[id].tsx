@@ -652,7 +652,11 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                   // Saves straight away, without "This workout is finished": Undo puts it back
                   onChange={n => {
                     const before = workout.rpe;
-                    updateWorkout(workout.id, { rpe: n }).then(reload);
+                    // The calendar card's effort reads the workout status
+                    updateWorkout(workout.id, { rpe: n }).then(() => {
+                      reload();
+                      reloadWorkoutStatus();
+                    });
                     setToast({
                       id: toastId.current++,
                       title: "RPE saved",
@@ -661,7 +665,10 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                       action: {
                         label: "Undo",
                         onPress: () => {
-                          updateWorkout(workout.id, { rpe: before }).then(reload);
+                          updateWorkout(workout.id, { rpe: before }).then(() => {
+                            reload();
+                            reloadWorkoutStatus();
+                          });
                           setToast({
                             id: toastId.current++,
                             title: "Undone",
@@ -684,7 +691,11 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                   value={workout.readiness}
                   onPick={value => {
                     setReadinessReopened(false);
-                    updateWorkout(workout.id, { readiness: value }).then(reload);
+                    updateWorkout(workout.id, { readiness: value }).then(() => {
+                      reload();
+                      // The calendar card's readiness battery reads the workout status
+                      reloadWorkoutStatus();
+                    });
                   }}
                   onDismiss={() => {
                     setReadinessReopened(false);

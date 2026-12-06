@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { RPE_VALUES, rpeInfo } from "../rpe";
+import { RPE_VALUES, pillRpe, rpeByEvent, rpeInfo, withRpeLabel } from "../rpe";
 
 describe("rpeInfo", () => {
   it("matches the spec table", () => {
@@ -24,5 +24,28 @@ describe("rpeInfo", () => {
     expect(RPE_VALUES).toHaveLength(10);
     for (const n of RPE_VALUES) expect(rpeInfo(n).color).toMatch(/^#[0-9A-F]{6}$/i);
     expect(rpeInfo(1).color).not.toBe(rpeInfo(10).color);
+  });
+});
+
+describe("calendar cards", () => {
+  it("maps events to effort, skipping workouts without an answer", () => {
+    const map = rpeByEvent([
+      { eventId: 1, rpe: 7 },
+      { eventId: 2, rpe: null },
+      { eventId: 3, rpe: 1 },
+    ]);
+    expect([...map]).toEqual([
+      [1, 7],
+      [3, 1],
+    ]);
+  });
+  it("appends the effort to a card's label only when set", () => {
+    expect(withRpeLabel("Push, 45 min", 7)).toBe("Push, 45 min, effort 7 of 10, Hard");
+    expect(withRpeLabel("Push", undefined)).toBe("Push");
+  });
+  it("shows the pill effort only when no outcome icon is on the day", () => {
+    expect(pillRpe(null, 9)).toBe(9);
+    expect(pillRpe("🤕", 9)).toBeNull();
+    expect(pillRpe(null, undefined)).toBeNull();
   });
 });

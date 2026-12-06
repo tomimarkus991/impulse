@@ -27,3 +27,15 @@ export const rpeInfo = (n: number): Info => {
   const v = Math.min(10, Math.max(1, Math.round(n)));
   return { ...words(v), color: COLORS[v - 1] };
 };
+
+/** eventId → effort for the calendar cards; workouts without an answer are left out. */
+export const rpeByEvent = (rows: { eventId: number; rpe: number | null }[]) =>
+  new Map(rows.flatMap(r => (r.rpe == null ? [] : [[r.eventId, r.rpe] as [number, number]])));
+
+/** "Push, 45 min" → "Push, 45 min, effort 7 of 10, Hard" when an effort was picked. */
+export const withRpeLabel = (label: string, value: number | undefined) =>
+  value == null ? label : `${label}, effort ${value} of 10, ${rpeInfo(value).word}`;
+
+/** The month pill's left corner shows the effort, except on a sick or injured day. */
+export const pillRpe = (icon: string | null, value: number | undefined) =>
+  icon || value == null ? null : value;
