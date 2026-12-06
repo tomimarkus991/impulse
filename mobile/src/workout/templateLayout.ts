@@ -35,19 +35,50 @@ export const nextGroupLetter = (items: LayoutItem[]) => {
 };
 
 /**
- * Changes that put the selected items into a new superset group. Needs 2+ items. A superset a
- * selected item leaves with one member stops being one.
+ * Changes that put the selected items into a new superset group. Needs 2+ items. The group takes the
+ * first free letter once the selection has left its old supersets, and its members are put next to
+ * each other where the first one's card was (in that section). A superset a selected item leaves
+ * with one member stops being one.
  */
-export const group = (items: LayoutItem[], ids: string[]): LayoutChange[] => {
-  if (ids.length < 2) return [];
-  const letter = nextGroupLetter(items);
-  const chosen = items.filter(i => ids.includes(i.id));
-  const letters = new Set(chosen.map(i => i.supersetGroup).filter(Boolean));
-  const ended = [...letters].flatMap(old => {
-    const left = items.filter(i => i.supersetGroup === old && !ids.includes(i.id));
-    return left.length === 1 ? [{ ...pick(left[0]), supersetGroup: null }] : [];
+export const group = (items: LayoutItem[], ids: string[]): CrossChange[] => {
+  const chosen = sortLayout(items.filter(i => ids.includes(i.id)));
+  if (chosen.length < 2) return [];
+  const staying = items.filter(i => !ids.includes(i.id));
+  const members = (letter: string) => staying.filter(i => i.supersetGroup === letter);
+  // A letter with one member left isn't a superset, so it is free again
+  const letter = nextGroupLetter(
+    staying.filter(i => i.supersetGroup && members(i.supersetGroup).length > 1)
+  );
+  const anchor = chosen[0];
+  const section = anchor.section;
+  const ordered = blocks(items, section).flatMap(card => {
+    const rest = card.filter(i => !ids.includes(i.id));
+    if (!card.includes(anchor)) return rest;
+    // Led by the first member, the new superset keeps the top; else it goes after the old one
+    return card[0] === anchor ? [...chosen, ...rest] : [...rest, ...chosen];
   });
-  return [...chosen.map(i => ({ ...pick(i), supersetGroup: letter })), ...ended];
+  const changes = new Map<string, CrossChange>();
+  ordered.forEach((i, position) => {
+    const moving = ids.includes(i.id);
+    if (!moving && i.position === position) return;
+    changes.set(i.id, {
+      ...pick(i),
+      position,
+      section,
+      ...(moving ? { supersetGroup: letter } : {}),
+      ...(moving && section === "warmup" && i.section !== "warmup" ? { restSec: null } : {}),
+    });
+  });
+  const letters = new Set(chosen.map(i => i.supersetGroup).filter(Boolean) as string[]);
+  for (const old of letters) {
+    const left = members(old);
+    if (left.length === 1)
+      changes.set(left[0].id, {
+        ...(changes.get(left[0].id) ?? pick(left[0])),
+        supersetGroup: null,
+      });
+  }
+  return [...changes.values()];
 };
 
 export const ungroup = (items: LayoutItem[], letter: string): LayoutChange[] =>
@@ -177,7 +208,7 @@ export const cardAbove = <T extends LayoutItem>(items: T[], id: string): T[] | n
 };
 
 /** Changes that join an item with the card above it (see cardAbove); [] when there is none. */
-export const joinCardAbove = (items: LayoutItem[], id: string): LayoutChange[] => {
+export const joinCardAbove = (items: LayoutItem[], id: string): CrossChange[] => {
   const above = cardAbove(items, id);
   const target = items.find(i => i.id === id);
   if (!above || !target) return [];

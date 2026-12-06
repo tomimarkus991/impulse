@@ -43,20 +43,40 @@ describe("nextGroupLetter", () => {
 
 describe("group / ungroup", () => {
   it("assigns the next free letter to the selected items", () => {
-    const items = [item("a", 0, "main", "A"), item("b", 1), item("c", 2)];
+    const items = [
+      item("a", 0, "main", "A"),
+      item("z", 1, "main", "A"),
+      item("b", 2),
+      item("c", 3),
+    ];
     expect(group(items, ["b", "c"])).toEqual([
-      { id: "b", position: 1, section: "main", supersetGroup: "B" },
-      { id: "c", position: 2, section: "main", supersetGroup: "B" },
+      { id: "b", position: 2, section: "main", supersetGroup: "B" },
+      { id: "c", position: 3, section: "main", supersetGroup: "B" },
     ]);
   });
 
-  it("ends an old superset that grouping leaves with one member", () => {
+  it("ends an old superset that grouping leaves with one member, and reuses its letter", () => {
     const items = [item("pull", 0, "main", "A"), item("dip", 1, "main", "A"), item("curl", 2)];
     expect(group(items, ["pull", "curl"])).toEqual([
-      { id: "pull", position: 0, section: "main", supersetGroup: "B" },
-      { id: "curl", position: 2, section: "main", supersetGroup: "B" },
-      { id: "dip", position: 1, section: "main", supersetGroup: null },
+      { id: "pull", position: 0, section: "main", supersetGroup: "A" },
+      { id: "curl", position: 1, section: "main", supersetGroup: "A" },
+      { id: "dip", position: 2, section: "main", supersetGroup: null },
     ]);
+  });
+
+  it("takes the first free letter, not the one after the last", () => {
+    const items = [
+      item("a", 0, "main", "B"),
+      item("b", 1, "main", "B"),
+      item("c", 2),
+      item("d", 3),
+    ];
+    expect(group(items, ["c", "d"]).map(c => c.supersetGroup)).toEqual(["A", "A"]);
+  });
+
+  it("ignores a letter only one item still has", () => {
+    const items = [item("a", 0, "main", "A"), item("b", 1), item("c", 2)];
+    expect(group(items, ["b", "c"]).map(c => c.supersetGroup)).toEqual(["A", "A"]);
   });
 
   it("keeps an old superset that still has two members", () => {
@@ -66,9 +86,28 @@ describe("group / ungroup", () => {
       item("c", 2, "main", "A"),
       item("d", 3),
     ];
-    expect(group(items, ["a", "d"]).map(c => [c.id, c.supersetGroup])).toEqual([
-      ["a", "B"],
-      ["d", "B"],
+    expect(group(items, ["a", "d"]).map(c => [c.id, c.position, c.supersetGroup])).toEqual([
+      ["a", 0, "B"],
+      ["d", 1, "B"],
+      ["b", 2, "A"],
+      ["c", 3, "A"],
+    ]);
+  });
+
+  it("puts members that were apart next to each other, at the first one's place", () => {
+    const items = [item("a", 0), item("b", 1), item("c", 2), item("d", 3)];
+    expect(group(items, ["a", "c"])).toEqual([
+      { id: "a", position: 0, section: "main", supersetGroup: "A" },
+      { id: "c", position: 1, section: "main", supersetGroup: "A" },
+      { id: "b", position: 2, section: "main", supersetGroup: null },
+    ]);
+  });
+
+  it("brings a member from another section into the first one's section", () => {
+    const items = [item("w", 0, "warmup"), item("m", 0), item("x", 1, "accessory")];
+    expect(group(items, ["x", "w"])).toEqual([
+      { id: "w", position: 0, section: "warmup", supersetGroup: "A" },
+      { id: "x", position: 1, section: "warmup", supersetGroup: "A", restSec: null },
     ]);
   });
 
