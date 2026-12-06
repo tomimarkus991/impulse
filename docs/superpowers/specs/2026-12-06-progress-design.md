@@ -53,7 +53,7 @@ With no history at all, the tab shows one line: "Log a workout to see your progr
   - Volume: always, as working sets per week, without log entries (like 2.4).
 - **Chart** (`react-native-svg`): one point per session, the session's best set for the metric. Yellow dots mark PRs, a purple flag marks a first or a Log result entry, and a red dashed line with "sick" or "injured" marks the start of each run of sick or injured days. The x-axis is time, covering all history.
 - **PR grid:** the PR kinds that apply, plus "Last time" (the latest session's sets, not counting log entries). The heaviest-load card is yellow when it is the newest PR.
-- **History:** sessions newest first: date, the sets in `formatSet` form, and an app / notion / log tag. Holding a log row offers "Delete result".
+- **History:** sessions newest first: date, the sets in `formatSet` form, and an app / notion / log tag. Holding a log row offers "Delete result", and while a log row is listed the History label reads "Hold a log row to delete it" on the right. Deleting an exercise's only result goes back to the tab.
 
 ### 1.3 Latest, all (`app/progress/latest.tsx`)
 
@@ -70,7 +70,7 @@ The full PR and first timeline, newest first, grouped by month. Rows look like t
 
 ### 1.5 Bump in the workout (`ExerciseCard`)
 
-When the bump applies (section 2.5), the prefilled rows show the bumped kg, band or seconds in green (`#30D158`). One line under the exercise header reads "▲ +2.5 kg — you hit 10, 10, 10 last time" (band: "▲ Lighter band — …", hold: "▲ +5 s — …") with a blue Undo. Undo returns the rows to the starting value (2.5) for this workout and hides the line.
+When the bump applies (section 2.5), the prefilled rows show the bumped kg, band or seconds in green (`#30D158`). One line under the exercise header reads "▲ +2.5 kg — you hit 10, 10, 10 last time" (band: "▲ Lighter band — …", hold: "▲ +5 s — …"; rows that stepped up in different ways name each change: "▲ Lighter band, +2.5 kg — …") with a blue Undo. Undo returns the rows to the starting value (2.5) for this workout and hides the line.
 
 ## 2. Rules
 
@@ -113,12 +113,12 @@ The first set of each kind is not a PR, because there is nothing to beat; it is 
 - **Last entry:** the entry `pickLastEntry` returns (`mobile/src/workout/ghostValues.ts:11`), from history without log-source workouts.
 - **Trigger:** the last entry's workout_exercise had a `targetMax`, it logged at least as many working sets as its `plannedSets`, and every working set reached `targetMax` (reps, or seconds for time exercises). Notion entries have no targets, so they never trigger.
 - **Starting value per row:** the preset's value or last time's, whichever is further along (heavier added kg, less band assistance). This replaces "the routine's kg replaces each set's starting kg" in `ghostSets`. The comparison only happens when both are the same kind. When the preset plans a band and last time used kg, or the other way round, the existing rule stays and the preset's kind wins (`mobile/src/workout/ghostValues.ts:41`).
-- **Step:**
+- **Step:** each row steps by its own kind, so a routine with a band on set 1 and kg on sets 2–3 gets a lighter band on set 1 and more kg on sets 2–3. A row that can't step up stays as it is.
   - added kg: + the exercise's `loadStepKg`, or 1 when null, as in the set editor
   - band, one band on the row: the next band with less assistance among the user's bands, or no band after the lightest
   - band, several bands on the row: drop the band with the least assistance
   - time: + `timeStepSec`, or 5 when null
-  - a rep exercise with no kg and no band gets no bump
+  - a rep row with no kg and no band gets no bump; when no row can step up, there is no bump
 - **Reps:** a bumped rep row prefills `targetMin`.
 - **Data the trigger needs:** `HistoryEntry` (`mobile/src/workout/types.ts`) and the `loadHistory` select get the entry's `targetMax` and `plannedSets`.
 - **Undo** sets `workout_exercise.bumpUndone = true`. The rows go back to the starting value and stay that way after an app restart.
@@ -166,7 +166,7 @@ The first set of each kind is not a PR, because there is nothing to beat; it is 
 - **Jest (test-first) for the pure modules:**
   - `records`: each PR kind, multi-band assistance sums, the first set not being a PR, per-side weaker side, partial and negative segments ignored, FIRST and NO BAND, the 14-day hide, log entries counting.
   - `weeklyVolume`: Monday weeks, the 4-week average with zero weeks and without the current week, straight_arm out of push/pull, log entries not counting.
-  - `progression`: further along wins both ways, the preset's kind winning on a kg/band mismatch, kg / single-band / multi-band / time steps, no bump when one set missed `targetMax`, no bump without targets, no bump for plain bodyweight reps, reps reset to `targetMin`, Undo.
+  - `progression`: further along wins both ways, the preset's kind winning on a kg/band mismatch, kg / single-band / multi-band / time steps, no bump when one set missed `targetMax`, no bump without targets, no bump for plain bodyweight reps, each row stepping by its own kind, reps reset to `targetMin`, Undo.
   - `ghostValues`: the existing tests updated to the new starting-value rule.
 - **DB tests:** a log-source workout is skipped by `loadHistory` and has no calendar event. Deleting a result removes its rows.
 - **On the phone over adb (Galaxy S25 Ultra), by Claude:**
