@@ -169,7 +169,7 @@ export const FinishPage = ({
   const [celebrate, setCelebrate] = useState(celebrateOnOpen);
   const [rpe, setRpe] = useState(workout.rpe);
   const [savedRpe, setSavedRpe] = useState(workout.rpe);
-  const unlocks = useWorkoutUnlocks(workout.id, savedRpe);
+  const { unlocks, context } = useWorkoutUnlocks(workout.id, savedRpe);
   const [usual, setUsual] = useState<UsualTimes | null>(null);
   const { reloadWorkoutStatus } = useEvent();
 
@@ -379,7 +379,14 @@ export const FinishPage = ({
     {
       key: "achievements",
       title: "Unlocked",
-      body: unlocks.length ? <UnlockedSection unlocks={unlocks} /> : null,
+      body: unlocks.length ? (
+        <UnlockedSection
+          unlocks={unlocks}
+          context={context}
+          workoutId={workout.id}
+          celebrate={celebrateOnOpen}
+        />
+      ) : null,
     },
     {
       key: "rpe",
