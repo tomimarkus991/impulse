@@ -44,6 +44,7 @@ import m0039 from './0039_timer_history.sql';
 import m0040 from './0040_broken_finger.sql';
 import m0041 from './0041_calendar_history.sql';
 import m0042 from './0042_done_planner_days.sql';
+import m0043 from './0043_logged_bodyweight_fix.sql';
 
   export default {
     journal,
@@ -90,7 +91,8 @@ m0038,
 m0039,
 m0040,
 m0041,
-m0042
+m0042,
+m0043
     }
   }
   
