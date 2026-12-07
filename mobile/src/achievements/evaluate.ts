@@ -5,7 +5,7 @@ import { setValues } from "../workout/progress/assist";
 import type { Outcome } from "../workout/progress/chart";
 import type { BandInfo, ProgressExercise, ProgressSet, SetValues } from "../workout/progress/types";
 import type { Badge, BadgeState, EarnedBy, FinishedWorkout, PlannedDay } from "./types";
-import { balancedWeeks, noGapWeeks, type JudgedWeek } from "./weeks";
+import { balancedWeeks, dayKey, noGapWeeks, type JudgedWeek } from "./weeks";
 
 export type EvaluateInput = {
   badges: Badge[];
@@ -160,7 +160,12 @@ export const evaluate = (input: EvaluateInput): BadgeState[] => {
         return locked(badge, counted.length / src.value, `${counted.length} / ${src.value}`);
       }
       case "no_gap":
-        noGap ??= noGapWeeks(planned, illness, now);
+        noGap ??= noGapWeeks(
+          planned,
+          illness,
+          now,
+          new Set(counted.map(w => dayKey(new Date(w.startedAt))))
+        );
         return weekRun(badge, noGap, src.value, counted);
       case "balanced":
         balanced ??= balancedWeeks(sets, progressExercises, now);

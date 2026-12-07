@@ -73,6 +73,10 @@ describe("noGapWeeks", () => {
     );
     expect(weeks.map(w => w.ok)).toEqual([true]);
   });
+  it("counts a planned day when another workout finished that day", () => {
+    const trained = new Set(["2026-01-05"]);
+    expect(noGapWeeks([day(2026, 1, 5, null)], [], now, trained).map(w => w.ok)).toEqual([true]);
+  });
   it("breaks on a training day with no outcome", () => {
     expect(noGapWeeks([day(2026, 1, 5, null)], [], now).map(w => w.ok)).toEqual([false]);
   });

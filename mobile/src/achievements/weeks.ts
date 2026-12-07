@@ -7,7 +7,7 @@ import { isRestPreset } from "../utils/presets";
 import type { EventRow, PlannedDay } from "./types";
 
 const monday = (d: Date) => startOfWeek(d, { weekStartsOn: 1 });
-const dayKey = (d: Date) => format(d, "yyyy-MM-dd");
+export const dayKey = (d: Date) => format(d, "yyyy-MM-dd");
 
 /**
  * Calendar events whose preset resolves (by id, or by title for old events among presets that
@@ -38,7 +38,12 @@ export type JudgedWeek = { weekStart: Date; weekEnd: Date; ok: boolean };
  * Spec 3.3: ended Monday–Sunday weeks that have planned training days, oldest first. A week is
  * ok when every training day finished, or was sick or injured. Rest days don't count either way.
  */
-export const noGapWeeks = (planned: PlannedDay[], illness: Outcome[], now: Date): JudgedWeek[] => {
+export const noGapWeeks = (
+  planned: PlannedDay[],
+  illness: Outcome[],
+  now: Date,
+  trainedDays: ReadonlySet<string> = new Set()
+): JudgedWeek[] => {
   const ill = illDays(illness);
   const weeks = new Map<number, boolean>();
   for (const p of planned) {
@@ -50,7 +55,8 @@ export const noGapWeeks = (planned: PlannedDay[], illness: Outcome[], now: Date)
       p.status === "finished" ||
       p.status === "sick" ||
       p.status === "injured" ||
-      ill.has(dayKey(d));
+      ill.has(dayKey(d)) ||
+      trainedDays.has(dayKey(d));
     weeks.set(start, (weeks.get(start) ?? true) && excused);
   }
   return [...weeks.entries()]
