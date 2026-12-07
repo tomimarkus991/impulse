@@ -1,0 +1,220 @@
+import { describe, expect, it } from "@jest/globals";
+import type { SelectExercise, SelectGoal } from "../../db/types";
+import type { ProgressSet } from "../../workout/progress/types";
+import type { SegmentDraft } from "../../workout/types";
+import {
+  bestFor,
+  goalBadges,
+  goalLabel,
+  goalMetricsFor,
+  goalSpec,
+  goalTier,
+  goalValue,
+} from "../goals";
+import type { GoalSpec } from "../types";
+
+const seg = (p: Partial<SegmentDraft>): SegmentDraft => ({
+  kind: "full",
+  side: "both",
+  reps: null,
+  seconds: null,
+  loadKg: null,
+  bands: [],
+  ...p,
+});
+const spec = (p: Partial<GoalSpec>): GoalSpec => ({
+  metric: "reps",
+  value: 10,
+  minReps: null,
+  time: false,
+  external: false,
+  ...p,
+});
+const band = [{ equipmentId: "b1", wraps: 1 as const }];
+const bands = new Map([["b1", { id: "b1", name: "Red", assistKg: 20, strength: "medium" }]]);
+const value = (g: Partial<GoalSpec>, segs: Partial<SegmentDraft>[]) =>
+  goalValue(spec(g), segs.map(seg), bands);
+
+describe("goalValue", () => {
+  it("reads the most kg done for at least the goal's reps", () => {
+    const g = { metric: "load" as const, value: 30, minReps: 3 };
+    expect(
+      value(g, [
+        { reps: 5, loadKg: 20 },
+        { reps: 1, loadKg: 30 },
+      ])
+    ).toBe(20);
+    expect(value(g, [{ reps: 5, loadKg: 25, kind: "partial" }])).toBeNull();
+    expect(value(g, [{ reps: 2, loadKg: 25 }])).toBeNull();
+  });
+
+  it("reads a per-side load set's weaker side", () => {
+    const g = { metric: "load" as const, value: 10, minReps: 1 };
+    expect(
+      value(g, [
+        { side: "left", reps: 3, loadKg: 12 },
+        { side: "right", reps: 3, loadKg: 8 },
+      ])
+    ).toBe(8);
+    expect(value(g, [{ side: "left", reps: 3, loadKg: 12 }])).toBeNull();
+  });
+
+  it("reads reps and holds without band or kg", () => {
+    expect(value({ metric: "reps" }, [{ reps: 12 }, { reps: 15, loadKg: 10 }])).toBe(12);
+    expect(value({ metric: "reps" }, [{ reps: 15, bands: band }])).toBeNull();
+    expect(
+      value({ metric: "hold", time: true }, [{ seconds: 25 }, { seconds: 40, bands: band }])
+    ).toBe(25);
+  });
+
+  it("reads the most band-free reps for no band, kg allowed", () => {
+    const g = { metric: "no_band" as const, value: 0, minReps: 8 };
+    expect(
+      value(g, [
+        { reps: 6, loadKg: 5 },
+        { reps: 10, bands: band },
+      ])
+    ).toBe(6);
+    expect(value(g, [{ reps: 10, bands: band }])).toBeNull();
+    expect(value({ ...g, time: true }, [{ seconds: 20 }])).toBe(20);
+  });
+
+  it("reads a per-side no-band set's weaker side", () => {
+    const g = { metric: "no_band" as const, value: 0, minReps: 5 };
+    expect(
+      value(g, [
+        { side: "left", reps: 6 },
+        { side: "right", reps: 4 },
+      ])
+    ).toBe(4);
+  });
+});
+
+describe("bestFor", () => {
+  it("is the best value over the sets, null with none", () => {
+    const set = (segs: Partial<SegmentDraft>[]) =>
+      ({ segments: segs.map(seg) }) as unknown as ProgressSet;
+    const g = spec({ metric: "reps" });
+    expect(bestFor(g, [set([{ reps: 8 }]), set([{ reps: 11 }])], bands)).toBe(11);
+    expect(bestFor(g, [], bands)).toBeNull();
+  });
+});
+
+describe("goalTier", () => {
+  it.each([
+    [110, "grip"],
+    [125, "iron"],
+    [150, "steel"],
+    [151, "gold"],
+  ])("a goal of %d over a best of 100 is %s", (target, tier) => {
+    expect(goalTier(spec({ metric: "load", value: target, minReps: 1 }), 100)).toBe(tier);
+  });
+
+  it("is Gold with no best yet", () => {
+    expect(goalTier(spec({ value: 5 }), null)).toBe("gold");
+    expect(goalTier(spec({ value: 5 }), 0)).toBe("gold");
+  });
+
+  it("is always Steel for no band", () => {
+    expect(goalTier(spec({ metric: "no_band", value: 0, minReps: 2 }), 1)).toBe("steel");
+    expect(goalTier(spec({ metric: "no_band", value: 0, minReps: 2 }), null)).toBe("steel");
+  });
+});
+
+describe("goalMetricsFor", () => {
+  it("offers what fits the exercise", () => {
+    expect(goalMetricsFor({ kind: "reps", loadStyle: "bodyweight" })).toEqual([
+      "load",
+      "reps",
+      "no_band",
+    ]);
+    expect(goalMetricsFor({ kind: "reps", loadStyle: "external" })).toEqual(["load"]);
+    expect(goalMetricsFor({ kind: "time", loadStyle: "bodyweight" })).toEqual(["hold", "no_band"]);
+    expect(goalMetricsFor({ kind: "time", loadStyle: "external" })).toEqual([]);
+    expect(goalMetricsFor({ kind: "distance", loadStyle: "bodyweight" })).toEqual([]);
+  });
+});
+
+describe("goalLabel", () => {
+  it("shows best and target in the goal's unit", () => {
+    expect(goalLabel(spec({ metric: "load", value: 30, minReps: 3 }), 20)).toBe("+20 / +30 kg");
+    expect(goalLabel(spec({ metric: "load", value: 100, external: true }), null)).toBe(
+      "0 / 100 kg"
+    );
+    expect(goalLabel(spec({ metric: "hold", value: 30, time: true }), 20)).toBe("20 / 30 s");
+    expect(goalLabel(spec({ metric: "no_band", value: 0, minReps: 8 }), 6)).toBe("6 / 8");
+  });
+});
+
+const pull = {
+  id: "pu",
+  name: "Pull-up",
+  kind: "reps",
+  loadStyle: "bodyweight",
+  archived: false,
+} as SelectExercise;
+const goalRow = (p: Partial<SelectGoal>): SelectGoal => ({
+  id: "g1",
+  exerciseId: "pu",
+  metric: "load",
+  value: 30,
+  minReps: 3,
+  tier: "iron",
+  createdAt: "2026-12-07T10:00:00.000Z",
+  archivedAt: null,
+  ...p,
+});
+
+describe("goalBadges", () => {
+  it("makes a strength badge per goal with its exercise's art", () => {
+    const [b] = goalBadges([goalRow({})], [pull]);
+    expect(b).toMatchObject({
+      id: "goal-g1",
+      kind: "strength",
+      name: "Pull-up +30 kg × 3",
+      tier: "iron",
+      art: ["pull-up-weighted", "pull-up"],
+      source: {
+        type: "goal",
+        goalId: "g1",
+        exerciseId: "pu",
+        metric: "load",
+        value: 30,
+        minReps: 3,
+        time: false,
+        external: false,
+        createdAt: "2026-12-07T10:00:00.000Z",
+      },
+    });
+    expect(b.group).toBeUndefined();
+  });
+
+  it("names each metric", () => {
+    const names = goalBadges(
+      [
+        goalRow({ id: "a", metric: "reps", value: 12, minReps: null }),
+        goalRow({ id: "b", metric: "no_band", value: 0, minReps: 8 }),
+        goalRow({ id: "c", metric: "load", value: 20, minReps: 1 }),
+      ],
+      [pull]
+    ).map(b => b.name);
+    expect(names).toEqual(["Pull-up × 12", "Pull-up × 8, no band", "Pull-up +20 kg"]);
+  });
+
+  it("skips a goal whose exercise is gone, and an unknown tier falls back to Grip", () => {
+    const badges = goalBadges(
+      [goalRow({ exerciseId: "nope" }), goalRow({ id: "g2", tier: "mythic" })],
+      [pull]
+    );
+    expect(badges.map(b => [b.id, b.tier])).toEqual([["goal-g2", "grip"]]);
+  });
+
+  it("goalSpec reads the exercise's kind and load style", () => {
+    expect(
+      goalSpec(goalRow({ metric: "hold", value: 30, minReps: null }), {
+        kind: "time",
+        loadStyle: "external",
+      })
+    ).toEqual({ metric: "hold", value: 30, minReps: null, time: true, external: true });
+  });
+});

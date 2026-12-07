@@ -51,3 +51,11 @@ export const isNew = (s: BadgeState, workoutId: string) =>
 /** Highest tier first. */
 export const byTier = (states: BadgeState[]) =>
   [...states].sort((a, b) => tierRank(b.badge.tier) - tierRank(a.badge.tier));
+
+export const isGoal = (s: BadgeState) => s.badge.source.type === "goal";
+
+/** A group's cards on the page (spec 2.2): its badges, then the user's goals, each part sorted. */
+export const kindCards = (states: BadgeState[], kind: BadgeKind) => {
+  const all = states.filter(s => s.badge.kind === kind);
+  return [...groupStates(visible(all.filter(s => !isGoal(s)))), ...groupStates(all.filter(isGoal))];
+};

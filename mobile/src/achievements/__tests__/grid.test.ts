@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { groupStates, isNew, nextClosest, unlockedCount, visible } from "../grid";
+import { groupStates, isNew, kindCards, nextClosest, unlockedCount, visible } from "../grid";
 import type { Badge, BadgeState } from "../types";
 
 const badge = (id: string, p: Partial<Badge> = {}): Badge => ({
@@ -55,5 +55,33 @@ describe("grid", () => {
     expect(isNew(st("a", "2026-01-01", 1, {}, "w1"), "w1")).toBe(true);
     expect(isNew(st("a", "2026-01-01", 1, {}, "w0"), "w1")).toBe(false);
     expect(isNew(st("a", "2026-01-01", 1, { quiet: true }, "w1"), "w1")).toBe(false);
+  });
+});
+
+describe("kindCards", () => {
+  const goalSource = {
+    type: "goal" as const,
+    goalId: "g",
+    exerciseId: "e",
+    createdAt: "2026-01-01T00:00:00.000Z",
+    metric: "reps" as const,
+    value: 10,
+    minReps: null,
+    time: false,
+    external: false,
+  };
+  it("puts a kind's goals after its other cards, each part sorted, other kinds left out", () => {
+    const cards = kindCards(
+      [
+        st("goal-a", null, 0.9, { source: goalSource }),
+        st("t1", null, 0.2, { group: "t" }),
+        st("t2", null, 0.1, { group: "t" }),
+        st("goal-b", "2026-02-01", 1, { source: goalSource }),
+        st("u", "2026-01-01", 1),
+        st("w", null, 0.5, { kind: "consistency" }),
+      ],
+      "strength"
+    );
+    expect(cards.map(s => s.badge.id)).toEqual(["u", "t1", "goal-b", "goal-a"]);
   });
 });

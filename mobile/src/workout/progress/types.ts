@@ -9,6 +9,8 @@ export type ProgressSet = {
   exerciseId: string;
   /** The workout's start, ISO */
   startedAt: string;
+  /** When this set was confirmed, ISO; goals count only sets after they were made */
+  completedAt?: string;
   source: WorkoutSource;
   segments: SegmentDraft[];
   /** The workout's bodyweight, or the last weighed before it (fillBodyweight); null when unknown */

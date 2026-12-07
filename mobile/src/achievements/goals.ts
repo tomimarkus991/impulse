@@ -1,0 +1,177 @@
+import type { SelectExercise, SelectGoal } from "../db/types";
+import { setValues } from "../workout/progress/assist";
+import type { BandInfo, ProgressSet } from "../workout/progress/types";
+import type { SegmentDraft } from "../workout/types";
+import { artIdOf } from "./art";
+import { type Tier, TIERS } from "./tiers";
+import type { Badge, GoalMetric, GoalSpec } from "./types";
+
+type Measured = Pick<SelectExercise, "kind" | "loadStyle">;
+
+/**
+ * Spec 2.4: the metrics that fit an exercise. Reps and Hold mean "no band, no kg", so they only fit
+ * bodyweight moves, as does No band (bands assist bodyweight moves).
+ */
+export const goalMetricsFor = ({ kind, loadStyle }: Measured): GoalMetric[] => {
+  const bodyweight = loadStyle === "bodyweight";
+  if (kind === "reps") return bodyweight ? ["load", "reps", "no_band"] : ["load"];
+  if (kind === "time") return bodyweight ? ["hold", "no_band"] : [];
+  return [];
+};
+
+/** A goal row read with its exercise. */
+export const goalSpec = (
+  goal: Pick<SelectGoal, "metric" | "value" | "minReps">,
+  exercise: Measured
+): GoalSpec => ({
+  metric: goal.metric as GoalMetric,
+  value: goal.value,
+  minReps: goal.minReps,
+  time: exercise.kind === "time",
+  external: exercise.loadStyle === "external",
+});
+
+/** The number the goal needs: kg, reps or seconds; no_band's reps live in minReps. */
+export const goalTarget = (g: GoalSpec) => (g.metric === "no_band" ? (g.minReps ?? 1) : g.value);
+
+const most = (xs: (number | null)[]) => {
+  const n = xs.filter((x): x is number => x != null);
+  return n.length ? Math.max(...n) : null;
+};
+
+/** The best `pick` of the full segments; a per-side set counts its weaker side. */
+const weakerSide = (segs: SegmentDraft[], pick: (s: SegmentDraft) => number | null) => {
+  const full = segs.filter(s => s.kind === "full");
+  if (!full.some(s => s.side !== "both")) return most(full.map(pick));
+  const left = most(full.filter(s => s.side !== "right").map(pick));
+  const right = most(full.filter(s => s.side !== "left").map(pick));
+  return left == null || right == null ? null : Math.min(left, right);
+};
+
+/** One set's reading of the goal's metric (null: the set has none). */
+export const goalValue = (
+  g: GoalSpec,
+  segments: SegmentDraft[],
+  bands: Map<string, BandInfo>
+): number | null => {
+  switch (g.metric) {
+    case "load": {
+      const reps = Math.max(1, g.minReps ?? 1);
+      return weakerSide(segments, s =>
+        (s.loadKg ?? 0) > 0 && (s.reps ?? 0) >= reps ? s.loadKg : null
+      );
+    }
+    case "reps":
+      return setValues(segments, bands).reps;
+    case "hold":
+      return setValues(segments, bands).seconds;
+    case "no_band":
+      return weakerSide(segments, s => {
+        if (s.bands.length) return null;
+        const n = g.time ? s.seconds : s.reps;
+        return (n ?? 0) >= 1 ? n : null;
+      });
+  }
+};
+
+export const goalMet = (g: GoalSpec, value: number | null) =>
+  value != null && value >= goalTarget(g);
+
+/** The best reading over `sets` (the exercise's), null when none has one. */
+export const bestFor = (g: GoalSpec, sets: ProgressSet[], bands: Map<string, BandInfo>) =>
+  most(sets.map(s => goalValue(g, s.segments, bands)));
+
+/** Spec 3.5: the tier from how far the goal is above the best when it's made. */
+export const goalTier = (g: GoalSpec, best: number | null): Tier => {
+  if (g.metric === "no_band") return "steel";
+  if (best == null || best <= 0) return "gold";
+  const gap = (goalTarget(g) - best) / best;
+  const eps = 1e-9;
+  if (gap <= 0.1 + eps) return "grip";
+  if (gap <= 0.25 + eps) return "iron";
+  if (gap <= 0.5 + eps) return "steel";
+  return "gold";
+};
+
+const kg = (g: GoalSpec, n: number) => (g.external ? `${n}` : `+${n}`);
+
+/** The locked card's text: "+20 / +30 kg", "8 / 12", "20 / 30 s". */
+export const goalLabel = (g: GoalSpec, best: number | null) => {
+  const b = best ?? 0;
+  const t = goalTarget(g);
+  switch (g.metric) {
+    case "load":
+      return `${kg(g, b)} / ${kg(g, t)} kg`;
+    case "reps":
+      return `${b} / ${t}`;
+    case "hold":
+      return `${b} / ${t} s`;
+    case "no_band":
+      return `${b} / ${t}${g.time ? " s" : ""}`;
+  }
+};
+
+export const goalName = (g: GoalSpec, exercise: string) => {
+  const t = goalTarget(g);
+  switch (g.metric) {
+    case "load": {
+      const reps = g.minReps ?? 1;
+      return `${exercise} ${kg(g, t)} kg${reps > 1 ? ` × ${reps}` : ""}`;
+    }
+    case "reps":
+      return `${exercise} × ${t}`;
+    case "hold":
+      return `${exercise} ${t} s`;
+    case "no_band":
+      return g.time ? `${exercise} ${t} s, no band` : `${exercise} × ${t}, no band`;
+  }
+};
+
+export const goalRule = (g: GoalSpec, exercise: string) => {
+  const t = goalTarget(g);
+  switch (g.metric) {
+    case "load": {
+      const reps = g.minReps ?? 1;
+      return `${exercise} with ${kg(g, t)} kg for at least ${reps} rep${reps === 1 ? "" : "s"}`;
+    }
+    case "reps":
+      return `${t} reps of ${exercise} in one set, no band or weight`;
+    case "hold":
+      return `Hold ${exercise} for ${t} s, no band or weight`;
+    case "no_band":
+      return g.time
+        ? `Hold ${exercise} for ${t} s without a band`
+        : `${t} reps of ${exercise} in one set without a band`;
+  }
+};
+
+const isTier = (t: string): t is Tier => (TIERS as readonly string[]).includes(t);
+
+/** Spec 3.5: one strength badge per goal whose exercise still exists. */
+export const goalBadges = (goals: SelectGoal[], exercises: SelectExercise[]): Badge[] => {
+  const byId = new Map(exercises.map(e => [e.id, e]));
+  return goals.flatMap(goal => {
+    const e = byId.get(goal.exerciseId);
+    if (!e) return [];
+    const g = goalSpec(goal, e);
+    const art = artIdOf(e.name);
+    return [
+      {
+        id: `goal-${goal.id}`,
+        kind: "strength",
+        name: goalName(g, e.name),
+        rule: goalRule(g, e.name),
+        tier: isTier(goal.tier) ? goal.tier : "grip",
+        // A weight goal shows the weighted art first, as the weighted tracks do
+        art: g.metric === "load" ? [`${art}-weighted`, art] : [art],
+        source: {
+          type: "goal",
+          goalId: goal.id,
+          exerciseId: e.id,
+          createdAt: goal.createdAt,
+          ...g,
+        },
+      } satisfies Badge,
+    ];
+  });
+};

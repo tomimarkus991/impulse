@@ -16,7 +16,23 @@ export type BadgeSource =
   | { type: "workouts"; value: number }
   | { type: "no_gap"; value: number }
   | { type: "balanced" }
-  | { type: "rpe"; value: number };
+  | { type: "rpe"; value: number }
+  | ({ type: "goal"; goalId: string; exerciseId: string; createdAt: string } & GoalSpec);
+
+export type GoalMetric = "load" | "reps" | "hold" | "no_band";
+
+/** What a goal asks for (spec 3.5), plus how its exercise is measured. */
+export type GoalSpec = {
+  metric: GoalMetric;
+  /** kg, reps or seconds; 0 for no_band */
+  value: number;
+  /** load: reps at that load; no_band: the reps (seconds on a hold) needed */
+  minReps: number | null;
+  /** A hold: no_band counts seconds */
+  time: boolean;
+  /** kg is the whole load (a barbell), not added to bodyweight */
+  external: boolean;
+};
 
 export type Badge = {
   /** URL-safe, stable: "skill-<exerciseId>", "pull-up-kg-20", "workouts-50" */

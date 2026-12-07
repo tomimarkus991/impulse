@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import { buildCatalogue, LIB } from "../catalogue";
 import { evaluate, type EvaluateInput } from "../evaluate";
+import { goalBadges } from "../goals";
 import type { SelectExercise } from "../../db/types";
 import type { ProgressSet } from "../../workout/progress/types";
 import type { SegmentDraft } from "../../workout/types";
@@ -163,5 +164,58 @@ describe("evaluate", () => {
       progress: 0.5,
       label: "10 / 20",
     });
+  });
+});
+
+describe("evaluate goals", () => {
+  const goalRow = {
+    id: "g1",
+    exerciseId: LIB.pullUp,
+    metric: "reps",
+    value: 12,
+    minReps: null,
+    tier: "iron",
+    createdAt: at(2026, 6, 1),
+    archivedAt: null,
+  };
+  const pullUp = { ...pull, kind: "reps", loadStyle: "bodyweight" } as SelectExercise;
+  const goalRun = (sets: ProgressSet[]) =>
+    run({ badges: goalBadges([goalRow], [pullUp]), exercises: [pullUp], sets }).get("goal-g1")!;
+
+  it("doesn't unlock from a set before the goal was made", () => {
+    const s = goalRun([set(LIB.pullUp, at(2026, 5, 1), [{ reps: 15 }])]);
+    expect(s.unlockedAt).toBeNull();
+    expect(s.label).toBe("0 / 12");
+  });
+
+  it("unlocks on the first later set that meets it, at that set's time", () => {
+    const later = {
+      ...set(LIB.pullUp, at(2026, 6, 3), [{ reps: 12 }]),
+      completedAt: at(2026, 6, 3),
+    };
+    const s = goalRun([
+      set(LIB.pullUp, at(2026, 5, 1), [{ reps: 15 }]),
+      set(LIB.pullUp, at(2026, 6, 2), [{ reps: 10 }]),
+      later,
+      set(LIB.pullUp, at(2026, 6, 4), [{ reps: 13 }]),
+    ]);
+    expect(s.unlockedAt).toBe(at(2026, 6, 3));
+    expect(s.earnedBy).toEqual({ workoutId: later.workoutId, setId: later.setId });
+  });
+
+  it("counts a set confirmed after the goal in a workout started before it", () => {
+    const s = goalRun([
+      { ...set(LIB.pullUp, at(2026, 5, 31), [{ reps: 12 }]), completedAt: at(2026, 6, 2) },
+    ]);
+    expect(s.unlockedAt).toBe(at(2026, 6, 2));
+  });
+
+  it("shows progress from later sets only", () => {
+    const s = goalRun([
+      set(LIB.pullUp, at(2026, 5, 1), [{ reps: 11 }]),
+      set(LIB.pullUp, at(2026, 6, 2), [{ reps: 9 }]),
+    ]);
+    expect(s.progress).toBeCloseTo(0.75);
+    expect(s.label).toBe("9 / 12");
   });
 });

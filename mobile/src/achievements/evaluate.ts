@@ -5,6 +5,7 @@ import { setValues } from "../workout/progress/assist";
 import type { Outcome } from "../workout/progress/chart";
 import type { BandInfo, ProgressExercise, ProgressSet, SetValues } from "../workout/progress/types";
 import type { Badge, BadgeState, EarnedBy, FinishedWorkout, PlannedDay } from "./types";
+import { goalLabel, goalMet, goalTarget, goalValue } from "./goals";
 import { balancedWeeks, dayKey, noGapWeeks, type JudgedWeek } from "./weeks";
 
 export type EvaluateInput = {
@@ -177,6 +178,20 @@ export const evaluate = (input: EvaluateInput): BadgeState[] => {
           if (run === src.value) return unlocked(badge, w.startedAt, { workoutId: w.id });
         }
         return locked(badge, run / src.value, `${run} / ${src.value}`);
+      }
+      case "goal": {
+        // Spec 3.5: only sets confirmed after the goal was made count
+        const made = Date.parse(src.createdAt);
+        let best: number | null = null;
+        for (const s of byExercise.get(src.exerciseId) ?? []) {
+          const at = s.completedAt ?? s.startedAt;
+          if (!(Date.parse(at) > made)) continue;
+          const v = goalValue(src, s.segments, bands);
+          if (goalMet(src, v))
+            return unlocked(badge, at, { workoutId: s.workoutId, setId: s.setId });
+          if (v != null && (best == null || v > best)) best = v;
+        }
+        return locked(badge, (best ?? 0) / goalTarget(src), goalLabel(src, best));
       }
     }
   });
