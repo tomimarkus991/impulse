@@ -46,7 +46,8 @@ export default function SettingsScreen() {
   const [settings, setSettings] = useState<NotificationSettings>(getNotificationSettings);
   const [permissionBlocked, setPermissionBlocked] = useState(false);
   const [isPickingTime, setIsPickingTime] = useState(false);
-  const [busy, setBusy] = useState<"save" | "share" | "import" | null>(null);
+  const [busy, setBusy] = useState<"backup" | "import" | null>(null);
+  const [askBackup, setAskBackup] = useState(false);
   /** A message in the app's own sheet, closed with OK */
   const [notice, setNotice] = useState<{ title: string; body: string } | null>(null);
   const [askReplace, setAskReplace] = useState<{
@@ -90,7 +91,7 @@ export default function SettingsScreen() {
   const time = set(new Date(), { hours: settings.hour, minutes: settings.minute });
 
   const onSave = async () => {
-    setBusy("save");
+    setBusy("backup");
     try {
       const saved = await saveBackupToFolder();
       if (saved) {
@@ -107,7 +108,7 @@ export default function SettingsScreen() {
   };
 
   const onShare = async () => {
-    setBusy("share");
+    setBusy("backup");
     try {
       await shareBackup();
     } catch (error) {
@@ -116,6 +117,9 @@ export default function SettingsScreen() {
       setBusy(null);
     }
   };
+
+  // iOS's share sheet has "Save to Files"; Android's has no folder target, so it asks first
+  const onBackup = () => (Platform.OS === "android" ? setAskBackup(true) : onShare());
 
   const replaceWith = async (backup: Backup, source: "file" | "server") => {
     setBusy("import");
@@ -274,20 +278,11 @@ export default function SettingsScreen() {
         <Section title="Data">
           <Row
             icon="save-outline"
-            title="Save backup"
-            subtitle="Pick a folder on your phone"
-            busy={busy === "save"}
-            disabled={busy != null && busy !== "save"}
-            onPress={onSave}
-          />
-          <Divider />
-          <Row
-            icon="share-outline"
-            title="Share backup"
-            subtitle="Send it to Drive, email or another app"
-            busy={busy === "share"}
-            disabled={busy != null && busy !== "share"}
-            onPress={onShare}
+            title="Back up"
+            subtitle={Platform.OS === "android" ? "Save to a folder or share it" : "Save to Files, Drive or another app"}
+            busy={busy === "backup"}
+            disabled={busy != null && busy !== "backup"}
+            onPress={onBackup}
           />
           <Divider />
           <Row
@@ -325,6 +320,28 @@ export default function SettingsScreen() {
             onPress={() => {
               setAskReplace(null);
               replaceWith(askReplace.backup, askReplace.source);
+            }}
+          />
+        </AskSheet>
+      )}
+      {askBackup && (
+        <AskSheet title="Back up" body="Where should the backup go?" onCancel={() => setAskBackup(false)}>
+          <RealButton
+            variant="neutral"
+            icon="folder-outline"
+            title="Save to a folder"
+            onPress={() => {
+              setAskBackup(false);
+              onSave();
+            }}
+          />
+          <RealButton
+            variant="neutral"
+            icon="share-outline"
+            title="Share…"
+            onPress={() => {
+              setAskBackup(false);
+              onShare();
             }}
           />
         </AskSheet>
