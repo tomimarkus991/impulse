@@ -26,6 +26,25 @@ export const replaceSetPain = (
       .run();
 };
 
+/** A skipped set's spots, with why it was skipped, replaced by `skip`'s (null removes them). */
+export const replaceSkippedSetPain = (
+  tx: Tx,
+  set: { id: string; workoutId: string; date: string },
+  skip: SkipPain | null
+) => {
+  tx.delete(painTable).where(eq(painTable.setId, set.id)).run();
+  if (skip?.spots.length)
+    tx.insert(painTable)
+      .values(
+        painRows(
+          skip.spots,
+          { date: set.date, setId: set.id, workoutId: set.workoutId, reason: skip.reason },
+          newId
+        )
+      )
+      .run();
+};
+
 export const deletePainForSets = (tx: Tx, setIds: string[]) => {
   if (setIds.length) tx.delete(painTable).where(inArray(painTable.setId, setIds)).run();
 };
@@ -69,6 +88,15 @@ export const loadSkipPain = async (workoutExerciseIds: string[]) =>
 export const deletePainForWorkout = (tx: Tx, workoutId: string) => {
   tx.delete(painTable).where(eq(painTable.workoutId, workoutId)).run();
 };
+
+/** Why each skipped set was skipped (its spots and reason), per set id. */
+export const loadSetSkips = async (setIds: string[]) =>
+  setIds.length
+    ? skipsFromRows(
+        await db.select().from(painTable).where(inArray(painTable.setId, setIds)),
+        "setId"
+      )
+    : new Map<string, SkipPain>();
 
 /** Pain entries per set id. */
 export const loadPainForSets = async (setIds: string[]) => {

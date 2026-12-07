@@ -122,17 +122,24 @@ export const entriesFromRows = (rows: SelectPain[]): PainEntry[] =>
     return e ? [e] : [];
   });
 
-/** Skipped exercises' spots per workout exercise id; other rows are ignored. */
-export const skipsFromRows = (rows: SelectPain[]) => {
+/**
+ * Skip spots with their reason per skipped exercise (workoutExerciseId) or skipped set (setId);
+ * rows without that link are ignored.
+ */
+export const skipsFromRows = (
+  rows: SelectPain[],
+  by: "workoutExerciseId" | "setId" = "workoutExerciseId"
+) => {
   const result = new Map<string, SkipPain>();
   for (const r of rows) {
-    if (!r.workoutExerciseId) continue;
+    const key = r[by];
+    if (!key) continue;
     const reason = reasonOf(r);
     const e = entryOf(r, reason === "pain" ? clamp(r.score) : 0);
     if (!e) continue;
-    const skip = result.get(r.workoutExerciseId) ?? { reason, spots: [] };
+    const skip = result.get(key) ?? { reason, spots: [] };
     skip.spots.push(e);
-    result.set(r.workoutExerciseId, skip);
+    result.set(key, skip);
   }
   return result;
 };

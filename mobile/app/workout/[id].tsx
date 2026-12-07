@@ -30,6 +30,7 @@ import {
   ExerciseCard,
 } from "../../src/components/workout/ExerciseCard";
 import { ExerciseMenuSheet } from "../../src/components/workout/ExerciseMenuSheet";
+import { SkipSetSheet } from "../../src/components/workout/SkipSetSheet";
 import { SwapSetsSheet } from "../../src/components/workout/SwapSetsSheet";
 import { DiscardWorkoutSheet } from "../../src/components/workout/DiscardWorkoutSheet";
 import { EndWorkoutSheet } from "../../src/components/workout/EndWorkoutSheet";
@@ -60,6 +61,7 @@ import {
   deleteSet,
   loadHistory,
   loadSession,
+  setSkippedSetReason,
   skipSet,
   removeSessionExercise,
   SessionDetail,
@@ -226,6 +228,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   /** The exercise whose info page is open (its name was tapped) */
   const [infoFor, setInfoFor] = useState<SelectExercise | null>(null);
   const [notingSetId, setNotingSetId] = useState<string | null>(null);
+  /** The set just swiped away, while "Why skip this set?" is open */
+  const [skipWhy, setSkipWhy] = useState<string | null>(null);
   // The last planned row's tags and note, picked before ✓
   const [notingPlanned, setNotingPlanned] = useState<{
     we: SessionExercise;
@@ -628,7 +632,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       }),
     onSkipSet: we =>
       guard(() => {
-        skipSet(we.id);
+        setSkipWhy(skipSet(we.id));
         // They found the swipe: no more tip
         if (swipeHint) endHint();
         reload();
@@ -1132,6 +1136,17 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           all={exercises}
           color={color}
           onClose={() => setInfoFor(null)}
+        />
+      )}
+
+      {skipWhy && (
+        <SkipSetSheet
+          onClose={() => setSkipWhy(null)}
+          onSave={skip => {
+            setSkippedSetReason(skipWhy, skip);
+            setSkipWhy(null);
+            reload();
+          }}
         />
       )}
 

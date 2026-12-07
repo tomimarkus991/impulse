@@ -223,11 +223,14 @@ const SkippedRow = ({
   label,
   tag,
   name,
+  why,
   onUndo,
 }: {
   label: string;
   tag?: string;
   name?: string;
+  /** Why it was skipped, e.g. "🤕 Pain: Left wrist 4" (see skipLabel) */
+  why?: string | null;
   onUndo?: () => void;
 }) => (
   <View
@@ -256,7 +259,10 @@ const SkippedRow = ({
           {name}
         </P>
       )}
-      <P className="text-[16px] text-[#6b6b6e]">{tag ? "skipped this round" : "skipped"}</P>
+      <P className="text-[16px] text-[#6b6b6e]" numberOfLines={1}>
+        {tag ? "skipped this round" : "skipped"}
+        {why ? <P className="text-[13px] text-[#a1a1a6]">{` · ${why}`}</P> : null}
+      </P>
     </View>
     {onUndo && (
       <Pressable
@@ -483,6 +489,7 @@ const SetRow = ({
         label={row.label}
         tag={tag}
         name={name}
+        why={skipLabel(set.skipPain)}
         onUndo={editable ? () => h.onDeleteSet(set.id) : undefined}
       />
     );

@@ -26,7 +26,7 @@ import { Sheet } from "../ui/Sheet";
 type Mode = "menu" | "why" | "where" | "skip" | "note" | "remove" | "step" | "kg" | "rest" | "move";
 
 /** "Why skip it today?": a spot (hurts, protecting, feels off) or just skip */
-const REASONS: { reason: PainReason | null; emoji: string; title: string; subtitle: string }[] = [
+export const REASONS: { reason: PainReason | null; emoji: string; title: string; subtitle: string }[] = [
   {
     reason: "pain",
     emoji: REASON_EMOJI.pain,
@@ -43,14 +43,14 @@ const REASONS: { reason: PainReason | null; emoji: string; title: string; subtit
   { reason: null, emoji: "⏭", title: "Just skip", subtitle: "Tired, no time, no gear…" },
 ];
 
-const WHERE: Record<PainReason, { title: string; hint?: string }> = {
+export const WHERE: Record<PainReason, { title: string; hint?: string }> = {
   pain: { title: "Where does it hurt?" },
   protect: { title: "What are you protecting?", hint: "Tap what you're protecting" },
   off: { title: "What feels off?", hint: "Tap what feels off" },
 };
 
 /** One big choice on the why page: emoji, title and a grey line */
-const ReasonRow = ({
+export const ReasonRow = ({
   emoji,
   title,
   subtitle,
@@ -82,7 +82,7 @@ const ReasonRow = ({
 );
 
 /** Back to the why page, left of a follow-up page's title */
-const BackButton = ({ onPress }: { onPress: () => void }) => (
+export const BackButton = ({ onPress }: { onPress: () => void }) => (
   <Pressable
     accessibilityRole="button"
     accessibilityLabel="Back to why"

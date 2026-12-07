@@ -32,8 +32,10 @@ import {
   deletePainForSets,
   deleteSkipPain,
   loadPainForSets,
+  loadSetSkips,
   loadSkipPain,
   replaceSetPain,
+  replaceSkippedSetPain,
   replaceSkipPain,
 } from "./pain";
 import type { PainEntry, SkipPain } from "../workout/pain";
@@ -65,6 +67,8 @@ export type LoggedSet = SelectWorkoutSet & {
   segments: SelectWorkoutSetSegment[];
   /** Where it hurt, from the pain table */
   pain: PainEntry[];
+  /** A skipped set's reason and spots, from the pain table; null when none */
+  skipPain: SkipPain | null;
 };
 export type SessionExercise = SelectWorkoutExercise & {
   exercise: SelectExercise;
@@ -168,6 +172,7 @@ const loadSets = async (workoutExerciseIds: string[]): Promise<Map<string, Logge
         .orderBy(asc(workoutSetSegmentsTable.position))
     : [];
   const pain = await loadPainForSets(sets.map(s => s.id));
+  const skips = await loadSetSkips(sets.filter(s => s.skipped).map(s => s.id));
 
   for (const s of sets) {
     const list = result.get(s.workoutExerciseId) ?? [];
@@ -175,6 +180,7 @@ const loadSets = async (workoutExerciseIds: string[]): Promise<Map<string, Logge
       ...s,
       segments: segments.filter(g => g.workoutSetId === s.id),
       pain: pain.get(s.id) ?? [],
+      skipPain: skips.get(s.id) ?? null,
     });
     result.set(s.workoutExerciseId, list);
   }
@@ -480,8 +486,9 @@ export const confirmSet = (
   markDataChanged();
 };
 
-/** Skips the exercise's next set this once: a set with no segments holds its row. */
+/** Skips the exercise's next set this once: a set with no segments holds its row. Returns its id. */
 export const skipSet = (workoutExerciseId: string) => {
+  const id = newId();
   db.transaction(tx => {
     const last = tx
       .select({ position: workoutSetsTable.position })
@@ -492,13 +499,28 @@ export const skipSet = (workoutExerciseId: string) => {
       .all()[0];
     tx.insert(workoutSetsTable)
       .values({
-        id: newId(),
+        id,
         workoutExerciseId,
         position: (last?.position ?? -1) + 1,
         skipped: true,
         completedAt: new Date().toISOString(),
       })
       .run();
+  });
+  markDataChanged();
+  return id;
+};
+
+/** Why a skipped set was skipped: its spots with their reason replace any before (null clears). */
+export const setSkippedSetReason = (setId: string, skip: SkipPain | null) => {
+  db.transaction(tx => {
+    const set = tx
+      .select({ workoutExerciseId: workoutSetsTable.workoutExerciseId })
+      .from(workoutSetsTable)
+      .where(eq(workoutSetsTable.id, setId))
+      .all()[0];
+    if (!set) return;
+    replaceSkippedSetPain(tx, { id: setId, ...workoutDay(tx, set.workoutExerciseId) }, skip);
   });
   markDataChanged();
 };

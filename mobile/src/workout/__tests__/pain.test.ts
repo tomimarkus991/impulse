@@ -148,6 +148,20 @@ describe("skip spots", () => {
     expect(skips.get("we2")).toEqual({ reason: "pain", spots: [{ ...elbow, score: 5 }] });
   });
 
+  it("groups a skipped set's spots by set, keyed by setId", () => {
+    const skips = skipsFromRows(
+      [
+        row({ setId: "s1", reason: "off", score: 0 }),
+        row({ id: "b", setId: "s2", reason: "pain", score: 4 }),
+        row({ id: "c", workoutExerciseId: "we1" }),
+      ],
+      "setId"
+    );
+    expect([...skips.keys()]).toEqual(["s1", "s2"]);
+    expect(skips.get("s1")).toEqual({ reason: "off", spots: [{ ...elbow, score: 0 }] });
+    expect(skips.get("s2")).toEqual({ reason: "pain", spots: [{ ...elbow, score: 4 }] });
+  });
+
   it("labels a skip with its reason and spots", () => {
     expect(skipLabel({ reason: "protect", spots: [{ ...traps, score: 0 }] })).toBe(
       "🛡 Protecting: Traps"
