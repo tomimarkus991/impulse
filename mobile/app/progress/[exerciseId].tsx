@@ -25,6 +25,7 @@ import {
   type Metric,
   type Range,
 } from "../../src/workout/progress/chart";
+import { sessionContext, stalledWeeks } from "../../src/workout/progress/context";
 import { bestText, PR_LABEL, when } from "../../src/workout/progress/format";
 import { PR_ORDER, type Best, type PrKind } from "../../src/workout/progress/records";
 import { exerciseWeeks } from "../../src/workout/progress/weeklyVolume";
@@ -155,6 +156,7 @@ export default function ExerciseProgressScreen() {
             return {
               ...p,
               id: p.workoutId,
+              context: best ? sessionContext(best) : null,
               // The hold readout: the session's best set, and for strength the score it gave
               detail:
                 metric === "total"
@@ -172,6 +174,8 @@ export default function ExerciseProgressScreen() {
     const setParts = (s: (typeof sessions)[number]) =>
       s.sets.map(segs => formatSetParts(segs, exercise.kind, exercise.loadStyle, data.bandNames));
     const last = sessions.find(s => s.source !== "log");
+    const lastPr = mine.filter(e => e.type === "pr").map(e => e.startedAt).sort().at(-1) ?? null;
+    const stalled = stalledWeeks(lastPr, last?.startedAt ?? null, now);
     const linked = [...data.exercises.values()].map(e => ({
       ...e,
       archived: e.archived ?? false,
@@ -225,6 +229,11 @@ export default function ExerciseProgressScreen() {
             formatChange={CHANGE_FORMAT[metric]}
             onPointPress={jumpTo}
           />
+          {stalled != null && (
+            <P className="text-[12px] mt-2" style={{ color: "#FF9F0A" }}>
+              No PR in {stalled} weeks
+            </P>
+          )}
         </View>
         <View className="flex-row flex-wrap justify-between gap-y-2">
           {best &&

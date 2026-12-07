@@ -31,6 +31,8 @@ export type ChartPoint = {
   detail?: string;
   /** Passed to onPointPress: the workout, or the week for volume */
   id?: string;
+  /** What was logged around it, under the readout's date: "Tired · RPE 8 · Hard" */
+  context?: string | null;
 };
 
 /** Room above the plot for flags, and below it for the dates */
@@ -306,11 +308,18 @@ export const ProgressChart = ({
       const near = weekly ? null : illnessNear(heldPoint.at, allIllness);
       return (
         <>
-          <P className="text-[12px] text-[#8e8e93]">
-            {weekly
-              ? `Week of ${formatDate(d, "d MMM yyyy")}`
-              : formatDate(d, near ? "d MMM yyyy" : "EEE d MMM yyyy")}
-          </P>
+          <View className="shrink">
+            <P className="text-[12px] text-[#8e8e93]">
+              {weekly
+                ? `Week of ${formatDate(d, "d MMM yyyy")}`
+                : formatDate(d, near ? "d MMM yyyy" : "EEE d MMM yyyy")}
+            </P>
+            {!!heldPoint.context && (
+              <P className="text-[11px] text-[#a1a1a6]" numberOfLines={1}>
+                {heldPoint.context}
+              </P>
+            )}
+          </View>
           <P className="text-[14px] shrink" fontFamily="Rubik-SemiBold" numberOfLines={1}>
             {heldPoint.detail ?? format(heldPoint.value)}
             {near && (
@@ -348,11 +357,14 @@ export const ProgressChart = ({
 
   return (
     <View>
-      {heldX != null ? (
-        <View className="flex-row items-center justify-between gap-3 h-7 px-0.5">{readout()}</View>
-      ) : (
-        <RangeRow range={range} ranges={ranges} onRange={onRangeChange} />
-      )}
+      {/* One height for both, so the chart doesn't jump when a readout with a context line shows */}
+      <View className="h-9 justify-center">
+        {heldX != null ? (
+          <View className="flex-row items-center justify-between gap-3 px-0.5">{readout()}</View>
+        ) : (
+          <RangeRow range={range} ranges={ranges} onRange={onRangeChange} />
+        )}
+      </View>
       <GestureDetector gesture={gesture}>
         <View className="mt-2" collapsable={false}>
           <Svg width={width} height={height}>

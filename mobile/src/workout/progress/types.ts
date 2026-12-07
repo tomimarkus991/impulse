@@ -13,6 +13,11 @@ export type ProgressSet = {
   segments: SegmentDraft[];
   /** The workout's bodyweight, or the last weighed before it (fillBodyweight); null when unknown */
   bodyweightKg?: number | null;
+  /** For the hold readout's context line: the set's tags JSON and rest, the workout's ratings */
+  tags?: string;
+  restSec?: number | null;
+  readiness?: number | null;
+  rpe?: number | null;
 };
 
 export type ProgressExercise = {
