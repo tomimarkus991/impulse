@@ -2,6 +2,7 @@ import React, { ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import Animated, {
   Easing,
+  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -30,6 +31,7 @@ export const RollingNumber = ({
   const last = useRef(value);
   const progress = useSharedValue(1);
   const dir = useSharedValue<1 | -1>(1);
+  const done = () => setPrevious(null);
 
   // Before paint, so the new value never shows a frame in its final place
   useLayoutEffect(() => {
@@ -38,7 +40,9 @@ export const RollingNumber = ({
     setPrevious(last.current);
     last.current = value;
     progress.value = 0;
-    progress.value = withTiming(1, { duration: DURATION, easing: EASE });
+    progress.value = withTiming(1, { duration: DURATION, easing: EASE }, finished => {
+      if (finished) runOnJS(done)();
+    });
   }, [value]);
 
   const incoming = useAnimatedStyle(() => ({
@@ -53,6 +57,18 @@ export const RollingNumber = ({
   return (
     <View>
       <Animated.View style={incoming}>{children(value)}</Animated.View>
+      {previous != null && (
+        // Keeps the box as wide as the old value while it rolls out: in the new value's narrower
+        // box it wrapped ("6.5" → "7" dropped the ".5" onto a second line)
+        <View
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{ height: 0, overflow: "hidden", opacity: 0 }}
+        >
+          {children(previous)}
+        </View>
+      )}
       {previous != null && (
         <Animated.View
           pointerEvents="none"
