@@ -40,6 +40,7 @@ import {
   insertTemplateItems,
   loadRoutineSetups,
   loadTemplate,
+  loadTemplateCounts,
   removeTemplateItem,
   removeTemplateItems,
   restoreTemplateItems,
@@ -68,6 +69,7 @@ import { EquipmentForm } from "../../src/components/equipment/EquipmentForm";
 import { archivePreset, createPreset, loadPresets, updatePreset } from "../../src/db/presets";
 import { NewPresetForm } from "../../src/components/calendar/addSheet/AllPresetsView";
 import { copyItems } from "../../src/workout/copyItems";
+import { PresetCopyCard } from "../../src/components/presets/PresetCopyCard";
 import { formatTarget } from "../../src/workout/formatTarget";
 import { isRestPreset } from "../../src/utils/presets";
 import { lastEntry, startWorkoutNow } from "../../src/db/workoutSession";
@@ -151,11 +153,11 @@ export default function TemplateEditorScreen() {
   // "Copy to…" from an open card: select mode with that card as the source, which can't be picked
   const [copySource, setCopySource] = useState<string | null>(null);
   const selectMode = selecting || copySource != null;
-  // The card whose "Copy to…" sheet is open
-  const [copyMenu, setCopyMenu] = useState<string | null>(null);
-  // The select bar's "Copy to routine" sheet, and its new-routine form
-  const [copyingOut, setCopyingOut] = useState(false);
+  // "Copy to…" on a card: every section ends in a "Copy here" slot for this row's copy
+  const [placing, setPlacing] = useState<string | null>(null);
+  // The Move / copy sheet's new-preset form, and each preset's exercise count for its cards
   const [newRoutine, setNewRoutine] = useState(false);
+  const [counts, setCounts] = useState<Map<number, number>>(new Map());
   const endSelectMode = () => {
     setSelecting(false);
     setCopySource(null);
@@ -255,15 +257,16 @@ export default function TemplateEditorScreen() {
     },
     []
   );
-  // Android's back ends select mode (and a copy) instead of leaving the routine
+  // Android's back ends select mode, or a copy, instead of leaving the routine
   useEffect(() => {
-    if (!selectMode) return;
+    if (!selectMode && !placing) return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       endSelectMode();
+      setPlacing(null);
       return true;
     });
     return () => sub.remove();
-  }, [selectMode]);
+  }, [selectMode, placing]);
   // The bottom bar would ride up on the keyboard and cover the field being typed in
   const [typing, setTyping] = useState(false);
   useEffect(() => {
@@ -411,18 +414,25 @@ export default function TemplateEditorScreen() {
       writeEach(list, i => copySetup(source, kindOf(source), i, kindOf(i)))
     );
   };
-  // A second copy of the card's exercise, with its setup, at the end of a section
-  const copyToSection = (item: SelectTemplateItem, section: Section) => {
-    setCopyMenu(null);
+  // A second copy of the card's exercise, with its setup, at the end of the tapped section
+  const placingItem = placing ? items.find(i => i.id === placing) : undefined;
+  const copyToSection = (section: Section) => {
+    const item = placingItem;
+    setPlacing(null);
+    if (!item) return;
     const name = byId.get(item.exerciseId)?.name ?? "Exercise";
-    withUndo(`${name} copied to ${SECTION_LABEL[section]}`, 1, [], () =>
-      insertTemplateItems(copyItems([item], items, presetId, section))
-    );
+    let added: string[] = [];
+    withUndo(`${name} copied to ${SECTION_LABEL[section]}`, 1, [], () => {
+      added = insertTemplateItems(copyItems([item], items, presetId, section));
+      return added;
+    });
+    // Opened, so it scrolls into view
+    if (added[0]) open(added[0]);
   };
   // The selection, with its setup, notes and whole supersets, into another routine
   const copyToRoutine = async (target: { id: number; title: string }, openAfter: boolean) => {
     const list = selectedItems;
-    setCopyingOut(false);
+    setMovingSection(false);
     setNewRoutine(false);
     insertTemplateItems(copyItems(list, await loadTemplate(target.id), target.id));
     endSelectMode();
@@ -598,7 +608,8 @@ export default function TemplateEditorScreen() {
             section keeps its place in the tree, so it glides over and its picker slides with it */}
           {SECTIONS.flatMap(section => {
             const inSection = sorted.filter(i => i.section === section);
-            if (!inSection.length) return [];
+            // While placing a copy, an empty section shows too, for its slot
+            if (!inSection.length && !placingItem) return [];
             const pickable = inSection.filter(i => i.id !== copySource).map(i => i.id);
             const all = pickable.length > 0 && pickable.every(id => selected.includes(id));
             return [
@@ -658,7 +669,10 @@ export default function TemplateEditorScreen() {
                       setSelected(s => s.filter(x => x !== item.id));
                       reload();
                     }}
-                    onCopy={() => setCopyMenu(item.id)}
+                    onCopy={() => {
+                      setOpenIds([]);
+                      setPlacing(item.id);
+                    }}
                     canMoveUp={canMove(items, item.id, -1)}
                     canMoveDown={canMove(items, item.id, 1)}
                     bands={activeBands}
@@ -667,9 +681,35 @@ export default function TemplateEditorScreen() {
                   />
                 </Animated.View>
               )),
+              ...(placingItem
+                ? [
+                    <Animated.View key={`slot-${section}`} {...motion}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Copy to ${SECTION_LABEL[section]}`}
+                        onPress={() => copyToSection(section)}
+                        className="items-center rounded-2xl py-3 active:opacity-70"
+                        style={{
+                          borderWidth: 2,
+                          borderStyle: "dashed",
+                          borderColor: "#64D2FF",
+                          backgroundColor: "rgba(100,210,255,0.07)",
+                        }}
+                      >
+                        <P
+                          className="text-[15px]"
+                          fontFamily="Rubik-Medium"
+                          style={{ color: "#64D2FF" }}
+                        >
+                          ＋ Copy here
+                        </P>
+                      </Pressable>
+                    </Animated.View>,
+                  ]
+                : []),
             ];
           })}
-          {addButton}
+          {!placingItem && addButton}
         </Animated.ScrollView>
 
         {/* The open card's header, pinned under the hero while its long body scrolls by */}
@@ -694,9 +734,37 @@ export default function TemplateEditorScreen() {
           </Animated.View>
         )}
 
-        {!typing && (selectMode || (items.length > 0 && preset)) && (
+        {!typing && (selectMode || placingItem || (items.length > 0 && preset)) && (
           <View className="absolute bottom-0 left-0 right-0 gap-2 px-5 pt-3 pb-8 bg-background">
-            {selectMode ? (
+            {placingItem ? (
+              <>
+                <View className="flex-row items-center gap-2">
+                  <Ionicons name="copy-outline" size={15} color="#64D2FF" />
+                  <P className="flex-1 text-[13px] text-[#a1a1a6]">
+                    Scroll and tap where the copy of{" "}
+                    {byId.get(placingItem.exerciseId)?.name ?? "this exercise"} goes
+                  </P>
+                </View>
+                <View className="flex-row gap-2">
+                  <RealButton
+                    variant="neutral"
+                    icon="close"
+                    title="Cancel"
+                    onPress={() => setPlacing(null)}
+                  />
+                  <RealButton
+                    variant="neutral"
+                    className="flex-1"
+                    title="Sets & reps to others…"
+                    onPress={() => {
+                      setPlacing(null);
+                      setSelected([]);
+                      setCopySource(placingItem.id);
+                    }}
+                  />
+                </View>
+              </>
+            ) : selectMode ? (
               <>
                 <View className="flex-row items-center gap-2">
                   <Ionicons
@@ -760,17 +828,13 @@ export default function TemplateEditorScreen() {
                     />
                     <BarAction
                       icon="swap-vertical"
-                      label="Section"
+                      label="Move / copy"
                       variant="neutral"
                       disabled={selected.length === 0}
-                      onPress={() => setMovingSection(true)}
-                    />
-                    <BarAction
-                      icon="copy-outline"
-                      label="Copy"
-                      variant="neutral"
-                      disabled={selected.length === 0}
-                      onPress={() => setCopyingOut(true)}
+                      onPress={async () => {
+                        setMovingSection(true);
+                        setCounts(await loadTemplateCounts());
+                      }}
                     />
                     <BarAction
                       icon="trash-outline"
@@ -885,58 +949,10 @@ export default function TemplateEditorScreen() {
         onApply={applyRestForAll}
       />
 
-      <Sheet visible={copyMenu != null} onClose={() => setCopyMenu(null)}>
-        {(() => {
-          const item = items.find(i => i.id === copyMenu);
-          if (!item) return null;
-          return (
-            <>
-              <P className="text-xl" fontFamily="Rubik-SemiBold">
-                Copy {byId.get(item.exerciseId)?.name ?? "exercise"}
-              </P>
-              <View className="gap-2">
-                <P className="text-[15px] text-[#a1a1a6]">
-                  As another exercise, with its sets, reps, kg and note, at the end of
-                </P>
-                {SECTIONS.map(section => (
-                  <RealButton
-                    key={section}
-                    variant="neutral"
-                    icon="add"
-                    title={SECTION_LABEL[section]}
-                    onPress={() => copyToSection(item, section)}
-                  />
-                ))}
-              </View>
-              <View className="gap-2">
-                <P className="text-[15px] text-[#a1a1a6]">
-                  Or give other exercises its{" "}
-                  {cardSummary(
-                    { ...item, loadKg: null, setLoadsKg: null, bands: null },
-                    byId.get(item.exerciseId),
-                    bandNames
-                  )}
-                </P>
-                <RealButton
-                  variant="neutral"
-                  icon="copy-outline"
-                  title="Copy sets, reps & rest to…"
-                  onPress={() => {
-                    setCopyMenu(null);
-                    setSelected([]);
-                    setCopySource(item.id);
-                  }}
-                />
-              </View>
-            </>
-          );
-        })()}
-      </Sheet>
-
       <Sheet
-        visible={copyingOut}
+        visible={movingSection}
         onClose={() => {
-          setCopyingOut(false);
+          setMovingSection(false);
           setNewRoutine(false);
         }}
       >
@@ -955,51 +971,50 @@ export default function TemplateEditorScreen() {
           <>
             <View className="gap-1">
               <P className="text-xl" fontFamily="Rubik-SemiBold">
-                Copy {exercisesText(selected.length)} to
+                Move {exercisesText(selected.length)} to
               </P>
               <P className="text-[15px] text-[#a1a1a6]">
-                With their sets, reps, kg, notes and supersets, at the end of each section.
+                They go to the end of the section and leave their supersets.
               </P>
             </View>
-            <RealButton icon="add" title="New routine…" onPress={() => setNewRoutine(true)} />
-            {otherRoutines.map(p => (
-              <Pressable
-                key={p.id}
-                accessibilityRole="button"
-                onPress={() => copyToRoutine(p, false)}
-                className="flex-row items-center gap-3 rounded-xl px-3 py-3 bg-[#2c2c2b] active:opacity-70"
-              >
-                <View
-                  style={{ width: 14, height: 14, borderRadius: 4, backgroundColor: p.color }}
+            {/* The section they are all in already isn't a move */}
+            {SECTIONS.filter(section => !selectedItems.every(i => i.section === section)).map(
+              section => (
+                <RealButton
+                  key={section}
+                  variant="neutral"
+                  title={SECTION_LABEL[section]}
+                  onPress={() => moveSelected(section)}
                 />
-                <P className="flex-1 text-[16px]" fontFamily="Rubik-Medium" numberOfLines={1}>
-                  {p.title}
-                </P>
-              </Pressable>
+              )
+            )}
+            <View className="gap-1 pt-3">
+              <P className="text-xl" fontFamily="Rubik-SemiBold">
+                Or copy them to
+              </P>
+              <P className="text-[15px] text-[#a1a1a6]">
+                With their sets, reps, kg, notes and supersets.
+              </P>
+            </View>
+            {otherRoutines.map(p => (
+              <PresetCopyCard
+                key={p.id}
+                preset={p}
+                total={counts.get(p.id) ?? 0}
+                onPress={() => copyToRoutine(p, false)}
+              />
             ))}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setNewRoutine(true)}
+              className="rounded-2xl px-4 py-3.5 active:opacity-70"
+              style={{ borderWidth: 2, borderStyle: "dashed", borderColor: "#0A84FF" }}
+            >
+              <P className="text-[15px] text-primary" fontFamily="Rubik-Medium">
+                ＋ New preset…
+              </P>
+            </Pressable>
           </>
-        )}
-      </Sheet>
-
-      <Sheet visible={movingSection} onClose={() => setMovingSection(false)}>
-        <View className="gap-1">
-          <P className="text-xl" fontFamily="Rubik-SemiBold">
-            Move {exercisesText(selected.length)} to
-          </P>
-          <P className="text-[15px] text-[#a1a1a6]">
-            They go to the end of the section and leave their supersets.
-          </P>
-        </View>
-        {/* The section they are all in already isn't a move */}
-        {SECTIONS.filter(section => !selectedItems.every(i => i.section === section)).map(
-          section => (
-            <RealButton
-              key={section}
-              variant="neutral"
-              title={SECTION_LABEL[section]}
-              onPress={() => moveSelected(section)}
-            />
-          )
         )}
       </Sheet>
 
