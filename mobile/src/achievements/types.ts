@@ -1,0 +1,63 @@
+import type { WorkoutSource } from "../workout/source";
+import type { Tier } from "./tiers";
+
+export type BadgeKind = "skill" | "strength" | "consistency" | "smart";
+
+/** What a badge measures; evaluate switches on `type`. */
+export type BadgeSource =
+  | { type: "skill"; exerciseId: string }
+  | { type: "track"; trackId: string; exerciseId: string; metric: "load" | "reps" | "hold"; value: number }
+  | { type: "workouts"; value: number }
+  | { type: "no_gap"; value: number }
+  | { type: "balanced" }
+  | { type: "rpe"; value: number };
+
+export type Badge = {
+  /** URL-safe, stable: "skill-<exerciseId>", "pull-up-kg-20", "workouts-50" */
+  id: string;
+  kind: BadgeKind;
+  name: string;
+  /** One line for the detail page: "A pull-up with +20 kg, at least 1 rep" */
+  rule: string;
+  tier: Tier;
+  /** Art ids to try in order; the first one with an image wins */
+  art: string[];
+  source: BadgeSource;
+  /** Steps of one track, count or streak share a group; the grid shows the unlocked ones and the next */
+  group?: string;
+  /** Week-based (spec 3.3): unlocks when its last week ends, so it's never celebrated */
+  quiet?: boolean;
+};
+
+export type EarnedBy = { workoutId: string; setId?: string };
+
+export type BadgeState = {
+  badge: Badge;
+  /** ISO; null while locked */
+  unlockedAt: string | null;
+  earnedBy: EarnedBy | null;
+  /** 0–1; 1 once unlocked */
+  progress: number;
+  /** The locked card's progress text: "90%", "5 / 12 wk", "tuck"; "" once unlocked */
+  label: string;
+};
+
+/** A finished workout of any source (evaluate filters by source). */
+export type FinishedWorkout = {
+  id: string;
+  startedAt: string;
+  source: WorkoutSource;
+  rpe: number | null;
+};
+
+/** A calendar event with the status of the workout or outcome on it, if any. */
+export type EventRow = {
+  start: string;
+  presetId: number | null;
+  title: string;
+  /** finished | active | cancelled | sick | injured | rested | didnt_rest; undefined with no row */
+  status: string | null;
+};
+
+/** A planned day after resolving its preset: rest days are kept so callers can see them. */
+export type PlannedDay = { start: string; rest: boolean; status: string | null };
