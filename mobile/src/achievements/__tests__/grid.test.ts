@@ -24,6 +24,8 @@ const st = (
   earnedBy: unlockedAt ? { workoutId } : null,
   progress,
   label: "",
+  shinyAt: null,
+  shinyBy: null,
 });
 
 describe("grid", () => {
@@ -55,6 +57,9 @@ describe("grid", () => {
     expect(isNew(st("a", "2026-01-01", 1, {}, "w1"), "w1")).toBe(true);
     expect(isNew(st("a", "2026-01-01", 1, {}, "w0"), "w1")).toBe(false);
     expect(isNew(st("a", "2026-01-01", 1, { quiet: true }, "w1"), "w1")).toBe(false);
+    // Unlocked long ago, Shiny in this workout
+    const shiny = { ...st("a", "2025-01-01", 1, {}, "w0"), shinyBy: { workoutId: "w1" } };
+    expect(isNew(shiny, "w1")).toBe(true);
   });
 });
 

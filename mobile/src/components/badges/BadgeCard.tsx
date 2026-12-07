@@ -1,17 +1,91 @@
 import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
 import { Image, View } from "react-native";
-import { artFor, FALLBACK_ICON } from "../../achievements/art";
-import { TIER_COLOR } from "../../achievements/tiers";
+import { artFor, FALLBACK_ICON, sceneFor } from "../../achievements/art";
+import {
+  animates,
+  hueShift,
+  SHINY_HUE,
+  TIER_COLOR,
+  tierLayers,
+  tilts,
+  visualTier,
+  type Place,
+} from "../../achievements/tiers";
 import type { BadgeState } from "../../achievements/types";
 import { P } from "../P";
 import { Icon } from "../ui/Icon";
+import { EffectCard } from "./effects/EffectCard";
+import { useCardMotion } from "./effects/useCardMotion";
 
-export type BadgeSize = "thumb" | "grid" | "large";
+export type BadgeSize = Place;
 const RATIO = 1434 / 1024;
 const BORDER: Record<BadgeSize, number> = { thumb: 2, grid: 2, large: 3 };
 
-/** A badge card: tier frame, art on a dark gradient, the name on large cards. Static (v1). */
+/** The ★ a Shiny shows on every size of card (spec 1). */
+const ShinyStar = ({ size }: { size: BadgeSize }) => (
+  <P
+    className="absolute"
+    fontFamily="Rubik-Bold"
+    style={{
+      top: size === "thumb" ? 0 : 4,
+      right: size === "thumb" ? 2 : 6,
+      fontSize: size === "thumb" ? 9 : size === "grid" ? 14 : 20,
+      color: "#FFE680",
+      textShadowColor: "rgba(0,0,0,0.6)",
+      textShadowRadius: 3,
+    }}
+  >
+    ★
+  </P>
+);
+
+/** Skia effects, animated or frozen per spec 1 "Where it animates". Its own component: hooks. */
+const EffectsCardView = ({
+  state,
+  size,
+  width,
+  height,
+}: {
+  state: BadgeState;
+  size: BadgeSize;
+  width: number;
+  height: number;
+}) => {
+  const { badge } = state;
+  const scene = sceneFor(badge.art);
+  const tier = visualTier(badge.tier, scene != null);
+  const shiny = state.shinyAt != null;
+  const m = useCardMotion({ animate: animates(tier, size), tilt: tilts(size) });
+  const art = artFor(badge.art);
+  return (
+    <View>
+      <EffectCard
+        tier={tier}
+        color={shiny ? hueShift(TIER_COLOR[tier], SHINY_HUE) : TIER_COLOR[tier]}
+        width={width}
+        height={height}
+        radius={size === "thumb" ? 8 : 14}
+        stroke={tierLayers(tier).brushed ? BORDER[size] * 2 : BORDER[size]}
+        art={art}
+        scene={scene}
+        shiny={shiny}
+        m={m}
+      />
+      {!art && (
+        <View className="absolute inset-0 items-center justify-center" pointerEvents="none">
+          <Icon name={FALLBACK_ICON[badge.kind]} size={width * 0.4} color="#FFFFFF" />
+        </View>
+      )}
+    </View>
+  );
+};
+
+/**
+ * A badge card: tier frame, art on a dark gradient, the name on large cards. Large cards, and Gold
+ * and Prism in the grid, draw the tier's Skia effects; every other card (and every locked one) is
+ * the plain view, so a grid of many cards stays cheap. Locked cards are greyscale at 40%.
+ */
 export const BadgeCard = ({
   state,
   size,
@@ -23,9 +97,39 @@ export const BadgeCard = ({
 }) => {
   const { badge, unlockedAt } = state;
   const art = artFor(badge.art);
-  const color = TIER_COLOR[badge.tier];
+  const tier = visualTier(badge.tier, sceneFor(badge.art) != null);
+  const shiny = unlockedAt != null && state.shinyAt != null;
+  const color = shiny ? hueShift(TIER_COLOR[tier], SHINY_HUE) : TIER_COLOR[tier];
   const height = Math.round(width * RATIO);
+  const effects =
+    unlockedAt != null && (size === "large" || (size === "grid" && animates(tier, "grid")));
   const lockedStyle = unlockedAt ? null : { opacity: 0.4, filter: [{ grayscale: 1 }] as const };
+  const a11y = `${badge.name}${unlockedAt ? "" : ", locked"}${shiny ? ", Shiny" : ""}`;
+
+  const name = size === "large" && (
+    <View
+      className="absolute bottom-0 left-0 right-0 px-3 py-2"
+      style={{ backgroundColor: "rgba(0,0,0,0.55)" }}
+      pointerEvents="none"
+    >
+      <P className="text-[17px] text-center" fontFamily="Rubik-SemiBold" numberOfLines={1}>
+        {badge.name}
+      </P>
+    </View>
+  );
+
+  if (effects)
+    return (
+      <View
+        style={{ width, height, borderRadius: 14, overflow: "hidden" }}
+        accessibilityLabel={a11y}
+      >
+        <EffectsCardView state={state} size={size} width={width} height={height} />
+        {name}
+        {shiny && <ShinyStar size={size} />}
+      </View>
+    );
+
   return (
     <View
       style={[
@@ -39,7 +143,7 @@ export const BadgeCard = ({
         },
         lockedStyle,
       ]}
-      accessibilityLabel={`${badge.name}${unlockedAt ? "" : ", locked"}`}
+      accessibilityLabel={a11y}
     >
       <LinearGradient
         colors={["#2c2c2b", "#121212"]}
@@ -48,23 +152,18 @@ export const BadgeCard = ({
         {art ? (
           <Image
             source={art}
-            style={{ width: width * 0.92, height: width * 0.92 }}
+            style={[
+              { width: width * 0.92, height: width * 0.92 },
+              shiny ? { filter: [{ hueRotate: `${SHINY_HUE}deg` }] } : null,
+            ]}
             resizeMode="contain"
           />
         ) : (
           <Icon name={FALLBACK_ICON[badge.kind]} size={width * 0.4} color="#FFFFFF" />
         )}
-        {size === "large" && (
-          <View
-            className="absolute bottom-0 left-0 right-0 px-3 py-2"
-            style={{ backgroundColor: "rgba(0,0,0,0.55)" }}
-          >
-            <P className="text-[17px] text-center" fontFamily="Rubik-SemiBold" numberOfLines={1}>
-              {badge.name}
-            </P>
-          </View>
-        )}
+        {name}
       </LinearGradient>
+      {shiny && <ShinyStar size={size} />}
     </View>
   );
 };

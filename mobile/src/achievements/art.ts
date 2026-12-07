@@ -10,6 +10,18 @@ const ART: Record<string, ImageSourcePropType> = {
   "l-sit": require("../../assets/badges/l-sit.png"),
 };
 
+/**
+ * Scenes for Mural and Living Mural cards, 1024 × 1434 in mobile/assets/badges/scenes (spec 6).
+ * None exist yet; a Mural with no scene is drawn as Foil (`visualTier`).
+ */
+const SCENES: Record<string, ImageSourcePropType> = {};
+
+/** The first art id that has a scene, or null. */
+export const sceneFor = (ids: string[]): ImageSourcePropType | null => {
+  for (const id of ids) if (SCENES[id]) return SCENES[id];
+  return null;
+};
+
 /** "Freestanding HSPU" → "freestanding-hspu": the art id of an exercise name. */
 export const artIdOf = (name: string) =>
   name

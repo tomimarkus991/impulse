@@ -1,40 +1,122 @@
+import * as Haptics from "expo-haptics";
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { contextLine } from "../../achievements/context";
 import { byTier, isNew } from "../../achievements/grid";
 import { loadAchievements } from "../../achievements/load";
-import { TIER_NAME } from "../../achievements/tiers";
+import { TIER_NAME, tierRank } from "../../achievements/tiers";
 import type { BadgeState } from "../../achievements/types";
+import type { ExerciseKind, LoadStyle } from "../../db/types";
+import { formatSet } from "../../workout/formatSet";
 import { P } from "../P";
 import { BadgeCard } from "../badges/BadgeCard";
 
-/** The badges this workout unlocked, highest tier large; null while loading or when there are none. */
+/** Made Shiny by this workout, not unlocked by it: "★ Shiny comeback" (spec 2.5). */
+const shinyHere = (s: BadgeState, workoutId: string) =>
+  s.shinyBy?.workoutId === workoutId && s.earnedBy?.workoutId !== workoutId;
+
 /**
+ * The badges this workout unlocked or made Shiny, highest tier first, and each one's context
+ * line ("3 reps · +30 kg · after 8 months at +20 kg"); empty while loading or when there are none.
  * `savedRpe` is the rating once it's written: the RPE is picked on this page, after the workout
  * finished, so Honest effort can only become new after that write. Re-runs when it changes.
  */
 export const useWorkoutUnlocks = (workoutId: string, savedRpe: number | null) => {
-  const [unlocks, setUnlocks] = useState<BadgeState[]>([]);
+  const [result, setResult] = useState<{ unlocks: BadgeState[]; context: Map<string, string> }>({
+    unlocks: [],
+    context: new Map(),
+  });
   useEffect(() => {
     let live = true;
     loadAchievements()
-      .then(d => live && setUnlocks(byTier(d.states.filter(s => isNew(s, workoutId)))))
+      .then(d => {
+        if (!live) return;
+        const unlocks = byTier(d.states.filter(s => isNew(s, workoutId)));
+        const bandNames = new Map([...d.bands.values()].map(b => [b.id, b.name]));
+        const context = new Map<string, string>();
+        for (const s of unlocks) {
+          const shiny = shinyHere(s, workoutId);
+          const setId = (shiny ? s.shinyBy : s.earnedBy)?.setId;
+          const set = setId ? d.sets.find(x => x.setId === setId) : undefined;
+          const ex = set ? d.exercises.find(e => e.id === set.exerciseId) : undefined;
+          const setText =
+            set && ex
+              ? formatSet(
+                  set.segments,
+                  ex.kind as ExerciseKind,
+                  ex.loadStyle as LoadStyle,
+                  bandNames
+                )
+              : null;
+          const line = contextLine(s, d.states, setText, shiny);
+          if (line) context.set(s.badge.id, line);
+        }
+        setResult({ unlocks, context });
+      })
       .catch(e => console.warn("Finish page: achievements failed to load", e));
     return () => {
       live = false;
     };
   }, [workoutId, savedRpe]);
-  return unlocks;
+  return result;
 };
 
-export const UnlockedSection = ({ unlocks }: { unlocks: BadgeState[] }) => {
+/** Spec 2.5: Holo and up flip in with a success haptic; reduced motion keeps the haptic only. */
+const FlipIn = ({ flip, children }: { flip: boolean; children: React.ReactNode }) => {
+  const reduceMotion = useReducedMotion();
+  const turn = useSharedValue(flip && !reduceMotion ? 90 : 0);
+  useEffect(() => {
+    if (!flip) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    if (!reduceMotion)
+      turn.value = withTiming(0, { duration: 650, easing: Easing.out(Easing.back(1.4)) });
+    // Once per card: the parent keys this by badge
+  }, []);
+  const style = useAnimatedStyle(() => ({
+    transform: [{ perspective: 800 }, { rotateY: `${turn.value}deg` }],
+  }));
+  return <Animated.View style={style}>{children}</Animated.View>;
+};
+
+export const UnlockedSection = ({
+  unlocks,
+  context,
+  workoutId,
+  celebrate,
+}: {
+  unlocks: BadgeState[];
+  context: Map<string, string>;
+  workoutId: string;
+  /** False when the results are reopened later: no flip, no haptic */
+  celebrate: boolean;
+}) => {
   const [top, ...rest] = unlocks;
+  const line = context.get(top.badge.id);
+  const comeback = shinyHere(top, workoutId);
   return (
     <View className="gap-3">
-      <View className="items-center bg-[#2c2c2b] rounded-xl py-4">
-        <BadgeCard state={top} size="large" width={180} />
-        <P className="text-[13px] text-[#8e8e93] mt-2 uppercase" style={{ letterSpacing: 0.8 }}>
-          {`Unlocked · ${TIER_NAME[top.badge.tier]}`}
+      <View className="items-center bg-[#2c2c2b] rounded-xl py-4 px-3">
+        <FlipIn key={top.badge.id} flip={celebrate && tierRank(top.badge.tier) >= tierRank("holo")}>
+          <BadgeCard state={top} size="large" width={180} />
+        </FlipIn>
+        <P
+          className="text-[13px] mt-2 uppercase"
+          style={{ letterSpacing: 0.8, color: comeback ? "#FFE680" : "#8e8e93" }}
+        >
+          {comeback ? "★ Shiny comeback" : `Unlocked · ${TIER_NAME[top.badge.tier]}`}
         </P>
+        {line ? (
+          <P className="text-[14px] text-[#a1a1a6] mt-1 text-center" numberOfLines={2}>
+            {line}
+          </P>
+        ) : null}
       </View>
       {rest.map(s => (
         <View
@@ -45,7 +127,9 @@ export const UnlockedSection = ({ unlocks }: { unlocks: BadgeState[] }) => {
           <P className="flex-1 text-[15px]" numberOfLines={1}>
             {s.badge.name}
           </P>
-          <P className="text-[13px] text-[#8e8e93]">{TIER_NAME[s.badge.tier]}</P>
+          <P className="text-[13px] text-[#8e8e93]">
+            {shinyHere(s, workoutId) ? "★ Shiny" : TIER_NAME[s.badge.tier]}
+          </P>
         </View>
       ))}
     </View>

@@ -144,6 +144,40 @@ describe("evaluate", () => {
       label: "3 / 4 wk",
     });
   });
+  it("makes a skill Shiny after 21 empty days, not after 20", () => {
+    const w = (d: string) => ({ id: `w-${d}`, startedAt: d, source: "app" as const, rpe: null });
+    const days = [at(2026, 3, 1), at(2026, 3, 23)];
+    const s = run({
+      sets: days.map(d => set("fl", d, [{ seconds: 3 }])),
+      workouts: days.map(w),
+    }).get("skill-fl")!;
+    expect(s.shinyAt).toBe(at(2026, 3, 23));
+    expect(s.shinyBy?.workoutId).toBe(`w-${at(2026, 3, 23)}`);
+    const near = [at(2026, 3, 1), at(2026, 3, 22)];
+    expect(
+      run({ sets: near.map(d => set("fl", d, [{ seconds: 3 }])), workouts: near.map(w) }).get(
+        "skill-fl"
+      )!.shinyAt
+    ).toBeNull();
+  });
+  it("makes a track step Shiny only at its own number", () => {
+    const sets = [
+      set(LIB.pullUp, at(2026, 1, 1), [{ reps: 1, loadKg: 20 }]),
+      set(LIB.pullUp, at(2026, 3, 1), [{ reps: 1, loadKg: 10 }]),
+    ];
+    const states = run({ sets });
+    expect(states.get("pull-up-kg-10")!.shinyAt).toBe(at(2026, 3, 1));
+    expect(states.get("pull-up-kg-20")!.shinyAt).toBeNull();
+  });
+  it("never makes a workout count Shiny", () => {
+    const workouts = Array.from({ length: 10 }, (_, i) => ({
+      id: `a${i}`,
+      startedAt: at(2026, 1 + i, 1),
+      source: "app" as const,
+      rpe: null,
+    }));
+    expect(run({ workouts }).get("workouts-10")!.shinyAt).toBeNull();
+  });
   it("unlocks Honest effort on the 20th rated app workout in a row", () => {
     const rated = (i: number, rpe: number | null) => ({
       id: `r${i}`,

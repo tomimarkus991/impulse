@@ -62,6 +62,9 @@ export type BadgeState = {
   progress: number;
   /** The locked card's progress text: "90%", "5 / 12 wk", "tuck"; "" once unlocked */
   label: string;
+  /** Spec 3.6: when its number was reached again after a 21+ day gap; skills and tracks only */
+  shinyAt: string | null;
+  shinyBy: EarnedBy | null;
 };
 
 /** A finished workout of any source (evaluate filters by source). */

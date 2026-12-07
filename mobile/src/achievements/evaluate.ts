@@ -6,6 +6,7 @@ import type { Outcome } from "../workout/progress/chart";
 import type { BandInfo, ProgressExercise, ProgressSet, SetValues } from "../workout/progress/types";
 import type { Badge, BadgeState, EarnedBy, FinishedWorkout, PlannedDay } from "./types";
 import { goalLabel, goalMet, goalTarget, goalValue } from "./goals";
+import { firstShiny } from "./shiny";
 import { balancedWeeks, dayKey, noGapWeeks, type JudgedWeek } from "./weeks";
 
 export type EvaluateInput = {
@@ -28,6 +29,8 @@ const locked = (badge: Badge, progress: number, label: string): BadgeState => ({
   earnedBy: null,
   progress: Math.max(0, Math.min(progress, 0.99)),
   label,
+  shinyAt: null,
+  shinyBy: null,
 });
 const unlocked = (badge: Badge, unlockedAt: string, earnedBy: EarnedBy | null): BadgeState => ({
   badge,
@@ -35,7 +38,26 @@ const unlocked = (badge: Badge, unlockedAt: string, earnedBy: EarnedBy | null): 
   earnedBy,
   progress: 1,
   label: "",
+  shinyAt: null,
+  shinyBy: null,
 });
+
+/** An unlock from its hits (sets reaching the number, oldest first), with its Shiny if any. */
+const unlockedByHits = (badge: Badge, hits: ProgressSet[], workoutDates: string[]): BadgeState => {
+  const [first] = hits;
+  const state = unlocked(badge, first.startedAt, {
+    workoutId: first.workoutId,
+    setId: first.setId,
+  });
+  const shiny = firstShiny(hits, workoutDates);
+  return shiny
+    ? {
+        ...state,
+        shinyAt: shiny.startedAt,
+        shinyBy: { workoutId: shiny.workoutId, setId: shiny.setId },
+      }
+    : state;
+};
 
 const METRIC = {
   load: (v: SetValues) => v.kg,
@@ -98,6 +120,7 @@ export const evaluate = (input: EvaluateInput): BadgeState[] => {
     .filter(w => w.source === "app" || w.source === "notion")
     .sort((a, b) => a.startedAt.localeCompare(b.startedAt));
   const appWorkouts = counted.filter(w => w.source === "app");
+  const countedDates = counted.map(w => w.startedAt);
   const progressExercises = new Map<string, ProgressExercise>(
     exercises.map(e => [
       e.id,
@@ -118,12 +141,8 @@ export const evaluate = (input: EvaluateInput): BadgeState[] => {
     const src = badge.source;
     switch (src.type) {
       case "skill": {
-        const first = byExercise.get(src.exerciseId)?.[0];
-        if (first)
-          return unlocked(badge, first.startedAt, {
-            workoutId: first.workoutId,
-            setId: first.setId,
-          });
+        const hits = byExercise.get(src.exerciseId);
+        if (hits?.length) return unlockedByHits(badge, hits, countedDates);
         const goal = exercises.find(e => e.id === src.exerciseId);
         const ladder = goal
           ? laddersFor(goal, exercises).find(l => l.goal.id === goal.id)
@@ -141,12 +160,13 @@ export const evaluate = (input: EvaluateInput): BadgeState[] => {
       }
       case "track": {
         const read = METRIC[src.metric];
-        const hit = valuesOf(src.exerciseId).find(x => (read(x.v) ?? -Infinity) >= src.value);
-        if (hit)
-          return unlocked(badge, hit.s.startedAt, {
-            workoutId: hit.s.workoutId,
-            setId: hit.s.setId,
-          });
+        const hits = valuesOf(src.exerciseId).filter(x => (read(x.v) ?? -Infinity) >= src.value);
+        if (hits.length)
+          return unlockedByHits(
+            badge,
+            hits.map(x => x.s),
+            countedDates
+          );
         const best = Math.max(0, ...valuesOf(src.exerciseId).map(x => read(x.v) ?? 0));
         const fmt = UNIT[src.metric];
         return locked(
