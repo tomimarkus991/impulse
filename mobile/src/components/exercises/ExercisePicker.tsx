@@ -276,6 +276,7 @@ export const ExercisePicker = ({
   suggested,
   header,
   includeArchived = false,
+  warmupOnly = false,
   background = SHEET_COLOR,
   backRef,
 }: {
@@ -302,6 +303,8 @@ export const ExercisePicker = ({
   /** Above the search field, e.g. a title or how many sets each added exercise gets */
   header?: React.ReactNode;
   includeArchived?: boolean;
+  /** Opens with the "Warm-up exercises only" filter on (it can be turned off) */
+  warmupOnly?: boolean;
   /** What the picker sits on; the filter and info panels cover the list in this colour */
   background?: string;
   /**
@@ -314,6 +317,7 @@ export const ExercisePicker = ({
   const [filter, setFilter] = useState<ExerciseFilter>({
     ...NO_FILTER,
     showArchived: includeArchived,
+    warmupOnly,
   });
   const [filterOpen, setFilterOpen] = useState(false);
   // What you added and searched for lately, so the usual picks are at the top

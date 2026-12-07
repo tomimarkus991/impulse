@@ -272,3 +272,18 @@ export const supersetAction = (items: LayoutItem[], ids: string[]): SupersetActi
   if (chosen.length === 1 && groups.length) return { kind: "split", groups };
   return null;
 };
+
+/**
+ * Where a new item goes to sit right before an item's card (a superset as one block): that
+ * card's section and first position, with the section's later items moved down one.
+ */
+export const slotBefore = (items: LayoutItem[], id: string) => {
+  const target = items.find(i => i.id === id);
+  if (!target) return null;
+  const card = blocks(items, target.section).find(c => c.some(i => i.id === id))!;
+  const position = card[0].position;
+  const shifts: LayoutChange[] = items
+    .filter(i => i.section === target.section && i.position >= position)
+    .map(i => ({ ...pick(i), position: i.position + 1 }));
+  return { section: target.section, position, shifts };
+};

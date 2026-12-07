@@ -638,6 +638,7 @@ export const TemplateItemCard = ({
   bands,
   bandNames,
   onAddBands,
+  prep = false,
 }: {
   item: SelectTemplateItem;
   exercise: SelectExercise | undefined;
@@ -662,6 +663,8 @@ export const TemplateItemCard = ({
   /** Every band's name, archived too, for the summary */
   bandNames: Map<string, string>;
   onAddBands: () => void;
+  /** It warms up the exercise right after it (see prepExercises): a flame before its name */
+  prep?: boolean;
 }) => {
   const kind = (exercise?.kind ?? "reps") as ExerciseKind;
   const unit =
@@ -728,6 +731,16 @@ export const TemplateItemCard = ({
           >
             <View className="flex-1">
               <P className="text-[17px]" numberOfLines={1}>
+                {prep && (
+                  <>
+                    <Ionicons
+                      name="flame"
+                      size={15}
+                      color="#FF9F0A"
+                      accessibilityLabel="Warm-up for the next exercise"
+                    />{" "}
+                  </>
+                )}
                 {exercise?.name ?? "Unknown exercise"}
               </P>
               <P className="text-sm text-[#a1a1a6]" numberOfLines={2}>

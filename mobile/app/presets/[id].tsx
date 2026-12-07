@@ -78,6 +78,9 @@ import { formatDuration } from "../../src/workout/sectionTimes";
 import { useEvent } from "../../src/hooks/EventContext";
 import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
 import { isWarmupName } from "../../src/workout/warmupRoutine";
+import { Storage } from "expo-sqlite/kv-store";
+import { isPrepBefore, PrepSuggestion, prepSuggestions } from "../../src/workout/prepExercises";
+import { slotBefore } from "../../src/workout/templateLayout";
 import { startSetup } from "../../src/workout/addSetup";
 import {
   canMove,
@@ -196,6 +199,8 @@ export default function TemplateEditorScreen() {
   };
   const toggleOpen = (id: string) => (openIds.includes(id) ? setOpenIds([]) : open(id));
   const [picking, setPicking] = useState(false);
+  /** The section the picker adds to: Warm-up from its own add button, else the usual one */
+  const [pickTo, setPickTo] = useState<Section | null>(null);
   // Closes the picker's open info or filter panel; set by the picker
   const pickerBack = useRef<(() => boolean) | null>(null);
   const [creatingName, setCreatingName] = useState<string | null>(null);
@@ -313,7 +318,7 @@ export default function TemplateEditorScreen() {
   const add = async (exercise: SelectExercise) => {
     dismissUndo();
     // A Warm-up routine fills its Warm-up section
-    const section = preset && isWarmupName(preset.title) ? "warmup" : "main";
+    const section = pickTo ?? (preset && isWarmupName(preset.title) ? "warmup" : "main");
     const row = await addTemplateItem({
       presetId,
       exerciseId: exercise.id,
@@ -332,6 +337,59 @@ export default function TemplateEditorScreen() {
     });
     open(row.id);
     reload();
+  };
+
+  // Warm-ups for one exercise the user waved away, per routine
+  const hiddenKey = `prepHidden:${presetId}`;
+  const [hiddenPreps, setHiddenPreps] = useState<string[]>(() => {
+    try {
+      return JSON.parse(Storage.getItemSync(hiddenKey) ?? "[]");
+    } catch {
+      return [];
+    }
+  });
+  const hidePrep = (exerciseId: string) => {
+    const next = [...hiddenPreps, exerciseId];
+    setHiddenPreps(next);
+    try {
+      Storage.setItemSync(hiddenKey, JSON.stringify(next));
+    } catch {}
+  };
+  // Right before the exercise it warms up, with its setup, and no rest so the exercise follows
+  const addPrep = async (s: PrepSuggestion) => {
+    const prep = byId.get(s.prepId);
+    const slot = slotBefore(items, s.itemId);
+    if (!prep || !slot) return;
+    const setup = startSetup({
+      kind: prep.kind as ExerciseKind,
+      presetId,
+      section: slot.section,
+      routines: loadRoutineSetups(prep.id),
+      last: await lastEntry(prep.id, presetId),
+    });
+    let added: string[] = [];
+    withUndo(
+      `${prep.name} added before ${byId.get(s.exerciseId)?.name ?? "it"}`,
+      1,
+      slot.shifts.map(c => c.id),
+      () => {
+        saveTemplateLayout(slot.shifts);
+        added = insertTemplateItems([
+          {
+            presetId,
+            exerciseId: prep.id,
+            section: slot.section,
+            position: slot.position,
+            supersetGroup: null,
+            note: null,
+            ...setup,
+            restSec: null,
+          },
+        ]);
+        return added;
+      }
+    );
+    if (added[0]) open(added[0]);
   };
 
   // The picker's ✓: takes out the newest copy of the exercise, so an earlier one keeps its setup
@@ -571,13 +629,25 @@ export default function TemplateEditorScreen() {
       onPress: () => setAskArchive(true),
     });
 
+  // Not in select mode or while placing a copy; a Warm-up routine's own Add already fills Warm-up
+  const canAddWarmup =
+    !selectMode && !placingItem && sorted.length > 0 && !!preset && !isWarmupName(preset.title);
+  const prepAt = new Map(
+    (selectMode || placingItem ? [] : prepSuggestions(items, hiddenPreps))
+      .filter(p => byId.has(p.prepId))
+      .map(p => [p.itemId, p])
+  );
+
   const addButton = (
     <Animated.View key="add" {...motion} style={{ paddingTop: 8 }}>
       <RealButton
         variant={sorted.length ? "neutral" : "primary"}
         icon="add"
         title="Add exercise"
-        onPress={() => setPicking(true)}
+        onPress={() => {
+          setPickTo(null);
+          setPicking(true);
+        }}
       />
     </Animated.View>
   );
@@ -615,8 +685,9 @@ export default function TemplateEditorScreen() {
             section keeps its place in the tree, so it glides over and its picker slides with it */}
           {SECTIONS.flatMap(section => {
             const inSection = sorted.filter(i => i.section === section);
-            // While placing a copy, an empty section shows too, for its slot
-            if (!inSection.length && !placingItem) return [];
+            const addWarmup = section === "warmup" && canAddWarmup;
+            // While placing a copy, an empty section shows too, for its slot; Warm-up for its button
+            if (!inSection.length && !placingItem && !addWarmup) return [];
             const pickable = inSection.filter(i => i.id !== copySource).map(i => i.id);
             const all = pickable.length > 0 && pickable.every(id => selected.includes(id));
             return [
@@ -646,7 +717,19 @@ export default function TemplateEditorScreen() {
                   </Pressable>
                 )}
               </Animated.View>,
-              ...inSection.map(item => (
+              ...inSection.flatMap(item => [
+                ...(prepAt.has(item.id)
+                  ? [
+                      <Animated.View key={`prep-${item.id}`} {...motion}>
+                        <PrepRow
+                          prepName={byId.get(prepAt.get(item.id)!.prepId)?.name ?? "Warm-up"}
+                          forName={byId.get(item.exerciseId)?.name ?? "it"}
+                          onAdd={() => addPrep(prepAt.get(item.id)!)}
+                          onHide={() => hidePrep(item.exerciseId)}
+                        />
+                      </Animated.View>,
+                    ]
+                  : []),
                 <Animated.View
                   key={item.id}
                   {...motion}
@@ -685,9 +768,37 @@ export default function TemplateEditorScreen() {
                     bands={activeBands}
                     bandNames={bandNames}
                     onAddBands={() => setAddingBands(true)}
+                    prep={isPrepBefore(items, item.id)}
                   />
-                </Animated.View>
-              )),
+                </Animated.View>,
+              ]),
+              ...(addWarmup
+                ? [
+                    <Animated.View key="add-warmup" {...motion}>
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => {
+                          setPickTo("warmup");
+                          setPicking(true);
+                        }}
+                        className="items-center rounded-2xl py-3 active:opacity-70"
+                        style={{
+                          borderWidth: 1.5,
+                          borderStyle: "dashed",
+                          borderColor: WARMUP_ORANGE,
+                        }}
+                      >
+                        <P
+                          className="text-[15px]"
+                          fontFamily="Rubik-Medium"
+                          style={{ color: WARMUP_ORANGE }}
+                        >
+                          ＋ Add warm-up
+                        </P>
+                      </Pressable>
+                    </Animated.View>,
+                  ]
+                : []),
               ...(placingItem
                 ? [
                     <Animated.View key={`slot-${section}`} {...motion}>
@@ -898,6 +1009,7 @@ export default function TemplateEditorScreen() {
         visible={picking}
         onClose={() => {
           setPicking(false);
+          setPickTo(null);
           setCreatingName(null);
         }}
         stepBack={() => pickerBack.current?.() ?? false}
@@ -918,13 +1030,16 @@ export default function TemplateEditorScreen() {
           />
         ) : (
           <ExercisePicker
+            // A fresh picker per target, so the Warm-up filter starts on or off as it should
+            key={pickTo ?? "default"}
             backRef={pickerBack}
             exercises={exercises}
             addedIds={items.map(i => i.exerciseId)}
             allowRepeat
             onToggle={(e, adding) => (adding ? add(e) : removeLatest(e))}
             onCreate={setCreatingName}
-            suggestFor={preset?.title}
+            suggestFor={pickTo === "warmup" ? "Warm-up" : preset?.title}
+            warmupOnly={pickTo === "warmup"}
           />
         )}
       </Sheet>
@@ -1070,3 +1185,47 @@ export default function TemplateEditorScreen() {
     </SafeAreaView>
   );
 }
+
+const WARMUP_ORANGE = "#FF9F0A";
+
+/** "🔥 Warm up Dip with Dip shrug ＋ ✕", right above the exercise it warms up. */
+const PrepRow = ({
+  prepName,
+  forName,
+  onAdd,
+  onHide,
+}: {
+  prepName: string;
+  forName: string;
+  onAdd: () => void;
+  onHide: () => void;
+}) => (
+  <View
+    className="flex-row items-center gap-2 py-1.5 pl-3 pr-1.5 rounded-[12px]"
+    style={{ borderWidth: 1, borderStyle: "dashed", borderColor: "rgba(255,159,10,0.4)" }}
+  >
+    <Ionicons name="flame" size={15} color={WARMUP_ORANGE} />
+    <P className="flex-1 text-[14px] text-[#a1a1a6]" numberOfLines={2}>
+      {`Warm up ${forName} with `}
+      <P className="text-white" fontFamily="Rubik-SemiBold">
+        {prepName}
+      </P>
+    </P>
+    <RealButton
+      variant="neutral"
+      size="pillSm"
+      icon="add"
+      accessibilityLabel={`Add ${prepName} before ${forName}`}
+      onPress={onAdd}
+    />
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Don't suggest ${prepName} here`}
+      onPress={onHide}
+      hitSlop={8}
+      className="items-center justify-center size-8"
+    >
+      <Ionicons name="close" size={18} color="#6b6b6e" />
+    </Pressable>
+  </View>
+);

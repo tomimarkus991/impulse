@@ -28655,6 +28655,7 @@
     "source": null,
     "batch": 4,
     "priority": null,
+    "warmup": true,
     "calisthenics": true
   },
   {
