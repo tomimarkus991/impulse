@@ -6,7 +6,13 @@ export type BadgeKind = "skill" | "strength" | "consistency" | "smart";
 /** What a badge measures; evaluate switches on `type`. */
 export type BadgeSource =
   | { type: "skill"; exerciseId: string }
-  | { type: "track"; trackId: string; exerciseId: string; metric: "load" | "reps" | "hold"; value: number }
+  | {
+      type: "track";
+      trackId: string;
+      exerciseId: string;
+      metric: "load" | "reps" | "hold";
+      value: number;
+    }
   | { type: "workouts"; value: number }
   | { type: "no_gap"; value: number }
   | { type: "balanced" }

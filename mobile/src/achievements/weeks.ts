@@ -24,7 +24,9 @@ const illDays = (illness: Outcome[]) => {
   const days = new Set<string>();
   for (const o of illness) {
     const start = new Date(o.startedAt);
-    const n = o.finishedAt ? Math.max(differenceInCalendarDays(new Date(o.finishedAt), start), 0) + 1 : 1;
+    const n = o.finishedAt
+      ? Math.max(differenceInCalendarDays(new Date(o.finishedAt), start), 0) + 1
+      : 1;
     for (let i = 0; i < n; i++) days.add(dayKey(addDays(start, i)));
   }
   return days;
@@ -44,12 +46,20 @@ export const noGapWeeks = (planned: PlannedDay[], illness: Outcome[], now: Date)
     const d = new Date(p.start);
     const start = monday(d).getTime();
     if (addWeeks(new Date(start), 1).getTime() > now.getTime()) continue;
-    const excused = p.status === "finished" || p.status === "sick" || p.status === "injured" || ill.has(dayKey(d));
+    const excused =
+      p.status === "finished" ||
+      p.status === "sick" ||
+      p.status === "injured" ||
+      ill.has(dayKey(d));
     weeks.set(start, (weeks.get(start) ?? true) && excused);
   }
   return [...weeks.entries()]
     .sort(([a], [b]) => a - b)
-    .map(([start, ok]) => ({ weekStart: new Date(start), weekEnd: addWeeks(new Date(start), 1), ok }));
+    .map(([start, ok]) => ({
+      weekStart: new Date(start),
+      weekEnd: addWeeks(new Date(start), 1),
+      ok,
+    }));
 };
 
 const PUSH = ["vertical_push", "horizontal_push"];
@@ -78,7 +88,11 @@ export const balancedWeeks = (
   const first = sets.find(s => s.source !== "log");
   if (!first) return [];
   const out: JudgedWeek[] = [];
-  for (let w = monday(new Date(first.startedAt)); addWeeks(w, 1).getTime() <= now.getTime(); w = addWeeks(w, 1)) {
+  for (
+    let w = monday(new Date(first.startedAt));
+    addWeeks(w, 1).getTime() <= now.getTime();
+    w = addWeeks(w, 1)
+  ) {
     const c = counts.get(w.getTime()) ?? { push: 0, pull: 0 };
     const lo = Math.min(c.push, c.pull);
     const hi = Math.max(c.push, c.pull);

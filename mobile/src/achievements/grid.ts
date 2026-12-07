@@ -3,7 +3,10 @@ import type { BadgeKind, BadgeState } from "./types";
 
 export const KIND_ORDER: BadgeKind[] = ["skill", "strength", "consistency", "smart"];
 export const KIND_TITLE: Record<BadgeKind, string> = {
-  skill: "Skill unlocks", strength: "Strength", consistency: "Consistency", smart: "Smart training",
+  skill: "Skill unlocks",
+  strength: "Strength",
+  consistency: "Consistency",
+  smart: "Smart training",
 };
 
 /** Spec 2.2: a group's unlocked steps plus its first locked one; ungrouped badges always show. */

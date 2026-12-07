@@ -12,7 +12,10 @@ const ART: Record<string, ImageSourcePropType> = {
 
 /** "Freestanding HSPU" → "freestanding-hspu": the art id of an exercise name. */
 export const artIdOf = (name: string) =>
-  name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 
 /** The first art id that has an image, or null (the card shows the kind's icon). */
 export const artFor = (ids: string[]): ImageSourcePropType | null => {

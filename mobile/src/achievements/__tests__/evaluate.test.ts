@@ -8,29 +8,67 @@ import type { SegmentDraft } from "../../workout/types";
 const at = (y: number, m: number, d: number) => new Date(y, m - 1, d, 12).toISOString();
 const ex = (p: Partial<SelectExercise> & { id: string; name: string }): SelectExercise =>
   ({ archived: false, progressions: null, level: null, pattern: "other", ...p }) as SelectExercise;
-const seg = (p: Partial<SegmentDraft>): SegmentDraft =>
-  ({ kind: "full", side: "both", reps: null, seconds: null, loadKg: null, bands: [], ...p });
+const seg = (p: Partial<SegmentDraft>): SegmentDraft => ({
+  kind: "full",
+  side: "both",
+  reps: null,
+  seconds: null,
+  loadKg: null,
+  bands: [],
+  ...p,
+});
 let n = 0;
-const set = (exerciseId: string, date: string, segs: Partial<SegmentDraft>[], source: ProgressSet["source"] = "app"): ProgressSet =>
-  ({ setId: `s${++n}`, workoutId: `w-${date}`, exerciseId, startedAt: date, source, segments: segs.map(seg) });
+const set = (
+  exerciseId: string,
+  date: string,
+  segs: Partial<SegmentDraft>[],
+  source: ProgressSet["source"] = "app"
+): ProgressSet => ({
+  setId: `s${++n}`,
+  workoutId: `w-${date}`,
+  exerciseId,
+  startedAt: date,
+  source,
+  segments: segs.map(seg),
+});
 
 const goal = ex({ id: "fl", name: "Front lever", level: "expert" });
-const tuck = ex({ id: "tuck", name: "Tuck lever", progressions: JSON.stringify([{ of: "fl", step: 1 }]) });
-const adv = ex({ id: "adv", name: "Advanced tuck", progressions: JSON.stringify([{ of: "fl", step: 2 }]) });
+const tuck = ex({
+  id: "tuck",
+  name: "Tuck lever",
+  progressions: JSON.stringify([{ of: "fl", step: 1 }]),
+});
+const adv = ex({
+  id: "adv",
+  name: "Advanced tuck",
+  progressions: JSON.stringify([{ of: "fl", step: 2 }]),
+});
 const pull = ex({ id: LIB.pullUp, name: "Pull-up", pattern: "vertical_pull" });
 const exercises = [goal, tuck, adv, pull];
 
 const run = (p: Partial<EvaluateInput>) => {
   const input: EvaluateInput = {
-    badges: buildCatalogue(exercises), sets: [], bands: new Map(), exercises,
-    workouts: [], planned: [], illness: [], now: new Date(2027, 0, 1, 12), ...p,
+    badges: buildCatalogue(exercises),
+    sets: [],
+    bands: new Map(),
+    exercises,
+    workouts: [],
+    planned: [],
+    illness: [],
+    now: new Date(2027, 0, 1, 12),
+    ...p,
   };
   return new Map(evaluate(input).map(s => [s.badge.id, s]));
 };
 
 describe("evaluate", () => {
   it("unlocks a skill on its first working set, with the expert tier", () => {
-    const s = run({ sets: [set("fl", at(2026, 3, 1), [{ seconds: 2 }]), set("fl", at(2026, 4, 1), [{ seconds: 5 }])] }).get("skill-fl")!;
+    const s = run({
+      sets: [
+        set("fl", at(2026, 3, 1), [{ seconds: 2 }]),
+        set("fl", at(2026, 4, 1), [{ seconds: 5 }]),
+      ],
+    }).get("skill-fl")!;
     expect(s).toMatchObject({ unlockedAt: at(2026, 3, 1), progress: 1, label: "" });
     expect(s.badge.tier).toBe("mural");
     expect(s.earnedBy?.workoutId).toBe(`w-${at(2026, 3, 1)}`);
@@ -51,35 +89,79 @@ describe("evaluate", () => {
     });
     expect(states.get("pull-up-kg-5")!.unlockedAt).toBe(at(2026, 1, 1));
     expect(states.get("pull-up-kg-10")!.unlockedAt).toBe(at(2026, 2, 1));
-    expect(states.get("pull-up-kg-20")!).toMatchObject({ unlockedAt: null, progress: 0.6, label: "+12 / +20 kg" });
+    expect(states.get("pull-up-kg-20")!).toMatchObject({
+      unlockedAt: null,
+      progress: 0.6,
+      label: "+12 / +20 kg",
+    });
   });
   it("counts log results for tracks", () => {
-    const s = run({ sets: [set(LIB.pullUp, at(2026, 1, 1), [{ reps: 5 }], "log")] }).get("pull-up-reps-5")!;
+    const s = run({ sets: [set(LIB.pullUp, at(2026, 1, 1), [{ reps: 5 }], "log")] }).get(
+      "pull-up-reps-5"
+    )!;
     expect(s.unlockedAt).toBe(at(2026, 1, 1));
   });
   it("counts app and Notion workouts, not log results", () => {
     const workouts = [
-      ...Array.from({ length: 9 }, (_, i) => ({ id: `a${i}`, startedAt: at(2026, 1, i + 1), source: "app" as const, rpe: null })),
+      ...Array.from({ length: 9 }, (_, i) => ({
+        id: `a${i}`,
+        startedAt: at(2026, 1, i + 1),
+        source: "app" as const,
+        rpe: null,
+      })),
       { id: "log", startedAt: at(2026, 1, 20), source: "log" as const, rpe: null },
       { id: "tenth", startedAt: at(2026, 1, 21), source: "notion" as const, rpe: null },
     ];
-    expect(run({ workouts }).get("workouts-10")).toMatchObject({ unlockedAt: at(2026, 1, 21), earnedBy: { workoutId: "tenth" } });
-    expect(run({ workouts: workouts.slice(0, 9) }).get("workouts-10")).toMatchObject({ progress: 0.9, label: "9 / 10" });
+    expect(run({ workouts }).get("workouts-10")).toMatchObject({
+      unlockedAt: at(2026, 1, 21),
+      earnedBy: { workoutId: "tenth" },
+    });
+    expect(run({ workouts: workouts.slice(0, 9) }).get("workouts-10")).toMatchObject({
+      progress: 0.9,
+      label: "9 / 10",
+    });
   });
   it("unlocks a 4-week streak when its 4th week ends, earned by that week's last workout", () => {
     // Mondays 5, 12, 19, 26 Jan 2026
-    const planned = [5, 12, 19, 26].map(d => ({ start: at(2026, 1, d), rest: false, status: "finished" }));
-    const workouts = [5, 12, 19, 26, 28].map(d => ({ id: `w${d}`, startedAt: at(2026, 1, d), source: "app" as const, rpe: null }));
+    const planned = [5, 12, 19, 26].map(d => ({
+      start: at(2026, 1, d),
+      rest: false,
+      status: "finished",
+    }));
+    const workouts = [5, 12, 19, 26, 28].map(d => ({
+      id: `w${d}`,
+      startedAt: at(2026, 1, d),
+      source: "app" as const,
+      rpe: null,
+    }));
     const s = run({ planned, workouts }).get("no-gap-4")!;
     // The Sunday the 4th week ends, at its last millisecond
     expect(s.unlockedAt).toBe(new Date(new Date(2026, 1, 2).getTime() - 1).toISOString());
     expect(s.earnedBy).toEqual({ workoutId: "w28" });
-    expect(run({ planned: planned.slice(0, 3), workouts }).get("no-gap-4")).toMatchObject({ progress: 0.75, label: "3 / 4 wk" });
+    expect(run({ planned: planned.slice(0, 3), workouts }).get("no-gap-4")).toMatchObject({
+      progress: 0.75,
+      label: "3 / 4 wk",
+    });
   });
   it("unlocks Honest effort on the 20th rated app workout in a row", () => {
-    const rated = (i: number, rpe: number | null) => ({ id: `r${i}`, startedAt: at(2026, 1, 1 + i), source: "app" as const, rpe });
-    const workouts = [rated(0, 7), rated(1, null), ...Array.from({ length: 20 }, (_, i) => rated(i + 2, 6))];
-    expect(run({ workouts }).get("honest-effort")).toMatchObject({ unlockedAt: at(2026, 1, 22), earnedBy: { workoutId: "r21" } });
-    expect(run({ workouts: workouts.slice(0, 12) }).get("honest-effort")).toMatchObject({ progress: 0.5, label: "10 / 20" });
+    const rated = (i: number, rpe: number | null) => ({
+      id: `r${i}`,
+      startedAt: at(2026, 1, 1 + i),
+      source: "app" as const,
+      rpe,
+    });
+    const workouts = [
+      rated(0, 7),
+      rated(1, null),
+      ...Array.from({ length: 20 }, (_, i) => rated(i + 2, 6)),
+    ];
+    expect(run({ workouts }).get("honest-effort")).toMatchObject({
+      unlockedAt: at(2026, 1, 22),
+      earnedBy: { workoutId: "r21" },
+    });
+    expect(run({ workouts: workouts.slice(0, 12) }).get("honest-effort")).toMatchObject({
+      progress: 0.5,
+      label: "10 / 20",
+    });
   });
 });
