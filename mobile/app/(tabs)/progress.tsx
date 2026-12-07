@@ -7,7 +7,8 @@ import { BalanceBar } from "../../src/components/progress/BalanceBar";
 import { ExerciseList } from "../../src/components/progress/ExerciseList";
 import { LatestFeed } from "../../src/components/progress/LatestFeed";
 import { LogResultSheet } from "../../src/components/progress/LogResultSheet";
-import { OverviewCard } from "../../src/components/progress/OverviewCard";
+import { StreakCard } from "../../src/components/progress/StreakCard";
+import { type HeatFocus, TrainingDaysCard } from "../../src/components/progress/TrainingDaysCard";
 import { RecordCards } from "../../src/components/progress/RecordCards";
 import { WeekVolumeCard } from "../../src/components/progress/WeekVolumeCard";
 import { RealButton } from "../../src/components/ui/RealButton";
@@ -16,9 +17,12 @@ import { useProgress } from "../../src/hooks/useProgress";
 export default function ProgressScreen() {
   const { data, reload } = useProgress();
   const [logging, setLogging] = useState(false);
+  const [heatFocus, setHeatFocus] = useState<HeatFocus | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
   // Where the exercise list starts in the scroll content
   const listY = useRef(0);
+  // Where the training-by-year card starts, so a Record tap can scroll to its year
+  const daysY = useRef(0);
   const open = (exerciseId: string) =>
     router.push({ pathname: "/progress/[exerciseId]", params: { exerciseId } });
   const now = new Date();
@@ -59,12 +63,22 @@ export default function ProgressScreen() {
             onOpen={open}
             limit={4}
           />
-          <OverviewCard
-            sets={data.sets}
+          <StreakCard
             workoutStarts={data.workoutStarts}
             illness={data.illness}
             now={now}
+            onRecordPress={(from, to) => setHeatFocus({ from, to, at: Date.now() })}
           />
+          <View onLayout={e => (daysY.current = e.nativeEvent.layout.y)}>
+            <TrainingDaysCard
+              focus={heatFocus}
+              sets={data.sets}
+              workoutStarts={data.workoutStarts}
+              illness={data.illness}
+              now={now}
+              onReveal={y => scroll.current?.scrollTo({ y: daysY.current + y - 8, animated: true })}
+            />
+          </View>
           <WeekVolumeCard sets={data.sets} exercises={data.exercises} now={now} />
           <BalanceBar push={data.volume.push} pull={data.volume.pull} />
           <View onLayout={e => (listY.current = e.nativeEvent.layout.y)}>
