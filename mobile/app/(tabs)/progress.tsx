@@ -3,6 +3,7 @@ import React, { useRef, useState } from "react";
 import { ScrollView, type ScrollViewInstance, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { P } from "../../src/components/P";
+import { ProgressTabCard } from "../../src/components/achievements/ProgressTabCard";
 import { BalanceBar } from "../../src/components/progress/BalanceBar";
 import { ExerciseList } from "../../src/components/progress/ExerciseList";
 import { LatestFeed } from "../../src/components/progress/LatestFeed";
@@ -55,6 +56,7 @@ export default function ProgressScreen() {
             bandNames={data.bandNames}
             onOpen={open}
           />
+          <ProgressTabCard />
           <LatestFeed
             events={data.events}
             exercises={data.exercises}
