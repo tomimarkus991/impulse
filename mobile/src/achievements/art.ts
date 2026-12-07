@@ -8,13 +8,17 @@ const ART: Record<string, ImageSourcePropType> = {
   "push-up": require("../../assets/badges/push-up.png"),
   dip: require("../../assets/badges/dip.png"),
   "l-sit": require("../../assets/badges/l-sit.png"),
+  // Stand-in until a front lever cut-out exists
+  "front-lever": require("../../assets/badges/pull-up.png"),
 };
 
 /**
- * Scenes for Mural and Living Mural cards, 1024 × 1434 in mobile/assets/badges/scenes (spec 6).
- * None exist yet; a Mural with no scene is drawn as Foil (`visualTier`).
+ * Scenes for Mural and Living Mural cards in mobile/assets/badges/scenes (spec 6): background only,
+ * drawn with `cover` behind the cut-out. A Mural with no scene is drawn as Foil (`visualTier`).
  */
-const SCENES: Record<string, ImageSourcePropType> = {};
+const SCENES: Record<string, ImageSourcePropType> = {
+  "front-lever": require("../../assets/badges/scenes/front-lever.jpg"),
+};
 
 /** The first art id that has a scene, or null. */
 export const sceneFor = (ids: string[]): ImageSourcePropType | null => {
