@@ -7,7 +7,9 @@ import {
   goalBadges,
   goalLabel,
   goalMetricsFor,
+  goalFromInput,
   goalSpec,
+  goalStart,
   goalTier,
   goalValue,
 } from "../goals";
@@ -216,5 +218,27 @@ describe("goalBadges", () => {
         loadStyle: "external",
       })
     ).toEqual({ metric: "hold", value: 30, minReps: null, time: true, external: true });
+  });
+});
+
+describe("goalFromInput", () => {
+  const bw = { kind: "reps", loadStyle: "bodyweight" };
+  it("keeps kg and the reps at that load for Added kg", () => {
+    expect(goalFromInput(bw, "load", 22.5, 3)).toMatchObject({ value: 22.5, minReps: 3 });
+  });
+  it("stores a No band number in minReps with value 0", () => {
+    expect(goalFromInput(bw, "no_band", 8, 1)).toMatchObject({ value: 0, minReps: 8 });
+  });
+  it("rounds reps and seconds and has no minReps", () => {
+    expect(goalFromInput(bw, "reps", 12.4, 3)).toMatchObject({ value: 12, minReps: null });
+  });
+});
+
+describe("goalStart", () => {
+  it("is one step above the best, on the step grid", () => {
+    expect(goalStart(20, 2.5)).toBe(22.5);
+    expect(goalStart(21, 2.5)).toBe(22.5);
+    expect(goalStart(null, 5)).toBe(5);
+    expect(goalStart(0.3, 0.1)).toBe(0.4);
   });
 });

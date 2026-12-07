@@ -353,6 +353,8 @@ const parsePain = (value: unknown, i: number): SelectPain => {
   };
 };
 
+const GOAL_METRICS = ["load", "reps", "hold", "no_band"];
+
 const parseGoal = (value: unknown, i: number): SelectGoal => {
   const r = requireFields("Goal", value, i, {
     id: "string",
@@ -360,8 +362,11 @@ const parseGoal = (value: unknown, i: number): SelectGoal => {
     metric: "string",
     value: "number",
     tier: "string",
-    createdAt: "string",
+    createdAt: "date",
   });
+  if (!GOAL_METRICS.includes(r.metric as string)) {
+    return fail(`Goal ${i + 1} has an unknown metric`);
+  }
   return {
     id: r.id as string,
     exerciseId: r.exerciseId as string,

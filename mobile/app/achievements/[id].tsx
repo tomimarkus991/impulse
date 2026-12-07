@@ -1,6 +1,6 @@
 import { format } from "date-fns";
 import { router, useLocalSearchParams } from "expo-router";
-import React from "react";
+import React, { useRef } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { KIND_TITLE } from "../../src/achievements/grid";
@@ -24,6 +24,8 @@ const StepRow = ({ name, date }: { name: string; date: string | null }) => (
 export default function BadgeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useAchievements();
+  // A second tap would go back twice
+  const deleting = useRef(false);
   const state = data?.states.find(s => s.badge.id === id);
   if (!data || !state) return <SafeAreaView className="flex-1 bg-background" />;
   const { badge } = state;
@@ -104,11 +106,16 @@ export default function BadgeScreen() {
           <Pressable
             accessibilityRole="button"
             className="mt-2 py-3"
-            onPress={() =>
+            onPress={() => {
+              if (deleting.current) return;
+              deleting.current = true;
               archiveGoal(src.goalId)
                 .then(() => router.back())
-                .catch(e => console.warn("Goal failed to delete", e))
-            }
+                .catch(e => {
+                  deleting.current = false;
+                  console.warn("Goal failed to delete", e);
+                });
+            }}
           >
             <P className="text-[15px] text-center" style={{ color: "#FF453A" }}>
               Delete goal

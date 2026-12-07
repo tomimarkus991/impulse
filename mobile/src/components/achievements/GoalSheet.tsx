@@ -6,7 +6,8 @@ import {
   bestFor,
   goalMet,
   goalMetricsFor,
-  goalSpec,
+  goalFromInput,
+  goalStart,
   goalTarget,
   goalTier,
 } from "../../achievements/goals";
@@ -156,17 +157,7 @@ export const GoalSheet = ({
   );
   const number = toNumber(text) ?? 0;
   const reps = Math.max(1, Math.round(toNumber(repsText) ?? 1));
-  // What the goal would be with the current inputs
-  const specFor = (e: SelectExercise, m: GoalMetric, n: number, r: number): GoalSpec =>
-    goalSpec(
-      {
-        metric: m,
-        value: m === "no_band" ? 0 : m === "load" ? n : Math.round(n),
-        minReps: m === "load" ? r : m === "no_band" ? Math.round(n) : null,
-      },
-      e
-    );
-  const spec = exercise && metric ? specFor(exercise, metric, number, reps) : null;
+  const spec = exercise && metric ? goalFromInput(exercise, metric, number, reps) : null;
   const best = spec ? bestFor(spec, own, bands) : null;
   const met = !!spec && goalMet(spec, best);
   const canAdd = !!spec && goalTarget(spec) > 0 && !met && !saving;
@@ -175,15 +166,13 @@ export const GoalSheet = ({
   const chooseMetric = (e: SelectExercise, m: GoalMetric) => {
     setMetric(m);
     setRepsText("1");
-    const probe = specFor(e, m, 1, 1);
-    const step = stepOf(e, probe);
-    const b =
-      bestFor(
-        probe,
-        sets.filter(s => s.exerciseId === e.id),
-        bands
-      ) ?? 0;
-    setText(String(round(Math.floor(b / step) * step + step)));
+    const probe = goalFromInput(e, m, 1, 1);
+    const b = bestFor(
+      probe,
+      sets.filter(s => s.exerciseId === e.id),
+      bands
+    );
+    setText(String(goalStart(b, stepOf(e, probe))));
   };
 
   const pick = (e: SelectExercise) => {
@@ -192,8 +181,11 @@ export const GoalSheet = ({
     chooseMetric(e, goalMetricsFor(e)[0]);
   };
 
+  // A second tap in the same frame still sees canAdd true
+  const busy = useRef(false);
   const add = async () => {
-    if (!exercise || !spec || !canAdd) return;
+    if (!exercise || !spec || !canAdd || busy.current) return;
+    busy.current = true;
     setSaving(true);
     try {
       await createGoal({
@@ -206,6 +198,7 @@ export const GoalSheet = ({
       onAdded();
     } catch (e) {
       console.warn("Goal failed to save", e);
+      busy.current = false;
       setSaving(false);
     }
   };

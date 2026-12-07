@@ -516,6 +516,17 @@ describe("backup v4", () => {
     expect(() => parseBackup(JSON.stringify(backup))).toThrow("The backup is missing goals");
   });
 
+  it.each([
+    ["an unknown metric", { metric: "speed" }],
+    ["a bad date", { createdAt: "soon" }],
+  ])("rejects a goal with %s", (_, change) => {
+    const backup = createBackup([event], [preset], now, {
+      ...emptyWorkoutData(),
+      goals: [{ ...goalRow, ...change }],
+    });
+    expect(() => parseBackup(JSON.stringify(backup))).toThrow(BackupError);
+  });
+
   it("rejects a goal with no exercise", () => {
     const backup = JSON.parse(
       JSON.stringify(

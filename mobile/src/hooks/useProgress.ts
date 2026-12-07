@@ -2,7 +2,12 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { loadEquipment } from "../db/equipment";
 import { loadExercises } from "../db/exercises";
-import { loadFirstWorkoutAt, loadIllness, loadProgressSets, loadWorkoutDays } from "../db/progressHistory";
+import {
+  loadFirstWorkoutAt,
+  loadIllness,
+  loadProgressSets,
+  loadWorkoutDays,
+} from "../db/progressHistory";
 import type { ExerciseKind, LoadStyle } from "../db/types";
 import type { Outcome } from "../workout/progress/chart";
 import { records } from "../workout/progress/records";
@@ -28,21 +33,44 @@ export const useProgress = () => {
   useFocusEffect(
     useCallback(() => {
       let live = true;
-      Promise.all([loadProgressSets(), loadExercises(), loadEquipment(), loadIllness(), loadFirstWorkoutAt(), loadWorkoutDays()]).then(
-        ([sets, exercises, equipment, illness, firstWorkoutAt, workoutStarts]) => {
-          if (!live) return;
-          setRaw({
-            sets: fillBodyweight(sets),
-            exercises: new Map(
-              exercises.map(e => [e.id, { id: e.id, name: e.name, pattern: e.pattern, kind: e.kind as ExerciseKind, perSide: e.perSide, loadStyle: e.loadStyle as LoadStyle, image: e.image, progressions: e.progressions, archived: e.archived }])
-            ),
-            bands: new Map(equipment.map(b => [b.id, { id: b.id, name: b.name, assistKg: b.assistKg, strength: b.strength }])),
-            illness,
-            firstWorkoutAt,
-            workoutStarts,
-          });
-        }
-      );
+      Promise.all([
+        loadProgressSets(),
+        loadExercises(),
+        loadEquipment(),
+        loadIllness(),
+        loadFirstWorkoutAt(),
+        loadWorkoutDays(),
+      ]).then(([sets, exercises, equipment, illness, firstWorkoutAt, workoutStarts]) => {
+        if (!live) return;
+        setRaw({
+          sets: fillBodyweight(sets),
+          exercises: new Map(
+            exercises.map(e => [
+              e.id,
+              {
+                id: e.id,
+                name: e.name,
+                pattern: e.pattern,
+                kind: e.kind as ExerciseKind,
+                perSide: e.perSide,
+                loadStyle: e.loadStyle as LoadStyle,
+                image: e.image,
+                progressions: e.progressions,
+                archived: e.archived,
+              },
+            ])
+          ),
+          bands: new Map(
+            equipment.map(b => [
+              b.id,
+              { id: b.id, name: b.name, assistKg: b.assistKg, strength: b.strength },
+            ])
+          ),
+          illness,
+          firstWorkoutAt,
+          workoutStarts,
+        });
+      });
       return () => {
         live = false;
       };

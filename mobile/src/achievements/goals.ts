@@ -31,6 +31,31 @@ export const goalSpec = (
   external: exercise.loadStyle === "external",
 });
 
+/** The sheet's inputs as a goal: No band's number goes in minReps; reps and seconds are whole. */
+export const goalFromInput = (
+  exercise: Measured,
+  metric: GoalMetric,
+  number: number,
+  reps: number
+): GoalSpec =>
+  goalSpec(
+    {
+      metric,
+      value: metric === "no_band" ? 0 : metric === "load" ? number : Math.round(number),
+      minReps:
+        metric === "load"
+          ? Math.max(1, Math.round(reps))
+          : metric === "no_band"
+            ? Math.round(number)
+            : null,
+    },
+    exercise
+  );
+
+/** The sheet's first number: one step above the best, on the step grid. */
+export const goalStart = (best: number | null, step: number) =>
+  Math.round((Math.floor((best ?? 0) / step + 1e-9) * step + step) * 100) / 100;
+
 /** The number the goal needs: kg, reps or seconds; no_band's reps live in minReps. */
 export const goalTarget = (g: GoalSpec) => (g.metric === "no_band" ? (g.minReps ?? 1) : g.value);
 

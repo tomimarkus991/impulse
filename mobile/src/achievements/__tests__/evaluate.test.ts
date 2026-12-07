@@ -219,3 +219,40 @@ describe("evaluate goals", () => {
     expect(s.label).toBe("9 / 12");
   });
 });
+
+describe("evaluate a no-band hold goal", () => {
+  const lsit = {
+    ...ex({ id: "ls", name: "L-sit" }),
+    kind: "time",
+    loadStyle: "bodyweight",
+  } as SelectExercise;
+  const goalRow = {
+    id: "g2",
+    exerciseId: "ls",
+    metric: "no_band",
+    value: 0,
+    minReps: 20,
+    tier: "steel",
+    createdAt: at(2026, 6, 1),
+    archivedAt: null,
+  };
+  const band = [{ equipmentId: "b", wraps: 1 as const }];
+  it("counts band-free seconds after the goal", () => {
+    const s = run({
+      badges: goalBadges([goalRow], [lsit]),
+      exercises: [lsit],
+      sets: [
+        set("ls", at(2026, 6, 2), [{ seconds: 30, bands: band }]),
+        set("ls", at(2026, 6, 3), [{ seconds: 15 }]),
+      ],
+    }).get("goal-g2")!;
+    expect(s.unlockedAt).toBeNull();
+    expect(s.label).toBe("15 / 20 s");
+    const done = run({
+      badges: goalBadges([goalRow], [lsit]),
+      exercises: [lsit],
+      sets: [set("ls", at(2026, 6, 4), [{ seconds: 21 }])],
+    }).get("goal-g2")!;
+    expect(done.unlockedAt).toBe(at(2026, 6, 4));
+  });
+});
