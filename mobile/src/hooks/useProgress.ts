@@ -2,7 +2,7 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { loadEquipment } from "../db/equipment";
 import { loadExercises } from "../db/exercises";
-import { loadFirstWorkoutAt, loadIllness, loadProgressSets } from "../db/progressHistory";
+import { loadFirstWorkoutAt, loadIllness, loadProgressSets, loadWorkoutDays } from "../db/progressHistory";
 import type { ExerciseKind, LoadStyle } from "../db/types";
 import type { Outcome } from "../workout/progress/chart";
 import { records } from "../workout/progress/records";
@@ -16,6 +16,8 @@ type Raw = {
   bands: Map<string, BandInfo>;
   illness: Outcome[];
   firstWorkoutAt: string | null;
+  /** Every finished workout's start but log results, for the overview */
+  workoutStarts: string[];
 };
 
 /** Loads history whenever the screen gains focus, and runs the progress functions over it. */
@@ -26,8 +28,8 @@ export const useProgress = () => {
   useFocusEffect(
     useCallback(() => {
       let live = true;
-      Promise.all([loadProgressSets(), loadExercises(), loadEquipment(), loadIllness(), loadFirstWorkoutAt()]).then(
-        ([sets, exercises, equipment, illness, firstWorkoutAt]) => {
+      Promise.all([loadProgressSets(), loadExercises(), loadEquipment(), loadIllness(), loadFirstWorkoutAt(), loadWorkoutDays()]).then(
+        ([sets, exercises, equipment, illness, firstWorkoutAt, workoutStarts]) => {
           if (!live) return;
           setRaw({
             sets: fillBodyweight(sets),
@@ -37,6 +39,7 @@ export const useProgress = () => {
             bands: new Map(equipment.map(b => [b.id, { id: b.id, name: b.name, assistKg: b.assistKg, strength: b.strength }])),
             illness,
             firstWorkoutAt,
+            workoutStarts,
           });
         }
       );

@@ -7,6 +7,7 @@ import { BalanceBar } from "../../src/components/progress/BalanceBar";
 import { ExerciseList } from "../../src/components/progress/ExerciseList";
 import { LatestFeed } from "../../src/components/progress/LatestFeed";
 import { LogResultSheet } from "../../src/components/progress/LogResultSheet";
+import { OverviewCard } from "../../src/components/progress/OverviewCard";
 import { RecordCards } from "../../src/components/progress/RecordCards";
 import { WeekVolumeCard } from "../../src/components/progress/WeekVolumeCard";
 import { RealButton } from "../../src/components/ui/RealButton";
@@ -57,6 +58,12 @@ export default function ProgressScreen() {
             now={now}
             onOpen={open}
             limit={4}
+          />
+          <OverviewCard
+            sets={data.sets}
+            workoutStarts={data.workoutStarts}
+            illness={data.illness}
+            now={now}
           />
           <WeekVolumeCard rows={data.volume.rows} />
           <BalanceBar push={data.volume.push} pull={data.volume.pull} />

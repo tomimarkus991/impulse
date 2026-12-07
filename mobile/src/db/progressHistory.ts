@@ -93,3 +93,16 @@ export const loadFirstWorkoutAt = async (): Promise<string | null> => {
     );
   return r?.at ?? null;
 };
+
+/**
+ * When every finished workout started, any source but log results: strength workouts, Notion,
+ * timer sessions and calendar days. For the overview's heatmap and weekly streak.
+ */
+export const loadWorkoutDays = async (): Promise<string[]> =>
+  (
+    await db
+      .select({ at: workoutsTable.startedAt })
+      .from(workoutsTable)
+      .where(and(eq(workoutsTable.status, "finished"), ne(workoutsTable.source, "log")))
+      .orderBy(asc(workoutsTable.startedAt))
+  ).map(r => r.at);
