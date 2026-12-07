@@ -24,7 +24,7 @@
 - **Stored tier** is checked against `TIERS` when building the badge; an unknown value falls back to Grip.
 - **Strength group** always renders (even with no tracks), so the "+ Add a goal" tile is always reachable.
 - **Art**: a load goal tries `<exercise art id>-weighted` first, then the exercise's art id, as the weighted tracks do.
-- **Release order**: the API must be deployed before an app that sends v4, or uploads get a 400 and queue up.
+- **Release order**: the API must be deployed before an app that sends v4, or uploads get a 400 and queue up. A phone still on the old app uploads v3 over a v4 server copy (dropping goals made elsewhere) and can't restore a v4 copy, so update every phone together.
 - **Delete** sets `archivedAt`; loading skips archived goals. Archived goals still go to backups.
 - **Sync**: `createGoal` / `archiveGoal` call `markDataChanged()` like other writes.
 
