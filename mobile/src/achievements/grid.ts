@@ -44,9 +44,11 @@ export const nextClosest = (states: BadgeState[]) =>
 export const newest = (states: BadgeState[], n: number) =>
   groupStates(states.filter(s => s.unlockedAt)).slice(0, n);
 
-/** Unlocked by `workoutId` (spec 4 "New"); week-based badges never are. */
+/** Unlocked or made Shiny by `workoutId` (spec 4 "New"); week-based badges never are. */
 export const isNew = (s: BadgeState, workoutId: string) =>
-  !s.badge.quiet && s.unlockedAt != null && s.earnedBy?.workoutId === workoutId;
+  !s.badge.quiet &&
+  s.unlockedAt != null &&
+  (s.earnedBy?.workoutId === workoutId || s.shinyBy?.workoutId === workoutId);
 
 /** Highest tier first. */
 export const byTier = (states: BadgeState[]) =>
