@@ -124,6 +124,7 @@ describe("workoutVolumeKg", () => {
 
   it("formats kilograms and tonnes", () => {
     expect(formatVolume(736.4)).toBe("736 kg");
-    expect(formatVolume(3240)).toBe("3.2 t");
+    expect(formatVolume(3240)).toBe("3.2 tons");
+    expect(formatVolume(1020)).toBe("1 ton");
   });
 });

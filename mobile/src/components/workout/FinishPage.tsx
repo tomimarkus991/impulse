@@ -248,11 +248,14 @@ export const FinishPage = ({
     done += work;
     planned += Math.max(we.plannedSets - c.skippedSets, work);
   }
+  // The Warm-up section stays out, as in the Progress tab
   const volume = workoutVolumeKg(
-    detail.exercises.map(we => ({
-      kind: we.exercise.kind as ExerciseKind,
-      sets: we.sets.filter(s => !s.skipped),
-    }))
+    detail.exercises
+      .filter(we => we.section !== "warmup")
+      .map(we => ({
+        kind: we.exercise.kind as ExerciseKind,
+        sets: we.sets.filter(s => !s.skipped),
+      }))
   );
 
   // What Head back saves; nothing while the checklist is still loading

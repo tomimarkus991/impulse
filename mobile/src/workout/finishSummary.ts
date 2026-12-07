@@ -111,6 +111,9 @@ export const workoutVolumeKg = (
     .flatMap(s => s.segments)
     .reduce((sum, g) => sum + (g.reps ?? 0) * (g.totalKg ?? 0), 0);
 
-/** "850 kg" below a tonne, then "3.2 t". */
-export const formatVolume = (kg: number) =>
-  kg < 1000 ? `${Math.round(kg)} kg` : `${round1(kg / 1000)} t`;
+/** "850 kg" below a tonne, then "3.2 tons" ("t" alone wasn't clear). */
+export const formatVolume = (kg: number) => {
+  if (kg < 1000) return `${Math.round(kg)} kg`;
+  const t = round1(kg / 1000);
+  return `${t} ${t === 1 ? "ton" : "tons"}`;
+};
