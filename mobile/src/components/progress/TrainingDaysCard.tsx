@@ -30,8 +30,8 @@ const GAP = 3;
 const STEP = CELL + GAP;
 const MONTH_GAP = 6;
 const LABELS_H = 16;
-/** About how wide a 10 px label character is */
-const LABEL_CHAR_W = 6;
+/** Room for a 10 px month name; Android clips an absolute label squeezed to the space left */
+const LABEL_W = 30;
 const BARS_H = 40;
 /** Weekday names, every other one, Monday on top like a calendar */
 const DAYS = ["Mon", "", "Wed", "", "Fri", "", "Sun"];
@@ -159,7 +159,7 @@ const YearDays = ({
   const gridW = Math.max(width - GAP, 0);
   // A month with one week so far (December's first days) has a name wider than its column
   const last = labels[labels.length - 1];
-  const contentW = Math.max(gridW, last ? last.x + last.text.length * LABEL_CHAR_W + 2 : 0);
+  const contentW = Math.max(gridW, last ? last.x + LABEL_W : 0);
 
   // The focused weeks inside this year, as an x range
   const inFocus = focus
@@ -253,7 +253,7 @@ const YearDays = ({
             </Pressable>
             <View style={{ height: LABELS_H }}>
               {labels.map(l => (
-                <P key={l.x} className="absolute text-[10px] text-[#8e8e93]" style={{ left: l.x, top: 3 }} numberOfLines={1}>
+                <P key={l.x} className="absolute text-[10px] text-[#8e8e93]" style={{ left: l.x, top: 3, width: LABEL_W }} numberOfLines={1}>
                   {l.text}
                 </P>
               ))}
