@@ -132,6 +132,8 @@ const thin = (ticks: DateTick[]) => {
 /**
  * Date labels for a chart spanning t0–t1: Mondays ("9 Nov") up to about two months, month starts
  * ("Jul") up to a year, and beyond that the start, middle and end with the year ("Jun 2025").
+ * The first label carries its year, and so does each January, so the year is always readable; with
+ * months the first label is the span's own start, so it says where the data begins.
  */
 export const dateTicks = (t0: number, t1: number): DateTick[] => {
   const days = (t1 - t0) / 86_400_000;
@@ -142,8 +144,14 @@ export const dateTicks = (t0: number, t1: number): DateTick[] => {
   const ticks: DateTick[] = [];
   let d = weeks ? startOfWeek(new Date(t0), { weekStartsOn: 1 }) : startOfMonth(new Date(t0));
   for (; d.getTime() <= t1; d = weeks ? addWeeks(d, 1) : addMonths(d, 1)) {
-    if (d.getTime() >= t0) ticks.push({ t: d.getTime(), label: format(d, weeks ? "d MMM" : "MMM") });
+    if (d.getTime() < t0) continue;
+    // A month start right after the span's start would crowd its label
+    if (!weeks && d.getTime() - t0 < (t1 - t0) * 0.12) continue;
+    const year = d.getMonth() === 0 && !weeks;
+    ticks.push({ t: d.getTime(), label: format(d, weeks ? "d MMM" : year ? "MMM yyyy" : "MMM") });
   }
+  if (!weeks) ticks.unshift({ t: t0, label: format(new Date(t0), "MMM yyyy") });
+  else if (ticks.length) ticks[0] = { ...ticks[0], label: format(new Date(ticks[0].t), "d MMM yyyy") };
   return thin(ticks);
 };
 

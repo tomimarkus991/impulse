@@ -4,6 +4,7 @@ import React, { useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Svg, { Circle, Line, Path, Polyline, Text as SvgText, Rect } from "react-native-svg";
+import { getAverageOnly, setAverageOnly } from "../../settings/chartRange";
 import { outcomeText } from "../../workout/eventOutcome";
 import {
   availableRanges,
@@ -40,6 +41,8 @@ const SIDE = 6;
 const FLAG = 26;
 /** A date label this close to an edge is anchored to it, so it isn't cut off */
 const EDGE = 24;
+/** Width of one character of the 10 px axis numbers, for the gutter they sit in */
+const CHAR_W = 5.6;
 /** How long a finger rests before the readout starts; a quicker move scrolls the page */
 const HOLD_MS = 200;
 
@@ -131,6 +134,12 @@ export const ProgressChart = ({
 }) => {
   const [now] = useState(() => nowProp ?? new Date());
   const [held, setHeld] = useState<Held | null>(null);
+  // Only the 4-week average: the session-to-session jumps hidden
+  const [averageOnly, setAverageOnlyState] = useState(getAverageOnly);
+  const toggleAverage = () => {
+    setAverageOnlyState(!averageOnly);
+    setAverageOnly(!averageOnly);
+  };
 
   const ranges = useMemo(() => availableRanges(allPoints, now), [allPoints, now]);
   // A remembered range with nothing in it for this exercise shows everything
@@ -141,8 +150,20 @@ export const ProgressChart = ({
   const start = rangeStart(range, now);
   const t0 = start ? start.getTime() : points.length ? Date.parse(points[0].at) : 0;
   const t1 = start ? now.getTime() : points.length ? Date.parse(points.at(-1)!.at) : 0;
+  const values = points.map(p => p.value);
+  const min = values.length ? Math.min(...values) : 0;
+  const max = values.length ? Math.max(...values) : 0;
+  // 10 % padding; a flat line gets room around it too
+  const pad = (max - min) * 0.1 || Math.max(Math.abs(max) * 0.1, 1);
+  const lo = min - pad;
+  const hi = max + pad;
+  const grid = gridLines(lo, hi, whole);
+  // The axis numbers get their own strip on the left, so no line is drawn over them
+  const gutter = Math.ceil(Math.max(0, ...grid.map(v => format(v).length)) * CHAR_W) + 6;
   const x = (t: number) =>
-    t1 === t0 ? width / 2 : SIDE + ((t - t0) / (t1 - t0)) * (width - SIDE * 2);
+    t1 === t0
+      ? gutter + (width - gutter) / 2
+      : gutter + SIDE + ((t - t0) / (t1 - t0)) * (width - gutter - SIDE * 2);
 
   const xy = points.map((p, i) => ({ ...p, i, cx: x(Date.parse(p.at)) }));
   // A long injury (until set) is a band over its time off, clipped to the span; others are lines
@@ -220,17 +241,9 @@ export const ProgressChart = ({
   }
   if (width <= 0) return <View style={{ height: height + 36 }} />;
 
-  const values = points.map(p => p.value);
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  // 10 % padding; a flat line gets room around it too
-  const pad = (max - min) * 0.1 || Math.max(Math.abs(max) * 0.1, 1);
-  const lo = min - pad;
-  const hi = max + pad;
   const plotBottom = height - BOTTOM;
   const y = (v: number) => TOP + ((hi - v) / (hi - lo)) * (plotBottom - TOP);
 
-  const grid = gridLines(lo, hi, whole);
   // The faint 4-week average, once there's enough to average
   const trend = xy.length >= 3 ? movingAverage(points) : null;
   const change = formatChange ? rangeChange(points) : null;
@@ -253,8 +266,16 @@ export const ProgressChart = ({
       mark: <View className="size-2.5 rounded-sm" style={{ backgroundColor: "#BF5AF2" }} />,
     },
     trend && {
-      label: "4-week average",
-      mark: <View className="w-3 h-1 rounded-full" style={{ backgroundColor: "#0A84FF", opacity: 0.35 }} />,
+      label: averageOnly ? "4-week average only" : "4-week average",
+      mark: (
+        <View
+          className="w-3 h-1 rounded-full"
+          style={{ backgroundColor: "#0A84FF", opacity: averageOnly ? 1 : 0.35 }}
+        />
+      ),
+      // Tapped, it hides the session line; tapped again, it brings it back
+      onPress: toggleAverage,
+      on: averageOnly,
     },
     lines.some(l => l.rx != null) && {
       label: "Time off injured",
@@ -271,7 +292,7 @@ export const ProgressChart = ({
         </View>
       ),
     },
-  ].filter(Boolean) as { label: string; mark: React.ReactNode }[];
+  ].filter(Boolean) as { label: string; mark: React.ReactNode; onPress?: () => void; on?: boolean }[];
 
   // The held target, if it's still on the chart
   const heldPoint = held?.kind === "point" ? xy[held.i] : undefined;
@@ -337,19 +358,19 @@ export const ProgressChart = ({
           <Svg width={width} height={height}>
             {grid.map(v => (
               <React.Fragment key={v}>
-                <Line x1={0} y1={y(v)} x2={width} y2={y(v)} stroke="#3a3a39" strokeWidth={1} />
-                <SvgText x={0} y={y(v) - 4} fill="#6b6b6e" fontSize={10} fontFamily="Rubik-Regular">
+                <Line x1={gutter} y1={y(v)} x2={width} y2={y(v)} stroke="#3a3a39" strokeWidth={1} />
+                <SvgText x={0} y={y(v) + 3.5} fill="#6b6b6e" fontSize={10} fontFamily="Rubik-Regular">
                   {format(v)}
                 </SvgText>
               </React.Fragment>
             ))}
             {ticks.map(k => {
               const px = x(k.t);
-              const anchor = px < EDGE ? "start" : px > width - EDGE ? "end" : "middle";
+              const anchor = px < gutter + EDGE ? "start" : px > width - EDGE ? "end" : "middle";
               return (
                 <SvgText
                   key={k.t}
-                  x={anchor === "start" ? 0 : anchor === "end" ? width : px}
+                  x={anchor === "start" ? gutter : anchor === "end" ? width : px}
                   y={height - 4}
                   textAnchor={anchor}
                   fill="#6b6b6e"
@@ -394,13 +415,13 @@ export const ProgressChart = ({
                 points={xy.map((p, i) => `${p.cx},${y(trend[i])}`).join(" ")}
                 fill="none"
                 stroke="#0A84FF"
-                strokeOpacity={0.35}
-                strokeWidth={4}
+                strokeOpacity={averageOnly ? 1 : 0.35}
+                strokeWidth={averageOnly ? 2.5 : 4}
                 strokeLinejoin="round"
                 strokeLinecap="round"
               />
             )}
-            {xy.length > 1 && (
+            {xy.length > 1 && !(trend && averageOnly) && (
               <Polyline
                 points={xy.map(p => `${p.cx},${y(p.value)}`).join(" ")}
                 fill="none"
@@ -449,12 +470,33 @@ export const ProgressChart = ({
       {(key.length > 0 || changeText) && (
         <View className="flex-row items-start gap-3 mt-2">
           <View className="flex-1 flex-row flex-wrap gap-x-3.5 gap-y-1">
-            {key.map(k => (
-              <View key={k.label} className="flex-row items-center gap-1.5">
-                {k.mark}
-                <P className="text-[12px] text-[#8e8e93]">{k.label}</P>
-              </View>
-            ))}
+            {key.map(k =>
+              k.onPress ? (
+                <Pressable
+                  key="average"
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: k.on }}
+                  accessibilityLabel="Show only the 4-week average"
+                  onPress={k.onPress}
+                  hitSlop={8}
+                  className="flex-row items-center gap-1.5"
+                >
+                  {k.mark}
+                  <P
+                    className="text-[12px]"
+                    // Colour in style: a colour class loses to P's own text colour
+                    style={{ color: k.on ? "#E5E5E7" : "#8e8e93", textDecorationLine: "underline" }}
+                  >
+                    {k.label}
+                  </P>
+                </Pressable>
+              ) : (
+                <View key={k.label} className="flex-row items-center gap-1.5">
+                  {k.mark}
+                  <P className="text-[12px] text-[#8e8e93]">{k.label}</P>
+                </View>
+              )
+            )}
           </View>
           {changeText && (
             <P className="text-[12px]" fontFamily="Rubik-Medium">

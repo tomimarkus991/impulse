@@ -20,3 +20,22 @@ export const setChartRange = (range: Range) => {
     // Not saved: the chart opens on All next time
   }
 };
+
+const AVERAGE_KEY = "progress.averageOnly";
+
+/** Whether the progress chart shows only its 4-week average, the same on every exercise. */
+export const getAverageOnly = (): boolean => {
+  try {
+    return Storage.getItemSync(AVERAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+
+export const setAverageOnly = (on: boolean) => {
+  try {
+    Storage.setItemSync(AVERAGE_KEY, on ? "1" : "0");
+  } catch {
+    // Not saved: the chart opens with both lines next time
+  }
+};

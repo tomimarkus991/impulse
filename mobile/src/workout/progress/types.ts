@@ -20,6 +20,8 @@ export type ProgressExercise = {
   kind: ExerciseKind;
   perSide: boolean;
   loadStyle: LoadStyle;
+  /** The user's own photo, for the picture at the top of the exercise's progress */
+  image?: string | null;
 };
 
 /** The band fields assistance needs. */

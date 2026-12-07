@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import React, { useRef, useState } from "react";
 import { Pressable, ScrollView, type ScrollViewInstance, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Picture } from "../../src/components/exercises/ExercisePicture";
 import { P } from "../../src/components/P";
 import { Label } from "../../src/components/progress/parts";
 import { ProgressChart, type ChartPoint } from "../../src/components/progress/ProgressChart";
@@ -182,6 +183,9 @@ export default function ExerciseProgressScreen() {
 
     return (
       <ScrollView ref={scrollRef} contentContainerClassName="px-4 pb-10 gap-3">
+        <View className="rounded-2xl overflow-hidden">
+          <Picture exercise={{ ...exercise, image: exercise.image ?? null }} height={180} />
+        </View>
         <SlidingTabs
           options={metrics.map(m => ({ value: m, label: METRIC_LABEL[m] }))}
           value={metric}

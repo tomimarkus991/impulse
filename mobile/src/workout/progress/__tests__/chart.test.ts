@@ -130,13 +130,17 @@ describe("ranges", () => {
 
 describe("dateTicks", () => {
   const t = (d: string) => Date.parse(`${d}T12:00:00`);
-  it("labels weeks for a month or two", () => {
+  it("labels weeks for a month or two, the first with its year", () => {
     const ticks = dateTicks(t("2026-11-06"), t("2026-12-06"));
-    expect(ticks.map(k => k.label)).toEqual(["9 Nov", "16 Nov", "23 Nov", "30 Nov"]);
+    expect(ticks.map(k => k.label)).toEqual(["9 Nov 2026", "16 Nov", "23 Nov", "30 Nov"]);
   });
-  it("labels months for half a year, at most 6", () => {
-    expect(dateTicks(t("2026-06-06"), t("2026-12-06")).map(k => k.label)).toEqual(["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]);
-    expect(dateTicks(t("2025-12-06"), t("2026-12-06")).map(k => k.label)).toEqual(["Jan", "Mar", "May", "Jul", "Sep", "Nov"]);
+  it("labels months from the span's start with its year, at most 6", () => {
+    expect(dateTicks(t("2026-06-06"), t("2026-12-06")).map(k => k.label)).toEqual(["Jun 2026", "Aug", "Oct", "Dec"]);
+    expect(dateTicks(t("2025-12-06"), t("2026-12-06")).map(k => k.label)).toEqual(["Dec 2025", "Mar", "May", "Jul", "Sep", "Nov"]);
+  });
+  it("gives each January its year", () => {
+    expect(dateTicks(t("2025-10-20"), t("2026-04-06")).map(k => k.label)).toEqual(["Oct 2025", "Dec", "Jan 2026", "Feb", "Mar", "Apr"]);
+    expect(dateTicks(t("2025-11-20"), t("2026-04-06")).map(k => k.label)).toContain("Jan 2026");
   });
   it("labels start, middle and end with the year for longer spans", () => {
     const ticks = dateTicks(t("2025-06-24"), t("2026-12-06"));

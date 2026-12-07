@@ -63,7 +63,13 @@ const Movement = ({ start, end }: { start: string; end: string }) => {
  * The exercise's photo: the user's own if set, else the library's start and end photos taking
  * turns, else its pattern colour with its first letter.
  */
-export const Picture = ({ exercise, height }: { exercise: SelectExercise; height: number }) => {
+export const Picture = ({
+  exercise,
+  height,
+}: {
+  exercise: Pick<SelectExercise, "id" | "name" | "pattern" | "image">;
+  height: number;
+}) => {
   // A file check on disk: only when the photo name changes, not on every draw
   const uri = useMemo(() => exerciseImageUri(exercise), [exercise.image]);
   const photos = useLibraryPhotos(exercise.id);

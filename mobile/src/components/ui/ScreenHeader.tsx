@@ -14,7 +14,7 @@ export const ScreenHeader = ({
   /** Runs before leaving; return true to stay (it closed something inside the screen) */
   onBack?: () => boolean;
 }) => (
-  <View className="flex-row items-center px-5 pt-4 pb-2">
+  <View className="flex-row items-center gap-3 px-5 pt-4 pb-2">
     <Pressable
       accessibilityLabel="Back"
       onPress={() => {
