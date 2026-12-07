@@ -22,10 +22,18 @@ export type EvaluateInput = {
 };
 
 const locked = (badge: Badge, progress: number, label: string): BadgeState => ({
-  badge, unlockedAt: null, earnedBy: null, progress: Math.max(0, Math.min(progress, 0.99)), label,
+  badge,
+  unlockedAt: null,
+  earnedBy: null,
+  progress: Math.max(0, Math.min(progress, 0.99)),
+  label,
 });
 const unlocked = (badge: Badge, unlockedAt: string, earnedBy: EarnedBy | null): BadgeState => ({
-  badge, unlockedAt, earnedBy, progress: 1, label: "",
+  badge,
+  unlockedAt,
+  earnedBy,
+  progress: 1,
+  label: "",
 });
 
 const METRIC = {
@@ -33,11 +41,20 @@ const METRIC = {
   reps: (v: SetValues) => v.reps,
   hold: (v: SetValues) => v.seconds,
 };
-const UNIT = { load: (n: number) => `+${n}`, reps: (n: number) => `${n}`, hold: (n: number) => `${n}` };
+const UNIT = {
+  load: (n: number) => `+${n}`,
+  reps: (n: number) => `${n}`,
+  hold: (n: number) => `${n}`,
+};
 const SUFFIX = { load: " kg", reps: "", hold: " s" };
 
 /** A run of ok weeks reaching `target`: unlock when its last week ends. */
-const weekRun = (badge: Badge, weeks: JudgedWeek[], target: number, workouts: FinishedWorkout[]) => {
+const weekRun = (
+  badge: Badge,
+  weeks: JudgedWeek[],
+  target: number,
+  workouts: FinishedWorkout[]
+) => {
   let run = 0;
   for (const w of weeks) {
     run = w.ok ? run + 1 : 0;
@@ -48,7 +65,11 @@ const weekRun = (badge: Badge, weeks: JudgedWeek[], target: number, workouts: Fi
       });
       const last = inWeek.at(-1);
       // The Sunday the week ends (spec 3.3), its last millisecond
-      return unlocked(badge, new Date(w.weekEnd.getTime() - 1).toISOString(), last ? { workoutId: last.id } : null);
+      return unlocked(
+        badge,
+        new Date(w.weekEnd.getTime() - 1).toISOString(),
+        last ? { workoutId: last.id } : null
+      );
     }
   }
   return locked(badge, run / target, `${run} / ${target} wk`);
@@ -58,11 +79,18 @@ const weekRun = (badge: Badge, weeks: JudgedWeek[], target: number, workouts: Fi
 export const evaluate = (input: EvaluateInput): BadgeState[] => {
   const { badges, sets, bands, exercises, workouts, planned, illness, now } = input;
   const byExercise = new Map<string, ProgressSet[]>();
-  for (const s of sets) byExercise.set(s.exerciseId, [...(byExercise.get(s.exerciseId) ?? []), s]);
+  for (const s of sets) {
+    const list = byExercise.get(s.exerciseId);
+    if (list) list.push(s);
+    else byExercise.set(s.exerciseId, [s]);
+  }
   const values = new Map<string, { s: ProgressSet; v: SetValues }[]>();
   const valuesOf = (exerciseId: string) => {
     if (!values.has(exerciseId))
-      values.set(exerciseId, (byExercise.get(exerciseId) ?? []).map(s => ({ s, v: setValues(s.segments, bands) })));
+      values.set(
+        exerciseId,
+        (byExercise.get(exerciseId) ?? []).map(s => ({ s, v: setValues(s.segments, bands) }))
+      );
     return values.get(exerciseId)!;
   };
   const counted = workouts
@@ -70,8 +98,17 @@ export const evaluate = (input: EvaluateInput): BadgeState[] => {
     .sort((a, b) => a.startedAt.localeCompare(b.startedAt));
   const appWorkouts = counted.filter(w => w.source === "app");
   const progressExercises = new Map<string, ProgressExercise>(
-    exercises.map(e => [e.id, { id: e.id, name: e.name, pattern: e.pattern, kind: e.kind as ExerciseKind,
-      perSide: e.perSide, loadStyle: e.loadStyle as LoadStyle }])
+    exercises.map(e => [
+      e.id,
+      {
+        id: e.id,
+        name: e.name,
+        pattern: e.pattern,
+        kind: e.kind as ExerciseKind,
+        perSide: e.perSide,
+        loadStyle: e.loadStyle as LoadStyle,
+      },
+    ])
   );
   let noGap: JudgedWeek[] | null = null;
   let balanced: JudgedWeek[] | null = null;
@@ -81,21 +118,41 @@ export const evaluate = (input: EvaluateInput): BadgeState[] => {
     switch (src.type) {
       case "skill": {
         const first = byExercise.get(src.exerciseId)?.[0];
-        if (first) return unlocked(badge, first.startedAt, { workoutId: first.workoutId, setId: first.setId });
+        if (first)
+          return unlocked(badge, first.startedAt, {
+            workoutId: first.workoutId,
+            setId: first.setId,
+          });
         const goal = exercises.find(e => e.id === src.exerciseId);
-        const ladder = goal ? laddersFor(goal, exercises).find(l => l.goal.id === goal.id) : undefined;
+        const ladder = goal
+          ? laddersFor(goal, exercises).find(l => l.goal.id === goal.id)
+          : undefined;
         const steps = ladder ? ladder.steps.slice(0, -1) : [];
         let best = -1;
-        steps.forEach((e, i) => { if (byExercise.has(e.id)) best = i; });
-        return locked(badge, (best + 1) / (steps.length + 1), best >= 0 ? steps[best].name : "Not started");
+        steps.forEach((e, i) => {
+          if (byExercise.has(e.id)) best = i;
+        });
+        return locked(
+          badge,
+          (best + 1) / (steps.length + 1),
+          best >= 0 ? steps[best].name : "Not started"
+        );
       }
       case "track": {
         const read = METRIC[src.metric];
         const hit = valuesOf(src.exerciseId).find(x => (read(x.v) ?? -Infinity) >= src.value);
-        if (hit) return unlocked(badge, hit.s.startedAt, { workoutId: hit.s.workoutId, setId: hit.s.setId });
+        if (hit)
+          return unlocked(badge, hit.s.startedAt, {
+            workoutId: hit.s.workoutId,
+            setId: hit.s.setId,
+          });
         const best = Math.max(0, ...valuesOf(src.exerciseId).map(x => read(x.v) ?? 0));
         const fmt = UNIT[src.metric];
-        return locked(badge, best / src.value, `${fmt(best)} / ${fmt(src.value)}${SUFFIX[src.metric]}`);
+        return locked(
+          badge,
+          best / src.value,
+          `${fmt(best)} / ${fmt(src.value)}${SUFFIX[src.metric]}`
+        );
       }
       case "workouts": {
         const nth = counted[src.value - 1];
