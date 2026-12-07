@@ -1,6 +1,14 @@
 import { describe, expect, it } from "@jest/globals";
 import type { SetDraft } from "../types";
-import { compareRest, compareSet, kgDropText, restsBefore, sameStyle, workStyles } from "../vsLast";
+import {
+  compareRest,
+  compareSet,
+  compareSides,
+  kgDropText,
+  restsBefore,
+  sameStyle,
+  workStyles,
+} from "../vsLast";
 
 const set = (reps: number, loadKg: number | null = null): SetDraft => ({
   warmup: false,
@@ -149,5 +157,43 @@ describe("workStyles", () => {
         { warmup: false, tags: '["paused","pain:elbow","slowEccentric"]' },
       ])
     ).toEqual([["explosive"], [], ["slowEccentric", "paused"]]);
+  });
+});
+
+const sides = (left: number, right: number, leftKg = 6.5, rightKg = leftKg): SetDraft => ({
+  warmup: false,
+  segments: [
+    { kind: "full", side: "left", reps: left, seconds: null, loadKg: leftKg, bands: [] },
+    { kind: "full", side: "right", reps: right, seconds: null, loadKg: rightKg, bands: [] },
+  ],
+});
+
+describe("compareSides", () => {
+  it("rates each side against the same side last time", () => {
+    expect(compareSides(sides(15, 12), sides(12, 12), "reps")).toEqual({
+      left: "better",
+      right: null,
+    });
+    expect(compareSides(sides(15, 13), sides(12, 12), "reps")).toEqual({
+      left: "better",
+      right: "better",
+    });
+    expect(compareSides(sides(12, 10), sides(12, 12), "reps")).toEqual({
+      left: null,
+      right: "worse",
+    });
+  });
+
+  it("calls fewer reps on a heavier side a trade", () => {
+    expect(compareSides(sides(10, 12, 8, 6.5), sides(12, 12), "reps")).toEqual({
+      left: "traded",
+      right: null,
+    });
+  });
+
+  it("has nothing to say without a per-side set on both days", () => {
+    expect(compareSides(sides(15, 12), set(24, 6.5), "reps")).toEqual({ left: null, right: null });
+    expect(compareSides(sides(15, 12), undefined, "reps")).toEqual({ left: null, right: null });
+    expect(compareSides(sides(15, 12), sides(12, 12), "time")).toEqual({ left: null, right: null });
   });
 });

@@ -34,10 +34,32 @@ export const compareSet = (
   if (kind !== "reps") return { reps: null, load };
   const reps = repsOf(today) - repsOf(last);
   return {
-    reps:
-      reps > 0 ? (kg < 0 ? "traded" : "better") : reps < 0 ? (kg > 0 ? "traded" : "worse") : null,
+    reps: repTrend(reps, kg),
     load,
   };
+};
+
+const repTrend = (reps: number, kg: number): Trend | null =>
+  reps > 0 ? (kg < 0 ? "traded" : "better") : reps < 0 ? (kg > 0 ? "traded" : "worse") : null;
+
+/**
+ * A per-side set's reps, each side against the same side last time, by the same rule as
+ * compareSet. Null for a side either day didn't log, and for exercises that aren't reps.
+ */
+export const compareSides = (
+  today: SetDraft,
+  last: SetDraft | undefined,
+  kind: ExerciseKind
+): { left: Trend | null; right: Trend | null } => {
+  const side = (s: "left" | "right"): Trend | null => {
+    if (!last || kind !== "reps") return null;
+    const a = today.segments.filter(x => x.side === s);
+    const b = last.segments.filter(x => x.side === s);
+    if (!a.length || !b.length) return null;
+    const sum = (xs: typeof a) => xs.reduce((n, x) => n + (x.reps ?? 0), 0);
+    return repTrend(sum(a) - sum(b), (a[0].loadKg ?? 0) - (b[0].loadKg ?? 0));
+  };
+  return { left: side("left"), right: side("right") };
 };
 
 /**

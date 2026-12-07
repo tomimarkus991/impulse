@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { formatLoad, formatSet, formatSetParts, readoutSet, splitLeadingReps } from "../formatSet";
+import { formatLoad, formatSet, formatSetParts, readoutSet, splitLeadingReps, splitSideReps } from "../formatSet";
 import type { SegmentDraft } from "../types";
 
 const seg = (s: Partial<SegmentDraft>): SegmentDraft => ({
@@ -187,5 +187,36 @@ describe("readoutSet", () => {
   it("leaves anything more than a count as History writes it", () => {
     expect(readoutSet([seg({ seconds: 40 })], "time", "bodyweight", names)).toBe("40 s");
     expect(readoutSet([seg({ reps: 5, side: "left" }), seg({ reps: 5, side: "right" })], "reps", "bodyweight", names)).toBe("5L 5R");
+  });
+});
+
+describe("splitSideReps", () => {
+  it("splits a per-side set into its two counts", () => {
+    expect(splitSideReps("15L 12R · 6.5 kg")).toEqual([
+      { count: "15", side: "left", text: "15L" },
+      { count: "12", side: "right", text: "12R" },
+      " · 6.5 kg",
+    ]);
+    expect(splitSideReps("5R 5L")).toEqual([
+      { count: "5", side: "right", text: "5R" },
+      { count: "5", side: "left", text: "5L" },
+      "",
+    ]);
+  });
+
+  it("leaves anything else alone", () => {
+    expect(splitSideReps("8 · 14 kg")).toBeNull();
+    expect(splitSideReps("5L partial 5R")).toBeNull();
+    expect(splitSideReps("—")).toBeNull();
+  });
+
+  it("matches what formatSet writes for a per-side set", () => {
+    const text = formatSet(
+      [seg({ side: "left", reps: 15, loadKg: 6.5 }), seg({ side: "right", reps: 12, loadKg: 6.5 })],
+      "reps",
+      "external",
+      new Map()
+    );
+    expect(splitSideReps(text)?.[2]).toBe(" · 6.5 kg");
   });
 });

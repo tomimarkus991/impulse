@@ -37,7 +37,7 @@ const SWIPE = {
 import type { ExerciseKind, LoadStyle, SelectEquipment } from "../../db/types";
 import type { SessionExercise } from "../../db/workoutSession";
 import { toDraft } from "../../db/workoutSession";
-import { formatSet, splitLeadingReps } from "../../workout/formatSet";
+import { formatSet, splitLeadingReps, splitSideReps } from "../../workout/formatSet";
 import { formatSeconds, formatTarget } from "../../workout/formatTarget";
 import { skipLabel } from "../../workout/pain";
 import {
@@ -63,6 +63,7 @@ import type { SetDraft } from "../../workout/types";
 import {
   compareRest,
   compareSet,
+  compareSides,
   kgDropText,
   restsBefore,
   sameStyle,
@@ -416,6 +417,8 @@ const SetRow = ({
   });
   // A small grey "reps" after the count, so a bare "8" reads as 8 reps
   const reps = kind === "reps" ? splitLeadingReps(text) : null;
+  // A per-side set ("15L 12R · 6.5 kg") colours each side's count on its own
+  const sideReps = kind === "reps" && !reps ? splitSideReps(text) : null;
   const warmupRow = row.label === "W";
 
   // A logged work set against the same set number last time
@@ -426,6 +429,8 @@ const SetRow = ({
   const otherStyle =
     !!set && !!lastSet && !sameStyle(parseSetTags(set.tags).tags, lastStyles[workIndex!]);
   const trend = set && lastSet && !otherStyle ? compareSet(toDraft(set), lastSet, kind) : null;
+  const sideTrend =
+    sideReps && set && lastSet && !otherStyle ? compareSides(toDraft(set), lastSet, kind) : null;
   // All the kg came off: no kg in the text to colour red, so say how much is gone
   const kgDrop =
     set && trend?.load === "worse" && !splitKg(text) ? kgDropText(toDraft(set), lastSet) : null;
@@ -583,6 +588,16 @@ const SetRow = ({
                   </P>
                   <P className="text-[13px] text-[#8e8e93]"> reps</P>
                   <KgText text={reps.rest} trend={loadTrend} />
+                </>
+              ) : sideReps ? (
+                <>
+                  <P style={trendStyle(sideTrend?.[sideReps[0].side])} fontFamily="Arimo-Bold">
+                    {sideReps[0].text}
+                  </P>{" "}
+                  <P style={trendStyle(sideTrend?.[sideReps[1].side])} fontFamily="Arimo-Bold">
+                    {sideReps[1].text}
+                  </P>
+                  <KgText text={sideReps[2]} trend={loadTrend} />
                 </>
               ) : greenNumber ? (
                 <P style={{ color: GREEN }} fontFamily="Arimo-Bold">

@@ -117,6 +117,22 @@ export const splitLeadingReps = (text: string) => {
 };
 
 /**
+ * Splits a per-side reps set's text into its two counts, so the row can colour each side:
+ * `"15L 12R · 6.5 kg"` → `[{ count: "15", side: "left", text: "15L" }, { …right }, " · 6.5 kg"]`.
+ * Null for anything else (one count, partials, negatives).
+ */
+export const splitSideReps = (text: string) => {
+  const m = text.match(/^(\d+)([LR]) (\d+)([LR])(?=$| ·)/);
+  if (!m || m[2] === m[4]) return null;
+  const part = (count: string, s: string) => ({
+    count,
+    side: s === "L" ? ("left" as const) : ("right" as const),
+    text: `${count}${s}`,
+  });
+  return [part(m[1], m[2]), part(m[3], m[4]), text.slice(m[0].length)] as const;
+};
+
+/**
  * A set for the chart's hold readout: like History, but a plain count says what it counts
  * ("10 reps · +6 kg" rather than "10 · +6 kg").
  */
