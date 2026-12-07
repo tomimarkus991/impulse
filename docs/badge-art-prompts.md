@@ -4,15 +4,27 @@ Image prompts for the achievement badges (achievements spec, section 6). You gen
 
 ## How to use
 
-1. Paste the **shared style** block first, then one line from the tables below. Keep the same tool and settings for every image, so the character stays the same.
-2. If the tool can take a reference image, give it your first good result (Pull-up is a good start) for every later image.
-3. **Cut-outs:** 1024 × 1024 PNG with a transparent background, saved as `mobile/assets/badges/<artId>.png`. If the tool can't make transparency, generate on a flat light-grey background and remove the background afterwards.
+Made in the Gemini chat app. Gemini can't make transparent PNGs, so every image is drawn on flat light-grey and the background is removed afterwards.
+
+1. **Reference sheet** (done): `docs/badge-art/reference.jpg`, the man from the front, side and back. Attach it to every new chat.
+2. **One badge:** in the same chat that already drew him well, paste the **badge prompt** below with the `MOVE` line from the tables. If the face drifts, reply in that chat: "The face changed. Make his face match the front view of the reference exactly, keep everything else." Don't start a new chat for a fix.
+3. **Cut-out:** `scripts/badge-cutout.py <gemini.jpg> mobile/assets/badges/<artId>.png` removes the grey, drops stray lines that aren't touching the figure, and saves a centred 1024 × 1024 transparent PNG.
 4. **Scenes:** 1024 × 1434 PNG, no transparency, saved as `mobile/assets/badges/scenes/<artId>.png`. Only the 7 expert skills need a scene (they use the full-art Mural tier).
 5. Don't make Shiny versions or tier versions: the app draws those in code from the same image.
 
-## Shared style (cut-outs)
+Done: `pull-up`, `push-up`, `dip`, `l-sit`.
 
-> Original character illustration for a fitness app's collectible badge. The same character in every image: a lean, athletic calisthenics athlete in their late twenties, short dark hair tied back, a calm and focused face, a fitted charcoal-grey tank top, black training shorts, white wrist tape, bare feet. Clean bold outlines, flat cel shading with one soft rim light from the upper left, a limited palette of charcoal, warm skin tones and a single accent of electric yellow (#FFD60A) on the wrist tape. Full body in frame, centred, with a small margin around it, seen from a three-quarter side angle so the form of the move is easy to read. Anatomically correct, technically correct form for the move. Any equipment (bar, rings, parallettes, wall) is drawn simply in the same style and cropped close to the character. Transparent background, no shadow on the ground, no text, no logos, no frame.
+## Badge prompt (cut-outs)
+
+> Draw this exact same man again: same face, hair, build, clothes, red wrist tape and drawing style as the reference sheet.
+>
+> MOVE
+>
+> Anatomically correct, technically correct form. Full body in frame, centred, small margin, three-quarter side angle with his face visible. Draw only the equipment the move needs, simply and cropped close: no extra poles, uprights or lines. Square image, flat light-grey background, no shadow, no text, no frame.
+
+## Character (for a new reference sheet only)
+
+> Original character illustration for a fitness app's collectible badges. Character reference sheet: the same man shown three times side by side, standing relaxed: front view, side view, back view, same scale. He is a lean, athletic man in his late twenties with a defined but not bulky build, short cropped dark hair, a calm and focused face, a fitted charcoal-grey tank top, black training shorts, red wrist tape, bare feet. Clean bold outlines, flat cel shading with one soft rim light from the upper left, a limited palette of charcoal, warm skin tones and the red wrist tape as the only accent. Flat light-grey background, no text, no logos, no frame.
 
 ## Shared style (scenes)
 
@@ -61,9 +73,9 @@ The rep and hold tracks use the skill art above (`pull-up`, `push-up`, `dip`, `l
 
 ## Consistency and smart training (cut-outs)
 
-Themed objects, not the character, in the same outline and shading style. Paste this instead of the shared style's character part:
+Themed objects, not the character, in the same outline and shading style. Paste this, then the object line (no reference sheet needed):
 
-> Original badge icon object for a fitness app, same clean bold outlines, flat cel shading and soft rim light as the character art, charcoal and warm tones with one electric yellow (#FFD60A) accent. Centred, small margin, transparent background, no text, no logos.
+> Original badge icon object for a fitness app, same clean bold outlines, flat cel shading and soft rim light as the character art, charcoal and warm tones with one red accent. Centred, small margin, flat light-grey background, no text, no logos.
 
 | Art id | Badge | Object line |
 |---|---|---|
@@ -74,7 +86,7 @@ Themed objects, not the character, in the same outline and shading style. Paste 
 
 ## Scenes (expert skills only)
 
-Paste the **shared style (scenes)** block, then the line.
+Attach the reference sheet, paste the **shared style (scenes)** block, then the line. No cut-out for scenes.
 
 | Art id | Scene line |
 |---|---|
