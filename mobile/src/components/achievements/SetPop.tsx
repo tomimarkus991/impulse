@@ -32,6 +32,8 @@ const loadHistory = async (workoutId: string) => {
       ])
     ),
     workouts: workouts.filter(w => w.id !== workoutId),
+    /** A finished workout reopened to edit: its sets aren't new, so nothing pops */
+    reopened: workouts.some(w => w.id === workoutId),
   };
 };
 
@@ -73,6 +75,7 @@ export const SetPop = ({ we, setId }: { we: SessionExercise; setId: string | und
     let live = true;
     historyFor(we.workoutId)
       .then(h => {
+        if (h.reopened) return;
         const now = new Date();
         const card = {
           ...we,

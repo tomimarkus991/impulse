@@ -28,8 +28,8 @@ export const firstShiny = <H extends ShinyHit>(hits: H[], workoutDates: string[]
   for (const h of hits.slice(1)) {
     const d = day(h.startedAt);
     while (i < days.length && days[i] <= d) see(days[i++]);
-    see(d);
-    if (gap) return h;
+    // A hit ends a gap but doesn't close the next one: a log result isn't a finished workout
+    if (gap || differenceInCalendarDays(d, latest) - 1 >= SHINY_GAP_DAYS) return h;
   }
   return null;
 };

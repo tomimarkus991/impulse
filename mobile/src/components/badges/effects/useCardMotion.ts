@@ -1,3 +1,4 @@
+import { useIsFocused } from "@react-navigation/native";
 import { useEffect } from "react";
 import {
   cancelAnimation,
@@ -19,11 +20,13 @@ const OPEN_MS = 1200;
  * - `open`: 0 → 1 once when the card appears (the light sweep, the Shiny burst)
  * - `tx`, `ty`: the tilt, -1…1
  * With reduced motion on (spec 1) or `animate` false, everything stays frozen at a neutral
- * angle: t 0, open 1 (the one-off effects don't show), tilt 0.
+ * angle: t 0, open 1 (the one-off effects don't show), tilt 0. A screen out of focus (the grid
+ * under a badge's detail) freezes too, so hidden cards don't spend frames.
  */
 export const useCardMotion = ({ animate, tilt }: { animate: boolean; tilt: boolean }) => {
   const reduceMotion = useReducedMotion();
-  const live = animate && !reduceMotion;
+  const focused = useIsFocused();
+  const live = animate && !reduceMotion && focused;
   const t = useSharedValue(0);
   const open = useSharedValue(live ? 0 : 1);
   useEffect(() => {

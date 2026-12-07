@@ -3,6 +3,7 @@ import React from "react";
 import { useDerivedValue } from "react-native-reanimated";
 import { LOOP, type CardMotion } from "./useCardMotion";
 
+/** Sparks on a large card; a small one draws half, each a worklet per frame */
 const COUNT = 14;
 /** A fixed scatter, so every card's sparks look the same frame to frame */
 const rand = (i: number, salt: number) => {
@@ -50,7 +51,7 @@ export const Sparks = ({
   m: CardMotion;
 }) => (
   <Group blendMode="screen">
-    {Array.from({ length: COUNT }, (_, i) => (
+    {Array.from({ length: width < 160 ? COUNT / 2 : COUNT }, (_, i) => (
       <Spark key={i} i={i} width={width} height={height} color={color} m={m} />
     ))}
   </Group>

@@ -33,6 +33,12 @@ describe("firstShiny", () => {
     const workouts = [at(1, 1), at(3, 1), at(3, 8)];
     expect(firstShiny([hit(3, 1), hit(3, 8)], workouts)).toBeNull();
   });
+  it("doesn't let a log hit close the gap", () => {
+    // 2–27 Mar: no finished workout, only a log result on 10 Mar
+    expect(firstShiny([hit(3, 1), hit(3, 10), hit(3, 28)], [at(3, 1), at(3, 28)])).toEqual(
+      hit(3, 28)
+    );
+  });
   it("lets a hit with no workout that day (a log result) end the gap", () => {
     expect(firstShiny([hit(3, 1), hit(4, 1)], [at(3, 1)])).toEqual(hit(4, 1));
   });

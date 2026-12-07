@@ -27,7 +27,11 @@ export const useBadgeImage = (source: ImageSourcePropType | null) => {
         if (img) cache.set(source, img);
         if (live) setImage(img);
       })
-      .catch(e => console.warn("Badge art failed to load", e));
+      .catch(e => {
+        // Try again on the next card that shows it
+        pending.delete(source);
+        console.warn("Badge art failed to load", e);
+      });
     return () => {
       live = false;
     };

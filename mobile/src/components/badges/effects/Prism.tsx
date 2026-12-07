@@ -63,7 +63,8 @@ export const PrismBack = ({
   return (
     <Group>
       <Group transform={stars}>
-        {Array.from({ length: STARS }, (_, i) => (
+        {/* A small card draws a third of the stars: each one is a worklet per frame */}
+        {Array.from({ length: width < 160 ? STARS / 3 : STARS }, (_, i) => (
           <Star key={i} i={i} width={width} height={height} m={m} />
         ))}
       </Group>
