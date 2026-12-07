@@ -103,7 +103,7 @@ import { defaultDraft } from "../../src/workout/setBlocks";
 import { isPaused } from "../../src/workout/pause";
 import { showReadiness } from "../../src/workout/readiness";
 import { dismissReadiness, isReadinessDismissed } from "../../src/settings/readinessDismissed";
-import { afterConfirm, restForSet } from "../../src/workout/restTimer";
+import { afterConfirm, manualRest, restForSet } from "../../src/workout/restTimer";
 import { endSwipeHint, takeSwipeHint } from "../../src/workout/swipeHint";
 import {
   clearRestTimer,
@@ -470,6 +470,26 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const cards = useMemo(() => toCards(sortLayout(detail.exercises)), [detail.exercises]);
   const states = new Map(cards.map(c => [c[0].id, cardState(c)]));
   const progress = workoutProgress(detail.exercises);
+
+  // The header's Rest button: a rest no logged set started, e.g. after skipping an exercise
+  const restByHand = isActive && !paused ? manualRest(cards) : null;
+  const startRestByHand = restByHand
+    ? async () => {
+        const up = nextUp(
+          cards.map(c =>
+            c.map(e => ({
+              id: e.id,
+              name: e.exercise.name,
+              status: e.status,
+              sets: e.sets,
+              rows: rowCount(e),
+            }))
+          ),
+          restByHand.cardIndex
+        );
+        await startRestTimer(restByHand.seconds, restByHand.workoutExerciseId, nextUpText(up));
+      }
+    : undefined;
   // Every card done or skipped: the Finish workout button slides up from the bottom
   const allDone = isActive && cards.length > 0 && cards.every(c => states.get(c[0].id) !== "open");
 
@@ -749,6 +769,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
               onResults={canReopenResults ? () => setFinishing("reopened") : undefined}
               showMenu={editable}
               onMenu={() => setMenuOpen(true)}
+              onRest={startRestByHand}
             />
           </View>
 
@@ -905,6 +926,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         finished={workout.status === "finished"}
         done={progress.done}
         planned={progress.planned}
+        onRest={startRestByHand}
       />
 
       {allDone && <FinishDock bottom={insets.bottom} onFinish={() => setConfirmingEnd(true)} />}

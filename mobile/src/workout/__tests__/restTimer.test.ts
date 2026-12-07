@@ -1,5 +1,12 @@
 import { describe, expect, it } from "@jest/globals";
-import { afterConfirm, extendEndsAt, remainingSec, restedSec, restForSet } from "../restTimer";
+import {
+  afterConfirm,
+  extendEndsAt,
+  manualRest,
+  remainingSec,
+  restedSec,
+  restForSet,
+} from "../restTimer";
 
 const we = (
   id: string,
@@ -125,5 +132,51 @@ describe("restForSet", () => {
     expect(restForSet({ workoutExerciseId: "a", sec: 125 }, "c", exercises)).toBeNull();
     expect(restForSet({ workoutExerciseId: "a", sec: 125 }, "b1", exercises)).toBeNull();
     expect(restForSet(null, "a", exercises)).toBeNull();
+  });
+});
+
+describe("manualRest", () => {
+  const ex = (
+    id: string,
+    restSec: number | null,
+    sets: { warmup: boolean }[] = [],
+    status = "planned"
+  ) => ({ id, restSec, sets, status });
+  const done = [{ warmup: false }];
+
+  it("is null before anything is done", () => {
+    expect(manualRest([[ex("a", 60)], [ex("b", 120)]])).toBeNull();
+  });
+
+  it("uses the rest of the last exercise done", () => {
+    expect(manualRest([[ex("a", 60, done)], [ex("b", 120)]])).toEqual({
+      cardIndex: 0,
+      workoutExerciseId: "a",
+      seconds: 60,
+    });
+  });
+
+  it("uses a skipped exercise's rest when it comes after the one done", () => {
+    expect(manualRest([[ex("a", 60, done)], [ex("b", 180, [], "skipped")], [ex("c", 90)]])).toEqual(
+      { cardIndex: 1, workoutExerciseId: "b", seconds: 180 }
+    );
+  });
+
+  it("ignores warm-up sets", () => {
+    expect(manualRest([[ex("a", 60, done)], [ex("b", 120, [{ warmup: true }])]])).toMatchObject({
+      workoutExerciseId: "a",
+    });
+  });
+
+  it("takes a superset's rest from its last member", () => {
+    expect(manualRest([[ex("a", null, done), ex("b", 150)]])).toEqual({
+      cardIndex: 0,
+      workoutExerciseId: "b",
+      seconds: 150,
+    });
+  });
+
+  it("falls back to 90 s when the exercise has no rest", () => {
+    expect(manualRest([[ex("a", null, done)]])).toMatchObject({ seconds: 90 });
   });
 });

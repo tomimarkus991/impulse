@@ -278,6 +278,8 @@ type HeroProps = {
   /** Shows the ⋯ button; a finished workout has it too, for its bodyweight */
   showMenu: boolean;
   onMenu: () => void;
+  /** Starts a rest by hand (see manualRest); the Rest button shows only while it is set and no rest runs */
+  onRest?: () => void;
 };
 
 /** The rest countdown on the routine's colour, for a sheet over the workout; nothing when not resting */
@@ -306,6 +308,7 @@ export const WorkoutHero = ({
   onResults,
   showMenu,
   onMenu,
+  onRest,
 }: HeroProps) => {
   const insets = useSafeAreaInsets();
   const clock = useClockText(workout);
@@ -408,6 +411,17 @@ export const WorkoutHero = ({
             />
           </View>
         )}
+        {!resting && onRest && (
+          <>
+            <View className="flex-1" />
+            <BarPill
+              title="Rest"
+              label="Start rest"
+              base={mix(color, BLACK, 0.22)}
+              onPress={onRest}
+            />
+          </>
+        )}
       </View>
       <View className="gap-1.5 mt-4">
         <ProgressBar ratio={progress.ratio} height={8} />
@@ -452,6 +466,7 @@ export const SlimBar = ({
   finished,
   done,
   planned,
+  onRest,
 }: {
   visible: boolean;
   title: string;
@@ -461,6 +476,8 @@ export const SlimBar = ({
   finished: boolean;
   done: number;
   planned: number;
+  /** Starts a rest by hand; a Rest button shows while it is set and no rest runs */
+  onRest?: () => void;
 }) => {
   const insets = useSafeAreaInsets();
   const clock = useClockText(workout);
@@ -492,6 +509,9 @@ export const SlimBar = ({
             >
               {title}
             </P>
+          )}
+          {!resting && onRest && (
+            <BarPill title="Rest" label="Start rest" base={color} onPress={onRest} />
           )}
           {finished && (
             <View className="flex-row items-center gap-1">

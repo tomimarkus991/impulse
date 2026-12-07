@@ -98,3 +98,28 @@ export const restForSet = (
     ? last.sec
     : null;
 };
+
+/** A Rest tap's length when that exercise has no rest of its own */
+export const MANUAL_REST_SEC = 90;
+
+/**
+ * The rest the header's Rest button starts, for a rest that no logged set started (after a skip,
+ * or for another minute). It belongs to the last card, in workout order, where something was
+ * done or skipped, with that card's rest: a superset's sits on its last member. Warm-up sets
+ * don't count. Null before anything was done.
+ */
+export const manualRest = (
+  cards: { id: string; status: string; restSec: number | null; sets: { warmup: boolean }[] }[][]
+) => {
+  for (let i = cards.length - 1; i >= 0; i--) {
+    const card = cards[i];
+    if (!card.some(e => e.status === "skipped" || e.sets.some(s => !s.warmup))) continue;
+    const last = card.at(-1)!;
+    return {
+      cardIndex: i,
+      workoutExerciseId: last.id,
+      seconds: last.restSec || card.find(e => e.restSec)?.restSec || MANUAL_REST_SEC,
+    };
+  }
+  return null;
+};
