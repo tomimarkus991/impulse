@@ -24,7 +24,7 @@ export default function AchievementsScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
-      <ScreenHeader title="Achievements" />
+      <ScreenHeader title="Achievements" backLabel="Progress" />
       <ScrollView contentContainerClassName="px-4 pb-10">
         <P className="text-[15px] text-[#a1a1a6] text-center mb-4">{`${unlocked} of ${total} unlocked`}</P>
         {KIND_ORDER.map(kind => {
