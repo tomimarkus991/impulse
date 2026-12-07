@@ -93,8 +93,8 @@ export type CardHandlers = {
   /** Hold on a confirmed set: quick tags and a note */
   onNote: (setId: string) => void;
   /**
-   * "Tag or note" on the exercise's last row before it is logged: logging it closes the card, so
-   * the tags are picked first and kept on the planned row until ✓
+   * "Tag or note" on a row not logged yet: the tags are picked first and kept on the planned row
+   * until its ✓
    */
   onNotePlanned: (we: SessionExercise, ghostIndex: number, draft: SetDraft) => void;
   /** Undo on the progression bump line: the rows go back to the unbumped start */
@@ -356,7 +356,6 @@ const SetRow = ({
   bandNames,
   bandsById,
   editable,
-  last = false,
   bumped = null,
   h,
 }: {
@@ -375,8 +374,6 @@ const SetRow = ({
   bandNames: Map<string, string>;
   bandsById: Map<string, SelectEquipment>;
   editable: boolean;
-  /** The exercise's last row */
-  last?: boolean;
   /** What the progression bump stepped up on this row, if it did: that value shows green */
   bumped?: BumpKind | null;
   h: CardHandlers;
@@ -431,12 +428,8 @@ const SetRow = ({
   const restToday = workIndex != null ? (restsBefore(we.sets)[workIndex] ?? null) : null;
   const restLast = workIndex != null ? (lastRests[workIndex] ?? null) : null;
 
-  // The last row offers "Tag or note" before it's logged, since logging it closes the card. Only
-  // when it's also the next set to do: with set 2 still open, set 3 waits its turn
-  const plannedNote =
-    !set && editable && last && row.ghostIndex != null && row.index === we.sets.length
-      ? shown
-      : null;
+  // Any row not logged yet takes tags and a note too, kept on the planned row until its ✓
+  const plannedNote = !set && editable && row.ghostIndex != null ? shown : null;
   const pending = plannedNote?.pending;
   // A planned row saved with style tags (Slow eccentric…) shows them before ✓, with any pending ones
   const saved = shown?.pending;
@@ -458,8 +451,8 @@ const SetRow = ({
       : plannedNote
         ? () => h.onNotePlanned(we, row.ghostIndex!, plannedNote)
         : undefined;
-  // The exercise's latest set: its ✓ undoes it, and it offers "Tag or note" until it has one
-  const latest = (!!set && row.index === we.sets.length - 1) || !!plannedNote;
+  // The exercise's latest set: its ✓ undoes it
+  const latest = !!set && row.index === we.sets.length - 1;
 
   // A small pop from the ✓ when this row's set is logged now (not for sets logged before opening)
   const [burst, setBurst] = useState(0);
@@ -592,6 +585,35 @@ const SetRow = ({
             ))}
           </View>
         </Pressable>
+        {openNote && (
+          // Every set's own tag button, so tagging never depends on knowing about the hold
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Tag or note for ${tag ?? `set ${row.label}`}`}
+            onPress={openNote}
+            hitSlop={6}
+          >
+            {({ pressed }) => (
+              <Lip
+                pressed={pressed}
+                lip={3}
+                sink={2}
+                color="#3a3a39"
+                lipColor="#1f1f1e"
+                radius={9}
+                height={32}
+                width={34}
+                faceClassName="items-center justify-center"
+              >
+                <Ionicons
+                  name={labels.length || note ? "pricetag" : "pricetag-outline"}
+                  size={15}
+                  color={labels.length || note ? "#FF9F0A" : "#E5E5E7"}
+                />
+              </Lip>
+            )}
+          </Pressable>
+        )}
         {set && editable && latest ? (
           <Pressable
             accessibilityRole="button"
@@ -645,35 +667,6 @@ const SetRow = ({
           ))}
           {note ? <P className="flex-shrink text-[14px] text-[#a1a1a6]">{note}</P> : null}
         </Pressable>
-      ) : openNote && latest ? (
-        // Holding a set opens the same sheet, but nothing shows that; this chip does. Its own
-        // space above and below, so it doesn't crowd the set's numbers or the next row
-        <View className="flex-row pt-1 pb-3 pl-11">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Add a tag or note to this set"
-            onPress={openNote}
-            hitSlop={6}
-          >
-            {({ pressed }) => (
-              <Lip
-                pressed={pressed}
-                lip={3}
-                sink={2}
-                color="#3a3a39"
-                lipColor="#1f1f1e"
-                radius={9}
-                height={30}
-                faceClassName="flex-row items-center gap-1.5 px-2.5"
-              >
-                <Ionicons name="pricetag-outline" size={14} color="#E5E5E7" />
-                <P className="text-[13px] text-[#E5E5E7]" fontFamily="Rubik-Medium">
-                  Tag or note
-                </P>
-              </Lip>
-            )}
-          </Pressable>
-        </View>
       ) : null}
     </View>
   );
@@ -1193,7 +1186,6 @@ export const ExerciseCard = ({
                               bandNames={bandNames}
                               bandsById={bandsById}
                               editable={editable && we.status !== "skipped"}
-                              last={row.index === rowsCache.get(we.id)!.length - 1}
                               bumped={bumpedFor(we, row)}
                               h={handlers}
                             />
@@ -1219,7 +1211,6 @@ export const ExerciseCard = ({
                           bandNames={bandNames}
                           bandsById={bandsById}
                           editable={editable && members[0].status !== "skipped"}
-                          last={row.index === rowsCache.get(members[0].id)!.length - 1}
                           bumped={bumpedFor(members[0], row)}
                           h={handlers}
                         />

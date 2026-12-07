@@ -952,7 +952,14 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                   await save(editing.we, draft, setId);
                   setNotingSetId(setId);
                 }
-              : undefined
+              : editing.ghostIndex != null
+                ? async draft => {
+                    // The row's edits are kept first, then its tags are picked for its ✓
+                    const { we, ghostIndex } = editing;
+                    await savePlanned(we, ghostIndex!, draft);
+                    setNotingPlanned({ we, index: ghostIndex!, draft });
+                  }
+                : undefined
           }
           onDelete={editing.setId ? () => deleteEditing(editing.we, editing.setId!) : undefined}
         />
@@ -995,7 +1002,14 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                   await save(editing.we, draft, setId);
                   setNotingSetId(setId);
                 }
-              : undefined
+              : editing.ghostIndex != null
+                ? async draft => {
+                    // The row's edits are kept first, then its tags are picked for its ✓
+                    const { we, ghostIndex } = editing;
+                    await savePlanned(we, ghostIndex!, draft);
+                    setNotingPlanned({ we, index: ghostIndex!, draft });
+                  }
+                : undefined
           }
           onDelete={editing.setId ? () => deleteEditing(editing.we, editing.setId!) : undefined}
         />
