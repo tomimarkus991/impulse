@@ -102,6 +102,7 @@ import { isPaused } from "../../src/workout/pause";
 import { showReadiness } from "../../src/workout/readiness";
 import { dismissReadiness, isReadinessDismissed } from "../../src/settings/readinessDismissed";
 import { afterConfirm, restForSet } from "../../src/workout/restTimer";
+import { endSwipeHint, takeSwipeHint } from "../../src/workout/swipeHint";
 import {
   clearRestTimer,
   getStoredRestTimer,
@@ -252,6 +253,14 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const exerciseCheers = useRef(0);
   const toastId = useRef(0);
   const warnedMuted = useRef(false);
+  // "Swipe a set left to skip it", during the first few workouts until they swipe once
+  const [swipeHint, setSwipeHint] = useState(
+    () => workout.status === "active" && takeSwipeHint(workout.id)
+  );
+  const endHint = () => {
+    setSwipeHint(false);
+    endSwipeHint();
+  };
   // One cheer at a time: while one is up, adding more doesn't stack another (an Undo toast, with
   // its button, still gives way to it)
   const cheer = (detail: string) => {
@@ -620,8 +629,11 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     onSkipSet: we =>
       guard(() => {
         skipSet(we.id);
+        // They found the swipe: no more tip
+        if (swipeHint) endHint();
         reload();
       }),
+    onEndSwipeHint: () => endHint(),
     onUndoSet: (we, setId) =>
       guard(async () => {
         deleteSet(setId);
@@ -690,6 +702,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     });
 
   let lastSection: string | null = null;
+  let swipeHintId: string | null | undefined = undefined;
 
   const toastAt = (bottom?: number) =>
     toast && (
@@ -801,6 +814,14 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             )}
             {cards.map(members => {
               const id = members[0].id;
+              // The tip sits on the first card still open
+              if (
+                swipeHint &&
+                isActive &&
+                swipeHintId === undefined &&
+                (states.get(id) ?? "open") === "open"
+              )
+                swipeHintId = members.find(m => m.status !== "skipped")?.id;
               const state = states.get(id) ?? "open";
               const header = members[0].section !== lastSection ? members[0].section : null;
               lastSection = members[0].section;
@@ -834,6 +855,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                     handlers={handlers}
                     onToggle={() => toggle(id)}
                     freshId={freshId}
+                    swipeHintId={swipeHintId}
                     onCelebrated={() =>
                       setCelebrating(c => {
                         const next = new Set(c);

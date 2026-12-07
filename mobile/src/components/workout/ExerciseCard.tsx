@@ -1,7 +1,9 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
-import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
+import ReanimatedSwipeable, {
+  type SwipeableMethods,
+} from "react-native-gesture-handler/ReanimatedSwipeable";
 import Animated, {
   Easing,
   FadeIn,
@@ -10,6 +12,7 @@ import Animated, {
   LinearTransition,
   withDelay,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withSequence,
   withSpring,
@@ -88,6 +91,8 @@ export type CardHandlers = {
   onDeleteSet: (setId: string) => void;
   /** Swipe the next open row: skips that set this once */
   onSkipSet: (we: SessionExercise) => void;
+  /** ✕ on "Swipe a set left to skip it": the hint never shows again */
+  onEndSwipeHint: () => void;
   /** Tap the green ✓ of the latest set: back to unconfirmed, for a set confirmed by mistake */
   onUndoSet: (we: SessionExercise, setId: string) => void;
   /** Hold on a confirmed set: quick tags and a note */
@@ -342,6 +347,8 @@ const RowMotion = ({
   );
 };
 
+/** Workouts whose swipe hint already peeked, so a remounted row doesn't peek again */
+const peeked = new Set<string>();
 const SetRow = ({
   we,
   row,
@@ -357,6 +364,7 @@ const SetRow = ({
   bandsById,
   editable,
   bumped = null,
+  hint = false,
   h,
 }: {
   we: SessionExercise;
@@ -376,6 +384,8 @@ const SetRow = ({
   editable: boolean;
   /** What the progression bump stepped up on this row, if it did: that value shows green */
   bumped?: BumpKind | null;
+  /** This exercise teaches swipe-to-skip: its next open row peeks once and shows the hint */
+  hint?: boolean;
   h: CardHandlers;
 }) => {
   const kind = we.exercise.kind as ExerciseKind;
@@ -473,6 +483,20 @@ const SetRow = ({
     );
   // Only the next open row can be skipped: a skip takes the exercise's next set's place
   const skippable = !set && editable && row.index === we.sets.length;
+  const showHint = hint && skippable;
+  const swipeRef = useRef<SwipeableMethods>(null);
+  const reduceMotion = useReducedMotion();
+  // Once per workout, the row slides open by itself to show Skip, then back
+  useEffect(() => {
+    if (!showHint || reduceMotion || peeked.has(we.workoutId)) return;
+    peeked.add(we.workoutId);
+    const open = setTimeout(() => swipeRef.current?.openRight(), 900);
+    const close = setTimeout(() => swipeRef.current?.close(), 1900);
+    return () => {
+      clearTimeout(open);
+      clearTimeout(close);
+    };
+  }, [showHint]);
 
   const body = (
     <View
@@ -672,6 +696,7 @@ const SetRow = ({
 
   const content = skippable ? (
     <ReanimatedSwipeable
+      ref={swipeRef}
       {...SWIPE}
       renderRightActions={() => <SkipAction onPress={() => h.onSkipSet(we)} />}
     >
@@ -700,6 +725,26 @@ const SetRow = ({
         </P>
       )}
       {content}
+      {showHint && (
+        <View className="flex-row items-center gap-1.5 pb-2 pl-11">
+          <Ionicons name="arrow-back" size={14} color="#a1a1a6" />
+          <P className="flex-1 text-[13px] text-[#a1a1a6]">
+            <P className="text-white" fontFamily="Rubik-SemiBold">
+              Swipe a set left
+            </P>
+            {" to skip it this once"}
+          </P>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Hide the swipe tip"
+            onPress={h.onEndSwipeHint}
+            hitSlop={10}
+            className="items-center justify-center size-7"
+          >
+            <Ionicons name="close" size={16} color="#6b6b6e" />
+          </Pressable>
+        </View>
+      )}
       {burst > 0 && (
         <View pointerEvents="none" style={{ position: "absolute", right: 20, top: 24 }}>
           <Confetti key={burst} size="small" accent={GREEN} onDone={() => setBurst(0)} />
@@ -998,6 +1043,7 @@ export const ExerciseCard = ({
   onToggle,
   onCelebrated,
   freshId = null,
+  swipeHintId = null,
 }: {
   members: SessionExercise[];
   state: CardState;
@@ -1024,6 +1070,8 @@ export const ExerciseCard = ({
   onCelebrated: () => void;
   /** The workout_exercise that just got a row with + Set: its last row glows */
   freshId?: string | null;
+  /** The workout_exercise whose next open row teaches swipe-to-skip */
+  swipeHintId?: string | null;
 }) => {
   /** The row − Set is sliding out, as "memberId:rowIndex" */
   const [leaving, setLeaving] = useState<string | null>(null);
@@ -1186,6 +1234,7 @@ export const ExerciseCard = ({
                               bandsById={bandsById}
                               editable={editable && we.status !== "skipped"}
                               bumped={bumpedFor(we, row)}
+                              hint={swipeHintId === we.id}
                               h={handlers}
                             />
                           </RowMotion>
@@ -1211,6 +1260,7 @@ export const ExerciseCard = ({
                           bandsById={bandsById}
                           editable={editable && members[0].status !== "skipped"}
                           bumped={bumpedFor(members[0], row)}
+                          hint={swipeHintId === members[0].id}
                           h={handlers}
                         />
                       </RowMotion>
