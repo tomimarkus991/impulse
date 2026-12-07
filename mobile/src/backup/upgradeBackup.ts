@@ -43,6 +43,7 @@ const exerciseRow = (e: LibraryExercise): SelectExercise => ({
   loadStepKg: null,
   timeStepSec: null,
   warmups: true,
+  warmupExerciseId: null,
 });
 
 /**

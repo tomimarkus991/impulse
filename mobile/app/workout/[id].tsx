@@ -32,6 +32,7 @@ import {
 import { ExerciseMenuSheet } from "../../src/components/workout/ExerciseMenuSheet";
 import { SkipSetSheet } from "../../src/components/workout/SkipSetSheet";
 import { WarmupMenuSheet } from "../../src/components/workout/WarmupMenuSheet";
+import { WarmupStepSheet } from "../../src/components/workout/WarmupStepSheet";
 import { SwapSetsSheet } from "../../src/components/workout/SwapSetsSheet";
 import { DiscardWorkoutSheet } from "../../src/components/workout/DiscardWorkoutSheet";
 import { EndWorkoutSheet } from "../../src/components/workout/EndWorkoutSheet";
@@ -49,7 +50,12 @@ import { isMediaMuted } from "../../modules/workout-notification";
 import { ExerciseInfoSheet } from "../../src/components/workout/ExerciseInfoSheet";
 import { SLIM_BAR_HEIGHT, SlimBar, WorkoutHero } from "../../src/components/workout/WorkoutHero";
 import { createEquipment, loadEquipment } from "../../src/db/equipment";
-import { loadExercises, setExerciseStep, setExerciseWarmups } from "../../src/db/exercises";
+import {
+  loadExercises,
+  setExerciseStep,
+  setExerciseWarmupStep,
+  setExerciseWarmups,
+} from "../../src/db/exercises";
 import { exerciseInfo } from "../../src/db/exerciseInfo";
 import { libraryLoadStep } from "../../src/db/seed/library";
 import { usesBar } from "../../src/workout/plates";
@@ -98,6 +104,7 @@ import { bumpReason, bumpRows, startingRows, type BumpKind } from "../../src/wor
 import { discardCopy } from "../../src/workout/discardCopy";
 import { SECTION_LABEL } from "../../src/workout/labels";
 import { samePattern } from "../../src/workout/exerciseSuggestions";
+import { laddersFor } from "../../src/workout/progressions";
 import { loadsFor } from "../../src/workout/setLoads";
 import { bandsFor } from "../../src/workout/setBands";
 import { applyPlannedDrafts, parsePlannedDrafts } from "../../src/workout/plannedDrafts";
@@ -110,7 +117,10 @@ import {
   LAST_WARMUP_REST_SEC,
   WARMUP_REST_SEC,
   parseWarmupPlan,
+  stepWarmupSets,
   warmupBox,
+  warmupStep,
+  warmupSteps,
   warmupSets,
   type WarmupBox,
 } from "../../src/workout/warmup";
@@ -241,6 +251,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const [skipWhy, setSkipWhy] = useState<string | null>(null);
   // The card whose warm-up box ⋯ is open
   const [warmupMenu, setWarmupMenu] = useState<SessionExercise | null>(null);
+  const [warmupStepFor, setWarmupStepFor] = useState<SessionExercise | null>(null);
   // The last planned row's tags and note, picked before ✓
   const [notingPlanned, setNotingPlanned] = useState<{
     we: SessionExercise;
@@ -456,6 +467,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       ),
     [detail.exercises, startByWe, activeBumpByWe]
   );
+  const exerciseNames = useMemo(() => new Map(exercises.map(e => [e.id, e.name])), [exercises]);
   /** The warm-up box per exercise, only while the workout runs (see workout/warmup) */
   const warmupByWe = useMemo(() => {
     const result = new Map<string, WarmupBox>();
@@ -464,22 +476,47 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       .filter(e => e.sets.some(s => !s.warmup && !s.skipped))
       .map(e => ({ exerciseId: e.exerciseId, pattern: e.exercise.pattern }));
     for (const we of detail.exercises) {
-      if (!we.exercise.warmups) continue;
-      const box = warmupBox(parseWarmupPlan(we.warmupPlan), we.sets, () =>
-        warmupSets({
-          exerciseId: we.exerciseId,
-          pattern: we.exercise.pattern,
-          loadStyle: we.exercise.loadStyle as LoadStyle,
-          first: ghostsByExercise.get(we.id)?.[0] ?? null,
-          earlier,
-          bodyweightKg: workout.bodyweightKg,
-          bands: bands.filter(b => !b.archived),
-        })
+      // An exercise in the Warm-up section is the warm-up, so it gets none of its own
+      if (!we.exercise.warmups || we.section === "warmup") continue;
+      // A bodyweight exercise on a ladder can warm up on an easier step of it
+      const steps =
+        we.exercise.loadStyle === "bodyweight"
+          ? warmupSteps(we.exercise, laddersFor(we.exercise, exercises)).map(s => ({
+              ...s,
+              // A library exercise keeps its level in the library, not on the row
+              level: exerciseInfo(s).level,
+            }))
+          : [];
+      const step = warmupStep(we.exercise, steps);
+      const input = {
+        exerciseId: we.exerciseId,
+        pattern: we.exercise.pattern,
+        loadStyle: we.exercise.loadStyle as LoadStyle,
+        first: ghostsByExercise.get(we.id)?.[0] ?? null,
+        earlier,
+        bodyweightKg: workout.bodyweightKg,
+        bands: bands.filter(b => !b.archived),
+      };
+      const box = warmupBox(parseWarmupPlan(we.warmupPlan), we.sets, () => {
+        const own = warmupSets(input);
+        return own.length || !step ? own : stepWarmupSets(input, step);
+      });
+      if (!box) continue;
+      const onStep = step && box.sets.some(s => s.asExerciseId);
+      result.set(
+        we.id,
+        onStep
+          ? {
+              ...box,
+              // A step picked after ＋ applies to the sets still to do
+              sets: box.sets.map(s => ({ ...s, asExerciseId: step.id })),
+              step: { exercise: step, choices: steps },
+            }
+          : box
       );
-      if (box) result.set(we.id, box);
     }
     return result;
-  }, [detail.exercises, ghostsByExercise, isActive, workout.bodyweightKg, bands]);
+  }, [detail.exercises, ghostsByExercise, isActive, workout.bodyweightKg, bands, exercises]);
   const rowCount = (we: SessionExercise) =>
     exerciseRows(we.sets, ghostsByExercise.get(we.id)?.length ?? 0).length;
 
@@ -571,6 +608,24 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     reload();
   };
 
+  /** Dev only: logs every set left in the Warm-up section as planned, to get to the main work fast */
+  const confirmWarmupSection = () =>
+    guard(() => {
+      for (const we of detail.exercises.filter(e => e.section === "warmup")) {
+        const done = we.sets.filter(x => !x.warmup).length;
+        for (const ghost of (ghostsByExercise.get(we.id) ?? []).slice(done))
+          // A row with no plan has nothing to log
+          if (ghost)
+            confirmSet(
+              we.id,
+              ghost,
+              we.exercise.loadStyle as LoadStyle,
+              workout.bodyweightKg,
+              null
+            );
+      }
+      reload();
+    });
   /**
    * Logs a new set, or changes `setId`. `warmupRest` is set for a warm-up planned by the warm-up
    * box: it rests that long, where a warm-up marked by hand rests not at all.
@@ -665,13 +720,12 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         reload();
       }),
     onWarmupMenu: we => guard(() => setWarmupMenu(we)),
-    onConfirmAllWarmups: (we, sets) =>
+    onWarmupSkip: we =>
       guard(() => {
-        const loadStyle = we.exercise.loadStyle as LoadStyle;
-        for (const s of sets)
-          confirmSet(we.id, { ...s, warmup: true }, loadStyle, workout.bodyweightKg, null);
+        setWarmupPlan(we.id, []);
         reload();
       }),
+    onWarmupStep: we => guard(() => setWarmupStepFor(we)),
     onConfirmWarmup: (we, draft, last) =>
       guard(() =>
         save(
@@ -912,9 +966,20 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                   onLayout={e => cardTops.current.set(id, e.nativeEvent.layout.y)}
                 >
                   {header && (
-                    <P className="pb-2 pl-9 text-[13px] uppercase tracking-wider text-[#a1a1a6]">
-                      {SECTION_LABEL[header as keyof typeof SECTION_LABEL] ?? header}
-                    </P>
+                    <View className="flex-row items-center justify-between pb-2 pl-9">
+                      <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">
+                        {SECTION_LABEL[header as keyof typeof SECTION_LABEL] ?? header}
+                      </P>
+                      {__DEV__ && header === "warmup" && isActive && (
+                        <RealButton
+                          variant="neutral"
+                          size="pillSm"
+                          title="DEV ✓"
+                          accessibilityLabel="Log every warm-up section set (dev only)"
+                          onPress={confirmWarmupSection}
+                        />
+                      )}
+                    </View>
                   )}
                   <ExerciseCard
                     members={members}
@@ -932,6 +997,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                     bandNames={bandNames}
                     bandsById={bandsById}
                     warmupByExercise={warmupByWe}
+                    exerciseNames={exerciseNames}
                     editable={editable}
                     handlers={handlers}
                     onToggle={() => toggle(id)}
@@ -1352,6 +1418,20 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           })()}
           onWarmups={on => {
             setExerciseWarmups(menuFor.exerciseId, on).then(reload);
+          }}
+        />
+      )}
+
+      {warmupStepFor && warmupByWe.get(warmupStepFor.id)?.step && (
+        <WarmupStepSheet
+          name={warmupStepFor.exercise.name}
+          current={warmupByWe.get(warmupStepFor.id)!.step!.exercise.id}
+          choices={warmupByWe.get(warmupStepFor.id)!.step!.choices}
+          onClose={() => setWarmupStepFor(null)}
+          onPick={step => {
+            const { exerciseId } = warmupStepFor;
+            setWarmupStepFor(null);
+            setExerciseWarmupStep(exerciseId, step.id).then(reload);
           }}
         />
       )}

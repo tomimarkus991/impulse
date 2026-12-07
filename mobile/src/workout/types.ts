@@ -28,6 +28,8 @@ export type SetDraft = {
    * planned row before it is logged; ✓ saves them with the set. Only planned rows carry it.
    */
   pending?: { tags: string; note: string; pain?: PainEntry[] };
+  /** A warm-up done as an easier ladder step: that exercise's id (see workout/warmup.ts) */
+  asExerciseId?: string;
 };
 
 /** One past workout_exercise of an exercise, with its confirmed sets in position order. */

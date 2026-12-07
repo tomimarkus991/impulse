@@ -28,6 +28,7 @@ const ex = (id: string, name: string, pattern: string, archived = false): Select
   loadStepKg: null,
   timeStepSec: null,
   warmups: true,
+  warmupExerciseId: null,
 });
 
 const all = [

@@ -148,6 +148,7 @@ const workoutData = {
       loadStepKg: null,
       timeStepSec: null,
       warmups: true,
+      warmupExerciseId: null,
     } satisfies SelectExercise,
   ],
   templateItems: [
@@ -202,6 +203,7 @@ const workoutData = {
       tags: '["hard","pain:elbow"]',
       note: "slow negatives",
       restSec: 150,
+      exerciseId: null,
     } satisfies SelectWorkoutSet,
   ],
   workoutSetSegments: [

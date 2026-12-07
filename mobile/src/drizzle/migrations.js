@@ -50,6 +50,7 @@ import m0045 from './0045_lone_supersets.sql';
 import m0046 from './0046_workout_pauses.sql';
 import m0047 from './0047_warmup_plan.sql';
 import m0048 from './0048_exercise_warmups.sql';
+import m0049 from './0049_warmup_step.sql';
 
   export default {
     journal,
@@ -102,7 +103,8 @@ m0044,
 m0045,
 m0046,
 m0047,
-m0048
+m0048,
+m0049
     }
   }
   

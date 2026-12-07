@@ -482,6 +482,7 @@ export const confirmSet = (
         tags: tagsOnConfirm(draft.pending?.tags, draft.style),
         note: draft.pending?.note.trim() || null,
         restSec,
+        exerciseId: draft.asExerciseId ?? null,
       })
       .run();
     insertSegments(tx, setId, draft, loadStyle, bodyweightKg);

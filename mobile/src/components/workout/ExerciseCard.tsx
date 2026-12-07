@@ -103,10 +103,12 @@ export type CardHandlers = {
   onUndoBump: (we: SessionExercise) => void;
   /** ＋ on the warm-up box: these sets become the exercise's planned warm-ups */
   onAddWarmups: (we: SessionExercise, sets: SetDraft[]) => void;
+  /** Skip on the warm-up box, as the ⋯ menu's "Not today": hides it, or skips the sets left */
+  onWarmupSkip: (we: SessionExercise) => void;
   /** ⋯ on the warm-up box: not today, or off for this exercise */
   onWarmupMenu: (we: SessionExercise) => void;
-  /** Dev builds only: logs every planned warm-up set left at once, with no rest */
-  onConfirmAllWarmups: (we: SessionExercise, sets: SetDraft[]) => void;
+  /** The step name on the warm-up box: pick which easier ladder step to warm up on */
+  onWarmupStep: (we: SessionExercise) => void;
   /** ✓ on a planned warm-up; `last` is the final one, before the first working set */
   onConfirmWarmup: (we: SessionExercise, draft: SetDraft, last: boolean) => void;
 };
@@ -373,6 +375,7 @@ const SetRow = ({
   color,
   bandNames,
   bandsById,
+  exerciseNames,
   editable,
   bumped = null,
   h,
@@ -391,6 +394,8 @@ const SetRow = ({
   color: string;
   bandNames: Map<string, string>;
   bandsById: Map<string, SelectEquipment>;
+  /** Exercise names by id, for a warm-up done as an easier ladder step */
+  exerciseNames: Map<string, string>;
   editable: boolean;
   /** What the progression bump stepped up on this row, if it did: that value shows green */
   bumped?: BumpKind | null;
@@ -399,6 +404,12 @@ const SetRow = ({
   const kind = we.exercise.kind as ExerciseKind;
   const loadStyle = we.exercise.loadStyle as LoadStyle;
   const set = row.confirmed ? we.sets[row.index] : undefined;
+  // A warm-up done as an easier ladder step names it: "Pike push-up" above "8 reps"
+  const stepName =
+    set?.exerciseId && set.exerciseId !== we.exerciseId
+      ? exerciseNames.get(set.exerciseId)
+      : undefined;
+  name = stepName ?? name;
   // A logged set's editor starts with its style tags on (history ghosts never carry them)
   const draft = set
     ? { ...toDraft(set), style: parseSetTags(set.tags).tags.filter(isStyleTag) }
@@ -769,14 +780,25 @@ const WarmupBoxView = ({
   bandNames: Map<string, string>;
   h: CardHandlers;
 }) => {
+  // Done as an easier ladder step, the sets read in that step's units
+  const as = box.step?.exercise ?? we.exercise;
   const text = (s: SetDraft) =>
-    formatSet(
-      s.segments,
-      we.exercise.kind as ExerciseKind,
-      we.exercise.loadStyle as LoadStyle,
-      bandNames
-    );
+    formatSet(s.segments, as.kind as ExerciseKind, as.loadStyle as LoadStyle, bandNames);
   const planned = box.kind === "planned";
+  // A small grey "reps" after the count, as on the set rows, so "8" reads as 8 reps
+  const shown = (s: SetDraft) => {
+    const t = text(s);
+    const reps = as.kind === "reps" ? splitLeadingReps(t) : null;
+    return reps ? (
+      <>
+        {reps.count}
+        <P className="text-[13px] text-[#8e8e93]"> reps</P>
+        {reps.rest}
+      </>
+    ) : (
+      t
+    );
+  };
   return (
     <View
       className="gap-2 px-3 py-2.5 rounded-[14px]"
@@ -802,15 +824,15 @@ const WarmupBoxView = ({
             onPress={() => h.onAddWarmups(we, box.sets)}
           />
         )}
-        {__DEV__ && planned && (
-          <RealButton
-            variant="neutral"
-            size="pillSm"
-            title="DEV ✓"
-            accessibilityLabel="Log all warm-up sets (dev only)"
-            onPress={() => h.onConfirmAllWarmups(we, box.sets)}
-          />
-        )}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={planned ? "Skip the warm-up sets left" : "Skip the warm-up today"}
+          onPress={() => h.onWarmupSkip(we)}
+          hitSlop={10}
+          className="items-center justify-center w-8 h-8"
+        >
+          <Icon name="skip" size={20} />
+        </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Warm-up options"
@@ -821,12 +843,26 @@ const WarmupBoxView = ({
           <Icon name="more" size={20} color="#E5E5E7" />
         </Pressable>
       </View>
+      {box.step && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Warm up on ${box.step.exercise.name}, change step`}
+          onPress={() => h.onWarmupStep(we)}
+          hitSlop={6}
+          className="flex-row items-center self-start gap-1"
+        >
+          <P className="text-[15px]" fontFamily="Rubik-Medium" numberOfLines={1}>
+            {box.step.exercise.name}
+          </P>
+          <Icon name="chevron-down" size={16} color="#8e8e93" />
+        </Pressable>
+      )}
       {planned ? (
         box.sets.map((s, i) => (
           <View key={i} className="flex-row items-center gap-3 h-10">
             <Icon name="flame" size={18} color={WARMUP_COLOR} />
             <P className="flex-1 text-[17px]" fontFamily="Arimo-Bold" numberOfLines={1}>
-              {text(s)}
+              {shown(s)}
             </P>
             {i === 0 && (
               <RealButton
@@ -843,7 +879,7 @@ const WarmupBoxView = ({
         <View className="flex-row flex-wrap gap-1.5">
           {box.sets.map((s, i) => (
             <View key={i} className="px-2.5 py-1 rounded-[9px] bg-[#2c2c2e]">
-              <P className="text-[14px]">{text(s)}</P>
+              <P className="text-[14px]">{shown(s)}</P>
             </View>
           ))}
         </View>
@@ -1119,6 +1155,7 @@ export const ExerciseCard = ({
   lastStylesByExercise,
   bandNames,
   bandsById,
+  exerciseNames,
   editable,
   handlers,
   onToggle,
@@ -1145,6 +1182,8 @@ export const ExerciseCard = ({
   /** The warm-up box per workout_exercise id, while it shows */
   warmupByExercise: Map<string, WarmupBox>;
   bandNames: Map<string, string>;
+  /** Exercise names by id, for warm-ups done as an easier ladder step */
+  exerciseNames: Map<string, string>;
   /** Every band by id, for the chips on the set rows */
   bandsById: Map<string, SelectEquipment>;
   editable: boolean;
@@ -1318,6 +1357,7 @@ export const ExerciseCard = ({
                               color={color}
                               bandNames={bandNames}
                               bandsById={bandsById}
+                              exerciseNames={exerciseNames}
                               editable={editable && we.status !== "skipped"}
                               bumped={bumpedFor(we, row)}
                               h={handlers}
@@ -1343,6 +1383,7 @@ export const ExerciseCard = ({
                           color={color}
                           bandNames={bandNames}
                           bandsById={bandsById}
+                          exerciseNames={exerciseNames}
                           editable={editable && members[0].status !== "skipped"}
                           bumped={bumpedFor(members[0], row)}
                           h={handlers}

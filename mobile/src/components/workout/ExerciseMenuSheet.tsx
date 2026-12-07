@@ -21,9 +21,24 @@ import { loadsFor } from "../../workout/setLoads";
 import { Field, toNumber } from "../ui/Field";
 import { RealButton } from "../ui/RealButton";
 import { RestPicker } from "../ui/RestPicker";
-import { Sheet } from "../ui/Sheet";
+import { Sheet, SheetScrollView } from "../ui/Sheet";
+import { ExerciseDetails } from "../exercises/ExerciseInfo";
 
-type Mode = "menu" | "why" | "where" | "skip" | "note" | "remove" | "step" | "kg" | "rest" | "move";
+type Mode =
+  | "menu"
+  | "why"
+  | "where"
+  | "skip"
+  | "note"
+  | "remove"
+  | "step"
+  /** A step tapped in Change step: its info, with Switch pinned below */
+  | "stepInfo"
+  /** Switch tapped: "Replace Wall HSPU?" */
+  | "stepConfirm"
+  | "kg"
+  | "rest"
+  | "move";
 
 /** "Why skip it today?": a spot (hurts, protecting, feels off) or just skip */
 export const REASONS: {
@@ -87,10 +102,16 @@ export const ReasonRow = ({
 );
 
 /** Back to the why page, left of a follow-up page's title */
-export const BackButton = ({ onPress }: { onPress: () => void }) => (
+export const BackButton = ({
+  onPress,
+  label = "Back to why",
+}: {
+  onPress: () => void;
+  label?: string;
+}) => (
   <Pressable
     accessibilityRole="button"
-    accessibilityLabel="Back to why"
+    accessibilityLabel={label}
     onPress={onPress}
     hitSlop={10}
     className="items-center justify-center w-8 h-8 -ml-1 active:opacity-60"
@@ -134,10 +155,13 @@ export const Row = ({
   label,
   description,
   destructive,
+  right,
   onPress,
 }: {
   icon: IconName;
   label: string;
+  /** Drawn at the row's right end, e.g. a level tag */
+  right?: React.ReactNode;
   /** A grey line under the label */
   description?: string;
   destructive?: boolean;
@@ -153,7 +177,12 @@ export const Row = ({
     >
       <Icon name={icon} size={19} color={isControlIcon(icon) ? color : undefined} />
       <View className="flex-1">
-        <P className="text-base" fontFamily="Rubik-Medium" style={{ color }} numberOfLines={1}>
+        <P
+          className="text-base"
+          fontFamily="Rubik-Medium"
+          style={{ color }}
+          numberOfLines={right ? 2 : 1}
+        >
           {label}
         </P>
         {description && (
@@ -162,6 +191,7 @@ export const Row = ({
           </P>
         )}
       </View>
+      {right}
     </Pressable>
   );
 };
@@ -269,6 +299,8 @@ export const ExerciseMenuSheet = ({
   const [restSec, setRestSec] = useState<number | null>(null);
   const [reason, setReason] = useState<PainReason>("pain");
   const [spots, setSpots] = useState<PainEntry[]>([]);
+  // The step tapped in Change step, shown before switching to it
+  const [preview, setPreview] = useState<SelectExercise | null>(null);
   const name = we.exercise.name;
   const addedKg = we.exercise.loadStyle === "bodyweight";
   const current = exercises.find(e => e.id === we.exerciseId);
@@ -282,10 +314,46 @@ export const ExerciseMenuSheet = ({
     [current, exercises]
   );
 
+  if (mode === "stepInfo" && preview)
+    return (
+      <Sheet visible onClose={onClose} tall fill onBack={() => setMode("step")}>
+        <View className="flex-row items-center gap-1 pb-3">
+          <BackButton label="Back to steps" onPress={() => setMode("step")} />
+          <P className="flex-1 text-xl" fontFamily="Rubik-SemiBold" numberOfLines={1}>
+            Change step
+          </P>
+        </View>
+        {/* Keyed, so another step starts at the top */}
+        <SheetScrollView
+          key={preview.id}
+          style={{ flex: 1 }}
+          contentContainerStyle={{ gap: 14, paddingBottom: 24 }}
+        >
+          <ExerciseDetails
+            exercise={preview}
+            all={exercises}
+            onOpen={setPreview}
+            onClose={() => setMode("step")}
+          />
+        </SheetScrollView>
+        {/* Pinned under the info, so switching needs no scroll to the bottom */}
+        <View className="pt-3">
+          {preview.id === we.exerciseId ? (
+            <RealButton variant="neutral" title="Back to steps" onPress={() => setMode("step")} />
+          ) : (
+            <RealButton title="Switch to this step" onPress={() => setMode("stepConfirm")} />
+          )}
+        </View>
+      </Sheet>
+    );
+
   return (
     <Sheet visible onClose={onClose}>
       <View className="flex-row items-center gap-1">
         {(mode === "where" || mode === "skip") && <BackButton onPress={() => setMode("why")} />}
+        {mode === "stepConfirm" && (
+          <BackButton label="Back to the step's info" onPress={() => setMode("stepInfo")} />
+        )}
         <P className="flex-1 text-xl" fontFamily="Rubik-SemiBold" numberOfLines={2}>
           {mode === "why"
             ? "Why skip it today?"
@@ -297,13 +365,15 @@ export const ExerciseMenuSheet = ({
                   ? `Remove ${name}?`
                   : mode === "step"
                     ? "Change step"
-                    : mode === "kg"
-                      ? `${addedKg ? "Added kg" : "Kg"} for ${name}`
-                      : mode === "rest"
-                        ? `Rest for ${name}`
-                        : mode === "move"
-                          ? "Move in this workout"
-                          : name}
+                    : mode === "stepConfirm"
+                      ? `Replace ${name}?`
+                      : mode === "kg"
+                        ? `${addedKg ? "Added kg" : "Kg"} for ${name}`
+                        : mode === "rest"
+                          ? `Rest for ${name}`
+                          : mode === "move"
+                            ? "Move in this workout"
+                            : name}
         </P>
       </View>
       {mode === "menu" && superset && (
@@ -585,10 +655,33 @@ export const ExerciseMenuSheet = ({
               <ProgressionLadder
                 steps={ladder.steps}
                 index={ladder.index}
-                onPick={e => (e.id === we.exerciseId ? onClose() : onChangeStep(e))}
+                onPick={e => {
+                  if (e.id === we.exerciseId) return onClose();
+                  setPreview(e);
+                  setMode("stepInfo");
+                }}
               />
             </View>
           ))}
+        </>
+      )}
+      {mode === "stepConfirm" && preview && (
+        <>
+          <P className="text-[15px] text-[#a1a1a6]">
+            {`${preview.name} takes ${name}'s place in this workout. `}
+            {doneSets
+              ? `Its ${doneSets} done ${doneSets === 1 ? "set stays" : "sets stay"}; the rest continue on ${preview.name}. `
+              : ""}
+            Your template stays as it is.
+          </P>
+          <View className="flex-row gap-2">
+            <View className="flex-1">
+              <RealButton variant="neutral" title="Cancel" onPress={() => setMode("stepInfo")} />
+            </View>
+            <View className="flex-1">
+              <RealButton title="Replace" onPress={() => onChangeStep(preview)} />
+            </View>
+          </View>
         </>
       )}
       {mode === "remove" && (

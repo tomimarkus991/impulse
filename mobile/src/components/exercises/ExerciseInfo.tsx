@@ -12,6 +12,7 @@ import { ALSO_COLOR, BodyMap, JOINT_COLOR, MAIN_COLOR } from "./BodyMap";
 import { Picture } from "./ExercisePicture";
 import { MetaBadge, PatternTag, tint } from "./PatternTag";
 import { ProgressionLadder } from "./ProgressionLadder";
+import { LevelTag } from "./LevelBars";
 
 /** The short facts under an exercise's name: kind, weighted or bodyweight, per side, archived */
 export const metaOf = (exercise: SelectExercise) => [
@@ -115,7 +116,7 @@ export const ExerciseDetails = ({
   onClose: () => void;
 }) => {
   const areas = parseAreas(exercise);
-  const { muscles, instructions, mistakes, benefits } = exerciseInfo(exercise);
+  const { muscles, instructions, mistakes, benefits, level } = exerciseInfo(exercise);
   const ladders = useMemo(() => laddersFor(exercise, all), [exercise, all]);
   return (
     <>
@@ -132,7 +133,8 @@ export const ExerciseDetails = ({
       <P className="text-2xl" fontFamily="Rubik-SemiBold" accessibilityRole="header">
         {exercise.name}
       </P>
-      <View className="flex-row flex-wrap gap-1.5">
+      <View className="flex-row flex-wrap items-center gap-1.5">
+        <LevelTag level={level} />
         <PatternTag pattern={exercise.pattern as Pattern} />
         {metaOf(exercise).map(m => (
           <MetaBadge key={m} label={m} />

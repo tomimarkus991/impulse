@@ -191,6 +191,8 @@ const parseExercise = (value: unknown, i: number): SelectExercise => {
     timeStepSec: num(r.timeStepSec),
     // Absent in backups made before warm-up suggestions could be turned off: on
     warmups: r.warmups !== false,
+    // Absent in backups made before warm-ups on easier ladder steps: the default step
+    warmupExerciseId: str(r.warmupExerciseId),
   };
 };
 
@@ -300,6 +302,8 @@ const parseWorkoutSet = (value: unknown, i: number): SelectWorkoutSet => {
     note: str(r.note),
     // Absent from backups made before sets kept their rest
     restSec: num(r.restSec),
+    // Absent from backups made before warm-ups on easier ladder steps: the card's own exercise
+    exerciseId: str(r.exerciseId),
   };
 };
 

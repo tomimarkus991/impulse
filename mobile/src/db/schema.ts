@@ -66,6 +66,9 @@ export const exercisesTable = sqliteTable("exercise", {
   timeStepSec: int(),
   // Off when the user turned warm-up suggestions off for it (the warm-up box's ⋯)
   warmups: int({ mode: "boolean" }).notNull().default(true),
+  // The easier ladder step its warm-up is done as, picked in the warm-up box. Null for the default
+  // (workout/warmup.ts warmupStep)
+  warmupExerciseId: text(),
 });
 
 export const templateItemsTable = sqliteTable("template_item", {
@@ -154,6 +157,9 @@ export const workoutSetsTable = sqliteTable("workout_set", {
   // Seconds of the rest timer that ran before this set (see restTimer.restedSec); null when no
   // timer ran, it was under 10 s, or the set is older than this column
   restSec: int(),
+  // A warm-up done as an easier ladder step (Pike push-up before Wall HSPU): that exercise's id.
+  // Null when the set is the card's own exercise
+  exerciseId: text(),
 });
 
 export const workoutSetSegmentsTable = sqliteTable("workout_set_segment", {

@@ -152,6 +152,67 @@ export const warmupSets = (input: WarmupInput): SetDraft[] => {
   );
 };
 
+/** An exercise as the ladder warm-up needs it */
+export type StepExercise = {
+  id: string;
+  kind: string;
+  pattern: string | null;
+  warmupExerciseId: string | null;
+};
+
+/**
+ * The easier steps an exercise can warm up on: every step below it on its ladders, easiest first,
+ * of the same kind (reps or holds). `ladders` is laddersFor's result.
+ */
+export const warmupSteps = <T extends StepExercise>(
+  exercise: T,
+  ladders: { steps: T[]; index: number }[]
+): T[] => {
+  const seen = new Set<string>();
+  return ladders
+    .flatMap(l => l.steps.slice(0, Math.max(0, l.index)))
+    .filter(s => s.kind === exercise.kind && !seen.has(s.id) && !!seen.add(s.id));
+};
+
+/** The step it warms up on: the one picked in the box, else the easiest with the same pattern */
+export const warmupStep = <T extends StepExercise>(exercise: T, steps: T[]): T | null =>
+  steps.find(s => s.id === exercise.warmupExerciseId) ??
+  steps.find(s => s.pattern === exercise.pattern) ??
+  steps.at(-1) ??
+  null;
+
+/**
+ * Rule 5: a bodyweight exercise with no kg and no band (Wall HSPU, a front lever) warms up on an
+ * easier step of its ladder: 8 then 5 easy reps, or holds of about 60 % and 40 % of today's time.
+ * Only the last set when the same pattern already worked today.
+ */
+export const stepWarmupSets = (input: WarmupInput, step: { id: string }): SetDraft[] => {
+  const seg = input.first?.segments[0];
+  if (!seg || seg.bands.length || (seg.loadKg ?? 0) > 0) return [];
+  if (input.earlier.some(e => e.exerciseId === input.exerciseId)) return [];
+  const amounts: number[] =
+    seg.seconds != null
+      ? [0.6, 0.4].map(p => Math.max(5, Math.round((p * seg.seconds!) / 5) * 5))
+      : seg.reps != null
+        ? [8, 5]
+        : [];
+  const same = input.earlier.some(e => e.pattern === input.pattern);
+  return (same ? amounts.slice(-1) : amounts).map(n => ({
+    warmup: true,
+    asExerciseId: step.id,
+    segments: [
+      {
+        kind: "full",
+        side: seg.side,
+        reps: seg.seconds != null ? null : n,
+        seconds: seg.seconds != null ? n : null,
+        loadKg: null,
+        bands: [],
+      },
+    ],
+  }));
+};
+
 /** The stored warm-up plan: null untouched, [] dismissed, else the sets ＋ planned. */
 export const parseWarmupPlan = (text: string | null): SetDraft[] | null => {
   if (text == null) return null;
@@ -165,10 +226,23 @@ export const parseWarmupPlan = (text: string | null): SetDraft[] | null => {
   }
 };
 
-export type WarmupBox =
+export type WarmupBox = (
   | { kind: "suggest"; sets: SetDraft[] }
   /** ＋ was tapped: the sets still to do, and how many there were */
-  | { kind: "planned"; sets: SetDraft[]; total: number };
+  | { kind: "planned"; sets: SetDraft[]; total: number }
+) & {
+  /** The easier ladder step the sets are done as (Pike push-up before Wall HSPU), and the others to pick from */
+  step?: { exercise: StepChoice; choices: StepChoice[] };
+};
+
+/** A ladder step as the warm-up box shows it */
+export type StepChoice = {
+  id: string;
+  name: string;
+  kind: string;
+  loadStyle: string;
+  level: string | null;
+};
 
 /**
  * What the warm-up box shows on an exercise: a suggestion until ＋ or ✕, then the planned sets

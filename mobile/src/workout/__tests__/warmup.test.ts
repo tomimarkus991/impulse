@@ -1,6 +1,14 @@
 import { describe, expect, it } from "@jest/globals";
 import type { SetDraft } from "../types";
-import { parseWarmupPlan, warmupBox, warmupSets, type WarmupInput } from "../warmup";
+import {
+  parseWarmupPlan,
+  stepWarmupSets,
+  warmupBox,
+  warmupSets,
+  warmupStep,
+  warmupSteps,
+  type WarmupInput,
+} from "../warmup";
 
 const set = (
   reps: number,
@@ -191,5 +199,78 @@ describe("warmupBox", () => {
   it("is gone once a working set is logged", () => {
     expect(warmupBox(null, [{ warmup: false }], () => [a])).toBeNull();
     expect(warmupBox([a, b], [{ warmup: false }], () => [])).toBeNull();
+  });
+});
+
+describe("ladder-step warm-ups", () => {
+  const ex = (id: string, pattern = "vertical_push", kind = "reps") => ({
+    id,
+    kind,
+    pattern,
+    warmupExerciseId: null as string | null,
+  });
+  const pushUp = ex("push-up", "horizontal_push");
+  const pike = ex("pike");
+  const lowPike = ex("pike-low");
+  const wall = ex("wall-hspu");
+  const ladder = { steps: [pushUp, pike, lowPike, wall, ex("free-hspu")], index: 3 };
+  const hspu = (over: Partial<WarmupInput> = {}) =>
+    input({
+      exerciseId: "wall-hspu",
+      pattern: "vertical_push",
+      loadStyle: "bodyweight",
+      first: set(5, null),
+      ...over,
+    });
+
+  it("offers every easier step of the same kind, easiest first", () => {
+    const hold = ex("hold", "vertical_push", "time");
+    expect(
+      warmupSteps(wall, [{ steps: [hold, pushUp, pike, lowPike, wall], index: 4 }]).map(s => s.id)
+    ).toEqual(["push-up", "pike", "pike-low"]);
+  });
+
+  it("defaults to the easiest step with the same pattern", () => {
+    expect(warmupStep(wall, warmupSteps(wall, [ladder]))?.id).toBe("pike");
+  });
+
+  it("keeps the step picked in the box", () => {
+    const picked = { ...wall, warmupExerciseId: "pike-low" };
+    expect(warmupStep(picked, warmupSteps(picked, [ladder]))?.id).toBe("pike-low");
+  });
+
+  it("has no step at the bottom of a ladder", () => {
+    expect(warmupStep(pushUp, warmupSteps(pushUp, [{ ...ladder, index: 0 }]))).toBeNull();
+  });
+
+  it("plans 8 then 5 reps on the step", () => {
+    const sets = stepWarmupSets(hspu(), pike);
+    expect(show(sets)).toEqual(["BW × 8", "BW × 5"]);
+    expect(sets.every(s => s.warmup && s.asExerciseId === "pike")).toBe(true);
+  });
+
+  it("keeps one set when the same pattern already worked today", () => {
+    expect(
+      show(stepWarmupSets(hspu({ earlier: [{ exerciseId: "x", pattern: "vertical_push" }] }), pike))
+    ).toEqual(["BW × 5"]);
+  });
+
+  it("holds about 60 % and 40 % of a timed set", () => {
+    const first = {
+      warmup: false,
+      segments: [{ ...set(0, null).segments[0], reps: null, seconds: 20 }],
+    };
+    expect(stepWarmupSets(hspu({ first }), pike).map(s => s.segments[0].seconds)).toEqual([10, 10]);
+    const longer = { ...first, segments: [{ ...first.segments[0], seconds: 40 }] };
+    expect(stepWarmupSets(hspu({ first: longer }), pike).map(s => s.segments[0].seconds)).toEqual([
+      25, 15,
+    ]);
+  });
+
+  it("leaves sets with kg or a band to the other rules", () => {
+    expect(stepWarmupSets(hspu({ first: set(5, 10) }), pike)).toEqual([]);
+    expect(
+      stepWarmupSets(hspu({ first: set(5, null, [{ equipmentId: "b", wraps: 1 }]) }), pike)
+    ).toEqual([]);
   });
 });

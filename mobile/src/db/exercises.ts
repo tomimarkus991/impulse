@@ -78,6 +78,15 @@ export const setExerciseWarmups = async (id: string, on: boolean) => {
   markDataChanged();
 };
 
+/** Remembers the easier ladder step picked in the warm-up box; null goes back to the default. */
+export const setExerciseWarmupStep = async (id: string, stepId: string | null) => {
+  await db
+    .update(exercisesTable)
+    .set({ warmupExerciseId: stepId })
+    .where(eq(exercisesTable.id, id));
+  markDataChanged();
+};
+
 /**
  * Exercises in any session are archived. Unused ones are deleted with their template items.
  */

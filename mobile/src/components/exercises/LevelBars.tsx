@@ -362,3 +362,26 @@ export const LevelBars = ({
     ))}
   </View>
 );
+
+const isLevel = (level: string | null | undefined): level is Level =>
+  (LEVELS as readonly string[]).includes(level ?? "");
+
+/**
+ * An exercise's level as a small tag, in the dim tint of its level bar: "INTERMEDIATE" on a step
+ * in a ladder. Nothing when the exercise has no level.
+ */
+export const LevelTag = ({ level }: { level: string | null | undefined }) => {
+  if (!isLevel(level)) return null;
+  const look = LOOKS[level];
+  return (
+    <View className="px-1.5 py-0.5 rounded-[7px]" style={{ backgroundColor: look.idle }}>
+      <P
+        className="text-[11px] uppercase tracking-wide"
+        fontFamily="Rubik-SemiBold"
+        style={{ color: look.idleText }}
+      >
+        {level}
+      </P>
+    </View>
+  );
+};

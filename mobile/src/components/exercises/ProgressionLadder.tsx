@@ -3,6 +3,8 @@ import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import type { SelectExercise } from "../../db/types";
 import { P } from "../P";
+import { LevelTag } from "./LevelBars";
+import { exerciseInfo } from "../../db/exerciseInfo";
 
 const CURRENT = "#0A84FF";
 const NEXT = "#30D158";
@@ -82,9 +84,12 @@ const Step = ({
             </P>
           )}
         </View>
-        <P className="flex-1 text-[15px]" fontFamily="Rubik-Medium" numberOfLines={2}>
-          {exercise.name}
-        </P>
+        <View className="flex-1 items-start gap-1">
+          <P className="text-[15px]" fontFamily="Rubik-Medium" numberOfLines={2}>
+            {exercise.name}
+          </P>
+          <LevelTag level={exerciseInfo(exercise).level} />
+        </View>
         {label && (
           <P
             className="text-[12px]"
