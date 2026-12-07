@@ -1,0 +1,76 @@
+import { format } from "date-fns";
+import { router, useLocalSearchParams } from "expo-router";
+import React from "react";
+import { Pressable, ScrollView, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { KIND_TITLE } from "../../src/achievements/grid";
+import { TIER_NAME } from "../../src/achievements/tiers";
+import { P } from "../../src/components/P";
+import { BadgeCard } from "../../src/components/badges/BadgeCard";
+import { ScreenHeader } from "../../src/components/ui/ScreenHeader";
+import { useAchievements } from "../../src/hooks/useAchievements";
+import { laddersFor } from "../../src/workout/progressions";
+
+const day = (iso: string) => format(new Date(iso), "d MMM yyyy");
+
+const StepRow = ({ name, date }: { name: string; date: string | null }) => (
+  <View className="flex-row items-center justify-between py-2.5 border-b border-[#2c2c2b]">
+    <P className="text-[15px]">{`${date ? "✓" : "○"}  ${name}`}</P>
+    <P className="text-[13px] text-[#8e8e93]">{date ? day(date) : "not yet"}</P>
+  </View>
+);
+
+export default function BadgeScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const data = useAchievements();
+  const state = data?.states.find(s => s.badge.id === id);
+  if (!data || !state) return <SafeAreaView className="flex-1 bg-background" />;
+  const { badge } = state;
+  const src = badge.source;
+  const exerciseId = src.type === "skill" || src.type === "track" ? src.exerciseId : null;
+  const exercise = exerciseId ? data.exercises.find(e => e.id === exerciseId) : null;
+  const firstSet = (exId: string) => data.sets.find(s => s.exerciseId === exId)?.startedAt ?? null;
+
+  let steps: { name: string; date: string | null }[] = [];
+  if (src.type === "skill" && exercise) {
+    const ladder = laddersFor(exercise, data.exercises).find(l => l.goal.id === exercise.id);
+    steps = (ladder?.steps ?? []).map(e => ({ name: e.name, date: firstSet(e.id) }));
+  } else if (badge.group) {
+    steps = data.states.filter(s => s.badge.group === badge.group).map(s => ({ name: s.badge.name, date: s.unlockedAt }));
+  }
+
+  return (
+    <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
+      <ScreenHeader title={badge.name} />
+      <ScrollView contentContainerClassName="px-4 pb-10 items-stretch">
+        <View className="items-center my-4">
+          <BadgeCard state={state} size="large" width={240} />
+        </View>
+        <P className="text-[13px] text-[#8e8e93] text-center uppercase" style={{ letterSpacing: 0.8 }}>
+          {`${KIND_TITLE[badge.kind]} · ${TIER_NAME[badge.tier]}`}
+        </P>
+        <P className="text-[16px] text-center mt-2">{badge.rule}</P>
+        {state.unlockedAt ? (
+          <P className="text-[15px] text-center mt-3" style={{ color: "#FFD60A" }}>{`Unlocked ${day(state.unlockedAt)}`}</P>
+        ) : (
+          <View className="mt-4">
+            <View className="h-2 rounded-full bg-[#2c2c2b] overflow-hidden">
+              <View style={{ width: `${Math.round(state.progress * 100)}%`, backgroundColor: "#FFD60A" }} className="h-2" />
+            </View>
+            <P className="text-[13px] text-[#8e8e93] text-center mt-2">{state.label}</P>
+          </View>
+        )}
+        {steps.length > 0 && <View className="mt-6">{steps.map(s => <StepRow key={s.name} {...s} />)}</View>}
+        {exercise && (
+          <Pressable
+            accessibilityRole="button"
+            className="mt-6 py-3"
+            onPress={() => router.push({ pathname: "/progress/[exerciseId]", params: { exerciseId: exercise.id } })}
+          >
+            <P className="text-[15px] text-center" style={{ color: "#0A84FF" }}>{`Open ${exercise.name} progress ›`}</P>
+          </Pressable>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
