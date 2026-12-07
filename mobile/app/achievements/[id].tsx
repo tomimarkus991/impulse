@@ -60,7 +60,13 @@ export default function BadgeScreen() {
             className="text-[15px] text-center mt-3"
             style={{ color: "#FFD60A" }}
           >{`Unlocked ${day(state.unlockedAt)}`}</P>
-        ) : (
+        ) : null}
+        {state.shinyAt ? (
+          <P className="text-[15px] text-center mt-1" style={{ color: "#FFE680" }}>
+            {`★ Shiny · ${day(state.shinyAt)}`}
+          </P>
+        ) : null}
+        {state.unlockedAt ? null : (
           <View className="mt-4">
             <View className="h-2 rounded-full bg-[#2c2c2b] overflow-hidden">
               <View
