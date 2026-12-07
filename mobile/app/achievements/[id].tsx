@@ -5,6 +5,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { KIND_TITLE } from "../../src/achievements/grid";
 import { TIER_NAME } from "../../src/achievements/tiers";
+import { archiveGoal } from "../../src/db/goals";
 import { P } from "../../src/components/P";
 import { BadgeCard } from "../../src/components/badges/BadgeCard";
 import { ScreenHeader } from "../../src/components/ui/ScreenHeader";
@@ -27,7 +28,8 @@ export default function BadgeScreen() {
   if (!data || !state) return <SafeAreaView className="flex-1 bg-background" />;
   const { badge } = state;
   const src = badge.source;
-  const exerciseId = src.type === "skill" || src.type === "track" ? src.exerciseId : null;
+  const exerciseId =
+    src.type === "skill" || src.type === "track" || src.type === "goal" ? src.exerciseId : null;
   const exercise = exerciseId ? data.exercises.find(e => e.id === exerciseId) : null;
   const firstSet = (exId: string) => data.sets.find(s => s.exerciseId === exId)?.startedAt ?? null;
 
@@ -96,6 +98,21 @@ export default function BadgeScreen() {
               className="text-[15px] text-center"
               style={{ color: "#0A84FF" }}
             >{`Open ${exercise.name} progress ›`}</P>
+          </Pressable>
+        )}
+        {src.type === "goal" && (
+          <Pressable
+            accessibilityRole="button"
+            className="mt-2 py-3"
+            onPress={() =>
+              archiveGoal(src.goalId)
+                .then(() => router.back())
+                .catch(e => console.warn("Goal failed to delete", e))
+            }
+          >
+            <P className="text-[15px] text-center" style={{ color: "#FF453A" }}>
+              Delete goal
+            </P>
           </Pressable>
         )}
       </ScrollView>
