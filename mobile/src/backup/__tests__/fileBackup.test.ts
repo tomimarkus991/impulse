@@ -31,6 +31,7 @@ import * as Notifications from "expo-notifications";
 import {
   eventsTable,
   exercisesTable,
+  goalTable,
   presetsTable,
   workoutSetSegmentsTable,
   painTable,
@@ -39,7 +40,7 @@ import seed from "../../db/seed/exercises.json";
 import { planSeed, seedExercises } from "../../db/seed/seedExercises";
 import { Storage } from "../../test/kvStoreMock";
 import { REST_TIMER_KEY } from "../../workout/restTimerStore";
-import { createBackup, parseBackup } from "../backup";
+import { createBackup, emptyWorkoutData, parseBackup } from "../backup";
 import { restoreBackup } from "../fileBackup";
 
 const now = new Date("2026-10-09T12:00:00.000Z");
@@ -140,9 +141,10 @@ describe("restoreBackup", () => {
     await restoreBackup(createBackup([], [], now));
 
     const deletes = calls.filter(c => c.op === "delete").map(c => c.table);
-    expect(deletes).toHaveLength(10);
-    expect(deletes[0]).toBe(painTable);
-    expect(deletes[9]).toBe(presetsTable);
+    expect(deletes).toHaveLength(11);
+    expect(deletes[0]).toBe(goalTable);
+    expect(deletes[1]).toBe(painTable);
+    expect(deletes[10]).toBe(presetsTable);
   });
 
   it("inserts backup rows", async () => {
@@ -158,6 +160,22 @@ describe("restoreBackup", () => {
     await restoreBackup(createBackup([event], [], now));
 
     expect(calls.find(c => c.op === "insert" && c.table === eventsTable)?.rows).toEqual([event]);
+  });
+
+  it("inserts a backup's goals", async () => {
+    const goal = {
+      id: "g1",
+      exerciseId: "e1",
+      metric: "reps",
+      value: 12,
+      minReps: null,
+      tier: "gold",
+      createdAt: now.toISOString(),
+      archivedAt: null,
+    };
+    await restoreBackup(createBackup([], [], now, { ...emptyWorkoutData(), goals: [goal] }));
+
+    expect(calls.find(c => c.op === "insert" && c.table === goalTable)?.rows).toEqual([goal]);
   });
 
   it("re-seeds exercises after a v1 restore, even if seeded before", async () => {
