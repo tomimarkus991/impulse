@@ -7,7 +7,7 @@ import React, { useEffect, useState } from "react";
 import { Alert, Linking, Platform, Pressable, ScrollView, Switch } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Backup, BackupError } from "../src/backup/backup";
-import { pickBackup, restoreBackup, saveBackupToFolder } from "../src/backup/fileBackup";
+import { pickBackup, restoreBackup, saveBackupToFolder, shareBackup } from "../src/backup/fileBackup";
 import { P } from "../src/components/P";
 import { AskSheet } from "../src/components/ui/AskSheet";
 import { cardLift, RealButton } from "../src/components/ui/RealButton";
@@ -46,7 +46,7 @@ export default function SettingsScreen() {
   const [settings, setSettings] = useState<NotificationSettings>(getNotificationSettings);
   const [permissionBlocked, setPermissionBlocked] = useState(false);
   const [isPickingTime, setIsPickingTime] = useState(false);
-  const [busy, setBusy] = useState<"save" | "import" | null>(null);
+  const [busy, setBusy] = useState<"save" | "share" | "import" | null>(null);
   /** A message in the app's own sheet, closed with OK */
   const [notice, setNotice] = useState<{ title: string; body: string } | null>(null);
   const [askReplace, setAskReplace] = useState<{
@@ -101,6 +101,17 @@ export default function SettingsScreen() {
       }
     } catch (error) {
       Alert.alert("Saving failed", String(error));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const onShare = async () => {
+    setBusy("share");
+    try {
+      await shareBackup();
+    } catch (error) {
+      Alert.alert("Sharing failed", String(error));
     } finally {
       setBusy(null);
     }
@@ -266,8 +277,17 @@ export default function SettingsScreen() {
             title="Save backup"
             subtitle="Pick a folder on your phone"
             busy={busy === "save"}
-            disabled={busy === "import"}
+            disabled={busy != null && busy !== "save"}
             onPress={onSave}
+          />
+          <Divider />
+          <Row
+            icon="share-outline"
+            title="Share backup"
+            subtitle="Send it to Drive, email or another app"
+            busy={busy === "share"}
+            disabled={busy != null && busy !== "share"}
+            onPress={onShare}
           />
           <Divider />
           <Row
@@ -275,7 +295,7 @@ export default function SettingsScreen() {
             title="Import backup"
             subtitle="Replace everything with a backup file"
             busy={busy === "import"}
-            disabled={busy === "save"}
+            disabled={busy != null && busy !== "import"}
             onPress={onImport}
           />
         </Section>

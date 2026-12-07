@@ -1,6 +1,7 @@
 import { format } from "date-fns";
 import * as DocumentPicker from "expo-document-picker";
-import { Directory, File } from "expo-file-system";
+import { Directory, File, Paths } from "expo-file-system";
+import * as Sharing from "expo-sharing";
 import { db } from "../../app/_layout";
 import {
   equipmentTable,
@@ -62,6 +63,24 @@ export const saveBackupToFolder = async () => {
   const backup = await buildBackupFile();
   folder.createFile(backup.name, "application/json").write(backup.contents);
 
+  return backup;
+};
+
+/**
+ * Writes the backup to the app's cache and opens the system share sheet, so it can go to Drive,
+ * email or another app. Resolves when the sheet closes.
+ */
+export const shareBackup = async () => {
+  const backup = await buildBackupFile();
+  const file = new File(Paths.cache, backup.name);
+  if (file.exists) file.delete();
+  file.create();
+  file.write(backup.contents);
+  await Sharing.shareAsync(file.uri, {
+    mimeType: "application/json",
+    dialogTitle: "Share backup",
+    UTI: "public.json",
+  });
   return backup;
 };
 

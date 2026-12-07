@@ -67,6 +67,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     "expo-sqlite",
     ["expo-notifications", { sounds: ["./assets/sounds/rest_countdown.wav"] }],
     "expo-document-picker",
+    // The share sheet for "Share backup"
+    "expo-sharing",
     // Photos for the user's own exercises; the camera isn't used
     [
       "expo-image-picker",
