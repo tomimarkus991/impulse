@@ -133,6 +133,16 @@ export const moveAcross = (items: LayoutItem[], id: string, direction: -1 | 1): 
   return [moved, ...below, ...ended];
 };
 
+/** Ids of the rows a removal leaves alone in their superset, which then stops being one. */
+export const loneAfterRemove = (items: LayoutItem[], ids: string[]) => {
+  const staying = items.filter(i => !ids.includes(i.id));
+  const letters = new Set(items.filter(i => ids.includes(i.id)).map(i => i.supersetGroup));
+  return staying
+    .filter(i => i.supersetGroup && letters.has(i.supersetGroup))
+    .filter(i => staying.filter(o => o.supersetGroup === i.supersetGroup).length === 1)
+    .map(i => i.id);
+};
+
 /** Whether the item's ↑ / ↓ arrow does anything. */
 export const canMove = (items: LayoutItem[], id: string, direction: -1 | 1) =>
   moveAcross(items, id, direction).length > 0;

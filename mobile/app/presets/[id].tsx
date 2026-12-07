@@ -74,6 +74,7 @@ import { startTarget } from "../../src/workout/startTarget";
 import {
   canMove,
   group,
+  loneAfterRemove,
   moveAcross,
   moveToSection,
   nextPosition,
@@ -424,7 +425,9 @@ export default function TemplateEditorScreen() {
     const ids = selected;
     setAskRemove(false);
     setOpenIds(o => o.filter(id => !ids.includes(id)));
-    withUndo(`${exercisesText(ids.length)} removed`, ids.length, ids, () =>
+    // A partner left alone loses its superset letter, so Undo puts that row back too
+    const touched = [...ids, ...loneAfterRemove(items, ids)];
+    withUndo(`${exercisesText(ids.length)} removed`, ids.length, touched, () =>
       removeTemplateItems(ids)
     );
   };
@@ -777,6 +780,7 @@ export default function TemplateEditorScreen() {
             backRef={pickerBack}
             exercises={exercises}
             addedIds={items.map(i => i.exerciseId)}
+            allowRepeat
             onToggle={(e, adding) => (adding ? add(e) : removeLatest(e))}
             onCreate={setCreatingName}
             suggestFor={preset?.title}

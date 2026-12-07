@@ -37,6 +37,7 @@ import { PATTERN_COLOR, PATTERN_LABEL } from "../../workout/labels";
 import { P } from "../P";
 import { Field } from "../ui/Field";
 import { Lip } from "../ui/Lip";
+import { AskSheet } from "../ui/AskSheet";
 import { cardLift, RealButton } from "../ui/RealButton";
 import { SHEET_COLOR, SheetFlatList, SheetScrollView, useSheetLayer } from "../ui/Sheet";
 import { RECENT_FOLDED, recentExercises } from "../../workout/recents";
@@ -211,6 +212,7 @@ const ExerciseInfo = ({
   onOpen,
   added,
   onToggle,
+  onAddAnother,
   onClose,
   dismissRef,
   background,
@@ -222,6 +224,8 @@ const ExerciseInfo = ({
   onOpen: (exercise: SelectExercise) => void;
   added?: boolean;
   onToggle?: () => void;
+  /** Shown beside Remove once added, where the same exercise can go in twice */
+  onAddAnother?: () => void;
   /** Once it has slid away */
   onClose: () => void;
   /** Set to "slide away, then close", for the picker's back button and Add */
@@ -244,6 +248,9 @@ const ExerciseInfo = ({
     >
       <SheetScrollView contentContainerStyle={{ gap: 14, paddingBottom: 24 }}>
         <ExerciseDetails exercise={exercise} all={all} onOpen={onOpen} onClose={dismiss} />
+        {onToggle && added && onAddAnother && (
+          <RealButton variant="primary" icon="add" title="Add another" onPress={onAddAnother} />
+        )}
         {onToggle && (
           <RealButton
             variant={added ? "neutral" : "primary"}
@@ -263,6 +270,7 @@ export const ExercisePicker = ({
   canEdit = () => true,
   addedIds,
   onToggle,
+  allowRepeat = false,
   onCreate,
   suggestFor,
   suggested,
@@ -280,6 +288,11 @@ export const ExercisePicker = ({
   addedIds?: string[];
   /** The ＋/✓ button: `added` is true when the exercise should be added, false to remove it. */
   onToggle?: (exercise: SelectExercise, added: boolean) => void;
+  /**
+   * The same exercise can go in more than once (a routine, a workout): ✓ asks "Add another" or
+   * "Remove" instead of removing at once.
+   */
+  allowRepeat?: boolean;
   /** Offered when the search has no exact match; gets the typed name. Saved as the user's own. */
   onCreate: (name: string) => void;
   /** A preset name; names the app knows (Push, Pull, Legs…) get a suggestions row. */
@@ -402,11 +415,14 @@ export const ExercisePicker = ({
   }, [suggestFor, suggested, trimmed, filterCount, exercises, hiddenKey]);
   const suggestedLabel = suggested?.label ?? `Suggested for ${suggestFor}`;
 
-  const toggle =
+  // The exercise whose ✓ was tapped, where it can go in twice: asks what to do
+  const [asking, setAsking] = useState<SelectExercise | null>(null);
+  const copies = (id: string) => (addedIds ?? []).filter(x => x === id).length;
+  const change =
     onToggle &&
-    ((e: SelectExercise) => {
-      const next = !added.has(e.id);
-      setPending(p => new Map(p).set(e.id, next));
+    ((e: SelectExercise, next: boolean) => {
+      // Taking out one of two copies leaves it added
+      if (next || copies(e.id) <= 1) setPending(p => new Map(p).set(e.id, next));
       if (next) {
         // Saved for next time only: moving the card into Recent now would yank it from under you
         rememberExercise(e.id);
@@ -417,6 +433,15 @@ export const ExercisePicker = ({
       // After this frame, so the button changes before the save and reload start
       setTimeout(() => onToggle(e, next), 0);
       return next;
+    });
+  const toggle =
+    change &&
+    ((e: SelectExercise) => {
+      if (allowRepeat && added.has(e.id)) {
+        setAsking(e);
+        return false;
+      }
+      return change(e, !added.has(e.id));
     });
   const info = infoId ? exercises.find(e => e.id === infoId) : undefined;
   // Stable card callbacks that read the latest props, so memoised cards don't redraw
@@ -714,13 +739,54 @@ export const ExercisePicker = ({
             toggle &&
             (() => {
               // Adding is what the info was opened for; back to the list to pick the next one
-              if (toggle(info)) closeInfo();
+              if (allowRepeat && added.has(info.id)) change?.(info, false);
+              else if (toggle(info)) closeInfo();
             })
+          }
+          onAddAnother={
+            allowRepeat && change
+              ? () => {
+                  change(info, true);
+                  closeInfo();
+                }
+              : undefined
           }
           onClose={() => setInfoId(null)}
           dismissRef={infoDismiss}
           background={background}
         />
+      )}
+      {asking && change && (
+        <AskSheet
+          title={`${asking.name} is already in`}
+          body={
+            copies(asking.id) > 1
+              ? `It's in ${copies(asking.id)} times.`
+              : "Add it a second time, or take it out?"
+          }
+          onCancel={() => setAsking(null)}
+        >
+          <View className="gap-2">
+            <RealButton
+              variant="primary"
+              icon="add"
+              title="Add another"
+              onPress={() => {
+                change(asking, true);
+                setAsking(null);
+              }}
+            />
+            <RealButton
+              variant="neutral"
+              icon="remove"
+              title={copies(asking.id) > 1 ? "Remove one" : "Remove"}
+              onPress={() => {
+                change(asking, false);
+                setAsking(null);
+              }}
+            />
+          </View>
+        </AskSheet>
       )}
     </View>
   );

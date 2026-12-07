@@ -1236,6 +1236,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           backRef={pickerBack}
           exercises={exercises}
           addedIds={detail.exercises.map(x => x.exerciseId)}
+          allowRepeat
           header={
             <StepRow
               label="Sets for each"

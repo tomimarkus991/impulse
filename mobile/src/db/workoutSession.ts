@@ -24,6 +24,7 @@ import {
 } from "../workout/setTags";
 import { DiffLine, toSkip } from "../workout/templateDiff";
 import { totalKg } from "../workout/totalKg";
+import { endLoneSupersets } from "./supersets";
 import type { HistoryEntry, SetDraft } from "../workout/types";
 import { restsBefore, workStyles } from "../workout/vsLast";
 import { newId } from "./ids";
@@ -718,6 +719,7 @@ export const removeSessionExercise = (id: string) => {
     }
     deleteSkipPain(tx, [id]);
     tx.delete(workoutExercisesTable).where(eq(workoutExercisesTable.id, id)).run();
+    endLoneSupersets(tx);
   });
   markDataChanged();
 };
@@ -1059,6 +1061,7 @@ export const applyTemplateChanges = (detail: SessionDetail, lines: DiffLine[]) =
           .run();
       }
     }
+    endLoneSupersets(tx);
   });
   markDataChanged();
 };

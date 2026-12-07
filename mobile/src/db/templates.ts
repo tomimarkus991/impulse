@@ -1,5 +1,6 @@
 import { asc, count, eq, inArray } from "drizzle-orm";
 import { db } from "../../app/_layout";
+import { endLoneSupersets } from "./supersets";
 import { markDataChanged } from "../sync/upload";
 import { newId } from "./ids";
 import { templateItemsTable } from "./schema";
@@ -38,11 +39,8 @@ export const updateTemplateItem = async (id: string, changes: Partial<TemplateIt
   markDataChanged();
 };
 
-/** Never touches sessions: they copied their targets at start. */
-export const removeTemplateItem = async (id: string) => {
-  await db.delete(templateItemsTable).where(eq(templateItemsTable.id, id));
-  markDataChanged();
-};
+/** Never touches sessions: they copied their targets at start. A superset left with one ends. */
+export const removeTemplateItem = (id: string) => removeTemplateItems([id]);
 
 /** Writes many position/section/group changes at once (reorder, group, ungroup). */
 export const saveTemplateLayout = (
@@ -79,7 +77,10 @@ export const updateTemplateItems = (
 
 export const removeTemplateItems = (ids: string[]) => {
   if (!ids.length) return;
-  db.delete(templateItemsTable).where(inArray(templateItemsTable.id, ids)).run();
+  db.transaction(tx => {
+    tx.delete(templateItemsTable).where(inArray(templateItemsTable.id, ids)).run();
+    endLoneSupersets(tx);
+  });
   markDataChanged();
 };
 

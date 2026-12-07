@@ -1,5 +1,6 @@
 import { asc, eq } from "drizzle-orm";
 import { db } from "../../app/_layout";
+import { endLoneSupersets } from "./supersets";
 import { markDataChanged } from "../sync/upload";
 import { newId } from "./ids";
 import { exercisesTable, templateItemsTable, workoutExercisesTable } from "./schema";
@@ -88,6 +89,7 @@ export const removeExercise = async (id: string): Promise<"archived" | "deleted"
   db.transaction(tx => {
     tx.delete(templateItemsTable).where(eq(templateItemsTable.exerciseId, id)).run();
     tx.delete(exercisesTable).where(eq(exercisesTable.id, id)).run();
+    endLoneSupersets(tx);
   });
   markDataChanged();
   return "deleted";

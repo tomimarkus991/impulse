@@ -3,6 +3,7 @@ import {
   group,
   canMove,
   joinCardAbove,
+  loneAfterRemove,
   moveAcross,
   moveCard,
   moveItem,
@@ -390,5 +391,29 @@ describe("supersetAction", () => {
   it("does nothing for one exercise outside a superset", () => {
     expect(supersetAction(items, ["c"])).toBe(null);
     expect(supersetAction(items, [])).toBe(null);
+  });
+});
+
+describe("loneAfterRemove", () => {
+  const items = [
+    item("a", 0, "main", "A"),
+    item("b", 1, "main", "A"),
+    item("c", 2, "main", "B"),
+    item("d", 3, "main", "B"),
+    item("e", 4, "main", "B"),
+    item("f", 5),
+  ];
+  it("names the partner a pair leaves alone", () => {
+    expect(loneAfterRemove(items, ["a"])).toEqual(["b"]);
+  });
+  it("keeps a superset that still has two", () => {
+    expect(loneAfterRemove(items, ["c"])).toEqual([]);
+  });
+  it("names none when the whole superset goes, or a plain row", () => {
+    expect(loneAfterRemove(items, ["a", "b"])).toEqual([]);
+    expect(loneAfterRemove(items, ["f"])).toEqual([]);
+  });
+  it("handles several supersets at once", () => {
+    expect(loneAfterRemove(items, ["a", "c", "d"])).toEqual(["b", "e"]);
   });
 });
