@@ -101,6 +101,8 @@ export const workoutsTable = sqliteTable("workout", {
   pausedAt: text(),
   /** Time spent paused before the current pause, left out of the workout's duration */
   pausedMs: int().notNull().default(0),
+  /** JSON [[start, end], …] of each pause, recorded on resume; workouts before it have only pausedMs */
+  pauses: text().notNull().default("[]"),
   /** app | notion | log | timer | calendar; see workout/source.ts */
   source: text().notNull().default("app"),
   /** How hard the whole workout was, 1–10; null when not rated (and for Notion workouts) */

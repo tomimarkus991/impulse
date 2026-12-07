@@ -239,6 +239,8 @@ const parseWorkout = (value: unknown, i: number): SelectWorkout => {
     // Absent in backups made before workouts could pause
     pausedAt: str(r.pausedAt),
     pausedMs: num(r.pausedMs) ?? 0,
+    // Absent in backups made before each pause was recorded
+    pauses: str(r.pauses) ?? "[]",
     // Absent in backups made before workouts had a source
     source: str(r.source) ?? sourceByDate(r.startedAt as string),
     // Absent in backups made before check-ins

@@ -105,6 +105,7 @@ const workoutRow = {
   note: null,
   pausedAt: null,
   pausedMs: 0,
+  pauses: "[]",
   source: "app",
   rpe: null,
   readiness: null,

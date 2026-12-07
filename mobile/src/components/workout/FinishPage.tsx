@@ -24,6 +24,8 @@ import {
 } from "../../workout/finishSummary";
 import { routineOrder, routineSupersets } from "../../workout/routineOrder";
 import { skipLabel } from "../../workout/pain";
+import { sectionTimes, UsualTimes } from "../../workout/sectionTimes";
+import { loadUsualTimes } from "../../db/sectionTimes";
 import {
   DiffLine,
   DiffRowText,
@@ -39,6 +41,7 @@ import { RealButton } from "../ui/RealButton";
 import { ReadinessBadge } from "./Battery";
 import { Confetti } from "./Confetti";
 import { RpePicker } from "./RpePicker";
+import { SectionTimesCard } from "./SectionTimesCard";
 import { useWorkoutClock } from "./WorkoutHero";
 
 const GREEN = "#30D158";
@@ -164,11 +167,33 @@ export const FinishPage = ({
   const [busy, setBusy] = useState(false);
   const [celebrate, setCelebrate] = useState(celebrateOnOpen);
   const [rpe, setRpe] = useState(workout.rpe);
+  const [usual, setUsual] = useState<UsualTimes | null>(null);
   const { reloadWorkoutStatus } = useEvent();
 
   // Final statuses (already written when the workout ended)
   const counts = finalCounts(detail);
   const countById = new Map(counts.map(c => [c.id, c]));
+
+  // Only workouts made in the app have real set times
+  const times =
+    workout.source === "app"
+      ? sectionTimes(
+          workout,
+          detail.exercises.flatMap(we => we.sets.map(s => ({ ...s, section: we.section })))
+        )
+      : null;
+
+  useEffect(() => {
+    if (workout.presetId == null || !times) return;
+    let live = true;
+    // Compared with the workouts before this one, also when reopened later
+    loadUsualTimes(workout.presetId, workout.startedAt)
+      .then(u => live && setUsual(u))
+      .catch(e => console.warn("Finish page: usual section times failed to load", e));
+    return () => {
+      live = false;
+    };
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -368,6 +393,11 @@ export const FinishPage = ({
           <Tile value={formatVolume(volume)} label="volume" />
         </View>
       ),
+    },
+    {
+      key: "sectionTimes",
+      title: "Time by section",
+      body: times ? <SectionTimesCard times={times} usual={usual} /> : null,
     },
     // Badges and PRs go here once achievements exist; until then the section stays hidden
     { key: "achievements", title: "Achievements", body: null },

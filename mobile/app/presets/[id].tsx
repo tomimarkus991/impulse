@@ -73,6 +73,8 @@ import { PresetCopyCard } from "../../src/components/presets/PresetCopyCard";
 import { formatTarget } from "../../src/workout/formatTarget";
 import { isRestPreset } from "../../src/utils/presets";
 import { lastEntry, startWorkoutNow } from "../../src/db/workoutSession";
+import { loadUsualTimes } from "../../src/db/sectionTimes";
+import { formatDuration } from "../../src/workout/sectionTimes";
 import { useEvent } from "../../src/hooks/EventContext";
 import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
 import { isWarmupName } from "../../src/workout/warmupRoutine";
@@ -291,11 +293,16 @@ export default function TemplateEditorScreen() {
   // and redrawing every card for them froze the picker after each add
   const reload = useCallback(async () => setItems(await loadTemplate(presetId)), [presetId]);
   const reloadExercises = useCallback(async () => setExercises(await loadExercises()), []);
+  /** How long this routine usually takes, from its last five workouts' section times */
+  const [estimateMs, setEstimateMs] = useState<number | null>(null);
   useEffect(() => {
     reload();
     reloadExercises();
     loadEquipment().then(setBands);
-  }, [reload, reloadExercises]);
+    loadUsualTimes(presetId)
+      .then(u => setEstimateMs(u.totalMs))
+      .catch(e => console.warn("Routine: estimated length failed to load", e));
+  }, [reload, reloadExercises, presetId]);
 
   const byId = useMemo(() => new Map(exercises.map(e => [e.id, e])), [exercises]);
   const activeBands = useMemo(() => bands.filter(b => !b.archived), [bands]);
@@ -847,23 +854,31 @@ export default function TemplateEditorScreen() {
                 )}
               </>
             ) : (
-              <RealButton
-                icon="play"
-                title="Start workout"
-                color={preset?.color}
-                onPress={async () => {
-                  if (!preset || starting.current) return;
-                  starting.current = true;
-                  if (!(await ensureNoActiveWorkout(reloadWorkoutStatus))) {
-                    starting.current = false;
-                    return;
-                  }
-                  const { workoutId } = await startWorkoutNow(preset, presets);
-                  reloadEvents();
-                  reloadWorkoutStatus();
-                  router.replace(`/workout/${workoutId}`);
-                }}
-              />
+              <>
+                <RealButton
+                  icon="play"
+                  title="Start workout"
+                  color={preset?.color}
+                  onPress={async () => {
+                    if (!preset || starting.current) return;
+                    starting.current = true;
+                    if (!(await ensureNoActiveWorkout(reloadWorkoutStatus))) {
+                      starting.current = false;
+                      return;
+                    }
+                    const { workoutId } = await startWorkoutNow(preset, presets);
+                    reloadEvents();
+                    reloadWorkoutStatus();
+                    router.replace(`/workout/${workoutId}`);
+                  }}
+                />
+                {estimateMs != null && (
+                  // Rounded to 5 min: it's a guess, not a promise
+                  <P className="mt-1.5 text-center text-[13px] text-[#8e8e93]">
+                    {`About ${formatDuration(Math.max(1, Math.round(estimateMs / 300_000)) * 300_000)}`}
+                  </P>
+                )}
+              </>
             )}
           </View>
         )}

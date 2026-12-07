@@ -1,3 +1,5 @@
+import { parsePauses } from "./sectionTimes";
+
 /** The timing fields of a workout row that pausing touches. */
 export type WorkoutTiming = {
   startedAt: string;
@@ -24,8 +26,21 @@ export const activeMs = (w: WorkoutTiming, now: number) => {
 export const clockStartMs = (w: Pick<WorkoutTiming, "startedAt" | "pausedMs">) =>
   Date.parse(w.startedAt) + w.pausedMs;
 
-/** The row changes that resume a paused workout at `now`; nothing for a running one. */
-export const resumeChanges = (w: Pick<WorkoutTiming, "pausedAt" | "pausedMs">, now: number) =>
+/**
+ * The row changes that resume a paused workout at `now`, recording the pause in `pauses`;
+ * nothing for a running one.
+ */
+export const resumeChanges = (
+  w: Pick<WorkoutTiming, "pausedAt" | "pausedMs"> & { pauses?: string | null },
+  now: number
+) =>
   w.pausedAt
-    ? { pausedAt: null, pausedMs: w.pausedMs + Math.max(0, now - Date.parse(w.pausedAt)) }
+    ? {
+        pausedAt: null,
+        pausedMs: w.pausedMs + Math.max(0, now - Date.parse(w.pausedAt)),
+        pauses: JSON.stringify([
+          ...parsePauses(w.pauses),
+          [w.pausedAt, new Date(now).toISOString()],
+        ]),
+      }
     : null;

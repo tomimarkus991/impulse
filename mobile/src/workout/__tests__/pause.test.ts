@@ -30,7 +30,24 @@ describe("activeMs", () => {
 describe("resumeChanges", () => {
   it("adds the pause to the paused time and clears it", () => {
     const w = { ...running, pausedAt: at(20), pausedMs: ms(5) };
-    expect(resumeChanges(w, Date.parse(at(32)))).toEqual({ pausedAt: null, pausedMs: ms(17) });
+    expect(resumeChanges(w, Date.parse(at(32)))).toEqual({
+      pausedAt: null,
+      pausedMs: ms(17),
+      pauses: JSON.stringify([[at(20), at(32)]]),
+    });
+  });
+
+  it("adds the pause to the ones before it", () => {
+    const w = {
+      ...running,
+      pausedAt: at(20),
+      pausedMs: ms(5),
+      pauses: JSON.stringify([[at(5), at(10)]]),
+    };
+    expect(JSON.parse(resumeChanges(w, Date.parse(at(32)))!.pauses)).toEqual([
+      [at(5), at(10)],
+      [at(20), at(32)],
+    ]);
   });
 
   it("changes nothing on a running workout", () => {

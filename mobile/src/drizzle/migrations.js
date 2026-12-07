@@ -47,6 +47,7 @@ import m0042 from './0042_done_planner_days.sql';
 import m0043 from './0043_logged_bodyweight_fix.sql';
 import m0044 from './0044_reverse_wrist_curl_weighted.sql';
 import m0045 from './0045_lone_supersets.sql';
+import m0046 from './0046_workout_pauses.sql';
 
   export default {
     journal,
@@ -96,7 +97,8 @@ m0041,
 m0042,
 m0043,
 m0044,
-m0045
+m0045,
+m0046
     }
   }
   
