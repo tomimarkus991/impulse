@@ -76,6 +76,22 @@ export const updateTemplateItems = (
   markDataChanged();
 };
 
+/** Adds many rows at once (a copy); returns their new ids. */
+export const insertTemplateItems = (rows: TemplateItemInput[]) => {
+  if (!rows.length) return [];
+  const ids = rows.map(() => newId());
+  db.transaction(tx => {
+    rows.forEach((row, i) =>
+      tx
+        .insert(templateItemsTable)
+        .values({ ...row, id: ids[i] })
+        .run()
+    );
+  });
+  markDataChanged();
+  return ids;
+};
+
 export const removeTemplateItems = (ids: string[]) => {
   if (!ids.length) return;
   db.transaction(tx => {

@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Keyboard, KeyboardAvoidingView, Pressable, View } from "react-native";
+import { BackHandler, Keyboard, KeyboardAvoidingView, Pressable, View } from "react-native";
 import Animated, {
   Easing,
   FadeIn,
@@ -37,6 +37,7 @@ import { ensureNoActiveWorkout } from "../../src/components/workout/useStartWork
 import { createExercise, loadExercises } from "../../src/db/exercises";
 import {
   addTemplateItem,
+  insertTemplateItems,
   loadRoutineSetups,
   loadTemplate,
   removeTemplateItem,
@@ -64,7 +65,10 @@ import {
 import { KG_MAX } from "../../src/workout/plates";
 import { createEquipment, loadEquipment } from "../../src/db/equipment";
 import { EquipmentForm } from "../../src/components/equipment/EquipmentForm";
-import { archivePreset, updatePreset } from "../../src/db/presets";
+import { archivePreset, createPreset, loadPresets, updatePreset } from "../../src/db/presets";
+import { NewPresetForm } from "../../src/components/calendar/addSheet/AllPresetsView";
+import { copyItems } from "../../src/workout/copyItems";
+import { formatTarget } from "../../src/workout/formatTarget";
 import { isRestPreset } from "../../src/utils/presets";
 import { lastEntry, startWorkoutNow } from "../../src/db/workoutSession";
 import { useEvent } from "../../src/hooks/EventContext";
@@ -147,6 +151,11 @@ export default function TemplateEditorScreen() {
   // "Copy to…" from an open card: select mode with that card as the source, which can't be picked
   const [copySource, setCopySource] = useState<string | null>(null);
   const selectMode = selecting || copySource != null;
+  // The card whose "Copy to…" sheet is open
+  const [copyMenu, setCopyMenu] = useState<string | null>(null);
+  // The select bar's "Copy to routine" sheet, and its new-routine form
+  const [copyingOut, setCopyingOut] = useState(false);
+  const [newRoutine, setNewRoutine] = useState(false);
   const endSelectMode = () => {
     setSelecting(false);
     setCopySource(null);
@@ -246,6 +255,15 @@ export default function TemplateEditorScreen() {
     },
     []
   );
+  // Android's back ends select mode (and a copy) instead of leaving the routine
+  useEffect(() => {
+    if (!selectMode) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      endSelectMode();
+      return true;
+    });
+    return () => sub.remove();
+  }, [selectMode]);
   // The bottom bar would ride up on the keyboard and cover the field being typed in
   const [typing, setTyping] = useState(false);
   useEffect(() => {
@@ -329,6 +347,16 @@ export default function TemplateEditorScreen() {
     KG_MAX[(byId.get(item.exerciseId)?.loadStyle ?? "bodyweight") as LoadStyle];
   const selectedItems = sorted.filter(i => selected.includes(i.id));
   const sourceItem = copySource ? items.find(i => i.id === copySource) : undefined;
+  // What a sets/reps copy gives, e.g. "4 × 5–8 · rest 2 min" (kg and bands stay)
+  const sourceTarget = sourceItem
+    ? formatTarget(
+        kindOf(sourceItem),
+        sourceItem.sets,
+        sourceItem.targetMin,
+        sourceItem.targetMax,
+        sourceItem.restSec
+      )
+    : "";
   const sourceName = sourceItem
     ? (byId.get(sourceItem.exerciseId)?.name ?? "this exercise")
     : "this exercise";
@@ -338,9 +366,10 @@ export default function TemplateEditorScreen() {
    * touched (`ids`: written, moved or removed), as they were. `count` is how many exercises the
    * user changed, for the wording. Any other edit ends the Undo.
    */
-  const withUndo = (title: string, count: number, ids: string[], run: () => void) => {
+  const withUndo = (title: string, count: number, ids: string[], run: () => string[] | void) => {
     const snapshot = items.filter(i => ids.includes(i.id));
-    run();
+    // Rows the change added (a copy), which Undo takes out again
+    const added = run() ?? [];
     endSelectMode();
     reload();
     const id = toastId.current++;
@@ -355,6 +384,7 @@ export default function TemplateEditorScreen() {
         onPress: () => {
           if (undoToast.current !== id) return;
           undoToast.current = null;
+          removeTemplateItems(added);
           restoreTemplateItems(snapshot);
           reload();
           setToast({ id: toastId.current++, title: "Undone", detail: "Back as it was" });
@@ -381,6 +411,30 @@ export default function TemplateEditorScreen() {
       writeEach(list, i => copySetup(source, kindOf(source), i, kindOf(i)))
     );
   };
+  // A second copy of the card's exercise, with its setup, at the end of a section
+  const copyToSection = (item: SelectTemplateItem, section: Section) => {
+    setCopyMenu(null);
+    const name = byId.get(item.exerciseId)?.name ?? "Exercise";
+    withUndo(`${name} copied to ${SECTION_LABEL[section]}`, 1, [], () =>
+      insertTemplateItems(copyItems([item], items, presetId, section))
+    );
+  };
+  // The selection, with its setup, notes and whole supersets, into another routine
+  const copyToRoutine = async (target: { id: number; title: string }, openAfter: boolean) => {
+    const list = selectedItems;
+    setCopyingOut(false);
+    setNewRoutine(false);
+    insertTemplateItems(copyItems(list, await loadTemplate(target.id), target.id));
+    endSelectMode();
+    if (openAfter) return router.push(`/presets/${target.id}`);
+    setToast({
+      id: toastId.current++,
+      title: `${exercisesText(list.length)} copied to ${target.title}`,
+      detail: "Their sets, reps, kg and notes came along",
+      action: { label: "Open", onPress: () => router.push(`/presets/${target.id}`) },
+    });
+  };
+  const otherRoutines = presets.filter(p => !p.archived && p.id !== presetId && !isRestPreset(p));
   const moveSelected = (section: Section) => {
     const ids = selected;
     setMovingSection(false);
@@ -604,10 +658,7 @@ export default function TemplateEditorScreen() {
                       setSelected(s => s.filter(x => x !== item.id));
                       reload();
                     }}
-                    onCopy={() => {
-                      setSelected([]);
-                      setCopySource(item.id);
-                    }}
+                    onCopy={() => setCopyMenu(item.id)}
                     canMoveUp={canMove(items, item.id, -1)}
                     canMoveDown={canMove(items, item.id, 1)}
                     bands={activeBands}
@@ -655,7 +706,7 @@ export default function TemplateEditorScreen() {
                   />
                   <P className="flex-1 text-[13px] text-[#a1a1a6]">
                     {copySource
-                      ? `Copy ${sourceName}'s sets, reps and rest to:`
+                      ? `Pick exercises to get ${sourceName}'s ${sourceTarget}`
                       : selected.length === 0
                         ? "Tap exercises to select them"
                         : `${selected.length} selected`}
@@ -669,12 +720,21 @@ export default function TemplateEditorScreen() {
                   )}
                 </View>
                 {copySource ? (
-                  <RealButton
-                    icon="copy-outline"
-                    title={`Copy to ${selected.length}`}
-                    disabled={selected.length === 0}
-                    onPress={copyTo}
-                  />
+                  <View className="flex-row gap-2">
+                    <RealButton
+                      variant="neutral"
+                      icon="close"
+                      title="Cancel"
+                      onPress={endSelectMode}
+                    />
+                    <RealButton
+                      className="flex-1"
+                      icon="copy-outline"
+                      title={selected.length ? `Copy to ${exercisesText(selected.length)}` : "Copy"}
+                      disabled={selected.length === 0}
+                      onPress={copyTo}
+                    />
+                  </View>
                 ) : (
                   <View className="flex-row gap-2">
                     <BarAction
@@ -704,6 +764,13 @@ export default function TemplateEditorScreen() {
                       variant="neutral"
                       disabled={selected.length === 0}
                       onPress={() => setMovingSection(true)}
+                    />
+                    <BarAction
+                      icon="copy-outline"
+                      label="Copy"
+                      variant="neutral"
+                      disabled={selected.length === 0}
+                      onPress={() => setCopyingOut(true)}
                     />
                     <BarAction
                       icon="trash-outline"
@@ -817,6 +884,102 @@ export default function TemplateEditorScreen() {
         onClose={() => setRestForAll(false)}
         onApply={applyRestForAll}
       />
+
+      <Sheet visible={copyMenu != null} onClose={() => setCopyMenu(null)}>
+        {(() => {
+          const item = items.find(i => i.id === copyMenu);
+          if (!item) return null;
+          return (
+            <>
+              <P className="text-xl" fontFamily="Rubik-SemiBold">
+                Copy {byId.get(item.exerciseId)?.name ?? "exercise"}
+              </P>
+              <View className="gap-2">
+                <P className="text-[15px] text-[#a1a1a6]">
+                  As another exercise, with its sets, reps, kg and note, at the end of
+                </P>
+                {SECTIONS.map(section => (
+                  <RealButton
+                    key={section}
+                    variant="neutral"
+                    icon="add"
+                    title={SECTION_LABEL[section]}
+                    onPress={() => copyToSection(item, section)}
+                  />
+                ))}
+              </View>
+              <View className="gap-2">
+                <P className="text-[15px] text-[#a1a1a6]">
+                  Or give other exercises its{" "}
+                  {cardSummary(
+                    { ...item, loadKg: null, setLoadsKg: null, bands: null },
+                    byId.get(item.exerciseId),
+                    bandNames
+                  )}
+                </P>
+                <RealButton
+                  variant="neutral"
+                  icon="copy-outline"
+                  title="Copy sets, reps & rest to…"
+                  onPress={() => {
+                    setCopyMenu(null);
+                    setSelected([]);
+                    setCopySource(item.id);
+                  }}
+                />
+              </View>
+            </>
+          );
+        })()}
+      </Sheet>
+
+      <Sheet
+        visible={copyingOut}
+        onClose={() => {
+          setCopyingOut(false);
+          setNewRoutine(false);
+        }}
+      >
+        {newRoutine ? (
+          <NewPresetForm
+            initialTitle=""
+            onCancel={() => setNewRoutine(false)}
+            onCreate={async (title, color) => {
+              // All presets, archived too, so the new id never reuses an archived one
+              const created = await createPreset(presets, { title, color });
+              setPresets(await loadPresets());
+              await copyToRoutine(created, true);
+            }}
+          />
+        ) : (
+          <>
+            <View className="gap-1">
+              <P className="text-xl" fontFamily="Rubik-SemiBold">
+                Copy {exercisesText(selected.length)} to
+              </P>
+              <P className="text-[15px] text-[#a1a1a6]">
+                With their sets, reps, kg, notes and supersets, at the end of each section.
+              </P>
+            </View>
+            <RealButton icon="add" title="New routine…" onPress={() => setNewRoutine(true)} />
+            {otherRoutines.map(p => (
+              <Pressable
+                key={p.id}
+                accessibilityRole="button"
+                onPress={() => copyToRoutine(p, false)}
+                className="flex-row items-center gap-3 rounded-xl px-3 py-3 bg-[#2c2c2b] active:opacity-70"
+              >
+                <View
+                  style={{ width: 14, height: 14, borderRadius: 4, backgroundColor: p.color }}
+                />
+                <P className="flex-1 text-[16px]" fontFamily="Rubik-Medium" numberOfLines={1}>
+                  {p.title}
+                </P>
+              </Pressable>
+            ))}
+          </>
+        )}
+      </Sheet>
 
       <Sheet visible={movingSection} onClose={() => setMovingSection(false)}>
         <View className="gap-1">
