@@ -505,9 +505,8 @@ const SetRow = ({
                   {row.label}
                 </P>
               )}
-              <P className="text-[11px] leading-[13px] text-[#6b6b6e]">
-                {warmupRow ? "warm-up" : "set"}
-              </P>
+              {/* The flame alone: "warm-up" didn't fit the narrow column */}
+              {!warmupRow && <P className="text-[11px] leading-[13px] text-[#6b6b6e]">set</P>}
             </View>
           )}
         </View>

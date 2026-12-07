@@ -19,12 +19,18 @@ export type AfterConfirm =
 /**
  * What confirming row `round` of `id` triggers: rest, the next superset member, or nothing.
  * A superset rests only after the last member that still has a row in this round, using the
- * group's last member's rest (where the template keeps it).
+ * group's last member's rest (where the template keeps it). A warm-up set (`warmupSet`) leads
+ * straight into the next set, so it triggers nothing.
  */
-export const afterConfirm = (exercises: RestItem[], id: string, round = 0): AfterConfirm => {
+export const afterConfirm = (
+  exercises: RestItem[],
+  id: string,
+  round = 0,
+  warmupSet = false
+): AfterConfirm => {
   const current = exercises.find(e => e.id === id);
   // Warm-ups have no rest; one saved before that rule may still carry a rest
-  if (!current || current.section === "warmup") return { kind: "none" };
+  if (!current || current.section === "warmup" || warmupSet) return { kind: "none" };
 
   let rest = current.restSec;
   if (current.supersetGroup) {

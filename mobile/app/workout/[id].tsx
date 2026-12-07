@@ -524,7 +524,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         const next = afterConfirm(
           detail.exercises.map(e => ({ ...e, rows: rowCount(e) })),
           we.id,
-          round
+          round,
+          draft.warmup
         );
         if (next.kind === "timer") {
           // `detail` is from before this confirm, so count the new set in by hand

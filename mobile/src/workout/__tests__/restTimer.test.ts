@@ -22,6 +22,11 @@ describe("afterConfirm", () => {
   it("never rests after a warm-up, even one with an old rest", () => {
     expect(afterConfirm([we("a", 0, null, 90, "warmup")], "a")).toEqual({ kind: "none" });
   });
+  it("never rests after a warm-up set, alone or in a superset", () => {
+    expect(afterConfirm([we("a", 0, null, 180)], "a", 0, true)).toEqual({ kind: "none" });
+    const list = [we("a", 0, "A", 60), we("b", 1, "A", 120)];
+    expect(afterConfirm(list, "b", 0, true)).toEqual({ kind: "none" });
+  });
   it("has no timer when no rest is set", () => {
     expect(afterConfirm([we("a", 0, null, null)], "a")).toEqual({ kind: "none" });
   });
