@@ -91,7 +91,9 @@ export default function ProgressScreen() {
               now={now}
               onOpen={open}
               // After the list's minHeight lands, so there is room to scroll that far
-              onSearchFocus={() => requestAnimationFrame(() => scroll.current?.scrollTo({ y: listY.current }))}
+              onSearchFocus={() =>
+                requestAnimationFrame(() => scroll.current?.scrollTo({ y: listY.current }))
+              }
             />
           </View>
         </ScrollView>

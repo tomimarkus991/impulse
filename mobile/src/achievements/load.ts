@@ -10,13 +10,27 @@ import { plannedDays } from "./weeks";
 /** Loads every input and evaluates the badges. Sets and exercises come back for the detail page. */
 export const loadAchievements = async (now = new Date()) => {
   const [sets, exercises, equipment, workouts, events, presets, illness] = await Promise.all([
-    loadProgressSets(), loadExercises(), loadEquipment(), loadFinishedWorkouts(), loadEventRows(), loadPresets(), loadIllness(),
+    loadProgressSets(),
+    loadExercises(),
+    loadEquipment(),
+    loadFinishedWorkouts(),
+    loadEventRows(),
+    loadPresets(),
+    loadIllness(),
   ]);
-  const bands = new Map(equipment.map(b => [b.id, { id: b.id, name: b.name, assistKg: b.assistKg, strength: b.strength }]));
+  const bands = new Map(
+    equipment.map(b => [
+      b.id,
+      { id: b.id, name: b.name, assistKg: b.assistKg, strength: b.strength },
+    ])
+  );
   const planned = plannedDays(events, presets);
   const states = evaluate({
     badges: buildCatalogue(exercises),
-    sets, bands, exercises, workouts,
+    sets,
+    bands,
+    exercises,
+    workouts,
     planned,
     illness: illness.filter(o => o.status === "sick" || o.status === "injured"),
     now,

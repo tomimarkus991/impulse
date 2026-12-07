@@ -37,9 +37,14 @@ export const UnlockedSection = ({ unlocks }: { unlocks: BadgeState[] }) => {
         </P>
       </View>
       {rest.map(s => (
-        <View key={s.badge.id} className="flex-row items-center gap-3 bg-[#2c2c2b] rounded-xl px-3 py-2">
+        <View
+          key={s.badge.id}
+          className="flex-row items-center gap-3 bg-[#2c2c2b] rounded-xl px-3 py-2"
+        >
           <BadgeCard state={s} size="thumb" width={32} />
-          <P className="flex-1 text-[15px]" numberOfLines={1}>{s.badge.name}</P>
+          <P className="flex-1 text-[15px]" numberOfLines={1}>
+            {s.badge.name}
+          </P>
           <P className="text-[13px] text-[#8e8e93]">{TIER_NAME[s.badge.tier]}</P>
         </View>
       ))}

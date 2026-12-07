@@ -36,7 +36,9 @@ export default function BadgeScreen() {
     const ladder = laddersFor(exercise, data.exercises).find(l => l.goal.id === exercise.id);
     steps = (ladder?.steps ?? []).map(e => ({ name: e.name, date: firstSet(e.id) }));
   } else if (badge.group) {
-    steps = data.states.filter(s => s.badge.group === badge.group).map(s => ({ name: s.badge.name, date: s.unlockedAt }));
+    steps = data.states
+      .filter(s => s.badge.group === badge.group)
+      .map(s => ({ name: s.badge.name, date: s.unlockedAt }));
   }
 
   return (
@@ -46,28 +48,54 @@ export default function BadgeScreen() {
         <View className="items-center my-4">
           <BadgeCard state={state} size="large" width={240} />
         </View>
-        <P className="text-[13px] text-[#8e8e93] text-center uppercase" style={{ letterSpacing: 0.8 }}>
+        <P
+          className="text-[13px] text-[#8e8e93] text-center uppercase"
+          style={{ letterSpacing: 0.8 }}
+        >
           {`${KIND_TITLE[badge.kind]} · ${TIER_NAME[badge.tier]}`}
         </P>
         <P className="text-[16px] text-center mt-2">{badge.rule}</P>
         {state.unlockedAt ? (
-          <P className="text-[15px] text-center mt-3" style={{ color: "#FFD60A" }}>{`Unlocked ${day(state.unlockedAt)}`}</P>
+          <P
+            className="text-[15px] text-center mt-3"
+            style={{ color: "#FFD60A" }}
+          >{`Unlocked ${day(state.unlockedAt)}`}</P>
         ) : (
           <View className="mt-4">
             <View className="h-2 rounded-full bg-[#2c2c2b] overflow-hidden">
-              <View style={{ width: `${Math.round(state.progress * 100)}%`, backgroundColor: "#FFD60A" }} className="h-2" />
+              <View
+                style={{
+                  width: `${Math.round(state.progress * 100)}%`,
+                  backgroundColor: "#FFD60A",
+                }}
+                className="h-2"
+              />
             </View>
             <P className="text-[13px] text-[#8e8e93] text-center mt-2">{state.label}</P>
           </View>
         )}
-        {steps.length > 0 && <View className="mt-6">{steps.map(s => <StepRow key={s.name} {...s} />)}</View>}
+        {steps.length > 0 && (
+          <View className="mt-6">
+            {steps.map(s => (
+              <StepRow key={s.name} {...s} />
+            ))}
+          </View>
+        )}
         {exercise && (
           <Pressable
             accessibilityRole="button"
             className="mt-6 py-3"
-            onPress={() => router.push({ pathname: "/progress/[exerciseId]", params: { exerciseId: exercise.id } })}
+            onPress={() =>
+              router.push({
+                pathname: "/progress/[exerciseId]",
+                params: { exerciseId: exercise.id },
+              })
+            }
           >
-            <P className="text-[15px] text-center" style={{ color: "#0A84FF" }}>{`Open ${exercise.name} progress ›`}</P>
+            <P
+              className="text-[15px] text-center"
+              style={{ color: "#0A84FF" }}
+            >{`Open ${exercise.name} progress ›`}</P>
           </Pressable>
         )}
       </ScrollView>

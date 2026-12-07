@@ -3,7 +3,13 @@ import { router } from "expo-router";
 import React from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { groupStates, KIND_ORDER, KIND_TITLE, unlockedCount, visible } from "../../src/achievements/grid";
+import {
+  groupStates,
+  KIND_ORDER,
+  KIND_TITLE,
+  unlockedCount,
+  visible,
+} from "../../src/achievements/grid";
 import { P } from "../../src/components/P";
 import { BadgeCard } from "../../src/components/badges/BadgeCard";
 import { ScreenHeader } from "../../src/components/ui/ScreenHeader";
@@ -28,7 +34,9 @@ export default function AchievementsScreen() {
           return (
             <View key={kind} className="mb-6">
               <View className="flex-row justify-between mb-2.5">
-                <P className="text-[13px] text-[#8e8e93] uppercase" style={{ letterSpacing: 0.8 }}>{KIND_TITLE[kind]}</P>
+                <P className="text-[13px] text-[#8e8e93] uppercase" style={{ letterSpacing: 0.8 }}>
+                  {KIND_TITLE[kind]}
+                </P>
                 <P className="text-[13px] text-[#8e8e93]">{`${c.unlocked} / ${c.total}`}</P>
               </View>
               <View className="flex-row flex-wrap gap-2">
@@ -36,11 +44,15 @@ export default function AchievementsScreen() {
                   <Pressable
                     key={s.badge.id}
                     accessibilityRole="button"
-                    onPress={() => router.push({ pathname: "/achievements/[id]", params: { id: s.badge.id } })}
+                    onPress={() =>
+                      router.push({ pathname: "/achievements/[id]", params: { id: s.badge.id } })
+                    }
                     style={{ width: cardWidth }}
                   >
                     <BadgeCard state={s} size="grid" width={cardWidth} />
-                    <P className="text-[13px] mt-1.5" fontFamily="Rubik-Medium" numberOfLines={1}>{s.badge.name}</P>
+                    <P className="text-[13px] mt-1.5" fontFamily="Rubik-Medium" numberOfLines={1}>
+                      {s.badge.name}
+                    </P>
                     <P className="text-[12px] text-[#8e8e93]" numberOfLines={1}>
                       {s.unlockedAt ? format(new Date(s.unlockedAt), "d MMM yyyy") : s.label}
                     </P>
