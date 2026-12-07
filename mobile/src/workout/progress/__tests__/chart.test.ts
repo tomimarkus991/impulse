@@ -19,17 +19,17 @@ const pullUp: ProgressExercise = { id: "pull", name: "Pull-up", pattern: "vertic
 describe("metricsFor", () => {
   it("offers load when any set had kg, band when any had a band, and always volume", () => {
     const sets = [set("a", "2025-03-01", { reps: 5, loadKg: 10 }), set("b", "2025-03-02", { reps: 5, bands: [{ equipmentId: "red", wraps: 1 }] })];
-    expect(metricsFor(pullUp, sets)).toEqual(["load", "reps", "band", "volume"]);
+    expect(metricsFor(pullUp, sets)).toEqual(["load", "reps", "total", "band", "volume"]);
   });
   it("offers time for a time exercise", () => {
     expect(metricsFor({ ...pullUp, kind: "time" }, [])).toEqual(["time", "volume"]);
   });
   it("offers load for an external-load exercise without kg yet", () => {
-    expect(metricsFor({ ...pullUp, loadStyle: "external" }, [])).toEqual(["load", "reps", "volume"]);
+    expect(metricsFor({ ...pullUp, loadStyle: "external" }, [])).toEqual(["load", "reps", "total", "volume"]);
   });
   it("puts strength first once a set has a bodyweight to score", () => {
     const sets = [{ ...set("a", "2025-03-01", { reps: 5 }), bodyweightKg: 80 }];
-    expect(metricsFor(pullUp, sets)).toEqual(["strength", "reps", "volume"]);
+    expect(metricsFor(pullUp, sets)).toEqual(["strength", "reps", "total", "volume"]);
   });
 });
 
@@ -41,6 +41,13 @@ describe("sessionPoints", () => {
       "load", bands, new Set(), new Set()
     );
     expect(pts.map(p => p.value)).toEqual([12.5, 11]);
+  });
+  it("adds a session's reps up for total reps", () => {
+    const pts = sessionPoints(
+      [set("a", "2025-03-01", { reps: 8 }), set("a", "2025-03-01", { reps: 6 }), set("b", "2025-03-04", { reps: 7 })],
+      "total", bands, new Set(), new Set()
+    );
+    expect(pts.map(p => p.value)).toEqual([14, 7]);
   });
   it("uses the negative assistance for band, so lower is up", () => {
     const pts = sessionPoints([set("a", "2025-03-01", { reps: 5, bands: [{ equipmentId: "red", wraps: 1 }] })], "band", bands, new Set(), new Set());

@@ -5,9 +5,10 @@ import { setValues } from "./assist";
 import { setScore } from "./strength";
 import type { BandInfo, ProgressExercise, ProgressSet } from "./types";
 
-export type Metric = "strength" | "load" | "reps" | "time" | "band" | "volume";
+export type Metric = "strength" | "load" | "reps" | "total" | "time" | "band" | "volume";
 export const METRIC_LABEL: Record<Metric, string> = {
-  strength: "Strength", load: "Added load", reps: "Reps", time: "Time", band: "Band", volume: "Volume",
+  strength: "Strength", load: "Added load", reps: "Reps", total: "Total reps", time: "Time", band: "Band",
+  volume: "Volume",
 };
 
 /** The metrics that fit the exercise (spec 1.2), in toggle order. */
@@ -18,7 +19,8 @@ export const metricsFor = (exercise: ProgressExercise, sets: ProgressSet[]): Met
   if (exercise.kind === "reps" && sets.some(s => setScore(s, exercise.loadStyle, new Map()) != null))
     out.push("strength");
   if (exercise.loadStyle === "external" || segs.some(g => (g.loadKg ?? 0) > 0)) out.push("load");
-  if (exercise.kind === "reps") out.push("reps");
+  // Total reps: the session's work, which often still grows while the best set stalls
+  if (exercise.kind === "reps") out.push("reps", "total");
   if (exercise.kind === "time") out.push("time");
   if (segs.some(g => g.bands.length > 0)) out.push("band");
   out.push("volume");
@@ -51,6 +53,7 @@ export const sessionPoints = (
   for (const [workoutId, group] of byWorkout) {
     const values = group.map(s => {
       if (metric === "strength") return setScore(s, loadStyle, bands);
+      if (metric === "total") return setValues(s.segments, bands).anyReps;
       const v = setValues(s.segments, bands);
       if (metric === "load") return v.kg;
       if (metric === "reps") return v.anyReps;
@@ -59,12 +62,13 @@ export const sessionPoints = (
     });
     const real = values.filter((x): x is number => x != null);
     if (!real.length) continue;
-    const value = Math.max(...real);
+    const top = Math.max(...real);
     points.push({
       at: group[0].startedAt,
       workoutId,
-      value,
-      setId: group[values.indexOf(value)].setId,
+      // Total reps adds the sets up; every other metric is the best set's
+      value: metric === "total" ? real.reduce((a, b) => a + b, 0) : top,
+      setId: group[values.indexOf(top)].setId,
       pr: group.some(s => prSetIds.has(s.setId)),
       flag: flagWorkoutIds.has(workoutId) || group[0].source === "log",
     });

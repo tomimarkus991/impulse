@@ -35,6 +35,7 @@ const VALUE_FORMAT: Record<Metric, (v: number) => string> = {
   strength: v => `est. ${Math.round(v)} kg`,
   load: v => `+${round(v)} kg`,
   reps: v => `${round(v)}`,
+  total: v => `${round(v)} reps`,
   time: v => `${round(v)} s`,
   band: v => `−${round(Math.abs(v))} kg`,
   volume: v => `${round(v)} sets`,
@@ -46,6 +47,7 @@ const CHANGE_FORMAT: Record<Metric, (d: number) => string> = {
   strength: d => signed(Math.round(d), " kg"),
   load: d => signed(d, " kg"),
   reps: d => signed(d, " reps"),
+  total: d => signed(d, " reps"),
   time: d => signed(d, " s"),
   band: d => `${round(Math.abs(d))} kg ${d >= 0 ? "less" : "more"} band help`,
   volume: d => signed(d, " sets a week"),
@@ -154,10 +156,13 @@ export default function ExerciseProgressScreen() {
               ...p,
               id: p.workoutId,
               // The hold readout: the session's best set, and for strength the score it gave
-              detail: best
-                ? readoutSet(best.segments, exercise.kind, exercise.loadStyle, data.bandNames) +
-                  (metric === "strength" ? ` · ${VALUE_FORMAT.strength(p.value)}` : "")
-                : undefined,
+              detail:
+                metric === "total"
+                  ? `${p.value} reps in ${sets.filter(s => s.workoutId === p.workoutId).length} sets`
+                  : best
+                    ? readoutSet(best.segments, exercise.kind, exercise.loadStyle, data.bandNames) +
+                      (metric === "strength" ? ` · ${VALUE_FORMAT.strength(p.value)}` : "")
+                    : undefined,
             };
           });
 
@@ -213,7 +218,7 @@ export default function ExerciseProgressScreen() {
             illness={illnessStarts(data.illness)}
             width={chartWidth}
             format={VALUE_FORMAT[metric]}
-            whole={metric === "reps" || metric === "volume"}
+            whole={metric === "reps" || metric === "total" || metric === "volume"}
             weekly={metric === "volume"}
             range={range}
             onRangeChange={pickRange}
