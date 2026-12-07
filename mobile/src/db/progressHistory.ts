@@ -18,6 +18,7 @@ export const loadProgressSets = async (): Promise<ProgressSet[]> => {
       exerciseId: workoutExercisesTable.exerciseId,
       startedAt: workoutsTable.startedAt,
       source: workoutsTable.source,
+      bodyweightKg: workoutsTable.bodyweightKg,
       kind: workoutSetSegmentsTable.kind,
       side: workoutSetSegmentsTable.side,
       reps: workoutSetSegmentsTable.reps,
@@ -50,7 +51,7 @@ export const loadProgressSets = async (): Promise<ProgressSet[]> => {
     const set =
       sets.get(r.setId) ??
       { setId: r.setId, workoutId: r.workoutId, exerciseId: r.exerciseId, startedAt: r.startedAt,
-        source: r.source as WorkoutSource, segments: [] };
+        source: r.source as WorkoutSource, bodyweightKg: r.bodyweightKg, segments: [] };
     set.segments.push({
       kind: r.kind as ProgressSet["segments"][number]["kind"],
       side: r.side as ProgressSet["segments"][number]["side"],

@@ -27,6 +27,10 @@ describe("metricsFor", () => {
   it("offers load for an external-load exercise without kg yet", () => {
     expect(metricsFor({ ...pullUp, loadStyle: "external" }, [])).toEqual(["load", "reps", "volume"]);
   });
+  it("puts strength first once a set has a bodyweight to score", () => {
+    const sets = [{ ...set("a", "2025-03-01", { reps: 5 }), bodyweightKg: 80 }];
+    expect(metricsFor(pullUp, sets)).toEqual(["strength", "reps", "volume"]);
+  });
 });
 
 describe("sessionPoints", () => {

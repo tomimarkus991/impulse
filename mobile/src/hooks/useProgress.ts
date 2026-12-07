@@ -6,6 +6,7 @@ import { loadFirstWorkoutAt, loadIllness, loadProgressSets } from "../db/progres
 import type { ExerciseKind, LoadStyle } from "../db/types";
 import type { Outcome } from "../workout/progress/chart";
 import { records } from "../workout/progress/records";
+import { fillBodyweight } from "../workout/progress/strength";
 import type { BandInfo, ProgressExercise, ProgressSet } from "../workout/progress/types";
 import { weeklyVolume } from "../workout/progress/weeklyVolume";
 
@@ -29,7 +30,7 @@ export const useProgress = () => {
         ([sets, exercises, equipment, illness, firstWorkoutAt]) => {
           if (!live) return;
           setRaw({
-            sets,
+            sets: fillBodyweight(sets),
             exercises: new Map(
               exercises.map(e => [e.id, { id: e.id, name: e.name, pattern: e.pattern, kind: e.kind as ExerciseKind, perSide: e.perSide, loadStyle: e.loadStyle as LoadStyle, image: e.image }])
             ),

@@ -11,6 +11,8 @@ export type ProgressSet = {
   startedAt: string;
   source: WorkoutSource;
   segments: SegmentDraft[];
+  /** The workout's bodyweight, or the last weighed before it (fillBodyweight); null when unknown */
+  bodyweightKg?: number | null;
 };
 
 export type ProgressExercise = {

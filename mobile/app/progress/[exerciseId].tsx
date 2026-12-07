@@ -30,6 +30,7 @@ import { exerciseWeeks } from "../../src/workout/progress/weeklyVolume";
 
 const round = (n: number) => Math.round(n * 10) / 10;
 const VALUE_FORMAT: Record<Metric, (v: number) => string> = {
+  strength: v => `est. ${Math.round(v)} kg`,
   load: v => `+${round(v)} kg`,
   reps: v => `${round(v)}`,
   time: v => `${round(v)} s`,
@@ -40,6 +41,7 @@ const VALUE_FORMAT: Record<Metric, (v: number) => string> = {
 const signed = (d: number, unit: string) => `${d > 0 ? "+" : d < 0 ? "−" : "±"}${round(Math.abs(d))}${unit}`;
 /** The change over the chart's range: "+1.5 kg", "−2 reps"; a band going down means less help */
 const CHANGE_FORMAT: Record<Metric, (d: number) => string> = {
+  strength: d => signed(Math.round(d), " kg"),
   load: d => signed(d, " kg"),
   reps: d => signed(d, " reps"),
   time: d => signed(d, " s"),
@@ -144,14 +146,15 @@ export default function ExerciseProgressScreen() {
             detail: `${w.count} ${w.count === 1 ? "set" : "sets"}`,
             id: w.weekStart,
           }))
-        : sessionPoints(sets, metric, data.bands, prSetIds, flagWorkoutIds).map(p => {
+        : sessionPoints(sets, metric, data.bands, prSetIds, flagWorkoutIds, exercise.loadStyle).map(p => {
             const best = setById.get(p.setId);
             return {
               ...p,
               id: p.workoutId,
-              // The hold readout: the session's best set
+              // The hold readout: the session's best set, and for strength the score it gave
               detail: best
-                ? readoutSet(best.segments, exercise.kind, exercise.loadStyle, data.bandNames)
+                ? readoutSet(best.segments, exercise.kind, exercise.loadStyle, data.bandNames) +
+                  (metric === "strength" ? ` · ${VALUE_FORMAT.strength(p.value)}` : "")
                 : undefined,
             };
           });

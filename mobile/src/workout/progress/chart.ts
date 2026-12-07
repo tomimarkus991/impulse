@@ -2,17 +2,21 @@ import {
   addMonths, addWeeks, differenceInCalendarDays, format, startOfMonth, startOfWeek, subDays, subMonths,
 } from "date-fns";
 import { setValues } from "./assist";
+import { setScore } from "./strength";
 import type { BandInfo, ProgressExercise, ProgressSet } from "./types";
 
-export type Metric = "load" | "reps" | "time" | "band" | "volume";
+export type Metric = "strength" | "load" | "reps" | "time" | "band" | "volume";
 export const METRIC_LABEL: Record<Metric, string> = {
-  load: "Added load", reps: "Reps", time: "Time", band: "Band", volume: "Volume",
+  strength: "Strength", load: "Added load", reps: "Reps", time: "Time", band: "Band", volume: "Volume",
 };
 
 /** The metrics that fit the exercise (spec 1.2), in toggle order. */
 export const metricsFor = (exercise: ProgressExercise, sets: ProgressSet[]): Metric[] => {
   const segs = sets.flatMap(s => s.segments);
   const out: Metric[] = [];
+  // First, so the page opens on it: one number for reps, kg and bands together
+  if (exercise.kind === "reps" && sets.some(s => setScore(s, exercise.loadStyle, new Map()) != null))
+    out.push("strength");
   if (exercise.loadStyle === "external" || segs.some(g => (g.loadKg ?? 0) > 0)) out.push("load");
   if (exercise.kind === "reps") out.push("reps");
   if (exercise.kind === "time") out.push("time");
@@ -37,13 +41,16 @@ export const sessionPoints = (
   metric: Exclude<Metric, "volume">,
   bands: Map<string, BandInfo>,
   prSetIds: Set<string>,
-  flagWorkoutIds: Set<string>
+  flagWorkoutIds: Set<string>,
+  /** For the strength score: how kg moved is counted */
+  loadStyle: ProgressExercise["loadStyle"] = "bodyweight"
 ): Point[] => {
   const byWorkout = new Map<string, ProgressSet[]>();
   for (const s of sets) byWorkout.set(s.workoutId, [...(byWorkout.get(s.workoutId) ?? []), s]);
   const points: Point[] = [];
   for (const [workoutId, group] of byWorkout) {
     const values = group.map(s => {
+      if (metric === "strength") return setScore(s, loadStyle, bands);
       const v = setValues(s.segments, bands);
       if (metric === "load") return v.kg;
       if (metric === "reps") return v.anyReps;
