@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import React, { useRef, useState } from "react";
 import { Pressable, ScrollView, type ScrollViewInstance, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { MetricChips } from "../../src/components/progress/MetricChips";
 import { Picture } from "../../src/components/exercises/ExercisePicture";
 import { P } from "../../src/components/P";
 import { LadderCard } from "../../src/components/progress/LadderCard";
@@ -11,7 +12,6 @@ import { ProgressChart, type ChartPoint } from "../../src/components/progress/Pr
 import { AskSheet } from "../../src/components/ui/AskSheet";
 import { RealButton } from "../../src/components/ui/RealButton";
 import { ScreenHeader } from "../../src/components/ui/ScreenHeader";
-import { SlidingTabs } from "../../src/components/ui/SlidingTabs";
 import { deleteResult } from "../../src/db/logResult";
 import { useProgress } from "../../src/hooks/useProgress";
 import { getChartRange, setChartRange } from "../../src/settings/chartRange";
@@ -207,11 +207,10 @@ export default function ExerciseProgressScreen() {
         <View className="rounded-2xl overflow-hidden">
           <Picture exercise={{ ...exercise, image: exercise.image ?? null }} height={180} />
         </View>
-        <SlidingTabs
+        <MetricChips
           options={metrics.map(m => ({ value: m, label: METRIC_LABEL[m] }))}
           value={metric}
           onChange={setPicked}
-          fontSize={metrics.length > 3 ? 13 : 15}
         />
         <View
           className="bg-[#2c2c2b] rounded-2xl p-3"
