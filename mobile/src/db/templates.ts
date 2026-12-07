@@ -1,9 +1,10 @@
-import { asc, count, eq, inArray } from "drizzle-orm";
+import { and, asc, count, eq, inArray, max } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import { endLoneSupersets } from "./supersets";
 import { markDataChanged } from "../sync/upload";
 import { newId } from "./ids";
-import { templateItemsTable } from "./schema";
+import { presetsTable, templateItemsTable, workoutsTable } from "./schema";
+import type { RoutineSetup } from "../workout/addSetup";
 import type { SelectTemplateItem } from "./types";
 
 export type TemplateItemInput = Omit<SelectTemplateItem, "id">;
@@ -99,4 +100,41 @@ export const restoreTemplateItems = (rows: SelectTemplateItem[]) => {
     }
   });
   markDataChanged();
+};
+
+/** The exercise's rows in every routine that isn't archived, with when each routine was last trained. */
+export const loadRoutineSetups = (exerciseId: string): RoutineSetup[] => {
+  const rows = db
+    .select({
+      presetId: templateItemsTable.presetId,
+      section: templateItemsTable.section,
+      sets: templateItemsTable.sets,
+      targetMin: templateItemsTable.targetMin,
+      targetMax: templateItemsTable.targetMax,
+      restSec: templateItemsTable.restSec,
+      loadKg: templateItemsTable.loadKg,
+      setLoadsKg: templateItemsTable.setLoadsKg,
+      bands: templateItemsTable.bands,
+    })
+    .from(templateItemsTable)
+    .innerJoin(presetsTable, eq(presetsTable.id, templateItemsTable.presetId))
+    .where(and(eq(templateItemsTable.exerciseId, exerciseId), eq(presetsTable.archived, false)))
+    .orderBy(asc(templateItemsTable.position))
+    .all();
+  if (!rows.length) return [];
+  const trained = new Map(
+    db
+      .select({ presetId: workoutsTable.presetId, at: max(workoutsTable.startedAt) })
+      .from(workoutsTable)
+      .where(
+        and(
+          eq(workoutsTable.status, "finished"),
+          inArray(workoutsTable.presetId, [...new Set(rows.map(r => r.presetId))])
+        )
+      )
+      .groupBy(workoutsTable.presetId)
+      .all()
+      .map(r => [r.presetId, r.at])
+  );
+  return rows.map(r => ({ ...r, trainedAt: trained.get(r.presetId) ?? null }));
 };

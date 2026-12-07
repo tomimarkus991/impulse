@@ -4,7 +4,7 @@ import { and, asc, desc, eq, inArray, isNotNull, ne, or } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import { onDataChanged } from "../data/onDataChanged";
 import { markDataChanged } from "../sync/upload";
-import { pickLastEntry, startingLoad } from "../workout/ghostValues";
+import { pickLastEntry } from "../workout/ghostValues";
 import { DEFAULT_REST_SEC } from "../workout/restInput";
 import { resumeChanges } from "../workout/pause";
 import { readinessByEvent } from "../workout/readiness";
@@ -271,11 +271,9 @@ export const setBumpUndone = (workoutExerciseId: string) => {
 };
 
 /** The kg the exercise started at last time (same preset first), for a new template item. */
-export const lastStartingLoad = async (exerciseId: string, presetId: number) => {
-  const history = (await loadHistory([exerciseId], "")).get(exerciseId) ?? [];
-  const last = pickLastEntry(history, presetId);
-  return last ? startingLoad(last.sets) : null;
-};
+/** The exercise's last finished entry with sets, from this routine if it has one. */
+export const lastEntry = async (exerciseId: string, presetId: number) =>
+  pickLastEntry((await loadHistory([exerciseId], "")).get(exerciseId) ?? [], presetId);
 
 // ---------- start ----------
 

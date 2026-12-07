@@ -37,6 +37,7 @@ import { ensureNoActiveWorkout } from "../../src/components/workout/useStartWork
 import { createExercise, loadExercises } from "../../src/db/exercises";
 import {
   addTemplateItem,
+  loadRoutineSetups,
   loadTemplate,
   removeTemplateItem,
   removeTemplateItems,
@@ -65,12 +66,11 @@ import { createEquipment, loadEquipment } from "../../src/db/equipment";
 import { EquipmentForm } from "../../src/components/equipment/EquipmentForm";
 import { archivePreset, updatePreset } from "../../src/db/presets";
 import { isRestPreset } from "../../src/utils/presets";
-import { lastStartingLoad, startWorkoutNow } from "../../src/db/workoutSession";
+import { lastEntry, startWorkoutNow } from "../../src/db/workoutSession";
 import { useEvent } from "../../src/hooks/EventContext";
 import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
-import { DEFAULT_REST_SEC } from "../../src/workout/restInput";
 import { isWarmupName } from "../../src/workout/warmupRoutine";
-import { startTarget } from "../../src/workout/startTarget";
+import { startSetup } from "../../src/workout/addSetup";
 import {
   canMove,
   group,
@@ -284,28 +284,23 @@ export default function TemplateEditorScreen() {
 
   const add = async (exercise: SelectExercise) => {
     dismissUndo();
-    // A Warm-up routine fills its Warm-up section, one set each
-    const warmup = !!preset && isWarmupName(preset.title);
-    const section = warmup ? "warmup" : "main";
+    // A Warm-up routine fills its Warm-up section
+    const section = preset && isWarmupName(preset.title) ? "warmup" : "main";
     const row = await addTemplateItem({
       presetId,
       exerciseId: exercise.id,
       section,
       position: nextPosition(items, section),
       supersetGroup: null,
-      // One run or warm-up set, three sets of anything else
-      sets: warmup || exercise.kind === "distance" ? 1 : 3,
-      // A rep exercise starts at 8–12 reps; warm-ups, holds and runs start without a target
-      ...(warmup
-        ? { targetMin: null, targetMax: null }
-        : startTarget(exercise.kind as ExerciseKind)),
-      // Three minutes between work sets; warm-ups and runs don't rest
-      restSec: warmup || exercise.kind === "distance" ? null : DEFAULT_REST_SEC,
       note: null,
-      // Last time's kg, so a routine built from past training starts where you are
-      loadKg: await lastStartingLoad(exercise.id, presetId),
-      setLoadsKg: null,
-      bands: null,
+      // Its setup from another routine, or from last time, so nothing is typed twice
+      ...startSetup({
+        kind: exercise.kind as ExerciseKind,
+        presetId,
+        section,
+        routines: loadRoutineSetups(exercise.id),
+        last: await lastEntry(exercise.id, presetId),
+      }),
     });
     open(row.id);
     reload();
