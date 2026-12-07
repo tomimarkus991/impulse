@@ -47,6 +47,7 @@ import {
   withStyle,
 } from "../../workout/setTags";
 import { confirmDraft } from "../../workout/setBlocks";
+import { SetPop } from "../achievements/SetPop";
 import {
   CardRow,
   CardState,
@@ -728,6 +729,7 @@ const SetRow = ({
         </P>
       )}
       {content}
+      <SetPop we={we} setId={set && !set.skipped ? set.id : undefined} />
       {burst > 0 && (
         <View pointerEvents="none" style={{ position: "absolute", right: 20, top: 24 }}>
           <Confetti key={burst} size="small" accent={GREEN} onDone={() => setBurst(0)} />
