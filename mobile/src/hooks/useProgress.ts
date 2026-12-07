@@ -32,7 +32,7 @@ export const useProgress = () => {
           setRaw({
             sets: fillBodyweight(sets),
             exercises: new Map(
-              exercises.map(e => [e.id, { id: e.id, name: e.name, pattern: e.pattern, kind: e.kind as ExerciseKind, perSide: e.perSide, loadStyle: e.loadStyle as LoadStyle, image: e.image }])
+              exercises.map(e => [e.id, { id: e.id, name: e.name, pattern: e.pattern, kind: e.kind as ExerciseKind, perSide: e.perSide, loadStyle: e.loadStyle as LoadStyle, image: e.image, progressions: e.progressions, archived: e.archived }])
             ),
             bands: new Map(equipment.map(b => [b.id, { id: b.id, name: b.name, assistKg: b.assistKg, strength: b.strength }])),
             illness,

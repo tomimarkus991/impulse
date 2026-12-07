@@ -5,6 +5,7 @@ import { Pressable, ScrollView, type ScrollViewInstance, View } from "react-nati
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Picture } from "../../src/components/exercises/ExercisePicture";
 import { P } from "../../src/components/P";
+import { LadderCard } from "../../src/components/progress/LadderCard";
 import { Label } from "../../src/components/progress/parts";
 import { ProgressChart, type ChartPoint } from "../../src/components/progress/ProgressChart";
 import { AskSheet } from "../../src/components/ui/AskSheet";
@@ -27,6 +28,7 @@ import {
 import { bestText, PR_LABEL, when } from "../../src/workout/progress/format";
 import { PR_ORDER, type Best, type PrKind } from "../../src/workout/progress/records";
 import { exerciseWeeks } from "../../src/workout/progress/weeklyVolume";
+import { laddersFor } from "../../src/workout/progressions";
 
 const round = (n: number) => Math.round(n * 10) / 10;
 const VALUE_FORMAT: Record<Metric, (v: number) => string> = {
@@ -165,6 +167,13 @@ export default function ExerciseProgressScreen() {
     const setParts = (s: (typeof sessions)[number]) =>
       s.sets.map(segs => formatSetParts(segs, exercise.kind, exercise.loadStyle, data.bandNames));
     const last = sessions.find(s => s.source !== "log");
+    const linked = [...data.exercises.values()].map(e => ({
+      ...e,
+      archived: e.archived ?? false,
+      progressions: e.progressions ?? null,
+    }));
+    const me = linked.find(e => e.id === exerciseId)!;
+    const ladders = laddersFor(me, linked);
 
     /** A chart tap: scroll History to that session (for a week, its newest session) and flash it */
     const jumpTo = (id: string) => {
@@ -228,6 +237,16 @@ export default function ExerciseProgressScreen() {
               />
             ))}
         </View>
+        {ladders.map(l => (
+          <LadderCard
+            key={l.goal.id}
+            steps={l.steps}
+            currentId={exerciseId}
+            sets={data.sets}
+            now={now}
+            onOpen={id => router.push({ pathname: "/progress/[exerciseId]", params: { exerciseId: id } })}
+          />
+        ))}
         {last && (
           <View className="bg-[#2c2c2b] rounded-xl px-3 py-2.5">
             <P className="text-[12px] text-[#8e8e93] mb-1">

@@ -24,6 +24,9 @@ export type ProgressExercise = {
   loadStyle: LoadStyle;
   /** The user's own photo, for the picture at the top of the exercise's progress */
   image?: string | null;
+  /** For the ladder card (workout/progressions): its own steps toward harder exercises */
+  progressions?: string | null;
+  archived?: boolean;
 };
 
 /** The band fields assistance needs. */
