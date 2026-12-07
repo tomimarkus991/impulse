@@ -2,7 +2,9 @@ import React, { useEffect } from "react";
 import { Pressable, View } from "react-native";
 import Animated, {
   Easing,
+  SlideInDown,
   SlideInUp,
+  SlideOutDown,
   SlideOutUp,
   useAnimatedStyle,
   useSharedValue,
@@ -11,7 +13,8 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { P } from "../P";
 
-const VISIBLE_MS = 1600;
+/** Long enough to read between sets */
+const VISIBLE_MS = 8000;
 /** How long a toast with Undo stays: long enough to read it and reach the button */
 export const UNDO_MS = 15000;
 const BLUE = "#0A84FF";
@@ -22,7 +25,7 @@ export type Toast = {
   icon?: string;
   title: string;
   detail: string;
-  /** How long it stays; 1.6 s by default */
+  /** How long it stays; 8 s by default */
   ms?: number;
   /** A button on the right, e.g. Undo; a blue line under the toast drains until it goes */
   action?: { label: string; onPress: () => void };
@@ -44,10 +47,19 @@ const Drain = ({ ms }: { ms: number }) => {
 };
 
 /**
- * A quick toast that drops in from the top, e.g. "💪 Looking strong · Set 5 added · Dips", and
- * slides back up on its own. A newer toast replaces it (each has its own id).
+ * A quick toast, e.g. "💪 Looking strong · Set 5 added · Dips", that drops in from the top and
+ * slides back up on its own; with `bottom` it rises that far above the screen's bottom instead,
+ * clear of the rest countdown at the top. A newer toast replaces it (each has its own id).
  */
-export const WorkoutToast = ({ toast, onDone }: { toast: Toast; onDone: () => void }) => {
+export const WorkoutToast = ({
+  toast,
+  onDone,
+  bottom,
+}: {
+  toast: Toast;
+  onDone: () => void;
+  bottom?: number;
+}) => {
   const insets = useSafeAreaInsets();
   const ms = toast.ms ?? VISIBLE_MS;
 
@@ -58,12 +70,19 @@ export const WorkoutToast = ({ toast, onDone }: { toast: Toast; onDone: () => vo
 
   return (
     <Animated.View
-      entering={SlideInUp.duration(220).easing(Easing.out(Easing.cubic))}
-      exiting={SlideOutUp.duration(200)}
+      entering={(bottom != null ? SlideInDown : SlideInUp)
+        .duration(220)
+        .easing(Easing.out(Easing.cubic))}
+      exiting={(bottom != null ? SlideOutDown : SlideOutUp).duration(200)}
       accessibilityLiveRegion="polite"
       pointerEvents={toast.action ? "box-none" : "none"}
       className="absolute flex-row items-center gap-3 py-2.5 pl-3 pr-2 overflow-hidden left-4 right-4 rounded-[18px] bg-[#2c2c2b]"
-      style={{ top: insets.top + 8, elevation: 8, zIndex: 50, minHeight: 56 }}
+      style={{
+        ...(bottom != null ? { bottom } : { top: insets.top + 8 }),
+        elevation: 8,
+        zIndex: 50,
+        minHeight: 56,
+      }}
     >
       {toast.icon && (
         <View className="items-center justify-center rounded-full size-9 bg-[#30D15833]">

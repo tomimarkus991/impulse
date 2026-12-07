@@ -690,16 +690,18 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
 
   let lastSection: string | null = null;
 
-  const toastView = toast && (
-    <WorkoutToast
-      key={toast.id}
-      toast={toast}
-      onDone={() => {
-        setToast(null);
-        setFreshId(null);
-      }}
-    />
-  );
+  const toastAt = (bottom?: number) =>
+    toast && (
+      <WorkoutToast
+        key={toast.id}
+        toast={toast}
+        bottom={bottom}
+        onDone={() => {
+          setToast(null);
+          setFreshId(null);
+        }}
+      />
+    );
 
   return (
     <View className="flex-1 bg-background">
@@ -880,7 +882,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
 
       {allDone && <FinishDock bottom={insets.bottom} onFinish={() => setConfirmingEnd(true)} />}
       {/* While the picker is open the toast goes inside its sheet, or the sheet would cover it */}
-      {!picking && toastView}
+      {/* At the bottom, above the Finish button when it shows: the top holds the rest countdown */}
+      {!picking && toastAt(insets.bottom + 12 + (allDone ? FINISH_DOCK_HEIGHT : 0))}
 
       <PopoverMenu
         visible={menuOpen}
@@ -1245,7 +1248,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         stepBack={() => pickerBack.current?.() ?? false}
         tall
         fill
-        front={toastView}
+        front={toastAt()}
       >
         <ExercisePicker
           backRef={pickerBack}
