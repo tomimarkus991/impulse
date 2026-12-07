@@ -65,7 +65,7 @@ export default function ProgressScreen() {
             illness={data.illness}
             now={now}
           />
-          <WeekVolumeCard rows={data.volume.rows} />
+          <WeekVolumeCard sets={data.sets} exercises={data.exercises} now={now} />
           <BalanceBar push={data.volume.push} pull={data.volume.pull} />
           <View onLayout={e => (listY.current = e.nativeEvent.layout.y)}>
             <ExerciseList

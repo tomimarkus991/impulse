@@ -1,21 +1,90 @@
-import React from "react";
-import { View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { addWeeks, differenceInCalendarWeeks, format, startOfWeek } from "date-fns";
+import React, { useState } from "react";
+import { Pressable, View } from "react-native";
 import type { Pattern } from "../../db/types";
 import { PATTERN_LABEL } from "../../workout/labels";
-import type { PatternRow } from "../../workout/progress/weeklyVolume";
+import type { ProgressExercise, ProgressSet } from "../../workout/progress/types";
+import { weeklyVolume } from "../../workout/progress/weeklyVolume";
 import { P } from "../P";
-import { Label } from "./parts";
 
 const patternName = (p: string) =>
   PATTERN_LABEL[p as Pattern] ?? p.charAt(0).toUpperCase() + p.slice(1).replace(/_/g, " ");
 
-/** This week's working sets per pattern, with a white tick at the 4-week average. */
-export const WeekVolumeCard = ({ rows }: { rows: PatternRow[] }) => {
-  if (!rows.length) return null;
+const Arrow = ({
+  icon,
+  label,
+  enabled,
+  onPress,
+}: {
+  icon: "chevron-back" | "chevron-forward";
+  label: string;
+  enabled: boolean;
+  onPress: () => void;
+}) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel={label}
+    disabled={!enabled}
+    onPress={onPress}
+    hitSlop={6}
+    className="size-8 items-center justify-center rounded-lg bg-[#3a3a39]"
+    style={{ opacity: enabled ? 1 : 0.3 }}
+  >
+    <Ionicons name={icon} size={16} color="#E5E5E7" />
+  </Pressable>
+);
+
+const weekTitle = (offset: number, start: Date) =>
+  offset === 0 ? "This week" : offset === -1 ? "Last week" : `Week of ${format(start, "d MMM yyyy")}`;
+
+/**
+ * A week's working sets per pattern, with a white tick at the 4-week average before it. Arrows
+ * page back to earlier weeks, as far as the first set.
+ */
+export const WeekVolumeCard = ({
+  sets,
+  exercises,
+  now,
+}: {
+  sets: ProgressSet[];
+  exercises: Map<string, ProgressExercise>;
+  now: Date;
+}) => {
+  const [offset, setOffset] = useState(0);
+  const first = sets.find(s => s.source !== "log");
+  if (!first) return null;
+  const shown = addWeeks(now, offset);
+  const start = startOfWeek(shown, { weekStartsOn: 1 });
+  const oldest = -differenceInCalendarWeeks(now, new Date(first.startedAt), { weekStartsOn: 1 });
+  const { rows } = weeklyVolume(sets, exercises, shown);
   const scale = Math.max(...rows.flatMap(r => [r.thisWeek, r.avg]), 1);
   return (
     <View className="bg-[#2c2c2b] rounded-2xl p-3.5">
-      <Label left="This week · sets" right="| = 4 week average" />
+      <View className="flex-row items-center gap-2 mb-2.5">
+        <Arrow
+          icon="chevron-back"
+          label="Earlier week"
+          enabled={offset > oldest}
+          onPress={() => setOffset(offset - 1)}
+        />
+        <P
+          className="flex-1 text-[13px] text-[#8e8e93] uppercase text-center"
+          style={{ letterSpacing: 0.8 }}
+          numberOfLines={1}
+        >
+          {weekTitle(offset, start)} · sets
+        </P>
+        <Arrow
+          icon="chevron-forward"
+          label="Later week"
+          enabled={offset < 0}
+          onPress={() => setOffset(offset + 1)}
+        />
+      </View>
+      {!rows.length && (
+        <P className="text-[14px] text-[#8e8e93] text-center py-3">No sets that week</P>
+      )}
       <View className="gap-2">
         {rows.map(r => (
           <View key={r.pattern} className="flex-row items-center gap-2">
@@ -38,6 +107,9 @@ export const WeekVolumeCard = ({ rows }: { rows: PatternRow[] }) => {
           </View>
         ))}
       </View>
+      {rows.length > 0 && (
+        <P className="text-[12px] text-[#6b6b6e] mt-2.5">| = average of the 4 weeks before</P>
+      )}
     </View>
   );
 };

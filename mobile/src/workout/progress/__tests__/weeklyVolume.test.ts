@@ -28,6 +28,10 @@ describe("weeklyVolume", () => {
     const sets = Array.from({ length: 8 }, () => set("pull", 2025, 12, 2));
     expect(weeklyVolume(sets, exercises, NOW).rows[0]).toMatchObject({ pattern: "vertical_pull", thisWeek: 0, avg: 2 });
   });
+  it("counts an earlier week paged back to, leaving later sets out", () => {
+    const v = weeklyVolume([set("pull", 2025, 12, 2), set("pull", 2025, 12, 9)], exercises, new Date(2025, 11, 3, 12));
+    expect(v.rows[0]).toMatchObject({ pattern: "vertical_pull", thisWeek: 1, avg: 0 });
+  });
   it("ignores weeks older than the 4", () => {
     expect(weeklyVolume([set("pull", 2025, 11, 3)], exercises, NOW).rows).toEqual([]);
   });

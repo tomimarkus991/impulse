@@ -9,8 +9,9 @@ const monday = (d: Date) => startOfWeek(d, { weekStartsOn: 1 });
 export type PatternRow = { pattern: string; thisWeek: number; avg: number };
 
 /**
- * This week's working sets per pattern, the mean of the 4 full weeks before (zero weeks count),
- * and push / pull this week (spec 2.4). Log results don't count. Weeks run Monday to Sunday, local.
+ * The working sets per pattern in the week holding `now` (this week, or an earlier one paged back
+ * to), the mean of the 4 full weeks before it (zero weeks count), and push / pull that week
+ * (spec 2.4). Log results don't count. Weeks run Monday to Sunday, local.
  */
 export const weeklyVolume = (
   sets: ProgressSet[],
@@ -18,6 +19,7 @@ export const weeklyVolume = (
   now: Date
 ) => {
   const thisStart = monday(now).getTime();
+  const nextStart = addWeeks(monday(now), 1).getTime();
   const fourBack = addWeeks(monday(now), -4).getTime();
   const counts = new Map<string, { thisWeek: number; before: number }>();
   for (const s of sets) {
@@ -25,7 +27,7 @@ export const weeklyVolume = (
     const pattern = exercises.get(s.exerciseId)?.pattern;
     if (!pattern) continue;
     const t = Date.parse(s.startedAt);
-    if (t < fourBack) continue;
+    if (t < fourBack || t >= nextStart) continue;
     const c = counts.get(pattern) ?? { thisWeek: 0, before: 0 };
     if (t >= thisStart) c.thisWeek++;
     else c.before++;
