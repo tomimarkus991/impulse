@@ -210,6 +210,29 @@ describe("evaluate goals", () => {
     expect(s.unlockedAt).toBe(at(2026, 6, 2));
   });
 
+  it("counts a logged result from the goal's own day", () => {
+    const made = new Date(2026, 5, 1, 14).toISOString();
+    const s = run({
+      badges: goalBadges([{ ...goalRow, createdAt: made }], [pullUp]),
+      exercises: [pullUp],
+      sets: [
+        set(LIB.pullUp, at(2026, 5, 31), [{ reps: 15 }], "log"),
+        set(LIB.pullUp, at(2026, 6, 1), [{ reps: 12 }], "log"),
+      ],
+    }).get("goal-g1")!;
+    expect(s.unlockedAt).toBe(at(2026, 6, 1));
+  });
+
+  it("still needs a timed set after the goal on its own day", () => {
+    const made = new Date(2026, 5, 1, 14).toISOString();
+    const s = run({
+      badges: goalBadges([{ ...goalRow, createdAt: made }], [pullUp]),
+      exercises: [pullUp],
+      sets: [set(LIB.pullUp, at(2026, 6, 1), [{ reps: 12 }])],
+    }).get("goal-g1")!;
+    expect(s.unlockedAt).toBeNull();
+  });
+
   it("shows progress from later sets only", () => {
     const s = goalRun([
       set(LIB.pullUp, at(2026, 5, 1), [{ reps: 11 }]),

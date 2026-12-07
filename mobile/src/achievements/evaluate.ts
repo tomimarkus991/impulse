@@ -180,12 +180,16 @@ export const evaluate = (input: EvaluateInput): BadgeState[] => {
         return locked(badge, run / src.value, `${run} / ${src.value}`);
       }
       case "goal": {
-        // Spec 3.5: only sets confirmed after the goal was made count
+        // Spec 3.5: only sets confirmed after the goal was made count. Logged
+        // results have no real time (saved at noon), so they count by day.
         const made = Date.parse(src.createdAt);
+        const madeDay = dayKey(new Date(made));
         let best: number | null = null;
         for (const s of byExercise.get(src.exerciseId) ?? []) {
           const at = s.completedAt ?? s.startedAt;
-          if (!(Date.parse(at) > made)) continue;
+          const later =
+            s.source === "log" ? dayKey(new Date(at)) >= madeDay : Date.parse(at) > made;
+          if (!later) continue;
           const v = goalValue(src, s.segments, bands);
           if (goalMet(src, v))
             return unlocked(badge, at, { workoutId: s.workoutId, setId: s.setId });
