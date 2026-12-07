@@ -1,0 +1,50 @@
+import { tierRank } from "./tiers";
+import type { BadgeKind, BadgeState } from "./types";
+
+export const KIND_ORDER: BadgeKind[] = ["skill", "strength", "consistency", "smart"];
+export const KIND_TITLE: Record<BadgeKind, string> = {
+  skill: "Skill unlocks", strength: "Strength", consistency: "Consistency", smart: "Smart training",
+};
+
+/** Spec 2.2: a group's unlocked steps plus its first locked one; ungrouped badges always show. */
+export const visible = (states: BadgeState[]) => {
+  const shownNext = new Set<string>();
+  return states.filter(s => {
+    const g = s.badge.group;
+    if (!g || s.unlockedAt) return true;
+    if (shownNext.has(g)) return false;
+    shownNext.add(g);
+    return true;
+  });
+};
+
+/** Unlocked first, newest first; then locked, highest progress first. */
+export const groupStates = (states: BadgeState[]) =>
+  [...states].sort((a, b) => {
+    if (a.unlockedAt && b.unlockedAt) return b.unlockedAt.localeCompare(a.unlockedAt);
+    if (a.unlockedAt) return -1;
+    if (b.unlockedAt) return 1;
+    return b.progress - a.progress;
+  });
+
+/** "n of m unlocked" counts every step of every badge. */
+export const unlockedCount = (states: BadgeState[]) => ({
+  unlocked: states.filter(s => s.unlockedAt).length,
+  total: states.length,
+});
+
+/** The visible locked badge with the most progress, for the Progress tab card. */
+export const nextClosest = (states: BadgeState[]) =>
+  groupStates(visible(states).filter(s => !s.unlockedAt))[0] ?? null;
+
+/** The newest unlocks, newest first. */
+export const newest = (states: BadgeState[], n: number) =>
+  groupStates(states.filter(s => s.unlockedAt)).slice(0, n);
+
+/** Unlocked by `workoutId` (spec 4 "New"); week-based badges never are. */
+export const isNew = (s: BadgeState, workoutId: string) =>
+  !s.badge.quiet && s.unlockedAt != null && s.earnedBy?.workoutId === workoutId;
+
+/** Highest tier first. */
+export const byTier = (states: BadgeState[]) =>
+  [...states].sort((a, b) => tierRank(b.badge.tier) - tierRank(a.badge.tier));
