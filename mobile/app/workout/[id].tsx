@@ -987,7 +987,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           }
           onClose={() => setEditing(null)}
           onAddBands={() => setAddingBands(true)}
-          canWarmup={canWarmupAt(editing.we.sets, editing.setId)}
+          // The Warm-up section is warm-up already: no W sets inside it
+          canWarmup={editing.we.section !== "warmup" && canWarmupAt(editing.we.sets, editing.setId)}
           loadStepKg={loadStepFor(
             editing.we.exercise.loadStepKg,
             libraryLoadStep(editing.we.exerciseId)
