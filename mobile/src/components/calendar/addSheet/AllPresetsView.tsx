@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon } from "../../ui/Icon";
 import { format } from "date-fns";
 import React, { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
@@ -84,7 +84,7 @@ const Tile = ({
             accessibilityLabel={`More for ${preset.title}`}
             className="items-center justify-center rounded-[10px] size-8 bg-black/25"
           >
-            <Ionicons name="ellipsis-horizontal" size={18} color={text} />
+            <Icon name="more" size={18} color={text} />
           </View>
         </Sortable.Touchable>
       </View>
@@ -147,7 +147,7 @@ export const NewPresetForm = ({
             hitSlop={8}
             className="items-center justify-center rounded-[10px] size-8 bg-black/25"
           >
-            <Ionicons name="close" size={18} color={text} />
+            <Icon name="close" size={18} color={text} />
           </Pressable>
         </View>
         <TextInput
@@ -244,19 +244,19 @@ export const PresetMenu = ({
             </View>
             <RealButton
               variant="neutral"
-              icon="color-palette-outline"
+              icon="palette"
               title={isRestPreset(preset) ? "Edit colour" : "Edit name and colour"}
               onPress={() => setEditing(true)}
             />
             <RealButton
               variant="neutral"
-              icon="barbell-outline"
+              icon="barbell"
               title="Exercises"
               onPress={onOpenTemplate}
             />
             <RealButton
               variant="neutral"
-              icon={preset.pinned ? "pin" : "pin-outline"}
+              icon={preset.pinned ? "pin" : "pin"}
               title={
                 preset.pinned
                   ? "Unpin from Add training"
@@ -268,12 +268,7 @@ export const PresetMenu = ({
               onPress={onTogglePin}
             />
             {!isRestPreset(preset) && (
-              <RealButton
-                variant="danger"
-                icon="archive-outline"
-                title="Archive"
-                onPress={onDelete}
-              />
+              <RealButton variant="danger" icon="archive" title="Archive" onPress={onDelete} />
             )}
           </>
         )}
@@ -322,7 +317,7 @@ export const AllPresetsView = ({
           onPress={onBack}
           className="items-center justify-center rounded-full size-11 bg-[#2c2c2b]"
         >
-          <Ionicons name="chevron-down" size={20} color="#E5E5E7" />
+          <Icon name="chevron-down" size={20} color="#E5E5E7" />
         </Pressable>
         <View className="items-center flex-1">
           <P className="text-[13px] text-[#a1a1a6]">{format(date, "EEE d MMM")}</P>
@@ -358,7 +353,7 @@ export const AllPresetsView = ({
             style={[inputTextStyle, { fontFamily: "Rubik-Regular" }]}
           />
           <View className="absolute left-3.5" pointerEvents="none">
-            <Ionicons name="search" size={18} color="#8e8e93" />
+            <Icon name="search" size={18} color="#8e8e93" />
           </View>
           {query.length > 0 && (
             <Pressable
@@ -368,7 +363,7 @@ export const AllPresetsView = ({
               hitSlop={8}
               className="absolute right-1.5 w-9 h-9 items-center justify-center"
             >
-              <Ionicons name="close-circle" size={20} color="#8e8e93" />
+              <Icon name="clear" size={20} color="#8e8e93" />
             </Pressable>
           )}
         </View>
@@ -385,7 +380,7 @@ export const AllPresetsView = ({
                   onPress={() => setIsCreating(true)}
                   className="flex-row items-center h-[52px] gap-3.5 border-b border-[#2f2f2e]"
                 >
-                  <Ionicons name="add" size={20} color="#0A84FF" />
+                  <Icon name="add" size={20} color="#0A84FF" />
                   <P className="text-[17px] text-primary" numberOfLines={1}>
                     Create “{trimmed}”
                   </P>

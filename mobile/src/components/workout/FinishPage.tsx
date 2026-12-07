@@ -1,5 +1,5 @@
 import { ReportRoot } from "../../devReport/ReportOverlay";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon, type IconName } from "../ui/Icon";
 import { format } from "date-fns";
 import React, { useEffect, useState } from "react";
 import { Alert, Modal, Pressable, ScrollView, View } from "react-native";
@@ -53,7 +53,7 @@ const CARD = "#2c2c2b";
 const ROW_ICON: Record<
   DiffRowText["kind"],
   {
-    icon?: React.ComponentProps<typeof Ionicons>["name"];
+    icon?: IconName;
     glyph?: string;
     color: string;
     bg: string;
@@ -63,8 +63,8 @@ const ROW_ICON: Record<
   remove: { icon: "remove", color: "#ff6961", bg: "rgba(255,69,58,0.15)" },
   // "×" as in sets × reps: the count changes, nothing is added
   sets: { glyph: "×", color: GREEN, bg: "rgba(48,209,88,0.15)" },
-  order: { icon: "swap-vertical", color: "#64d2ff", bg: "rgba(10,132,255,0.15)" },
-  supersets: { icon: "link", color: "#64d2ff", bg: "rgba(10,132,255,0.15)" },
+  order: { icon: "reorder", color: "#64d2ff", bg: "rgba(10,132,255,0.15)" },
+  supersets: { icon: "superset", color: "#64d2ff", bg: "rgba(10,132,255,0.15)" },
 };
 
 const RowIcon = ({ kind }: { kind: DiffRowText["kind"] }) => {
@@ -75,7 +75,7 @@ const RowIcon = ({ kind }: { kind: DiffRowText["kind"] }) => {
       style={{ backgroundColor: bg }}
     >
       {icon ? (
-        <Ionicons name={icon} size={16} color={color} />
+        <Icon name={icon} size={16} color={color} />
       ) : (
         <P className="text-[16px] leading-[18px]" fontFamily="Rubik-Bold" style={{ color }}>
           {glyph}
@@ -360,8 +360,8 @@ export const FinishPage = ({
                 </P>
                 <P className="text-[12px] text-[#8e8e93]">{row.reason}</P>
               </View>
-              <Ionicons
-                name={line.checked ? "checkbox" : "square-outline"}
+              <Icon
+                name={line.checked ? "checkbox" : "checkbox-empty"}
                 size={24}
                 color={line.checked ? "#0A84FF" : MUTED}
               />
@@ -501,7 +501,7 @@ export const FinishPage = ({
             <RealButton
               variant="success"
               // Ticked rows save on the way out: say so
-              icon={ticked.length ? "checkmark" : "arrow-back"}
+              icon={ticked.length ? "check" : "arrow-left"}
               title={ticked.length ? "Save and head back" : "Head back"}
               disabled={busy}
               onPress={headBack}

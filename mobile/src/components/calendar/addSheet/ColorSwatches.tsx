@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon } from "../../ui/Icon";
 import React, { useState } from "react";
 import { Pressable, TextInput, TextStyle, View } from "react-native";
 import { colors } from "../../../config";
@@ -83,7 +83,7 @@ const Swatch = ({
         justifyContent: "center",
       }}
     >
-      {icon && <Ionicons name="color-palette" size={size * 0.55} color="#fff" />}
+      {icon && <Icon name="palette" size={size * 0.55} color="#fff" />}
     </View>
   </Pressable>
 );

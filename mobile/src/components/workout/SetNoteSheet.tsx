@@ -6,7 +6,11 @@ import {
   SetTags,
   TAG_COLOR,
   FEEL_TAGS,
+  hintedStyle,
+  isStyleTag,
+  STYLE_HINT,
   STYLE_TAGS,
+  type StyleTag,
   Tag,
   TAG_LABEL,
   toggleTag,
@@ -69,6 +73,19 @@ export const TagChip = ({
   </Pressable>
 );
 
+/** One line on what a "How you did it" tag means, in the tag's colour */
+export const StyleHint = ({ tag }: { tag: StyleTag | null }) =>
+  tag ? (
+    <View className="px-2.5 py-2 rounded-[10px] bg-[#2c2c2e]">
+      <P className="text-[13px] text-[#d1d1d6]">
+        <P className="text-[13px]" fontFamily="Rubik-SemiBold" style={{ color: TAG_COLOR[tag] }}>
+          {TAG_LABEL[tag]}
+        </P>
+        {` · ${STYLE_HINT[tag]}`}
+      </P>
+    </View>
+  ) : null;
+
 export const TagHeading = ({ children }: { children: string }) => (
   <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]" fontFamily="Rubik-Bold">
     {children}
@@ -101,6 +118,7 @@ export const SetNoteSheet = ({
   const [tags, setTags] = useState(() => ({ ...parseSetTags(initialTags), pain: initialPain }));
   const [note, setNote] = useState(initialNote ?? "");
   const [ask, setAsk] = useState<Ask>(null);
+  const [picked, setPicked] = useState<StyleTag | null>(null);
   const pain = tags.tags.includes("pain");
   const spotCount = tags.pain.length;
   // Compared as stored: the same tags in another order, or a note that differs only in spaces, isn't a change
@@ -112,6 +130,7 @@ export const SetNoteSheet = ({
   const toggle = (tag: Tag) => {
     if (tag === "pain" && pain && spotCount > 0) setAsk("dropPain");
     else setTags(t => toggleTag(t, tag));
+    if (isStyleTag(tag)) setPicked(tag);
   };
   // Back, a drag down and a tap outside all come here; with unsaved changes it asks first
   const tryClose = () => {
@@ -157,6 +176,7 @@ export const SetNoteSheet = ({
               />
             ))}
           </View>
+          {list === STYLE_TAGS && <StyleHint tag={hintedStyle(picked, tags.tags)} />}
         </View>
       ))}
       {pain && (
@@ -179,7 +199,7 @@ export const SetNoteSheet = ({
         >
           <RealButton
             variant="danger"
-            icon="trash-outline"
+            icon="trash"
             title="Discard"
             onPress={() => {
               setTags(t => toggleTag(t, "pain"));

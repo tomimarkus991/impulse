@@ -294,7 +294,7 @@ const BulkEditForm = ({
 
       <RealButton
         variant="success"
-        icon="checkmark"
+        icon="check"
         title={`Apply to ${exercises(items.length)}`}
         disabled={!anything}
         onPress={apply}
@@ -396,7 +396,7 @@ const RestForAllForm = ({
       <RestPicker value={start} onChange={setRest} />
       <RealButton
         variant="success"
-        icon="checkmark"
+        icon="check"
         title={`Apply to ${exercises(count)}`}
         disabled={count === 0}
         onPress={() => onApply(rest)}

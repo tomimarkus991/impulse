@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon } from "../../ui/Icon";
 import { format } from "date-fns";
 import React, { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -41,7 +41,7 @@ export const AddedToast = ({ event, onUndo, onDismiss }: Props) => {
         className="items-center justify-center rounded-full size-8"
         style={{ backgroundColor: event.color }}
       >
-        <Ionicons name="checkmark" size={18} color={textColorOn(event.color)} />
+        <Icon name="check" size={18} color={textColorOn(event.color)} />
       </View>
       <View className="flex-1">
         <P className="text-base" fontFamily="Rubik-Medium" numberOfLines={1}>

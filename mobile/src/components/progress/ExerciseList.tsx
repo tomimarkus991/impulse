@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon } from "../ui/Icon";
 import React, { useState } from "react";
 import { Pressable, TextInput, useWindowDimensions, View } from "react-native";
 import { matchesQuery } from "../../workout/exerciseSearch";
@@ -58,7 +58,7 @@ export const ExerciseList = ({
           style={{ fontFamily: "Rubik-Regular" }}
         />
         <View className="absolute left-3" pointerEvents="none">
-          <Ionicons name="search" size={17} color="#8e8e93" />
+          <Icon name="search" size={17} color="#8e8e93" />
         </View>
       </View>
       {rows.map(({ exercise, b }) => {

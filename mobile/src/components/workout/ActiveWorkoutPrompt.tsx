@@ -51,7 +51,7 @@ export const ActiveWorkoutPromptHost = () => {
       <RealButton variant="primary" title="Open running workout" onPress={() => answer("open")} />
       <RealButton
         variant="danger"
-        icon="trash-outline"
+        icon="trash"
         title={
           ask.setCount === 0 ? "Cancel it and start this one" : "Discard it and start this one"
         }

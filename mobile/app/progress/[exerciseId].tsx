@@ -42,7 +42,8 @@ const VALUE_FORMAT: Record<Metric, (v: number) => string> = {
   volume: v => `${round(v)} sets`,
 };
 
-const signed = (d: number, unit: string) => `${d > 0 ? "+" : d < 0 ? "−" : "±"}${round(Math.abs(d))}${unit}`;
+const signed = (d: number, unit: string) =>
+  `${d > 0 ? "+" : d < 0 ? "−" : "±"}${round(Math.abs(d))}${unit}`;
 /** The change over the chart's range: "+1.5 kg", "−2 reps"; a band going down means less help */
 const CHANGE_FORMAT: Record<Metric, (d: number) => string> = {
   strength: d => signed(Math.round(d), " kg"),
@@ -151,22 +152,28 @@ export default function ExerciseProgressScreen() {
             detail: `${w.count} ${w.count === 1 ? "set" : "sets"}`,
             id: w.weekStart,
           }))
-        : sessionPoints(sets, metric, data.bands, prSetIds, flagWorkoutIds, exercise.loadStyle).map(p => {
-            const best = setById.get(p.setId);
-            return {
-              ...p,
-              id: p.workoutId,
-              context: best ? sessionContext(best) : null,
-              // The hold readout: the session's best set, and for strength the score it gave
-              detail:
-                metric === "total"
-                  ? `${p.value} reps in ${sets.filter(s => s.workoutId === p.workoutId).length} sets`
-                  : best
-                    ? readoutSet(best.segments, exercise.kind, exercise.loadStyle, data.bandNames) +
-                      (metric === "strength" ? ` · ${VALUE_FORMAT.strength(p.value)}` : "")
-                    : undefined,
-            };
-          });
+        : sessionPoints(sets, metric, data.bands, prSetIds, flagWorkoutIds, exercise.loadStyle).map(
+            p => {
+              const best = setById.get(p.setId);
+              return {
+                ...p,
+                id: p.workoutId,
+                context: best ? sessionContext(best) : null,
+                // The hold readout: the session's best set, and for strength the score it gave
+                detail:
+                  metric === "total"
+                    ? `${p.value} reps in ${sets.filter(s => s.workoutId === p.workoutId).length} sets`
+                    : best
+                      ? readoutSet(
+                          best.segments,
+                          exercise.kind,
+                          exercise.loadStyle,
+                          data.bandNames
+                        ) + (metric === "strength" ? ` · ${VALUE_FORMAT.strength(p.value)}` : "")
+                      : undefined,
+              };
+            }
+          );
 
     const best = data.best.get(exerciseId);
     const kinds = best ? PR_ORDER.filter(k => bestAt(k, best)) : [];
@@ -174,7 +181,12 @@ export default function ExerciseProgressScreen() {
     const setParts = (s: (typeof sessions)[number]) =>
       s.sets.map(segs => formatSetParts(segs, exercise.kind, exercise.loadStyle, data.bandNames));
     const last = sessions.find(s => s.source !== "log");
-    const lastPr = mine.filter(e => e.type === "pr").map(e => e.startedAt).sort().at(-1) ?? null;
+    const lastPr =
+      mine
+        .filter(e => e.type === "pr")
+        .map(e => e.startedAt)
+        .sort()
+        .at(-1) ?? null;
     const stalled = stalledWeeks(lastPr, last?.startedAt ?? null, now);
     const linked = [...data.exercises.values()].map(e => ({
       ...e,
@@ -257,7 +269,9 @@ export default function ExerciseProgressScreen() {
             currentId={exerciseId}
             sets={data.sets}
             now={now}
-            onOpen={id => router.push({ pathname: "/progress/[exerciseId]", params: { exerciseId: id } })}
+            onOpen={id =>
+              router.push({ pathname: "/progress/[exerciseId]", params: { exerciseId: id } })
+            }
           />
         ))}
         {last && (
@@ -313,7 +327,7 @@ export default function ExerciseProgressScreen() {
         >
           <RealButton
             variant="danger"
-            icon="trash-outline"
+            icon="trash"
             title="Delete result"
             onPress={() => {
               const left = data?.sets.some(

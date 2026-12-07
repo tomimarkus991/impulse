@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon } from "../ui/Icon";
 import { Canvas, RoundedRect } from "@shopify/react-native-skia";
 import { format, isSameDay } from "date-fns";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -153,7 +153,10 @@ const YearDays = ({
   const scroll = useRef<ScrollViewInstance>(null);
   const [viewWidth, setViewWidth] = useState(0);
   const [picked, setPicked] = useState<HeatDay | null>(null);
-  const { columns, labels, width } = useMemo(() => yearLayout(days, year, STEP, MONTH_GAP), [days, year]);
+  const { columns, labels, width } = useMemo(
+    () => yearLayout(days, year, STEP, MONTH_GAP),
+    [days, year]
+  );
   const glow = useSharedValue(0);
   const glowStyle = useAnimatedStyle(() => ({ opacity: glow.value }));
   const gridW = Math.max(width - GAP, 0);
@@ -169,7 +172,8 @@ const YearDays = ({
     ? { x: inFocus[0].x, w: inFocus[inFocus.length - 1].x + CELL - inFocus[0].x }
     : null;
 
-  const scrollTo = (x: number, animated: boolean) => scroll.current?.scrollTo({ x: Math.max(x, 0), animated });
+  const scrollTo = (x: number, animated: boolean) =>
+    scroll.current?.scrollTo({ x: Math.max(x, 0), animated });
   useEffect(() => {
     // A drawer opened by hand later doesn't replay an old outline
     if (!span || !focus || Date.now() - focus.at > 1500) return;
@@ -195,7 +199,11 @@ const YearDays = ({
       <View className="flex-row">
         <View style={{ width: DAY_W }}>
           {DAYS.map((d, i) => (
-            <P key={i} className="text-[10px] text-[#6b6b6e]" style={{ height: STEP, lineHeight: CELL }}>
+            <P
+              key={i}
+              className="text-[10px] text-[#6b6b6e]"
+              style={{ height: STEP, lineHeight: CELL }}
+            >
               {d}
             </P>
           ))}
@@ -253,7 +261,12 @@ const YearDays = ({
             </Pressable>
             <View style={{ height: LABELS_H }}>
               {labels.map(l => (
-                <P key={l.x} className="absolute text-[10px] text-[#8e8e93]" style={{ left: l.x, top: 3, width: LABEL_W }} numberOfLines={1}>
+                <P
+                  key={l.x}
+                  className="absolute text-[10px] text-[#8e8e93]"
+                  style={{ left: l.x, top: 3, width: LABEL_W }}
+                  numberOfLines={1}
+                >
                   {l.text}
                 </P>
               ))}
@@ -289,7 +302,9 @@ const YearDays = ({
       >
         {picked ? (
           <>
-            <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: cellColor(picked) }} />
+            <View
+              style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: cellColor(picked) }}
+            />
             <P className="text-[13px] text-[#c7c7cc] flex-1">
               <P className="text-[13px]" fontFamily="Rubik-SemiBold" style={{ color: "#FFFFFF" }}>
                 {format(picked.date, "EEE d MMM yyyy")}
@@ -355,7 +370,7 @@ const YearRow = ({
       <P className="text-[13px]" fontFamily="Rubik-Medium" style={{ color: "#8e8e93" }}>
         {open ? "Hide days" : "Show days"}
       </P>
-      <Ionicons name={open ? "chevron-up" : "chevron-down"} size={14} color="#8e8e93" />
+      <Icon name={open ? "chevron-up" : "chevron-down"} size={14} color="#8e8e93" />
     </Pressable>
   </View>
 );
@@ -406,7 +421,9 @@ export const TrainingDaysCard = ({
     });
     setUnfolded(u => {
       const next = new Set(u);
-      for (const g of groups) if (g.kind === "older" && g.years.some(y => y.year >= from && y.year <= to)) next.add(g.years[0].year);
+      for (const g of groups)
+        if (g.kind === "older" && g.years.some(y => y.year >= from && y.year <= to))
+          next.add(g.years[0].year);
       return next;
     });
     // The newest focused year is the top one; reveal it once the drawers have opened
@@ -427,7 +444,10 @@ export const TrainingDaysCard = ({
 
   return (
     <View className="bg-[#2c2c2b] rounded-2xl p-3.5">
-      <Label left="Training by year" right={years.length ? `since ${years[years.length - 1].year}` : undefined} />
+      <Label
+        left="Training by year"
+        right={years.length ? `since ${years[years.length - 1].year}` : undefined}
+      />
       {groups.map((g, gi) => {
         const row = (y: YearSummary, first: boolean) => (
           <YearRow
@@ -438,7 +458,11 @@ export const TrainingDaysCard = ({
             open={open.has(y.year)}
             onToggle={() => toggle(y.year)}
             now={now}
-            focus={focus && focus.from.getFullYear() <= y.year && focus.to.getFullYear() >= y.year ? focus : null}
+            focus={
+              focus && focus.from.getFullYear() <= y.year && focus.to.getFullYear() >= y.year
+                ? focus
+                : null
+            }
             first={first}
             onLayoutY={v => rowY.current.set(y.year, v)}
           />
@@ -466,7 +490,7 @@ export const TrainingDaysCard = ({
               <P className="text-[13px]" fontFamily="Rubik-Medium" style={{ color: "#8e8e93" }}>
                 Hide {oldest === newest ? newest : `${oldest}–${newest}`}
               </P>
-              <Ionicons name="chevron-up" size={14} color="#8e8e93" />
+              <Icon name="chevron-up" size={14} color="#8e8e93" />
             </Pressable>,
           ];
         const n = g.years.reduce((a, y) => a + y.days, 0);
@@ -485,7 +509,7 @@ export const TrainingDaysCard = ({
               <P className="text-[12px] text-[#8e8e93]">
                 {n} training {n === 1 ? "day" : "days"}
               </P>
-              <Ionicons name="chevron-down" size={14} color="#8e8e93" />
+              <Icon name="chevron-down" size={14} color="#8e8e93" />
             </View>
           </Pressable>
         );

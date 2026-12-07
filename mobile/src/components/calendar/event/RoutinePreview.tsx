@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon } from "../../ui/Icon";
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import type {
@@ -41,7 +41,7 @@ export const RoutinePreview = ({
         className="flex-row items-center px-4 py-3.5"
       >
         <P className="flex-1 text-[15px]">{count}</P>
-        <Ionicons name={open ? "chevron-up" : "chevron-down"} size={18} color="#a1a1a6" />
+        <Icon name={open ? "chevron-up" : "chevron-down"} size={18} color="#a1a1a6" />
       </Pressable>
       {open && (
         <View className="gap-3 px-4 pt-3 pb-4 border-t border-[#3a3a39]">

@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon } from "../ui/Icon";
 import React, {
   type MutableRefObject,
   startTransition,
@@ -121,7 +121,7 @@ const PriorityBadge = ({ exercise }: { exercise: SelectExercise }) => {
         backgroundColor: "rgba(0,0,0,0.55)",
       }}
     >
-      <Ionicons name="videocam" size={13} color="#FFD60A" />
+      <Icon name="video" size={13} color="#FFD60A" />
     </View>
   );
 };
@@ -193,7 +193,7 @@ const ExerciseCard = React.memo(function ExerciseCard({
       <PriorityBadge exercise={exercise} />
       {onToggle && (
         <CornerButton
-          icon={added ? "checkmark" : "add"}
+          icon={added ? "check" : "add"}
           label={added ? `Remove ${exercise.name}` : `Add ${exercise.name}`}
           onPress={() => onToggle(exercise)}
           variant={added ? "success" : "primary"}
@@ -557,7 +557,7 @@ export const ExercisePicker = ({
             <P className="text-[14px] text-primary" fontFamily="Rubik-Medium">
               {row.open ? "Show less" : `Show ${row.hidden} more`}
             </P>
-            <Ionicons name={row.open ? "chevron-up" : "chevron-down"} size={15} color="#0A84FF" />
+            <Icon name={row.open ? "chevron-up" : "chevron-down"} size={15} color="#0A84FF" />
           </Pressable>
         );
       case "header":
@@ -634,7 +634,7 @@ export const ExercisePicker = ({
                 lipColor={filterCount > 0 ? "#0060c0" : "#1f1f1e"}
                 faceStyle={{ flex: 1, alignItems: "center", justifyContent: "center" }}
               >
-                <Ionicons name="options-outline" size={22} color="#fff" />
+                <Icon name="filters" size={22} color="#fff" />
               </Lip>
             )}
           </Pressable>
@@ -653,12 +653,7 @@ export const ExercisePicker = ({
       {!trimmed && recentSearches.length > 0 && !covered && (
         // Tap a past search to run it again
         <View className="flex-row flex-wrap items-center gap-2">
-          <Ionicons
-            name="time-outline"
-            size={16}
-            color="#8e8e93"
-            accessibilityLabel="Recent searches"
-          />
+          <Icon name="clock" size={16} color="#8e8e93" accessibilityLabel="Recent searches" />
           {recentSearches.map(search => (
             <Pressable
               key={search}
@@ -699,7 +694,7 @@ export const ExercisePicker = ({
                   <P className="text-[13px] text-[#8e8e93]" fontFamily="Rubik-SemiBold">
                     {short.toUpperCase()}
                   </P>
-                  <Ionicons name="arrow-forward" size={12} color="#8e8e93" />
+                  <Icon name="arrow-right" size={12} color="#8e8e93" />
                   <P className="text-[13px] text-[#5eb0ff]" fontFamily="Rubik-SemiBold">
                     {long}
                   </P>

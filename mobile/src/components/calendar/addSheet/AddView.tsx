@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon } from "../../ui/Icon";
 import { format } from "date-fns";
 import React, { ReactNode, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
@@ -71,7 +71,7 @@ export const AddView = ({
           onPress={() => onChangeDay(-1)}
           className="items-center justify-center rounded-full size-11 bg-[#2c2c2b]"
         >
-          <Ionicons name="chevron-back" size={20} color="#E5E5E7" />
+          <Icon name="chevron-left" size={20} color="#E5E5E7" />
         </Pressable>
         <View className="items-center flex-1">
           <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">Add training</P>
@@ -84,7 +84,7 @@ export const AddView = ({
           onPress={() => onChangeDay(1)}
           className="items-center justify-center rounded-full size-11 bg-[#2c2c2b]"
         >
-          <Ionicons name="chevron-forward" size={20} color="#E5E5E7" />
+          <Icon name="chevron-right" size={20} color="#E5E5E7" />
         </Pressable>
       </View>
 

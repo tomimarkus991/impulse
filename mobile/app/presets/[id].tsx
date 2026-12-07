@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon, isControlIcon, type IconName } from "../../src/components/ui/Icon";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, Keyboard, KeyboardAvoidingView, Pressable, View } from "react-native";
@@ -104,7 +104,7 @@ const BarAction = ({
   disabled,
   onPress,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   label: string;
   variant: RealButtonVariant;
   disabled: boolean;
@@ -126,7 +126,11 @@ const BarAction = ({
       onPress={onPress}
     >
       <View className="items-center gap-0.5">
-        <Ionicons name={icon} size={18} color={color} />
+        <Icon
+          name={icon}
+          size={18}
+          color={variant === "neutral" && !disabled && !isControlIcon(icon) ? undefined : color}
+        />
         <P
           className="text-[13px]"
           fontFamily={variant === "primary" ? "Rubik-SemiBold" : "Rubik-Medium"}
@@ -606,14 +610,14 @@ export default function TemplateEditorScreen() {
     menuItems.push({
       key: "edit",
       label: isRestPreset(preset) ? "Edit colour" : "Edit name and colour",
-      icon: "color-palette-outline",
+      icon: "palette",
       onPress: () => setEditing(true),
     });
   if (resting.length)
     menuItems.push({
       key: "rest",
       label: "Rest for all exercises",
-      icon: "timer-outline",
+      icon: "timer",
       onPress: () => {
         setSheetOpens(n => n + 1);
         setRestForAll(true);
@@ -624,7 +628,7 @@ export default function TemplateEditorScreen() {
     menuItems.push({
       key: "archive",
       label: "Archive preset",
-      icon: "archive-outline",
+      icon: "archive",
       destructive: true,
       onPress: () => setAskArchive(true),
     });
@@ -670,7 +674,7 @@ export default function TemplateEditorScreen() {
               <RealButton
                 variant={selectMode ? "primary" : "neutral"}
                 size="pillSm"
-                icon={selectMode ? "close" : "checkmark-circle-outline"}
+                icon={selectMode ? "close" : "select"}
                 title={selectMode ? "Cancel" : "Select"}
                 onPress={() => (selectMode ? endSelectMode() : setSelecting(true))}
               />
@@ -857,7 +861,7 @@ export default function TemplateEditorScreen() {
             {placingItem ? (
               <>
                 <View className="flex-row items-center gap-2">
-                  <Ionicons name="copy-outline" size={15} color="#64D2FF" />
+                  <Icon name="copy" size={15} color="#64D2FF" />
                   <P className="flex-1 text-[13px] text-[#a1a1a6]">
                     Scroll and tap where the copy of{" "}
                     {byId.get(placingItem.exerciseId)?.name ?? "this exercise"} goes
@@ -885,8 +889,8 @@ export default function TemplateEditorScreen() {
             ) : selectMode ? (
               <>
                 <View className="flex-row items-center gap-2">
-                  <Ionicons
-                    name={copySource ? "copy-outline" : "checkmark-circle-outline"}
+                  <Icon
+                    name={copySource ? "copy" : "select"}
                     size={15}
                     color={copySource ? "#64D2FF" : "#0A84FF"}
                   />
@@ -915,7 +919,7 @@ export default function TemplateEditorScreen() {
                     />
                     <RealButton
                       className="flex-1"
-                      icon="copy-outline"
+                      icon="copy"
                       title={selected.length ? `Copy to ${exercisesText(selected.length)}` : "Copy"}
                       disabled={selected.length === 0}
                       onPress={copyTo}
@@ -924,7 +928,7 @@ export default function TemplateEditorScreen() {
                 ) : (
                   <View className="flex-row gap-2">
                     <BarAction
-                      icon="create-outline"
+                      icon="edit"
                       label="Edit"
                       variant="primary"
                       disabled={selected.length === 0}
@@ -935,7 +939,7 @@ export default function TemplateEditorScreen() {
                       }}
                     />
                     <BarAction
-                      icon={superset?.kind === "split" ? "unlink" : "link"}
+                      icon={superset?.kind === "split" ? "unlink" : "superset"}
                       label={superset?.kind === "split" ? "Split" : "Superset"}
                       variant="neutral"
                       disabled={!superset}
@@ -945,7 +949,7 @@ export default function TemplateEditorScreen() {
                       }}
                     />
                     <BarAction
-                      icon="swap-vertical"
+                      icon="reorder"
                       label="Move / copy"
                       variant="neutral"
                       disabled={selected.length === 0}
@@ -955,7 +959,7 @@ export default function TemplateEditorScreen() {
                       }}
                     />
                     <BarAction
-                      icon="trash-outline"
+                      icon="trash"
                       label="Remove"
                       variant="danger"
                       disabled={selected.length === 0}
@@ -1154,12 +1158,7 @@ export default function TemplateEditorScreen() {
           body="They leave this routine. Past workouts keep them."
           onCancel={() => setAskRemove(false)}
         >
-          <RealButton
-            variant="danger"
-            icon="trash-outline"
-            title="Remove"
-            onPress={removeSelected}
-          />
+          <RealButton variant="danger" icon="trash" title="Remove" onPress={removeSelected} />
         </AskSheet>
       )}
 
@@ -1169,7 +1168,7 @@ export default function TemplateEditorScreen() {
           body="It disappears from your presets. Calendar events, workout history and its template stay."
           onCancel={() => setAskArchive(false)}
         >
-          <RealButton variant="danger" icon="archive-outline" title="Archive" onPress={archive} />
+          <RealButton variant="danger" icon="archive" title="Archive" onPress={archive} />
         </AskSheet>
       )}
 
@@ -1204,7 +1203,7 @@ const PrepRow = ({
     className="flex-row items-center gap-2 py-1.5 pl-3 pr-1.5 rounded-[12px]"
     style={{ borderWidth: 1, borderStyle: "dashed", borderColor: "rgba(255,159,10,0.4)" }}
   >
-    <Ionicons name="flame" size={15} color={WARMUP_ORANGE} />
+    <Icon name="flame" size={15} color={WARMUP_ORANGE} />
     <P className="flex-1 text-[14px] text-[#a1a1a6]" numberOfLines={2}>
       {`Warm up ${forName} with `}
       <P className="text-white" fontFamily="Rubik-SemiBold">
@@ -1225,7 +1224,7 @@ const PrepRow = ({
       hitSlop={8}
       className="items-center justify-center size-8"
     >
-      <Ionicons name="close" size={18} color="#6b6b6e" />
+      <Icon name="close" size={18} color="#6b6b6e" />
     </Pressable>
   </View>
 );

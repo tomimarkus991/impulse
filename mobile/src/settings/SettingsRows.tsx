@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon, isControlIcon, type IconName } from "../components/ui/Icon";
 import React, { ReactNode } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { P } from "../components/P";
@@ -23,7 +23,7 @@ export const Row = ({
   busy,
   right,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   title: string;
   subtitle?: string;
   onPress?: () => void;
@@ -37,7 +37,7 @@ export const Row = ({
     className="flex-row items-center gap-3.5 px-4 min-h-[60px] py-3 active:bg-[#353534]"
     style={{ opacity: disabled ? 0.4 : 1 }}
   >
-    <Ionicons name={icon} size={22} color="#E5E5E7" />
+    <Icon name={icon} size={22} color={isControlIcon(icon) ? "#E5E5E7" : undefined} />
     <View className="flex-1 gap-0.5">
       <P className="text-[17px]">{title}</P>
       {subtitle && <P className="text-sm text-[#a1a1a6]">{subtitle}</P>}

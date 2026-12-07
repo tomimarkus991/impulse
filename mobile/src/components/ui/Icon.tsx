@@ -1,0 +1,771 @@
+import React from "react";
+import Svg, { Circle, G, Path, Rect } from "react-native-svg";
+
+/**
+ * The app's own icon set, drawn on a 32×32 grid.
+ *
+ * Two kinds:
+ * - Controls (✓, ＋, ✕, arrows, chevrons, ⋯): one colour, `color` or light grey.
+ * - Objects (kg, rest, note, trash, calendar…): two-tone in their own colours. Pass `color` to
+ *   draw one in a single colour instead, e.g. on a coloured button or a tab that isn't picked.
+ */
+
+type Tones = { a: string; b: string; c: string; ink: string };
+
+const DEFAULT = "#E5E5E7";
+const S = { strokeLinecap: "round", strokeLinejoin: "round", fill: "none" } as const;
+
+/** One-colour line icons */
+const CONTROLS = {
+  check: (c: string) => <Path d="M8 16.5l5.5 5.5L24 11" stroke={c} strokeWidth={3.4} {...S} />,
+  add: (c: string) => <Path d="M16 8v16M8 16h16" stroke={c} strokeWidth={3.4} {...S} />,
+  remove: (c: string) => <Path d="M8 16h16" stroke={c} strokeWidth={3.4} {...S} />,
+  close: (c: string) => <Path d="M9 9l14 14M23 9L9 23" stroke={c} strokeWidth={3.4} {...S} />,
+  more: (c: string) => (
+    <G fill={c}>
+      <Circle cx={8} cy={16} r={2.6} />
+      <Circle cx={16} cy={16} r={2.6} />
+      <Circle cx={24} cy={16} r={2.6} />
+    </G>
+  ),
+  "chevron-left": (c: string) => <Path d="M19 8l-8 8 8 8" stroke={c} strokeWidth={3.4} {...S} />,
+  "chevron-right": (c: string) => <Path d="M13 8l8 8-8 8" stroke={c} strokeWidth={3.4} {...S} />,
+  "chevron-up": (c: string) => <Path d="M8 19l8-8 8 8" stroke={c} strokeWidth={3.4} {...S} />,
+  "chevron-down": (c: string) => <Path d="M8 13l8 8 8-8" stroke={c} strokeWidth={3.4} {...S} />,
+  "caret-up": (c: string) => (
+    <Path d="M10 20h12l-6-8z" fill={c} stroke={c} strokeWidth={3} strokeLinejoin="round" />
+  ),
+  "caret-down": (c: string) => (
+    <Path d="M10 12h12l-6 8z" fill={c} stroke={c} strokeWidth={3} strokeLinejoin="round" />
+  ),
+  "arrow-up": (c: string) => <Path d="M16 26V7M8 14l8-8 8 8" stroke={c} strokeWidth={3.4} {...S} />,
+  "arrow-down": (c: string) => (
+    <Path d="M16 6v19M8 18l8 8 8-8" stroke={c} strokeWidth={3.4} {...S} />
+  ),
+  "arrow-right": (c: string) => (
+    <Path d="M6 16h19M18 8l8 8-8 8" stroke={c} strokeWidth={3.4} {...S} />
+  ),
+  "arrow-left": (c: string) => (
+    <Path d="M26 16H7M14 8l-8 8 8 8" stroke={c} strokeWidth={3.4} {...S} />
+  ),
+  "trend-down": (c: string) => (
+    <Path d="M4 9l8 9 6-6 9 11M21 23h6v-6" stroke={c} strokeWidth={3.2} {...S} />
+  ),
+  search: (c: string) => (
+    <G>
+      <Circle cx={14} cy={14} r={8} stroke={c} strokeWidth={3.2} fill="none" />
+      <Path d="M20 20l6 6" stroke={c} strokeWidth={3.4} {...S} />
+    </G>
+  ),
+  play: (c: string) => (
+    <Path d="M12 9.5v13l10-6.5z" fill={c} stroke={c} strokeWidth={5} strokeLinejoin="round" />
+  ),
+  pause: (c: string) => (
+    <G fill={c}>
+      <Rect x={8.5} y={7} width={5.5} height={18} rx={2.2} />
+      <Rect x={18} y={7} width={5.5} height={18} rx={2.2} />
+    </G>
+  ),
+  /** A filled circle with an ✕, for clearing a field */
+  clear: (c: string) => (
+    <G>
+      <Circle cx={16} cy={16} r={12} fill={c} />
+      <Path d="M12 12l8 8M20 12l-8 8" stroke="rgba(0,0,0,0.6)" strokeWidth={3} {...S} />
+    </G>
+  ),
+  "check-circle": (c: string) => (
+    <G>
+      <Circle cx={16} cy={16} r={12.5} fill={c} />
+      <Path d="M10.5 16.5l4 4 7.5-8" stroke="rgba(0,0,0,0.55)" strokeWidth={3.2} {...S} />
+    </G>
+  ),
+  /** An outlined circle with a ✓: start selecting */
+  select: (c: string) => (
+    <G>
+      <Circle cx={16} cy={16} r={11.5} stroke={c} strokeWidth={2.8} fill="none" />
+      <Path d="M11 16.5l3.5 3.5 6.5-7" stroke={c} strokeWidth={3} {...S} />
+    </G>
+  ),
+  "add-circle": (c: string) => (
+    <G>
+      <Circle cx={16} cy={16} r={11.5} stroke={c} strokeWidth={2.8} fill="none" />
+      <Path d="M16 11v10M11 16h10" stroke={c} strokeWidth={3} {...S} />
+    </G>
+  ),
+  circle: (c: string) => <Circle cx={16} cy={16} r={10} stroke={c} strokeWidth={2.8} fill="none" />,
+  checkbox: (c: string) => (
+    <G>
+      <Rect x={5} y={5} width={22} height={22} rx={6} fill={c} />
+      <Path d="M10.5 16.5l4 4 7-8" stroke="rgba(0,0,0,0.6)" strokeWidth={3.2} {...S} />
+    </G>
+  ),
+  "checkbox-empty": (c: string) => (
+    <Rect x={6} y={6} width={20} height={20} rx={5.5} stroke={c} strokeWidth={2.8} fill="none" />
+  ),
+  filters: (c: string) => (
+    <G>
+      <Path d="M5 10h22M5 22h22" stroke={c} strokeWidth={2.8} {...S} />
+      <Circle cx={12} cy={10} r={3.8} fill={c} />
+      <Circle cx={21} cy={22} r={3.8} fill={c} />
+    </G>
+  ),
+};
+
+type Obj = {
+  tones: [a: string, b: string, c?: string, ink?: string];
+  draw: (t: Tones) => React.ReactElement;
+};
+
+const ORANGE = ["#FF9F0A", "#ffc266"] as const;
+const BLUE = ["#0A84FF", "#64D2FF"] as const;
+const RED = ["#FF453A", "#ff8a84"] as const;
+const GREEN = ["#30D158", "#a6f0b9"] as const;
+const PURPLE = ["#BF5AF2", "#dca6f7"] as const;
+const INDIGO = ["#5E5CE6", "#a9a8f5"] as const;
+const YELLOW = ["#FFD60A", "#fff0a0"] as const;
+const GREY = ["#8E8E93", "#E5E5E7"] as const;
+
+/** Two-tone object icons */
+const OBJECTS = {
+  barbell: {
+    tones: [...ORANGE],
+    draw: ({ a, b, c }) => (
+      <G>
+        <Rect x={3} y={10} width={5} height={12} rx={1.5} fill={a} />
+        <Rect x={24} y={10} width={5} height={12} rx={1.5} fill={a} />
+        <Rect x={8} y={12.5} width={3} height={7} rx={1} fill={b} />
+        <Rect x={21} y={12.5} width={3} height={7} rx={1} fill={b} />
+        <Rect x={11} y={15} width={10} height={2} rx={1} fill={c} />
+      </G>
+    ),
+  },
+  /** Stopwatch: rest and timed things */
+  timer: {
+    tones: [BLUE[0], BLUE[1], "#cfe7ff"],
+    draw: ({ a, b, c }) => (
+      <G>
+        <Rect x={13} y={3} width={6} height={3} rx={1.5} fill={b} />
+        <Circle cx={16} cy={18} r={10} fill={a} />
+        <Circle cx={16} cy={18} r={7.5} fill={c} />
+        <Path d="M16 18v-5.5M16 18l3.5 2.5" stroke={a} strokeWidth={2.4} {...S} />
+      </G>
+    ),
+  },
+  clock: {
+    tones: [BLUE[0], "#cfe7ff"],
+    draw: ({ a, b }) => (
+      <G>
+        <Circle cx={16} cy={16} r={12} fill={a} />
+        <Circle cx={16} cy={16} r={9.5} fill={b} />
+        <Path d="M16 16V10M16 16l4 3" stroke={a} strokeWidth={2.6} {...S} />
+      </G>
+    ),
+  },
+  note: {
+    tones: [YELLOW[0], ORANGE[0], "", "#8a6d00"],
+    draw: ({ a, b, ink }) => (
+      <G>
+        <Rect x={6} y={4} width={17} height={23} rx={3} fill={a} />
+        <Path d="M10 11h9M10 15h9M10 19h5" stroke={ink} strokeWidth={2} {...S} />
+        <Path d="M24 13l3 3-8 8-4 1 1-4z" fill={b} />
+      </G>
+    ),
+  },
+  edit: {
+    tones: [ORANGE[0], "#ffd9a0", "#ff6961"],
+    draw: ({ a, b, c }) => (
+      <G>
+        <Path d="M9 19L21 7l4 4-12 12z" fill={a} />
+        <Path d="M9 19l4 4-6 2z" fill={b} />
+        <Path d="M21 7l1.6-1.6a2 2 0 0 1 2.8 0l1.2 1.2a2 2 0 0 1 0 2.8L25 11z" fill={c} />
+      </G>
+    ),
+  },
+  tag: {
+    tones: [...ORANGE, "", "#2c2c2b"],
+    draw: ({ a, b, ink }) => (
+      <G>
+        <Path d="M4 14V6a2 2 0 0 1 2-2h8l14 14-10 10z" fill={a} />
+        <Path d="M4 14V6a2 2 0 0 1 2-2h8l3 3L4 20z" fill={b} opacity={0.6} />
+        <Circle cx={10} cy={10} r={2.6} fill={ink} />
+      </G>
+    ),
+  },
+  flame: {
+    tones: [ORANGE[0], YELLOW[0]],
+    draw: ({ a, b }) => (
+      <G>
+        <Path
+          d="M16 3c1 6 9 8 9 16a9 9 0 0 1-18 0c0-5 3-7 4-10 1 3 2 4 3 4 0-4 1-7 2-10z"
+          fill={a}
+        />
+        <Path d="M16 17c2 2 4 3 4 6a4 4 0 0 1-8 0c0-2 2-4 4-6z" fill={b} />
+      </G>
+    ),
+  },
+  calendar: {
+    tones: [RED[0], "#ffd9d6"],
+    draw: ({ a, b, c }) => (
+      <G>
+        <Rect x={4} y={6} width={24} height={22} rx={4} fill={a} />
+        <Path d="M4 12h24v12a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill={b} />
+        <Rect x={9} y={3} width={3} height={6} rx={1.5} fill={c} />
+        <Rect x={20} y={3} width={3} height={6} rx={1.5} fill={c} />
+        <Rect x={9} y={16} width={4} height={4} rx={1} fill={a} />
+      </G>
+    ),
+  },
+  trend: {
+    tones: [...GREEN],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M4 26l8-10 6 6 10-14" stroke={a} strokeWidth={3.2} {...S} />
+        <Circle cx={28} cy={8} r={3} fill={b} />
+      </G>
+    ),
+  },
+  /** Stairs: a progression step */
+  step: {
+    tones: [...GREEN],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M4 27h7v-6h7v-6h7V8h3v19z" fill={a} />
+        <Path d="M4 27h7v-6h7v-6h7" stroke={b} strokeWidth={2} {...S} />
+      </G>
+    ),
+  },
+  sparkles: {
+    tones: [...PURPLE],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M14 4c1 6 3 8 9 9-6 1-8 3-9 9-1-6-3-8-9-9 6-1 8-3 9-9z" fill={a} />
+        <Path
+          d="M24 19c.5 3 1.5 4 4.5 4.5-3 .5-4 1.5-4.5 4.5-.5-3-1.5-4-4.5-4.5 3-.5 4-1.5 4.5-4.5z"
+          fill={b}
+        />
+      </G>
+    ),
+  },
+  skip: {
+    tones: [...YELLOW],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M6 9v14l9-7z" fill={a} stroke={a} strokeWidth={2.5} strokeLinejoin="round" />
+        <Path d="M15 9v14l9-7z" fill={b} stroke={b} strokeWidth={2.5} strokeLinejoin="round" />
+        <Rect x={24.5} y={7} width={3} height={18} rx={1.5} fill={a} />
+      </G>
+    ),
+  },
+  trash: {
+    tones: ["#ff6961", "#ff8a84", "", "#b3261e"],
+    draw: ({ a, b, ink }) => (
+      <G>
+        <Rect x={6} y={7} width={20} height={3} rx={1.5} fill={a} />
+        <Rect x={13} y={4} width={6} height={3} rx={1.5} fill={a} />
+        <Path d="M8 11h16l-1.5 15a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2z" fill={b} />
+        <Path d="M13 15v9M19 15v9" stroke={ink} strokeWidth={2} {...S} />
+      </G>
+    ),
+  },
+  flag: {
+    tones: [RED[0], RED[1]],
+    draw: ({ a, c }) => (
+      <G>
+        <Path d="M8 4v24" stroke={c} strokeWidth={2.6} {...S} />
+        <Path
+          d="M9 5h16l-4 5 4 5H9z"
+          fill={a}
+          stroke={a}
+          strokeWidth={1.5}
+          strokeLinejoin="round"
+        />
+      </G>
+    ),
+  },
+  settings: {
+    tones: [GREY[0], GREY[1], "", "#2c2c2e"],
+    draw: ({ a, ink }) => (
+      <G>
+        {/* Eight square teeth round a wheel */}
+        {[0, 45, 90, 135, 180, 225, 270, 315].map(deg => (
+          <Rect
+            key={deg}
+            x={13}
+            y={2.5}
+            width={6}
+            height={7}
+            rx={1.8}
+            fill={a}
+            transform={`rotate(${deg} 16 16)`}
+          />
+        ))}
+        <Circle cx={16} cy={16} r={9.5} fill={a} />
+        <Circle cx={16} cy={16} r={4} fill={ink} />
+      </G>
+    ),
+  },
+  /** The floating workout bubble: a round clock with its progress ring */
+  bubble: {
+    tones: ["#0A84FF", "#3a3a3c", "#E5E5E7", "#636366"],
+    draw: ({ a, b, c, ink }) => (
+      <G>
+        <Circle cx={16} cy={16} r={12} fill={b} stroke={ink} strokeWidth={3} />
+        <Path d="M16 4a12 12 0 0 1 11.4 8.3" stroke={a} strokeWidth={3} {...S} />
+        <Path d="M11 14.5h10M12.5 19h7" stroke={c} strokeWidth={2.4} {...S} />
+      </G>
+    ),
+  },
+  save: {
+    tones: [BLUE[0], "#cfe7ff"],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M5 8a3 3 0 0 1 3-3h13l6 6v13a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z" fill={a} />
+        <Rect x={10} y={5} width={10} height={7} rx={1} fill={b} />
+        <Rect x={9} y={17} width={14} height={10} rx={1.5} fill={b} />
+      </G>
+    ),
+  },
+  download: {
+    tones: [BLUE[0], "#cfe7ff"],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M6 18v6a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-6z" fill={a} />
+        <Path d="M16 4v15M11 14l5 5 5-5" stroke={b} strokeWidth={3} {...S} />
+      </G>
+    ),
+  },
+  cloud: {
+    tones: [...BLUE],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M9 26a6 6 0 0 1-.6-12A8 8 0 0 1 24 12.5a6.8 6.8 0 0 1 0 13.5z" fill={a} />
+        <Circle cx={16} cy={14} r={5} fill={b} opacity={0.35} />
+      </G>
+    ),
+  },
+  "cloud-down": {
+    tones: [BLUE[0], "#cfe7ff"],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M9 26a6 6 0 0 1-.6-12A8 8 0 0 1 24 12.5a6.8 6.8 0 0 1 0 13.5z" fill={a} />
+        <Path d="M16 13v9M12.5 18.5L16 22l3.5-3.5" stroke={b} strokeWidth={2.6} {...S} />
+      </G>
+    ),
+  },
+  "cloud-up": {
+    tones: [BLUE[0], "#cfe7ff"],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M9 26a6 6 0 0 1-.6-12A8 8 0 0 1 24 12.5a6.8 6.8 0 0 1 0 13.5z" fill={a} />
+        <Path d="M16 23v-9M12.5 17.5L16 14l3.5 3.5" stroke={b} strokeWidth={2.6} {...S} />
+      </G>
+    ),
+  },
+  "cloud-done": {
+    tones: [BLUE[0], "#cfe7ff"],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M9 26a6 6 0 0 1-.6-12A8 8 0 0 1 24 12.5a6.8 6.8 0 0 1 0 13.5z" fill={a} />
+        <Path d="M12 19l3 3 5.5-6" stroke={b} strokeWidth={2.6} {...S} />
+      </G>
+    ),
+  },
+  swap: {
+    tones: [...INDIGO],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M5 11h17M18 6l5 5-5 5" stroke={a} strokeWidth={3} {...S} />
+        <Path d="M27 21H10M14 16l-5 5 5 5" stroke={b} strokeWidth={3} {...S} />
+      </G>
+    ),
+  },
+  /** Up and down arrows: change the order */
+  reorder: {
+    tones: [...BLUE],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M11 26V6M6 11l5-5 5 5" stroke={a} strokeWidth={3} {...S} />
+        <Path d="M21 6v20M16 21l5 5 5-5" stroke={b} strokeWidth={3} {...S} />
+      </G>
+    ),
+  },
+  /** Two linked rings */
+  superset: {
+    tones: [...BLUE],
+    draw: ({ a, b }) => (
+      <G>
+        <Rect x={4} y={10} width={14} height={12} rx={6} stroke={a} strokeWidth={3.2} fill="none" />
+        <Rect
+          x={14}
+          y={10}
+          width={14}
+          height={12}
+          rx={6}
+          stroke={b}
+          strokeWidth={3.2}
+          fill="none"
+        />
+      </G>
+    ),
+  },
+  unlink: {
+    tones: [...BLUE],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M14 10H9a6 6 0 0 0 0 12h5" stroke={a} strokeWidth={3.2} {...S} />
+        <Path d="M18 10h5a6 6 0 0 1 0 12h-5" stroke={b} strokeWidth={3.2} {...S} />
+      </G>
+    ),
+  },
+  /** Scissors: split a superset */
+  split: {
+    tones: [...BLUE],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M12 20L25 5M20 20L7 5" stroke={b} strokeWidth={3} {...S} />
+        <Circle cx={9} cy={23} r={4.2} stroke={a} strokeWidth={3} fill="none" />
+        <Circle cx={23} cy={23} r={4.2} stroke={a} strokeWidth={3} fill="none" />
+      </G>
+    ),
+  },
+  /** Out of a box: leave the superset */
+  leave: {
+    tones: [...BLUE],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M18 7H9a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h9" stroke={b} strokeWidth={3} {...S} />
+        <Path d="M13 16h14M22 11l5 5-5 5" stroke={a} strokeWidth={3} {...S} />
+      </G>
+    ),
+  },
+  copy: {
+    tones: [BLUE[1], "#2a6f8a"],
+    draw: ({ a, b }) => (
+      <G>
+        <Rect x={4} y={4} width={17} height={17} rx={4} fill={b} />
+        <Rect x={11} y={11} width={17} height={17} rx={4} fill={a} />
+      </G>
+    ),
+  },
+  palette: {
+    tones: [PURPLE[0], "#FFD60A", "#30D158", "#0A84FF"],
+    draw: ({ a, b, c, ink }) => (
+      <G>
+        <Path
+          d="M16 4C9 4 4 9 4 15.5S9 28 15 28c2 0 3-1 3-2.5S16.5 23 16.5 21.5 18 19 20 19h3c3 0 5-2 5-5 0-6-5.5-10-12-10z"
+          fill={a}
+        />
+        <Circle cx={10} cy={14} r={2.3} fill={b} />
+        <Circle cx={14} cy={9} r={2.3} fill={c} />
+        <Circle cx={20.5} cy={10} r={2.3} fill={ink} />
+      </G>
+    ),
+  },
+  archive: {
+    tones: ["#AC8E68", "#d9c3a3", "", "#5c4a33"],
+    draw: ({ a, b, ink }) => (
+      <G>
+        <Rect x={4} y={5} width={24} height={7} rx={2} fill={a} />
+        <Path d="M6 13h20v11a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill={b} />
+        <Path d="M13 18h6" stroke={ink} strokeWidth={2.6} {...S} />
+      </G>
+    ),
+  },
+  pin: {
+    tones: [RED[0], RED[1]],
+    draw: ({ a, b, c }) => (
+      <G>
+        <Path d="M16 20v9" stroke={c} strokeWidth={2.6} {...S} />
+        <Path d="M11 4h10l-1 7 4 5v3H8v-3l4-5z" fill={a} />
+        <Rect x={12.5} y={6} width={3} height={8} rx={1.5} fill={b} opacity={0.6} />
+      </G>
+    ),
+  },
+  lock: {
+    tones: [YELLOW[0], "#8a6d00"],
+    draw: ({ a, b, c }) => (
+      <G>
+        <Path d="M10 14V10a6 6 0 0 1 12 0v4" stroke={c} strokeWidth={3} {...S} />
+        <Rect x={6} y={13} width={20} height={15} rx={4} fill={a} />
+        <Rect x={14.5} y={18} width={3} height={5} rx={1.5} fill={b} />
+      </G>
+    ),
+  },
+  unlock: {
+    tones: [YELLOW[0], "#8a6d00"],
+    draw: ({ a, b, c }) => (
+      <G>
+        <Path d="M10 14V10a6 6 0 0 1 11.6-2" stroke={c} strokeWidth={3} {...S} />
+        <Rect x={6} y={13} width={20} height={15} rx={4} fill={a} />
+        <Rect x={14.5} y={18} width={3} height={5} rx={1.5} fill={b} />
+      </G>
+    ),
+  },
+  bell: {
+    tones: [...YELLOW],
+    draw: ({ a, b }) => (
+      <G>
+        <Circle cx={16} cy={26} r={3} fill={b} />
+        <Path d="M16 4a8 8 0 0 0-8 8v6l-3 4h22l-3-4v-6a8 8 0 0 0-8-8z" fill={a} />
+      </G>
+    ),
+  },
+  send: {
+    tones: [...BLUE],
+    draw: ({ a, b }) => (
+      <G>
+        <Path
+          d="M4 15L28 4 21 28l-5-9z"
+          fill={a}
+          stroke={a}
+          strokeWidth={1.5}
+          strokeLinejoin="round"
+        />
+        <Path d="M16 19L28 4 13 17z" fill={b} />
+      </G>
+    ),
+  },
+  commit: {
+    tones: [...GREY],
+    draw: ({ a, c }) => (
+      <G>
+        <Path d="M3 16h26" stroke={a} strokeWidth={3} {...S} />
+        <Circle cx={16} cy={16} r={6} fill={c} stroke={a} strokeWidth={3} />
+      </G>
+    ),
+  },
+  folder: {
+    tones: [...BLUE],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M4 9a3 3 0 0 1 3-3h6l3 3h9a3 3 0 0 1 3 3v2H4z" fill={b} />
+        <Rect x={4} y={12} width={24} height={15} rx={3} fill={a} />
+      </G>
+    ),
+  },
+  share: {
+    tones: [...BLUE],
+    draw: ({ a, b }) => (
+      <G>
+        <Path
+          d="M11 13H9a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V15a2 2 0 0 0-2-2h-2"
+          stroke={b}
+          strokeWidth={3}
+          {...S}
+        />
+        <Path d="M16 19V4M11 9l5-5 5 5" stroke={a} strokeWidth={3} {...S} />
+      </G>
+    ),
+  },
+  refresh: {
+    tones: [...GREEN],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M25 16a9 9 0 1 1-3-6.7" stroke={a} strokeWidth={3.2} {...S} />
+        <Path d="M23 3v7h-7" stroke={b} strokeWidth={3.2} {...S} />
+      </G>
+    ),
+  },
+  warning: {
+    tones: [YELLOW[0], "", "", "#5c4800"],
+    draw: ({ a, ink }) => (
+      <G>
+        <Path d="M16 5L4 26h24z" fill={a} stroke={a} strokeWidth={3} strokeLinejoin="round" />
+        <Path d="M16 12v7" stroke={ink} strokeWidth={3} {...S} />
+        <Circle cx={16} cy={23} r={1.8} fill={ink} />
+      </G>
+    ),
+  },
+  phone: {
+    tones: [...GREY],
+    draw: ({ a, b }) => (
+      <G>
+        <Rect x={8} y={3} width={16} height={26} rx={4} fill={a} />
+        <Rect x={10.5} y={6} width={11} height={17} rx={1.5} fill={b} />
+      </G>
+    ),
+  },
+  logout: {
+    tones: ["#ff6961", "#ffd9d6"],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M15 6H8a3 3 0 0 0-3 3v14a3 3 0 0 0 3 3h7" stroke={b} strokeWidth={3} {...S} />
+        <Path d="M13 16h14M22 11l5 5-5 5" stroke={a} strokeWidth={3} {...S} />
+      </G>
+    ),
+  },
+  wrench: {
+    tones: [...GREY],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M17 15L6 26" stroke={a} strokeWidth={5} {...S} />
+        <Path d="M21 4a7 7 0 1 0 7 7l-4.5 2-4.5-4.5L21 4z" fill={b} />
+      </G>
+    ),
+  },
+  medkit: {
+    tones: [RED[0], "#ffd9d6"],
+    draw: ({ a, b, c }) => (
+      <G>
+        <Path d="M12 9V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v3" stroke={b} strokeWidth={2.6} {...S} />
+        <Rect x={4} y={9} width={24} height={19} rx={4} fill={a} />
+        <Path d="M16 13v11M10.5 18.5h11" stroke={c} strokeWidth={3.4} {...S} />
+      </G>
+    ),
+  },
+  image: {
+    tones: [BLUE[0], GREEN[1], YELLOW[0]],
+    draw: ({ a, b, c }) => (
+      <G>
+        <Rect x={4} y={6} width={24} height={20} rx={4} fill={a} />
+        <Path d="M4 23l7-8 6 6 4-3 7 6v-2 0a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill={b} />
+        <Circle cx={21} cy={12} r={2.5} fill={c} />
+      </G>
+    ),
+  },
+  video: {
+    tones: [...YELLOW],
+    draw: ({ a, b }) => (
+      <G>
+        <Rect x={3} y={9} width={19} height={15} rx={4} fill={a} />
+        <Path
+          d="M22 14l7-4v12l-7-4z"
+          fill={b}
+          stroke={b}
+          strokeWidth={1.5}
+          strokeLinejoin="round"
+        />
+      </G>
+    ),
+  },
+  stats: {
+    tones: [...GREEN],
+    draw: ({ a, b }) => (
+      <G>
+        <Rect x={5} y={16} width={6} height={12} rx={2} fill={b} />
+        <Rect x={13} y={5} width={6} height={23} rx={2} fill={a} />
+        <Rect x={21} y={11} width={6} height={17} rx={2} fill={b} />
+      </G>
+    ),
+  },
+  /** Bathroom scale: bodyweight */
+  scale: {
+    tones: [GREY[0], GREY[1], "", "#ff6961"],
+    draw: ({ a, b, ink }) => (
+      <G>
+        <Rect x={4} y={4} width={24} height={24} rx={6} fill={a} />
+        <Path d="M9 13a7 7 0 0 1 14 0z" fill={b} />
+        <Path d="M16 13l2.5-4" stroke={ink} strokeWidth={2} {...S} />
+      </G>
+    ),
+  },
+  battery: {
+    tones: [GREEN[0], GREY[1]],
+    draw: ({ a, c }) => (
+      <G>
+        <Rect
+          x={3}
+          y={9}
+          width={23}
+          height={14}
+          rx={3.5}
+          stroke={c}
+          strokeWidth={2.6}
+          fill="none"
+        />
+        <Rect x={27} y={13} width={2.5} height={6} rx={1} fill={c} />
+        <Rect x={6.5} y={12.5} width={9} height={7} rx={1.5} fill={a} />
+      </G>
+    ),
+  },
+  /** Crossed-out circle: turn off */
+  ban: {
+    tones: ["#ff6961", "#ff8a84"],
+    draw: ({ a, b }) => (
+      <G>
+        <Circle cx={16} cy={16} r={11} stroke={a} strokeWidth={3.2} fill="none" />
+        <Path d="M8.5 23.5l15-15" stroke={b} strokeWidth={3.2} {...S} />
+      </G>
+    ),
+  },
+  google: {
+    tones: ["#4285F4", "#34A853", "#FBBC05", "#EA4335"],
+    draw: ({ a, b, c, ink }) => (
+      <G transform="translate(4 4) scale(0.5)">
+        <Path
+          fill={ink}
+          d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+        />
+        <Path
+          fill={a}
+          d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+        />
+        <Path
+          fill={c}
+          d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+        />
+        <Path
+          fill={b}
+          d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+        />
+      </G>
+    ),
+  },
+} satisfies Record<string, Obj>;
+
+export type IconName = keyof typeof CONTROLS | keyof typeof OBJECTS;
+
+export const isControlIcon = (name: IconName): name is keyof typeof CONTROLS => name in CONTROLS;
+
+/** `color` at about half strength, for the second tone of a one-colour object */
+const faded = (color: string) => {
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color)?.[1];
+  if (hex) {
+    const full = hex.length === 3 ? [...hex].map(h => h + h).join("") : hex;
+    return `#${full}8c`;
+  }
+  const rgb = /^rgb\(([^)]+)\)$/i.exec(color)?.[1];
+  if (rgb) return `rgba(${rgb}, 0.55)`;
+  if (color === "white") return "rgba(255,255,255,0.55)";
+  return color;
+};
+
+export const Icon = ({
+  name,
+  size = 20,
+  color,
+  accessibilityLabel,
+}: {
+  name: IconName;
+  size?: number;
+  /** Controls draw in it; objects drop their own colours for it */
+  color?: string;
+  accessibilityLabel?: string;
+}) => {
+  const body = isControlIcon(name)
+    ? CONTROLS[name](color ?? DEFAULT)
+    : (() => {
+        const { tones, draw } = OBJECTS[name] as Obj;
+        const mono = color != null && name !== "google";
+        const t: Tones = mono
+          ? { a: color, b: faded(color), c: color, ink: "rgba(0,0,0,0.45)" }
+          : {
+              a: tones[0],
+              b: tones[1],
+              c: tones[2] || DEFAULT,
+              ink: tones[3] || "rgba(0,0,0,0.45)",
+            };
+        return draw(t);
+      })();
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 32 32"
+      accessible={!!accessibilityLabel}
+      accessibilityLabel={accessibilityLabel}
+    >
+      {body}
+    </Svg>
+  );
+};

@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon } from "../ui/Icon";
 import React from "react";
 import { Pressable, View } from "react-native";
 import Animated, { FadeOut } from "react-native-reanimated";
@@ -32,7 +32,7 @@ export const ReadinessCard = ({ value, onPick, onDismiss }: Props) => (
         onPress={onDismiss}
         hitSlop={8}
       >
-        <Ionicons name="close" size={20} color="#8e8e93" />
+        <Icon name="close" size={20} color="#8e8e93" />
       </Pressable>
     </View>
     <View className="flex-row gap-1.5 mt-3">

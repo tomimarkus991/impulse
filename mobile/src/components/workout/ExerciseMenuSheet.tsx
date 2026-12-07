@@ -1,6 +1,6 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon, isControlIcon, type IconName } from "../ui/Icon";
 import React, { useMemo, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, Switch, View } from "react-native";
 import type { SelectExercise } from "../../db/types";
 import type { SessionExercise } from "../../db/workoutSession";
 import { laddersFor } from "../../workout/progressions";
@@ -26,7 +26,12 @@ import { Sheet } from "../ui/Sheet";
 type Mode = "menu" | "why" | "where" | "skip" | "note" | "remove" | "step" | "kg" | "rest" | "move";
 
 /** "Why skip it today?": a spot (hurts, protecting, feels off) or just skip */
-export const REASONS: { reason: PainReason | null; emoji: string; title: string; subtitle: string }[] = [
+export const REASONS: {
+  reason: PainReason | null;
+  emoji: string;
+  title: string;
+  subtitle: string;
+}[] = [
   {
     reason: "pain",
     emoji: REASON_EMOJI.pain,
@@ -77,7 +82,7 @@ export const ReasonRow = ({
         {subtitle}
       </P>
     </View>
-    <Ionicons name="chevron-forward" size={18} color="#8e8e93" />
+    <Icon name="chevron-right" size={18} color="#8e8e93" />
   </Pressable>
 );
 
@@ -90,7 +95,7 @@ export const BackButton = ({ onPress }: { onPress: () => void }) => (
     hitSlop={10}
     className="items-center justify-center w-8 h-8 -ml-1 active:opacity-60"
   >
-    <Ionicons name="chevron-back" size={22} color="#E5E5E7" />
+    <Icon name="chevron-left" size={22} color="#E5E5E7" />
   </Pressable>
 );
 
@@ -101,7 +106,7 @@ const Tile = ({
   label,
   onPress,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   value: string;
   label: string;
   onPress: () => void;
@@ -113,7 +118,7 @@ const Tile = ({
     className="px-3.5 py-2.5 rounded-[16px] bg-[#3a3a39] active:bg-[#4a4a49]"
     style={{ flexBasis: "47%", flexGrow: 1 }}
   >
-    <Ionicons name={icon} size={17} color="#E5E5E7" />
+    <Icon name={icon} size={19} />
     <P className="text-base mt-1.5" fontFamily="Rubik-SemiBold" numberOfLines={1}>
       {value}
     </P>
@@ -124,14 +129,14 @@ const Tile = ({
 );
 
 /** One line in a grouped list; red when it takes something away */
-const Row = ({
+export const Row = ({
   icon,
   label,
   description,
   destructive,
   onPress,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   label: string;
   /** A grey line under the label */
   description?: string;
@@ -146,7 +151,7 @@ const Row = ({
       onPress={onPress}
       className="flex-row items-center gap-3 px-4 py-2 min-h-[52px] active:bg-[#4a4a49]"
     >
-      <Ionicons name={icon} size={19} color={color} />
+      <Icon name={icon} size={19} color={isControlIcon(icon) ? color : undefined} />
       <View className="flex-1">
         <P className="text-base" fontFamily="Rubik-Medium" style={{ color }} numberOfLines={1}>
           {label}
@@ -162,7 +167,7 @@ const Row = ({
 };
 
 /** Rows on one rounded panel with hairlines between them; renders nothing when all are hidden */
-const Group = ({ children }: { children: React.ReactNode }) => {
+export const Group = ({ children }: { children: React.ReactNode }) => {
   const rows = React.Children.toArray(children).filter(Boolean);
   if (!rows.length) return null;
   return (
@@ -197,7 +202,7 @@ const MoveButton = ({
     className="items-center justify-center rounded-xl size-10 bg-[#4a4a49] active:opacity-60"
     style={{ opacity: disabled ? 0.3 : 1 }}
   >
-    <Ionicons name={icon} size={20} color="#fff" />
+    <Icon name={icon} size={20} color="#fff" />
   </Pressable>
 );
 
@@ -222,6 +227,8 @@ export const ExerciseMenuSheet = ({
   onSuperset,
   onNote,
   onRemove,
+  warmups,
+  onWarmups,
   onClose,
 }: {
   we: SessionExercise;
@@ -252,6 +259,9 @@ export const ExerciseMenuSheet = ({
   onSuperset: (action: "takeOut" | "split" | "join") => void;
   onNote: (note: string) => void;
   onRemove: () => void;
+  /** Whether warm-up suggestions are on for the exercise; the switch is hidden when null */
+  warmups: boolean | null;
+  onWarmups: (on: boolean) => void;
   onClose: () => void;
 }) => {
   const [mode, setMode] = useState<Mode>("menu");
@@ -306,7 +316,7 @@ export const ExerciseMenuSheet = ({
           <View className="flex-row flex-wrap gap-2">
             {we.status !== "skipped" && (
               <Tile
-                icon="barbell-outline"
+                icon="barbell"
                 value={currentKg != null ? `${currentKg} kg` : "none"}
                 label={addedKg ? "added kg" : "kg"}
                 onPress={() => {
@@ -317,7 +327,7 @@ export const ExerciseMenuSheet = ({
             )}
             {we.status !== "skipped" && rest && (
               <Tile
-                icon="hourglass-outline"
+                icon="timer"
                 value={rest.restSec ? formatClock(rest.restSec * 1000) : "none"}
                 label="rest"
                 onPress={() => {
@@ -327,7 +337,7 @@ export const ExerciseMenuSheet = ({
               />
             )}
             <Tile
-              icon="create-outline"
+              icon="note"
               value="Note"
               label={we.note || "none yet"}
               onPress={() => {
@@ -337,7 +347,7 @@ export const ExerciseMenuSheet = ({
             />
             {order.length > 1 && (
               <Tile
-                icon="swap-vertical-outline"
+                icon="reorder"
                 value="Move"
                 label="earlier / later"
                 onPress={() => setMode("move")}
@@ -347,28 +357,28 @@ export const ExerciseMenuSheet = ({
           <Group>
             {superset && (
               <Row
-                icon="exit-outline"
+                icon="leave"
                 label={`Take out of superset ${superset.letter}`}
                 onPress={() => onSuperset("takeOut")}
               />
             )}
             {superset && superset.size > 2 && (
               <Row
-                icon="cut-outline"
+                icon="split"
                 label={`Split superset ${superset.letter}`}
                 onPress={() => onSuperset("split")}
               />
             )}
             {joinName && (
               <Row
-                icon="link-outline"
+                icon="superset"
                 label={`Superset with ${joinName}`}
                 onPress={() => onSuperset("join")}
               />
             )}
             {ladders.length > 0 && (
               <Row
-                icon="trending-up-outline"
+                icon="step"
                 label="Change step"
                 // Set apart from Swap: same move, other difficulty vs. a different exercise
                 description="Easier or harder version of this move"
@@ -377,23 +387,41 @@ export const ExerciseMenuSheet = ({
             )}
             {onSwap && (
               <Row
-                icon="swap-horizontal"
+                icon="swap"
                 label="Swap exercise"
                 description="A different exercise, for some sets"
                 onPress={onSwap}
               />
             )}
           </Group>
+          {warmups != null && (
+            <Group>
+              <View className="flex-row items-center gap-3 px-4 py-2 min-h-[52px]">
+                <Icon name="flame" size={19} />
+                <View className="flex-1">
+                  <P className="text-base" fontFamily="Rubik-Medium" numberOfLines={1}>
+                    Warm-up suggestions
+                  </P>
+                  <P className="text-[13px] text-[#8e8e93]" numberOfLines={1}>
+                    {warmups ? "On for every workout" : "Off · turn on to see them again"}
+                  </P>
+                </View>
+                <Switch
+                  accessibilityLabel={`Warm-up suggestions for ${name}`}
+                  value={warmups}
+                  onValueChange={onWarmups}
+                  trackColor={{ true: "#30D158", false: "#48484a" }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
+            </Group>
+          )}
           <Group>
             {we.status !== "skipped" && (
-              <Row
-                icon="play-skip-forward-outline"
-                label="Skip today"
-                onPress={() => setMode("why")}
-              />
+              <Row icon="skip" label="Skip today" onPress={() => setMode("why")} />
             )}
             <Row
-              icon="trash-outline"
+              icon="trash"
               label="Remove from workout"
               destructive
               onPress={() => (we.sets.length ? setMode("remove") : onRemove())}

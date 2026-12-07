@@ -147,6 +147,7 @@ const workoutData = {
       progressions: null,
       loadStepKg: null,
       timeStepSec: null,
+      warmups: true,
     } satisfies SelectExercise,
   ],
   templateItems: [
@@ -187,6 +188,7 @@ const workoutData = {
       status: "planned",
       note: null,
       bumpUndone: false,
+      warmupPlan: null,
     } satisfies SelectWorkoutExercise,
   ],
   workoutSets: [
@@ -340,7 +342,10 @@ describe("backup v2", () => {
   });
 
   it("defaults a workout exercise's bumpUndone to false and keeps true", () => {
-    const { bumpUndone: _b, ...without } = workoutData.workoutExercises[0] as Record<string, unknown>;
+    const { bumpUndone: _b, ...without } = workoutData.workoutExercises[0] as Record<
+      string,
+      unknown
+    >;
     const withUndo = { ...without, id: "we2", bumpUndone: true };
     const text = JSON.stringify(
       createBackup([event], [preset], now, {

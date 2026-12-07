@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon } from "./Icon";
 import React, { useState } from "react";
 import { Pressable, TextInput, TextInputInstance, TextInputProps, View } from "react-native";
 import { inputTextStyle } from "../calendar/addSheet/ColorSwatches";
@@ -85,7 +85,7 @@ export const Field = ({
             className="absolute right-2 top-0 bottom-[4px] w-9 items-center justify-center"
             style={{ elevation: 8, zIndex: 1 }}
           >
-            <Ionicons name="close-circle" size={20} color="#8e8e93" />
+            <Icon name="clear" size={20} color="#8e8e93" />
           </Pressable>
         )}
         {right != null && !clearable && (

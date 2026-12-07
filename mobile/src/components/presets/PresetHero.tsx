@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon, type IconName } from "../ui/Icon";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import { Pressable, View, type ViewStyle } from "react-native";
@@ -40,7 +40,7 @@ export const HeroIconButton = ({
   label,
   onPress,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   label: string;
   onPress: () => void;
 }) => (
@@ -55,7 +55,7 @@ export const HeroIconButton = ({
       transform: [{ scale: pressed ? 0.92 : 1 }],
     })}
   >
-    <Ionicons name={icon} size={22} color="#FFFFFF" />
+    <Icon name={icon} size={22} color="#FFFFFF" />
   </Pressable>
 );
 
@@ -176,7 +176,7 @@ export const PresetHero = ({
         onLayout={e => onMeasure(e.nativeEvent.layout.height)}
       >
         <View className="flex-row items-center gap-3">
-          <HeroIconButton icon="chevron-back" label="Back" onPress={() => router.back()} />
+          <HeroIconButton icon="chevron-left" label="Back" onPress={() => router.back()} />
           <Animated.View className="flex-1" style={slim} importantForAccessibility="no">
             <P
               className="text-[17px] text-white"
@@ -187,9 +187,7 @@ export const PresetHero = ({
               {title}
             </P>
           </Animated.View>
-          {onMenu && (
-            <HeroIconButton icon="ellipsis-horizontal" label="More options" onPress={onMenu} />
-          )}
+          {onMenu && <HeroIconButton icon="more" label="More options" onPress={onMenu} />}
         </View>
         <Animated.View style={[{ transformOrigin: "left top" }, big]}>
           <P

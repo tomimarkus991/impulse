@@ -1,0 +1,189 @@
+import type { BandUse, LoadStyle } from "../db/types";
+import type { SegmentDraft, SetDraft } from "./types";
+
+/**
+ * Warm-up sets for an exercise's first working set, from docs/superpowers/research/
+ * 2026-12-07-warmup-sets.md ("Rules for the app"). Every exercise with kg gets them, isolation
+ * too (the user's call over the research's "none after other work").
+ */
+
+const UPPER = new Set([
+  "vertical_pull",
+  "horizontal_pull",
+  "vertical_push",
+  "horizontal_push",
+  "straight_arm",
+  "arms",
+  "wrist_forearm",
+]);
+
+/** Rest after a warm-up set: shorter between them, longer before the first working set */
+export const WARMUP_REST_SEC = 60;
+export const LAST_WARMUP_REST_SEC = 120;
+
+const round = (kg: number) => Math.round(kg / 2.5) * 2.5;
+
+/** [share of the load, reps] by working reps (Rule 1, with ≥ 13 reps as one light set) */
+const ramp = (reps: number): [number, number][] =>
+  reps <= 5
+    ? [
+        [0.4, 5],
+        [0.6, 3],
+        [0.8, 2],
+      ]
+    : reps <= 8
+      ? [
+          [0.5, 5],
+          [0.8, 3],
+        ]
+      : reps <= 12
+        ? [[0.75, 4]]
+        : [[0.5, 6]];
+
+export type WarmupBand = { id: string; assistKg: number | null; assistKgMax: number | null };
+
+export type WarmupInput = {
+  exerciseId: string;
+  pattern: string | null;
+  loadStyle: LoadStyle;
+  /** Today's first working set, as planned */
+  first: SetDraft | null;
+  /** Exercises with a logged working set earlier in this workout */
+  earlier: { exerciseId: string; pattern: string | null }[];
+  bodyweightKg: number | null;
+  /** The user's bands (not archived) */
+  bands: WarmupBand[];
+};
+
+const warmupOf = (first: SetDraft, reps: number, loadKg: number | null, bands: BandUse[] = []) => ({
+  warmup: true,
+  segments: first.segments.map((s): SegmentDraft => ({
+    ...s,
+    reps: Math.min(reps, s.reps ?? reps),
+    loadKg,
+    bands,
+  })),
+});
+
+/** Rule 2: fewer sets when this muscle group, or the upper body, already worked today */
+const shorten = (steps: [number, number][], input: WarmupInput) => {
+  const patterns = input.earlier.map(e => e.pattern);
+  if (patterns.includes(input.pattern)) return steps.slice(-1);
+  const upper = input.pattern != null && UPPER.has(input.pattern);
+  if (upper && steps.length === 3 && patterns.some(p => p != null && UPPER.has(p)))
+    return steps.slice(1);
+  return steps;
+};
+
+/** Rule 4: plain pull-ups ramp up through bands taking about 40 % and 20 % of bodyweight */
+const bandSteps = (input: WarmupInput, reps: number): [number, number][] | null => {
+  const rated = input.bands.filter(b => b.assistKg != null);
+  if (!rated.length) return null;
+  return reps <= 5
+    ? [
+        [0.4, 5],
+        [0.2, 3],
+      ]
+    : reps <= 8
+      ? [[0.2, 3]]
+      : null;
+};
+
+const closestBand = (bands: WarmupBand[], kg: number) => {
+  const mid = (b: WarmupBand) =>
+    b.assistKgMax != null ? (b.assistKg! + b.assistKgMax) / 2 : b.assistKg!;
+  return bands
+    .filter(b => b.assistKg != null)
+    .reduce((best, b) => (Math.abs(mid(b) - kg) < Math.abs(mid(best) - kg) ? b : best));
+};
+
+export const warmupSets = (input: WarmupInput): SetDraft[] => {
+  const { first } = input;
+  const seg = first?.segments[0];
+  if (!first || !seg || seg.reps == null || seg.seconds != null) return [];
+  if (input.earlier.some(e => e.exerciseId === input.exerciseId)) return [];
+  const reps = Math.max(...first.segments.map(s => s.reps ?? 0));
+  const w = seg.loadKg ?? 0;
+  const bw = input.bodyweightKg;
+
+  if (input.loadStyle === "external") {
+    if (w <= 0) return [];
+    const sets: SetDraft[] = [];
+    for (const [p, r] of shorten(ramp(reps), input)) {
+      const kg = round(p * w);
+      if (kg <= 0 || kg >= w) continue;
+      // Two steps landing on the same kg: keep the later one, with fewer reps
+      if (sets.at(-1)?.segments[0].loadKg === kg) sets.pop();
+      sets.push(warmupOf(first, Math.min(r, 6, reps), kg));
+    }
+    return sets;
+  }
+
+  // Bodyweight with a band already on the working set: no rule for that
+  if (seg.bands.length) return [];
+
+  if (w > 0) {
+    if (bw == null) {
+      const sets = [warmupOf(first, 5, null)];
+      if (reps <= 5) sets.push(warmupOf(first, 3, round(0.5 * w)));
+      return sets;
+    }
+    // Rule 3: ramp the whole load (bodyweight + added); steps at or below bodyweight become one
+    const load = bw + w;
+    const sets: SetDraft[] = [];
+    let bodyweightReps: number | null = null;
+    for (const [p, r] of shorten(ramp(reps), input)) {
+      const added = round(p * load - bw);
+      if (added <= 0) bodyweightReps = Math.min(r, 6, reps);
+      else if (added < w) sets.push(warmupOf(first, Math.min(r, 6, reps), added));
+    }
+    if (bodyweightReps != null) sets.unshift(warmupOf(first, bodyweightReps, null));
+    return sets;
+  }
+
+  if (input.pattern !== "vertical_pull" || bw == null) return [];
+  const steps = bandSteps(input, reps);
+  if (!steps) return [];
+  const picked = steps.map(([p, r]) => ({ band: closestBand(input.bands, p * bw), reps: r }));
+  if (picked.length === 2 && picked[0].band.id === picked[1].band.id)
+    return [warmupOf(first, 4, null, [{ equipmentId: picked[0].band.id, wraps: 1 }])];
+  return picked.map(({ band, reps: r }) =>
+    warmupOf(first, r, null, [{ equipmentId: band.id, wraps: 1 }])
+  );
+};
+
+/** The stored warm-up plan: null untouched, [] dismissed, else the sets ＋ planned. */
+export const parseWarmupPlan = (text: string | null): SetDraft[] | null => {
+  if (text == null) return null;
+  try {
+    const list: unknown = JSON.parse(text);
+    return Array.isArray(list)
+      ? list.filter((v): v is SetDraft => !!v && Array.isArray((v as SetDraft).segments))
+      : null;
+  } catch {
+    return null;
+  }
+};
+
+export type WarmupBox =
+  | { kind: "suggest"; sets: SetDraft[] }
+  /** ＋ was tapped: the sets still to do, and how many there were */
+  | { kind: "planned"; sets: SetDraft[]; total: number };
+
+/**
+ * What the warm-up box shows on an exercise: a suggestion until ＋ or ✕, then the planned sets
+ * not logged yet. Nothing once a working set is logged, or when there is nothing to suggest.
+ */
+export const warmupBox = (
+  plan: SetDraft[] | null,
+  loggedSets: { warmup: boolean }[],
+  suggest: () => SetDraft[]
+): WarmupBox | null => {
+  if (loggedSets.some(s => !s.warmup)) return null;
+  if (plan == null) {
+    const sets = suggest();
+    return sets.length ? { kind: "suggest", sets } : null;
+  }
+  const left = plan.slice(loggedSets.filter(s => s.warmup).length);
+  return left.length ? { kind: "planned", sets: left, total: plan.length } : null;
+};

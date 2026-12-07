@@ -87,14 +87,14 @@ export const RunEditor = ({
       {onTagOrNote && (
         <RealButton
           variant="neutral"
-          icon="pricetag-outline"
+          icon="tag"
           title="Tag or note"
           onPress={() => onTagOrNote(draft())}
         />
       )}
       <RealButton title="Save run" onPress={() => onSave(draft())} />
       {onDelete && (
-        <RealButton variant="danger" icon="trash-outline" title="Delete run" onPress={onDelete} />
+        <RealButton variant="danger" icon="trash" title="Delete run" onPress={onDelete} />
       )}
     </Sheet>
   );

@@ -1,0 +1,1 @@
+ALTER TABLE `workout_exercise` ADD `warmupPlan` text;

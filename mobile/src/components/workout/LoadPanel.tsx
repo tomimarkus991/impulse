@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon } from "../ui/Icon";
 import React, { useEffect, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -113,7 +113,7 @@ export const BandChips = ({
   if (bands.length === 0)
     return (
       <Pressable onPress={onAddBands} className="flex-row items-center gap-2 h-10">
-        <Ionicons name="add-circle-outline" size={20} color="#0A84FF" />
+        <Icon name="add-circle" size={20} color="#0A84FF" />
         <P className="text-[15px] text-primary">Add your bands</P>
       </Pressable>
     );
@@ -164,7 +164,7 @@ export const BandChips = ({
         onPress={() => setExpanded(e => !e)}
       >
         <View className="flex-row items-center gap-1.5 px-3 min-h-9 rounded-[12px] bg-[#3a3a39]">
-          <Ionicons name={expanded ? "chevron-up" : "add"} size={18} color="#fff" />
+          <Icon name={expanded ? "chevron-up" : "add"} size={18} color="#fff" />
           <P className="text-[14px] text-white">{expanded ? "Hide" : "Band"}</P>
         </View>
       </Pressable>

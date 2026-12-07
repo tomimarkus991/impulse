@@ -39,7 +39,7 @@ export const EndWorkoutSheet = ({
             : "The clock stops and you'll see how it went."}
         </P>
       </View>
-      <RealButton variant="success" icon="checkmark" title="End workout" onPress={onEnd} />
+      <RealButton variant="success" icon="check" title="End workout" onPress={onEnd} />
       <RealButton variant="neutral" title="Keep going" onPress={onCancel} />
     </Sheet>
   );

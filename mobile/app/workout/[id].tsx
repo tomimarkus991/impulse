@@ -31,6 +31,7 @@ import {
 } from "../../src/components/workout/ExerciseCard";
 import { ExerciseMenuSheet } from "../../src/components/workout/ExerciseMenuSheet";
 import { SkipSetSheet } from "../../src/components/workout/SkipSetSheet";
+import { WarmupMenuSheet } from "../../src/components/workout/WarmupMenuSheet";
 import { SwapSetsSheet } from "../../src/components/workout/SwapSetsSheet";
 import { DiscardWorkoutSheet } from "../../src/components/workout/DiscardWorkoutSheet";
 import { EndWorkoutSheet } from "../../src/components/workout/EndWorkoutSheet";
@@ -48,7 +49,7 @@ import { isMediaMuted } from "../../modules/workout-notification";
 import { ExerciseInfoSheet } from "../../src/components/workout/ExerciseInfoSheet";
 import { SLIM_BAR_HEIGHT, SlimBar, WorkoutHero } from "../../src/components/workout/WorkoutHero";
 import { createEquipment, loadEquipment } from "../../src/db/equipment";
-import { loadExercises, setExerciseStep } from "../../src/db/exercises";
+import { loadExercises, setExerciseStep, setExerciseWarmups } from "../../src/db/exercises";
 import { exerciseInfo } from "../../src/db/exerciseInfo";
 import { libraryLoadStep } from "../../src/db/seed/library";
 import { usesBar } from "../../src/workout/plates";
@@ -62,6 +63,7 @@ import {
   loadHistory,
   loadSession,
   setSkippedSetReason,
+  setWarmupPlan,
   skipSet,
   removeSessionExercise,
   SessionDetail,
@@ -104,7 +106,14 @@ import { isPaused } from "../../src/workout/pause";
 import { showReadiness } from "../../src/workout/readiness";
 import { dismissReadiness, isReadinessDismissed } from "../../src/settings/readinessDismissed";
 import { afterConfirm, manualRest, restForSet } from "../../src/workout/restTimer";
-import { endSwipeHint, takeSwipeHint } from "../../src/workout/swipeHint";
+import {
+  LAST_WARMUP_REST_SEC,
+  WARMUP_REST_SEC,
+  parseWarmupPlan,
+  warmupBox,
+  warmupSets,
+  type WarmupBox,
+} from "../../src/workout/warmup";
 import {
   clearRestTimer,
   getStoredRestTimer,
@@ -230,6 +239,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const [notingSetId, setNotingSetId] = useState<string | null>(null);
   /** The set just swiped away, while "Why skip this set?" is open */
   const [skipWhy, setSkipWhy] = useState<string | null>(null);
+  // The card whose warm-up box ⋯ is open
+  const [warmupMenu, setWarmupMenu] = useState<SessionExercise | null>(null);
   // The last planned row's tags and note, picked before ✓
   const [notingPlanned, setNotingPlanned] = useState<{
     we: SessionExercise;
@@ -257,14 +268,6 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const exerciseCheers = useRef(0);
   const toastId = useRef(0);
   const warnedMuted = useRef(false);
-  // "Swipe a set left to skip it", during the first few workouts until they swipe once
-  const [swipeHint, setSwipeHint] = useState(
-    () => workout.status === "active" && takeSwipeHint(workout.id)
-  );
-  const endHint = () => {
-    setSwipeHint(false);
-    endSwipeHint();
-  };
   // One cheer at a time: while one is up, adding more doesn't stack another (an Undo toast, with
   // its button, still gives way to it)
   const cheer = (detail: string) => {
@@ -453,6 +456,30 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       ),
     [detail.exercises, startByWe, activeBumpByWe]
   );
+  /** The warm-up box per exercise, only while the workout runs (see workout/warmup) */
+  const warmupByWe = useMemo(() => {
+    const result = new Map<string, WarmupBox>();
+    if (!isActive) return result;
+    const earlier = detail.exercises
+      .filter(e => e.sets.some(s => !s.warmup && !s.skipped))
+      .map(e => ({ exerciseId: e.exerciseId, pattern: e.exercise.pattern }));
+    for (const we of detail.exercises) {
+      if (!we.exercise.warmups) continue;
+      const box = warmupBox(parseWarmupPlan(we.warmupPlan), we.sets, () =>
+        warmupSets({
+          exerciseId: we.exerciseId,
+          pattern: we.exercise.pattern,
+          loadStyle: we.exercise.loadStyle as LoadStyle,
+          first: ghostsByExercise.get(we.id)?.[0] ?? null,
+          earlier,
+          bodyweightKg: workout.bodyweightKg,
+          bands: bands.filter(b => !b.archived),
+        })
+      );
+      if (box) result.set(we.id, box);
+    }
+    return result;
+  }, [detail.exercises, ghostsByExercise, isActive, workout.bodyweightKg, bands]);
   const rowCount = (we: SessionExercise) =>
     exerciseRows(we.sets, ghostsByExercise.get(we.id)?.length ?? 0).length;
 
@@ -544,7 +571,16 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     reload();
   };
 
-  const save = async (we: SessionExercise, draft: SetDraft, setId?: string) => {
+  /**
+   * Logs a new set, or changes `setId`. `warmupRest` is set for a warm-up planned by the warm-up
+   * box: it rests that long, where a warm-up marked by hand rests not at all.
+   */
+  const save = async (
+    we: SessionExercise,
+    draft: SetDraft,
+    setId?: string,
+    warmupRest?: number
+  ) => {
     const loadStyle = we.exercise.loadStyle as LoadStyle;
     if (setId) {
       updateSet(setId, draft, loadStyle, workout.bodyweightKg);
@@ -554,12 +590,14 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       const restSec = restForSet(takeLastRest(), we.id, detail.exercises);
       confirmSet(we.id, draft, loadStyle, workout.bodyweightKg, restSec);
       if (isActive) {
-        const next = afterConfirm(
-          detail.exercises.map(e => ({ ...e, rows: rowCount(e) })),
-          we.id,
-          round,
-          draft.warmup
-        );
+        const next = warmupRest
+          ? ({ kind: "timer", seconds: warmupRest } as const)
+          : afterConfirm(
+              detail.exercises.map(e => ({ ...e, rows: rowCount(e) })),
+              we.id,
+              round,
+              draft.warmup
+            );
         if (next.kind === "timer") {
           // `detail` is from before this confirm, so count the new set in by hand
           const withNew = (e: SessionExercise) => {
@@ -582,7 +620,14 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           );
           // Nothing left to do: no rest after the last set, the finish comes next
           if (up) {
-            await startRestTimer(next.seconds, we.id, nextUpText(up));
+            await startRestTimer(
+              next.seconds,
+              we.id,
+              // Between planned warm-ups the next row is the next warm-up, not set 1
+              warmupRest && warmupRest !== LAST_WARMUP_REST_SEC
+                ? `Next: ${we.exercise.name} · warm-up`
+                : nextUpText(up)
+            );
             // Once per workout: a muted phone skips the beeps, so say so instead of failing quietly
             if (!warnedMuted.current && isMediaMuted()) {
               warnedMuted.current = true;
@@ -614,6 +659,28 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     // Read only, so no guard: it works on a finished or paused workout as is
     onInfo: we => setInfoFor(we.exercise),
     onConfirmGhost: (we, ghost) => guard(() => save(we, ghost)),
+    onAddWarmups: (we, sets) =>
+      guard(() => {
+        setWarmupPlan(we.id, sets);
+        reload();
+      }),
+    onWarmupMenu: we => guard(() => setWarmupMenu(we)),
+    onConfirmAllWarmups: (we, sets) =>
+      guard(() => {
+        const loadStyle = we.exercise.loadStyle as LoadStyle;
+        for (const s of sets)
+          confirmSet(we.id, { ...s, warmup: true }, loadStyle, workout.bodyweightKg, null);
+        reload();
+      }),
+    onConfirmWarmup: (we, draft, last) =>
+      guard(() =>
+        save(
+          we,
+          { ...draft, warmup: true },
+          undefined,
+          last ? LAST_WARMUP_REST_SEC : WARMUP_REST_SEC
+        )
+      ),
     onOpenRow: (we, row) =>
       guard(() =>
         setEditing({
@@ -653,11 +720,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     onSkipSet: we =>
       guard(() => {
         setSkipWhy(skipSet(we.id));
-        // They found the swipe: no more tip
-        if (swipeHint) endHint();
         reload();
       }),
-    onEndSwipeHint: () => endHint(),
     onUndoSet: (we, setId) =>
       guard(async () => {
         deleteSet(setId);
@@ -726,7 +790,6 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     });
 
   let lastSection: string | null = null;
-  let swipeHintId: string | null | undefined = undefined;
 
   const toastAt = (bottom?: number) =>
     toast && (
@@ -839,14 +902,6 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             )}
             {cards.map(members => {
               const id = members[0].id;
-              // The tip sits on the first card still open
-              if (
-                swipeHint &&
-                isActive &&
-                swipeHintId === undefined &&
-                (states.get(id) ?? "open") === "open"
-              )
-                swipeHintId = members.find(m => m.status !== "skipped")?.id;
               const state = states.get(id) ?? "open";
               const header = members[0].section !== lastSection ? members[0].section : null;
               lastSection = members[0].section;
@@ -876,11 +931,11 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                     lastStylesByExercise={lastStylesByWe}
                     bandNames={bandNames}
                     bandsById={bandsById}
+                    warmupByExercise={warmupByWe}
                     editable={editable}
                     handlers={handlers}
                     onToggle={() => toggle(id)}
                     freshId={freshId}
-                    swipeHintId={swipeHintId}
                     onCelebrated={() =>
                       setCelebrating(c => {
                         const next = new Set(c);
@@ -945,7 +1000,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                 ? `Bodyweight · ${workout.bodyweightKg} kg`
                 : "Bodyweight",
             description: "Change the bodyweight logged with this workout.",
-            icon: "scale-outline" as const,
+            icon: "scale" as const,
             onPress: () => setWeighing(true),
           },
           // A finished workout only gets Bodyweight
@@ -958,13 +1013,13 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                     ? {
                         label: "Resume workout",
                         description: "Starts the clock again where it stopped.",
-                        icon: "play-outline" as const,
+                        icon: "play" as const,
                         onPress: resume,
                       }
                     : {
                         label: "Pause workout",
                         description: "Stops the clock. Resume when you're back.",
-                        icon: "pause-outline" as const,
+                        icon: "pause" as const,
                         onPress: pause,
                       }),
                 },
@@ -972,14 +1027,14 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                   key: "readiness",
                   label: "How ready are you?",
                   description: "Rate how ready you feel, or change your answer.",
-                  icon: "battery-half-outline",
+                  icon: "battery",
                   onPress: () => setReadinessReopened(true),
                 },
                 {
                   key: "discard",
                   label: discardMenu.action,
                   description: discardMenu.hint,
-                  icon: "trash-outline",
+                  icon: "trash",
                   destructive: true,
                   onPress: () => setConfirmingDiscard(true),
                 },
@@ -1075,7 +1130,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           onCancel={() => setAskChange(null)}
         >
           <RealButton
-            icon="lock-open-outline"
+            icon="unlock"
             title="Change it"
             onPress={() => {
               const action = askChange;
@@ -1287,6 +1342,51 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             setMenuFor(null);
             reload();
             offerUndo(`Removed ${menuFor.exercise.name}`, menuFor.exercise.name);
+          }}
+          warmups={(() => {
+            // The live row, so the switch moves when it's flipped
+            const ex =
+              detail.exercises.find(e => e.id === menuFor.id)?.exercise ?? menuFor.exercise;
+            const fits = !ex.warmups || warmupByWe.has(menuFor.id) || ex.loadStyle === "external";
+            return fits ? ex.warmups : null;
+          })()}
+          onWarmups={on => {
+            setExerciseWarmups(menuFor.exerciseId, on).then(reload);
+          }}
+        />
+      )}
+
+      {warmupMenu && (
+        <WarmupMenuSheet
+          name={warmupMenu.exercise.name}
+          planned={warmupByWe.get(warmupMenu.id)?.kind === "planned"}
+          onClose={() => setWarmupMenu(null)}
+          onNotToday={() => {
+            setWarmupPlan(warmupMenu.id, []);
+            setWarmupMenu(null);
+            reload();
+          }}
+          onTurnOff={() => {
+            const { exerciseId, exercise } = warmupMenu;
+            setWarmupMenu(null);
+            setExerciseWarmups(exerciseId, false).then(reload);
+            setToast({
+              id: toastId.current++,
+              title: `Warm-ups off · ${exercise.name}`,
+              detail: "Turn on again from its ⋯ menu",
+              ms: UNDO_MS,
+              action: {
+                label: "Undo",
+                onPress: () => {
+                  setExerciseWarmups(exerciseId, true).then(reload);
+                  setToast({
+                    id: toastId.current++,
+                    title: "Undone",
+                    detail: `Warm-ups are back for ${exercise.name}`,
+                  });
+                },
+              },
+            });
           }}
         />
       )}

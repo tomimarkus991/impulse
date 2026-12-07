@@ -66,6 +66,23 @@ export const TAG_COLOR: Record<Tag, string> = {
   kipping: "#FF6482",
 };
 
+/** What each "How you did it" tag means, shown under the chips once one is picked */
+export const STYLE_HINT: Record<StyleTag, string> = {
+  explosive: "Lifted as fast as you could, lowering still controlled.",
+  slow: "Slow both ways, about 3 s up and 3 s down.",
+  slowEccentric: "Lowered slowly (3–5 s), lifted at normal speed.",
+  paused: "Held still 1–2 s at the bottom or hardest point of each rep.",
+  partialRange: "Didn't use the full range, e.g. half reps.",
+  kipping: "Swung or drove with the hips to help the rep, e.g. kipping pull-ups.",
+};
+
+/**
+ * The style tag to explain: the one just picked while still on, else the last one on. Null when
+ * none is on.
+ */
+export const hintedStyle = (picked: StyleTag | null, on: readonly Tag[]): StyleTag | null =>
+  picked && on.includes(picked) ? picked : (STYLE_TAGS.filter(t => on.includes(t)).at(-1) ?? null);
+
 export const isStyleTag = (tag: Tag): tag is StyleTag =>
   (STYLE_TAGS as readonly string[]).includes(tag);
 

@@ -72,6 +72,7 @@ describe("planFromTemplate", () => {
         note: "last time: slow negatives",
         plannedDrafts: null,
         bumpUndone: false,
+        warmupPlan: null,
       },
       {
         id: "id2",
@@ -91,6 +92,7 @@ describe("planFromTemplate", () => {
         note: "rings 7",
         plannedDrafts: null,
         bumpUndone: false,
+        warmupPlan: null,
       },
     ]);
   });

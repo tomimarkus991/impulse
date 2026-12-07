@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon } from "../ui/Icon";
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import type { SelectExercise } from "../../db/types";
@@ -73,9 +73,9 @@ const Step = ({
           style={{ backgroundColor: accent ?? "#3a3a39" }}
         >
           {state === "done" ? (
-            <Ionicons name="checkmark" size={16} color="#E5E5E7" />
+            <Icon name="check" size={16} color="#E5E5E7" />
           ) : goal ? (
-            <Ionicons name="flag" size={14} color={accent ? "#fff" : "#E5E5E7"} />
+            <Icon name="flag" size={14} color={accent ? "#fff" : "#E5E5E7"} />
           ) : (
             <P className="text-[13px]" fontFamily="Rubik-SemiBold" style={{ color: "#fff" }}>
               {number}

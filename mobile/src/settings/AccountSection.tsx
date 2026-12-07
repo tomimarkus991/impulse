@@ -66,7 +66,7 @@ export const AccountSection = ({ onRestore }: Props) => {
     return (
       <Section title="Account">
         <Row
-          icon="logo-google"
+          icon="google"
           title="Sign in with Google"
           subtitle={
             signedOutByServer
@@ -80,7 +80,7 @@ export const AccountSection = ({ onRestore }: Props) => {
           <>
             <Divider />
             <Row
-              icon="construct-outline"
+              icon="wrench"
               title="Continue as dev user"
               disabled={busy === "signin"}
               onPress={() => run("signin", signInAsDevUser)}
@@ -98,10 +98,10 @@ export const AccountSection = ({ onRestore }: Props) => {
 
     return (
       <Section title="Account">
-        <Row icon="cloud-outline" title={session.user.email} subtitle={summary} />
+        <Row icon="cloud" title={session.user.email} subtitle={summary} />
         <Divider />
         <Row
-          icon="cloud-download-outline"
+          icon="cloud-down"
           title="Restore from server"
           subtitle="Replace this phone's data"
           busy={busy === "restore"}
@@ -109,7 +109,7 @@ export const AccountSection = ({ onRestore }: Props) => {
         />
         <Divider />
         <Row
-          icon="phone-portrait-outline"
+          icon="phone"
           title="Use this phone's data"
           subtitle="Replace the server copy"
           busy={busy === "upload"}
@@ -131,13 +131,13 @@ export const AccountSection = ({ onRestore }: Props) => {
   return (
     <Section title="Account">
       <Row
-        icon="cloud-done-outline"
+        icon="cloud-done"
         title={session.user.email}
         subtitle={pending ? `${uploadedText} · changes waiting` : uploadedText}
       />
       <Divider />
       <Row
-        icon="cloud-upload-outline"
+        icon="cloud-up"
         title="Upload now"
         busy={busy === "upload"}
         onPress={() =>
@@ -149,13 +149,13 @@ export const AccountSection = ({ onRestore }: Props) => {
       />
       <Divider />
       <Row
-        icon="cloud-download-outline"
+        icon="cloud-down"
         title="Restore from server"
         busy={busy === "restore"}
         onPress={restore}
       />
       <Divider />
-      <Row icon="log-out-outline" title="Sign out" onPress={() => run(null, signOut)} />
+      <Row icon="logout" title="Sign out" onPress={() => run(null, signOut)} />
     </Section>
   );
 };

@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon } from "../ui/Icon";
 import { format } from "date-fns";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
@@ -209,7 +209,7 @@ const RestStrip = ({ compact, color }: { compact?: boolean; color: string }) => 
         accessibilityLiveRegion="polite"
         accessibilityLabel={restLabel(secondsLeft)}
       >
-        <Ionicons name="hourglass-outline" size={18} color="#fff" />
+        <Icon name="timer" size={18} color="#fff" />
         <P
           className="flex-1 text-[26px] leading-[30px] text-white"
           fontFamily="Rubik-ExtraBold"
@@ -233,7 +233,7 @@ const RestStrip = ({ compact, color }: { compact?: boolean; color: string }) => 
       accessibilityLabel={restLabel(secondsLeft)}
     >
       <View className="flex-row items-center gap-2">
-        <Ionicons name="hourglass-outline" size={16} color="#fff" />
+        <Icon name="timer" size={16} color="#fff" />
         <P className="text-[13px] uppercase tracking-wider text-white" fontFamily="Rubik-Bold">
           Rest
         </P>
@@ -324,11 +324,9 @@ export const WorkoutHero = ({
     >
       <HeroBackdrop />
       <View className="flex-row items-center gap-2">
-        <HeroIconButton icon="chevron-back" label="Back" onPress={() => router.back()} />
+        <HeroIconButton icon="chevron-left" label="Back" onPress={() => router.back()} />
         <View className="flex-1" />
-        {showMenu && (
-          <HeroIconButton icon="ellipsis-horizontal" label="More options" onPress={onMenu} />
-        )}
+        {showMenu && <HeroIconButton icon="more" label="More options" onPress={onMenu} />}
         {active && paused && (
           <RealButton
             size="pill"
@@ -344,7 +342,7 @@ export const WorkoutHero = ({
         {active && !paused && (
           <RealButton
             size="pill"
-            icon="checkmark"
+            icon="check"
             // White with the routine's colour as the text, like Resume
             color="#FFFFFF"
             textColor={color}
@@ -357,7 +355,7 @@ export const WorkoutHero = ({
         {finishedAt && onResults && (
           <RealButton
             size="pill"
-            icon="stats-chart"
+            icon="stats"
             // In Finish's spot and colours, once the workout is finished
             color="#FFFFFF"
             textColor={color}
@@ -381,7 +379,7 @@ export const WorkoutHero = ({
           // The app's dark success green (as on the Finish button), not the bright one
           style={{ backgroundColor: "#14532d" }}
         >
-          <Ionicons name="checkmark-circle" size={18} color="#30D158" />
+          <Icon name="check-circle" size={18} color="#30D158" />
           <P className="text-[15px] text-white" fontFamily="Rubik-SemiBold">
             Finished · {format(new Date(finishedAt), "EEE d MMM, HH:mm")}
           </P>
@@ -515,7 +513,7 @@ export const SlimBar = ({
           )}
           {finished && (
             <View className="flex-row items-center gap-1">
-              <Ionicons name="checkmark-circle" size={18} color="#fff" />
+              <Icon name="check-circle" size={18} color="#fff" />
               <P className="text-[15px] text-white" fontFamily="Rubik-SemiBold">
                 Finished
               </P>

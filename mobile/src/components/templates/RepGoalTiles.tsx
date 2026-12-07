@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon } from "../ui/Icon";
 import * as Haptics from "expo-haptics";
 import React from "react";
 import { Pressable, View } from "react-native";
@@ -120,7 +120,7 @@ export const RepGoalTiles = ({
       <P className="text-[15px] text-[#0A84FF]" fontFamily="Rubik-Medium">
         Custom range
       </P>
-      <Ionicons name={customOpen ? "chevron-down" : "chevron-forward"} size={15} color="#0A84FF" />
+      <Icon name={customOpen ? "chevron-down" : "chevron-right"} size={15} color="#0A84FF" />
     </Pressable>
   </View>
 );

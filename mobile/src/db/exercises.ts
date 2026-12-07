@@ -72,6 +72,12 @@ export const setExerciseStep = async (
   markDataChanged();
 };
 
+/** Turns warm-up suggestions on or off for the exercise. */
+export const setExerciseWarmups = async (id: string, on: boolean) => {
+  await db.update(exercisesTable).set({ warmups: on }).where(eq(exercisesTable.id, id));
+  markDataChanged();
+};
+
 /**
  * Exercises in any session are archived. Unused ones are deleted with their template items.
  */

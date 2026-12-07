@@ -64,6 +64,8 @@ export const exercisesTable = sqliteTable("exercise", {
   loadStepKg: real(),
   // The seconds − / + change a timed exercise by (5, 15, 30 or 60). Null is 5
   timeStepSec: int(),
+  // Off when the user turned warm-up suggestions off for it (the warm-up box's ⋯)
+  warmups: int({ mode: "boolean" }).notNull().default(true),
 });
 
 export const templateItemsTable = sqliteTable("template_item", {
@@ -134,6 +136,8 @@ export const workoutExercisesTable = sqliteTable("workout_exercise", {
   note: text(),
   // Undo on the progression bump (workout/progression): this workout starts from the unbumped value
   bumpUndone: int({ mode: "boolean" }).notNull().default(false),
+  // The warm-up box (workout/warmup): null untouched, "[]" dismissed, else JSON SetDraft[] planned by ＋
+  warmupPlan: text(),
 });
 
 export const workoutSetsTable = sqliteTable("workout_set", {

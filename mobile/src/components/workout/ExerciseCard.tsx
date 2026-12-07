@@ -1,9 +1,7 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon } from "../ui/Icon";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
-import ReanimatedSwipeable, {
-  type SwipeableMethods,
-} from "react-native-gesture-handler/ReanimatedSwipeable";
+import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import Animated, {
   Easing,
   FadeIn,
@@ -12,7 +10,6 @@ import Animated, {
   LinearTransition,
   withDelay,
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
   withSequence,
   withSpring,
@@ -60,6 +57,7 @@ import {
 } from "../../workout/sessionFlow";
 import type { BumpKind } from "../../workout/progression";
 import type { SetDraft } from "../../workout/types";
+import type { WarmupBox } from "../../workout/warmup";
 import {
   compareRest,
   compareSet,
@@ -92,8 +90,6 @@ export type CardHandlers = {
   onDeleteSet: (setId: string) => void;
   /** Swipe the next open row: skips that set this once */
   onSkipSet: (we: SessionExercise) => void;
-  /** ✕ on "Swipe a set left to skip it": the hint never shows again */
-  onEndSwipeHint: () => void;
   /** Tap the green ✓ of the latest set: back to unconfirmed, for a set confirmed by mistake */
   onUndoSet: (we: SessionExercise, setId: string) => void;
   /** Hold on a confirmed set: quick tags and a note */
@@ -105,9 +101,19 @@ export type CardHandlers = {
   onNotePlanned: (we: SessionExercise, ghostIndex: number, draft: SetDraft) => void;
   /** Undo on the progression bump line: the rows go back to the unbumped start */
   onUndoBump: (we: SessionExercise) => void;
+  /** ＋ on the warm-up box: these sets become the exercise's planned warm-ups */
+  onAddWarmups: (we: SessionExercise, sets: SetDraft[]) => void;
+  /** ⋯ on the warm-up box: not today, or off for this exercise */
+  onWarmupMenu: (we: SessionExercise) => void;
+  /** Dev builds only: logs every planned warm-up set left at once, with no rest */
+  onConfirmAllWarmups: (we: SessionExercise, sets: SetDraft[]) => void;
+  /** ✓ on a planned warm-up; `last` is the final one, before the first working set */
+  onConfirmWarmup: (we: SessionExercise, draft: SetDraft, last: boolean) => void;
 };
 
 const GREEN = "#30D158";
+/** As wide as the grey ✓ button (an icon-only pillSm is square, 36), so the 🏷 lines up */
+const CHECK_SLOT = 36;
 const WARMUP_COLOR = "#FF9F0A";
 
 // A logged number against last time: green better, orange a reps-for-kg trade, red worse
@@ -171,7 +177,7 @@ const Gutter = ({
           className="items-center justify-center rounded-full size-[22px]"
           style={{ backgroundColor: GREEN }}
         >
-          <Ionicons name="checkmark" size={15} color="#0b2e19" />
+          <Icon name="check" size={15} color="#0b2e19" />
         </View>
       ) : state === "skipped" ? (
         <View className="rounded-full size-3.5 bg-[#5a5a5e]" />
@@ -197,7 +203,7 @@ const DeleteAction = ({ onPress }: { onPress: () => void }) => (
     onPress={onPress}
     className="items-center justify-center ml-2 rounded-xl w-[84px] bg-[#3a2321]"
   >
-    <Ionicons name="trash-outline" size={20} color="#ff6961" />
+    <Icon name="trash" size={20} color="#ff6961" />
     <P className="text-[13px] text-[#ff6961]" fontFamily="Rubik-Medium">
       Delete
     </P>
@@ -211,7 +217,7 @@ const SkipAction = ({ onPress }: { onPress: () => void }) => (
     onPress={onPress}
     className="items-center justify-center ml-2 rounded-xl w-[84px] bg-[#3a3318]"
   >
-    <Ionicons name="play-skip-forward-outline" size={20} color="#FFD60A" />
+    <Icon name="skip" size={20} color="#FFD60A" />
     <P className="text-[13px] text-[#FFD60A]" fontFamily="Rubik-Medium">
       Skip
     </P>
@@ -354,8 +360,6 @@ const RowMotion = ({
   );
 };
 
-/** Workouts whose swipe hint already peeked, so a remounted row doesn't peek again */
-const peeked = new Set<string>();
 const SetRow = ({
   we,
   row,
@@ -371,7 +375,6 @@ const SetRow = ({
   bandsById,
   editable,
   bumped = null,
-  hint = false,
   h,
 }: {
   we: SessionExercise;
@@ -391,8 +394,6 @@ const SetRow = ({
   editable: boolean;
   /** What the progression bump stepped up on this row, if it did: that value shows green */
   bumped?: BumpKind | null;
-  /** This exercise teaches swipe-to-skip: its next open row peeks once and shows the hint */
-  hint?: boolean;
   h: CardHandlers;
 }) => {
   const kind = we.exercise.kind as ExerciseKind;
@@ -495,20 +496,6 @@ const SetRow = ({
     );
   // Only the next open row can be skipped: a skip takes the exercise's next set's place
   const skippable = !set && editable && row.index === we.sets.length;
-  const showHint = hint && skippable;
-  const swipeRef = useRef<SwipeableMethods>(null);
-  const reduceMotion = useReducedMotion();
-  // Once per workout, the row slides open by itself to show Skip, then back
-  useEffect(() => {
-    if (!showHint || reduceMotion || peeked.has(we.workoutId)) return;
-    peeked.add(we.workoutId);
-    const open = setTimeout(() => swipeRef.current?.openRight(), 900);
-    const close = setTimeout(() => swipeRef.current?.close(), 1900);
-    return () => {
-      clearTimeout(open);
-      clearTimeout(close);
-    };
-  }, [showHint]);
 
   const body = (
     <View
@@ -530,12 +517,7 @@ const SetRow = ({
           ) : (
             <View className="items-center">
               {warmupRow ? (
-                <Ionicons
-                  name="flame"
-                  size={20}
-                  color={WARMUP_COLOR}
-                  accessibilityLabel="Warm-up"
-                />
+                <Icon name="flame" size={20} color={WARMUP_COLOR} accessibilityLabel="Warm-up" />
               ) : (
                 <P className="text-[#8e8e93] leading-[19px]" fontFamily="Rubik-Medium">
                   {row.label}
@@ -582,7 +564,7 @@ const SetRow = ({
             >
               {tag && set?.warmup ? (
                 <>
-                  <Ionicons name="flame" size={16} color={WARMUP_COLOR} />{" "}
+                  <Icon name="flame" size={16} color={WARMUP_COLOR} />{" "}
                 </>
               ) : null}
               {reps ? (
@@ -643,18 +625,15 @@ const SetRow = ({
                 pressed={pressed}
                 lip={3}
                 sink={2}
-                color="#3a3a39"
-                lipColor="#1f1f1e"
+                // Orange once the set has a tag or note
+                color={labels.length || note ? "#6b4a12" : "#3a3a39"}
+                lipColor={labels.length || note ? "#3d2a08" : "#1f1f1e"}
                 radius={9}
                 height={32}
                 width={34}
                 faceClassName="items-center justify-center"
               >
-                <Ionicons
-                  name={labels.length || note ? "pricetag" : "pricetag-outline"}
-                  size={15}
-                  color={labels.length || note ? "#FF9F0A" : "#E5E5E7"}
-                />
+                <P className="text-[14px]">🏷</P>
               </Lip>
             )}
           </Pressable>
@@ -665,18 +644,21 @@ const SetRow = ({
             accessibilityLabel={`Undo ${tag ?? `set ${row.label}`}`}
             onPress={() => h.onUndoSet(we, set.id)}
             hitSlop={10}
-            className="active:opacity-60"
+            className="items-center active:opacity-60"
+            style={{ width: CHECK_SLOT }}
           >
-            <Ionicons name="checkmark-circle" size={24} color={GREEN} />
+            <Icon name="check-circle" size={24} color={GREEN} />
           </Pressable>
         ) : set ? (
-          <Ionicons name="checkmark-circle" size={24} color={GREEN} />
+          <View className="items-center" style={{ width: CHECK_SLOT }}>
+            <Icon name="check-circle" size={24} color={GREEN} />
+          </View>
         ) : editable ? (
           // Grey until done: only a confirmed set turns green
           <RealButton
             variant="neutral"
             size="pillSm"
-            icon="checkmark"
+            icon="check"
             accessibilityLabel={`Confirm ${tag ?? `set ${row.label}`}`}
             onPress={() =>
               // A run needs its own km and time, so ✓ opens the editor instead of copying last time
@@ -718,7 +700,6 @@ const SetRow = ({
 
   const content = skippable ? (
     <ReanimatedSwipeable
-      ref={swipeRef}
       {...SWIPE}
       renderRightActions={() => <SkipAction onPress={() => h.onSkipSet(we)} />}
     >
@@ -747,26 +728,6 @@ const SetRow = ({
         </P>
       )}
       {content}
-      {showHint && (
-        <View className="flex-row items-center gap-1.5 pb-2 pl-11">
-          <Ionicons name="arrow-back" size={14} color="#a1a1a6" />
-          <P className="flex-1 text-[13px] text-[#a1a1a6]">
-            <P className="text-white" fontFamily="Rubik-SemiBold">
-              Swipe a set left
-            </P>
-            {" to skip it this once"}
-          </P>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Hide the swipe tip"
-            onPress={h.onEndSwipeHint}
-            hitSlop={10}
-            className="items-center justify-center size-7"
-          >
-            <Ionicons name="close" size={16} color="#6b6b6e" />
-          </Pressable>
-        </View>
-      )}
       {burst > 0 && (
         <View pointerEvents="none" style={{ position: "absolute", right: 20, top: 24 }}>
           <Confetti key={burst} size="small" accent={GREEN} onDone={() => setBurst(0)} />
@@ -792,6 +753,104 @@ const RoundLabel = ({ round, first, done }: { round: number; first: boolean; don
     <View className="flex-1 h-px bg-[#2c2c2b]" />
   </View>
 );
+
+/**
+ * The dashed warm-up box under an exercise's name: the suggested warm-up sets with ＋ and ⋯, then,
+ * once ＋ planned them, each set still to do with its ✓ (logging it starts a short rest).
+ */
+const WarmupBoxView = ({
+  we,
+  box,
+  bandNames,
+  h,
+}: {
+  we: SessionExercise;
+  box: WarmupBox;
+  bandNames: Map<string, string>;
+  h: CardHandlers;
+}) => {
+  const text = (s: SetDraft) =>
+    formatSet(
+      s.segments,
+      we.exercise.kind as ExerciseKind,
+      we.exercise.loadStyle as LoadStyle,
+      bandNames
+    );
+  const planned = box.kind === "planned";
+  return (
+    <View
+      className="gap-2 px-3 py-2.5 rounded-[14px]"
+      style={{ borderWidth: 1.5, borderStyle: "dashed", borderColor: WARMUP_COLOR }}
+    >
+      <View className="flex-row items-center gap-2">
+        <P
+          className="flex-1 text-[15px]"
+          fontFamily="Rubik-SemiBold"
+          style={{ color: WARMUP_COLOR }}
+          numberOfLines={1}
+        >
+          {planned
+            ? `🔥 Warm-up · ${box.total - box.sets.length + 1} of ${box.total}`
+            : `🔥 Warm-up · ${box.sets.length} ${box.sets.length === 1 ? "set" : "sets"}`}
+        </P>
+        {!planned && (
+          <RealButton
+            size="pillSm"
+            icon="add"
+            color={WARMUP_COLOR}
+            accessibilityLabel="Add these warm-up sets"
+            onPress={() => h.onAddWarmups(we, box.sets)}
+          />
+        )}
+        {__DEV__ && planned && (
+          <RealButton
+            variant="neutral"
+            size="pillSm"
+            title="DEV ✓"
+            accessibilityLabel="Log all warm-up sets (dev only)"
+            onPress={() => h.onConfirmAllWarmups(we, box.sets)}
+          />
+        )}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Warm-up options"
+          onPress={() => h.onWarmupMenu(we)}
+          hitSlop={10}
+          className="items-center justify-center w-8 h-8"
+        >
+          <Icon name="more" size={20} color="#E5E5E7" />
+        </Pressable>
+      </View>
+      {planned ? (
+        box.sets.map((s, i) => (
+          <View key={i} className="flex-row items-center gap-3 h-10">
+            <Icon name="flame" size={18} color={WARMUP_COLOR} />
+            <P className="flex-1 text-[17px]" fontFamily="Arimo-Bold" numberOfLines={1}>
+              {text(s)}
+            </P>
+            {i === 0 && (
+              <RealButton
+                variant="neutral"
+                size="pillSm"
+                icon="check"
+                accessibilityLabel={`Confirm warm-up ${text(s)}`}
+                onPress={() => h.onConfirmWarmup(we, s, box.sets.length === 1)}
+              />
+            )}
+          </View>
+        ))
+      ) : (
+        <View className="flex-row flex-wrap gap-1.5">
+          {box.sets.map((s, i) => (
+            <View key={i} className="px-2.5 py-1 rounded-[9px] bg-[#2c2c2e]">
+              <P className="text-[14px]">{text(s)}</P>
+            </View>
+          ))}
+        </View>
+      )}
+    </View>
+  );
+};
 
 const MemberHeader = ({
   we,
@@ -843,7 +902,7 @@ const MemberHeader = ({
           hitSlop={10}
           className="items-center justify-center w-8 h-8"
         >
-          <Ionicons name="chevron-up" size={18} color="#8e8e93" />
+          <Icon name="chevron-up" size={18} color="#8e8e93" />
         </Pressable>
       )}
       {editable && (
@@ -854,7 +913,7 @@ const MemberHeader = ({
           hitSlop={10}
           className="items-center justify-center w-8 h-8"
         >
-          <Ionicons name="ellipsis-horizontal" size={20} color="#E5E5E7" />
+          <Icon name="more" size={20} color="#E5E5E7" />
         </Pressable>
       )}
     </View>
@@ -899,7 +958,7 @@ const AddSetLink = ({ we, h }: { we: SessionExercise; h: CardHandlers }) => (
     className="flex-row items-center self-start gap-1 h-9"
     hitSlop={6}
   >
-    <Ionicons name="add" size={18} color="#0A84FF" />
+    <Icon name="add" size={18} color="#0A84FF" />
     <P className="text-[15px] text-primary">Set</P>
   </Pressable>
 );
@@ -930,7 +989,7 @@ const RemoveSetLink = ({ we, onRemove }: { we: SessionExercise; onRemove: () => 
         className="flex-row items-center gap-1 h-9 px-2 -mx-2 rounded-xl"
         style={squish}
       >
-        <Ionicons name="remove" size={18} color="#ff6961" />
+        <Icon name="remove" size={18} color="#ff6961" />
         <P className="text-[15px] text-[#ff6961]">Set</P>
       </Animated.View>
     </Pressable>
@@ -981,7 +1040,7 @@ const TileButton = ({
         className="items-center justify-center size-[30px] rounded-[9px]"
         style={style}
       >
-        <Ionicons name={icon} size={18} color={disabled ? "#5a5a5e" : `rgb(${rgb})`} />
+        <Icon name={icon} size={18} color={disabled ? "#5a5a5e" : `rgb(${rgb})`} />
       </Animated.View>
     </Pressable>
   );
@@ -1065,7 +1124,7 @@ export const ExerciseCard = ({
   onToggle,
   onCelebrated,
   freshId = null,
-  swipeHintId = null,
+  warmupByExercise,
 }: {
   members: SessionExercise[];
   state: CardState;
@@ -1083,6 +1142,8 @@ export const ExerciseCard = ({
   lastByExercise: Map<string, SetDraft[]>;
   lastRestsByExercise: Map<string, (number | null)[]>;
   lastStylesByExercise: Map<string, StyleTag[][]>;
+  /** The warm-up box per workout_exercise id, while it shows */
+  warmupByExercise: Map<string, WarmupBox>;
   bandNames: Map<string, string>;
   /** Every band by id, for the chips on the set rows */
   bandsById: Map<string, SelectEquipment>;
@@ -1092,8 +1153,6 @@ export const ExerciseCard = ({
   onCelebrated: () => void;
   /** The workout_exercise that just got a row with + Set: its last row glows */
   freshId?: string | null;
-  /** The workout_exercise whose next open row teaches swipe-to-skip */
-  swipeHintId?: string | null;
 }) => {
   /** The row − Set is sliding out, as "memberId:rowIndex" */
   const [leaving, setLeaving] = useState<string | null>(null);
@@ -1187,7 +1246,7 @@ export const ExerciseCard = ({
                   }))
                 )}
               </P>
-              <Ionicons name="chevron-down" size={18} color="#8e8e93" />
+              <Icon name="chevron-down" size={18} color="#8e8e93" />
             </Pressable>
           </Animated.View>
         ) : (
@@ -1200,17 +1259,22 @@ export const ExerciseCard = ({
             className="gap-3 p-4 rounded-[18px] bg-[#222221]"
             style={[cardLift, hold != null && { minHeight: hold }]}
           >
-            {members.map((we, i) => (
-              <MemberHeader
-                key={we.id}
-                we={we}
-                tag={tagOf(we)}
-                editable={editable}
-                h={handlers}
-                bump={bumpByExercise.get(we.id)}
-                onCollapse={state !== "open" && i === 0 ? onToggle : undefined}
-              />
-            ))}
+            {members.map((we, i) => {
+              const box = editable && we.status !== "skipped" ? warmupByExercise.get(we.id) : null;
+              return (
+                <React.Fragment key={we.id}>
+                  <MemberHeader
+                    we={we}
+                    tag={tagOf(we)}
+                    editable={editable}
+                    h={handlers}
+                    bump={bumpByExercise.get(we.id)}
+                    onCollapse={state !== "open" && i === 0 ? onToggle : undefined}
+                  />
+                  {box && <WarmupBoxView we={we} box={box} bandNames={bandNames} h={handlers} />}
+                </React.Fragment>
+              );
+            })}
             {/* Rows already there when the card opens or closes don't animate; added and removed ones do */}
             <LayoutAnimationConfig skipEntering skipExiting>
               <View className="gap-1.5">
@@ -1256,7 +1320,6 @@ export const ExerciseCard = ({
                               bandsById={bandsById}
                               editable={editable && we.status !== "skipped"}
                               bumped={bumpedFor(we, row)}
-                              hint={swipeHintId === we.id}
                               h={handlers}
                             />
                           </RowMotion>
@@ -1282,7 +1345,6 @@ export const ExerciseCard = ({
                           bandsById={bandsById}
                           editable={editable && members[0].status !== "skipped"}
                           bumped={bumpedFor(members[0], row)}
-                          hint={swipeHintId === members[0].id}
                           h={handlers}
                         />
                       </RowMotion>
@@ -1351,7 +1413,7 @@ export const AddExerciseRow = ({ onPress }: { onPress: () => void }) => (
       onPress={onPress}
       className="flex-row items-center justify-center flex-1 gap-2 ml-1 h-12 rounded-[18px] border-2 border-dashed border-[#48484a]"
     >
-      <Ionicons name="add" size={18} color="#E5E5E7" />
+      <Icon name="add" size={18} color="#E5E5E7" />
       <P className="text-base" fontFamily="Rubik-Medium">
         Exercise
       </P>

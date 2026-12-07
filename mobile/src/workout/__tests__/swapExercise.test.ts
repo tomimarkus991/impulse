@@ -27,6 +27,7 @@ const we = (over: Partial<SelectWorkoutExercise> = {}): SelectWorkoutExercise =>
   status: "planned",
   note: "slow",
   bumpUndone: false,
+  warmupPlan: null,
   ...over,
 });
 const work = { warmup: false };
@@ -46,6 +47,7 @@ const swapped = {
   status: "added",
   note: null,
   bumpUndone: false,
+  warmupPlan: null,
 };
 
 describe("planSwap", () => {
@@ -87,6 +89,7 @@ describe("planSwap", () => {
         status: "added",
         note: null,
         bumpUndone: false,
+        warmupPlan: null,
       },
     ]);
   });
@@ -143,9 +146,9 @@ describe("planSwap", () => {
     expect(planSwap({ ...we(), sets: [work] }, others, swap).shifts).toEqual([
       { id: "after", position: 4 },
     ]);
-    expect(
-      planSwap({ ...we(), sets: [work] }, others, { ...swap, sets: 3 }).shifts
-    ).toEqual([{ id: "after", position: 3 }]);
+    expect(planSwap({ ...we(), sets: [work] }, others, { ...swap, sets: 3 }).shifts).toEqual([
+      { id: "after", position: 3 },
+    ]);
   });
 
   it("moves the drafts and kg of the original's later rows to its last card", () => {
@@ -170,18 +173,24 @@ describe("planSwap", () => {
 
 describe("swapCopy", () => {
   it("says what stays done and how many sets are left", () => {
-    expect(swapCopy({ done: 1, left: 3, sets: 3, picked: "Face pull", original: "Row" })).toEqual(
-      { status: "Set 1 of 4 stays done. 3 sets left.", then: null, button: "Swap 3 sets" }
-    );
-    expect(swapCopy({ done: 2, left: 1, sets: 1, picked: "Face pull", original: "Row" })).toEqual(
-      { status: "Sets 1–2 of 3 stay done. 1 set left.", then: null, button: "Swap 1 set" }
-    );
+    expect(swapCopy({ done: 1, left: 3, sets: 3, picked: "Face pull", original: "Row" })).toEqual({
+      status: "Set 1 of 4 stays done. 3 sets left.",
+      then: null,
+      button: "Swap 3 sets",
+    });
+    expect(swapCopy({ done: 2, left: 1, sets: 1, picked: "Face pull", original: "Row" })).toEqual({
+      status: "Sets 1–2 of 3 stay done. 1 set left.",
+      then: null,
+      button: "Swap 1 set",
+    });
   });
 
   it("only counts the sets left when nothing is done", () => {
-    expect(swapCopy({ done: 0, left: 4, sets: 2, picked: "Face pull", original: "Row" })).toEqual(
-      { status: "4 sets left.", then: "Then 2 more sets of Row.", button: "Swap 2 sets" }
-    );
+    expect(swapCopy({ done: 0, left: 4, sets: 2, picked: "Face pull", original: "Row" })).toEqual({
+      status: "4 sets left.",
+      then: "Then 2 more sets of Row.",
+      button: "Swap 2 sets",
+    });
     expect(swapCopy({ done: 0, left: 4, sets: 3, picked: "Face pull", original: "Row" }).then).toBe(
       "Then 1 more set of Row."
     );

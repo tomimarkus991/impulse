@@ -13,7 +13,7 @@ import { MonthStrip } from "./calendar/MonthStrip";
 import { P } from "./P";
 import { Lip } from "./ui/Lip";
 
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon } from "./ui/Icon";
 import { format } from "date-fns";
 import { router } from "expo-router";
 
@@ -52,7 +52,7 @@ const StepButton = ({
   label,
   onPress,
 }: {
-  icon: "chevron-back" | "chevron-forward";
+  icon: "chevron-left" | "chevron-right";
   label: string;
   onPress: () => void;
 }) => {
@@ -77,7 +77,7 @@ const StepButton = ({
         width={36}
         faceStyle={{ alignItems: "center", justifyContent: "center" }}
       >
-        <Ionicons name={icon} size={18} color="#E5E5E7" />
+        <Icon name={icon} size={18} color="#E5E5E7" />
       </Lip>
     </Pressable>
   );
@@ -167,7 +167,7 @@ export const DynamicHeader = ({
                 {heading}
               </P>
               {canPick && (
-                <Ionicons name={stripOpen ? "caret-up" : "caret-down"} size={11} color="#8e8e93" />
+                <Icon name={stripOpen ? "caret-up" : "caret-down"} size={11} color="#8e8e93" />
               )}
             </Animated.View>
           </View>
@@ -177,8 +177,8 @@ export const DynamicHeader = ({
             {onToday && <TodayButton onPress={onToday} />}
             {onPrev && onNext && (
               <>
-                <StepButton icon="chevron-back" label="Previous week" onPress={onPrev} />
-                <StepButton icon="chevron-forward" label="Next week" onPress={onNext} />
+                <StepButton icon="chevron-left" label="Previous week" onPress={onPrev} />
+                <StepButton icon="chevron-right" label="Next week" onPress={onNext} />
               </>
             )}
           </View>
@@ -189,7 +189,7 @@ export const DynamicHeader = ({
             onPress={() => router.push("/settings")}
             hitSlop={10}
           >
-            <Ionicons name="settings-outline" size={24} color="white" />
+            <Icon name="settings" size={24} color="white" />
           </Pressable>
         </View>
       </View>

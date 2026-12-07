@@ -27,6 +27,7 @@ const ex = (id: string, name: string, pattern: string, archived = false): Select
   progressions: null,
   loadStepKg: null,
   timeStepSec: null,
+  warmups: true,
 });
 
 const all = [

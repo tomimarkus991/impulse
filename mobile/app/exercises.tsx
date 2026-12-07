@@ -98,7 +98,7 @@ export default function ExercisesScreen() {
         >
           <RealButton
             variant="danger"
-            icon="trash-outline"
+            icon="trash"
             title="Remove"
             onPress={() => remove(askRemove)}
           />

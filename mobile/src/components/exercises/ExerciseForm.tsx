@@ -90,7 +90,7 @@ const PhotoButtons = ({
   <View className="flex-row gap-2.5">
     <RealButton
       variant="neutral"
-      icon="image-outline"
+      icon="image"
       title={image ? "Change photo" : "Add photo"}
       className="flex-1"
       onPress={async () => {
@@ -107,7 +107,7 @@ const PhotoButtons = ({
     {image && (
       <RealButton
         variant="danger"
-        icon="trash-outline"
+        icon="trash"
         accessibilityLabel="Remove photo"
         onPress={async () => {
           await removeExerciseImage({ ...exercise, image });
@@ -509,7 +509,7 @@ export const ExerciseForm = ({
         {onRemove && (
           <RealButton
             variant="danger"
-            icon="trash-outline"
+            icon="trash"
             accessibilityLabel="Remove exercise"
             onPress={onRemove}
           />

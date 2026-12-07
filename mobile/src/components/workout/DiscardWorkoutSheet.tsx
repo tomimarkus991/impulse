@@ -24,7 +24,7 @@ export const DiscardWorkoutSheet = ({
         </P>
         <P className="text-[15px] text-[#a1a1a6]">{copy.body}</P>
       </View>
-      <RealButton variant="danger" icon="trash-outline" title={copy.action} onPress={onDiscard} />
+      <RealButton variant="danger" icon="trash" title={copy.action} onPress={onDiscard} />
       <RealButton variant="neutral" title="Keep workout" onPress={onCancel} />
     </Sheet>
   );

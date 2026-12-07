@@ -2,6 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import type { PainEntry } from "../pain";
 import {
   EMPTY_TAGS,
+  hintedStyle,
   isPainLit,
   painSpotLabel,
   parseSetTags,
@@ -163,5 +164,15 @@ describe("tagsOnConfirm", () => {
   it("is only the style chips when nothing was picked", () => {
     expect(tagsOnConfirm(undefined, ["kipping"])).toBe('["kipping"]');
     expect(tagsOnConfirm(undefined, undefined)).toBe("[]");
+  });
+});
+
+describe("hintedStyle", () => {
+  it("explains the tag just picked while it's on", () => {
+    expect(hintedStyle("paused", ["slow", "paused"])).toBe("paused");
+  });
+  it("falls back to the last one on, or nothing", () => {
+    expect(hintedStyle("paused", ["hard", "slow"])).toBe("slow");
+    expect(hintedStyle(null, ["hard"])).toBeNull();
   });
 });

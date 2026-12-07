@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon } from "../../ui/Icon";
 import { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { P } from "../../P";
@@ -49,7 +49,7 @@ export const PresetTile = ({ title, color, selected, dimmed, seed, onPress, corn
         </P>
         {selected && !corner && (
           <View className="absolute items-center justify-center bg-white rounded-full top-2.5 right-2.5 size-[26px]">
-            <Ionicons name="checkmark" size={16} color={color} />
+            <Icon name="check" size={16} color={color} />
           </View>
         )}
         {corner && <View className="absolute top-1.5 right-1.5">{corner}</View>}

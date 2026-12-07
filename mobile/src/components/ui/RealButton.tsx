@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon, isControlIcon, type IconName } from "./Icon";
 import React from "react";
 import { Pressable, View } from "react-native";
 import { P } from "../P";
@@ -93,7 +93,7 @@ export const RealButton = ({
   variant?: RealButtonVariant;
   size?: RealButtonSize;
   disabled?: boolean;
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: IconName;
   className?: string;
   accessibilityLabel?: string;
   /** A preset colour in place of the variant's (e.g. Start workout); the lip is a darker shade of it */
@@ -169,7 +169,18 @@ export const RealButton = ({
           >
             {children ?? (
               <View className="flex-row items-center gap-2">
-                {icon && <Ionicons name={icon} size={18} color={textColor} />}
+                {icon && (
+                  <Icon
+                    name={icon}
+                    size={18}
+                    // On a grey button an object icon keeps its own colours
+                    color={
+                      variant === "neutral" && !color && !disabled && !isControlIcon(icon)
+                        ? undefined
+                        : textColor
+                    }
+                  />
+                )}
                 {title != null && (
                   <P
                     className={s.text}

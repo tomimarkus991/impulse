@@ -189,6 +189,8 @@ const parseExercise = (value: unknown, i: number): SelectExercise => {
     // Absent in backups made before the kg step: the library's is used
     loadStepKg: num(r.loadStepKg),
     timeStepSec: num(r.timeStepSec),
+    // Absent in backups made before warm-up suggestions could be turned off: on
+    warmups: r.warmups !== false,
   };
 };
 
@@ -275,6 +277,8 @@ const parseWorkoutExercise = (value: unknown, i: number): SelectWorkoutExercise 
     status: r.status as string,
     note: str(r.note),
     bumpUndone: bool(r.bumpUndone),
+    // Absent in backups made before the warm-up box
+    warmupPlan: str(r.warmupPlan),
   };
 };
 

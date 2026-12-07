@@ -26,6 +26,7 @@ export const planFromTemplate = (
     note: lastNotes.get(t.exerciseId) ?? t.note,
     plannedDrafts: null,
     bumpUndone: false,
+    warmupPlan: null,
   }));
 
 /** The event's preset: by id when stored, otherwise by title among non-archived presets (old events). */

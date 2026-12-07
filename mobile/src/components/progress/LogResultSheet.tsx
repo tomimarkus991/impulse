@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon } from "../ui/Icon";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { format, isToday } from "date-fns";
 import { router } from "expo-router";
@@ -93,7 +93,7 @@ const LoadButton = ({
         hitSlop={10}
         onPress={onClear}
       >
-        <Ionicons name="close-circle" size={18} color="#8e8e93" />
+        <Icon name="clear" size={18} color="#8e8e93" />
       </Pressable>
     )}
   </Pressable>

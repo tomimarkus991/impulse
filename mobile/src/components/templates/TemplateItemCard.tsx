@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon } from "../ui/Icon";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useRef, useState } from "react";
 import { Keyboard, Pressable, View } from "react-native";
@@ -523,8 +523,8 @@ const RestSection = ({
           className="flex-row items-center gap-1 px-2 h-7 rounded-[8px]"
           style={{ backgroundColor: locked ? "#3a2f12" : "#3a3a39" }}
         >
-          <Ionicons
-            name={locked ? "lock-closed" : "lock-open"}
+          <Icon
+            name={locked ? "lock" : "unlock"}
             size={13}
             color={locked ? "#FFD60A" : "#FFFFFF"}
           />
@@ -575,7 +575,7 @@ export const DoneButton = ({ onDone }: { onDone: () => void }) => (
   <RealButton
     variant="success"
     size="pillSm"
-    icon="checkmark"
+    icon="check"
     title="Done"
     onPress={() => {
       Keyboard.dismiss();
@@ -692,12 +692,7 @@ export const TemplateItemCard = ({
         <View className="flex-row items-center gap-2 pl-3 pr-2 min-h-[60px]">
           {/* Only while selecting, so it can't be mistaken for a "done" checkbox */}
           {selecting && !selectable && (
-            <Ionicons
-              name="copy-outline"
-              size={22}
-              color="#64D2FF"
-              accessibilityLabel="Copying from"
-            />
+            <Icon name="copy" size={22} color="#64D2FF" accessibilityLabel="Copying from" />
           )}
           {selecting && selectable && (
             <Pressable
@@ -707,8 +702,8 @@ export const TemplateItemCard = ({
               onPress={onToggleSelect}
               hitSlop={8}
             >
-              <Ionicons
-                name={selected ? "checkmark-circle" : "ellipse-outline"}
+              <Icon
+                name={selected ? "check-circle" : "circle"}
                 size={24}
                 color={selected ? "#0A84FF" : "#8e8e93"}
               />
@@ -733,7 +728,7 @@ export const TemplateItemCard = ({
               <P className="text-[17px]" numberOfLines={1}>
                 {prep && (
                   <>
-                    <Ionicons
+                    <Icon
                       name="flame"
                       size={15}
                       color="#FF9F0A"
@@ -752,7 +747,7 @@ export const TemplateItemCard = ({
                 <DoneButton onDone={onToggleOpen} />
               ) : (
                 <View className="flex-row items-center gap-1 px-2.5 h-8 rounded-[10px] bg-[#3a3a39]">
-                  <Ionicons name="create-outline" size={15} color="#fff" />
+                  <Icon name="edit" size={15} color="#fff" />
                   <P className="text-[14px] text-white" fontFamily="Rubik-Medium">
                     Edit
                   </P>
@@ -770,7 +765,7 @@ export const TemplateItemCard = ({
               className="items-center justify-center w-10 h-8 rounded-[9px] bg-[#3a3a39]"
               style={{ opacity: canMoveUp ? 1 : 0.25 }}
             >
-              <Ionicons name="arrow-up" size={20} color="#E5E5E7" />
+              <Icon name="arrow-up" size={20} color="#E5E5E7" />
             </Pressable>
             <Pressable
               accessibilityLabel="Move down"
@@ -780,7 +775,7 @@ export const TemplateItemCard = ({
               className="items-center justify-center w-10 h-8 rounded-[9px] bg-[#3a3a39]"
               style={{ opacity: canMoveDown ? 1 : 0.25 }}
             >
-              <Ionicons name="arrow-down" size={20} color="#E5E5E7" />
+              <Icon name="arrow-down" size={20} color="#E5E5E7" />
             </Pressable>
           </View>
         </View>
@@ -821,14 +816,14 @@ export const TemplateItemCard = ({
               <RealButton
                 variant="danger"
                 size="pillSm"
-                icon="trash-outline"
+                icon="trash"
                 title="Remove"
                 onPress={onRemove}
               />
               <RealButton
                 variant="neutral"
                 size="pillSm"
-                icon="copy-outline"
+                icon="copy"
                 title="Copy to…"
                 onPress={onCopy}
               />

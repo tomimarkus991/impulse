@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon, type IconName } from "../../ui/Icon";
 import { format, isToday } from "date-fns";
 import { eq } from "drizzle-orm";
 import { router } from "expo-router";
@@ -47,7 +47,7 @@ const ActionChip = ({
   onPress,
 }: {
   label: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   /** The icon tile's background */
   tile: string;
   iconColor: string;
@@ -80,7 +80,7 @@ const ActionChip = ({
           className="items-center justify-center rounded-[10px] size-9"
           style={{ backgroundColor: tile }}
         >
-          <Ionicons name={icon} size={18} color={iconColor} />
+          <Icon name={icon} size={18} color={iconColor} />
         </View>
         <P
           className="shrink text-[15px] text-[#E5E5E7]"
@@ -203,14 +203,14 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
               {
                 key: "colour",
                 label: "Colour",
-                icon: "color-palette-outline",
+                icon: "palette",
                 swatch: event.color,
                 onPress: () => setIsColorPickerModalVisible(true),
               },
               {
                 key: "delete",
                 label: "Delete event",
-                icon: "trash-outline",
+                icon: "trash",
                 destructive: true,
                 onPress: () => setAskDelete(true),
               },
@@ -229,11 +229,7 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
       >
         <HeroBackdrop />
         <View className="absolute top-4 right-4" style={{ zIndex: 1 }}>
-          <HeroIconButton
-            icon="ellipsis-horizontal"
-            label="More options"
-            onPress={() => setMenuOpen(true)}
-          />
+          <HeroIconButton icon="more" label="More options" onPress={() => setMenuOpen(true)} />
         </View>
         {/* Right padding keeps the date and title clear of the ··· button */}
         <P
@@ -412,7 +408,7 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
         {preset && !rest && (
           <ActionChip
             label="Edit routine"
-            icon="pencil"
+            icon="edit"
             tile="#4f8cff33"
             iconColor="#6fa0ff"
             onPress={() => {
@@ -463,7 +459,7 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
           body="It leaves the calendar. A workout you logged on it is kept."
           onCancel={() => setAskDelete(false)}
         >
-          <RealButton variant="danger" icon="trash-outline" title="Delete" onPress={removeEvent} />
+          <RealButton variant="danger" icon="trash" title="Delete" onPress={removeEvent} />
         </AskSheet>
       )}
       <ColorPicker

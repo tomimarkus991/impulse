@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon } from "../ui/Icon";
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import type { ExerciseKind, LoadStyle, SelectEquipment, Side } from "../../db/types";
@@ -25,9 +25,9 @@ import {
   toDraft,
   updateBlock,
 } from "../../workout/setBlocks";
-import { STYLE_TAGS, StyleTag, TAG_COLOR, TAG_LABEL } from "../../workout/setTags";
+import { hintedStyle, STYLE_TAGS, StyleTag, TAG_COLOR, TAG_LABEL } from "../../workout/setTags";
 import type { SetDraft } from "../../workout/types";
-import { TagChip, TagHeading } from "./SetNoteSheet";
+import { StyleHint, TagChip, TagHeading } from "./SetNoteSheet";
 import { P } from "../P";
 import { Lip } from "../ui/Lip";
 import { RealButton } from "../ui/RealButton";
@@ -214,7 +214,7 @@ const BigBlock = ({
                 onPress={onRemove}
                 hitSlop={10}
               >
-                <Ionicons name="close" size={16} color="#8e8e93" />
+                <Icon name="close" size={16} color="#8e8e93" />
               </Pressable>
             )}
           </View>
@@ -290,7 +290,7 @@ const BlockRow = ({
           className="items-center justify-center w-7"
           style={{ opacity: canRemove ? 1 : 0 }}
         >
-          <Ionicons name="close" size={18} color="#8e8e93" />
+          <Icon name="close" size={18} color="#8e8e93" />
         </Pressable>
       </View>
       {perRep && <NegativeSeconds block={block} onStepSeconds={onStepSeconds} inset />}
@@ -345,11 +345,7 @@ const AddTile = ({
               ½
             </P>
           ) : (
-            <Ionicons
-              name={type === "negative" ? "arrow-down" : "trending-down"}
-              size={15}
-              color="#111"
-            />
+            <Icon name={type === "negative" ? "arrow-down" : "trend-down"} size={15} color="#111" />
           )}
         </View>
         <P className="text-[14px] text-white" fontFamily="Rubik-SemiBold">
@@ -374,7 +370,7 @@ const WarmupChip = ({ on, onPress }: { on: boolean; onPress: () => void }) => (
       className="flex-row items-center gap-1 px-3 h-8 rounded-full"
       style={{ backgroundColor: on ? "#FF9F0A" : "#2c2c2b" }}
     >
-      <Ionicons name="flame" size={14} color={on ? "#1a1a19" : "#8e8e93"} />
+      <Icon name="flame" size={14} color={on ? "#1a1a19" : "#8e8e93"} />
       <P
         className="text-[13px]"
         fontFamily="Rubik-Medium"
@@ -454,6 +450,7 @@ export const SetEditor = ({
   const unseen = state.groups.find(g => !seen.has(g.side));
   // How the reps were done; saved with the set as its tags
   const [style, setStyle] = useState<StyleTag[]>(() => initial?.style ?? []);
+  const [pickedStyle, setPickedStyle] = useState<StyleTag | null>(null);
   const draft = (): SetDraft => ({ ...toDraft(state), ...(kind === "reps" ? { style } : {}) });
   // Swiping the sheet away keeps what was changed, even with a side not viewed yet
   const [opened] = useState(() => draftSnapshot(draft()));
@@ -627,23 +624,25 @@ export const SetEditor = ({
                 label={TAG_LABEL[tag]}
                 color={TAG_COLOR[tag]}
                 selected={style.includes(tag)}
-                onPress={() =>
+                onPress={() => {
+                  setPickedStyle(tag);
                   setStyle(s =>
                     s.includes(tag)
                       ? s.filter(t => t !== tag)
                       : STYLE_TAGS.filter(t => t === tag || s.includes(t))
-                  )
-                }
+                  );
+                }}
               />
             ))}
           </View>
+          <StyleHint tag={hintedStyle(pickedStyle, style)} />
         </View>
       )}
 
       {onTagOrNote && (
         <RealButton
           variant="neutral"
-          icon="pricetag-outline"
+          icon="tag"
           title="Tag or note"
           onPress={() => onTagOrNote(draft())}
         />
@@ -651,14 +650,14 @@ export const SetEditor = ({
       {unseen ? (
         <RealButton
           title={`Next: ${SIDE_LABEL[unseen.side]} side`}
-          icon="arrow-forward"
+          icon="arrow-right"
           onPress={() => showSide(unseen.side)}
         />
       ) : (
         <RealButton title="Save set" onPress={() => onSave(draft())} />
       )}
       {onDelete && (
-        <RealButton variant="danger" icon="trash-outline" title="Delete set" onPress={onDelete} />
+        <RealButton variant="danger" icon="trash" title="Delete set" onPress={onDelete} />
       )}
     </Sheet>
   );

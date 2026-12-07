@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon, type IconName } from "./Icon";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import React, { useEffect, useState } from "react";
 import { Image, LayoutChangeEvent, Pressable, StyleSheet, View } from "react-native";
@@ -13,13 +13,11 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-type IconName = React.ComponentProps<typeof Ionicons>["name"];
-
 const TABS: Record<string, { label: string; icon: IconName }> = {
-  index: { label: "Calendar", icon: "calendar-outline" },
-  progress: { label: "Progress", icon: "trending-up-outline" },
-  coach: { label: "Coach", icon: "sparkles-outline" },
-  presets: { label: "Presets", icon: "barbell-outline" },
+  index: { label: "Calendar", icon: "calendar" },
+  progress: { label: "Progress", icon: "trend" },
+  coach: { label: "Coach", icon: "sparkles" },
+  presets: { label: "Presets", icon: "barbell" },
 };
 
 const BAR_HEIGHT = 50;
@@ -66,8 +64,8 @@ const TabButton = ({
   }));
 
   const labelStyle = useAnimatedStyle(() => ({
-    opacity: shown.value,
-    transform: [{ scale: 0.7 + 0.3 * shown.value }],
+    // Every tab keeps its label; the ones not picked are dimmed like their icons
+    opacity: 0.3 + 0.7 * shown.value,
   }));
 
   return (
@@ -82,7 +80,8 @@ const TabButton = ({
       style={styles.tab}
     >
       <Animated.View style={iconStyle}>
-        <Ionicons name={icon} size={ICON_SIZE} color={selected ? "#FFFFFF" : "#E5E5E7"} />
+        {/* Only the picked tab is in colour */}
+        <Icon name={icon} size={ICON_SIZE} color={selected ? undefined : "#E5E5E7"} />
       </Animated.View>
       <Animated.Text style={[styles.label, labelStyle]} numberOfLines={1}>
         {label}
@@ -109,7 +108,10 @@ const makeSpecks = (): Speck[] =>
 
 const SpeckDot = ({ speck, progress }: { speck: Speck; progress: SharedValue<number> }) => {
   const style = useAnimatedStyle(() => {
-    const p = Math.min(1, Math.max(0, (progress.value * (PUFF_MS + MAX_DELAY) - speck.delay) / PUFF_MS));
+    const p = Math.min(
+      1,
+      Math.max(0, (progress.value * (PUFF_MS + MAX_DELAY) - speck.delay) / PUFF_MS)
+    );
     const out = 1 - (1 - p) ** 3; // fast out, slowing down
     return {
       opacity: p === 0 || p === 1 ? 0 : 0.9 * (1 - p ** 1.6),
@@ -199,7 +201,7 @@ export const ChalkTabBar = ({ state, emitter, navigateToTab, insets }: BottomTab
         {state.routes.map((route, index) => {
           const tab = TABS[route.name] ?? {
             label: route.name,
-            icon: "ellipse-outline",
+            icon: "circle",
           };
           const selected = state.index === index;
 

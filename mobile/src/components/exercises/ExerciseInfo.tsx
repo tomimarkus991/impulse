@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { type IconName } from "../ui/Icon";
 import React, { useMemo } from "react";
 import { View } from "react-native";
 import { parseAreas } from "../../db/exercises";
@@ -29,7 +29,7 @@ export const CornerButton = ({
   variant,
   style,
 }: {
-  icon: React.ComponentProps<typeof Ionicons>["name"];
+  icon: IconName;
   label: string;
   onPress: () => void;
   variant: "primary" | "success" | "neutral";

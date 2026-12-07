@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon } from "../src/components/ui/Icon";
 import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import Animated, {
@@ -50,7 +50,7 @@ const MoveArrows = ({
         className="px-1.5"
         style={{ opacity: canMoveUp ? 1 : 0.25 }}
       >
-        <Ionicons name="arrow-up" size={16} color="#a1a1a6" />
+        <Icon name="arrow-up" size={16} color="#a1a1a6" />
       </Pressable>
       <Pressable
         accessibilityLabel="Move down"
@@ -60,7 +60,7 @@ const MoveArrows = ({
         className="px-1.5"
         style={{ opacity: canMoveDown ? 1 : 0.25 }}
       >
-        <Ionicons name="arrow-down" size={16} color="#a1a1a6" />
+        <Icon name="arrow-down" size={16} color="#a1a1a6" />
       </Pressable>
     </View>
   </>
@@ -128,7 +128,7 @@ export default function EquipmentScreen() {
               onPress={() => setEditing("new")}
               className="items-center justify-center rounded-full size-11 bg-primary"
             >
-              <Ionicons name="add" size={22} color="#fff" />
+              <Icon name="add" size={22} color="#fff" />
             </Pressable>
           )
         }
@@ -140,7 +140,7 @@ export default function EquipmentScreen() {
             onPress={() => setEditing("new")}
             className="items-center justify-center rounded-full size-16 bg-primary"
           >
-            <Ionicons name="add" size={32} color="#fff" />
+            <Icon name="add" size={32} color="#fff" />
           </Pressable>
           <P className="text-center text-[#a1a1a6]">Add your first band</P>
         </View>
@@ -200,7 +200,7 @@ export default function EquipmentScreen() {
         >
           <RealButton
             variant="danger"
-            icon="trash-outline"
+            icon="trash"
             title="Remove"
             onPress={() => remove(askRemove)}
           />

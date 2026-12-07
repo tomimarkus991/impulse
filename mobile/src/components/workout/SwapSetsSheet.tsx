@@ -48,7 +48,7 @@ export const SwapSetsSheet = ({
         />
         {copy.then && <P className="text-[13px] text-[#8e8e93]">{copy.then}</P>}
       </View>
-      <RealButton icon="swap-horizontal" title={copy.button} onPress={() => onSwap(sets)} />
+      <RealButton icon="swap" title={copy.button} onPress={() => onSwap(sets)} />
     </Sheet>
   );
 };

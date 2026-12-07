@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon } from "../ui/Icon";
 import { Pressable, View } from "react-native";
 import { painInfo, type PainEntry } from "../../workout/pain";
 import { painSpotLabel, type PainSpot } from "../../workout/setTags";
@@ -178,7 +178,7 @@ export const PainPicker = ({
                     hitSlop={8}
                     onPress={() => onPick(spot)}
                   >
-                    <Ionicons name="close" size={18} color="#8e8e93" />
+                    <Icon name="close" size={18} color="#8e8e93" />
                   </Pressable>
                 </View>
                 {scores && <ScoreRow value={spot.score} onChange={n => onScore(spot, n)} />}

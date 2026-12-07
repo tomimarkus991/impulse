@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon } from "./Icon";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Lip } from "./Lip";
@@ -81,7 +81,7 @@ export const StepButton = ({
         style={{ opacity: disabled ? 0.4 : 1 }}
         faceStyle={{ alignItems: "center", justifyContent: "center" }}
       >
-        <Ionicons name={icon} size={size * 0.5} color="#fff" />
+        <Icon name={icon} size={size * 0.5} color="#fff" />
       </Lip>
     </Pressable>
   );

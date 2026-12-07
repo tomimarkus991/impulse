@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon } from "../ui/Icon";
 import { addWeeks, differenceInCalendarWeeks, format, startOfWeek } from "date-fns";
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -17,7 +17,7 @@ const Arrow = ({
   enabled,
   onPress,
 }: {
-  icon: "chevron-back" | "chevron-forward";
+  icon: "chevron-left" | "chevron-right";
   label: string;
   enabled: boolean;
   onPress: () => void;
@@ -31,12 +31,16 @@ const Arrow = ({
     className="size-8 items-center justify-center rounded-lg bg-[#3a3a39]"
     style={{ opacity: enabled ? 1 : 0.3 }}
   >
-    <Ionicons name={icon} size={16} color="#E5E5E7" />
+    <Icon name={icon} size={16} color="#E5E5E7" />
   </Pressable>
 );
 
 const weekTitle = (offset: number, start: Date) =>
-  offset === 0 ? "This week" : offset === -1 ? "Last week" : `Week of ${format(start, "d MMM yyyy")}`;
+  offset === 0
+    ? "This week"
+    : offset === -1
+      ? "Last week"
+      : `Week of ${format(start, "d MMM yyyy")}`;
 
 /**
  * A week's working sets per pattern, with a white tick at the 4-week average before it. Arrows
@@ -63,7 +67,7 @@ export const WeekVolumeCard = ({
     <View className="bg-[#2c2c2b] rounded-2xl p-3.5">
       <View className="flex-row items-center gap-2 mb-2.5">
         <Arrow
-          icon="chevron-back"
+          icon="chevron-left"
           label="Earlier week"
           enabled={offset > oldest}
           onPress={() => setOffset(offset - 1)}
@@ -76,7 +80,7 @@ export const WeekVolumeCard = ({
           {weekTitle(offset, start)} · sets
         </P>
         <Arrow
-          icon="chevron-forward"
+          icon="chevron-right"
           label="Later week"
           enabled={offset < 0}
           onPress={() => setOffset(offset + 1)}

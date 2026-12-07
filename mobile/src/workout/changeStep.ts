@@ -81,6 +81,7 @@ export const splitForStep = (
       status: "added",
       note: null,
       bumpUndone: false,
+      warmupPlan: null,
     },
     shifts: shiftsAfter(we, all, 1),
   };

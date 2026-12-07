@@ -276,6 +276,15 @@ export const setBumpUndone = (workoutExerciseId: string) => {
   markDataChanged();
 };
 
+/** The warm-up box's plan (see workout/warmup): the sets ＋ planned, [] once dismissed. */
+export const setWarmupPlan = (workoutExerciseId: string, plan: SetDraft[]) => {
+  db.update(workoutExercisesTable)
+    .set({ warmupPlan: JSON.stringify(plan) })
+    .where(eq(workoutExercisesTable.id, workoutExerciseId))
+    .run();
+  markDataChanged();
+};
+
 /** The kg the exercise started at last time (same preset first), for a new template item. */
 /** The exercise's last finished entry with sets, from this routine if it has one. */
 export const lastEntry = async (exerciseId: string, presetId: number) =>

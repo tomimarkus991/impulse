@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon, isControlIcon, type IconName } from "./Icon";
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, useReducedMotion, ZoomIn } from "react-native-reanimated";
@@ -9,7 +9,7 @@ import { cardLift } from "./RealButton";
 export type PopoverMenuItem = {
   key: string;
   label: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   /** A short grey line under the label saying what the item does */
   description?: string;
   destructive?: boolean;
@@ -100,7 +100,11 @@ export const PopoverMenu = ({
                   style={{ backgroundColor: item.swatch }}
                 />
               ) : (
-                <Ionicons name={item.icon} size={19} color={color} />
+                <Icon
+                  name={item.icon}
+                  size={19}
+                  color={isControlIcon(item.icon) ? color : undefined}
+                />
               )}
               <View className="shrink">
                 <P className="text-base" fontFamily="Rubik-Medium" style={{ color }}>

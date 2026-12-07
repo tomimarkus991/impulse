@@ -330,6 +330,20 @@
       "when": 1797513355063,
       "tag": "0046_workout_pauses",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1797513355064,
+      "tag": "0047_warmup_plan",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "6",
+      "when": 1797513355065,
+      "tag": "0048_exercise_warmups",
+      "breakpoints": true
     }
   ]
 }

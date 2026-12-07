@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon } from "./Icon";
 import { router } from "expo-router";
 import React, { ReactNode } from "react";
 import { Pressable, View } from "react-native";
@@ -22,7 +22,7 @@ export const ScreenHeader = ({
       }}
       className="items-center justify-center rounded-full size-11 bg-[#2c2c2b]"
     >
-      <Ionicons name="chevron-back" size={20} color="#E5E5E7" />
+      <Icon name="chevron-left" size={20} color="#E5E5E7" />
     </Pressable>
     <P className="flex-1 text-xl text-center" fontFamily="Rubik-SemiBold" numberOfLines={1}>
       {title}

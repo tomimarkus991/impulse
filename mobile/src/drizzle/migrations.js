@@ -48,6 +48,8 @@ import m0043 from './0043_logged_bodyweight_fix.sql';
 import m0044 from './0044_reverse_wrist_curl_weighted.sql';
 import m0045 from './0045_lone_supersets.sql';
 import m0046 from './0046_workout_pauses.sql';
+import m0047 from './0047_warmup_plan.sql';
+import m0048 from './0048_exercise_warmups.sql';
 
   export default {
     journal,
@@ -98,7 +100,9 @@ m0042,
 m0043,
 m0044,
 m0045,
-m0046
+m0046,
+m0047,
+m0048
     }
   }
   

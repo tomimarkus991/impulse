@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Icon } from "../src/components/ui/Icon";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { format, set } from "date-fns";
 import * as Notifications from "expo-notifications";
@@ -7,7 +7,12 @@ import React, { useEffect, useState } from "react";
 import { Alert, Linking, Platform, Pressable, ScrollView, Switch } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Backup, BackupError } from "../src/backup/backup";
-import { pickBackup, restoreBackup, saveBackupToFolder, shareBackup } from "../src/backup/fileBackup";
+import {
+  pickBackup,
+  restoreBackup,
+  saveBackupToFolder,
+  shareBackup,
+} from "../src/backup/fileBackup";
 import { P } from "../src/components/P";
 import { AskSheet } from "../src/components/ui/AskSheet";
 import { cardLift, RealButton } from "../src/components/ui/RealButton";
@@ -178,7 +183,7 @@ export default function SettingsScreen() {
 
         <Section title="Notifications">
           <Row
-            icon="notifications-outline"
+            icon="bell"
             title="Daily summary"
             subtitle="Lists the day's trainings"
             right={
@@ -192,7 +197,7 @@ export default function SettingsScreen() {
           />
           <Divider />
           <Row
-            icon="time-outline"
+            icon="clock"
             title="Time"
             disabled={!settings.enabled}
             onPress={() => setIsPickingTime(open => !open)}
@@ -204,7 +209,7 @@ export default function SettingsScreen() {
           />
           <Divider />
           <Row
-            icon="paper-plane-outline"
+            icon="send"
             title="Send a test"
             subtitle="Arrives in a few seconds"
             disabled={!settings.enabled}
@@ -234,7 +239,7 @@ export default function SettingsScreen() {
             className="flex-row items-center gap-3 p-4 rounded-[18px] bg-[#3a2a12]"
             style={cardLift}
           >
-            <Ionicons name="warning-outline" size={20} color="#eab308" />
+            <Icon name="warning" size={20} color="#eab308" />
             <P className="flex-1 text-[15px]">
               Notifications are turned off for Impulse. Tap to open system settings.
             </P>
@@ -243,14 +248,14 @@ export default function SettingsScreen() {
 
         <Section title="Training">
           <Row
-            icon="barbell-outline"
+            icon="barbell"
             title="Exercises"
             subtitle="Your exercise library"
             onPress={() => router.push("/exercises")}
           />
           <Divider />
           <Row
-            icon="git-commit-outline"
+            icon="commit"
             title="Equipment"
             subtitle="Your bands"
             onPress={() => router.push("/equipment")}
@@ -259,7 +264,7 @@ export default function SettingsScreen() {
             <>
               <Divider />
               <Row
-                icon="ellipse-outline"
+                icon="bubble"
                 title="Workout bubble over other apps"
                 subtitle="Clock and rest countdown while you use other apps"
                 right={
@@ -277,16 +282,20 @@ export default function SettingsScreen() {
 
         <Section title="Data">
           <Row
-            icon="save-outline"
+            icon="save"
             title="Back up"
-            subtitle={Platform.OS === "android" ? "Save to a folder or share it" : "Save to Files, Drive or another app"}
+            subtitle={
+              Platform.OS === "android"
+                ? "Save to a folder or share it"
+                : "Save to Files, Drive or another app"
+            }
             busy={busy === "backup"}
             disabled={busy != null && busy !== "backup"}
             onPress={onBackup}
           />
           <Divider />
           <Row
-            icon="download-outline"
+            icon="download"
             title="Import backup"
             subtitle="Replace everything with a backup file"
             busy={busy === "import"}
@@ -299,7 +308,7 @@ export default function SettingsScreen() {
         {__DEV__ && (
           <Section title="Dev">
             <Row
-              icon="timer-outline"
+              icon="timer"
               title="Test rest countdown"
               subtitle="10 s rest. Lock the phone to test the notification"
               onPress={() => startRestTimer(10, "dev-test", "Test rest")}
@@ -315,7 +324,7 @@ export default function SettingsScreen() {
         >
           <RealButton
             variant="danger"
-            icon="refresh-outline"
+            icon="refresh"
             title="Replace"
             onPress={() => {
               setAskReplace(null);
@@ -325,10 +334,14 @@ export default function SettingsScreen() {
         </AskSheet>
       )}
       {askBackup && (
-        <AskSheet title="Back up" body="Where should the backup go?" onCancel={() => setAskBackup(false)}>
+        <AskSheet
+          title="Back up"
+          body="Where should the backup go?"
+          onCancel={() => setAskBackup(false)}
+        >
           <RealButton
             variant="neutral"
-            icon="folder-outline"
+            icon="folder"
             title="Save to a folder"
             onPress={() => {
               setAskBackup(false);
@@ -337,7 +350,7 @@ export default function SettingsScreen() {
           />
           <RealButton
             variant="neutral"
-            icon="share-outline"
+            icon="share"
             title="Share…"
             onPress={() => {
               setAskBackup(false);
