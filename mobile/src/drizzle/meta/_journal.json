@@ -309,6 +309,13 @@
       "when": 1797254155063,
       "tag": "0043_logged_bodyweight_fix",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "6",
+      "when": 1797340555063,
+      "tag": "0044_reverse_wrist_curl_weighted",
+      "breakpoints": true
     }
   ]
 }
