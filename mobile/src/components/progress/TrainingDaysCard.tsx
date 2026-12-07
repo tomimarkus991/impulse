@@ -14,6 +14,7 @@ import Animated, {
 } from "react-native-reanimated";
 import type { Outcome } from "../../workout/progress/chart";
 import {
+  groupYears,
   historyDays,
   yearLayout,
   yearSummaries,
@@ -29,6 +30,8 @@ const GAP = 3;
 const STEP = CELL + GAP;
 const MONTH_GAP = 6;
 const LABELS_H = 16;
+/** About how wide a 10 px label character is */
+const LABEL_CHAR_W = 6;
 const BARS_H = 40;
 /** Weekday names, every other one, Monday on top like a calendar */
 const DAYS = ["Mon", "", "Wed", "", "Fri", "", "Sun"];
@@ -74,6 +77,22 @@ const dayText = (d: HeatDay) =>
 
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const endOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59);
+
+const Swatch = ({ color, label }: { color: string; label: string }) => (
+  <View className="flex-row items-center gap-1">
+    <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: color }} />
+    <P className="text-[11px] text-[#8e8e93]">{label}</P>
+  </View>
+);
+
+/** What each square's colour means, under every opened year */
+const DayLegend = () => (
+  <View className="flex-row flex-wrap mt-1.5" style={{ columnGap: 12, rowGap: 6 }}>
+    {LEGEND.map(([color, label]) => (
+      <Swatch key={label} color={color} label={label} />
+    ))}
+  </View>
+);
 
 /** Weeks to scroll to and outline for a moment; `at` changes on every tap so the same run replays */
 export type HeatFocus = { from: Date; to: Date; at: number };
@@ -138,6 +157,9 @@ const YearDays = ({
   const glow = useSharedValue(0);
   const glowStyle = useAnimatedStyle(() => ({ opacity: glow.value }));
   const gridW = Math.max(width - GAP, 0);
+  // A month with one week so far (December's first days) has a name wider than its column
+  const last = labels[labels.length - 1];
+  const contentW = Math.max(gridW, last ? last.x + last.text.length * LABEL_CHAR_W + 2 : 0);
 
   // The focused weeks inside this year, as an x range
   const inFocus = focus
@@ -186,10 +208,10 @@ const YearDays = ({
           onLayout={e => setViewWidth(e.nativeEvent.layout.width)}
           // This year opens on today; past years on January, unless a record outline moves it
           onContentSizeChange={() => {
-            if (!span && year === now.getFullYear()) scrollTo(gridW - viewWidth, false);
+            if (!span && year === now.getFullYear()) scrollTo(contentW - viewWidth, false);
           }}
         >
-          <View style={{ width: gridW }}>
+          <View style={{ width: contentW }}>
             <Pressable
               onPress={e => onPress(e.nativeEvent.locationX, e.nativeEvent.locationY)}
               accessibilityLabel={`${year}, day by day. Tap a day to see it`}
@@ -231,7 +253,7 @@ const YearDays = ({
             </Pressable>
             <View style={{ height: LABELS_H }}>
               {labels.map(l => (
-                <P key={l.x} className="absolute text-[10px] text-[#8e8e93]" style={{ left: l.x, top: 3 }}>
+                <P key={l.x} className="absolute text-[10px] text-[#8e8e93]" style={{ left: l.x, top: 3 }} numberOfLines={1}>
                   {l.text}
                 </P>
               ))}
@@ -260,6 +282,7 @@ const YearDays = ({
           </View>
         </ScrollView>
       </View>
+      <DayLegend />
       <View
         className="flex-row items-center gap-2 mt-2 px-2.5 py-2 rounded-[10px] bg-[#232325]"
         style={{ minHeight: 38 }}
@@ -366,7 +389,10 @@ export const TrainingDaysCard = ({
   );
   const years = useMemo(() => yearSummaries(days), [days]);
   const max = Math.max(1, ...years.flatMap(y => y.months.map(m => m.train + m.ill)));
+  const groups = useMemo(() => groupYears(years), [years]);
   const [open, setOpen] = useState(() => new Set([now.getFullYear()]));
+  // The older years, folded into one row, shown one by one; keyed by their newest year
+  const [unfolded, setUnfolded] = useState(() => new Set<number>());
   const rowY = useRef(new Map<number, number>());
 
   useEffect(() => {
@@ -376,6 +402,11 @@ export const TrainingDaysCard = ({
     setOpen(o => {
       const next = new Set(o);
       for (let y = from; y <= to; y++) next.add(y);
+      return next;
+    });
+    setUnfolded(u => {
+      const next = new Set(u);
+      for (const g of groups) if (g.kind === "older" && g.years.some(y => y.year >= from && y.year <= to)) next.add(g.years[0].year);
       return next;
     });
     // The newest focused year is the top one; reveal it once the drawers have opened
@@ -397,27 +428,71 @@ export const TrainingDaysCard = ({
   return (
     <View className="bg-[#2c2c2b] rounded-2xl p-3.5">
       <Label left="Training by year" right={years.length ? `since ${years[years.length - 1].year}` : undefined} />
-      {years.map((y, i) => (
-        <YearRow
-          key={y.year}
-          summary={y}
-          days={days}
-          max={max}
-          open={open.has(y.year)}
-          onToggle={() => toggle(y.year)}
-          now={now}
-          focus={focus && focus.from.getFullYear() <= y.year && focus.to.getFullYear() >= y.year ? focus : null}
-          first={i === 0}
-          onLayoutY={v => rowY.current.set(y.year, v)}
-        />
-      ))}
+      {groups.map((g, gi) => {
+        const row = (y: YearSummary, first: boolean) => (
+          <YearRow
+            key={y.year}
+            summary={y}
+            days={days}
+            max={max}
+            open={open.has(y.year)}
+            onToggle={() => toggle(y.year)}
+            now={now}
+            focus={focus && focus.from.getFullYear() <= y.year && focus.to.getFullYear() >= y.year ? focus : null}
+            first={first}
+            onLayoutY={v => rowY.current.set(y.year, v)}
+          />
+        );
+        if (g.kind === "year") return row(g.summary, gi === 0);
+        const key = g.years[0].year;
+        const newest = g.years[0].year;
+        const oldest = g.years[g.years.length - 1].year;
+        if (unfolded.has(key))
+          return [
+            ...g.years.map((y, i) => row(y, gi === 0 && i === 0)),
+            <Pressable
+              key={`fold-${key}`}
+              onPress={() =>
+                setUnfolded(u => {
+                  const next = new Set(u);
+                  next.delete(key);
+                  return next;
+                })
+              }
+              className="flex-row items-center justify-center gap-1 py-2.5 mb-1 rounded-lg border-t border-[#3a3a39] active:bg-[#3a3a39]"
+              accessibilityRole="button"
+              accessibilityLabel={`Fold ${oldest} to ${newest} away`}
+            >
+              <P className="text-[13px]" fontFamily="Rubik-Medium" style={{ color: "#8e8e93" }}>
+                Hide {oldest === newest ? newest : `${oldest}–${newest}`}
+              </P>
+              <Ionicons name="chevron-up" size={14} color="#8e8e93" />
+            </Pressable>,
+          ];
+        const n = g.years.reduce((a, y) => a + y.days, 0);
+        return (
+          <Pressable
+            key={`older-${key}`}
+            onPress={() => setUnfolded(u => new Set(u).add(key))}
+            className={`flex-row items-center justify-between py-3 active:opacity-70 ${gi === 0 ? "" : "border-t border-[#3a3a39]"}`}
+            accessibilityRole="button"
+            accessibilityLabel={`${oldest} to ${newest}, ${n} training days. Show these years`}
+          >
+            <P className="text-[17px]" fontFamily="Rubik-SemiBold" style={{ color: "#8e8e93" }}>
+              {newest === oldest ? newest : `${oldest}–${newest}`}
+            </P>
+            <View className="flex-row items-center gap-1">
+              <P className="text-[12px] text-[#8e8e93]">
+                {n} training {n === 1 ? "day" : "days"}
+              </P>
+              <Ionicons name="chevron-down" size={14} color="#8e8e93" />
+            </View>
+          </Pressable>
+        );
+      })}
       <View className="flex-row flex-wrap mt-1" style={{ columnGap: 12, rowGap: 6 }}>
-        {LEGEND.map(([color, label]) => (
-          <View key={label} className="flex-row items-center gap-1">
-            <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: color }} />
-            <P className="text-[11px] text-[#8e8e93]">{label}</P>
-          </View>
-        ))}
+        <Swatch color={BLUE} label="Training days a month" />
+        <Swatch color={INJURED} label="Sick or injured days" />
       </View>
     </View>
   );

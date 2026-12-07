@@ -225,3 +225,12 @@ export const yearLayout = (days: HeatDay[], year: number, step: number, monthGap
   /** `width` runs to the end of the last column's step, gap included */
   return { columns, labels, width: x };
 };
+
+export type YearGroup = { kind: "year"; summary: YearSummary } | { kind: "older"; years: YearSummary[] };
+
+/** Year rows, newest first: the `recent` latest years as their own rows, every older year folded into one. */
+export const groupYears = (years: YearSummary[], recent = 2): YearGroup[] => {
+  const groups: YearGroup[] = years.slice(0, recent).map(summary => ({ kind: "year", summary }));
+  if (years.length > recent) groups.push({ kind: "older", years: years.slice(recent) });
+  return groups;
+};

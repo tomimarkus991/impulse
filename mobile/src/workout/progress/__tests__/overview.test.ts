@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { format } from "date-fns";
-import { heatmap, historyDays, illnessByYear, weekCounts, weeksSince, weekStreaks, yearLayout, yearSummaries } from "../overview";
+import { groupYears, heatmap, historyDays, illnessByYear, weekCounts, weeksSince, weekStreaks, yearLayout, yearSummaries } from "../overview";
 import type { ProgressSet } from "../types";
 
 const at = (day: string) => `${day}T08:00:00.000Z`;
@@ -122,5 +122,16 @@ describe("year rows", () => {
     expect(labels).toEqual([{ x: 0, text: "Jan" }, { x: 54, text: "Feb" }]);
     // Week of 26 Jan holds 1 Feb but belongs to January (its first day in the year)
     expect(columns.map(c => c.x)).toEqual([0, 10, 20, 30, 40, 54]);
+  });
+});
+
+describe("groupYears", () => {
+  const y = (year: number) => ({ year, days: 100, sets: 0, off: 0, months: [] });
+  it("keeps the two latest years apart and folds every older one together", () => {
+    const groups = groupYears([y(2026), y(2025), y(2024), y(2023), y(2021)]);
+    expect(groups.map(g => (g.kind === "year" ? g.summary.year : g.years.map(x => x.year)))).toEqual([2026, 2025, [2024, 2023, 2021]]);
+  });
+  it("has nothing to fold with two years or fewer", () => {
+    expect(groupYears([y(2026), y(2025)]).every(g => g.kind === "year")).toBe(true);
   });
 });
