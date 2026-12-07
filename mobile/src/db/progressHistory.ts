@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, min, notInArray } from "drizzle-orm";
+import { and, asc, eq, inArray, min, ne, notInArray } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import type { BandUse } from "./types";
 import { workoutExercisesTable, workoutSetSegmentsTable, workoutSetsTable, workoutsTable } from "./schema";
@@ -7,8 +7,8 @@ import type { Outcome } from "../workout/progress/chart";
 import type { WorkoutSource } from "../workout/source";
 
 /**
- * Every working set (not a warm-up, not skipped) of every finished workout, oldest first, one join
- * so there is no parameter limit. Log results included; callers drop them where they don't count.
+ * Every working set (not a warm-up set, not in a routine's Warm-up section, not skipped) of every
+ * finished workout, oldest first, one join so there is no parameter limit. Log results included; callers drop them where they don't count.
  */
 export const loadProgressSets = async (): Promise<ProgressSet[]> => {
   const rows = await db
@@ -33,6 +33,8 @@ export const loadProgressSets = async (): Promise<ProgressSet[]> => {
       and(
         eq(workoutsTable.status, "finished"),
         eq(workoutSetsTable.warmup, false),
+        // Easy warm-up versions (low parallette pike push-ups) would drag the exercise's numbers down
+        ne(workoutExercisesTable.section, "warmup"),
         eq(workoutSetsTable.skipped, false)
       )
     )
