@@ -351,6 +351,13 @@
       "when": 1797513355066,
       "tag": "0049_warmup_step",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "6",
+      "when": 1797513355067,
+      "tag": "0050_goal",
+      "breakpoints": true
     }
   ]
 }

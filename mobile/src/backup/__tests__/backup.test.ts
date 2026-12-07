@@ -3,6 +3,7 @@ import type {
   SelectEquipment,
   SelectEvent,
   SelectExercise,
+  SelectGoal,
   SelectPain,
   SelectPreset,
   SelectTemplateItem,
@@ -68,7 +69,7 @@ describe("createBackup / parseBackup", () => {
   it.each([
     ["not JSON", "{oops"],
     ["another app", JSON.stringify({ app: "other", version: 1, events: [], presets: [] })],
-    ["a newer version", JSON.stringify({ app: "impulse", version: 4, events: [], presets: [] })],
+    ["a newer version", JSON.stringify({ app: "impulse", version: 5, events: [], presets: [] })],
     ["missing events", JSON.stringify({ app: "impulse", version: 1, presets: [] })],
     [
       "an event with a bad date",
@@ -223,13 +224,14 @@ const workoutData = {
     } satisfies SelectWorkoutSetSegment,
   ],
   pain: [] as SelectPain[],
+  goals: [] as SelectGoal[],
 };
 
 describe("backup v2", () => {
   it("round-trips all workout tables", () => {
     const backup = createBackup([event], [preset], now, workoutData);
 
-    expect(backup.version).toBe(3);
+    expect(backup.version).toBe(4);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -404,7 +406,7 @@ describe("backup v3", () => {
       ],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(3);
+    expect(backup.version).toBe(4);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -444,5 +446,96 @@ describe("backup v3", () => {
     const parsed = parseBackup(JSON.stringify(v2));
     expect(parsed.pain).toEqual([]);
     expect(parsed.sourceVersion).toBe(2);
+  });
+});
+
+const goalRow: SelectGoal = {
+  id: "g1",
+  exerciseId: "e1",
+  metric: "load",
+  value: 30,
+  minReps: 3,
+  tier: "iron",
+  createdAt: "2026-12-07T10:00:00.000Z",
+  archivedAt: null,
+};
+
+describe("backup v4", () => {
+  it("round-trips goals, archived ones included", () => {
+    const data = {
+      ...emptyWorkoutData(),
+      goals: [goalRow, { ...goalRow, id: "g2", archivedAt: "2026-12-08T10:00:00.000Z" }],
+    };
+    const backup = createBackup([event], [preset], now, data);
+    expect(backup.version).toBe(4);
+    expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
+  });
+
+  it("reads a goal with no minReps", () => {
+    const backup = createBackup([event], [preset], now, {
+      ...emptyWorkoutData(),
+      goals: [{ ...goalRow, metric: "reps", value: 12, minReps: null }],
+    });
+    const json = JSON.parse(JSON.stringify(backup));
+    delete json.goals[0].minReps;
+    delete json.goals[0].archivedAt;
+    expect(parseBackup(JSON.stringify(json)).goals[0]).toEqual({
+      ...goalRow,
+      metric: "reps",
+      value: 12,
+      minReps: null,
+    });
+  });
+
+  it("reads a v3 backup with its pain and no goals", () => {
+    const pain = {
+      id: "p1",
+      date: "2026-12-04",
+      kind: "joint",
+      part: "elbow",
+      side: null,
+      score: 6,
+      setId: null,
+      workoutId: null,
+      note: null,
+      reason: null,
+      workoutExerciseId: null,
+    };
+    const v3 = {
+      ...createBackup([event], [preset], now, { ...emptyWorkoutData(), pain: [pain] }),
+      version: 3,
+    } as Record<string, unknown>;
+    delete v3.goals;
+    const parsed = parseBackup(JSON.stringify(v3));
+    expect(parsed.goals).toEqual([]);
+    expect(parsed.pain).toEqual([pain]);
+    expect(parsed.sourceVersion).toBe(3);
+  });
+
+  it("rejects a v4 backup without goals", () => {
+    const backup = createBackup([event], [preset], now) as Record<string, unknown>;
+    delete backup.goals;
+    expect(() => parseBackup(JSON.stringify(backup))).toThrow("The backup is missing goals");
+  });
+
+  it.each([
+    ["an unknown metric", { metric: "speed" }],
+    ["a bad date", { createdAt: "soon" }],
+  ])("rejects a goal with %s", (_, change) => {
+    const backup = createBackup([event], [preset], now, {
+      ...emptyWorkoutData(),
+      goals: [{ ...goalRow, ...change }],
+    });
+    expect(() => parseBackup(JSON.stringify(backup))).toThrow(BackupError);
+  });
+
+  it("rejects a goal with no exercise", () => {
+    const backup = JSON.parse(
+      JSON.stringify(
+        createBackup([event], [preset], now, { ...emptyWorkoutData(), goals: [goalRow] })
+      )
+    );
+    delete backup.goals[0].exerciseId;
+    expect(() => parseBackup(JSON.stringify(backup))).toThrow(BackupError);
   });
 });

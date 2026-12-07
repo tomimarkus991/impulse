@@ -36,6 +36,7 @@ import {
 import { sortLayout } from "../../workout/templateLayout";
 import type { SetDraft } from "../../workout/types";
 import { P } from "../P";
+import { UnlockedSection, useWorkoutUnlocks } from "../achievements/UnlockedSection";
 import { HeroBackdrop, HeroIconButton } from "../presets/PresetHero";
 import { RealButton } from "../ui/RealButton";
 import { ReadinessBadge } from "./Battery";
@@ -167,6 +168,8 @@ export const FinishPage = ({
   const [busy, setBusy] = useState(false);
   const [celebrate, setCelebrate] = useState(celebrateOnOpen);
   const [rpe, setRpe] = useState(workout.rpe);
+  const [savedRpe, setSavedRpe] = useState(workout.rpe);
+  const unlocks = useWorkoutUnlocks(workout.id, savedRpe);
   const [usual, setUsual] = useState<UsualTimes | null>(null);
   const { reloadWorkoutStatus } = useEvent();
 
@@ -374,6 +377,11 @@ export const FinishPage = ({
 
   const sections: Section[] = [
     {
+      key: "achievements",
+      title: "Unlocked",
+      body: unlocks.length ? <UnlockedSection unlocks={unlocks} /> : null,
+    },
+    {
       key: "rpe",
       title: "How hard was it?",
       body: (
@@ -381,8 +389,11 @@ export const FinishPage = ({
           value={rpe}
           onChange={n => {
             setRpe(n);
-            // The calendar card's effort reads the workout status
-            updateWorkout(workout.id, { rpe: n }).then(reloadWorkoutStatus);
+            // The calendar card's effort reads the workout status; achievements re-check after the write
+            updateWorkout(workout.id, { rpe: n }).then(() => {
+              reloadWorkoutStatus();
+              setSavedRpe(n);
+            });
           }}
         />
       ),
@@ -402,8 +413,6 @@ export const FinishPage = ({
       title: "Time by section",
       body: times ? <SectionTimesCard times={times} usual={usual} /> : null,
     },
-    // Badges and PRs go here once achievements exist; until then the section stays hidden
-    { key: "achievements", title: "Achievements", body: null },
     { key: "exercises", title: "vs last time", body: timeline },
     { key: "template", title: `Update ${title}?`, body: lines.length ? checklist : null },
     {

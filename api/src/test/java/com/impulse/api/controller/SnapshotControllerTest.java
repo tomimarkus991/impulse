@@ -163,6 +163,24 @@ class SnapshotControllerTest extends IntegrationTest {
     }
 
     @Test
+    void putV4_isAcceptedWithGoals() throws Exception {
+        putSnapshot(token, SNAPSHOT_V2.replace("\"version\": 2", "\"version\": 4, \"pain\": [], \"goals\": []"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get(PATH).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(4))
+                .andExpect(jsonPath("$.goals").isEmpty());
+    }
+
+    @Test
+    void put_rejectsAV4BodyWithoutGoals() throws Exception {
+        putSnapshot(token, SNAPSHOT_V2.replace("\"version\": 2", "\"version\": 4, \"pain\": []"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("goals must be an array"));
+    }
+
+    @Test
     void put_rejectsAV3BodyWithoutPain() throws Exception {
         putSnapshot(token, SNAPSHOT_V2.replace("\"version\": 2", "\"version\": 3"))
                 .andExpect(status().isBadRequest())
@@ -204,9 +222,9 @@ class SnapshotControllerTest extends IntegrationTest {
 
     @Test
     void put_rejectsAWrongVersion() throws Exception {
-        putSnapshot(token, SNAPSHOT.replace("\"version\": 1", "\"version\": 4"))
+        putSnapshot(token, SNAPSHOT.replace("\"version\": 1", "\"version\": 5"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("version must be 1, 2 or 3"));
+                .andExpect(jsonPath("$.error").value("version must be 1, 2, 3 or 4"));
     }
 
     @Test

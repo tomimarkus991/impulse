@@ -199,3 +199,17 @@ export const painTable = sqliteTable("pain", {
   /** Set only on the spots of a skipped exercise ("Skip today") */
   workoutExerciseId: text(),
 });
+
+/** The user's own achievement goals (achievements spec 3.5); deleting one sets archivedAt. */
+export const goalTable = sqliteTable("goal", {
+  id: text().primaryKey(),
+  exerciseId: text().notNull(),
+  metric: text().notNull(), // load | reps | hold | no_band
+  /** kg, reps or seconds; 0 for no_band */
+  value: real().notNull(),
+  /** load: reps at that load; no_band: the reps (or seconds) needed */
+  minReps: int(),
+  tier: text().notNull(),
+  createdAt: text().notNull(),
+  archivedAt: text(),
+});

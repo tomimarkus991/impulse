@@ -1,7 +1,12 @@
 import { and, asc, eq, inArray, min, ne, notInArray } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import type { BandUse } from "./types";
-import { workoutExercisesTable, workoutSetSegmentsTable, workoutSetsTable, workoutsTable } from "./schema";
+import {
+  workoutExercisesTable,
+  workoutSetSegmentsTable,
+  workoutSetsTable,
+  workoutsTable,
+} from "./schema";
 import type { ProgressSet } from "../workout/progress/types";
 import type { Outcome } from "../workout/progress/chart";
 import type { WorkoutSource } from "../workout/source";
@@ -17,6 +22,7 @@ export const loadProgressSets = async (): Promise<ProgressSet[]> => {
       workoutId: workoutsTable.id,
       exerciseId: workoutExercisesTable.exerciseId,
       startedAt: workoutsTable.startedAt,
+      completedAt: workoutSetsTable.completedAt,
       source: workoutsTable.source,
       bodyweightKg: workoutsTable.bodyweightKg,
       readiness: workoutsTable.readiness,
@@ -32,7 +38,10 @@ export const loadProgressSets = async (): Promise<ProgressSet[]> => {
     })
     .from(workoutSetSegmentsTable)
     .innerJoin(workoutSetsTable, eq(workoutSetsTable.id, workoutSetSegmentsTable.workoutSetId))
-    .innerJoin(workoutExercisesTable, eq(workoutExercisesTable.id, workoutSetsTable.workoutExerciseId))
+    .innerJoin(
+      workoutExercisesTable,
+      eq(workoutExercisesTable.id, workoutSetsTable.workoutExerciseId)
+    )
     .innerJoin(workoutsTable, eq(workoutsTable.id, workoutExercisesTable.workoutId))
     .where(
       and(
@@ -52,15 +61,26 @@ export const loadProgressSets = async (): Promise<ProgressSet[]> => {
 
   const sets = new Map<string, ProgressSet>();
   for (const r of rows) {
-    const set =
-      sets.get(r.setId) ??
-      { setId: r.setId, workoutId: r.workoutId, exerciseId: r.exerciseId, startedAt: r.startedAt,
-        source: r.source as WorkoutSource, bodyweightKg: r.bodyweightKg,
-        tags: r.tags, restSec: r.restSec, readiness: r.readiness, rpe: r.rpe, segments: [] };
+    const set = sets.get(r.setId) ?? {
+      setId: r.setId,
+      workoutId: r.workoutId,
+      exerciseId: r.exerciseId,
+      startedAt: r.startedAt,
+      completedAt: r.completedAt,
+      source: r.source as WorkoutSource,
+      bodyweightKg: r.bodyweightKg,
+      tags: r.tags,
+      restSec: r.restSec,
+      readiness: r.readiness,
+      rpe: r.rpe,
+      segments: [],
+    };
     set.segments.push({
       kind: r.kind as ProgressSet["segments"][number]["kind"],
       side: r.side as ProgressSet["segments"][number]["side"],
-      reps: r.reps, seconds: r.seconds, loadKg: r.loadKg,
+      reps: r.reps,
+      seconds: r.seconds,
+      loadKg: r.loadKg,
       bands: JSON.parse(r.bands) as BandUse[],
     });
     sets.set(r.setId, set);
@@ -89,7 +109,10 @@ export const loadFirstWorkoutAt = async (): Promise<string | null> => {
     .select({ at: min(workoutsTable.startedAt) })
     .from(workoutsTable)
     .where(
-      and(eq(workoutsTable.status, "finished"), notInArray(workoutsTable.source, ["log", "timer", "calendar"]))
+      and(
+        eq(workoutsTable.status, "finished"),
+        notInArray(workoutsTable.source, ["log", "timer", "calendar"])
+      )
     );
   return r?.at ?? null;
 };

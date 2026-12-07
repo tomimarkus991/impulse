@@ -4,6 +4,7 @@ import {
   equipmentTable,
   eventsTable,
   exercisesTable,
+  goalTable,
   painTable,
   presetsTable,
   templateItemsTable,
@@ -26,6 +27,7 @@ export const buildLocalSnapshot = async (now = new Date()): Promise<Backup> => {
     workoutSets,
     workoutSetSegments,
     pain,
+    goals,
   ] = await Promise.all([
     db.select().from(eventsTable),
     db.select().from(presetsTable),
@@ -37,6 +39,7 @@ export const buildLocalSnapshot = async (now = new Date()): Promise<Backup> => {
     db.select().from(workoutSetsTable),
     db.select().from(workoutSetSegmentsTable),
     db.select().from(painTable),
+    db.select().from(goalTable),
   ]);
 
   return createBackup(events, presets, now, {
@@ -48,5 +51,6 @@ export const buildLocalSnapshot = async (now = new Date()): Promise<Backup> => {
     workoutSets,
     workoutSetSegments,
     pain,
+    goals,
   });
 };

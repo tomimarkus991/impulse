@@ -30,7 +30,7 @@ const enter = FadeIn.duration(180).easing(Easing.out(Easing.cubic));
 type Panel = "kg" | "band" | null;
 
 /** A labelled row that opens a picker: the label left, the value and › right */
-const FieldRow = ({
+export const FieldRow = ({
   label,
   value,
   onPress,
