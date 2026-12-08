@@ -1,5 +1,5 @@
 import { addDays, format } from "date-fns";
-import { and, count, eq, inArray, max, ne } from "drizzle-orm";
+import { and, count, desc, eq, inArray, like, max, ne } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { db } from "../../app/_layout";
 import { markDataChanged } from "../sync/upload";
@@ -177,6 +177,39 @@ export const recordOverride = (key: string, level: number) => {
 export const undoAction = (id: string) => {
   undoActionTx(db, id);
   markDataChanged();
+};
+
+/**
+ * Before a workout that never finished is deleted (cancelled, discarded): the fixes written into
+ * it weren't trained, so each goes back to where it was. A one-time fix is queued again; an
+ * ease-in steps back and points at the workout before that has it. A finished workout's fixes stay
+ * used, so deleting an old workout can't bring back a fix weeks later.
+ */
+export const reopenFixesTx = (tx: Tx, workoutId: string) => {
+  const [w] = tx
+    .select({ status: workoutsTable.status })
+    .from(workoutsTable)
+    .where(eq(workoutsTable.id, workoutId))
+    .all();
+  if (!w || w.status === "finished") return;
+  for (const a of actionsSync(tx)) {
+    if (a.appliedWorkoutId !== workoutId || a.undoneAt || !a.fix) continue;
+    const [before] = tx
+      .select({ id: workoutsTable.id })
+      .from(workoutExercisesTable)
+      .innerJoin(workoutsTable, eq(workoutsTable.id, workoutExercisesTable.workoutId))
+      .where(
+        and(ne(workoutsTable.id, workoutId), like(workoutExercisesTable.guardrail, `%"${a.id}"%`))
+      )
+      .orderBy(desc(workoutsTable.startedAt))
+      .limit(1)
+      .all();
+    const fix = a.fix.kind === "easeIn" ? { ...a.fix, step: Math.max(0, a.fix.step - 1) } : a.fix;
+    tx.update(guardrailActionTable)
+      .set({ fix: serializeFix(fix, a.warning), appliedWorkoutId: before?.id ?? null })
+      .where(eq(guardrailActionTable.id, a.id))
+      .run();
+  }
 };
 
 // ---------- apply ----------

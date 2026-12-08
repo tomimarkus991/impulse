@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "../../../app/_layout";
 import { applyGuardrailFixes } from "../guardrails";
 import { undoGuardrailOnExercise, undoGuardrailOnWorkout } from "../guardrailUndo";
+import { deleteWorkout } from "../workouts";
 import {
   exercisesTable,
   guardrailActionTable,
@@ -235,5 +236,50 @@ describe("Undo", () => {
     undoGuardrailOnWorkout(W, "l");
     expect([row("we1").plannedSets, row("we2").plannedSets]).toEqual([3, 4]);
     expect(act("l").undoneAt).not.toBeNull();
+  });
+});
+
+describe("deleting a workout", () => {
+  it("gives a one-time fix back to the next workout when the workout never finished", () => {
+    action("l", { kind: "lighter" });
+    apply();
+    deleteWorkout(W);
+    expect(act("l").appliedWorkoutId).toBeNull();
+  });
+
+  it("steps an ease-in back to the workout before", () => {
+    workout("w-prev", "finished", "2026-12-06T10:00:00.000Z");
+    db.insert(workoutExercisesTable)
+      .values({
+        id: "prev1",
+        workoutId: "w-prev",
+        exerciseId: "squat",
+        position: 0,
+        plannedSets: 2,
+        status: "planned",
+        guardrail: JSON.stringify({
+          actionIds: ["e"],
+          plannedSetsBefore: 3,
+          loadPct: 0.6,
+          noBump: true,
+          added: false,
+          skipped: false,
+          undone: false,
+        }),
+      })
+      .run();
+    action("e", { kind: "easeIn", step: 1 }, { appliedWorkoutId: "w-prev" });
+    apply();
+    expect(act("e")).toMatchObject({ appliedWorkoutId: W, fix: { step: 2 } });
+    deleteWorkout(W);
+    expect(act("e")).toMatchObject({ appliedWorkoutId: "w-prev", fix: { step: 1 } });
+  });
+
+  it("leaves the fixes of a finished workout used", () => {
+    action("l", { kind: "lighter" });
+    apply();
+    db.update(workoutsTable).set({ status: "finished" }).where(eq(workoutsTable.id, W)).run();
+    deleteWorkout(W);
+    expect(act("l").appliedWorkoutId).toBe(W);
   });
 });
