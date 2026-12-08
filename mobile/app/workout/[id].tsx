@@ -524,7 +524,13 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const once = (run: () => void) => {
     if (guardrailBusy.current) return;
     guardrailBusy.current = true;
-    run();
+    try {
+      run();
+    } catch (e) {
+      // A failed write brings no reload, so the buttons must not stay blocked
+      guardrailBusy.current = false;
+      throw e;
+    }
   };
   const actionsById = useMemo(
     () => new Map((guardrails.data?.actions ?? []).map(a => [a.id, a])),
