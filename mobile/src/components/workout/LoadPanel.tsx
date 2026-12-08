@@ -93,6 +93,40 @@ export const LoadPanel = ({
   );
 };
 
+/** "Gornation, band 2, 5–15 kg": a band chip read aloud */
+export const bandLabel = (b: SelectEquipment) =>
+  [b.brand?.trim(), b.name, formatAssist(b.assistKg, b.assistKgMax)].filter(Boolean).join(", ");
+
+/** One band: its picture, brand and name, then its kg; blue while in use */
+export const BandChip = ({ band: b, on }: { band: SelectEquipment; on: boolean }) => {
+  const brand = brandOf(b.brand);
+  const kg = formatAssist(b.assistKg, b.assistKgMax);
+  return (
+    // Two rows: the brand and name, then the band's kg
+    <View
+      className="flex-row items-center gap-2 pl-2.5 pr-3 py-1.5 min-h-9 rounded-[12px]"
+      style={{ backgroundColor: on ? "#0A84FF" : "#3a3a39" }}
+    >
+      <BandPicture image={b.image} color={b.color} size={20} />
+      <View>
+        <View className="flex-row items-center gap-1">
+          {brand ? (
+            <>
+              <Logo brand={brand} size={brand.tint ? 14 : 16} tint={brand.tint} />
+              <P className="text-[14px] text-white">· {b.name}</P>
+            </>
+          ) : (
+            <P className="text-[14px] text-white">
+              {b.brand?.trim() ? `${b.brand.trim()} · ${b.name}` : b.name}
+            </P>
+          )}
+        </View>
+        {kg && <P className="text-[11px] text-white/65">{kg}</P>}
+      </View>
+    </View>
+  );
+};
+
 /**
  * The user's bands as chips (tap to use or drop one), or a link to add some.
  * Collapsed it shows only the bands in use plus "+ Band", so five bands don't fill the editor;
@@ -121,39 +155,16 @@ export const BandChips = ({
   return (
     <View className="flex-row flex-wrap gap-2">
       {shown.map(b => {
-        const use = value.bands.find(u => u.equipmentId === b.id);
-        const brand = brandOf(b.brand);
-        const kg = formatAssist(b.assistKg, b.assistKgMax);
+        const on = value.bands.some(u => u.equipmentId === b.id);
         return (
           <Pressable
             key={b.id}
             accessibilityRole="checkbox"
-            accessibilityState={{ checked: !!use }}
-            accessibilityLabel={[b.brand?.trim(), b.name, kg].filter(Boolean).join(", ")}
+            accessibilityState={{ checked: on }}
+            accessibilityLabel={bandLabel(b)}
             onPress={() => onChange({ ...value, bands: toggleBand(value.bands, b.id) })}
           >
-            {/* Two rows: the brand and name, then the band's kg */}
-            <View
-              className="flex-row items-center gap-2 pl-2.5 pr-3 py-1.5 min-h-9 rounded-[12px]"
-              style={{ backgroundColor: use ? "#0A84FF" : "#3a3a39" }}
-            >
-              <BandPicture image={b.image} color={b.color} size={20} />
-              <View>
-                <View className="flex-row items-center gap-1">
-                  {brand ? (
-                    <>
-                      <Logo brand={brand} size={brand.tint ? 14 : 16} tint={brand.tint} />
-                      <P className="text-[14px] text-white">· {b.name}</P>
-                    </>
-                  ) : (
-                    <P className="text-[14px] text-white">
-                      {b.brand?.trim() ? `${b.brand.trim()} · ${b.name}` : b.name}
-                    </P>
-                  )}
-                </View>
-                {kg && <P className="text-[11px] text-white/65">{kg}</P>}
-              </View>
-            </View>
+            <BandChip band={b} on={on} />
           </Pressable>
         );
       })}

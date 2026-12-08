@@ -160,9 +160,57 @@ describe("warmupSets", () => {
       expect(warmupSets(input({ ...pull, first: set(10, null), bands }))).toEqual([]);
     });
 
-    it("gives nothing when the working set already uses a band", () => {
+    it("warms up on a stronger band when the working set already uses one", () => {
       const banded = set(5, null, [{ equipmentId: "light", wraps: 1 }]);
-      expect(warmupSets(input({ ...pull, first: banded, bands }))).toEqual([]);
+      expect(show(warmupSets(input({ ...pull, first: banded, bands })))).toEqual([
+        "band:heavy × 4",
+      ]);
+    });
+  });
+
+  describe("a banded working set", () => {
+    // The user's bands: helps of about 4.5, 10 and 20 kg
+    const pistol = {
+      exerciseId: "elevated-pistol",
+      pattern: "legs",
+      loadStyle: "bodyweight" as const,
+      bodyweightKg: 78,
+      bands: [
+        { id: "b1", assistKg: 2, assistKgMax: 7 },
+        { id: "b2", assistKg: 5, assistKgMax: 15 },
+        { id: "b3", assistKg: 10, assistKgMax: 30 },
+      ],
+    };
+    const on = (reps: number, band: string) => set(reps, null, [{ equipmentId: band, wraps: 1 }]);
+
+    it("adds band help: one set of 4 when both steps land on the strongest band", () => {
+      expect(show(warmupSets(input({ ...pistol, first: on(6, "b1") })))).toEqual(["band:b3 × 4"]);
+    });
+
+    it("ramps through two stronger bands when they differ, merging steps on the same band", () => {
+      const bands = [...pistol.bands, { id: "b4", assistKg: 30, assistKgMax: 50 }];
+      expect(show(warmupSets(input({ ...pistol, bands, first: on(5, "b1") })))).toEqual([
+        "band:b4 × 4",
+        "band:b3 × 2",
+      ]);
+    });
+
+    it("never picks a band that helps less than today's", () => {
+      expect(warmupSets(input({ ...pistol, first: on(6, "b3") }))).toEqual([]);
+    });
+
+    it("does the next stronger band once without a bodyweight", () => {
+      expect(
+        show(warmupSets(input({ ...pistol, bodyweightKg: null, first: on(6, "b1") })))
+      ).toEqual(["band:b2 × 5"]);
+    });
+
+    it("keeps only the last step when the legs already worked today", () => {
+      const bands = [...pistol.bands, { id: "b4", assistKg: 30, assistKgMax: 50 }];
+      const earlier = [{ exerciseId: "squat", pattern: "legs" }];
+      expect(show(warmupSets(input({ ...pistol, bands, earlier, first: on(5, "b1") })))).toEqual([
+        "band:b3 × 2",
+      ]);
     });
   });
 });

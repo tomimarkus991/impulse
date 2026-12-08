@@ -97,6 +97,49 @@ const closestBand = (bands: WarmupBand[], kg: number) => {
     .reduce((best, b) => (Math.abs(mid(b) - kg) < Math.abs(mid(best) - kg) ? b : best));
 };
 
+const midOf = (b: WarmupBand) =>
+  b.assistKgMax != null ? (b.assistKg! + b.assistKgMax) / 2 : b.assistKg!;
+
+/**
+ * A working set that already has a band (an elevated pistol squat with a light band): the same
+ * move with more band help. The work is about bodyweight minus the band's help, ramped like Rule 3:
+ * each step picks the band whose help leaves that share of the work, but only bands helping more
+ * than today's. Two steps on the same band become one set of 4. With no bodyweight, the next
+ * stronger band once. Rule 4's reasoning carried to any banded move: unverified.
+ */
+const bandedSets = (input: WarmupInput, first: SetDraft, reps: number): SetDraft[] => {
+  const rated = input.bands.filter(b => b.assistKg != null);
+  const byId = new Map(rated.map(b => [b.id, b]));
+  const used = first.segments[0].bands;
+  // A band without a rating: its help is unknown, so no step can be picked
+  if (used.some(u => !byId.has(u.equipmentId))) return [];
+  const help = used.reduce((kg, u) => kg + midOf(byId.get(u.equipmentId)!) * u.wraps, 0);
+  const stronger = rated.filter(b => midOf(b) > help);
+  if (!stronger.length) return [];
+  const one = (b: WarmupBand, r: number) =>
+    warmupOf(first, r, null, [{ equipmentId: b.id, wraps: 1 }]);
+  const bw = input.bodyweightKg;
+  if (bw == null || bw <= help)
+    return [
+      one(
+        stronger.reduce((a, b) => (midOf(b) < midOf(a) ? b : a)),
+        5
+      ),
+    ];
+  const work = bw - help;
+  const picked = shorten(ramp(reps), input).map(([p, r]) => ({
+    band: closestBand(stronger, bw - p * work),
+    reps: Math.min(r, 6, reps),
+  }));
+  const merged: { band: WarmupBand; reps: number }[] = [];
+  for (const step of picked) {
+    const last = merged.at(-1);
+    if (last?.band.id === step.band.id) last.reps = Math.min(4, reps);
+    else merged.push({ ...step });
+  }
+  return merged.map(m => one(m.band, m.reps));
+};
+
 export const warmupSets = (input: WarmupInput): SetDraft[] => {
   const { first } = input;
   const seg = first?.segments[0];
@@ -119,8 +162,7 @@ export const warmupSets = (input: WarmupInput): SetDraft[] => {
     return sets;
   }
 
-  // Bodyweight with a band already on the working set: no rule for that
-  if (seg.bands.length) return [];
+  if (seg.bands.length) return bandedSets(input, first, reps);
 
   if (w > 0) {
     if (bw == null) {

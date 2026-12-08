@@ -2,15 +2,14 @@ import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import {
   bumpAmount,
-  bumpKg,
-  WARMUP_WAY_LABELS,
+  WARMUP_MODE_LABELS,
   warmupDefaults,
-  withBand,
+  withLoad,
   type AddWarmupContext,
-  type WarmupWay,
+  type WarmupMode,
 } from "../../workout/addWarmup";
 import { formatSet } from "../../workout/formatSet";
-import type { ExerciseKind, LoadStyle } from "../../db/types";
+import type { ExerciseKind, LoadStyle, SelectEquipment } from "../../db/types";
 import type { SetDraft } from "../../workout/types";
 import type { StepChoice } from "../../workout/warmup";
 import { LevelTag } from "../exercises/LevelBars";
@@ -21,6 +20,7 @@ import { RealButton } from "../ui/RealButton";
 import { Sheet, SheetScrollView } from "../ui/Sheet";
 import { StepButton } from "../ui/StepButton";
 import { Group, Row } from "./ExerciseMenuSheet";
+import { BandChip, LoadPanel } from "./LoadPanel";
 
 const WARMUP_COLOR = "#FF9F0A";
 
@@ -30,48 +30,98 @@ const Label = ({ children }: { children: string }) => (
   <P className="mt-3 mb-1.5 text-[13px] uppercase tracking-wider text-[#8e8e93]">{children}</P>
 );
 
+/** A set's kg and bands, read-only, with "Change" opening the load panel */
+const LoadLine = ({
+  set,
+  bands,
+  loadStyle,
+  onChange,
+}: {
+  set: SetDraft;
+  bands: SelectEquipment[];
+  loadStyle: LoadStyle;
+  onChange: () => void;
+}) => {
+  const { loadKg, bands: used } = set.segments[0];
+  const plus = loadStyle === "bodyweight" ? "+" : "";
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Change the load"
+      onPress={onChange}
+      className="flex-row items-center gap-2 p-1.5 pl-2 rounded-[12px] bg-[#1c1c1e]"
+    >
+      <View className="flex-row flex-wrap flex-1 gap-1.5">
+        {used.map(u => {
+          const band = bands.find(b => b.id === u.equipmentId);
+          return band ? <BandChip key={u.equipmentId} band={band} on /> : null;
+        })}
+        {loadKg ? (
+          <P className="self-center text-[15px]" fontFamily="Rubik-SemiBold">
+            {plus}
+            {loadKg} kg
+          </P>
+        ) : null}
+        {!used.length && !loadKg && (
+          <P className="self-center text-[14px] text-[#a1a1a6]">
+            {loadStyle === "bodyweight" ? "Bodyweight, no band" : "No weight"}
+          </P>
+        )}
+      </View>
+      {/* Colour in style: a colour class loses to P's own text colour */}
+      <P className="pr-1.5 text-[14px]" fontFamily="Rubik-Medium" style={{ color: "#0A84FF" }}>
+        Change
+      </P>
+    </Pressable>
+  );
+};
+
 /**
- * "Add warm-up" from an exercise's ⋯ menu: pick how to make it easier (fewer reps, less weight, a
- * band, an easier step), adjust the sets, and add them as the exercise's warm-up sets.
+ * "Add warm-up" from an exercise's ⋯ menu: opens with the warm-up rules' sets. Each set's reps,
+ * kg and bands can be changed in any mix, or the warm-up done as an easier step instead.
  */
 export const AddWarmupSheet = ({
   name,
-  ways,
   context,
   steps,
   currentStepId,
   loadStyle,
   bands,
   bandNames,
+  onAddBands,
   onAdd,
   onClose,
 }: {
   name: string;
-  ways: WarmupWay[];
   context: AddWarmupContext;
   /** Easier steps of the exercise's ladders, easiest first */
   steps: WarmupStepOption[];
   /** The step its warm-ups are done on now, picked first */
   currentStepId: string | null;
   loadStyle: LoadStyle;
-  bands: { id: string; name: string }[];
+  bands: SelectEquipment[];
   bandNames: Map<string, string>;
+  onAddBands: () => void;
   /** The sets, and the step they are done as (null: the exercise itself) */
   onAdd: (sets: SetDraft[], stepId: string | null) => void;
   onClose: () => void;
 }) => {
-  const [way, setWay] = useState<WarmupWay>(ways[0]);
+  const modes: WarmupMode[] = steps.length ? ["same", "step"] : ["same"];
+  const [mode, setMode] = useState<WarmupMode>("same");
+  // The set whose load panel is open
+  const [editing, setEditing] = useState<number | null>(null);
   // The step closest to the exercise: the last one, unless one was picked before
   const [stepId, setStepId] = useState(
     steps.find(s => s.id === currentStepId)?.id ?? steps.at(-1)?.id ?? null
   );
   const step = steps.find(s => s.id === stepId);
-  const defaults = (w: WarmupWay, s = step) => warmupDefaults(w, context, s);
-  const [sets, setSets] = useState<SetDraft[]>(() => defaults(ways[0]));
+  const defaults = (m: WarmupMode, s = step) => warmupDefaults(m, context, s);
+  const [sets, setSets] = useState<SetDraft[]>(() => defaults("same"));
 
-  const pickWay = (w: WarmupWay) => {
-    setWay(w);
-    setSets(defaults(w));
+  const pickMode = (m: WarmupMode) => {
+    setMode(m);
+    setEditing(null);
+    setSets(defaults(m));
   };
   const pickStep = (s: WarmupStepOption) => {
     setStepId(s.id);
@@ -79,9 +129,8 @@ export const AddWarmupSheet = ({
   };
   const change = (i: number, next: SetDraft) =>
     setSets(list => list.map((s, j) => (j === i ? next : s)));
-  const band = way === "band" ? (sets[0]?.segments[0]?.bands[0]?.equipmentId ?? null) : null;
   const shownLoad: LoadStyle =
-    way === "step" ? ((step?.loadStyle as LoadStyle) ?? loadStyle) : loadStyle;
+    mode === "step" ? ((step?.loadStyle as LoadStyle) ?? loadStyle) : loadStyle;
   const text = (s: SetDraft) =>
     formatSet(s.segments, context.kind as ExerciseKind, shownLoad, bandNames);
   const unit = context.kind === "time" ? "seconds" : "reps";
@@ -92,13 +141,17 @@ export const AddWarmupSheet = ({
         <P className="text-xl" fontFamily="Rubik-SemiBold">
           Warm up for {name}
         </P>
-        <Label>Make it easier with</Label>
-        <ChoiceChips
-          options={ways.map(w => ({ value: w, label: WARMUP_WAY_LABELS[w] }))}
-          value={way}
-          onChange={pickWay}
-        />
-        {way === "step" && (
+        {modes.length > 1 && (
+          <>
+            <Label>Do it as</Label>
+            <ChoiceChips
+              options={modes.map(m => ({ value: m, label: WARMUP_MODE_LABELS[m] }))}
+              value={mode}
+              onChange={pickMode}
+            />
+          </>
+        )}
+        {mode === "step" && (
           <>
             <Label>Pick a step</Label>
             <Group>
@@ -112,16 +165,6 @@ export const AddWarmupSheet = ({
                 />
               ))}
             </Group>
-          </>
-        )}
-        {way === "band" && (
-          <>
-            <Label>Band</Label>
-            <ChoiceChips
-              options={bands.map(b => ({ value: b.id, label: b.name }))}
-              value={band}
-              onChange={id => setSets(list => list.map(s => withBand(s, id)))}
-            />
           </>
         )}
         <Label>Sets</Label>
@@ -150,36 +193,42 @@ export const AddWarmupSheet = ({
                     accessibilityRole="button"
                     accessibilityLabel={`Remove set ${i + 1}`}
                     hitSlop={8}
-                    onPress={() => setSets(list => list.filter((_, j) => j !== i))}
+                    onPress={() => {
+                      setEditing(null);
+                      setSets(list => list.filter((_, j) => j !== i));
+                    }}
                     className="items-center justify-center w-7 h-8"
                   >
                     <Icon name="close" size={18} color="#8e8e93" />
                   </Pressable>
                 )}
               </View>
-              {way === "weight" && (
-                <View className="flex-row items-center justify-end gap-2">
-                  <P className="flex-1 text-[13px] text-[#8e8e93]">kg</P>
-                  <StepButton
-                    icon="remove"
-                    size={34}
-                    label={`Less kg, set ${i + 1}`}
-                    onStep={() => change(i, bumpKg(s, -1))}
+              {mode === "same" &&
+                (editing === i ? (
+                  <LoadPanel
+                    title={`Set ${i + 1} load`}
+                    value={s.segments[0]}
+                    loadStyle={loadStyle}
+                    bands={bands}
+                    onChange={load => change(i, withLoad(s, load))}
+                    onDone={() => setEditing(null)}
+                    onAddBands={onAddBands}
                   />
-                  <StepButton
-                    icon="add"
-                    size={34}
-                    label={`More kg, set ${i + 1}`}
-                    onStep={() => change(i, bumpKg(s, 1))}
+                ) : (
+                  <LoadLine
+                    set={s}
+                    bands={bands}
+                    loadStyle={loadStyle}
+                    onChange={() => setEditing(i)}
                   />
-                  {sets.length > 1 && <View className="w-7" />}
-                </View>
-              )}
+                ))}
             </View>
           ))}
           <Pressable
             accessibilityRole="button"
-            onPress={() => setSets(list => (list.length ? [...list, list.at(-1)!] : defaults(way)))}
+            onPress={() =>
+              setSets(list => (list.length ? [...list, list.at(-1)!] : defaults(mode)))
+            }
             className="flex-row items-center gap-2 px-3 py-2.5"
           >
             <Icon name="add" size={18} color="#8e8e93" />
@@ -191,7 +240,7 @@ export const AddWarmupSheet = ({
             title={`Add ${sets.length} warm-up ${sets.length === 1 ? "set" : "sets"}`}
             color={WARMUP_COLOR}
             disabled={!sets.length}
-            onPress={() => onAdd(sets, way === "step" ? (stepId ?? null) : null)}
+            onPress={() => onAdd(sets, mode === "step" ? (stepId ?? null) : null)}
           />
         </View>
       </SheetScrollView>

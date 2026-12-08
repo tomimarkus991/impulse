@@ -127,7 +127,6 @@ import {
   type WarmupBox,
   type WarmupInput,
 } from "../../src/workout/warmup";
-import { warmupWays } from "../../src/workout/addWarmup";
 import {
   clearRestTimer,
   getStoredRestTimer,
@@ -1474,13 +1473,13 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           return (
             <AddWarmupSheet
               name={we.exercise.name}
-              ways={warmupWays(context, steps.length > 0)}
               context={context}
               steps={steps}
               currentStepId={warmupStep(we.exercise, steps)?.id ?? null}
               loadStyle={we.exercise.loadStyle as LoadStyle}
               bands={bands.filter(b => !b.archived)}
               bandNames={bandNames}
+              onAddBands={() => setAddingBands(true)}
               onClose={() => setAddWarmupFor(null)}
               onAdd={(sets, stepId) =>
                 guard(() => {
