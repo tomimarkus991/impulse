@@ -66,31 +66,32 @@ export const why = (w: Watched): string => WHY[w.rule];
 
 const sets = (n: number) => `${n} ${n === 1 ? "set" : "sets"}`;
 
-/** The blue fix button; null when the warning has no fix */
-export const fixLabel = (w: Watched, names: Map<string, string>): string | null => {
+/** The blue fix button; null when the warning has no fix. `here` is a workout-start card: the fix lands on this workout */
+export const fixLabel = (w: Watched, names: Map<string, string>, here = false): string | null => {
   const fix = w.fix;
   if (!fix) return null;
+  const when = here ? "this" : "next";
   switch (fix.kind) {
     case "cap": {
       const label = (PATTERN_LABEL[fix.pattern as Pattern] ?? fix.pattern).toLowerCase();
       // The rule fires above 130% of the average and caps at 110%, so the week is usually over
       // already: the workout then keeps 1 set per exercise (spec 2.1)
       return fix.maxSets > 0
-        ? `Cap next ${label} day at ${sets(fix.maxSets)}`
-        : `Cut next ${label} day to 1 set per exercise`;
+        ? `Cap ${when} ${label} day at ${sets(fix.maxSets)}`
+        : `Cut ${when} ${label} day to 1 set per exercise`;
     }
     case "skip":
-      return `Skip ${spotLabel({ ...fix.spot, side: null } as PainSpot)} exercises next workout 🛡`;
+      return `Skip ${spotLabel({ ...fix.spot, side: null } as PainSpot)} exercises ${when} workout 🛡`;
     case "easeIn":
-      return "Ease in next workout";
+      return `Ease in ${when} workout`;
     case "addBack": {
       const name = names.get(fix.exerciseId);
-      return name ? `Add ${name} to next workout` : "Add to next workout";
+      return name ? `Add ${name} to ${when} workout` : `Add to ${when} workout`;
     }
     case "deload":
       return "Make this week a deload";
     case "lighter":
-      return "Make next workout lighter";
+      return `Make ${when} workout lighter`;
   }
 };
 

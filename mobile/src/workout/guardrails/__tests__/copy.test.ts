@@ -219,6 +219,15 @@ describe("fixLabel", () => {
     expect(fixLabel(cap(0), names)).toBe("Cut next vertical pull day to 1 set per exercise");
   });
 
+  it("says this workout on a workout-start card", () => {
+    expect(fixLabel(volume, names, true)).toBe("Cut this vertical pull day to 1 set per exercise");
+    expect(fixLabel(painRising, names, true)).toBe("Skip elbow exercises this workout 🛡");
+    expect(fixLabel(rampUp, names, true)).toBe("Ease in this workout");
+    expect(fixLabel(dropped, names, true)).toBe("Add Weighted dip to this workout");
+    expect(fixLabel(deload, names, true)).toBe("Make this week a deload");
+    expect(fixLabel(empty, names, true)).toBe("Make this workout lighter");
+  });
+
   it("adds back without a name when the exercise is unknown", () => {
     expect(fixLabel(dropped, new Map())).toBe("Add to next workout");
   });

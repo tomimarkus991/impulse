@@ -22,7 +22,7 @@ export const GuardrailStartCard = ({
   onFix: () => void;
   onKeep: () => void;
 }) => {
-  const label = fixLabel(w, names);
+  const label = fixLabel(w, names, true);
   return (
     <View
       className="rounded-[18px] bg-[#222221] p-3 gap-1.5"
