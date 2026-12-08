@@ -1,0 +1,141 @@
+import type { Pattern } from "../../db/types";
+import { PATTERN_LABEL } from "../labels";
+import type { Watched } from "./index";
+import type { PastTimes } from "./pastTimes";
+import type { PainSpot } from "../setTags";
+import { spotLabel } from "./pain";
+import type { Rule } from "./types";
+
+/** The part of a reason before " over your last 3 …": "3 → 4 → 6", "Readiness 2, 1, 2" */
+const lead = (reason: string) => reason.split(" over ")[0];
+
+/** The warning page's headline, in the severity colour (spec 1.2) */
+export const headline = (w: Watched): string => {
+  switch (w.rule) {
+    case "volume":
+      return `Up ${w.level}% this week`;
+    case "pain":
+      return w.title.endsWith("rising") ? `Pain rising: ${lead(w.reason)}` : `Pain at ${w.level}`;
+    case "rampUp": {
+      // "Back after being sick": a short break with a sick or injured day in it
+      const ill = /being (\w+)$/.exec(w.title)?.[1];
+      return ill
+        ? `${ill[0].toUpperCase()}${ill.slice(1)} since your last workout`
+        : `${w.level} days off`;
+    }
+    case "droppedOut":
+      return `Last done ${w.level} days ago`;
+    case "deload":
+      return `${w.level} weeks without a lighter week`;
+    case "empty":
+      return w.reason.includes(" over ") ? lead(w.reason) : `${w.level} low workouts in a row`;
+  }
+};
+
+const WHY: Record<Rule, string> = {
+  volume:
+    "A jump over 30% in one week gives tendons little time to adapt. Spread the extra sets over the next weeks instead.",
+  pain: "Pain that climbs each session usually means the spot is getting more load than it recovers from. Skipping what loads it for a few sessions lets it settle.",
+  rampUp:
+    "After time off, tendons and joints lose load tolerance faster than muscles lose strength. Coming back over 3 workouts gives them time.",
+  droppedOut: "Exercises that drop out of the plan rarely come back on their own.",
+  deload: "A lighter week every 4–6 weeks lets joints and tendons catch up with your muscles.",
+  empty:
+    "Three hard or flat workouts in a row is a sign recovery is behind. A lighter day helps it catch up.",
+};
+
+/** Why the warning matters (spec 1.2) */
+export const why = (w: Watched): string => WHY[w.rule];
+
+const sets = (n: number) => `${n} ${n === 1 ? "set" : "sets"}`;
+
+/** The blue fix button; null when the warning has no fix */
+export const fixLabel = (w: Watched, names: Map<string, string>): string | null => {
+  const fix = w.fix;
+  if (!fix) return null;
+  switch (fix.kind) {
+    case "cap": {
+      const label = (PATTERN_LABEL[fix.pattern as Pattern] ?? fix.pattern).toLowerCase();
+      // Below one set the workout still keeps 1 per exercise (spec 2.1)
+      return `Cap next ${label} day at ${sets(Math.max(1, fix.maxSets))}`;
+    }
+    case "skip":
+      return `Skip ${spotLabel({ ...fix.spot, side: null } as PainSpot)} exercises next workout 🛡`;
+    case "easeIn":
+      return "Ease in next workout";
+    case "addBack": {
+      const name = names.get(fix.exerciseId);
+      return name ? `Add ${name} to next workout` : "Add to next workout";
+    }
+    case "deload":
+      return "Make this week a deload";
+    case "lighter":
+      return "Make next workout lighter";
+  }
+};
+
+/** The grey keep button on a workout-start card (spec 1.3) */
+export const keepLabel = (w: Watched): string =>
+  w.rule === "pain" || w.rule === "droppedOut" ? "Keep" : "Train as planned";
+
+const INSTEAD: Record<Rule, string> = {
+  volume: "Cap sets instead",
+  pain: "Skip them instead",
+  rampUp: "Ease in instead",
+  droppedOut: "Add it instead",
+  deload: "Deload instead",
+  empty: "Go lighter instead",
+};
+
+/** The override sheet's blue button (spec 1.5) */
+export const insteadLabel = (w: Watched): string => INSTEAD[w.rule];
+
+/** The override sheet's red-text button */
+export const anywayLabel = (w: Watched): string =>
+  w.rule === "rampUp" ? "Train at 100% anyway" : "Keep anyway";
+
+/** "You've <did> N times." on the override sheet, per rule (spec 2.4) */
+const DID: Record<Rule, string> = {
+  rampUp: "come back at full volume after a break",
+  volume: "jumped this pattern's volume like this",
+  pain: "trained through this pain",
+  deload: "gone 5 or more weeks without a lighter week",
+  empty: "trained at full volume after 3 low workouts",
+  droppedOut: "kept an exercise out",
+};
+
+/** "You have no <comebacks> of your own yet" */
+const NONE: Record<Rule, string> = {
+  rampUp: "comebacks",
+  volume: "volume jumps",
+  pain: "times training through pain",
+  deload: "long runs without a lighter week",
+  empty: "runs of low workouts",
+  droppedOut: "dropped exercises",
+};
+
+/** Sheet C's count sentence: "You've … 2 times. Both went wrong:" */
+export const pastLine = (w: Watched, past: PastTimes): string => {
+  const n = past.wrong.length;
+  const went =
+    n === past.count
+      ? n === 1
+        ? "It went wrong:"
+        : n === 2
+          ? "Both went wrong:"
+          : "All went wrong:"
+      : `${n} went wrong:`;
+  return `You've ${DID[w.rule]} ${past.count} ${past.count === 1 ? "time" : "times"}. ${went}`;
+};
+
+/** Sheet D's last line */
+export const noPastLine = (w: Watched): string =>
+  `You have no ${NONE[w.rule]} of your own yet to compare with.`;
+
+/** The Watch out row's suffix: "Queued", or the running fix ("Easing in", "Deload", "Lighter") */
+export const stateLabel = (w: Watched): string | null => {
+  if (w.state === "queued") return "Queued";
+  if (w.state !== "active") return null;
+  const kind = w.action?.fix?.kind;
+  return kind === "easeIn" ? "Easing in" : kind === "deload" ? "Deload" : "Lighter";
+};

@@ -1,0 +1,80 @@
+import { useFocusEffect } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
+import { loadEquipment } from "../db/equipment";
+import { loadExercises } from "../db/exercises";
+import { loadGuardrailActions, loadGuardrailPain } from "../db/guardrails";
+import { loadIllness, loadProgressSets } from "../db/progressHistory";
+import type { ExerciseKind, LoadStyle } from "../db/types";
+import { allWarnings, watchList } from "../workout/guardrails/index";
+import type { GuardrailAction, GuardrailInput } from "../workout/guardrails/types";
+import type { ProgressExercise } from "../workout/progress/types";
+
+type Raw = {
+  input: GuardrailInput;
+  actions: GuardrailAction[];
+  bandNames: Map<string, string>;
+};
+
+/**
+ * Loads the guardrails' history and the user's actions whenever the screen gains focus, and
+ * returns the warnings to show with their fixes' states (spec 1.1)
+ */
+export const useGuardrails = () => {
+  const [raw, setRaw] = useState<Raw | null>(null);
+  const [tick, setTick] = useState(0);
+
+  useFocusEffect(
+    useCallback(() => {
+      let live = true;
+      Promise.all([
+        loadProgressSets(),
+        loadExercises(),
+        loadIllness(),
+        loadGuardrailPain(),
+        loadGuardrailActions(),
+        loadEquipment(),
+      ]).then(([sets, exercises, outcomes, pain, actions, equipment]) => {
+        if (!live) return;
+        setRaw({
+          input: {
+            sets,
+            exercises: new Map(
+              exercises.map((e): [string, ProgressExercise] => [
+                e.id,
+                {
+                  id: e.id,
+                  name: e.name,
+                  pattern: e.pattern,
+                  kind: e.kind as ExerciseKind,
+                  perSide: e.perSide,
+                  loadStyle: e.loadStyle as LoadStyle,
+                  image: e.image,
+                  progressions: e.progressions,
+                  archived: e.archived,
+                },
+              ])
+            ),
+            outcomes,
+            pain,
+            now: new Date(),
+          },
+          actions,
+          bandNames: new Map(equipment.map(b => [b.id, b.name])),
+        });
+      });
+      return () => {
+        live = false;
+      };
+    }, [tick])
+  );
+
+  const computed = useMemo(() => {
+    if (!raw) return null;
+    const watched = watchList(allWarnings(raw.input), raw.actions, raw.input.now);
+    const names = new Map([...raw.input.exercises.values()].map(e => [e.id, e.name]));
+    return { ...raw, watched, names };
+  }, [raw]);
+
+  const reload = useCallback(() => setTick(t => t + 1), []);
+  return { data: computed, reload };
+};
