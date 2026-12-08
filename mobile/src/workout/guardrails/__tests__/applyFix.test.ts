@@ -81,6 +81,20 @@ describe("planFixWrites", () => {
       planFixWrites(five, [act("l", { kind: "lighter" })], none, NOW).updates[0].plannedSets
     ).toBe(4);
   });
+  it("cuts at least one set from 2 or 3, and leaves 1 set alone", () => {
+    const fixes: Fix[] = [
+      { kind: "lighter" },
+      { kind: "easeIn", step: 0 },
+      { kind: "easeIn", step: 1 },
+      { kind: "deload", until: "2025-12-08T00:00:00.000Z" },
+    ];
+    for (const fix of fixes) {
+      const sets = (n: number) =>
+        planFixWrites([we("a", { plannedSets: n })], [act("x", fix)], none, NOW).updates[0]
+          .plannedSets;
+      expect([sets(1), sets(2), sets(3)]).toEqual([1, 1, 2]);
+    }
+  });
   it("leaves warm-up section and skipped exercises untouched", () => {
     const out = planFixWrites(
       [we("w", { section: "warmup" }), we("s", { status: "skipped" }), we("a")],
@@ -260,11 +274,11 @@ describe("planFixWrites", () => {
     expect(out.updates).toEqual([]);
     expect(out.applied).toEqual([{ id: "c", fix: cap }]);
   });
-  it("eases in at 80% on the second step", () => {
+  it("eases in at 80% on the second step, still one set fewer", () => {
     const out = planFixWrites([we("a")], [act("e", { kind: "easeIn", step: 1 })], none, NOW);
     expect(out.updates[0]).toEqual({
       weId: "a",
-      plannedSets: 4,
+      plannedSets: 3,
       guardrail: g({ actionIds: ["e"], loadPct: 0.8, noBump: true }),
     });
     expect(out.applied).toEqual([{ id: "e", fix: { kind: "easeIn", step: 2 } }]);

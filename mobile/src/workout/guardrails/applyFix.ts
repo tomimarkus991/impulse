@@ -91,9 +91,10 @@ export const planFixWrites = (
     g.set(e.id, cur);
     return cur;
   };
+  // Rounded up, but always at least one set fewer than before (never below 1), so 2-3 set exercises also get lighter
   const scale = (e: PlanExercise, p: number) => {
     const n = sets.get(e.id)!;
-    if (n > 0) sets.set(e.id, Math.max(1, Math.ceil(n * p)));
+    if (n > 1) sets.set(e.id, Math.min(n - 1, Math.ceil(n * p)));
   };
   const out: FixWrites = { updates: [], adds: [], skips: [], applied: [] };
 

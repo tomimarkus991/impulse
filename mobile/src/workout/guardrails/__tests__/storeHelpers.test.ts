@@ -291,9 +291,9 @@ describe("replanWorkout", () => {
     ];
     const { resets, writes } = replanWorkout(exercises, actions, "w1", "l", none, NOW);
     expect(resets.map(r => r.weId)).toEqual(["a"]);
-    // 4 -> 60% 3 -> 70% 3
+    // 4 -> 60% 3 -> 70% 2 (at least one set fewer)
     expect(writes.updates.map(u => [u.weId, u.plannedSets, u.guardrail.loadPct])).toEqual([
-      ["a", 3, 0.6],
+      ["a", 2, 0.6],
     ]);
     expect(writes.skips).toEqual([]);
     expect(writes.applied).toEqual([
