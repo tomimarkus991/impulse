@@ -162,6 +162,26 @@ describe("manualRest", () => {
     );
   });
 
+  it("ignores an exercise a guardrail skipped, but not one whose skip was undone", () => {
+    const shield = (undone: boolean) => ({
+      ...ex("b", 180, [], "skipped"),
+      guardrail: JSON.stringify({
+        actionIds: ["p"],
+        plannedSetsBefore: 3,
+        loadPct: null,
+        noBump: false,
+        added: false,
+        skipped: true,
+        undone,
+      }),
+    });
+    expect(manualRest([[shield(false)], [ex("c", 90)]])).toBeNull();
+    expect(manualRest([[ex("a", 60, done)], [shield(false)]])).toMatchObject({
+      workoutExerciseId: "a",
+    });
+    expect(manualRest([[shield(true)]])).toMatchObject({ workoutExerciseId: "b" });
+  });
+
   it("ignores warm-up sets", () => {
     expect(manualRest([[ex("a", 60, done)], [ex("b", 120, [{ warmup: true }])]])).toMatchObject({
       workoutExerciseId: "a",

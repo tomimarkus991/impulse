@@ -1,4 +1,5 @@
 import { MIN_REST_SEC } from "./vsLast";
+import { parseWeGuardrail } from "./guardrails/actionJson";
 
 type RestItem = {
   id: string;
@@ -106,14 +107,26 @@ export const MANUAL_REST_SEC = 90;
  * The rest the header's Rest button starts, for a rest that no logged set started (after a skip,
  * or for another minute). It belongs to the last card, in workout order, where something was
  * done or skipped, with that card's rest: a superset's sits on its last member. Warm-up sets
- * don't count. Null before anything was done.
+ * don't count, nor a skip a guardrail made at the start (nothing was done, so no rest is due).
+ * Null before anything was done.
  */
 export const manualRest = (
-  cards: { id: string; status: string; restSec: number | null; sets: { warmup: boolean }[] }[][]
+  cards: {
+    id: string;
+    status: string;
+    restSec: number | null;
+    sets: { warmup: boolean }[];
+    guardrail?: string | null;
+  }[][]
 ) => {
+  const userSkip = (e: { status: string; guardrail?: string | null }) => {
+    if (e.status !== "skipped") return false;
+    const g = parseWeGuardrail(e.guardrail ?? null);
+    return !g?.skipped || g.undone;
+  };
   for (let i = cards.length - 1; i >= 0; i--) {
     const card = cards[i];
-    if (!card.some(e => e.status === "skipped" || e.sets.some(s => !s.warmup))) continue;
+    if (!card.some(e => userSkip(e) || e.sets.some(s => !s.warmup))) continue;
     const last = card.at(-1)!;
     return {
       cardIndex: i,
