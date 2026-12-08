@@ -79,7 +79,7 @@ export const addedByOf = (g: WeGuardrail | null): string | null =>
 /** What Undo does to one exercise's guardrail part; null when there is nothing to undo */
 export type UndoStep =
   | { kind: "remove" }
-  | { kind: "unskip"; plannedSets: number }
+  | { kind: "unskip"; plannedSets: number; status: string; guardrail: WeGuardrail }
   | { kind: "restore"; plannedSets: number }
   /** Only `actionId`'s part goes from an added exercise, which stays with its add-back */
   | { kind: "strip"; plannedSets: number; guardrail: WeGuardrail };
@@ -90,6 +90,21 @@ export type UndoStep =
  */
 export const undoStep = (g: WeGuardrail | null, actionId?: string): UndoStep | null => {
   if (!g || g.undone) return null;
+  if (g.added && actionId != null && addedByOf(g) === actionId) return { kind: "remove" };
+  // An added-back exercise a pain fix skipped comes back still added back
+  if (g.skipped)
+    return {
+      kind: "unskip",
+      plannedSets: g.plannedSetsBefore,
+      status: g.statusBefore ?? (g.added ? "added" : "planned"),
+      guardrail: g.added
+        ? {
+            ...g,
+            actionIds: actionId ? g.actionIds.filter(id => id !== actionId) : g.actionIds,
+            skipped: false,
+          }
+        : { ...g, undone: true },
+    };
   if (g.added && actionId != null && addedByOf(g) !== actionId)
     return {
       kind: "strip",
@@ -102,7 +117,6 @@ export const undoStep = (g: WeGuardrail | null, actionId?: string): UndoStep | n
       },
     };
   if (g.added) return { kind: "remove" };
-  if (g.skipped) return { kind: "unskip", plannedSets: g.plannedSetsBefore };
   return { kind: "restore", plannedSets: g.plannedSetsBefore };
 };
 

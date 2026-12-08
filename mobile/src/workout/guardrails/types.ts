@@ -95,5 +95,7 @@ export type WeGuardrail = {
   addedBy?: string;
   /** Skipped by a pain fix: Undo unskips it */
   skipped: boolean;
+  /** The status before a pain fix skipped it (planned, or added by hand); Undo gives it back */
+  statusBefore?: string;
   undone: boolean;
 };

@@ -181,6 +181,7 @@ export const planFixWrites = (
         for (const e of hit) {
           const cur = touch(e, a.id);
           cur.skipped = true;
+          cur.statusBefore = e.status;
           out.skips.push({ weId: e.id, spot: fix.spot, guardrail: cur });
           sets.delete(e.id);
         }

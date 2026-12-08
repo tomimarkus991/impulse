@@ -196,7 +196,11 @@ describe("planFixWrites", () => {
     const fix: Fix = { kind: "skip", exerciseIds: ["ex-a"], spot };
     const out = planFixWrites([we("a"), we("b")], [act("p", fix)], none, NOW);
     expect(out.skips).toEqual([
-      { weId: "a", spot, guardrail: g({ actionIds: ["p"], skipped: true }) },
+      {
+        weId: "a",
+        spot,
+        guardrail: g({ actionIds: ["p"], skipped: true, statusBefore: "planned" }),
+      },
     ]);
     expect(out.updates).toEqual([]);
     expect(out.applied).toEqual([{ id: "p", fix }]);
@@ -237,7 +241,9 @@ describe("planFixWrites", () => {
     const easeFirst = planFixWrites(exs, [easeIn, skip], none, NOW);
     expect(easeFirst.updates).toEqual(skipFirst.updates);
     expect(easeFirst.skips).toEqual(skipFirst.skips);
-    expect(easeFirst.skips[0].guardrail).toEqual(g({ actionIds: ["p"], skipped: true }));
+    expect(easeFirst.skips[0].guardrail).toEqual(
+      g({ actionIds: ["p"], skipped: true, statusBefore: "planned" })
+    );
   });
   it("starts a fresh guardrail when a new fix touches an undone exercise", () => {
     const undone = g({ actionIds: ["old"], loadPct: 0.6, noBump: true, undone: true });

@@ -63,9 +63,10 @@ export const undoGuardrailOnExercise = (weId: string, actionId?: string): boolea
     markDataChanged();
     return true;
   }
-  if (step.kind === "unskip") unskipSessionExercise(weId);
+  if (step.kind === "unskip") unskipSessionExercise(weId, step.status);
+  const guardrail = step.kind === "unskip" ? step.guardrail : { ...g, undone: true };
   db.update(workoutExercisesTable)
-    .set({ plannedSets: step.plannedSets, guardrail: JSON.stringify({ ...g, undone: true }) })
+    .set({ plannedSets: step.plannedSets, guardrail: JSON.stringify(guardrail) })
     .where(eq(workoutExercisesTable.id, weId))
     .run();
   markDataChanged();

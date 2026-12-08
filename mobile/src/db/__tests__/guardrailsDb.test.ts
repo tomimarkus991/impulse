@@ -199,6 +199,19 @@ describe("Undo", () => {
     expect(db.select().from(painTable).all()).toEqual([]);
   });
 
+  it("on a skipped exercise added by hand gives it back as added", () => {
+    we("we3", "dip", 3, { status: "added" });
+    action("p", {
+      kind: "skip",
+      exerciseIds: ["dip"],
+      spot: { kind: "joint", part: "elbow", side: null },
+    });
+    apply();
+    expect(row("we3").status).toBe("skipped");
+    undoGuardrailOnExercise("we3");
+    expect(row("we3").status).toBe("added");
+  });
+
   it("on an added-back exercise removes it", () => {
     workout("w-old", "finished", "2026-11-01T10:00:00.000Z");
     db.insert(workoutExercisesTable)

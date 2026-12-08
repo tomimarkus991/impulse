@@ -134,10 +134,31 @@ describe("undoStep", () => {
     expect(undoStep(g({ added: true }))).toEqual({ kind: "remove" });
   });
   it("unskips a skipped one", () => {
-    expect(undoStep(g({ skipped: true, plannedSetsBefore: 3 }))).toEqual({
+    const skipped = g({ skipped: true, plannedSetsBefore: 3 });
+    expect(undoStep(skipped)).toEqual({
       kind: "unskip",
       plannedSets: 3,
+      status: "planned",
+      guardrail: { ...skipped, undone: true },
     });
+  });
+  it("unskips back to the status it had, e.g. added by hand mid-workout", () => {
+    expect(undoStep(g({ skipped: true, statusBefore: "added" }))).toMatchObject({
+      kind: "unskip",
+      status: "added",
+    });
+  });
+  it("unskips an added-back exercise a pain fix skipped, and keeps its add-back", () => {
+    const both = g({ added: true, addedBy: "add", actionIds: ["add", "pain"], skipped: true });
+    const unskip = (actionIds: string[]) => ({
+      kind: "unskip",
+      plannedSets: 4,
+      status: "added",
+      guardrail: { ...both, actionIds, skipped: false },
+    });
+    expect(undoStep(both)).toEqual(unskip(["add", "pain"]));
+    expect(undoStep(both, "pain")).toEqual(unskip(["add"]));
+    expect(undoStep(both, "add")).toEqual({ kind: "remove" });
   });
   it("restores the sets before", () => {
     expect(undoStep(g({ plannedSetsBefore: 0 }))).toEqual({ kind: "restore", plannedSets: 0 });

@@ -780,12 +780,9 @@ export const skipSessionExercise = (id: string, note: string, skip: SkipPain | n
  * Undo of a skip: the exercise is planned again and its skip spots go. Only for exercises that
  * were planned before the skip (planFromTemplate's status), as guardrail skips are.
  */
-export const unskipSessionExercise = (id: string) => {
+export const unskipSessionExercise = (id: string, status = "planned") => {
   db.transaction(tx => {
-    tx.update(workoutExercisesTable)
-      .set({ status: "planned" })
-      .where(eq(workoutExercisesTable.id, id))
-      .run();
+    tx.update(workoutExercisesTable).set({ status }).where(eq(workoutExercisesTable.id, id)).run();
     deleteSkipPain(tx, [id]);
   });
   markDataChanged();
