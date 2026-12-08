@@ -1,0 +1,153 @@
+{
+  "planPath": "docs/superpowers/plans/2026-12-08-guardrails.md",
+  "tasks": [
+    {
+      "id": 1,
+      "subject": "Task 1: Schema and migration",
+      "status": "pending"
+    },
+    {
+      "id": 2,
+      "subject": "Task 2: Types and shared history helpers",
+      "status": "pending",
+      "blockedBy": [
+        1
+      ]
+    },
+    {
+      "id": 3,
+      "subject": "Task 3: Volume jump rule",
+      "status": "pending",
+      "blockedBy": [
+        2
+      ]
+    },
+    {
+      "id": 4,
+      "subject": "Task 4: Ramp-up rule and comebacks",
+      "status": "pending",
+      "blockedBy": [
+        2
+      ]
+    },
+    {
+      "id": 5,
+      "subject": "Task 5: Dropped-out rule",
+      "status": "pending",
+      "blockedBy": [
+        2
+      ]
+    },
+    {
+      "id": 6,
+      "subject": "Task 6: Pain-trend rule",
+      "status": "pending",
+      "blockedBy": [
+        2
+      ]
+    },
+    {
+      "id": 7,
+      "subject": "Task 7: Deload rule and deloads",
+      "status": "pending",
+      "blockedBy": [
+        2
+      ]
+    },
+    {
+      "id": 8,
+      "subject": "Task 8: Running-on-empty rule",
+      "status": "pending",
+      "blockedBy": [
+        2
+      ]
+    },
+    {
+      "id": 9,
+      "subject": "Task 9: Override history (pastTimes)",
+      "status": "pending",
+      "blockedBy": [
+        3,
+        4,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "id": 10,
+      "subject": "Task 10: Watch list and the fix planner",
+      "status": "pending",
+      "blockedBy": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "id": 11,
+      "subject": "Task 11: Database layer",
+      "status": "pending",
+      "blockedBy": [
+        1,
+        10
+      ]
+    },
+    {
+      "id": 12,
+      "subject": "Task 12: Backup, snapshot and API version 5",
+      "status": "pending",
+      "blockedBy": [
+        1
+      ]
+    },
+    {
+      "id": 13,
+      "subject": "Task 13: Progress tab Watch out and the hook",
+      "status": "pending",
+      "blockedBy": [
+        11
+      ]
+    },
+    {
+      "id": 14,
+      "subject": "Task 14: Warning page and override sheet",
+      "status": "pending",
+      "blockedBy": [
+        9,
+        13
+      ]
+    },
+    {
+      "id": 15,
+      "subject": "Task 15: Workout start cards, applied lines and Undo",
+      "status": "pending",
+      "blockedBy": [
+        11,
+        14
+      ]
+    },
+    {
+      "id": 16,
+      "subject": "Task 16: Replay over the real history",
+      "status": "pending",
+      "blockedBy": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": 17,
+      "subject": "Task 17: Phone check",
+      "status": "pending",
+      "blockedBy": [
+        12,
+        15
+      ]
+    }
+  ],
+  "lastUpdated": "2026-12-08T15:42:42.007484"
+}
