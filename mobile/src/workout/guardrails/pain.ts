@@ -9,7 +9,8 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 /** "left elbow"; an unknown part (an old or renamed one) shows as stored instead of throwing */
 const spotLabel = (spot: PainSpot) => {
-  const known = spot.kind === "muscle" ? spot.part in MUSCLE_LABEL : spot.part in AREA_LABEL;
+  // hasOwn, not `in`: a part named "toString" would find Object's method
+  const known = Object.hasOwn(spot.kind === "muscle" ? MUSCLE_LABEL : AREA_LABEL, spot.part);
   return known ? painSpotLabel(spot) : spot.side ? `${spot.side} ${spot.part}` : spot.part;
 };
 
@@ -21,8 +22,7 @@ export const painWarnings = ({ pain, now }: GuardrailInput): Warning[] => {
   const today = ymd(now);
   const since = (days: number) => ymd(subDays(now, days));
   return [...painSessions(pain)].flatMap(([key, sessions]): Warning[] => {
-    const [kind, part, side] = key.split(":");
-    const spot = { kind, part, side: side === "none" ? null : side } as PainSpot;
+    const spot = sessions[0].spot as PainSpot;
     const last3 = sessions.slice(-3);
     const rising =
       last3.length === 3 &&
@@ -46,7 +46,7 @@ export const painWarnings = ({ pain, now }: GuardrailInput): Warning[] => {
         subject: label,
         title: rising ? `${label} pain rising` : `${label} pain at ${high}`,
         reason: rising
-          ? `${last3.map(s => s.score).join(" → ")} over your last 3 workouts`
+          ? `${last3.map(s => s.score).join(" → ")} over your last 3 ${last3.every(s => s.workoutId) ? "workouts" : "sessions"}`
           : `Scored ${high} on ${format(fromYmd(top!.date), "d MMM")}`,
         level,
         fix: exerciseIds.length

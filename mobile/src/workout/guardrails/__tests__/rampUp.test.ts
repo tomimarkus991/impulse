@@ -52,6 +52,16 @@ describe("rampUpWarnings", () => {
     expect(w.title).toBe("Back after being sick");
     expect(w.level).toBe(3);
   });
+  it("fires during a long injury that started before the last workout", () => {
+    const injury: Outcome = {
+      ...ill(2025, 11, 1, "injured"),
+      finishedAt: new Date(2025, 11, 5, 12).toISOString(),
+    };
+    const [w] = rampUpWarnings(
+      inp(work("a", 20, 11), new Date(2025, 10, 23, 18), { outcomes: [injury] })
+    );
+    expect(w).toMatchObject({ key: "rampUp:a", title: "Back after being injured", level: 3 });
+  });
   it("ignores a sick day before the last workout", () => {
     expect(
       rampUpWarnings(
@@ -97,6 +107,25 @@ describe("comebacks", () => {
       inp(sets, new Date(2025, 11, 10), { outcomes: [ill(2025, 11, 2, "sick")] })
     );
     expect(c).toMatchObject({ workoutId: "b", daysOff: 3, ill: true });
+  });
+  it("counts a long injury across two close workouts as a break", () => {
+    const sets = [...work("a", 1, 11), ...work("b", 4, 11)];
+    const injury: Outcome = {
+      ...ill(2025, 10, 20, "injured"),
+      finishedAt: new Date(2025, 10, 2, 12).toISOString(),
+    };
+    expect(comebacks(inp(sets, new Date(2025, 11, 10), { outcomes: [injury] }))).toMatchObject([
+      { workoutId: "b", ill: true },
+    ]);
+  });
+  it("finds a wrong on day 14 but not on the comeback's own day", () => {
+    const sets = [...work("a", 1, 11), ...work("d", 20, 11)];
+    const pain = [painRow("2025-11-20", 9), painRow("2025-12-04", 6)];
+    expect(comebacks(inp(sets, new Date(2025, 11, 10), { pain }))[0].wrong).toEqual({
+      kind: "pain",
+      date: "2025-12-04",
+      spot: "joint:elbow:left",
+    });
   });
   it("finds no wrong after 14 days, nor in pain under 6 or protect rows", () => {
     const sets = [...work("a", 1, 11), ...work("d", 20, 11)];

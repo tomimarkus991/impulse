@@ -1,4 +1,5 @@
-import { DAY, daysBetween, isIll, spotKey, trainingWorkouts, ymd } from "./history";
+import { addDays } from "date-fns";
+import { daysBetween, illBetween, illIn, isIll, spotKey, trainingWorkouts, ymd } from "./history";
 import type { GuardrailInput, Warning } from "./types";
 
 export const BREAK_DAYS = 7;
@@ -9,9 +10,8 @@ export const rampUpWarnings = ({ sets, outcomes, now }: GuardrailInput): Warning
     .at(-1);
   if (!last) return [];
   const days = daysBetween(new Date(last.startedAt), now);
-  const ill = outcomes.find(
-    o => isIll(o) && o.startedAt > last.startedAt && Date.parse(o.startedAt) <= now.getTime()
-  );
+  // After the last workout: a long injury that began before it and lasts past it counts too
+  const ill = illIn(outcomes, Date.parse(last.startedAt) + 1, now.getTime());
   if (days < BREAK_DAYS && !ill) return [];
   const title =
     days >= BREAK_DAYS ? `Back after ${days} days off` : `Back after being ${ill!.status}`;
@@ -47,7 +47,8 @@ export const wrongAfter = (
   kinds: Wrong["kind"][] = ["sick", "injured", "pain"]
 ): Wrong | null => {
   const t0 = Date.parse(from);
-  const t1 = t0 + days * DAY;
+  // addDays keeps local time across a daylight-saving change; the comeback's own day is left out
+  const t1 = addDays(new Date(from), days).getTime();
   const hits: Wrong[] = [
     ...input.outcomes
       .filter(o => isIll(o) && kinds.includes(o.status))
@@ -68,8 +69,10 @@ export const comebacks = (input: GuardrailInput): Comeback[] => {
     if (i === 0) return [];
     const prev = ws[i - 1];
     const daysOff = daysBetween(new Date(prev.startedAt), new Date(cur.startedAt));
-    const ill = input.outcomes.some(
-      o => isIll(o) && o.startedAt > prev.startedAt && o.startedAt < cur.startedAt
+    const ill = illBetween(
+      input.outcomes,
+      Date.parse(prev.startedAt) + 1,
+      Date.parse(cur.startedAt) - 1
     );
     if (daysOff < BREAK_DAYS && !ill) return [];
     const before = ws.slice(Math.max(0, i - 3), i);

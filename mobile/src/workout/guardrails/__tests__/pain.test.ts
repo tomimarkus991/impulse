@@ -65,6 +65,29 @@ describe("painWarnings", () => {
     ).toEqual([]);
   });
 
+  it("fires when the latest rising session is exactly 14 days ago", () => {
+    expect(
+      painWarnings(
+        inp([
+          row("2025-11-20", 3, "w1", "pull"),
+          row("2025-11-23", 4, "w2", "pull"),
+          row("2025-11-26", 5, "w3", "pull"),
+        ])
+      )
+    ).toMatchObject([{ title: "Left elbow pain rising", level: 5 }]);
+  });
+
+  it("says sessions, not workouts, when a rising session has no workout", () => {
+    const [w] = painWarnings(
+      inp([
+        row("2025-12-01", 3, "w1", "pull"),
+        row("2025-12-04", 4, null, null),
+        row("2025-12-08", 5, "w3", "pull"),
+      ])
+    );
+    expect(w.reason).toBe("3 → 4 → 5 over your last 3 sessions");
+  });
+
   it("is quiet when the latest rising session is over 14 days ago", () => {
     expect(
       painWarnings(
@@ -85,6 +108,23 @@ describe("painWarnings", () => {
       level: 6,
       fix: { kind: "skip", exerciseIds: ["pull"], spot: SPOT },
     });
+  });
+
+  it("fires on a 6 exactly 7 days ago", () => {
+    expect(painWarnings(inp([row("2025-12-03", 6, "w1", "pull")]))).toMatchObject([
+      { title: "Left elbow pain at 6", reason: "Scored 6 on 3 Dec" },
+    ]);
+  });
+
+  it("is quiet on a 5 in the last 7 days", () => {
+    expect(painWarnings(inp([row("2025-12-09", 5, "w1", "pull")]))).toEqual([]);
+  });
+
+  it("shows an unknown part as stored, even one named like an object property", () => {
+    const subject = (extra: Partial<PainRow>) =>
+      painWarnings(inp([row("2025-12-09", 7, "w1", "pull", extra)]))[0].subject;
+    expect(subject({ part: "kneecap", side: null })).toBe("Kneecap");
+    expect(subject({ part: "toString" })).toBe("Left toString");
   });
 
   it("is quiet on a 6 eight days ago", () => {

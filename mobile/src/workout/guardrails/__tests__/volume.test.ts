@@ -66,6 +66,15 @@ describe("volumeWarnings", () => {
     const small = [10, 17, 24].map(d => set(`x${d}`, "pull", 2025, 11, d));
     expect(volumeWarnings(input({ sets: [...small, ...thisWeek(5)] }))).toEqual([]);
   });
+  it("fires at exactly 6 sets this week", () => {
+    const four = [10, 17, 24].flatMap(d =>
+      Array.from({ length: 4 }, () => set(`f${d}`, "pull", 2025, 11, d))
+    );
+    const dec = Array.from({ length: 4 }, () => set("f1", "pull", 2025, 12, 1));
+    expect(volumeWarnings(input({ sets: [...four, ...dec, ...thisWeek(6)] }))).toMatchObject([
+      { level: 50 },
+    ]);
+  });
   it("stays quiet after a sick or injured day in the 4 weeks before", () => {
     const outcomes = [ill(new Date(2025, 10, 20, 12))];
     expect(volumeWarnings(input({ outcomes }))).toEqual([]);

@@ -64,6 +64,23 @@ describe("painSessions", () => {
       ["2025-12-02", 4],
     ]);
   });
+  it("keeps same-day sessions in the order they first appear in the input", () => {
+    const s = painSessions([
+      pain("2025-12-01", 3, { workoutId: "b" }),
+      pain("2025-12-01", 4, { workoutId: "a" }),
+      pain("2025-12-01", 5, { workoutId: "b" }),
+    ]);
+    expect(s.get("joint:elbow:left")!.map(x => [x.workoutId, x.score])).toEqual([
+      ["b", 5],
+      ["a", 4],
+    ]);
+  });
+  it("carries the spot on each session", () => {
+    const [x] = painSessions([
+      pain("2025-12-01", 3, { kind: "muscle", part: "biceps", side: null }),
+    ]).get("muscle:biceps:none")!;
+    expect(x.spot).toEqual({ kind: "muscle", part: "biceps", side: null });
+  });
   it("keys spots by kind, part and side", () => {
     expect(spotKey({ kind: "muscle", part: "biceps", side: null })).toBe("muscle:biceps:none");
   });

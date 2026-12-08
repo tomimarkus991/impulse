@@ -54,14 +54,21 @@ export const weekTotals = (sets: ProgressSet[], from: Date, to: Date) => {
 export const spotKey = (s: Pick<PainRow, "kind" | "part" | "side">) =>
   `${s.kind}:${s.part}:${s.side ?? "none"}`;
 
+export type PainSpotKey = Pick<PainRow, "kind" | "part" | "side">;
+
 export type PainSession = {
+  spot: PainSpotKey;
   date: string;
   score: number;
   workoutId: string | null;
   exerciseIds: string[];
 };
 
-/** Per spot: its pain sessions (one per workout, or per day without one), oldest first; pain reason only */
+/**
+ * Per spot: its pain sessions (one per workout, or per day without one), oldest first; pain
+ * reason only. Sessions on the same day keep the order their first row has in the input (the
+ * loader's date order): the Map keeps insertion order and the sort is stable.
+ */
 export const painSessions = (rows: PainRow[]) => {
   const bySpot = new Map<string, Map<string, PainSession>>();
   for (const r of rows) {
@@ -70,6 +77,7 @@ export const painSessions = (rows: PainRow[]) => {
     const sessions = bySpot.get(spot) ?? new Map<string, PainSession>();
     const k = r.workoutId ?? `day:${r.date}`;
     const s = sessions.get(k) ?? {
+      spot: { kind: r.kind, part: r.part, side: r.side },
       date: r.date,
       score: 0,
       workoutId: r.workoutId,
@@ -100,9 +108,15 @@ export const fromYmd = (s: string) => {
 
 export const isIll = (o: Outcome) => o.status === "sick" || o.status === "injured";
 
-/** Whether a sick or injured day (a long injury counts on every day to its finishedAt) falls in [from, to] */
+/** The first sick or injured day (a long injury counts on every day to its finishedAt) in [from, to], ms */
+export const illIn = (outcomes: Outcome[], from: number, to: number) =>
+  outcomes
+    .filter(
+      o =>
+        isIll(o) && Date.parse(o.startedAt) <= to && Date.parse(o.finishedAt ?? o.startedAt) >= from
+    )
+    .sort((a, b) => a.startedAt.localeCompare(b.startedAt))[0];
+
+/** Whether a sick or injured day falls in [from, to], ms */
 export const illBetween = (outcomes: Outcome[], from: number, to: number) =>
-  outcomes.some(
-    o =>
-      isIll(o) && Date.parse(o.startedAt) <= to && Date.parse(o.finishedAt ?? o.startedAt) >= from
-  );
+  illIn(outcomes, from, to) != null;
