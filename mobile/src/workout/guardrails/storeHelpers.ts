@@ -1,4 +1,5 @@
 import { SECTIONS } from "../labels";
+import { parseWeGuardrail } from "./actionJson";
 import { planFixWrites, type FixWrites, type PlanExercise } from "./applyFix";
 import { isLive } from "./index";
 import type { Fix, GuardrailAction, PainRow, WeGuardrail } from "./types";
@@ -182,4 +183,22 @@ export const replanWorkout = (
       : [a];
   });
   return { resets, writes: planFixWrites(plan, redo, lastSets, now) };
+};
+
+/**
+ * An exercise as the finish page's routine changes see it: the sets planned before a fix that
+ * still applies (a lighter day isn't the routine getting shorter), and whether a guardrail
+ * skipped it (not a reason to drop it from the routine)
+ */
+export const routineCounts = (we: {
+  status: string;
+  plannedSets: number;
+  guardrail: string | null;
+}) => {
+  const g = parseWeGuardrail(we.guardrail);
+  const live = g != null && !g.undone;
+  return {
+    plannedSets: live ? g.plannedSetsBefore : we.plannedSets,
+    guardrailSkip: live && g.skipped && we.status === "skipped",
+  };
 };

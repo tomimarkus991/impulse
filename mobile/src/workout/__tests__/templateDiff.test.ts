@@ -33,6 +33,13 @@ describe("templateDiff", () => {
       { type: "sets", templateItemId: "t1", exerciseId: "pull", from: 3, to: 4, checked: false },
     ]);
   });
+  it("leaves out an exercise a guardrail skipped", () => {
+    const lines = templateDiff(
+      [item("t1", "pistol", 3)],
+      [{ ...done("pistol", "skipped", 3, 0), guardrailSkip: true }]
+    );
+    expect(lines).toEqual([]);
+  });
   it("offers to remove an exercise removed from the workout, unchecked, after skipped ones", () => {
     const lines = templateDiff(
       [item("t1", "pull", 3), item("t2", "row", 3), item("t3", "dip", 3)],

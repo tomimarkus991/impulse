@@ -10,6 +10,8 @@ type DoneRef = {
   plannedSets: number;
   workSets: number;
   confirmedSets?: number;
+  /** Skipped by a guardrail fix (spec 5): no "remove from routine" line */
+  guardrailSkip?: boolean;
 };
 
 export type DiffLine =
@@ -55,7 +57,7 @@ export const templateDiff = (template: TemplateRef[], done: DoneRef[]): DiffLine
     }));
 
   const removed: DiffLine[] = done
-    .filter(d => d.status === "skipped")
+    .filter(d => d.status === "skipped" && !d.guardrailSkip)
     .flatMap(d => {
       const t = itemFor(d.exerciseId);
       return t

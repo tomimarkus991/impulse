@@ -27,6 +27,7 @@ import { DiffLine, toSkip } from "../workout/templateDiff";
 import { totalKg } from "../workout/totalKg";
 import { endLoneSupersets } from "./supersets";
 import { applyGuardrailFixes } from "./guardrails";
+import { routineCounts } from "../workout/guardrails/storeHelpers";
 import type { HistoryEntry, SetDraft } from "../workout/types";
 import { restsBefore, workStyles } from "../workout/vsLast";
 import { newId } from "./ids";
@@ -1016,7 +1017,7 @@ export const finishCounts = (detail: SessionDetail) =>
     id: we.id,
     exerciseId: we.exerciseId,
     status: we.status,
-    plannedSets: we.plannedSets,
+    ...routineCounts(we),
     // A skipped set holds a planned set's place, so it counts here but not as confirmed
     workSets: we.sets.filter(s => !s.warmup).length,
     skippedSets: we.sets.filter(s => s.skipped).length,

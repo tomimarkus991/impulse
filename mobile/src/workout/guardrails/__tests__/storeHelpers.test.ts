@@ -9,6 +9,7 @@ import {
   supersededEaseIns,
   toPainRow,
   replanWorkout,
+  routineCounts,
   undoStep,
 } from "../storeHelpers";
 import type { PlanExercise } from "../applyFix";
@@ -317,5 +318,37 @@ describe("hasLiveFix", () => {
     expect(hasLiveFix("k", [act("a", { key: "k", undoneAt: NOW.toISOString() })], NOW)).toBe(false);
     expect(hasLiveFix("k", [act("a", { key: "other" })], NOW)).toBe(false);
     expect(hasLiveFix("k", [act("a", { key: "k", kind: "dismiss", fix: null })], NOW)).toBe(false);
+  });
+});
+
+describe("routineCounts", () => {
+  const json = (extra: Partial<WeGuardrail>) => JSON.stringify(g(extra));
+  it("compares with the sets before a fix that still applies", () => {
+    expect(routineCounts({ status: "planned", plannedSets: 2, guardrail: json({}) })).toEqual({
+      plannedSets: 4,
+      guardrailSkip: false,
+    });
+  });
+  it("keeps today's sets without a fix, or after its Undo", () => {
+    expect(routineCounts({ status: "planned", plannedSets: 2, guardrail: null })).toEqual({
+      plannedSets: 2,
+      guardrailSkip: false,
+    });
+    expect(
+      routineCounts({ status: "planned", plannedSets: 4, guardrail: json({ undone: true }) })
+    ).toEqual({ plannedSets: 4, guardrailSkip: false });
+  });
+  it("marks an exercise a guardrail skipped, but not one the user skipped after its Undo", () => {
+    expect(
+      routineCounts({ status: "skipped", plannedSets: 4, guardrail: json({ skipped: true }) })
+        .guardrailSkip
+    ).toBe(true);
+    expect(
+      routineCounts({
+        status: "skipped",
+        plannedSets: 4,
+        guardrail: json({ skipped: true, undone: true }),
+      }).guardrailSkip
+    ).toBe(false);
   });
 });
