@@ -75,6 +75,13 @@ describe("volumeWarnings", () => {
       { level: 50 },
     ]);
   });
+  it("needs an average of at least 4 sets", () => {
+    // 15 sets in the 4 weeks before is an average of 3.75: 6 this week would be up 60%
+    const few = [10, 17, 24].flatMap(d =>
+      Array.from({ length: 5 }, () => set(`a${d}`, "pull", 2025, 11, d))
+    );
+    expect(volumeWarnings(input({ sets: [...few, ...thisWeek(6)] }))).toEqual([]);
+  });
   it("stays quiet after a sick or injured day in the 4 weeks before", () => {
     const outcomes = [ill(new Date(2025, 10, 20, 12))];
     expect(volumeWarnings(input({ outcomes }))).toEqual([]);

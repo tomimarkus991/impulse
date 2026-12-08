@@ -1,12 +1,16 @@
-import { startOfDay, subDays } from "date-fns";
+import { addDays, startOfDay, subDays } from "date-fns";
 import type { Pattern } from "../../db/types";
 import { PATTERN_LABEL } from "../labels";
-import { daysBetween } from "./history";
+import { daysBetween, monday } from "./history";
 import type { GuardrailInput, Warning } from "./types";
 
 export const GONE_DAYS = 21;
 export const WINDOW_DAYS = 56;
 export const MIN_SESSIONS = 4;
+/** This many exercises dropping out in one week is a program switch, not a lapse */
+export const SWITCH_EXERCISES = 3;
+/** Stretching and cardio come and go; a gap there is not worth a warning */
+export const QUIET_PATTERNS: readonly string[] = ["mobility", "cardio"] satisfies Pattern[];
 
 /** One exercise's training in the window, to pick a pattern's add-back */
 type Trained = { sessions: Set<string>; sets: number; last: number };
@@ -29,6 +33,12 @@ type Stat = {
  *
  * Days are cut by calendar day, so the warning shows all of day 21 since the last session and
  * never on day 20, whatever the time of day.
+ *
+ * Mobility and cardio never warn. When 3 or more exercises reach their day 21 in one Monday week
+ * (a program switch), none of them shows as an exercise; a dropped pattern still does. The week
+ * is each drop's day 21 from its last set, counted for drops still ahead and for ones the user
+ * came back from, so the warnings don't show on Monday and vanish on Wednesday, or come back
+ * when one of the switch's exercises returns.
  */
 export const droppedOutWarnings = ({ sets, exercises, now }: GuardrailInput): Warning[] => {
   // Days 0–20 back are recent; days 21–76 back are the 56-day window
@@ -44,9 +54,15 @@ export const droppedOutWarnings = ({ sets, exercises, now }: GuardrailInput): Wa
   };
   const byEx = new Map<string, Stat>();
   const byPattern = new Map<string, Stat>();
+  /** Per exercise, its sets' workout ids and times, for the week it drops out in */
+  const done = new Map<string, { workoutId: string; at: number }[]>();
   for (const s of train) {
     const at = Date.parse(s.startedAt);
     const pattern = exercises.get(s.exerciseId)?.pattern;
+    if (pattern && QUIET_PATTERNS.includes(pattern)) continue;
+    let list = done.get(s.exerciseId);
+    if (!list) done.set(s.exerciseId, (list = []));
+    list.push({ workoutId: s.workoutId, at });
     for (const st of [stat(byEx, s.exerciseId), ...(pattern ? [stat(byPattern, pattern)] : [])]) {
       st.last = Math.max(st.last, at);
       if (at >= goneFrom) st.recent = true;
@@ -78,6 +94,35 @@ export const droppedOutWarnings = ({ sets, exercises, now }: GuardrailInput): Wa
     const e = exercises.get(id);
     return e != null && !e.archived;
   };
+  /**
+   * The Mondays (ms) of the weeks the exercise dropped out in: for each set followed by none for
+   * 21 days (the last set too), the week of that day 21, when the 8 weeks before it hold 4
+   * sessions. All of that is fixed once the set is done, so a drop still ahead counts already,
+   * and one the user came back from keeps counting.
+   */
+  const dropWeeks = (id: string) => {
+    const list = (done.get(id) ?? []).sort((a, b) => a.at - b.at);
+    return list.flatMap((x, i) => {
+      const day21 = addDays(startOfDay(x.at), GONE_DAYS);
+      const next = list[i + 1]?.at;
+      if (next != null && next < day21.getTime()) return [];
+      const from = subDays(day21, GONE_DAYS + WINDOW_DAYS - 1).getTime();
+      const sessions = new Set(
+        list.filter(y => y.at >= from && y.at <= x.at).map(y => y.workoutId)
+      );
+      return sessions.size >= MIN_SESSIONS ? [monday(day21).getTime()] : [];
+    });
+  };
+  const perWeek = new Map<number, number>();
+  for (const id of done.keys())
+    for (const week of usable(id) ? dropWeeks(id) : [])
+      perWeek.set(week, (perWeek.get(week) ?? 0) + 1);
+  /** Its current drop is one of a program switch's */
+  const switched = (id: string) => {
+    const week = monday(addDays(startOfDay(byEx.get(id)!.last), GONE_DAYS)).getTime();
+    return (perWeek.get(week) ?? 0) >= SWITCH_EXERCISES;
+  };
+
   const out: Warning[] = [];
   const goneP = new Set<string>();
   for (const [p, st] of byPattern) {
@@ -95,7 +140,7 @@ export const droppedOutWarnings = ({ sets, exercises, now }: GuardrailInput): Wa
   }
   for (const [id, st] of byEx) {
     const e = exercises.get(id);
-    if (!e || !usable(id) || !gone(st) || goneP.has(e.pattern)) continue;
+    if (!e || !usable(id) || !gone(st) || goneP.has(e.pattern) || switched(id)) continue;
     out.push(warning(`droppedOut:ex:${id}`, e.name, st, id));
   }
   return out;

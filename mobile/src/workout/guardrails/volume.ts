@@ -8,13 +8,16 @@ import type { GuardrailInput, Warning } from "./types";
 /** Fires above 130% of the average (in tenths, so float error can't move the line) */
 export const JUMP_TENTHS = 13;
 export const MIN_SETS = 6;
+/** A pattern done now and then (mobility at 1 set a week) jumps by % on any real week */
+export const MIN_AVG = 4;
 
 export const volumeWarnings = ({ sets, exercises, outcomes, now }: GuardrailInput): Warning[] => {
   const fourBack = addWeeks(monday(now), -4).getTime();
   if (illBetween(outcomes, fourBack, now.getTime())) return [];
   const weekEnd = addWeeks(monday(now), 1).toISOString();
   return weeklyVolume(sets, exercises, now).rows.flatMap((r): Warning[] => {
-    if (r.avg <= 0 || r.thisWeek < MIN_SETS || r.thisWeek * 10 <= r.avg * JUMP_TENTHS) return [];
+    if (r.avg < MIN_AVG || r.thisWeek < MIN_SETS || r.thisWeek * 10 <= r.avg * JUMP_TENTHS)
+      return [];
     const pct = Math.round(((r.thisWeek - r.avg) / r.avg) * 100);
     const label = PATTERN_LABEL[r.pattern as Pattern] ?? r.pattern;
     return [

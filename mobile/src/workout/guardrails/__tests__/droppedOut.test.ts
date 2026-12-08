@@ -17,6 +17,12 @@ const exercises = new Map([
   ["pull", ex("pull", "Pull-up", "vertical_pull")],
   ["chin", ex("chin", "Chin-up", "vertical_pull")],
   ["dip", ex("dip", "Dip", "vertical_push")],
+  ["hspu", ex("hspu", "Wall HSPU", "vertical_push")],
+  ["row", ex("row", "Row", "horizontal_pull")],
+  ["ringRow", ex("ringRow", "Ring row", "horizontal_pull")],
+  ["stretch", ex("stretch", "Stretch", "mobility")],
+  ["yoga", ex("yoga", "Yoga flow", "mobility")],
+  ["run", ex("run", "Run", "cardio")],
 ]);
 const inp = (sets: GuardrailInput["sets"], now: Date, ex = exercises): GuardrailInput => ({
   sets,
@@ -134,6 +140,66 @@ describe("droppedOutWarnings", () => {
       expect(run([...pullUps, ...chin([4, 11, 18], 5)], ex2)).toMatchObject([
         { key: "droppedOut:pattern:vertical_pull", fix: null },
       ]);
+    });
+  });
+
+  it("never warns for mobility or cardio, as a pattern or an exercise", () => {
+    const four = (id: string) => [3, 10, 17, 24].flatMap(d => nov(id, d));
+    // Yoga keeps mobility alive, so Stretch would show as an exercise
+    const sets = [...four("stretch"), ...four("run"), ...recent("chin"), ...recent("yoga")];
+    expect(droppedOutWarnings(inp(sets, DAY21))).toEqual([]);
+    expect(droppedOutWarnings(inp([...four("stretch"), ...recent("chin")], DAY21))).toEqual([]);
+  });
+
+  describe("a program switch", () => {
+    // Day 21 of each: Pull-up Mon 15 Dec, Wall HSPU Wed 17 Dec, Row Fri 19 Dec, all one week
+    const hspu = [5, 12, 19, 26].flatMap(d => nov("hspu", d));
+    const row = [7, 14, 21, 28].flatMap(d => nov("row", d));
+    // Day 21 Mon 22 Dec, the week after
+    const rowLater = [
+      ...[10, 17, 24].flatMap(d => nov("row", d)),
+      set("row-d1", "row", 2025, 12, 1),
+    ];
+    const alive = [...recent("chin"), ...recent("dip"), ...recent("ringRow")];
+    const at = (d: number) => new Date(2025, 11, d, 18);
+    const keys = (sets: GuardrailInput["sets"], d: number) =>
+      droppedOutWarnings(inp([...sets, ...alive], at(d))).map(w => w.key);
+
+    it("hides 3 exercises whose day 21 falls in one week, from the first one's day 21", () => {
+      const sets = [...pullUps, ...hspu, ...row];
+      for (const d of [15, 17, 19, 21]) expect(keys(sets, d)).toEqual([]);
+    });
+
+    it("keeps them hidden when one of them is done again", () => {
+      const again = set("row-again", "row", 2025, 12, 20);
+      expect(keys([...pullUps, ...hspu, ...row, again], 21)).toEqual([]);
+    });
+
+    it("shows 2 in one week", () => {
+      expect(keys([...pullUps, ...hspu], 15)).toEqual(["droppedOut:ex:pull"]);
+      expect(keys([...pullUps, ...hspu], 17)).toEqual(["droppedOut:ex:pull", "droppedOut:ex:hspu"]);
+    });
+
+    it("shows 3 spread over two weeks", () => {
+      expect(keys([...pullUps, ...hspu, ...rowLater], 22)).toEqual([
+        "droppedOut:ex:pull",
+        "droppedOut:ex:hspu",
+        "droppedOut:ex:row",
+      ]);
+    });
+
+    it("still shows a dropped pattern, whose exercises count toward the 3", () => {
+      // No Chin-up: vertical pull drops with Pull-up
+      const sets = [...pullUps, ...hspu, ...row, ...recent("dip"), ...recent("ringRow")];
+      expect(droppedOutWarnings(inp(sets, at(19))).map(w => w.key)).toEqual([
+        "droppedOut:pattern:vertical_pull",
+      ]);
+    });
+
+    it("leaves mobility and cardio out of the count", () => {
+      const four = (id: string) => [6, 13, 20, 27].flatMap(d => nov(id, d));
+      const sets = [...pullUps, ...hspu, ...four("stretch"), ...four("run"), ...recent("yoga")];
+      expect(keys(sets, 17)).toEqual(["droppedOut:ex:pull", "droppedOut:ex:hspu"]);
     });
   });
 
