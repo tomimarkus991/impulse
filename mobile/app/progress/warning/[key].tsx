@@ -23,7 +23,13 @@ export default function WarningScreen() {
   const once = (run: () => void) => () => {
     if (busy.current) return;
     busy.current = true;
-    run();
+    try {
+      run();
+    } catch (e) {
+      // A failed write brings no reload, so the buttons must not stay blocked
+      busy.current = false;
+      throw e;
+    }
   };
   const reloadAfter = (run: () => void) =>
     once(() => {
