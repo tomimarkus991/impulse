@@ -437,7 +437,13 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           return [
             we.id,
             {
-              rows: guardrailRows(rows, g, loadStepKg, bandInfoById),
+              rows: guardrailRows(
+                rows,
+                g,
+                loadStepKg,
+                bandInfoById,
+                we.exercise.loadStyle === "external"
+              ),
               plain: rows,
               bump,
               reason,

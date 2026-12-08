@@ -322,6 +322,17 @@ describe("guardrailRows", () => {
     expect(guardrailRows([row({ loadKg: 20 })], ease, 2.5, bands)[0]!.segments[0].loadKg).toBe(10);
     expect(guardrailRows([row({ loadKg: 20 })], ease, 1, bands)[0]!.segments[0].loadKg).toBe(12);
   });
+  it("lets a small added load on a bodyweight exercise go to 0 kg", () => {
+    expect(guardrailRows([row({ loadKg: 2.5 })], ease, 2.5, bands)[0]!.segments[0].loadKg).toBe(0);
+  });
+  it("keeps an external load at one plate step at least, or as it was when lighter", () => {
+    const kg = (load: number) =>
+      guardrailRows([row({ loadKg: load })], ease, 2.5, bands, true)[0]!.segments[0].loadKg;
+    expect(kg(2.5)).toBe(2.5);
+    expect(kg(4)).toBe(2.5);
+    expect(kg(2)).toBe(2);
+    expect(kg(20)).toBe(10);
+  });
   it("moves a banded row to the weakest rated band with more help", () => {
     const [r] = guardrailRows([row({ bands: [{ equipmentId: "b10", wraps: 1 }] })], ease, 1, bands);
     expect(r!.segments[0].bands).toEqual([{ equipmentId: "b20", wraps: 1 }]);

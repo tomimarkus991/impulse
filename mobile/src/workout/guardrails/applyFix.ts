@@ -201,7 +201,7 @@ const clean = (x: number) => Math.round(x * 1e6) / 1e6;
 
 /**
  * Rows after a guardrail's load % (spec 2.2, read at render): added kg × pct rounded down to the
- * plate step; a banded row gets the weakest rated band that helps more than today's, as the banded
+ * plate step (an external load keeps one step at least); a banded row gets the weakest rated band that helps more than today's, as the banded
  * warm-ups pick (warmup.ts). Rows are returned as they are when the guardrail is undone or has no
  * load %; warm-up rows are left alone.
  */
@@ -209,7 +209,9 @@ export const guardrailRows = (
   rows: (SetDraft | null)[],
   g: WeGuardrail | null,
   loadStepKg: number,
-  bands: Map<string, BandInfo>
+  bands: Map<string, BandInfo>,
+  /** The load is the implement (a kettlebell), not kg added to bodyweight: it can't go to 0 */
+  external = false
 ): (SetDraft | null)[] => {
   if (!g || g.undone || g.loadPct == null) return rows;
   const p = g.loadPct;
@@ -222,15 +224,17 @@ export const guardrailRows = (
         : {
             ...r,
             segments: r.segments.map(s => {
-              if ((s.loadKg ?? 0) > 0)
+              if ((s.loadKg ?? 0) > 0) {
+                // Without a usable plate step, just the %
+                const kg =
+                  loadStepKg > 0
+                    ? clean(Math.floor(clean((s.loadKg! * p) / loadStepKg)) * loadStepKg)
+                    : clean(s.loadKg! * p);
                 return {
                   ...s,
-                  // Without a usable plate step, just the %
-                  loadKg:
-                    loadStepKg > 0
-                      ? clean(Math.floor(clean((s.loadKg! * p) / loadStepKg)) * loadStepKg)
-                      : clean(s.loadKg! * p),
+                  loadKg: external && kg <= 0 ? Math.min(s.loadKg!, loadStepKg) : kg,
                 };
+              }
               if (!s.bands.length) return s;
               // A band without a rating: its help is unknown, so keep it (as warmup.ts does)
               if (s.bands.some(u => bands.get(u.equipmentId)?.assistKg == null)) return s;
