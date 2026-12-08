@@ -37,6 +37,18 @@ export const headline = (w: Watched): string => {
   }
 };
 
+/**
+ * The top card's sentence with the user's numbers, without what the headline above it already says:
+ * "Last done 24 days ago, 6× in the 8 weeks before" under "Last done 24 days ago" →
+ * "Done 6× in the 8 weeks before"
+ */
+export const numbers = (w: Watched): string => {
+  const head = `${headline(w)}, `;
+  if (!w.reason.startsWith(head)) return w.reason;
+  const rest = w.reason.slice(head.length);
+  return w.rule === "droppedOut" ? `Done ${rest}` : `${rest[0].toUpperCase()}${rest.slice(1)}`;
+};
+
 const WHY: Record<Rule, string> = {
   volume:
     "A jump over 30% in one week gives tendons little time to adapt. Spread the extra sets over the next weeks instead.",

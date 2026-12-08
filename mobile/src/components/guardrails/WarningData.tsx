@@ -1,8 +1,8 @@
 import { addWeeks, format, subDays } from "date-fns";
 import React from "react";
 import { View } from "react-native";
-import type { Pattern } from "../../db/types";
-import { formatSet } from "../../workout/formatSet";
+import type { ExerciseKind, Pattern } from "../../db/types";
+import { formatSet, splitLeadingReps } from "../../workout/formatSet";
 import { markedWeeks } from "../../workout/guardrails/deload";
 import {
   fromYmd,
@@ -220,6 +220,12 @@ const RampUpData = ({ warning: w, input }: Props) => {
   );
 };
 
+/** A set's text with its unit: "6" → "6 reps", "8 · +14 kg" → "8 reps · +14 kg" */
+const setText = (text: string, kind: ExerciseKind) => {
+  const reps = kind === "reps" ? splitLeadingReps(text) : null;
+  return reps ? `${reps.count} reps${reps.rest}` : text;
+};
+
 /** Dropped out: sessions per week over the last 12 weeks, then last time's sets */
 const DroppedOutData = ({ warning: w, input, bandNames }: Props) => {
   const rest = w.key.slice("droppedOut:".length);
@@ -288,7 +294,7 @@ const DroppedOutData = ({ warning: w, input, bandNames }: Props) => {
               <View key={s.setId} className="flex-row gap-3">
                 <P className="text-[15px] text-[#8e8e93] w-5">{i + 1}</P>
                 <P className="text-[15px] flex-shrink">
-                  {formatSet(s.segments, ex.kind, ex.loadStyle, bandNames)}
+                  {setText(formatSet(s.segments, ex.kind, ex.loadStyle, bandNames), ex.kind)}
                 </P>
               </View>
             ))}

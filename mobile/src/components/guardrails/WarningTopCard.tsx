@@ -1,7 +1,7 @@
 import { format } from "date-fns";
 import React from "react";
 import { Pressable, View } from "react-native";
-import { fixLabel, headline, why } from "../../workout/guardrails/copy";
+import { fixLabel, headline, numbers, why } from "../../workout/guardrails/copy";
 import type { Watched } from "../../workout/guardrails/index";
 import { EASE_STEPS } from "../../workout/guardrails/types";
 import { P } from "../P";
@@ -47,7 +47,7 @@ export const WarningTopCard = ({
         {headline(w)}
       </P>
       <P className="text-[15px]" style={{ color: "#e5e5ea" }}>
-        {w.reason}
+        {numbers(w)}
       </P>
       <P className="text-[14px] text-[#a1a1a6]">{why(w)}</P>
       {w.state === "queued" ? (

@@ -8,6 +8,7 @@ import {
   insteadLabel,
   keepLabel,
   noPastLine,
+  numbers,
   pastLine,
   stateLabel,
   why,
@@ -117,6 +118,16 @@ describe("headline", () => {
   it("falls back to the run length when readiness and RPE are mixed", () => {
     const mixed = { ...empty, reason: "Low readiness or very hard RPE in your last 3 workouts" };
     expect(headline(mixed)).toBe("3 low workouts in a row");
+  });
+});
+
+describe("numbers", () => {
+  it("leaves out what the headline already says", () => {
+    expect(numbers(dropped)).toBe("Done 6× in the 8 weeks before");
+  });
+
+  it("keeps a reason the headline doesn't repeat", () => {
+    expect(numbers(volume)).toBe(volume.reason);
   });
 });
 
