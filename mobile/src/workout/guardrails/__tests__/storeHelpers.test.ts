@@ -4,11 +4,13 @@ import {
   addPositions,
   inWorkoutOrder,
   lastSetCounts,
-  painExerciseId,
+  painExercises,
   supersededEaseIns,
   toPainRow,
+  replanWorkout,
   undoStep,
 } from "../storeHelpers";
+import type { PlanExercise } from "../applyFix";
 import type { GuardrailAction, WeGuardrail } from "../types";
 
 const NOW = new Date(2025, 11, 10, 12);
@@ -79,20 +81,20 @@ describe("addPositions", () => {
   });
 });
 
-describe("painExerciseId", () => {
-  it("prefers the set's step exercise, then its card, then the skipped card", () => {
+describe("painExercises", () => {
+  it("gives a set's card exercise and its warm-up step, else the skipped card", () => {
     expect(
-      painExerciseId({ setExerciseId: "step", setCardExerciseId: "card", skipCardExerciseId: null })
-    ).toBe("step");
+      painExercises({ setExerciseId: "pike", setCardExerciseId: "hspu", skipCardExerciseId: null })
+    ).toEqual({ exerciseId: "hspu", stepExerciseId: "pike" });
     expect(
-      painExerciseId({ setExerciseId: null, setCardExerciseId: "card", skipCardExerciseId: null })
-    ).toBe("card");
+      painExercises({ setExerciseId: null, setCardExerciseId: "hspu", skipCardExerciseId: null })
+    ).toEqual({ exerciseId: "hspu", stepExerciseId: null });
     expect(
-      painExerciseId({ setExerciseId: null, setCardExerciseId: null, skipCardExerciseId: "skip" })
-    ).toBe("skip");
+      painExercises({ setExerciseId: null, setCardExerciseId: null, skipCardExerciseId: "skip" })
+    ).toEqual({ exerciseId: "skip", stepExerciseId: null });
     expect(
-      painExerciseId({ setExerciseId: null, setCardExerciseId: null, skipCardExerciseId: null })
-    ).toBeNull();
+      painExercises({ setExerciseId: null, setCardExerciseId: null, skipCardExerciseId: null })
+    ).toEqual({ exerciseId: null, stepExerciseId: null });
   });
 });
 
@@ -109,7 +111,7 @@ describe("toPainRow", () => {
           reason: null,
           workoutId: "w1",
         },
-        "ex"
+        { exerciseId: "ex", stepExerciseId: "step" }
       )
     ).toEqual({
       date: "2025-12-01",
@@ -120,6 +122,7 @@ describe("toPainRow", () => {
       reason: null,
       workoutId: "w1",
       exerciseId: "ex",
+      stepExerciseId: "step",
     });
   });
 });
@@ -129,7 +132,10 @@ describe("undoStep", () => {
     expect(undoStep(g({ added: true }))).toEqual({ kind: "remove" });
   });
   it("unskips a skipped one", () => {
-    expect(undoStep(g({ skipped: true }))).toEqual({ kind: "unskip" });
+    expect(undoStep(g({ skipped: true, plannedSetsBefore: 3 }))).toEqual({
+      kind: "unskip",
+      plannedSets: 3,
+    });
   });
   it("restores the sets before", () => {
     expect(undoStep(g({ plannedSetsBefore: 0 }))).toEqual({ kind: "restore", plannedSets: 0 });
@@ -167,5 +173,106 @@ describe("actionsToApply", () => {
   });
   it("keeps only the one asked for", () => {
     expect(actionsToApply(actions, "w1", NOW, "queued").map(a => a.id)).toEqual(["queued"]);
+  });
+});
+
+describe("replanWorkout", () => {
+  const we = (id: string, extra: Partial<PlanExercise> = {}): PlanExercise => ({
+    id,
+    exerciseId: `ex-${id}`,
+    pattern: "vertical_pull",
+    plannedSets: 4,
+    section: "main",
+    status: "planned",
+    guardrail: null,
+    ...extra,
+  });
+  const none = new Map<string, number>();
+
+  it("drops the old ease-in, keeps the other fixes written here and adds the new ease-in", () => {
+    // At start: deload (5 -> 3) then the old ease-in at 80% (3 -> 3)
+    const exercises = [
+      we("a", {
+        plannedSets: 3,
+        guardrail: g({
+          actionIds: ["d", "old"],
+          plannedSetsBefore: 5,
+          loadPct: 0.8,
+          noBump: true,
+        }),
+      }),
+    ];
+    const until = "2025-12-15T00:00:00.000Z";
+    const actions = [
+      act("d", { fix: { kind: "deload", until }, appliedWorkoutId: "w1" }),
+      act("old", {
+        fix: { kind: "easeIn", step: 2 },
+        appliedWorkoutId: "w1",
+        undoneAt: "2025-12-10T11:00:00.000Z",
+      }),
+      act("new", { fix: { kind: "easeIn", step: 0 } }),
+    ];
+    const { resets, writes } = replanWorkout(exercises, actions, "w1", "new", none, NOW);
+    expect(resets).toEqual([
+      {
+        weId: "a",
+        plannedSets: 5,
+        guardrail: g({
+          actionIds: ["d", "old"],
+          plannedSetsBefore: 5,
+          loadPct: 0.8,
+          noBump: true,
+          undone: true,
+        }),
+      },
+    ]);
+    // 5 -> deload 3 -> 60% 2
+    expect(writes.updates).toEqual([
+      {
+        weId: "a",
+        plannedSets: 2,
+        guardrail: g({
+          actionIds: ["d", "old", "new"],
+          plannedSetsBefore: 5,
+          loadPct: 0.6,
+          noBump: true,
+        }),
+      },
+    ]);
+    expect(writes.applied).toEqual([
+      { id: "d", fix: { kind: "deload", until } },
+      { id: "new", fix: { kind: "easeIn", step: 1 } },
+    ]);
+  });
+
+  it("keeps an ease-in written here at its step, and leaves user-undone and skipped exercises", () => {
+    const exercises = [
+      we("a", { plannedSets: 3, guardrail: g({ actionIds: ["e"], loadPct: 0.6, noBump: true }) }),
+      we("b", { guardrail: g({ actionIds: ["e"], undone: true }) }),
+      we("s", { status: "skipped", guardrail: g({ actionIds: ["p"], skipped: true }) }),
+    ];
+    const actions = [
+      act("e", { fix: { kind: "easeIn", step: 1 }, appliedWorkoutId: "w1" }),
+      act("p", {
+        fix: {
+          kind: "skip",
+          exerciseIds: ["ex-s"],
+          spot: { kind: "joint", part: "elbow", side: null },
+        },
+        appliedWorkoutId: "w1",
+      }),
+      act("l", { fix: { kind: "lighter" } }),
+    ];
+    const { resets, writes } = replanWorkout(exercises, actions, "w1", "l", none, NOW);
+    expect(resets.map(r => r.weId)).toEqual(["a"]);
+    // 4 -> 60% 3 -> 70% 3
+    expect(writes.updates.map(u => [u.weId, u.plannedSets, u.guardrail.loadPct])).toEqual([
+      ["a", 3, 0.6],
+    ]);
+    expect(writes.skips).toEqual([]);
+    expect(writes.applied).toEqual([
+      { id: "e", fix: { kind: "easeIn", step: 1 } },
+      { id: "l", fix: { kind: "lighter" } },
+    ]);
   });
 });

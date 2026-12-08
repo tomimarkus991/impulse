@@ -135,6 +135,19 @@ describe("planFixWrites", () => {
     expect(there.adds).toEqual([]);
     expect(there.applied).toEqual([{ id: "b", fix }]);
   });
+  it("keeps an add-back queued when the workout has no working exercise", () => {
+    const fix: Fix = { kind: "addBack", exerciseId: "ex-z" };
+    const lastSets = new Map([["ex-z", 2]]);
+    for (const exercises of [
+      [],
+      [we("w", { section: "warmup" })],
+      [we("s", { status: "skipped" })],
+    ]) {
+      const out = planFixWrites(exercises, [act("b", fix)], lastSets, NOW);
+      expect(out.adds).toEqual([]);
+      expect(out.applied).toEqual([]);
+    }
+  });
   it("skips only the exercises the spot hurt on, and stays queued when none is there", () => {
     const spot = { kind: "joint" as const, part: "elbow", side: "left" as const };
     const fix: Fix = { kind: "skip", exerciseIds: ["ex-a"], spot };

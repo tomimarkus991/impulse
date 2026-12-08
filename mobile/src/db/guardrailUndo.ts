@@ -1,0 +1,72 @@
+import { eq } from "drizzle-orm";
+import { db } from "../../app/_layout";
+import { markDataChanged } from "../sync/upload";
+import { parseWeGuardrail } from "../workout/guardrails/actionJson";
+import type { Watched } from "../workout/guardrails/index";
+import { supersededEaseIns, undoStep } from "../workout/guardrails/storeHelpers";
+import type { Warning } from "../workout/guardrails/types";
+import {
+  actionsSync,
+  applyGuardrailFixes,
+  queueFix,
+  replanGuardrailFixes,
+  undoAction,
+} from "./guardrails";
+import { workoutExercisesTable } from "./schema";
+import { removeSessionExercise, unskipSessionExercise } from "./workoutSession";
+
+/**
+ * A fix tapped on a workout-start card (spec 1.3): queued, then written into the open workout.
+ * A new ease-in replacing one already written here replans the workout, so the other fixes
+ * written here stay and only the old ease-in's part goes.
+ */
+export const applyFixNow = (workoutId: string, warning: Warning | Watched) => {
+  const fix = warning.fix;
+  if (!fix) return;
+  const actions = actionsSync(db);
+  const replacesHere = supersededEaseIns(fix, actions, new Date()).some(
+    old => actions.find(a => a.id === old)?.appliedWorkoutId === workoutId
+  );
+  // Undoes the old ease-in
+  const id = queueFix(warning);
+  if (!id) return;
+  db.transaction(tx =>
+    replacesHere ? replanGuardrailFixes(tx, workoutId, id) : applyGuardrailFixes(tx, workoutId, id)
+  );
+  markDataChanged();
+};
+
+/**
+ * Undo on one exercise (spec 2.2): an added one goes; a skipped one comes back with its sets
+ * before; else its sets before come back
+ */
+export const undoGuardrailOnExercise = (weId: string) => {
+  const [we] = db
+    .select({ guardrail: workoutExercisesTable.guardrail })
+    .from(workoutExercisesTable)
+    .where(eq(workoutExercisesTable.id, weId))
+    .all();
+  const g = parseWeGuardrail(we?.guardrail ?? null);
+  const step = undoStep(g);
+  if (!g || !step) return;
+  if (step.kind === "remove") return removeSessionExercise(weId);
+  if (step.kind === "unskip") unskipSessionExercise(weId);
+  db.update(workoutExercisesTable)
+    .set({ plannedSets: step.plannedSets, guardrail: JSON.stringify({ ...g, undone: true }) })
+    .where(eq(workoutExercisesTable.id, weId))
+    .run();
+  markDataChanged();
+};
+
+/** Undo on the workout-wide line: every exercise the action touched, then the action itself */
+export const undoGuardrailOnWorkout = (workoutId: string, actionId: string) => {
+  const wes = db
+    .select({ id: workoutExercisesTable.id, guardrail: workoutExercisesTable.guardrail })
+    .from(workoutExercisesTable)
+    .where(eq(workoutExercisesTable.workoutId, workoutId))
+    .all();
+  for (const we of wes)
+    if (parseWeGuardrail(we.guardrail)?.actionIds.includes(actionId))
+      undoGuardrailOnExercise(we.id);
+  undoAction(actionId);
+};

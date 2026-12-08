@@ -2,6 +2,9 @@ import type { SelectGuardrailAction } from "../../db/types";
 import type { Watched } from "./index";
 import type { Fix, GuardrailAction, Warning, WeGuardrail } from "./types";
 
+const isObject = (x: unknown): x is Record<string, unknown> =>
+  typeof x === "object" && x !== null && !Array.isArray(x);
+
 /** The warning without the state watchList put on it, as stored beside a fix */
 export const stripWatched = (w: Warning | Watched): Warning => {
   const { state: _state, action: _action, ...warning } = w as Watched;
@@ -21,9 +24,12 @@ export const parseAction = (row: SelectGuardrailAction): GuardrailAction => {
   let warning: Warning | undefined;
   if (row.fix) {
     try {
-      const { warning: w, ...rest } = JSON.parse(row.fix) as Fix & { warning?: Warning };
-      fix = rest as Fix;
-      warning = w ?? undefined;
+      const parsed: unknown = JSON.parse(row.fix);
+      if (isObject(parsed) && typeof parsed.kind === "string") {
+        const { warning: w, ...rest } = parsed as Fix & { warning?: Warning };
+        fix = rest as Fix;
+        warning = w ?? undefined;
+      }
     } catch {
       fix = null;
     }
@@ -46,7 +52,8 @@ export const parseAction = (row: SelectGuardrailAction): GuardrailAction => {
 export const parseWeGuardrail = (json: string | null): WeGuardrail | null => {
   if (!json) return null;
   try {
-    return JSON.parse(json) as WeGuardrail;
+    const parsed: unknown = JSON.parse(json);
+    return isObject(parsed) && Array.isArray(parsed.actionIds) ? (parsed as WeGuardrail) : null;
   } catch {
     return null;
   }

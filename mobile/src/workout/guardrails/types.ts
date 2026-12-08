@@ -14,6 +14,8 @@ export type PainRow = {
   reason: string | null;
   workoutId: string | null;
   exerciseId: string | null;
+  /** A warm-up set done as an easier step: that step's exercise, also hurt on */
+  stepExerciseId?: string | null;
 };
 
 export type GuardrailInput = {

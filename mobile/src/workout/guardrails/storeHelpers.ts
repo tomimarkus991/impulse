@@ -1,4 +1,5 @@
 import { SECTIONS } from "../labels";
+import { planFixWrites, type FixWrites, type PlanExercise } from "./applyFix";
 import { isLive } from "./index";
 import type { Fix, GuardrailAction, PainRow, WeGuardrail } from "./types";
 
@@ -30,12 +31,18 @@ export const addPositions = (rows: { section: string; position: number }[], coun
   return Array.from({ length: count }, (_, i) => after + i);
 };
 
-/** A pain row's exercise: the set's own step exercise, else its card's, else the skipped card's */
-export const painExerciseId = (j: {
+/**
+ * A pain row's exercises: its set's card (or its skipped card), and the warm-up step the set was
+ * done as, so a skip fix matches the card the next workout has
+ */
+export const painExercises = (j: {
   setExerciseId: string | null;
   setCardExerciseId: string | null;
   skipCardExerciseId: string | null;
-}) => j.setExerciseId ?? j.setCardExerciseId ?? j.skipCardExerciseId ?? null;
+}) => ({
+  exerciseId: j.setCardExerciseId ?? j.skipCardExerciseId ?? null,
+  stepExerciseId: j.setExerciseId ?? null,
+});
 
 export const toPainRow = (
   r: {
@@ -47,7 +54,7 @@ export const toPainRow = (
     reason: string | null;
     workoutId: string | null;
   },
-  exerciseId: string | null
+  ids: { exerciseId: string | null; stepExerciseId: string | null }
 ): PainRow => ({
   date: r.date,
   kind: r.kind as PainRow["kind"],
@@ -56,17 +63,20 @@ export const toPainRow = (
   score: r.score,
   reason: r.reason,
   workoutId: r.workoutId,
-  exerciseId,
+  exerciseId: ids.exerciseId,
+  stepExerciseId: ids.stepExerciseId,
 });
 
 /** What Undo does to one exercise's guardrail part; null when there is nothing to undo */
 export type UndoStep =
-  { kind: "remove" } | { kind: "unskip" } | { kind: "restore"; plannedSets: number };
+  | { kind: "remove" }
+  | { kind: "unskip"; plannedSets: number }
+  | { kind: "restore"; plannedSets: number };
 
 export const undoStep = (g: WeGuardrail | null): UndoStep | null => {
   if (!g || g.undone) return null;
   if (g.added) return { kind: "remove" };
-  if (g.skipped) return { kind: "unskip" };
+  if (g.skipped) return { kind: "unskip", plannedSets: g.plannedSetsBefore };
   return { kind: "restore", plannedSets: g.plannedSetsBefore };
 };
 
@@ -96,3 +106,55 @@ export const actionsToApply = (
       a.appliedWorkoutId !== workoutId &&
       (onlyActionId == null || a.id === onlyActionId)
   );
+
+/** Fixes that only change set counts, so they can be written again over restored counts */
+const REPLAYABLE = new Set(["cap", "deload", "lighter", "easeIn"]);
+
+/**
+ * A new ease-in tapped on a start card when an old one was already written into this workout
+ * (the old one is undone in `actions`). Every exercise with a live guardrail goes back to its
+ * sets before any fix (`resets`), then the set-count fixes written here run again with the new
+ * one (`writes`), so only the old ease-in's part goes. An ease-in written here replays its own
+ * step. Exercises the user undid stay as they are; skips and add-backs are not run again, so an
+ * exercise the user removed or unskipped stays that way.
+ */
+export const replanWorkout = (
+  exercises: PlanExercise[],
+  actions: GuardrailAction[],
+  workoutId: string,
+  newActionId: string,
+  lastSets: Map<string, number>,
+  now: Date
+): {
+  resets: { weId: string; plannedSets: number; guardrail: WeGuardrail }[];
+  writes: FixWrites;
+} => {
+  const resets = exercises.flatMap(e =>
+    e.guardrail && !e.guardrail.undone && e.status !== "skipped"
+      ? [
+          {
+            weId: e.id,
+            plannedSets: e.guardrail.plannedSetsBefore,
+            guardrail: { ...e.guardrail, actionIds: [...e.guardrail.actionIds], undone: true },
+          },
+        ]
+      : []
+  );
+  const reset = new Map(resets.map(r => [r.weId, r]));
+  const plan = exercises
+    .filter(e => !e.guardrail?.undone)
+    .map(e => {
+      const r = reset.get(e.id);
+      return r ? { ...e, plannedSets: r.plannedSets, guardrail: r.guardrail } : e;
+    });
+  const redo = actions.flatMap((a): GuardrailAction[] => {
+    if (a.kind !== "fix" || !a.fix || a.undoneAt) return [];
+    if (a.id === newActionId) return [a];
+    if (a.appliedWorkoutId !== workoutId || !REPLAYABLE.has(a.fix.kind)) return [];
+    // Written here already moved its step on; replay the step this workout got
+    return a.fix.kind === "easeIn"
+      ? [{ ...a, fix: { kind: "easeIn", step: Math.max(0, a.fix.step - 1) } }]
+      : [a];
+  });
+  return { resets, writes: planFixWrites(plan, redo, lastSets, now) };
+};

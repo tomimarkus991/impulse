@@ -85,7 +85,8 @@ export const painSessions = (rows: PainRow[]) => {
     };
     s.score = Math.max(s.score, r.score);
     if (r.date < s.date) s.date = r.date;
-    if (r.exerciseId && !s.exerciseIds.includes(r.exerciseId)) s.exerciseIds.push(r.exerciseId);
+    for (const id of [r.exerciseId, r.stepExerciseId])
+      if (id && !s.exerciseIds.includes(id)) s.exerciseIds.push(id);
     sessions.set(k, s);
     bySpot.set(spot, sessions);
   }

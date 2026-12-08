@@ -71,15 +71,22 @@ describe("serializeFix / parseAction", () => {
     });
   });
 
-  it("treats bad JSON as no fix", () => {
+  it("treats bad JSON or a fix without a kind as no fix", () => {
     expect(parseAction(row({ fix: "{" })).fix).toBeNull();
+    expect(parseAction(row({ fix: "[]" })).fix).toBeNull();
+    expect(parseAction(row({ fix: "3" })).fix).toBeNull();
+    expect(parseAction(row({ fix: '{"step":1}' })).fix).toBeNull();
+    expect(parseAction(row({ fix: '{"kind":2}' })).fix).toBeNull();
   });
 });
 
 describe("parseWeGuardrail", () => {
-  it("reads JSON, null for none or bad", () => {
+  it("reads JSON, null for none, bad or without an actionIds list", () => {
     expect(parseWeGuardrail(null)).toBeNull();
     expect(parseWeGuardrail("nope")).toBeNull();
+    expect(parseWeGuardrail("null")).toBeNull();
+    expect(parseWeGuardrail('{"actionIds":"a"}')).toBeNull();
+    expect(parseWeGuardrail("[1]")).toBeNull();
     expect(parseWeGuardrail('{"actionIds":["a"],"undone":false}')).toEqual({
       actionIds: ["a"],
       undone: false,

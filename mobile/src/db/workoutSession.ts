@@ -339,7 +339,7 @@ export const startWorkout = (input: { eventId: number | null; presetId: number }
 
     const rows = planFromTemplate(id, template, lastNotes, newId);
     if (rows.length) tx.insert(workoutExercisesTable).values(rows).run();
-    // Outside the if: an add-back works on an empty routine too
+    // Outside the if, so a routine of only warm-ups still gets its fixes read (they stay queued)
     applyGuardrailFixes(tx, id);
   });
 

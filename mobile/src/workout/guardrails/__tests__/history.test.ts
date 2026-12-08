@@ -75,6 +75,13 @@ describe("painSessions", () => {
       ["a", 4],
     ]);
   });
+  it("lists both a warm-up step's exercise and its card's", () => {
+    const [x] = painSessions([
+      pain("2025-12-01", 3, { workoutId: "a", exerciseId: "hspu", stepExerciseId: "pike" }),
+      pain("2025-12-01", 4, { workoutId: "a", exerciseId: "hspu" }),
+    ]).get("joint:elbow:left")!;
+    expect(x.exerciseIds).toEqual(["hspu", "pike"]);
+  });
   it("carries the spot on each session", () => {
     const [x] = painSessions([
       pain("2025-12-01", 3, { kind: "muscle", part: "biceps", side: null }),

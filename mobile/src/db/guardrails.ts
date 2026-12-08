@@ -6,17 +6,17 @@ import { markDataChanged } from "../sync/upload";
 import { DEFAULT_REST_SEC } from "../workout/restInput";
 import { startTarget } from "../workout/startTarget";
 import { parseAction, parseWeGuardrail, serializeFix } from "../workout/guardrails/actionJson";
-import { planFixWrites } from "../workout/guardrails/applyFix";
+import { planFixWrites, type FixWrites } from "../workout/guardrails/applyFix";
 import type { Watched } from "../workout/guardrails/index";
 import {
   actionsToApply,
   addPositions,
   inWorkoutOrder,
   lastSetCounts,
-  painExerciseId,
+  painExercises,
+  replanWorkout,
   supersededEaseIns,
   toPainRow,
-  undoStep,
 } from "../workout/guardrails/storeHelpers";
 import type { GuardrailAction, PainRow, Warning, WeGuardrail } from "../workout/guardrails/types";
 import { newId } from "./ids";
@@ -31,9 +31,8 @@ import {
   workoutsTable,
 } from "./schema";
 import type { ExerciseKind } from "./types";
-import { removeSessionExercise, unskipSessionExercise } from "./workoutSession";
 
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 // ---------- loaders ----------
 
@@ -52,7 +51,7 @@ export const loadGuardrailPain = async (): Promise<PainRow[]> => {
     .leftJoin(workoutSetsTable, eq(workoutSetsTable.id, painTable.setId))
     .leftJoin(setCard, eq(setCard.id, workoutSetsTable.workoutExerciseId))
     .leftJoin(skipCard, eq(skipCard.id, painTable.workoutExerciseId));
-  return rows.map(r => toPainRow(r.pain, painExerciseId(r)));
+  return rows.map(r => toPainRow(r.pain, painExercises(r)));
 };
 
 export const loadGuardrailActions = async (): Promise<GuardrailAction[]> =>
@@ -60,10 +59,10 @@ export const loadGuardrailActions = async (): Promise<GuardrailAction[]> =>
 
 // ---------- actions ----------
 
-const actionsSync = (tx: Pick<typeof db, "select">) =>
+export const actionsSync = (tx: Pick<typeof db, "select">) =>
   tx.select().from(guardrailActionTable).all().map(parseAction);
 
-const undoActionTx = (tx: Pick<typeof db, "update">, id: string) =>
+export const undoActionTx = (tx: Pick<typeof db, "update">, id: string) =>
   tx
     .update(guardrailActionTable)
     .set({ undoneAt: new Date().toISOString() })
@@ -138,16 +137,8 @@ export const undoAction = (id: string) => {
 
 // ---------- apply ----------
 
-/**
- * Writes the live fixes into a just-started workout (spec 2.2). Synchronous, so it runs inside
- * startWorkout's transaction. Actions already written into this workout are left out; with
- * `onlyActionId`, only that one is written (a fix tapped on a start card).
- */
-export const applyGuardrailFixes = (tx: Tx, workoutId: string, onlyActionId?: string) => {
-  const now = new Date();
-  const live = actionsToApply(actionsSync(tx), workoutId, now, onlyActionId);
-  if (!live.length) return;
-
+/** The workout's exercises in workout order, and last time's set counts for them and `extraIds` */
+const readPlan = (tx: Tx, workoutId: string, extraIds: string[]) => {
   const rows = inWorkoutOrder(
     tx
       .select({
@@ -166,9 +157,7 @@ export const applyGuardrailFixes = (tx: Tx, workoutId: string, onlyActionId?: st
       .all()
   );
   const exercises = rows.map(r => ({ ...r, guardrail: parseWeGuardrail(r.guardrail) }));
-
-  const addBackIds = live.flatMap(a => (a.fix?.kind === "addBack" ? [a.fix.exerciseId] : []));
-  const ids = [...new Set([...exercises.map(e => e.exerciseId), ...addBackIds])];
+  const ids = [...new Set([...exercises.map(e => e.exerciseId), ...extraIds])];
   const lastSets = lastSetCounts(
     ids.length
       ? tx
@@ -196,10 +185,23 @@ export const applyGuardrailFixes = (tx: Tx, workoutId: string, onlyActionId?: st
           .all()
       : []
   );
+  return { rows, exercises, lastSets };
+};
 
-  const writes = planFixWrites(exercises, live, lastSets, now);
-  const json = (g: WeGuardrail) => JSON.stringify(g);
+const addBackIds = (actions: GuardrailAction[]) =>
+  actions.flatMap(a => (a.fix?.kind === "addBack" ? [a.fix.exerciseId] : []));
 
+const json = (g: WeGuardrail) => JSON.stringify(g);
+
+/** Writes a plan into the workout and moves its actions on */
+const writeFixes = (
+  tx: Tx,
+  workoutId: string,
+  rows: { section: string; position: number }[],
+  writes: FixWrites,
+  actions: GuardrailAction[],
+  now: Date
+) => {
   for (const u of writes.updates)
     tx.update(workoutExercisesTable)
       .set({ plannedSets: u.plannedSets, guardrail: json(u.guardrail) })
@@ -261,62 +263,53 @@ export const applyGuardrailFixes = (tx: Tx, workoutId: string, onlyActionId?: st
     }
   }
 
-  const byId = new Map(live.map(a => [a.id, a]));
+  const byId = new Map(actions.map(a => [a.id, a]));
   for (const a of writes.applied)
     tx.update(guardrailActionTable)
-      .set({ fix: serializeFix(a.fix, byId.get(a.id)?.warning), appliedWorkoutId: workoutId })
+      .set({
+        fix: serializeFix(a.fix, byId.get(a.id)?.warning),
+        appliedWorkoutId: workoutId,
+        // A deload's week, from its first workout (spec 3.1)
+        ...(a.fix.kind === "deload" ? { until: a.fix.until } : {}),
+      })
       .where(eq(guardrailActionTable.id, a.id))
       .run();
 };
 
-/** A fix tapped on a workout-start card (spec 1.3): queued, then written into the open workout */
-export const applyFixNow = (workoutId: string, warning: Warning | Watched) => {
-  const fix = warning.fix;
-  if (!fix) return;
-  // A live ease-in already written into this workout: its cut sets come back before the new one
-  const actions = actionsSync(db);
-  for (const old of supersededEaseIns(fix, actions, new Date()))
-    if (actions.find(a => a.id === old)?.appliedWorkoutId === workoutId)
-      undoGuardrailOnWorkout(workoutId, old);
-  const id = queueFix(warning);
-  if (!id) return;
-  db.transaction(tx => applyGuardrailFixes(tx, workoutId, id));
-  markDataChanged();
+/**
+ * Writes the live fixes into a just-started workout (spec 2.2). Synchronous, so it runs inside
+ * startWorkout's transaction. Actions already written into this workout are left out; with
+ * `onlyActionId`, only that one is written (a fix tapped on a start card).
+ */
+export const applyGuardrailFixes = (tx: Tx, workoutId: string, onlyActionId?: string) => {
+  const now = new Date();
+  const live = actionsToApply(actionsSync(tx), workoutId, now, onlyActionId);
+  if (!live.length) return;
+  const { rows, exercises, lastSets } = readPlan(tx, workoutId, addBackIds(live));
+  writeFixes(tx, workoutId, rows, planFixWrites(exercises, live, lastSets, now), live, now);
 };
 
-// ---------- undo ----------
-
-/** Undo on one exercise (spec 2.2): an added one goes, a skipped one comes back, else its sets */
-export const undoGuardrailOnExercise = (weId: string) => {
-  const [we] = db
-    .select({ guardrail: workoutExercisesTable.guardrail })
-    .from(workoutExercisesTable)
-    .where(eq(workoutExercisesTable.id, weId))
-    .all();
-  const g = parseWeGuardrail(we?.guardrail ?? null);
-  const step = undoStep(g);
-  if (!g || !step) return;
-  if (step.kind === "remove") return removeSessionExercise(weId);
-  if (step.kind === "unskip") unskipSessionExercise(weId);
-  db.update(workoutExercisesTable)
-    .set({
-      ...(step.kind === "restore" ? { plannedSets: step.plannedSets } : {}),
-      guardrail: JSON.stringify({ ...g, undone: true }),
-    })
-    .where(eq(workoutExercisesTable.id, weId))
-    .run();
-  markDataChanged();
-};
-
-/** Undo on the workout-wide line: every exercise the action touched, then the action itself */
-export const undoGuardrailOnWorkout = (workoutId: string, actionId: string) => {
-  const wes = db
-    .select({ id: workoutExercisesTable.id, guardrail: workoutExercisesTable.guardrail })
-    .from(workoutExercisesTable)
-    .where(eq(workoutExercisesTable.workoutId, workoutId))
-    .all();
-  for (const we of wes)
-    if (parseWeGuardrail(we.guardrail)?.actionIds.includes(actionId))
-      undoGuardrailOnExercise(we.id);
-  undoAction(actionId);
+/**
+ * A new ease-in tapped on a start card after the old one (now undone) was written into this
+ * workout: the exercises' sets go back to before the fixes, and the fixes written here run again
+ * with the new one (replanWorkout)
+ */
+export const replanGuardrailFixes = (tx: Tx, workoutId: string, newActionId: string) => {
+  const now = new Date();
+  const actions = actionsSync(tx);
+  const { rows, exercises, lastSets } = readPlan(tx, workoutId, addBackIds(actions));
+  const { resets, writes } = replanWorkout(
+    exercises,
+    actions,
+    workoutId,
+    newActionId,
+    lastSets,
+    now
+  );
+  for (const r of resets)
+    tx.update(workoutExercisesTable)
+      .set({ plannedSets: r.plannedSets, guardrail: json(r.guardrail) })
+      .where(eq(workoutExercisesTable.id, r.weId))
+      .run();
+  writeFixes(tx, workoutId, rows, writes, actions, now);
 };

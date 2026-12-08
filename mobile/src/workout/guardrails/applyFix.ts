@@ -141,6 +141,8 @@ export const planFixWrites = (
         break;
       }
       case "addBack": {
+        // Like the other workout-wide fixes: a workout with nothing to train keeps it queued
+        if (!kept().length) break;
         if (!exercises.some(e => e.exerciseId === fix.exerciseId)) {
           const n = lastSets.get(fix.exerciseId) ?? 3;
           out.adds.push({
