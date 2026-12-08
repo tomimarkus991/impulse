@@ -239,6 +239,29 @@ describe("Undo", () => {
   });
 });
 
+describe("Undo on the workout with two fixes", () => {
+  it("takes only that fix away and keeps the other", () => {
+    action("e", { kind: "easeIn", step: 0 });
+    action("l", { kind: "lighter" });
+    apply();
+    expect([row("we1").plannedSets, row("we2").plannedSets]).toEqual([1, 2]);
+    undoGuardrailOnWorkout(W, "l");
+    expect([row("we1").plannedSets, row("we2").plannedSets]).toEqual([2, 3]);
+    expect(guard("we1")).toMatchObject({ loadPct: 0.6, noBump: true, undone: false });
+    expect(act("e")).toMatchObject({ undoneAt: null, fix: { step: 1 } });
+  });
+
+  it("leaves an exercise the user already undid as it is", () => {
+    action("e", { kind: "easeIn", step: 0 });
+    action("l", { kind: "lighter" });
+    apply();
+    undoGuardrailOnExercise("we1");
+    undoGuardrailOnWorkout(W, "l");
+    expect(row("we1").plannedSets).toBe(3);
+    expect(guard("we1")?.undone).toBe(true);
+  });
+});
+
 describe("deleting a workout", () => {
   it("gives a one-time fix back to the next workout when the workout never finished", () => {
     action("l", { kind: "lighter" });

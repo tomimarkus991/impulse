@@ -9,6 +9,7 @@ import {
   actionsSync,
   applyGuardrailFixes,
   queueFix,
+  reapplyFixesTx,
   replanGuardrailFixes,
   undoAction,
 } from "./guardrails";
@@ -41,7 +42,7 @@ export const applyFixNow = (workoutId: string, warning: Warning | Watched) => {
  * before; else its sets before come back. With `actionId` (the workout-wide Undo), an exercise
  * another add-back added stays and only loses that action's part.
  */
-export const undoGuardrailOnExercise = (weId: string, actionId?: string) => {
+export const undoGuardrailOnExercise = (weId: string, actionId?: string): boolean => {
   const [we] = db
     .select({ guardrail: workoutExercisesTable.guardrail })
     .from(workoutExercisesTable)
@@ -49,14 +50,18 @@ export const undoGuardrailOnExercise = (weId: string, actionId?: string) => {
     .all();
   const g = parseWeGuardrail(we?.guardrail ?? null);
   const step = undoStep(g, actionId);
-  if (!g || !step) return;
-  if (step.kind === "remove") return removeSessionExercise(weId);
+  if (!g || !step) return false;
+  if (step.kind === "remove") {
+    removeSessionExercise(weId);
+    return true;
+  }
   if (step.kind === "strip") {
     db.update(workoutExercisesTable)
       .set({ plannedSets: step.plannedSets, guardrail: JSON.stringify(step.guardrail) })
       .where(eq(workoutExercisesTable.id, weId))
       .run();
-    return markDataChanged();
+    markDataChanged();
+    return true;
   }
   if (step.kind === "unskip") unskipSessionExercise(weId);
   db.update(workoutExercisesTable)
@@ -64,17 +69,32 @@ export const undoGuardrailOnExercise = (weId: string, actionId?: string) => {
     .where(eq(workoutExercisesTable.id, weId))
     .run();
   markDataChanged();
+  return true;
 };
 
-/** Undo on the workout-wide line: every exercise the action touched, then the action itself */
+/**
+ * Undo on the workout-wide line: every exercise the action touched, then the action itself. The
+ * exercises it restored get this workout's other per-exercise fixes back (reapplyFixesTx).
+ */
 export const undoGuardrailOnWorkout = (workoutId: string, actionId: string) => {
   const wes = db
     .select({ id: workoutExercisesTable.id, guardrail: workoutExercisesTable.guardrail })
     .from(workoutExercisesTable)
     .where(eq(workoutExercisesTable.workoutId, workoutId))
     .all();
-  for (const we of wes)
-    if (parseWeGuardrail(we.guardrail)?.actionIds.includes(actionId))
-      undoGuardrailOnExercise(we.id, actionId);
+  const restored = wes.filter(
+    we =>
+      parseWeGuardrail(we.guardrail)?.actionIds.includes(actionId) &&
+      undoGuardrailOnExercise(we.id, actionId)
+  );
   undoAction(actionId);
+  if (!restored.length) return;
+  db.transaction(tx =>
+    reapplyFixesTx(
+      tx,
+      workoutId,
+      restored.map(we => we.id)
+    )
+  );
+  markDataChanged();
 };

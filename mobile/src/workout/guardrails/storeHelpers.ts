@@ -202,3 +202,32 @@ export const routineCounts = (we: {
     guardrailSkip: live && g.skipped && we.status === "skipped",
   };
 };
+
+/** Fixes that scale each exercise on its own, so they can run again on some exercises only */
+const PER_EXERCISE = new Set(["deload", "lighter", "easeIn"]);
+
+/**
+ * After Undo on one fix's workout-wide line: the exercises it restored (`weIds`) get the other
+ * set-count fixes written here back, so undoing a lighter day keeps the ease-in. A cap isn't run
+ * again: it shares its sets across the pattern's exercises. An ease-in replays the step this
+ * workout got. Only `updates` is meant to be written: the actions already moved on.
+ */
+export const reapplyAfterUndo = (
+  exercises: PlanExercise[],
+  actions: GuardrailAction[],
+  workoutId: string,
+  weIds: string[],
+  lastSets: Map<string, number>,
+  now: Date
+) => {
+  const redo = actions.flatMap((a): GuardrailAction[] => {
+    if (a.kind !== "fix" || !a.fix || a.undoneAt || a.appliedWorkoutId !== workoutId) return [];
+    if (!PER_EXERCISE.has(a.fix.kind)) return [];
+    return a.fix.kind === "easeIn"
+      ? [{ ...a, fix: { kind: "easeIn", step: Math.max(0, a.fix.step - 1) } }]
+      : [a];
+  });
+  const ids = new Set(weIds);
+  const plan = exercises.filter(e => ids.has(e.id));
+  return redo.length && plan.length ? planFixWrites(plan, redo, lastSets, now).updates : [];
+};

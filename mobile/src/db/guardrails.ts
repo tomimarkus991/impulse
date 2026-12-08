@@ -15,6 +15,7 @@ import {
   inWorkoutOrder,
   lastSetCounts,
   painExercises,
+  reapplyAfterUndo,
   replanWorkout,
   supersededEaseIns,
   toPainRow,
@@ -424,4 +425,22 @@ export const replanGuardrailFixes = (tx: Tx, workoutId: string, newActionId: str
       .where(eq(workoutExercisesTable.id, r.weId))
       .run();
   writeFixes(tx, workoutId, rows, writes, actions, now);
+};
+
+/** After a workout-wide Undo: the other per-exercise fixes go back on the exercises it restored */
+export const reapplyFixesTx = (tx: Tx, workoutId: string, weIds: string[]) => {
+  const { exercises, lastSets } = readPlan(tx, workoutId, []);
+  const updates = reapplyAfterUndo(
+    exercises,
+    actionsSync(tx),
+    workoutId,
+    weIds,
+    lastSets,
+    new Date()
+  );
+  for (const u of updates)
+    tx.update(workoutExercisesTable)
+      .set({ plannedSets: u.plannedSets, guardrail: json(u.guardrail) })
+      .where(eq(workoutExercisesTable.id, u.weId))
+      .run();
 };
