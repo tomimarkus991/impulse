@@ -139,6 +139,8 @@ export const workoutExercisesTable = sqliteTable("workout_exercise", {
   note: text(),
   // Undo on the progression bump (workout/progression): this workout starts from the unbumped value
   bumpUndone: int({ mode: "boolean" }).notNull().default(false),
+  // A guardrail fix's part on this exercise (workout/guardrails/types WeGuardrail JSON); null when none
+  guardrail: text(),
   // The warm-up box (workout/warmup): null untouched, "[]" dismissed, else JSON SetDraft[] planned by ＋
   warmupPlan: text(),
 });
@@ -212,4 +214,22 @@ export const goalTable = sqliteTable("goal", {
   tier: text().notNull(),
   createdAt: text().notNull(),
   archivedAt: text(),
+});
+
+/** What the user did with a guardrail warning (spec 5 section 3.1); the warnings themselves are computed */
+export const guardrailActionTable = sqliteTable("guardrail_action", {
+  id: text().primaryKey(),
+  /** The warning's key, e.g. "volume:vertical_pull" */
+  key: text().notNull(),
+  kind: text().notNull(), // fix | dismiss | override
+  /** JSON Fix (workout/guardrails/types), with easeIn's step and the warning; null for dismiss */
+  fix: text(),
+  /** The warning's level when the action was taken; a dismissed warning comes back above it */
+  level: real().notNull(),
+  createdAt: text().notNull(),
+  /** End of a dismissal, a deload week or a cap's week; null otherwise */
+  until: text(),
+  /** The latest workout the fix was written into */
+  appliedWorkoutId: text(),
+  undoneAt: text(),
 });

@@ -191,6 +191,7 @@ const workoutData = {
       note: null,
       bumpUndone: false,
       warmupPlan: null,
+      guardrail: null,
     } satisfies SelectWorkoutExercise,
   ],
   workoutSets: [

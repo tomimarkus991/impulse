@@ -284,6 +284,8 @@ const parseWorkoutExercise = (value: unknown, i: number): SelectWorkoutExercise 
     bumpUndone: bool(r.bumpUndone),
     // Absent in backups made before the warm-up box
     warmupPlan: str(r.warmupPlan),
+    // Absent before version 5
+    guardrail: str(r.guardrail),
   };
 };
 
