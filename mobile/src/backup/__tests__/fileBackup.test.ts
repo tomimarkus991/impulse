@@ -32,6 +32,7 @@ import {
   eventsTable,
   exercisesTable,
   goalTable,
+  guardrailActionTable,
   presetsTable,
   workoutSetSegmentsTable,
   painTable,
@@ -141,10 +142,11 @@ describe("restoreBackup", () => {
     await restoreBackup(createBackup([], [], now));
 
     const deletes = calls.filter(c => c.op === "delete").map(c => c.table);
-    expect(deletes).toHaveLength(11);
-    expect(deletes[0]).toBe(goalTable);
-    expect(deletes[1]).toBe(painTable);
-    expect(deletes[10]).toBe(presetsTable);
+    expect(deletes).toHaveLength(12);
+    expect(deletes[0]).toBe(guardrailActionTable);
+    expect(deletes[1]).toBe(goalTable);
+    expect(deletes[2]).toBe(painTable);
+    expect(deletes[11]).toBe(presetsTable);
   });
 
   it("inserts backup rows", async () => {
@@ -176,6 +178,27 @@ describe("restoreBackup", () => {
     await restoreBackup(createBackup([], [], now, { ...emptyWorkoutData(), goals: [goal] }));
 
     expect(calls.find(c => c.op === "insert" && c.table === goalTable)?.rows).toEqual([goal]);
+  });
+
+  it("inserts a backup's guardrail actions", async () => {
+    const action = {
+      id: "ga1",
+      key: "volume:vertical_pull",
+      kind: "dismiss",
+      fix: null,
+      level: 1.5,
+      createdAt: now.toISOString(),
+      until: now.toISOString(),
+      appliedWorkoutId: null,
+      undoneAt: null,
+    };
+    await restoreBackup(
+      createBackup([], [], now, { ...emptyWorkoutData(), guardrailActions: [action] })
+    );
+
+    expect(calls.find(c => c.op === "insert" && c.table === guardrailActionTable)?.rows).toEqual([
+      action,
+    ]);
   });
 
   it("re-seeds exercises after a v1 restore, even if seeded before", async () => {

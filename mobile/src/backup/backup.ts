@@ -3,6 +3,7 @@ import type {
   SelectEvent,
   SelectExercise,
   SelectGoal,
+  SelectGuardrailAction,
   SelectPain,
   SelectPreset,
   SelectTemplateItem,
@@ -14,7 +15,7 @@ import type {
 import { sourceByDate } from "../workout/source";
 
 export const BACKUP_APP = "impulse";
-export const BACKUP_VERSION = 4;
+export const BACKUP_VERSION = 5;
 
 export type WorkoutData = {
   equipment: SelectEquipment[];
@@ -26,13 +27,14 @@ export type WorkoutData = {
   workoutSetSegments: SelectWorkoutSetSegment[];
   pain: SelectPain[];
   goals: SelectGoal[];
+  guardrailActions: SelectGuardrailAction[];
 };
 
 export type Backup = WorkoutData & {
   app: typeof BACKUP_APP;
   version: typeof BACKUP_VERSION;
   /** Version of the parsed file. Restore reseeds exercises after a v1 file. Not serialised meaningfully. */
-  sourceVersion: 1 | 2 | 3 | 4;
+  sourceVersion: 1 | 2 | 3 | 4 | 5;
   exportedAt: string;
   events: SelectEvent[];
   presets: SelectPreset[];
@@ -48,6 +50,7 @@ export const emptyWorkoutData = (): WorkoutData => ({
   workoutSetSegments: [],
   pain: [],
   goals: [],
+  guardrailActions: [],
 });
 
 export class BackupError extends Error {}
@@ -385,6 +388,32 @@ const parseGoal = (value: unknown, i: number): SelectGoal => {
   };
 };
 
+const GUARDRAIL_ACTION_KINDS = ["fix", "dismiss", "override"];
+
+const parseGuardrailAction = (value: unknown, i: number): SelectGuardrailAction => {
+  const r = requireFields("Guardrail action", value, i, {
+    id: "string",
+    key: "string",
+    kind: "string",
+    level: "number",
+    createdAt: "date",
+  });
+  if (!GUARDRAIL_ACTION_KINDS.includes(r.kind as string)) {
+    return fail(`Guardrail action ${i + 1} has an unknown kind`);
+  }
+  return {
+    id: r.id as string,
+    key: r.key as string,
+    kind: r.kind as string,
+    fix: str(r.fix),
+    level: r.level as number,
+    createdAt: r.createdAt as string,
+    until: str(r.until),
+    appliedWorkoutId: str(r.appliedWorkoutId),
+    undoneAt: str(r.undoneAt),
+  };
+};
+
 const listOf = <T>(
   data: Record<string, unknown>,
   key: string,
@@ -406,7 +435,13 @@ export const parseBackup = (text: string): Backup => {
   }
 
   if (!isRecord(data) || data.app !== BACKUP_APP) return fail("The file isn't an Impulse backup");
-  if (data.version !== 1 && data.version !== 2 && data.version !== 3 && data.version !== 4) {
+  if (
+    data.version !== 1 &&
+    data.version !== 2 &&
+    data.version !== 3 &&
+    data.version !== 4 &&
+    data.version !== 5
+  ) {
     return fail(`Unsupported backup version ${data.version}`);
   }
   if (!Array.isArray(data.events) || !Array.isArray(data.presets)) {
@@ -428,6 +463,9 @@ export const parseBackup = (text: string): Backup => {
           pain: data.version >= 3 ? listOf(data, "pain", parsePain) : [],
           // Absent before version 4
           goals: data.version >= 4 ? listOf(data, "goals", parseGoal) : [],
+          // Absent before version 5
+          guardrailActions:
+            data.version >= 5 ? listOf(data, "guardrailActions", parseGuardrailAction) : [],
         };
 
   return {

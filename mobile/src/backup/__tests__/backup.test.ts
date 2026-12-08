@@ -4,6 +4,7 @@ import type {
   SelectEvent,
   SelectExercise,
   SelectGoal,
+  SelectGuardrailAction,
   SelectPain,
   SelectPreset,
   SelectTemplateItem,
@@ -69,7 +70,7 @@ describe("createBackup / parseBackup", () => {
   it.each([
     ["not JSON", "{oops"],
     ["another app", JSON.stringify({ app: "other", version: 1, events: [], presets: [] })],
-    ["a newer version", JSON.stringify({ app: "impulse", version: 5, events: [], presets: [] })],
+    ["a newer version", JSON.stringify({ app: "impulse", version: 6, events: [], presets: [] })],
     ["missing events", JSON.stringify({ app: "impulse", version: 1, presets: [] })],
     [
       "an event with a bad date",
@@ -226,13 +227,14 @@ const workoutData = {
   ],
   pain: [] as SelectPain[],
   goals: [] as SelectGoal[],
+  guardrailActions: [] as SelectGuardrailAction[],
 };
 
 describe("backup v2", () => {
   it("round-trips all workout tables", () => {
     const backup = createBackup([event], [preset], now, workoutData);
 
-    expect(backup.version).toBe(4);
+    expect(backup.version).toBe(5);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -407,7 +409,7 @@ describe("backup v3", () => {
       ],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(4);
+    expect(backup.version).toBe(5);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -468,7 +470,7 @@ describe("backup v4", () => {
       goals: [goalRow, { ...goalRow, id: "g2", archivedAt: "2026-12-08T10:00:00.000Z" }],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(4);
+    expect(backup.version).toBe(5);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -537,6 +539,76 @@ describe("backup v4", () => {
       )
     );
     delete backup.goals[0].exerciseId;
+    expect(() => parseBackup(JSON.stringify(backup))).toThrow(BackupError);
+  });
+});
+
+const actionRow: SelectGuardrailAction = {
+  id: "ga1",
+  key: "volume:vertical_pull",
+  kind: "fix",
+  fix: '{"type":"addSet"}',
+  level: 1.5,
+  createdAt: "2026-12-08T10:00:00.000Z",
+  until: null,
+  appliedWorkoutId: "w1",
+  undoneAt: null,
+};
+
+describe("backup v5", () => {
+  it("round-trips guardrail actions and a workout exercise's guardrail", () => {
+    const data = {
+      ...workoutData,
+      workoutExercises: [{ ...workoutData.workoutExercises[0], guardrail: '{"key":"k"}' }],
+      guardrailActions: [
+        actionRow,
+        {
+          ...actionRow,
+          id: "ga2",
+          kind: "dismiss",
+          fix: null,
+          until: "2026-12-15T10:00:00.000Z",
+          appliedWorkoutId: null,
+          undoneAt: "2026-12-09T10:00:00.000Z",
+        },
+      ],
+    };
+    const backup = createBackup([event], [preset], now, data);
+    expect(backup.version).toBe(5);
+    const parsed = parseBackup(JSON.stringify(backup));
+    expect(parsed).toEqual(backup);
+    expect(parsed.workoutExercises[0].guardrail).toBe('{"key":"k"}');
+  });
+
+  it("reads a v4 backup with no guardrail actions and no guardrail", () => {
+    const v4 = {
+      ...createBackup([event], [preset], now, workoutData),
+      version: 4,
+    } as Record<string, unknown>;
+    delete v4.guardrailActions;
+    const parsed = parseBackup(JSON.stringify(v4));
+    expect(parsed.guardrailActions).toEqual([]);
+    expect(parsed.workoutExercises[0].guardrail).toBeNull();
+    expect(parsed.sourceVersion).toBe(4);
+  });
+
+  it("rejects a v5 backup without guardrail actions", () => {
+    const backup = createBackup([event], [preset], now) as Record<string, unknown>;
+    delete backup.guardrailActions;
+    expect(() => parseBackup(JSON.stringify(backup))).toThrow(
+      "The backup is missing guardrailActions"
+    );
+  });
+
+  it.each([
+    ["a bad date", { createdAt: "soon" }],
+    ["no key", { key: undefined }],
+    ["an unknown kind", { kind: "nuke" }],
+  ])("rejects a guardrail action with %s", (_, change) => {
+    const backup = createBackup([event], [preset], now, {
+      ...emptyWorkoutData(),
+      guardrailActions: [{ ...actionRow, ...change } as SelectGuardrailAction],
+    });
     expect(() => parseBackup(JSON.stringify(backup))).toThrow(BackupError);
   });
 });

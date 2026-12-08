@@ -8,6 +8,7 @@ import {
   eventsTable,
   exercisesTable,
   goalTable,
+  guardrailActionTable,
   painTable,
   presetsTable,
   templateItemsTable,
@@ -110,6 +111,7 @@ const TABLES = [
   [workoutSetSegmentsTable, "workoutSetSegments"],
   [painTable, "pain"],
   [goalTable, "goals"],
+  [guardrailActionTable, "guardrailActions"],
 ] as const;
 
 /** Replaces all local data with the backup's contents in one transaction. */
