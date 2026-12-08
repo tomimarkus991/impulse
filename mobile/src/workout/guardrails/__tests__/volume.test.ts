@@ -1,0 +1,81 @@
+import { describe, expect, it } from "@jest/globals";
+import { volumeWarnings } from "../volume";
+import type { GuardrailInput } from "../types";
+import type { Outcome } from "../../progress/chart";
+import type { ProgressExercise } from "../../progress/types";
+import { set } from "../../../test/guardrailSets";
+
+const ex = (id: string, pattern: string): ProgressExercise => ({
+  id,
+  name: id,
+  pattern,
+  kind: "reps",
+  perSide: false,
+  loadStyle: "bodyweight",
+});
+const exercises = new Map([["pull", ex("pull", "vertical_pull")]]);
+const NOW = new Date(2025, 11, 10, 18); // Wed; week starts Mon 8 Dec
+const tenSets = (id: string, m: number, d: number) =>
+  Array.from({ length: 10 }, () => set(id, "pull", 2025, m, d));
+// 10 sets in each of the 4 weeks before (Mondays 10, 17, 24 Nov, 1 Dec)
+const base = [
+  ...tenSets("n10", 11, 10),
+  ...tenSets("n17", 11, 17),
+  ...tenSets("n24", 11, 24),
+  ...tenSets("d1", 12, 1),
+];
+const thisWeek = (k: number) => Array.from({ length: k }, () => set("t", "pull", 2025, 12, 9));
+const input = (extra: Partial<GuardrailInput> = {}): GuardrailInput => ({
+  sets: [...base, ...thisWeek(14)],
+  exercises,
+  outcomes: [],
+  pain: [],
+  now: NOW,
+  ...extra,
+});
+const ill = (start: Date, finish: Date | null = null): Outcome => ({
+  startedAt: start.toISOString(),
+  status: "sick",
+  note: null,
+  finishedAt: finish?.toISOString() ?? null,
+});
+
+describe("volumeWarnings", () => {
+  it("fires over 30% above the average", () => {
+    const [w] = volumeWarnings(input());
+    expect(w).toMatchObject({
+      rule: "volume",
+      key: "volume:vertical_pull",
+      severity: "amber",
+      subject: "Vertical pull",
+      level: 40,
+      title: "Vertical pull up 40%",
+      reason: "14 sets this week, average 10",
+    });
+    expect(w.fix).toEqual({
+      kind: "cap",
+      pattern: "vertical_pull",
+      maxSets: 11 - 14,
+      weekEnd: new Date(2025, 11, 15).toISOString(),
+    });
+  });
+  it("doesn't fire at 30% or less", () => {
+    expect(volumeWarnings(input({ sets: [...base, ...thisWeek(13)] }))).toEqual([]);
+  });
+  it("needs at least 6 sets this week", () => {
+    const small = [10, 17, 24].map(d => set(`x${d}`, "pull", 2025, 11, d));
+    expect(volumeWarnings(input({ sets: [...small, ...thisWeek(5)] }))).toEqual([]);
+  });
+  it("stays quiet after a sick or injured day in the 4 weeks before", () => {
+    const outcomes = [ill(new Date(2025, 10, 20, 12))];
+    expect(volumeWarnings(input({ outcomes }))).toEqual([]);
+  });
+  it("stays quiet when a long injury started earlier but lasted into the 4 weeks", () => {
+    const outcomes = [ill(new Date(2025, 9, 1, 12), new Date(2025, 10, 12, 12))];
+    expect(volumeWarnings(input({ outcomes }))).toEqual([]);
+  });
+  it("still fires when the sick day was more than 4 weeks before this week", () => {
+    const outcomes = [ill(new Date(2025, 10, 5, 12))];
+    expect(volumeWarnings(input({ outcomes }))).toHaveLength(1);
+  });
+});

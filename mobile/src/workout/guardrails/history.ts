@@ -1,4 +1,5 @@
 import { addWeeks, differenceInCalendarDays, startOfWeek } from "date-fns";
+import type { Outcome } from "../progress/chart";
 import type { ProgressSet } from "../progress/types";
 import type { PainRow } from "./types";
 
@@ -96,3 +97,12 @@ export const fromYmd = (s: string) => {
   const [y, m, d] = s.split("-").map(Number);
   return new Date(y, m - 1, d, 12);
 };
+
+export const isIll = (o: Outcome) => o.status === "sick" || o.status === "injured";
+
+/** Whether a sick or injured day (a long injury counts on every day to its finishedAt) falls in [from, to] */
+export const illBetween = (outcomes: Outcome[], from: number, to: number) =>
+  outcomes.some(
+    o =>
+      isIll(o) && Date.parse(o.startedAt) <= to && Date.parse(o.finishedAt ?? o.startedAt) >= from
+  );
