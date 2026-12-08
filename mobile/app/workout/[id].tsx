@@ -46,6 +46,29 @@ import { RunEditor } from "../../src/components/workout/RunEditor";
 import { SetEditor } from "../../src/components/workout/SetEditor";
 import { SetNoteSheet } from "../../src/components/workout/SetNoteSheet";
 import { ReadinessCard } from "../../src/components/workout/ReadinessCard";
+import { GuardrailLine } from "../../src/components/guardrails/GuardrailLine";
+import { GuardrailStartCard } from "../../src/components/guardrails/GuardrailStartCard";
+import { OverrideSheet } from "../../src/components/guardrails/OverrideSheet";
+import {
+  applyFixNow,
+  undoGuardrailOnExercise,
+  undoGuardrailOnWorkout,
+} from "../../src/db/guardrailUndo";
+import { useGuardrails } from "../../src/hooks/useGuardrails";
+import { parseWeGuardrail } from "../../src/workout/guardrails/actionJson";
+import { guardrailRows } from "../../src/workout/guardrails/applyFix";
+import type { Watched } from "../../src/workout/guardrails/index";
+import { pastTimes } from "../../src/workout/guardrails/pastTimes";
+import {
+  easedLoadText,
+  exerciseLine,
+  guardrailRowKinds,
+  startCards,
+  undoConfirm,
+  undoLosses,
+  workoutLines,
+  type UndoLoss,
+} from "../../src/workout/guardrails/startCards";
 import { RpePicker } from "../../src/components/workout/RpePicker";
 import { isMediaMuted } from "../../modules/workout-notification";
 import { ExerciseInfoSheet } from "../../src/components/workout/ExerciseInfoSheet";
@@ -409,7 +432,18 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             bands: bandInfos,
           });
           const reason = bump ? bumpReason(bump.kinds, last, kind, loadStepKg, timeStepSec) : null;
-          return [we.id, { rows, bump, reason }] as const;
+          // A guardrail fix has the last word: its load % on the rows, and no bump (spec 2.2)
+          const g = parseWeGuardrail(we.guardrail);
+          return [
+            we.id,
+            {
+              rows: guardrailRows(rows, g, loadStepKg, bandInfoById),
+              plain: rows,
+              bump,
+              reason,
+              g,
+            },
+          ] as const;
         })
       ),
     [detail.exercises, lastByWe, lastEntryByWe, bandInfos, bandInfoById]
@@ -421,7 +455,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         detail.exercises.map(we => {
           const s = startByWe.get(we.id)!;
           // A finished or cancelled workout shows its rows as they started, with no bump line
-          return [we.id, isActive && s.bump && !we.bumpUndone ? s.bump : null] as const;
+          const noBump = !!s.g && !s.g.undone && s.g.noBump;
+          return [we.id, isActive && s.bump && !we.bumpUndone && !noBump ? s.bump : null] as const;
         })
       ),
     [detail.exercises, startByWe, isActive]
@@ -448,17 +483,25 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         detail.exercises.map(we => {
           const bump = activeBumpByWe.get(we.id);
           const planned = parsePlannedDrafts(we.plannedDrafts);
+          const s = startByWe.get(we.id)!;
+          // A guardrail's load % greens the cells it lowered, as the bump greens what it raised
+          const eased =
+            isActive && s.g && !s.g.undone && s.g.loadPct != null
+              ? guardrailRowKinds(s.plain, s.rows)
+              : null;
           return [
             we.id,
-            startByWe.get(we.id)!.rows.map((r, i): BumpKind | null => {
+            s.rows.map((r, i): BumpKind | null => {
               // bumpRows hands back a row it leaves alone as is; a changed row replaces the bump's
               const edited = !!planned[i] && !planned[i]!.warmup;
-              return bump && bump.rows[i] !== r && !edited ? bump.rowKinds[i] : null;
+              if (edited) return null;
+              if (bump) return bump.rows[i] !== r ? bump.rowKinds[i] : null;
+              return eased?.[i] ?? null;
             }),
           ];
         })
       ),
-    [detail.exercises, startByWe, activeBumpByWe]
+    [detail.exercises, startByWe, activeBumpByWe, isActive]
   );
 
   /** The bump line per workout_exercise, only while the bump applies */
@@ -470,6 +513,63 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         )
       ),
     [detail.exercises, startByWe, activeBumpByWe]
+  );
+  const guardrails = useGuardrails();
+  const actionsById = useMemo(
+    () => new Map((guardrails.data?.actions ?? []).map(a => [a.id, a])),
+    [guardrails.data]
+  );
+  /** A guardrail fix's green line per workout_exercise, only while the workout is on (spec 1.4) */
+  const guardLineByWe = useMemo(
+    () =>
+      new Map(
+        detail.exercises.flatMap(we => {
+          const s = startByWe.get(we.id)!;
+          const load =
+            s.g?.loadPct != null ? easedLoadText(s.rows, we.exercise.loadStyle as LoadStyle) : null;
+          const line = isActive ? exerciseLine(s.g, actionsById, we.plannedSets, load) : null;
+          return line ? [[we.id, line] as const] : [];
+        })
+      ),
+    [detail.exercises, startByWe, actionsById, isActive]
+  );
+  /** The workout-wide fixes' lines at the top: ease in, deload, lighter day */
+  const fixLines = useMemo(
+    () =>
+      isActive
+        ? workoutLines(
+            guardrails.data?.actions ?? [],
+            detail.exercises.map(we => startByWe.get(we.id)!.g)
+          )
+        : [],
+    [guardrails.data, detail.exercises, startByWe, isActive]
+  );
+  /** Open warnings touching this workout, until its first working set is logged (spec 1.3) */
+  const startWarnings = useMemo(() => {
+    const logged = detail.exercises.some(
+      e => e.section !== "warmup" && e.sets.some(s => !s.warmup && !s.skipped)
+    );
+    if (!isActive || logged || !guardrails.data) return [];
+    return startCards(
+      guardrails.data.watched,
+      guardrails.data.actions,
+      detail.exercises.map(we => ({
+        exerciseId: we.exerciseId,
+        pattern: we.exercise.pattern,
+        section: we.section,
+        status: we.status,
+      })),
+      workout.startedAt
+    );
+  }, [guardrails.data, detail.exercises, isActive, workout.startedAt]);
+  // The warning whose keep button opened the override sheet
+  const [overriding, setOverriding] = useState<Watched | null>(null);
+  const overridePast = useMemo(
+    () =>
+      overriding && guardrails.data
+        ? pastTimes(overriding.rule, overriding.key, guardrails.data.input)
+        : null,
+    [overriding, guardrails.data]
   );
   const exerciseNames = useMemo(() => new Map(exercises.map(e => [e.id, e.name])), [exercises]);
   /** Exercises with a logged working set, which shorten the warm-ups of the ones after them */
@@ -734,6 +834,44 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     setAskChange(() => action);
   };
 
+  /** After a guardrail change: the warnings, the workout and the calendar card */
+  const reloadGuardrails = () => {
+    guardrails.reload();
+    reload();
+    reloadWorkoutStatus();
+  };
+  const fixNow = (w: Watched) =>
+    guard(() => {
+      applyFixNow(workout.id, w);
+      reloadGuardrails();
+    });
+  /** An Undo that would remove an added-back exercise with logged sets asks first, as Remove does */
+  const confirmUndo = (losses: UndoLoss[], run: () => void) => {
+    const ask = undoConfirm(losses);
+    if (!ask) return run();
+    Alert.alert(ask.title, ask.message, [
+      { text: "Cancel", style: "cancel" },
+      { text: "Remove", style: "destructive", onPress: run },
+    ]);
+  };
+  const undoScope = (scope: { weId: string } | { actionId: string }) =>
+    undoLosses(
+      detail.exercises.map(we => ({
+        id: we.id,
+        name: we.exercise.name,
+        guardrail: startByWe.get(we.id)!.g,
+        sets: we.sets.length,
+      })),
+      scope
+    );
+  const undoWorkoutFix = (actionId: string) =>
+    guard(() =>
+      confirmUndo(undoScope({ actionId }), () => {
+        undoGuardrailOnWorkout(workout.id, actionId);
+        reloadGuardrails();
+      })
+    );
+
   const handlers: CardHandlers = {
     // Read only, so no guard: it works on a finished or paused workout as is
     onInfo: we => setInfoFor(we.exercise),
@@ -814,6 +952,13 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         setBumpUndone(we.id);
         reload();
       }),
+    onUndoGuardrail: we =>
+      guard(() =>
+        confirmUndo(undoScope({ weId: we.id }), () => {
+          undoGuardrailOnExercise(we.id);
+          reloadGuardrails();
+        })
+      ),
   };
 
   // The editor's Delete: the set goes, and so does the rest it started when it was the latest
@@ -911,6 +1056,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
               showMenu={editable}
               onMenu={() => setMenuOpen(true)}
               onRest={startRestByHand}
+              note={fixLines.find(l => l.hero)?.hero ?? null}
             />
           </View>
 
@@ -952,6 +1098,27 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                     });
                   }}
                 />
+              </View>
+            )}
+            {fixLines.map(l => (
+              <GuardrailLine
+                key={l.actionId}
+                className="mb-3"
+                text={l.text}
+                onUndo={() => undoWorkoutFix(l.actionId)}
+              />
+            ))}
+            {startWarnings.length > 0 && guardrails.data && (
+              <View className="gap-3 mb-4">
+                {startWarnings.map(w => (
+                  <GuardrailStartCard
+                    key={w.key}
+                    warning={w}
+                    names={guardrails.data!.names}
+                    onFix={() => fixNow(w)}
+                    onKeep={() => setOverriding(w)}
+                  />
+                ))}
               </View>
             )}
             {showReadiness(workout, {
@@ -1015,6 +1182,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                     ghostsByExercise={ghostsByExercise}
                     bumpByExercise={bumpByWe}
                     bumpedByExercise={bumpedByWe}
+                    guardLineByExercise={guardLineByWe}
                     lastByExercise={lastByWe}
                     lastRestsByExercise={lastRestsByWe}
                     lastStylesByExercise={lastStylesByWe}
@@ -1547,6 +1715,22 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         />
       )}
 
+      {overriding && overridePast && (
+        <OverrideSheet
+          warning={overriding}
+          past={overridePast}
+          onFix={() => {
+            setOverriding(null);
+            fixNow(overriding);
+          }}
+          // The override is recorded: the card goes once the warnings reload
+          onAnyway={() => {
+            setOverriding(null);
+            guardrails.reload();
+          }}
+          onClose={() => setOverriding(null)}
+        />
+      )}
       <Sheet visible={addingBands} onClose={() => setAddingBands(false)}>
         <EquipmentForm
           onCancel={() => setAddingBands(false)}

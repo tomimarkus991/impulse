@@ -280,6 +280,8 @@ type HeroProps = {
   onMenu: () => void;
   /** Starts a rest by hand (see manualRest); the Rest button shows only while it is set and no rest runs */
   onRest?: () => void;
+  /** A running guardrail fix after the clock: "easing in 60%" */
+  note?: string | null;
 };
 
 /** The rest countdown on the routine's colour, for a sheet over the workout; nothing when not resting */
@@ -309,6 +311,7 @@ export const WorkoutHero = ({
   showMenu,
   onMenu,
   onRest,
+  note,
 }: HeroProps) => {
   const insets = useSafeAreaInsets();
   const clock = useClockText(workout);
@@ -396,6 +399,12 @@ export const WorkoutHero = ({
             {clock}
           </P>
         )}
+        {!resting && note ? (
+          // Right after the clock: "12:03 · easing in 60%"
+          <P className="-ml-2 text-[17px] leading-8 text-white/90" fontFamily="Rubik-Medium">
+            · {note}
+          </P>
+        ) : null}
         {readiness != null && (
           // A dark backing so every battery colour reads on any preset colour
           <View

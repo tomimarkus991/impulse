@@ -69,6 +69,7 @@ import {
   sameStyle,
   type Trend,
 } from "../../workout/vsLast";
+import { GuardrailLine } from "../guardrails/GuardrailLine";
 import { P } from "../P";
 import { Lip } from "../ui/Lip";
 import { cardLift, RealButton } from "../ui/RealButton";
@@ -103,6 +104,8 @@ export type CardHandlers = {
   onNotePlanned: (we: SessionExercise, ghostIndex: number, draft: SetDraft) => void;
   /** Undo on the progression bump line: the rows go back to the unbumped start */
   onUndoBump: (we: SessionExercise) => void;
+  /** Undo on a guardrail fix's line: this exercise's part of the fixes goes (spec 2.2) */
+  onUndoGuardrail: (we: SessionExercise) => void;
   /** ＋ on the warm-up box: these sets become the exercise's planned warm-ups */
   onAddWarmups: (we: SessionExercise, sets: SetDraft[]) => void;
   /** Skip on the warm-up box, as the ⋯ menu's "Not today": hides it, or skips the sets left */
@@ -936,6 +939,7 @@ const MemberHeader = ({
   h,
   onCollapse,
   bump,
+  guard,
 }: {
   we: SessionExercise;
   tag?: string;
@@ -943,6 +947,8 @@ const MemberHeader = ({
   h: CardHandlers;
   /** The progression bump line, while it applies and wasn't undone */
   bump?: string;
+  /** A guardrail fix's line ("60% · 2 sets, +12 kg"), while it applies and wasn't undone */
+  guard?: string;
   /** Shown on a done or skipped card that was opened, left of the actions button */
   onCollapse?: () => void;
 }) => (
@@ -1031,6 +1037,9 @@ const MemberHeader = ({
           </Pressable>
         )}
       </View>
+    )}
+    {guard && (
+      <GuardrailLine text={guard} onUndo={editable ? () => h.onUndoGuardrail(we) : undefined} />
     )}
     {we.note && <P className="text-sm text-[#8e8e93]">{we.note}</P>}
   </View>
@@ -1200,6 +1209,7 @@ export const ExerciseCard = ({
   ghostsByExercise,
   bumpByExercise,
   bumpedByExercise,
+  guardLineByExercise,
   lastByExercise,
   lastRestsByExercise,
   lastStylesByExercise,
@@ -1225,6 +1235,8 @@ export const ExerciseCard = ({
   bumpByExercise: Map<string, string>;
   /** Per workout_exercise id and planned row, the bump's kind on a row it stepped up, else null */
   bumpedByExercise: Map<string, (BumpKind | null)[]>;
+  /** A guardrail fix's line per workout_exercise id, while it applies */
+  guardLineByExercise: Map<string, string>;
   /** Last time's work sets, the rest before each and their style tags, per workout_exercise id */
   lastByExercise: Map<string, SetDraft[]>;
   lastRestsByExercise: Map<string, (number | null)[]>;
@@ -1358,6 +1370,7 @@ export const ExerciseCard = ({
                     editable={editable}
                     h={handlers}
                     bump={bumpByExercise.get(we.id)}
+                    guard={guardLineByExercise.get(we.id)}
                     onCollapse={state !== "open" && i === 0 ? onToggle : undefined}
                   />
                   {box && <WarmupBoxView we={we} box={box} bandNames={bandNames} h={handlers} />}
