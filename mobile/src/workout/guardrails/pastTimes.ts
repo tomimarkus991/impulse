@@ -33,6 +33,13 @@ const when = (from: Date, date: string) => {
   return n === 0 ? "the same day" : n === 1 ? "1 day later" : `${n} days later`;
 };
 
+/**
+ * Whether a past time's went-wrong window (`days` after `from`, as wrongAfter counts it) has
+ * passed: an open one could still go wrong, so it isn't counted yet
+ */
+const closed = (input: GuardrailInput, from: string | Date, days: number) =>
+  addDays(new Date(from), days).getTime() <= input.now.getTime();
+
 /** "joint:elbow:left" back to its spot */
 const spotOf = (key: string): PainSpot => {
   const [kind, part, side] = key.split(":");
@@ -65,7 +72,7 @@ const wrongText = (input: GuardrailInput, w: Wrong, from: Date, again = false): 
 
 const rampUp = (input: GuardrailInput): PastTimes => {
   const ws = trainingWorkouts(input.sets);
-  const full = comebacks(input).filter(c => c.full);
+  const full = comebacks(input).filter(c => c.full && closed(input, c.startedAt, 14));
   const wrong = full.flatMap(c => {
     if (!c.wrong) return [];
     const at = new Date(c.startedAt);
@@ -80,7 +87,11 @@ const rampUp = (input: GuardrailInput): PastTimes => {
   return { count: full.length, wrong };
 };
 
-/** Each past full week the volume rule fires for this key at Sunday 20:00, from its 5th week on */
+/**
+ * Each past full week the volume rule fires for this key at Sunday 20:00, from its 5th week on.
+ * Capped weeks aren't left out (spec 2.4 says "not capped"): a cap that held keeps the week's sets
+ * under the line, so the replay doesn't fire for it anyway.
+ */
 const volume = (input: GuardrailInput, key: string): PastTimes => {
   const train = input.sets.filter(s => s.source !== "log");
   const first = train.reduce((m, s) => Math.min(m, Date.parse(s.startedAt)), Infinity);
@@ -98,7 +109,7 @@ const volume = (input: GuardrailInput, key: string): PastTimes => {
       outcomes: input.outcomes.filter(o => Date.parse(o.startedAt) <= t),
       now: sunday,
     }).find(v => v.key === key);
-    if (!fired) continue;
+    if (!fired || !closed(input, sunday, 14)) continue;
     count++;
     const bad = wrongAfter(input, sunday.toISOString(), 14, ["injured", "pain"]);
     if (bad) wrong.push({ ...wrongText(input, bad, sunday), before: fired.title });
@@ -132,7 +143,7 @@ const pain = (input: GuardrailInput, key: string): PastTimes => {
       .filter(t => ymd(new Date(t.startedAt)) > s.date && ymd(new Date(t.startedAt)) <= until)
       .sort((a, b) => a.startedAt.localeCompare(b.startedAt))[0];
     // Two firings before the same workout are one time trained anyway
-    if (!first || seen.has(first.workoutId)) continue;
+    if (!first || seen.has(first.workoutId) || !closed(input, first.startedAt, 14)) continue;
     seen.add(first.workoutId);
     count++;
     const at = new Date(first.startedAt);
@@ -171,10 +182,10 @@ const deload = (input: GuardrailInput): PastTimes => {
     run = w.count > 0 && !w.lighter ? run + 1 : 0;
     const ends =
       run > 0 && i + 1 < weeks.length && !(weeks[i + 1].count > 0 && !weeks[i + 1].lighter);
-    if (!ends || run < RUN_WEEKS) return;
-    count++;
     // The run's last moment: Sunday's end
     const end = new Date(addWeeks(w.weekStart, 1).getTime() - 1);
+    if (!ends || run < RUN_WEEKS || !closed(input, end, 14)) return;
+    count++;
     const bad = wrongAfter(input, end.toISOString(), 14, ["sick", "injured"]);
     if (bad)
       wrong.push({ ...wrongText(input, bad, end), before: `${run} weeks without a lighter week` });
@@ -193,7 +204,7 @@ const empty = (input: GuardrailInput): PastTimes => {
     const next = ws[i];
     const sum = run.reduce((n, w) => n + w.sets, 0);
     // next.sets ≥ 0.9 × sum / RUN, in integers
-    if (next.sets * 10 * RUN < sum * FULL_TENTHS) continue;
+    if (next.sets * 10 * RUN < sum * FULL_TENTHS || !closed(input, next.startedAt, 7)) continue;
     count++;
     const bad = wrongAfter(input, next.startedAt, 7, ["sick", "injured"]);
     if (bad)

@@ -99,7 +99,7 @@ describe("pastTimes", () => {
     ];
     const outcomes = [ill(2025, 12, 10, "injured")];
     expect(
-      pastTimes("volume", "volume:vertical_pull", inp(sets, new Date(2025, 11, 20), { outcomes }))
+      pastTimes("volume", "volume:vertical_pull", inp(sets, new Date(2025, 11, 24), { outcomes }))
     ).toEqual({
       count: 2,
       wrong: [
@@ -158,7 +158,7 @@ describe("pastTimes", () => {
       ...weeks("b", 10, 20, 5), // 20 Oct – 23 Nov: 5 full weeks, then an empty week
     ];
     const outcomes = [ill(2025, 10, 16, "sick")];
-    expect(pastTimes("deload", "deload", inp(sets, new Date(2025, 11, 3), { outcomes }))).toEqual({
+    expect(pastTimes("deload", "deload", inp(sets, new Date(2025, 11, 10), { outcomes }))).toEqual({
       count: 2,
       wrong: [
         {
@@ -213,5 +213,21 @@ describe("pastTimes", () => {
     expect(
       pastTimes("droppedOut", "droppedOut:ex:pull", inp(work("a", 11, 1), new Date()))
     ).toEqual({ count: 0, wrong: [] });
+  });
+  it("doesn't count a past time before its went-wrong window has passed", () => {
+    const low = { readiness: 2 };
+    const sets = [
+      ...work("a", 11, 1, 10, low),
+      ...work("b", 11, 2, 10, low),
+      ...work("c", 11, 3, 10, low),
+      ...work("d", 11, 4, 10, { readiness: 4 }),
+    ];
+    // 7 days after 4 Nov noon: open on 11 Nov at 11:00, closed at noon
+    expect(pastTimes("empty", "empty:d", inp(sets, new Date(2025, 10, 11, 11))).count).toBe(0);
+    expect(pastTimes("empty", "empty:d", inp(sets, new Date(2025, 10, 11, 12))).count).toBe(1);
+    // A full comeback on 15 Nov counts from 29 Nov
+    const back = [...work("x", 11, 1), ...work("y", 11, 15)];
+    expect(pastTimes("rampUp", "rampUp:y", inp(back, new Date(2025, 10, 28))).count).toBe(0);
+    expect(pastTimes("rampUp", "rampUp:y", inp(back, new Date(2025, 10, 29, 12))).count).toBe(1);
   });
 });

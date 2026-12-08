@@ -7,12 +7,14 @@ import { EASE_STEPS, type GuardrailAction, type GuardrailInput, type Warning } f
 import { volumeWarnings } from "./volume";
 
 const ORDER = { red: 0, amber: 1, blue: 2 } as const;
+/** Red, amber, blue, the worst first within each */
+const bySeverity = (a: Warning, b: Warning) =>
+  ORDER[a.severity] - ORDER[b.severity] || b.level - a.level;
 
-/** Every rule's warnings: red, amber, blue, the worst first within each */
 export const allWarnings = (input: GuardrailInput): Warning[] =>
   [rampUpWarnings, painWarnings, volumeWarnings, emptyWarnings, deloadWarnings, droppedOutWarnings]
     .flatMap(f => f(input))
-    .sort((a, b) => ORDER[a.severity] - ORDER[b.severity] || b.level - a.level);
+    .sort(bySeverity);
 
 export type WarningState = "open" | "queued" | "active";
 export type Watched = Warning & { state: WarningState; action: GuardrailAction | null };
@@ -35,14 +37,15 @@ const stateOf = (a: GuardrailAction): WarningState => (a.appliedWorkoutId ? "act
 /**
  * Warnings to show: dismissed ones hidden unless worse, each with its fix's state. A live fix whose
  * warning stopped firing (the comeback was trained, so ramp-up is quiet) still shows, from the
- * warning saved in its action, so "Easing in · day 2 of 3" stays visible (spec 3.1).
+ * warning saved in its action, so "Easing in · day 2 of 3" stays visible (spec 3.1). Sorted as
+ * allWarnings sorts, one row per key.
  */
 export const watchList = (
   warnings: Warning[],
   actions: GuardrailAction[],
   now: Date
-): Watched[] => [
-  ...warnings.flatMap((w): Watched[] => {
+): Watched[] => {
+  const rows: Watched[] = warnings.flatMap((w): Watched[] => {
     const mine = actions.filter(a => a.key === w.key);
     const dismissed = mine.some(
       a =>
@@ -54,8 +57,14 @@ export const watchList = (
     if (dismissed) return [];
     const live = mine.find(a => isLive(a, now)) ?? null;
     return [{ ...w, state: live ? stateOf(live) : "open", action: live }];
-  }),
-  ...actions
-    .filter(a => a.warning && isLive(a, now) && !warnings.some(w => w.key === a.key))
-    .map((a): Watched => ({ ...a.warning!, state: stateOf(a), action: a })),
-];
+  });
+  for (const a of actions)
+    if (
+      a.warning &&
+      isLive(a, now) &&
+      !rows.some(r => r.key === a.key) &&
+      !warnings.some(w => w.key === a.key)
+    )
+      rows.push({ ...a.warning, state: stateOf(a), action: a });
+  return rows.sort(bySeverity);
+};

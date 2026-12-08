@@ -36,10 +36,11 @@ const g = (extra: Partial<WeGuardrail> = {}): WeGuardrail => ({
   ...extra,
 });
 const none = new Map<string, number>();
+const NOW = new Date(2025, 11, 10, 12);
 
 describe("planFixWrites", () => {
   it("eases in: 60% of the sets rounded up, load at 60%, no bump, next step", () => {
-    const out = planFixWrites([we("a")], [act("e", { kind: "easeIn", step: 0 })], none);
+    const out = planFixWrites([we("a")], [act("e", { kind: "easeIn", step: 0 })], none, NOW);
     expect(out.updates).toEqual([
       { weId: "a", plannedSets: 3, guardrail: g({ actionIds: ["e"], loadPct: 0.6, noBump: true }) },
     ]);
@@ -49,7 +50,8 @@ describe("planFixWrites", () => {
     const out = planFixWrites(
       [we("a", { plannedSets: 0 })],
       [act("e", { kind: "easeIn", step: 0 })],
-      new Map([["ex-a", 5]])
+      new Map([["ex-a", 5]]),
+      NOW
     );
     expect(out.updates[0]).toMatchObject({
       plannedSets: 3,
@@ -60,27 +62,31 @@ describe("planFixWrites", () => {
     const out = planFixWrites(
       [we("a", { plannedSets: 0 })],
       [act("e", { kind: "easeIn", step: 0 })],
-      none
+      none,
+      NOW
     );
     expect(out.updates[0]).toMatchObject({ plannedSets: 0, guardrail: { loadPct: 0.6 } });
   });
   it("deload halves the sets rounded up, lighter day keeps 70%", () => {
     const until = "2025-12-08T00:00:00.000Z";
     const five = [we("a", { plannedSets: 5 })];
-    expect(planFixWrites(five, [act("d", { kind: "deload", until })], none).updates[0]).toEqual({
+    expect(
+      planFixWrites(five, [act("d", { kind: "deload", until })], none, NOW).updates[0]
+    ).toEqual({
       weId: "a",
       plannedSets: 3,
       guardrail: g({ actionIds: ["d"], plannedSetsBefore: 5, noBump: true }),
     });
-    expect(planFixWrites(five, [act("l", { kind: "lighter" })], none).updates[0].plannedSets).toBe(
-      4
-    );
+    expect(
+      planFixWrites(five, [act("l", { kind: "lighter" })], none, NOW).updates[0].plannedSets
+    ).toBe(4);
   });
   it("leaves warm-up section and skipped exercises untouched", () => {
     const out = planFixWrites(
       [we("w", { section: "warmup" }), we("s", { status: "skipped" }), we("a")],
       [act("l", { kind: "lighter" })],
-      none
+      none,
+      NOW
     );
     expect(out.updates.map(u => u.weId)).toEqual(["a"]);
   });
@@ -96,18 +102,18 @@ describe("planFixWrites", () => {
       we("b", { plannedSets: 3 }),
       we("c", { pattern: "squat" }),
     ];
-    expect(planFixWrites(two, [act("c", cap(-3))], none).updates).toEqual([
+    expect(planFixWrites(two, [act("c", cap(-3))], none, NOW).updates).toEqual([
       { weId: "a", plannedSets: 1, guardrail: g({ actionIds: ["c"], plannedSetsBefore: 3 }) },
       { weId: "b", plannedSets: 1, guardrail: g({ actionIds: ["c"], plannedSetsBefore: 3 }) },
     ]);
     // 6 sets down to 4: the last exercise gives 2
-    expect(planFixWrites(two, [act("c", cap(4))], none).updates).toEqual([
+    expect(planFixWrites(two, [act("c", cap(4))], none, NOW).updates).toEqual([
       { weId: "b", plannedSets: 1, guardrail: g({ actionIds: ["c"], plannedSetsBefore: 3 }) },
     ]);
   });
   it("leaves a cap unapplied when no exercise has its pattern", () => {
     const cap: Fix = { kind: "cap", pattern: "squat", maxSets: 2, weekEnd: "x" };
-    expect(planFixWrites([we("a")], [act("c", cap)], none)).toEqual({
+    expect(planFixWrites([we("a")], [act("c", cap)], none, NOW)).toEqual({
       updates: [],
       adds: [],
       skips: [],
@@ -116,7 +122,7 @@ describe("planFixWrites", () => {
   });
   it("adds an exercise back with last time's sets, unless it's already there", () => {
     const fix: Fix = { kind: "addBack", exerciseId: "ex-z" };
-    const out = planFixWrites([we("a")], [act("b", fix)], new Map([["ex-z", 2]]));
+    const out = planFixWrites([we("a")], [act("b", fix)], new Map([["ex-z", 2]]), NOW);
     expect(out.adds).toEqual([
       {
         exerciseId: "ex-z",
@@ -125,20 +131,20 @@ describe("planFixWrites", () => {
       },
     ]);
     expect(out.applied).toEqual([{ id: "b", fix }]);
-    const there = planFixWrites([we("z")], [act("b", fix)], none);
+    const there = planFixWrites([we("z")], [act("b", fix)], none, NOW);
     expect(there.adds).toEqual([]);
     expect(there.applied).toEqual([{ id: "b", fix }]);
   });
   it("skips only the exercises the spot hurt on, and stays queued when none is there", () => {
     const spot = { kind: "joint" as const, part: "elbow", side: "left" as const };
     const fix: Fix = { kind: "skip", exerciseIds: ["ex-a"], spot };
-    const out = planFixWrites([we("a"), we("b")], [act("p", fix)], none);
+    const out = planFixWrites([we("a"), we("b")], [act("p", fix)], none, NOW);
     expect(out.skips).toEqual([
       { weId: "a", spot, guardrail: g({ actionIds: ["p"], skipped: true }) },
     ]);
     expect(out.updates).toEqual([]);
     expect(out.applied).toEqual([{ id: "p", fix }]);
-    expect(planFixWrites([we("b")], [act("p", fix)], none).applied).toEqual([]);
+    expect(planFixWrites([we("b")], [act("p", fix)], none, NOW).applied).toEqual([]);
   });
   it("a skip before an ease in leaves the skipped exercise out of the update", () => {
     const spot = { kind: "joint" as const, part: "elbow", side: null };
@@ -148,7 +154,8 @@ describe("planFixWrites", () => {
         act("p", { kind: "skip", exerciseIds: ["ex-a"], spot }),
         act("e", { kind: "easeIn", step: 0 }),
       ],
-      none
+      none,
+      NOW
     );
     expect(out.updates.map(u => [u.weId, u.plannedSets])).toEqual([["b", 3]]);
   });
@@ -157,12 +164,82 @@ describe("planFixWrites", () => {
     const out = planFixWrites(
       [we("a", { guardrail: before })],
       [act("l", { kind: "lighter" })],
-      none
+      none,
+      NOW
     );
     expect(out.updates[0].guardrail).toEqual(
       g({ actionIds: ["old", "l"], plannedSetsBefore: 6, noBump: true })
     );
     expect(before.actionIds).toEqual(["old"]);
+  });
+  it("gives the same result whichever comes first, a skip or an ease in", () => {
+    const spot = { kind: "joint" as const, part: "elbow", side: null };
+    const skip = act("p", { kind: "skip", exerciseIds: ["ex-a"], spot });
+    const easeIn = act("e", { kind: "easeIn", step: 0 });
+    const exs = [we("a"), we("b")];
+    const skipFirst = planFixWrites(exs, [skip, easeIn], none, NOW);
+    const easeFirst = planFixWrites(exs, [easeIn, skip], none, NOW);
+    expect(easeFirst.updates).toEqual(skipFirst.updates);
+    expect(easeFirst.skips).toEqual(skipFirst.skips);
+    expect(easeFirst.skips[0].guardrail).toEqual(g({ actionIds: ["p"], skipped: true }));
+  });
+  it("starts a fresh guardrail when a new fix touches an undone exercise", () => {
+    const undone = g({ actionIds: ["old"], loadPct: 0.6, noBump: true, undone: true });
+    const out = planFixWrites(
+      [we("a", { guardrail: undone })],
+      [act("c", { kind: "cap", pattern: "vertical_pull", maxSets: 2, weekEnd: "x" })],
+      none,
+      NOW
+    );
+    expect(out.updates[0].guardrail).toEqual(g({ actionIds: ["old", "c"] }));
+  });
+  it("starts a deload's 7 days at its first workout, and keeps them after", () => {
+    const fix: Fix = { kind: "deload", until: "2025-12-01T00:00:00.000Z" };
+    const first = planFixWrites([we("a")], [act("d", fix)], none, NOW);
+    expect(first.applied).toEqual([
+      { id: "d", fix: { kind: "deload", until: new Date(2025, 11, 17, 12).toISOString() } },
+    ]);
+    const later = planFixWrites(
+      [we("a")],
+      [{ ...act("d", fix), appliedWorkoutId: "w1" }],
+      none,
+      NOW
+    );
+    expect(later.applied).toEqual([{ id: "d", fix }]);
+  });
+  it("counts a cap already under its limit as applied without touching an exercise", () => {
+    const cap: Fix = { kind: "cap", pattern: "vertical_pull", maxSets: 10, weekEnd: "x" };
+    const out = planFixWrites(
+      [we("a", { plannedSets: 3 }), we("b", { plannedSets: 3 })],
+      [act("c", cap)],
+      none,
+      NOW
+    );
+    expect(out.updates).toEqual([]);
+    expect(out.applied).toEqual([{ id: "c", fix: cap }]);
+  });
+  it("eases in at 80% on the second step", () => {
+    const out = planFixWrites([we("a")], [act("e", { kind: "easeIn", step: 1 })], none, NOW);
+    expect(out.updates[0]).toEqual({
+      weId: "a",
+      plannedSets: 4,
+      guardrail: g({ actionIds: ["e"], loadPct: 0.8, noBump: true }),
+    });
+    expect(out.applied).toEqual([{ id: "e", fix: { kind: "easeIn", step: 2 } }]);
+  });
+  it("stacks an ease in and a deload", () => {
+    const out = planFixWrites(
+      [we("a")],
+      [act("e", { kind: "easeIn", step: 0 }), act("d", { kind: "deload", until: "x" })],
+      none,
+      NOW
+    );
+    // 4 → 3 (60%) → 2 (50%)
+    expect(out.updates[0]).toEqual({
+      weId: "a",
+      plannedSets: 2,
+      guardrail: g({ actionIds: ["e", "d"], loadPct: 0.6, noBump: true }),
+    });
   });
 });
 
@@ -206,5 +283,17 @@ describe("guardrailRows", () => {
     expect(guardrailRows(rows, g({ loadPct: 0.6, undone: true }), 1, bands)).toBe(rows);
     expect(guardrailRows(rows, g({ noBump: true }), 1, bands)).toBe(rows);
     expect(guardrailRows(rows, null, 1, bands)).toBe(rows);
+  });
+  it("leaves warm-up rows as they are", () => {
+    const warm: SetDraft = { warmup: true, segments: [seg({ loadKg: 20 })] };
+    expect(guardrailRows([warm], ease, 1, bands)[0]).toBe(warm);
+  });
+  it("counts a double wrap twice when picking more help", () => {
+    const [r] = guardrailRows([row({ bands: [{ equipmentId: "b10", wraps: 2 }] })], ease, 1, bands);
+    expect(r!.segments[0].bands).toEqual([{ equipmentId: "b30", wraps: 1 }]);
+  });
+  it("just scales the kg without a usable plate step", () => {
+    expect(guardrailRows([row({ loadKg: 20 })], ease, 0, bands)[0]!.segments[0].loadKg).toBe(12);
+    expect(guardrailRows([row({ loadKg: 20 })], ease, NaN, bands)[0]!.segments[0].loadKg).toBe(12);
   });
 });

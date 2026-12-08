@@ -138,4 +138,24 @@ describe("watchList", () => {
       )
     ).toEqual([]);
   });
+  it("sorts a saved warning in with the others and shows a key once", () => {
+    const saved = warning("rampUp:a", { rule: "rampUp", severity: "amber", level: 9 });
+    const live = (id: string) =>
+      action("rampUp:a", {
+        id,
+        fix: { kind: "easeIn", step: 1 },
+        appliedWorkoutId: "w",
+        warning: saved,
+      });
+    const list = watchList(
+      [warning("pain", { severity: "red", level: 5 }), warning("drop", { severity: "blue" })],
+      [live("x"), live("y")],
+      NOW
+    );
+    expect(list.map(w => [w.key, w.action?.id ?? null])).toEqual([
+      ["pain", null],
+      ["rampUp:a", "x"],
+      ["drop", null],
+    ]);
+  });
 });

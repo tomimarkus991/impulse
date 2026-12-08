@@ -1,3 +1,4 @@
+import { addDays } from "date-fns";
 import type { BandInfo } from "../progress/types";
 import type { SetDraft } from "../types";
 import { EASE_STEPS, type Fix, type GuardrailAction, type WeGuardrail } from "./types";
@@ -23,19 +24,27 @@ export type FixWrites = {
   applied: { id: string; fix: Fix }[];
 };
 
-/** A copy of the exercise's guardrail, or a fresh one; never the input's object */
-const base = (we: PlanExercise): WeGuardrail =>
-  we.guardrail
-    ? { ...we.guardrail, actionIds: [...we.guardrail.actionIds] }
-    : {
-        actionIds: [],
-        plannedSetsBefore: we.plannedSets,
-        loadPct: null,
-        noBump: false,
-        added: false,
-        skipped: false,
-        undone: false,
-      };
+const fresh = (we: PlanExercise): WeGuardrail => ({
+  actionIds: [],
+  plannedSetsBefore: we.plannedSets,
+  loadPct: null,
+  noBump: false,
+  added: false,
+  skipped: false,
+  undone: false,
+});
+
+/**
+ * A copy of the exercise's guardrail, never the input's object. After an Undo its old load % and
+ * flags are dropped (Undo already restored plannedSetsBefore), so the new fix starts clean: only
+ * the action ids and an add-back's `added` carry over.
+ */
+const base = (we: PlanExercise): WeGuardrail => {
+  const old = we.guardrail;
+  if (!old) return fresh(we);
+  if (old.undone) return { ...fresh(we), actionIds: [...old.actionIds], added: old.added };
+  return { ...old, actionIds: [...old.actionIds] };
+};
 
 const SETS_PCT = { deload: 0.5, lighter: 0.7 } as const;
 
@@ -44,15 +53,19 @@ const SETS_PCT = { deload: 0.5, lighter: 0.7 } as const;
  * actions not yet applied to this workout (queued ones, and active ones applied to an earlier
  * workout): running an action twice on one workout would cut its sets twice. `lastSets` is last
  * time's working set count per exercise id, for plannedSets 0 ("as many as last time",
- * ghostValues.ts) and for an add-back.
+ * ghostValues.ts) and for an add-back, so it must also hold the add-back exercises that aren't in
+ * the workout. `exercises` must be in workout order: a cap trims from the pattern's last one.
+ * `now` starts a deload's 7 days at its first workout.
  *
+ * Skips run first, whatever the order of `live`, so a skipped exercise takes no other fix.
  * Warm-up section and skipped exercises are left alone. A cap or skip with no matching exercise,
  * and a % fix in a workout with no working exercise, stay unapplied (queued for the next one).
  */
 export const planFixWrites = (
   exercises: PlanExercise[],
   live: GuardrailAction[],
-  lastSets: Map<string, number>
+  lastSets: Map<string, number>,
+  now: Date
 ): FixWrites => {
   const work = exercises.filter(e => e.section !== "warmup" && e.status !== "skipped");
   // Effective sets; 0 when plannedSets is 0 and there is no last time: the count can't be scaled
@@ -65,6 +78,7 @@ export const planFixWrites = (
   const touch = (e: PlanExercise, actionId: string) => {
     const cur = g.get(e.id) ?? base(e);
     if (!cur.actionIds.includes(actionId)) cur.actionIds.push(actionId);
+    cur.undone = false;
     g.set(e.id, cur);
     return cur;
   };
@@ -74,7 +88,11 @@ export const planFixWrites = (
   };
   const out: FixWrites = { updates: [], adds: [], skips: [], applied: [] };
 
-  for (const a of live) {
+  // Stable: the other fixes keep their order
+  const skipsFirst = [...live].sort(
+    (a, b) => Number(b.fix?.kind === "skip") - Number(a.fix?.kind === "skip")
+  );
+  for (const a of skipsFirst) {
     const fix = a.fix;
     if (!fix) continue;
     switch (fix.kind) {
@@ -95,7 +113,14 @@ export const planFixWrites = (
           scale(e, SETS_PCT[fix.kind]);
           touch(e, a.id).noBump = true;
         }
-        out.applied.push({ id: a.id, fix });
+        // A deload's 7 days run from its first workout, not from when it was queued
+        out.applied.push({
+          id: a.id,
+          fix:
+            fix.kind === "deload" && a.appliedWorkoutId == null
+              ? { ...fix, until: addDays(now, 7).toISOString() }
+              : fix,
+        });
         break;
       }
       case "cap": {
@@ -185,7 +210,11 @@ export const guardrailRows = (
               if ((s.loadKg ?? 0) > 0)
                 return {
                   ...s,
-                  loadKg: clean(Math.floor(clean((s.loadKg! * p) / loadStepKg)) * loadStepKg),
+                  // Without a usable plate step, just the %
+                  loadKg:
+                    loadStepKg > 0
+                      ? clean(Math.floor(clean((s.loadKg! * p) / loadStepKg)) * loadStepKg)
+                      : clean(s.loadKg! * p),
                 };
               if (!s.bands.length) return s;
               // A band without a rating: its help is unknown, so keep it (as warmup.ts does)
