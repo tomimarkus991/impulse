@@ -67,6 +67,15 @@ describe("isLive", () => {
     expect(isLive(action("k", { fix: cap(days(2)) }), NOW)).toBe(true);
     expect(isLive(action("k", { fix: cap(days(-1)) }), NOW)).toBe(false);
   });
+  it("a queued pain skip is live for 14 days after it was queued", () => {
+    const skip: Fix = {
+      kind: "skip",
+      exerciseIds: ["dip"],
+      spot: { kind: "joint", part: "elbow", side: null },
+    };
+    expect(isLive(action("k", { fix: skip, createdAt: days(-13) }), NOW)).toBe(true);
+    expect(isLive(action("k", { fix: skip, createdAt: days(-15) }), NOW)).toBe(false);
+  });
   it("an applied ease in is live until its last step", () => {
     const ease = (step: number) =>
       action("k", { fix: { kind: "easeIn", step }, appliedWorkoutId: "w" });

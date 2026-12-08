@@ -20,13 +20,21 @@ export type WarningState = "open" | "queued" | "active";
 export type Watched = Warning & { state: WarningState; action: GuardrailAction | null };
 
 /**
- * A fix still to apply (queued; a cap only until its week ends) or still applying (ease in before
+ * A fix still to apply (queued; a cap only until its week ends, a pain skip for 14 days) or still applying (ease in before
  * its last step, a deload before its `until`), spec 2.2 and 3.1
  */
+/** How long a queued pain skip waits for an exercise of its spot (the pain rule's 14 days) */
+const SKIP_QUEUE_DAYS = 14;
+
 export const isLive = (a: GuardrailAction, now: Date) => {
   if (a.kind !== "fix" || a.undoneAt || !a.fix) return false;
-  if (a.appliedWorkoutId == null)
-    return a.fix.kind !== "cap" || Date.parse(a.fix.weekEnd) > now.getTime();
+  if (a.appliedWorkoutId == null) {
+    if (a.fix.kind === "cap") return Date.parse(a.fix.weekEnd) > now.getTime();
+    // A pain skip waiting for an exercise of the spot: after 14 days the pain may be gone
+    if (a.fix.kind === "skip")
+      return Date.parse(a.createdAt) + SKIP_QUEUE_DAYS * 86_400_000 > now.getTime();
+    return true;
+  }
   if (a.fix.kind === "easeIn") return a.fix.step < EASE_STEPS.length;
   if (a.fix.kind === "deload") return Date.parse(a.fix.until) > now.getTime();
   return false;

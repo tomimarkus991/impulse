@@ -162,7 +162,7 @@ Overrides the user taps are stored (section 3) and count as past times from then
 | `appliedWorkoutId` | text | the workout a queued fix was applied to; for ease in, the latest |
 | `undoneAt` | text | set by Undo |
 
-A fix is queued when its `appliedWorkoutId` is null and it isn't undone. A warning with a queued or active fix shows its row in Watch out with "Queued" or the active step, and no fix card at the workout start.
+A fix is queued when its `appliedWorkoutId` is null and it isn't undone; a queued pain skip lapses 14 days after it was queued, and a cap when its week ends. A warning with a queued or active fix shows its row in Watch out with "Queued" or the active step, and no fix card at the workout start.
 
 ### 3.2 Backup and snapshot
 
