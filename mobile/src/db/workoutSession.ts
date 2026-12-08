@@ -25,6 +25,7 @@ import {
 import { DiffLine, toSkip } from "../workout/templateDiff";
 import { totalKg } from "../workout/totalKg";
 import { endLoneSupersets } from "./supersets";
+import { applyGuardrailFixes } from "./guardrails";
 import type { HistoryEntry, SetDraft } from "../workout/types";
 import { restsBefore, workStyles } from "../workout/vsLast";
 import { newId } from "./ids";
@@ -338,6 +339,8 @@ export const startWorkout = (input: { eventId: number | null; presetId: number }
 
     const rows = planFromTemplate(id, template, lastNotes, newId);
     if (rows.length) tx.insert(workoutExercisesTable).values(rows).run();
+    // Outside the if: an add-back works on an empty routine too
+    applyGuardrailFixes(tx, id);
   });
 
   markDataChanged();
@@ -765,6 +768,21 @@ export const skipSessionExercise = (id: string, note: string, skip: SkipPain | n
       .where(eq(workoutExercisesTable.id, id))
       .run();
     replaceSkipPain(tx, { id, ...workoutDay(tx, id) }, skip);
+  });
+  markDataChanged();
+};
+
+/**
+ * Undo of a skip: the exercise is planned again and its skip spots go. Only for exercises that
+ * were planned before the skip (planFromTemplate's status), as guardrail skips are.
+ */
+export const unskipSessionExercise = (id: string) => {
+  db.transaction(tx => {
+    tx.update(workoutExercisesTable)
+      .set({ status: "planned" })
+      .where(eq(workoutExercisesTable.id, id))
+      .run();
+    deleteSkipPain(tx, [id]);
   });
   markDataChanged();
 };
