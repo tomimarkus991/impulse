@@ -69,6 +69,7 @@ import {
   sameStyle,
   type Trend,
 } from "../../workout/vsLast";
+import { routineCounts } from "../../workout/guardrails/storeHelpers";
 import { GuardrailLine } from "../guardrails/GuardrailLine";
 import { P } from "../P";
 import { Lip } from "../ui/Lip";
@@ -1261,6 +1262,8 @@ export const ExerciseCard = ({
   const [hold, setHold] = useState<number | null>(null);
   const cardHeight = useRef(0);
   const group = members.length > 1 ? members[0].supersetGroup : null;
+  // A member a guardrail skipped (spec 5), for the collapsed line's Undo
+  const guardSkipped = members.find(m => routineCounts(m).guardrailSkip);
   const tagOf = (we: SessionExercise) =>
     group ? `${group}${members.findIndex(m => m.id === we.id) + 1}` : undefined;
   const ghostsOf = (we: SessionExercise) => ghostsByExercise.get(we.id) ?? [];
@@ -1347,6 +1350,19 @@ export const ExerciseCard = ({
                   }))
                 )}
               </P>
+              {/* A guardrail's skip can be undone without opening the card (the line gets cut short) */}
+              {editable && guardSkipped && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Undo skipping ${guardSkipped.exercise.name}`}
+                  onPress={() => handlers.onUndoGuardrail(guardSkipped)}
+                  hitSlop={8}
+                >
+                  <P className="text-sm text-primary" fontFamily="Rubik-Medium">
+                    Undo
+                  </P>
+                </Pressable>
+              )}
               <Icon name="chevron-down" size={18} color="#8e8e93" />
             </Pressable>
           </Animated.View>
