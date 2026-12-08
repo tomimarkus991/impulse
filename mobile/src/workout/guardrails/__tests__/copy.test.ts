@@ -1,8 +1,10 @@
 import { describe, expect, it } from "@jest/globals";
+import { set } from "../../../test/guardrailSets";
 import {
   anywayLabel,
   fixLabel,
   headline,
+  illBreak,
   insteadLabel,
   keepLabel,
   noPastLine,
@@ -10,8 +12,11 @@ import {
   stateLabel,
   why,
 } from "../copy";
+import { emptyWarnings } from "../empty";
 import type { Watched } from "../index";
-import type { GuardrailAction } from "../types";
+import { painWarnings } from "../pain";
+import { rampUpWarnings } from "../rampUp";
+import type { GuardrailAction, GuardrailInput, PainRow, Warning } from "../types";
 
 const watched = (extra: Partial<Watched>): Watched => ({
   rule: "volume",
@@ -34,7 +39,8 @@ const volume = watched({
   title: "Vertical pull up 45%",
   reason: "16 sets this week, average 11",
   level: 45,
-  fix: { kind: "cap", pattern: "vertical_pull", maxSets: 12, weekEnd: "2025-12-15T00:00:00Z" },
+  // 16 sets this week, average 11: ceil(11 × 1.1) − 16
+  fix: { kind: "cap", pattern: "vertical_pull", maxSets: -3, weekEnd: "2025-12-15T00:00:00Z" },
 });
 const painRising = watched({
   rule: "pain",
@@ -114,6 +120,66 @@ describe("headline", () => {
   });
 });
 
+describe("headline over the rules' own warnings", () => {
+  const NOW = new Date(2025, 11, 10, 12);
+  const open = (w: Warning): Watched => ({ ...w, state: "open", action: null });
+  const input = (extra: Partial<GuardrailInput>): GuardrailInput => ({
+    sets: [],
+    exercises: new Map(),
+    outcomes: [],
+    pain: [],
+    now: NOW,
+    ...extra,
+  });
+  const pain = (workoutId: string, date: string, score: number): PainRow => ({
+    date,
+    kind: "joint",
+    part: "elbow",
+    side: "left",
+    score,
+    reason: "pain",
+    workoutId,
+    exerciseId: "dip",
+  });
+
+  it("reads the pain, empty and ramp-up rules' wording", () => {
+    const [p] = painWarnings(
+      input({
+        pain: [
+          pain("w1", "2025-12-02", 3),
+          pain("w2", "2025-12-05", 4),
+          pain("w3", "2025-12-08", 6),
+        ],
+      })
+    );
+    expect(headline(open(p))).toBe("Pain rising: 3 → 4 → 6");
+
+    const [e] = emptyWarnings(
+      input({
+        sets: [
+          set("w1", "pull", 2025, 12, 4, { readiness: 2 }),
+          set("w2", "pull", 2025, 12, 6, { readiness: 1 }),
+          set("w3", "pull", 2025, 12, 8, { readiness: 2 }),
+        ],
+      })
+    );
+    expect(headline(open(e))).toBe("Readiness 2, 1, 2");
+
+    const [r] = rampUpWarnings(input({ sets: [set("w1", "pull", 2025, 11, 28)] }));
+    expect(headline(open(r))).toBe("12 days off");
+    expect(illBreak(r)).toBeNull();
+
+    const [sick] = rampUpWarnings(
+      input({
+        sets: [set("w1", "pull", 2025, 12, 7)],
+        outcomes: [{ status: "sick", startedAt: new Date(2025, 11, 8, 12).toISOString() }],
+      })
+    );
+    expect(headline(open(sick))).toBe("Sick since your last workout");
+    expect(illBreak(sick)).toBe("sick");
+  });
+});
+
 describe("why", () => {
   it("has a sentence per rule", () => {
     expect(why(volume)).toMatch(/^A jump over 30% in one week/);
@@ -127,7 +193,7 @@ describe("why", () => {
 
 describe("fixLabel", () => {
   it("names each fix", () => {
-    expect(fixLabel(volume, names)).toBe("Cap next vertical pull day at 12 sets");
+    expect(fixLabel(volume, names)).toBe("Cut next vertical pull day to 1 set per exercise");
     expect(fixLabel(painRising, names)).toBe("Skip elbow exercises next workout 🛡");
     expect(fixLabel(rampUp, names)).toBe("Ease in next workout");
     expect(fixLabel(dropped, names)).toBe("Add Weighted dip to next workout");
@@ -135,9 +201,11 @@ describe("fixLabel", () => {
     expect(fixLabel(empty, names)).toBe("Make next workout lighter");
   });
 
-  it("caps at 1 set when the week is already over the line", () => {
-    const over = { ...volume, fix: { ...volume.fix!, maxSets: -2 } } as Watched;
-    expect(fixLabel(over, names)).toBe("Cap next vertical pull day at 1 set");
+  it("caps at the sets left when the week still has room", () => {
+    const cap = (maxSets: number) => ({ ...volume, fix: { ...volume.fix!, maxSets } }) as Watched;
+    expect(fixLabel(cap(3), names)).toBe("Cap next vertical pull day at 3 sets");
+    expect(fixLabel(cap(1), names)).toBe("Cap next vertical pull day at 1 set");
+    expect(fixLabel(cap(0), names)).toBe("Cut next vertical pull day to 1 set per exercise");
   });
 
   it("adds back without a name when the exercise is unknown", () => {

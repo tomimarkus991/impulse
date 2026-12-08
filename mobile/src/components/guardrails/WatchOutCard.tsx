@@ -43,9 +43,13 @@ export const WatchOutCard = ({
                 </P>
                 <P className="text-[13px] text-[#a1a1a6]" numberOfLines={1}>
                   {w.reason}
-                  {state ? ` · ${state}` : ""}
                 </P>
               </View>
+              {state && (
+                <P className="text-[13px]" style={{ color: "#0A84FF" }} fontFamily="Rubik-Medium">
+                  {state}
+                </P>
+              )}
               <Chevron />
             </Pressable>
           );

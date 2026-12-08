@@ -3,6 +3,10 @@ import { planFixWrites, type FixWrites, type PlanExercise } from "./applyFix";
 import { isLive } from "./index";
 import type { Fix, GuardrailAction, PainRow, WeGuardrail } from "./types";
 
+/** Whether a fix for this warning is already queued or running, so tapping again adds nothing */
+export const hasLiveFix = (key: string, actions: GuardrailAction[], now: Date) =>
+  actions.some(a => a.key === key && isLive(a, now));
+
 /** Exercises as the workout shows them: warm-up, main, accessory, each by position */
 export const inWorkoutOrder = <T extends { section: string; position: number }>(rows: T[]) => {
   const rank = (s: string) => {

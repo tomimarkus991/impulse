@@ -11,6 +11,7 @@ import type { Watched } from "../workout/guardrails/index";
 import {
   actionsToApply,
   addPositions,
+  hasLiveFix,
   inWorkoutOrder,
   lastSetCounts,
   painExercises,
@@ -71,15 +72,20 @@ export const undoActionTx = (tx: Pick<typeof db, "update">, id: string) =>
 
 /**
  * Queues the warning's fix for the next workout, with the warning beside it (spec 3.1). A cap ends
- * with its week. A new ease-in undoes any live one. Returns the action id, or null without a fix.
+ * with its week. A new ease-in undoes any live one. Returns the action id, or null without a fix
+ * or when this warning's fix is already queued or running (a double tap).
  */
 export const queueFix = (warning: Warning | Watched) => {
   const fix = warning.fix;
   if (!fix) return null;
   const id = newId();
   const now = new Date();
+  let queued = false;
   db.transaction(tx => {
-    for (const old of supersededEaseIns(fix, actionsSync(tx), now)) undoActionTx(tx, old);
+    const actions = actionsSync(tx);
+    if (hasLiveFix(warning.key, actions, now)) return;
+    queued = true;
+    for (const old of supersededEaseIns(fix, actions, now)) undoActionTx(tx, old);
     tx.insert(guardrailActionTable)
       .values({
         id,
@@ -94,6 +100,7 @@ export const queueFix = (warning: Warning | Watched) => {
       })
       .run();
   });
+  if (!queued) return null;
   markDataChanged();
   return id;
 };

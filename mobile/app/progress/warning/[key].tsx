@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WarningData } from "../../../src/components/guardrails/WarningData";
@@ -14,6 +14,22 @@ export default function WarningScreen() {
   const { key } = useLocalSearchParams<{ key: string }>();
   const { data, reload } = useGuardrails();
   const warning = data?.watched.find(w => w.key === key);
+  // One tap per button: a second tap before the reload would queue, undo or leave twice
+  const busy = useRef(false);
+  // Fresh data after a reload: the buttons it shows can be tapped again
+  useEffect(() => {
+    busy.current = false;
+  }, [data]);
+  const once = (run: () => void) => () => {
+    if (busy.current) return;
+    busy.current = true;
+    run();
+  };
+  const reloadAfter = (run: () => void) =>
+    once(() => {
+      run();
+      reload();
+    });
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
@@ -28,18 +44,14 @@ export default function WarningScreen() {
           <WarningTopCard
             warning={warning}
             names={data.names}
-            onFix={() => {
-              queueFix(warning);
-              reload();
-            }}
-            onDismiss={() => {
+            onFix={reloadAfter(() => queueFix(warning))}
+            onDismiss={once(() => {
               dismissWarning(warning.key, warning.level);
               router.back();
-            }}
-            onUndo={() => {
+            })}
+            onUndo={reloadAfter(() => {
               if (warning.action) undoAction(warning.action.id);
-              reload();
-            }}
+            })}
           />
           <WarningData warning={warning} input={data.input} bandNames={data.bandNames} />
         </ScrollView>

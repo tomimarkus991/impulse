@@ -2,6 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   actionsToApply,
   addPositions,
+  hasLiveFix,
   inWorkoutOrder,
   lastSetCounts,
   painExercises,
@@ -274,5 +275,22 @@ describe("replanWorkout", () => {
       { id: "e", fix: { kind: "easeIn", step: 1 } },
       { id: "l", fix: { kind: "lighter" } },
     ]);
+  });
+});
+
+describe("hasLiveFix", () => {
+  it("finds a queued or running fix for the key, not a spent, undone or other one", () => {
+    expect(hasLiveFix("k", [act("a", { key: "k" })], NOW)).toBe(true);
+    expect(
+      hasLiveFix(
+        "k",
+        [act("a", { key: "k", fix: { kind: "easeIn", step: 1 }, appliedWorkoutId: "w" })],
+        NOW
+      )
+    ).toBe(true);
+    expect(hasLiveFix("k", [act("a", { key: "k", appliedWorkoutId: "w" })], NOW)).toBe(false);
+    expect(hasLiveFix("k", [act("a", { key: "k", undoneAt: NOW.toISOString() })], NOW)).toBe(false);
+    expect(hasLiveFix("k", [act("a", { key: "other" })], NOW)).toBe(false);
+    expect(hasLiveFix("k", [act("a", { key: "k", kind: "dismiss", fix: null })], NOW)).toBe(false);
   });
 });

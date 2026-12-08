@@ -13,6 +13,7 @@ import {
   weekTotals,
   ymd,
 } from "../../workout/guardrails/history";
+import { illBreak } from "../../workout/guardrails/copy";
 import type { Watched } from "../../workout/guardrails/index";
 import { EASE_STEPS, type GuardrailInput } from "../../workout/guardrails/types";
 import { PATTERN_LABEL } from "../../workout/labels";
@@ -176,8 +177,7 @@ const PainData = ({ warning: w, input }: Props) => {
 
 /** Ramp-up: days off and why, and the planned 60 → 80 → 100% */
 const RampUpData = ({ warning: w, input }: Props) => {
-  const ill = /being (sick|injured)$/.exec(w.title)?.[1];
-  let status = ill;
+  let status: string | undefined = illBreak(w) ?? undefined;
   if (!status && w.state === "open") {
     const last = trainingWorkouts(input.sets)
       .filter(x => Date.parse(x.startedAt) <= input.now.getTime())

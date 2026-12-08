@@ -9,6 +9,12 @@ import type { Rule } from "./types";
 /** The part of a reason before " over your last 3 …": "3 → 4 → 6", "Readiness 2, 1, 2" */
 const lead = (reason: string) => reason.split(" over ")[0];
 
+/** "Back after being sick": the sick or injured day a short break had in it, else null */
+export const illBreak = (w: Pick<Watched, "rule" | "title">): "sick" | "injured" | null =>
+  w.rule === "rampUp"
+    ? ((/being (sick|injured)$/.exec(w.title)?.[1] as "sick" | "injured" | undefined) ?? null)
+    : null;
+
 /** The warning page's headline, in the severity colour (spec 1.2) */
 export const headline = (w: Watched): string => {
   switch (w.rule) {
@@ -17,8 +23,7 @@ export const headline = (w: Watched): string => {
     case "pain":
       return w.title.endsWith("rising") ? `Pain rising: ${lead(w.reason)}` : `Pain at ${w.level}`;
     case "rampUp": {
-      // "Back after being sick": a short break with a sick or injured day in it
-      const ill = /being (\w+)$/.exec(w.title)?.[1];
+      const ill = illBreak(w);
       return ill
         ? `${ill[0].toUpperCase()}${ill.slice(1)} since your last workout`
         : `${w.level} days off`;
@@ -56,8 +61,11 @@ export const fixLabel = (w: Watched, names: Map<string, string>): string | null 
   switch (fix.kind) {
     case "cap": {
       const label = (PATTERN_LABEL[fix.pattern as Pattern] ?? fix.pattern).toLowerCase();
-      // Below one set the workout still keeps 1 per exercise (spec 2.1)
-      return `Cap next ${label} day at ${sets(Math.max(1, fix.maxSets))}`;
+      // The rule fires above 130% of the average and caps at 110%, so the week is usually over
+      // already: the workout then keeps 1 set per exercise (spec 2.1)
+      return fix.maxSets > 0
+        ? `Cap next ${label} day at ${sets(fix.maxSets)}`
+        : `Cut next ${label} day to 1 set per exercise`;
     }
     case "skip":
       return `Skip ${spotLabel({ ...fix.spot, side: null } as PainSpot)} exercises next workout 🛡`;
