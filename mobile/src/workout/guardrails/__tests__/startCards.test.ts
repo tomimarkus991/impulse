@@ -59,7 +59,7 @@ const ex = (exerciseId: string, pattern: string | null, extra = {}) => ({
   ...extra,
 });
 
-const STARTED = "2026-12-08T09:00:00.000Z";
+const STARTED = { id: "w", startedAt: "2026-12-08T09:00:00.000Z" };
 
 describe("startCards", () => {
   const exercises = [ex("pullup", "vertical_pull"), ex("bench", "horizontal_push")];
@@ -128,6 +128,17 @@ describe("startCards", () => {
     expect(startCards([w], [before], exercises, STARTED)).toHaveLength(1);
     expect(startCards([w], [after], exercises, STARTED)).toEqual([]);
   });
+
+  it("hides a warning whose fix is already written into this workout, until it is undone", () => {
+    // A lighter day is no longer live once applied, so watchList calls it open again
+    const w = watched({ rule: "empty", key: "e", fix: { kind: "lighter" } });
+    const here = action({ key: "e", fix: { kind: "lighter" }, appliedWorkoutId: "w" });
+    const earlier = action({ key: "e", fix: { kind: "lighter" }, appliedWorkoutId: "w0" });
+    const undone = { ...here, undoneAt: "2026-12-08T09:10:00.000Z" };
+    expect(startCards([w], [here], exercises, STARTED)).toEqual([]);
+    expect(startCards([w], [earlier], exercises, STARTED)).toHaveLength(1);
+    expect(startCards([w], [undone], exercises, STARTED)).toHaveLength(1);
+  });
 });
 
 describe("firstSentence", () => {
@@ -193,6 +204,17 @@ describe("exerciseLine", () => {
 
   it("shows added back and skipped with the spot", () => {
     expect(exerciseLine(g({ added: true }), byId(), 3, null)).toBe("Added back");
+    // Rows from before addedBy: the first action added it
+    expect(exerciseLine(g({ added: true, actionIds: ["a"] }), byId(), 3, null)).toBe("Added back");
+    const ease = action({ id: "e", fix: { kind: "easeIn", step: 1 } });
+    expect(
+      exerciseLine(
+        g({ added: true, addedBy: "a", actionIds: ["a", "e"], loadPct: 0.6, noBump: true }),
+        byId(ease),
+        2,
+        "+12 kg"
+      )
+    ).toBe("Added back · 60% · 2 sets, +12 kg");
     const skip = action({
       id: "a",
       fix: {
@@ -272,6 +294,21 @@ describe("undoLosses and undoConfirm", () => {
     expect(undoLosses(wes, { weId: "1" })).toEqual([{ name: "Dips", sets: 2 }]);
     expect(undoLosses(wes, { weId: "3" })).toEqual([]);
     expect(undoLosses(wes, { actionId: "a" })).toEqual([{ name: "Dips", sets: 2 }]);
+  });
+
+  it("keeps an exercise another add-back added out of an action's losses", () => {
+    // Added by "add", later eased in by "ease": undoing the ease-in keeps it
+    const eased = [
+      {
+        id: "1",
+        name: "Dips",
+        guardrail: g({ actionIds: ["add", "ease"], addedBy: "add", added: true, loadPct: 0.6 }),
+        sets: 2,
+      },
+    ];
+    expect(undoLosses(eased, { actionId: "ease" })).toEqual([]);
+    expect(undoLosses(eased, { actionId: "add" })).toEqual([{ name: "Dips", sets: 2 }]);
+    expect(undoLosses(eased, { weId: "1" })).toEqual([{ name: "Dips", sets: 2 }]);
   });
 
   it("asks like Remove exercise does", () => {

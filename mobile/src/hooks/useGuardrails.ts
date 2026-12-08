@@ -17,14 +17,16 @@ type Raw = {
 
 /**
  * Loads the guardrails' history and the user's actions whenever the screen gains focus, and
- * returns the warnings to show with their fixes' states (spec 1.1)
+ * returns the warnings to show with their fixes' states (spec 1.1). With `enabled` false nothing
+ * loads and `data` stays null (a finished workout has no start cards).
  */
-export const useGuardrails = () => {
+export const useGuardrails = ({ enabled = true }: { enabled?: boolean } = {}) => {
   const [raw, setRaw] = useState<Raw | null>(null);
   const [tick, setTick] = useState(0);
 
   useFocusEffect(
     useCallback(() => {
+      if (!enabled) return;
       let live = true;
       Promise.all([
         loadProgressSets(),
@@ -65,7 +67,7 @@ export const useGuardrails = () => {
       return () => {
         live = false;
       };
-    }, [tick])
+    }, [tick, enabled])
   );
 
   const computed = useMemo(() => {

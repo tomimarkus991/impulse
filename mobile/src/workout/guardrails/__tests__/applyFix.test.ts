@@ -127,13 +127,31 @@ describe("planFixWrites", () => {
       {
         exerciseId: "ex-z",
         plannedSets: 2,
-        guardrail: g({ actionIds: ["b"], plannedSetsBefore: 2, added: true }),
+        guardrail: g({ actionIds: ["b"], plannedSetsBefore: 2, added: true, addedBy: "b" }),
       },
     ]);
     expect(out.applied).toEqual([{ id: "b", fix }]);
     const there = planFixWrites([we("z")], [act("b", fix)], none, NOW);
     expect(there.adds).toEqual([]);
     expect(there.applied).toEqual([{ id: "b", fix }]);
+  });
+  it("keeps an added exercise's add-back when a later fix eases it in", () => {
+    const added = we("z", {
+      plannedSets: 2,
+      status: "added",
+      guardrail: g({ actionIds: ["b"], plannedSetsBefore: 2, added: true, addedBy: "b" }),
+    });
+    const out = planFixWrites([added], [act("e", { kind: "easeIn", step: 0 })], none, NOW);
+    expect(out.updates[0].guardrail).toEqual(
+      g({
+        actionIds: ["b", "e"],
+        plannedSetsBefore: 2,
+        added: true,
+        addedBy: "b",
+        loadPct: 0.6,
+        noBump: true,
+      })
+    );
   });
   it("keeps an add-back queued when the workout has no working exercise", () => {
     const fix: Fix = { kind: "addBack", exerciseId: "ex-z" };

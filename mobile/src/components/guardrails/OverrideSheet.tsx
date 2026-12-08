@@ -1,5 +1,5 @@
 import { format } from "date-fns";
-import React from "react";
+import React, { useRef } from "react";
 import { Pressable, View } from "react-native";
 import { recordOverride } from "../../db/guardrails";
 import {
@@ -35,6 +35,13 @@ export const OverrideSheet = ({
   onAnyway: () => void;
   onClose: () => void;
 }) => {
+  // One tap: a second before the sheet closes would record the override or apply the fix twice
+  const busy = useRef(false);
+  const once = (run: () => void) => () => {
+    if (busy.current) return;
+    busy.current = true;
+    run();
+  };
   const withPast = past.wrong.length > 0;
   const title = withPast
     ? "⚠ Last time you did this"
@@ -93,13 +100,13 @@ export const OverrideSheet = ({
           </>
         )}
         <View className="gap-1 mt-2">
-          {w.fix && <RealButton title={insteadLabel(w)} onPress={onFix} />}
+          {w.fix && <RealButton title={insteadLabel(w)} onPress={once(onFix)} />}
           <Pressable
             accessibilityRole="button"
-            onPress={() => {
+            onPress={once(() => {
               recordOverride(w.key, w.level);
               onAnyway();
-            }}
+            })}
             className="items-center py-3 active:opacity-60"
           >
             <P className="text-[15px]" style={{ color: "#FF453A" }} fontFamily="Rubik-Medium">

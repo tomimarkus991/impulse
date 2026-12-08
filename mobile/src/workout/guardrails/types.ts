@@ -80,6 +80,12 @@ export type WeGuardrail = {
   noBump: boolean;
   /** Added by an add-back fix: Undo removes the exercise */
   added: boolean;
+  /**
+   * The add-back action that added it. Other fixes written into it later add their ids to
+   * `actionIds`; undoing one of those keeps the exercise. Rows from before this field use
+   * `actionIds[0]` (addedByOf).
+   */
+  addedBy?: string;
   /** Skipped by a pain fix: Undo unskips it */
   skipped: boolean;
   undone: boolean;

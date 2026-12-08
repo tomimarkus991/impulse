@@ -514,7 +514,18 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       ),
     [detail.exercises, startByWe, activeBumpByWe]
   );
-  const guardrails = useGuardrails();
+  // Only an active workout shows start cards and fix lines: a finished one loads no history
+  const guardrails = useGuardrails({ enabled: isActive });
+  // One tap per guardrail button: a second tap before the reload would apply or record twice
+  const guardrailBusy = useRef(false);
+  useEffect(() => {
+    guardrailBusy.current = false;
+  }, [guardrails.data]);
+  const once = (run: () => void) => {
+    if (guardrailBusy.current) return;
+    guardrailBusy.current = true;
+    run();
+  };
   const actionsById = useMemo(
     () => new Map((guardrails.data?.actions ?? []).map(a => [a.id, a])),
     [guardrails.data]
@@ -559,9 +570,9 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         section: we.section,
         status: we.status,
       })),
-      workout.startedAt
+      workout
     );
-  }, [guardrails.data, detail.exercises, isActive, workout.startedAt]);
+  }, [guardrails.data, detail.exercises, isActive, workout]);
   // The warning whose keep button opened the override sheet
   const [overriding, setOverriding] = useState<Watched | null>(null);
   const overridePast = useMemo(
@@ -841,10 +852,12 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     reloadWorkoutStatus();
   };
   const fixNow = (w: Watched) =>
-    guard(() => {
-      applyFixNow(workout.id, w);
-      reloadGuardrails();
-    });
+    once(() =>
+      guard(() => {
+        applyFixNow(workout.id, w);
+        reloadGuardrails();
+      })
+    );
   /** An Undo that would remove an added-back exercise with logged sets asks first, as Remove does */
   const confirmUndo = (losses: UndoLoss[], run: () => void) => {
     const ask = undoConfirm(losses);

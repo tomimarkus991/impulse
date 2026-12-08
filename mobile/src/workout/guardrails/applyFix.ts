@@ -42,7 +42,13 @@ const fresh = (we: PlanExercise): WeGuardrail => ({
 const base = (we: PlanExercise): WeGuardrail => {
   const old = we.guardrail;
   if (!old) return fresh(we);
-  if (old.undone) return { ...fresh(we), actionIds: [...old.actionIds], added: old.added };
+  if (old.undone)
+    return {
+      ...fresh(we),
+      actionIds: [...old.actionIds],
+      added: old.added,
+      ...(old.addedBy ? { addedBy: old.addedBy } : {}),
+    };
   return { ...old, actionIds: [...old.actionIds] };
 };
 
@@ -154,6 +160,7 @@ export const planFixWrites = (
               loadPct: null,
               noBump: false,
               added: true,
+              addedBy: a.id,
               skipped: false,
               undone: false,
             },

@@ -4,6 +4,7 @@ import type { PainSpot } from "../setTags";
 import type { SetDraft } from "../types";
 import type { Watched } from "./index";
 import { spotLabel } from "./pain";
+import { addedByOf } from "./storeHelpers";
 import { EASE_STEPS, type GuardrailAction, type WeGuardrail } from "./types";
 
 /** An exercise of the open workout, as the start cards need it */
@@ -13,21 +14,26 @@ type CardExercise = { exerciseId: string; pattern: string | null; section: strin
  * The open warnings to show as cards at the start of a workout (spec 1.3): ramp-up, deload and
  * running on empty touch every workout; a volume jump one with an exercise of its pattern; pain one
  * with an exercise it would skip. Dropped out lives on the Progress tab only. A warning trained
- * anyway since the workout started is gone.
+ * anyway since the workout started is gone, and so is one whose fix is already written into this
+ * workout: a lighter day, cap or skip is no longer live once applied, so watchList calls it open
+ * again, and a second tap would apply it twice.
  */
 export const startCards = (
   watched: Watched[],
   actions: GuardrailAction[],
   exercises: CardExercise[],
-  startedAt: string
+  workout: { id: string; startedAt: string }
 ): Watched[] => {
   const work = exercises.filter(e => e.section !== "warmup" && e.status !== "skipped");
-  const start = Date.parse(startedAt);
+  const start = Date.parse(workout.startedAt);
   return watched.filter(w => {
     if (w.state !== "open") return false;
     if (
       actions.some(
-        a => a.key === w.key && a.kind === "override" && Date.parse(a.createdAt) >= start
+        a =>
+          a.key === w.key &&
+          ((a.kind === "override" && Date.parse(a.createdAt) >= start) ||
+            (a.kind === "fix" && a.appliedWorkoutId === workout.id && !a.undoneAt))
       )
     )
       return false;
@@ -99,7 +105,8 @@ const setsText = (n: number) => `${n} ${n === 1 ? "set" : "sets"}`;
 
 /**
  * The green line under an exercise's header for its part of the fixes (spec 1.4); null when it
- * has none or it was undone. `load` is the eased first row's kg (easedLoadText).
+ * has none or it was undone. `load` is the eased first row's kg (easedLoadText). An added-back
+ * exercise another fix changed too reads "Added back · 60% · 2 sets".
  */
 export const exerciseLine = (
   g: WeGuardrail | null,
@@ -108,8 +115,21 @@ export const exerciseLine = (
   load: string | null
 ): string | null => {
   if (!g || g.undone) return null;
-  if (g.added) return "Added back";
-  const fixes = g.actionIds.flatMap(id => {
+  const by = addedByOf(g);
+  const others = g.actionIds.filter(id => id !== by);
+  if (g.added && !others.length) return "Added back";
+  const rest = fixLine(g, others, actionsById, plannedSets, load);
+  return g.added ? `Added back · ${rest}` : rest;
+};
+
+const fixLine = (
+  g: WeGuardrail,
+  ids: string[],
+  actionsById: Map<string, GuardrailAction>,
+  plannedSets: number,
+  load: string | null
+) => {
+  const fixes = ids.flatMap(id => {
     const fix = actionsById.get(id)?.fix;
     return fix ? [fix] : [];
   });
@@ -167,7 +187,8 @@ export const undoLosses = (
 ): UndoLoss[] =>
   exercises
     .filter(e =>
-      "weId" in scope ? e.id === scope.weId : !!e.guardrail?.actionIds.includes(scope.actionId)
+      // The workout-wide Undo removes only the exercises its own add-back added
+      "weId" in scope ? e.id === scope.weId : addedByOf(e.guardrail) === scope.actionId
     )
     .filter(e => e.guardrail?.added && !e.guardrail.undone && e.sets > 0)
     .map(e => ({ name: e.name, sets: e.sets }));

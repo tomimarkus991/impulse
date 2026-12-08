@@ -141,6 +141,31 @@ describe("undoStep", () => {
   it("restores the sets before", () => {
     expect(undoStep(g({ plannedSetsBefore: 0 }))).toEqual({ kind: "restore", plannedSets: 0 });
   });
+  it("removes an added exercise on its own add-back's workout-wide undo", () => {
+    expect(undoStep(g({ added: true, addedBy: "add", actionIds: ["add", "ease"] }), "add")).toEqual(
+      { kind: "remove" }
+    );
+    // Rows from before addedBy: the first action added it
+    expect(undoStep(g({ added: true, actionIds: ["add", "ease"] }), "add")).toEqual({
+      kind: "remove",
+    });
+  });
+  it("keeps an added exercise when another fix on it is undone", () => {
+    const added = g({
+      added: true,
+      addedBy: "add",
+      actionIds: ["add", "ease"],
+      plannedSetsBefore: 3,
+      loadPct: 0.6,
+      noBump: true,
+    });
+    expect(undoStep(added, "ease")).toEqual({
+      kind: "strip",
+      plannedSets: 3,
+      guardrail: { ...added, actionIds: ["add"], loadPct: null, noBump: false },
+    });
+    expect(undoStep(g({ added: true, actionIds: ["add", "ease"] }), "ease")?.kind).toBe("strip");
+  });
   it("does nothing when none or already undone", () => {
     expect(undoStep(null)).toBeNull();
     expect(undoStep(g({ undone: true }))).toBeNull();

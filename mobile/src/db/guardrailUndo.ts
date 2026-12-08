@@ -38,18 +38,26 @@ export const applyFixNow = (workoutId: string, warning: Warning | Watched) => {
 
 /**
  * Undo on one exercise (spec 2.2): an added one goes; a skipped one comes back with its sets
- * before; else its sets before come back
+ * before; else its sets before come back. With `actionId` (the workout-wide Undo), an exercise
+ * another add-back added stays and only loses that action's part.
  */
-export const undoGuardrailOnExercise = (weId: string) => {
+export const undoGuardrailOnExercise = (weId: string, actionId?: string) => {
   const [we] = db
     .select({ guardrail: workoutExercisesTable.guardrail })
     .from(workoutExercisesTable)
     .where(eq(workoutExercisesTable.id, weId))
     .all();
   const g = parseWeGuardrail(we?.guardrail ?? null);
-  const step = undoStep(g);
+  const step = undoStep(g, actionId);
   if (!g || !step) return;
   if (step.kind === "remove") return removeSessionExercise(weId);
+  if (step.kind === "strip") {
+    db.update(workoutExercisesTable)
+      .set({ plannedSets: step.plannedSets, guardrail: JSON.stringify(step.guardrail) })
+      .where(eq(workoutExercisesTable.id, weId))
+      .run();
+    return markDataChanged();
+  }
   if (step.kind === "unskip") unskipSessionExercise(weId);
   db.update(workoutExercisesTable)
     .set({ plannedSets: step.plannedSets, guardrail: JSON.stringify({ ...g, undone: true }) })
@@ -67,6 +75,6 @@ export const undoGuardrailOnWorkout = (workoutId: string, actionId: string) => {
     .all();
   for (const we of wes)
     if (parseWeGuardrail(we.guardrail)?.actionIds.includes(actionId))
-      undoGuardrailOnExercise(we.id);
+      undoGuardrailOnExercise(we.id, actionId);
   undoAction(actionId);
 };
