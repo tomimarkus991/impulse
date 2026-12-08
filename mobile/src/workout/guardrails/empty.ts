@@ -2,7 +2,7 @@ import { trainingWorkouts, type TrainingWorkout } from "./history";
 import type { GuardrailInput, Warning } from "./types";
 
 export const RUN = 3;
-const low = (w: TrainingWorkout) =>
+export const low = (w: TrainingWorkout) =>
   (w.readiness != null && w.readiness <= 2) || (w.rpe != null && w.rpe >= 9);
 
 /**

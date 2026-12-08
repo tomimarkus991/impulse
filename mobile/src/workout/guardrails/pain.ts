@@ -5,10 +5,10 @@ import { fromYmd, painSessions, ymd } from "./history";
 import type { GuardrailInput, Warning } from "./types";
 
 export const HIGH = 6;
-const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+export const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 /** "left elbow"; an unknown part (an old or renamed one) shows as stored instead of throwing */
-const spotLabel = (spot: PainSpot) => {
+export const spotLabel = (spot: PainSpot) => {
   // hasOwn, not `in`: a part named "toString" would find Object's method
   const known = Object.hasOwn(spot.kind === "muscle" ? MUSCLE_LABEL : AREA_LABEL, spot.part);
   return known ? painSpotLabel(spot) : spot.side ? `${spot.side} ${spot.part}` : spot.part;
