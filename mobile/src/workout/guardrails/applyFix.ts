@@ -1,0 +1,205 @@
+import type { BandInfo } from "../progress/types";
+import type { SetDraft } from "../types";
+import { EASE_STEPS, type Fix, type GuardrailAction, type WeGuardrail } from "./types";
+
+/** A workout_exercise row of the just-started workout, as the planner needs it */
+export type PlanExercise = {
+  id: string;
+  exerciseId: string;
+  pattern: string | null;
+  plannedSets: number;
+  section: string;
+  status: string;
+  guardrail: WeGuardrail | null;
+};
+
+type SkipSpot = Extract<Fix, { kind: "skip" }>["spot"];
+
+export type FixWrites = {
+  updates: { weId: string; plannedSets: number; guardrail: WeGuardrail }[];
+  adds: { exerciseId: string; plannedSets: number; guardrail: WeGuardrail }[];
+  skips: { weId: string; spot: SkipSpot; guardrail: WeGuardrail }[];
+  /** Actions written into this workout, with their new fix JSON (easeIn's step moved on) */
+  applied: { id: string; fix: Fix }[];
+};
+
+/** A copy of the exercise's guardrail, or a fresh one; never the input's object */
+const base = (we: PlanExercise): WeGuardrail =>
+  we.guardrail
+    ? { ...we.guardrail, actionIds: [...we.guardrail.actionIds] }
+    : {
+        actionIds: [],
+        plannedSetsBefore: we.plannedSets,
+        loadPct: null,
+        noBump: false,
+        added: false,
+        skipped: false,
+        undone: false,
+      };
+
+const SETS_PCT = { deload: 0.5, lighter: 0.7 } as const;
+
+/**
+ * What the live fixes write into a just-started workout (spec 2.2). `live` must hold only the
+ * actions not yet applied to this workout (queued ones, and active ones applied to an earlier
+ * workout): running an action twice on one workout would cut its sets twice. `lastSets` is last
+ * time's working set count per exercise id, for plannedSets 0 ("as many as last time",
+ * ghostValues.ts) and for an add-back.
+ *
+ * Warm-up section and skipped exercises are left alone. A cap or skip with no matching exercise,
+ * and a % fix in a workout with no working exercise, stay unapplied (queued for the next one).
+ */
+export const planFixWrites = (
+  exercises: PlanExercise[],
+  live: GuardrailAction[],
+  lastSets: Map<string, number>
+): FixWrites => {
+  const work = exercises.filter(e => e.section !== "warmup" && e.status !== "skipped");
+  // Effective sets; 0 when plannedSets is 0 and there is no last time: the count can't be scaled
+  const sets = new Map(
+    work.map(e => [e.id, e.plannedSets > 0 ? e.plannedSets : (lastSets.get(e.exerciseId) ?? 0)])
+  );
+  /** Exercises still in the workout: a skip takes its exercises out for the fixes after it */
+  const kept = () => work.filter(e => sets.has(e.id));
+  const g = new Map<string, WeGuardrail>();
+  const touch = (e: PlanExercise, actionId: string) => {
+    const cur = g.get(e.id) ?? base(e);
+    if (!cur.actionIds.includes(actionId)) cur.actionIds.push(actionId);
+    g.set(e.id, cur);
+    return cur;
+  };
+  const scale = (e: PlanExercise, p: number) => {
+    const n = sets.get(e.id)!;
+    if (n > 0) sets.set(e.id, Math.max(1, Math.ceil(n * p)));
+  };
+  const out: FixWrites = { updates: [], adds: [], skips: [], applied: [] };
+
+  for (const a of live) {
+    const fix = a.fix;
+    if (!fix) continue;
+    switch (fix.kind) {
+      case "easeIn": {
+        const p = EASE_STEPS[fix.step];
+        if (p == null || !kept().length) break;
+        for (const e of kept()) {
+          scale(e, p);
+          Object.assign(touch(e, a.id), { loadPct: p, noBump: true });
+        }
+        out.applied.push({ id: a.id, fix: { kind: "easeIn", step: fix.step + 1 } });
+        break;
+      }
+      case "deload":
+      case "lighter": {
+        if (!kept().length) break;
+        for (const e of kept()) {
+          scale(e, SETS_PCT[fix.kind]);
+          touch(e, a.id).noBump = true;
+        }
+        out.applied.push({ id: a.id, fix });
+        break;
+      }
+      case "cap": {
+        const mine = kept().filter(e => e.pattern === fix.pattern);
+        if (!mine.length) break; // stays queued for a workout that has the pattern
+        // Below one set per exercise, each keeps 1 (spec 2.1)
+        let over =
+          mine.reduce((n, e) => n + sets.get(e.id)!, 0) - Math.max(fix.maxSets, mine.length);
+        for (const e of [...mine].reverse()) {
+          const cut = Math.min(over, sets.get(e.id)! - 1);
+          if (cut > 0) {
+            sets.set(e.id, sets.get(e.id)! - cut);
+            over -= cut;
+            touch(e, a.id);
+          }
+        }
+        out.applied.push({ id: a.id, fix });
+        break;
+      }
+      case "addBack": {
+        if (!exercises.some(e => e.exerciseId === fix.exerciseId)) {
+          const n = lastSets.get(fix.exerciseId) ?? 3;
+          out.adds.push({
+            exerciseId: fix.exerciseId,
+            plannedSets: n,
+            guardrail: {
+              actionIds: [a.id],
+              plannedSetsBefore: n,
+              loadPct: null,
+              noBump: false,
+              added: true,
+              skipped: false,
+              undone: false,
+            },
+          });
+        }
+        out.applied.push({ id: a.id, fix });
+        break;
+      }
+      case "skip": {
+        const hit = kept().filter(e => fix.exerciseIds.includes(e.exerciseId));
+        if (!hit.length) break; // stays queued
+        for (const e of hit) {
+          const cur = touch(e, a.id);
+          cur.skipped = true;
+          out.skips.push({ weId: e.id, spot: fix.spot, guardrail: cur });
+          sets.delete(e.id);
+        }
+        out.applied.push({ id: a.id, fix });
+        break;
+      }
+    }
+  }
+  for (const e of kept()) {
+    const cur = g.get(e.id);
+    if (cur) out.updates.push({ weId: e.id, plannedSets: sets.get(e.id)!, guardrail: cur });
+  }
+  return out;
+};
+
+/** Rounds away float error (12.000000000000002) before a floor */
+const clean = (x: number) => Math.round(x * 1e6) / 1e6;
+
+/**
+ * Rows after a guardrail's load % (spec 2.2, read at render): added kg × pct rounded down to the
+ * plate step; a banded row gets the weakest rated band that helps more than today's, as the banded
+ * warm-ups pick (warmup.ts). Rows are returned as they are when the guardrail is undone or has no
+ * load %; warm-up rows are left alone.
+ */
+export const guardrailRows = (
+  rows: (SetDraft | null)[],
+  g: WeGuardrail | null,
+  loadStepKg: number,
+  bands: Map<string, BandInfo>
+): (SetDraft | null)[] => {
+  if (!g || g.undone || g.loadPct == null) return rows;
+  const p = g.loadPct;
+  const rated = [...bands.values()].filter(b => b.assistKg != null);
+  return rows.map(
+    r =>
+      r &&
+      (r.warmup
+        ? r
+        : {
+            ...r,
+            segments: r.segments.map(s => {
+              if ((s.loadKg ?? 0) > 0)
+                return {
+                  ...s,
+                  loadKg: clean(Math.floor(clean((s.loadKg! * p) / loadStepKg)) * loadStepKg),
+                };
+              if (!s.bands.length) return s;
+              // A band without a rating: its help is unknown, so keep it (as warmup.ts does)
+              if (s.bands.some(u => bands.get(u.equipmentId)?.assistKg == null)) return s;
+              // Today's help, a double wrap counting twice (as warmup.ts counts it)
+              const help = s.bands.reduce(
+                (kg, u) => kg + bands.get(u.equipmentId)!.assistKg! * u.wraps,
+                0
+              );
+              const more = rated
+                .filter(b => b.assistKg! > help)
+                .sort((a, b) => a.assistKg! - b.assistKg!)[0];
+              return more ? { ...s, bands: [{ equipmentId: more.id, wraps: 1 as const }] } : s;
+            }),
+          })
+  );
+};

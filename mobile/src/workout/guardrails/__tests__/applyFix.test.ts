@@ -1,0 +1,210 @@
+import { describe, expect, it } from "@jest/globals";
+import { guardrailRows, planFixWrites, type PlanExercise } from "../applyFix";
+import type { Fix, GuardrailAction, WeGuardrail } from "../types";
+import type { BandInfo } from "../../progress/types";
+import type { SegmentDraft, SetDraft } from "../../types";
+
+const we = (id: string, extra: Partial<PlanExercise> = {}): PlanExercise => ({
+  id,
+  exerciseId: `ex-${id}`,
+  pattern: "vertical_pull",
+  plannedSets: 4,
+  section: "main",
+  status: "planned",
+  guardrail: null,
+  ...extra,
+});
+const act = (id: string, fix: Fix): GuardrailAction => ({
+  id,
+  key: id,
+  kind: "fix",
+  fix,
+  level: 1,
+  createdAt: "2025-12-01T00:00:00.000Z",
+  until: null,
+  appliedWorkoutId: null,
+  undoneAt: null,
+});
+const g = (extra: Partial<WeGuardrail> = {}): WeGuardrail => ({
+  actionIds: [],
+  plannedSetsBefore: 4,
+  loadPct: null,
+  noBump: false,
+  added: false,
+  skipped: false,
+  undone: false,
+  ...extra,
+});
+const none = new Map<string, number>();
+
+describe("planFixWrites", () => {
+  it("eases in: 60% of the sets rounded up, load at 60%, no bump, next step", () => {
+    const out = planFixWrites([we("a")], [act("e", { kind: "easeIn", step: 0 })], none);
+    expect(out.updates).toEqual([
+      { weId: "a", plannedSets: 3, guardrail: g({ actionIds: ["e"], loadPct: 0.6, noBump: true }) },
+    ]);
+    expect(out.applied).toEqual([{ id: "e", fix: { kind: "easeIn", step: 1 } }]);
+  });
+  it("takes last time's sets for plannedSets 0", () => {
+    const out = planFixWrites(
+      [we("a", { plannedSets: 0 })],
+      [act("e", { kind: "easeIn", step: 0 })],
+      new Map([["ex-a", 5]])
+    );
+    expect(out.updates[0]).toMatchObject({
+      plannedSets: 3,
+      guardrail: { plannedSetsBefore: 0 },
+    });
+  });
+  it("leaves the count of plannedSets 0 with no last time, but keeps the flags", () => {
+    const out = planFixWrites(
+      [we("a", { plannedSets: 0 })],
+      [act("e", { kind: "easeIn", step: 0 })],
+      none
+    );
+    expect(out.updates[0]).toMatchObject({ plannedSets: 0, guardrail: { loadPct: 0.6 } });
+  });
+  it("deload halves the sets rounded up, lighter day keeps 70%", () => {
+    const until = "2025-12-08T00:00:00.000Z";
+    const five = [we("a", { plannedSets: 5 })];
+    expect(planFixWrites(five, [act("d", { kind: "deload", until })], none).updates[0]).toEqual({
+      weId: "a",
+      plannedSets: 3,
+      guardrail: g({ actionIds: ["d"], plannedSetsBefore: 5, noBump: true }),
+    });
+    expect(planFixWrites(five, [act("l", { kind: "lighter" })], none).updates[0].plannedSets).toBe(
+      4
+    );
+  });
+  it("leaves warm-up section and skipped exercises untouched", () => {
+    const out = planFixWrites(
+      [we("w", { section: "warmup" }), we("s", { status: "skipped" }), we("a")],
+      [act("l", { kind: "lighter" })],
+      none
+    );
+    expect(out.updates.map(u => u.weId)).toEqual(["a"]);
+  });
+  it("caps the pattern from its last exercise first, keeping 1 set each", () => {
+    const cap = (maxSets: number): Fix => ({
+      kind: "cap",
+      pattern: "vertical_pull",
+      maxSets,
+      weekEnd: "x",
+    });
+    const two = [
+      we("a", { plannedSets: 3 }),
+      we("b", { plannedSets: 3 }),
+      we("c", { pattern: "squat" }),
+    ];
+    expect(planFixWrites(two, [act("c", cap(-3))], none).updates).toEqual([
+      { weId: "a", plannedSets: 1, guardrail: g({ actionIds: ["c"], plannedSetsBefore: 3 }) },
+      { weId: "b", plannedSets: 1, guardrail: g({ actionIds: ["c"], plannedSetsBefore: 3 }) },
+    ]);
+    // 6 sets down to 4: the last exercise gives 2
+    expect(planFixWrites(two, [act("c", cap(4))], none).updates).toEqual([
+      { weId: "b", plannedSets: 1, guardrail: g({ actionIds: ["c"], plannedSetsBefore: 3 }) },
+    ]);
+  });
+  it("leaves a cap unapplied when no exercise has its pattern", () => {
+    const cap: Fix = { kind: "cap", pattern: "squat", maxSets: 2, weekEnd: "x" };
+    expect(planFixWrites([we("a")], [act("c", cap)], none)).toEqual({
+      updates: [],
+      adds: [],
+      skips: [],
+      applied: [],
+    });
+  });
+  it("adds an exercise back with last time's sets, unless it's already there", () => {
+    const fix: Fix = { kind: "addBack", exerciseId: "ex-z" };
+    const out = planFixWrites([we("a")], [act("b", fix)], new Map([["ex-z", 2]]));
+    expect(out.adds).toEqual([
+      {
+        exerciseId: "ex-z",
+        plannedSets: 2,
+        guardrail: g({ actionIds: ["b"], plannedSetsBefore: 2, added: true }),
+      },
+    ]);
+    expect(out.applied).toEqual([{ id: "b", fix }]);
+    const there = planFixWrites([we("z")], [act("b", fix)], none);
+    expect(there.adds).toEqual([]);
+    expect(there.applied).toEqual([{ id: "b", fix }]);
+  });
+  it("skips only the exercises the spot hurt on, and stays queued when none is there", () => {
+    const spot = { kind: "joint" as const, part: "elbow", side: "left" as const };
+    const fix: Fix = { kind: "skip", exerciseIds: ["ex-a"], spot };
+    const out = planFixWrites([we("a"), we("b")], [act("p", fix)], none);
+    expect(out.skips).toEqual([
+      { weId: "a", spot, guardrail: g({ actionIds: ["p"], skipped: true }) },
+    ]);
+    expect(out.updates).toEqual([]);
+    expect(out.applied).toEqual([{ id: "p", fix }]);
+    expect(planFixWrites([we("b")], [act("p", fix)], none).applied).toEqual([]);
+  });
+  it("a skip before an ease in leaves the skipped exercise out of the update", () => {
+    const spot = { kind: "joint" as const, part: "elbow", side: null };
+    const out = planFixWrites(
+      [we("a"), we("b")],
+      [
+        act("p", { kind: "skip", exerciseIds: ["ex-a"], spot }),
+        act("e", { kind: "easeIn", step: 0 }),
+      ],
+      none
+    );
+    expect(out.updates.map(u => [u.weId, u.plannedSets])).toEqual([["b", 3]]);
+  });
+  it("keeps an earlier fix's guardrail and doesn't change the input", () => {
+    const before = g({ actionIds: ["old"], plannedSetsBefore: 6 });
+    const out = planFixWrites(
+      [we("a", { guardrail: before })],
+      [act("l", { kind: "lighter" })],
+      none
+    );
+    expect(out.updates[0].guardrail).toEqual(
+      g({ actionIds: ["old", "l"], plannedSetsBefore: 6, noBump: true })
+    );
+    expect(before.actionIds).toEqual(["old"]);
+  });
+});
+
+const seg = (extra: Partial<SegmentDraft>): SegmentDraft =>
+  ({
+    kind: "full",
+    side: "both",
+    reps: 5,
+    seconds: null,
+    loadKg: null,
+    bands: [],
+    ...extra,
+  }) as SegmentDraft;
+const row = (s: Partial<SegmentDraft>): SetDraft => ({ warmup: false, segments: [seg(s)] });
+const band = (id: string, assistKg: number | null): [string, BandInfo] => [
+  id,
+  { id, name: id, assistKg, strength: "medium" },
+];
+const bands = new Map([band("b10", 10), band("b20", 20), band("b30", 30), band("u", null)]);
+const ease = g({ loadPct: 0.6 });
+
+describe("guardrailRows", () => {
+  it("takes the added kg down to the % on the plate step", () => {
+    expect(guardrailRows([row({ loadKg: 20 })], ease, 2.5, bands)[0]!.segments[0].loadKg).toBe(10);
+    expect(guardrailRows([row({ loadKg: 20 })], ease, 1, bands)[0]!.segments[0].loadKg).toBe(12);
+  });
+  it("moves a banded row to the weakest rated band with more help", () => {
+    const [r] = guardrailRows([row({ bands: [{ equipmentId: "b10", wraps: 1 }] })], ease, 1, bands);
+    expect(r!.segments[0].bands).toEqual([{ equipmentId: "b20", wraps: 1 }]);
+  });
+  it("keeps the strongest band when none helps more", () => {
+    const rows = [row({ bands: [{ equipmentId: "b30", wraps: 1 }] })];
+    expect(guardrailRows(rows, ease, 1, bands)).toEqual(rows);
+  });
+  it("leaves a row with an unrated band as it is", () => {
+    const rows = [row({ bands: [{ equipmentId: "u", wraps: 1 }] })];
+    expect(guardrailRows(rows, ease, 1, bands)).toEqual(rows);
+  });
+  it("returns the rows as they are when undone, with no load % or no guardrail", () => {
+    const rows = [row({ loadKg: 20 }), null];
+    expect(guardrailRows(rows, g({ loadPct: 0.6, undone: true }), 1, bands)).toBe(rows);
+    expect(guardrailRows(rows, g({ noBump: true }), 1, bands)).toBe(rows);
+    expect(guardrailRows(rows, null, 1, bands)).toBe(rows);
+  });
+});

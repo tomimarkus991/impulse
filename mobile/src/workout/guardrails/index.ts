@@ -1,0 +1,61 @@
+import { deloadWarnings } from "./deload";
+import { droppedOutWarnings } from "./droppedOut";
+import { emptyWarnings } from "./empty";
+import { painWarnings } from "./pain";
+import { rampUpWarnings } from "./rampUp";
+import { EASE_STEPS, type GuardrailAction, type GuardrailInput, type Warning } from "./types";
+import { volumeWarnings } from "./volume";
+
+const ORDER = { red: 0, amber: 1, blue: 2 } as const;
+
+/** Every rule's warnings: red, amber, blue, the worst first within each */
+export const allWarnings = (input: GuardrailInput): Warning[] =>
+  [rampUpWarnings, painWarnings, volumeWarnings, emptyWarnings, deloadWarnings, droppedOutWarnings]
+    .flatMap(f => f(input))
+    .sort((a, b) => ORDER[a.severity] - ORDER[b.severity] || b.level - a.level);
+
+export type WarningState = "open" | "queued" | "active";
+export type Watched = Warning & { state: WarningState; action: GuardrailAction | null };
+
+/**
+ * A fix still to apply (queued; a cap only until its week ends) or still applying (ease in before
+ * its last step, a deload before its `until`), spec 2.2 and 3.1
+ */
+export const isLive = (a: GuardrailAction, now: Date) => {
+  if (a.kind !== "fix" || a.undoneAt || !a.fix) return false;
+  if (a.appliedWorkoutId == null)
+    return a.fix.kind !== "cap" || Date.parse(a.fix.weekEnd) > now.getTime();
+  if (a.fix.kind === "easeIn") return a.fix.step < EASE_STEPS.length;
+  if (a.fix.kind === "deload") return Date.parse(a.fix.until) > now.getTime();
+  return false;
+};
+
+const stateOf = (a: GuardrailAction): WarningState => (a.appliedWorkoutId ? "active" : "queued");
+
+/**
+ * Warnings to show: dismissed ones hidden unless worse, each with its fix's state. A live fix whose
+ * warning stopped firing (the comeback was trained, so ramp-up is quiet) still shows, from the
+ * warning saved in its action, so "Easing in · day 2 of 3" stays visible (spec 3.1).
+ */
+export const watchList = (
+  warnings: Warning[],
+  actions: GuardrailAction[],
+  now: Date
+): Watched[] => [
+  ...warnings.flatMap((w): Watched[] => {
+    const mine = actions.filter(a => a.key === w.key);
+    const dismissed = mine.some(
+      a =>
+        a.kind === "dismiss" &&
+        a.until != null &&
+        Date.parse(a.until) > now.getTime() &&
+        w.level <= a.level
+    );
+    if (dismissed) return [];
+    const live = mine.find(a => isLive(a, now)) ?? null;
+    return [{ ...w, state: live ? stateOf(live) : "open", action: live }];
+  }),
+  ...actions
+    .filter(a => a.warning && isLive(a, now) && !warnings.some(w => w.key === a.key))
+    .map((a): Watched => ({ ...a.warning!, state: stateOf(a), action: a })),
+];
