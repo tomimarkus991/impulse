@@ -26,6 +26,13 @@ export type GuardrailInput = {
   outcomes: Outcome[];
   pain: PainRow[];
   now: Date;
+  /**
+   * loadWarmupLastDone(): per exercise, its last set in a warm-up section (ms). `sets` leaves the
+   * warm-up out, but an exercise moved there hasn't dropped out (dropped-out rule only).
+   */
+  warmupLast?: Map<string, number>;
+  /** loadTemplateExerciseIds(): exercises in a preset's template, whose add-back would add nothing */
+  inTemplates?: Set<string>;
 };
 
 export type Fix =

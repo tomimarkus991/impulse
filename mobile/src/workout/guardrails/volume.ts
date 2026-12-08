@@ -2,6 +2,7 @@ import { addWeeks } from "date-fns";
 import type { Pattern } from "../../db/types";
 import { PATTERN_LABEL } from "../labels";
 import { weeklyVolume } from "../progress/weeklyVolume";
+import { QUIET_PATTERNS } from "./droppedOut";
 import { illBetween, monday } from "./history";
 import type { GuardrailInput, Warning } from "./types";
 
@@ -10,13 +11,21 @@ export const JUMP_TENTHS = 13;
 export const MIN_SETS = 6;
 /** A pattern done now and then (mobility at 1 set a week) jumps by % on any real week */
 export const MIN_AVG = 4;
+/** "6 sets, average 5" is up 20% on one set: a jump needs this many sets more than the average */
+export const MIN_JUMP = 4;
 
 export const volumeWarnings = ({ sets, exercises, outcomes, now }: GuardrailInput): Warning[] => {
   const fourBack = addWeeks(monday(now), -4).getTime();
   if (illBetween(outcomes, fourBack, now.getTime())) return [];
   const weekEnd = addWeeks(monday(now), 1).toISOString();
   return weeklyVolume(sets, exercises, now).rows.flatMap((r): Warning[] => {
-    if (r.avg < MIN_AVG || r.thisWeek < MIN_SETS || r.thisWeek * 10 <= r.avg * JUMP_TENTHS)
+    if (
+      QUIET_PATTERNS.includes(r.pattern) ||
+      r.avg < MIN_AVG ||
+      r.thisWeek < MIN_SETS ||
+      r.thisWeek - r.avg < MIN_JUMP ||
+      r.thisWeek * 10 <= r.avg * JUMP_TENTHS
+    )
       return [];
     const pct = Math.round(((r.thisWeek - r.avg) / r.avg) * 100);
     const label = PATTERN_LABEL[r.pattern as Pattern] ?? r.pattern;

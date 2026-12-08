@@ -83,6 +83,19 @@ const progressSets = (b: Backup): ProgressSet[] => {
   return [...out.values()];
 };
 
+/** loadWarmupLastDone's rows: sets (not skipped) in a warm-up section of finished workouts */
+const warmupSets = (b: Backup) => {
+  const workouts = new Map(b.workouts.map(w => [w.id, w]));
+  const cards = new Map(b.workoutExercises.map(e => [e.id, e]));
+  return b.workoutSets.flatMap(set => {
+    const card = cards.get(set.workoutExerciseId);
+    const w = card && workouts.get(card.workoutId);
+    if (!card || !w || w.status !== "finished" || card.section !== "warmup" || set.skipped)
+      return [];
+    return [{ exerciseId: card.exerciseId, at: Date.parse(w.startedAt) }];
+  });
+};
+
 /** loadIllness */
 const illness = (b: Backup): Outcome[] =>
   b.workouts
@@ -137,11 +150,18 @@ const exerciseMap = (b: Backup) => {
   );
 };
 
+let warmups: { exerciseId: string; at: number }[] = [];
+
 /** The history as the app saw it at `now` */
 const asOf = (full: GuardrailInput, now: Date): GuardrailInput => {
   const t = now.getTime();
   const day = ymd(now);
+  const warmupLast = new Map<string, number>();
+  for (const x of warmups)
+    if (x.at <= t && x.at > (warmupLast.get(x.exerciseId) ?? -1))
+      warmupLast.set(x.exerciseId, x.at);
   return {
+    warmupLast,
     ...full,
     sets: full.sets.filter(s => Date.parse(s.startedAt) <= t),
     outcomes: full.outcomes.filter(o => Date.parse(o.startedAt) <= t),
@@ -178,6 +198,7 @@ const main = () => {
     );
 
   const today = new Date();
+  warmups = warmupSets(backup);
   const full: GuardrailInput = {
     sets: progressSets(backup),
     exercises: exerciseMap(backup),

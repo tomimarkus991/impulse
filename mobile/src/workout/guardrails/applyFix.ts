@@ -61,7 +61,9 @@ const SETS_PCT = { deload: 0.5, lighter: 0.7 } as const;
  * time's working set count per exercise id, for plannedSets 0 ("as many as last time",
  * ghostValues.ts) and for an add-back, so it must also hold the add-back exercises that aren't in
  * the workout. `exercises` must be in workout order: a cap trims from the pattern's last one.
- * `now` starts a deload's 7 days at its first workout.
+ * `now` starts a deload's 7 days at its first workout. With `home`, an add-back goes only into a
+ * workout of a preset its exercise had working sets in (`presets`, null for no preset); in any
+ * other workout it stays queued.
  *
  * Skips run first, whatever the order of `live`, so a skipped exercise takes no other fix.
  * Warm-up section and skipped exercises are left alone. A cap or skip with no matching exercise,
@@ -71,7 +73,8 @@ export const planFixWrites = (
   exercises: PlanExercise[],
   live: GuardrailAction[],
   lastSets: Map<string, number>,
-  now: Date
+  now: Date,
+  home?: { presetId: number | null; presets: Map<string, Set<number | null>> }
 ): FixWrites => {
   const work = exercises.filter(e => e.section !== "warmup" && e.status !== "skipped");
   // Effective sets; 0 when plannedSets is 0 and there is no last time: the count can't be scaled
@@ -149,6 +152,8 @@ export const planFixWrites = (
       case "addBack": {
         // Like the other workout-wide fixes: a workout with nothing to train keeps it queued
         if (!kept().length) break;
+        // Not this exercise's own workout (a triceps one in Legs): wait for one that is
+        if (home && !home.presets.get(fix.exerciseId)?.has(home.presetId)) break;
         if (!exercises.some(e => e.exerciseId === fix.exerciseId)) {
           const n = lastSets.get(fix.exerciseId) ?? 3;
           out.adds.push({

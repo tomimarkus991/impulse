@@ -1,5 +1,5 @@
 import { addDays, format } from "date-fns";
-import { and, count, eq, inArray, ne } from "drizzle-orm";
+import { and, count, eq, inArray, max, ne } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { db } from "../../app/_layout";
 import { markDataChanged } from "../sync/upload";
@@ -27,6 +27,8 @@ import {
   exercisesTable,
   guardrailActionTable,
   painTable,
+  presetsTable,
+  templateItemsTable,
   workoutExercisesTable,
   workoutSetsTable,
   workoutsTable,
@@ -36,6 +38,41 @@ import type { ExerciseKind } from "./types";
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 // ---------- loaders ----------
+
+/**
+ * Per exercise, its last set (not skipped) in a warm-up section of a finished workout, in ms.
+ * loadProgressSets leaves the warm-up out; the dropped-out rule reads this so an exercise moved
+ * to the warm-up doesn't warn.
+ */
+export const loadWarmupLastDone = async (): Promise<Map<string, number>> => {
+  const rows = await db
+    .select({ exerciseId: workoutExercisesTable.exerciseId, last: max(workoutsTable.startedAt) })
+    .from(workoutSetsTable)
+    .innerJoin(
+      workoutExercisesTable,
+      eq(workoutExercisesTable.id, workoutSetsTable.workoutExerciseId)
+    )
+    .innerJoin(workoutsTable, eq(workoutsTable.id, workoutExercisesTable.workoutId))
+    .where(
+      and(
+        eq(workoutsTable.status, "finished"),
+        eq(workoutExercisesTable.section, "warmup"),
+        eq(workoutSetsTable.skipped, false)
+      )
+    )
+    .groupBy(workoutExercisesTable.exerciseId);
+  return new Map(rows.flatMap(r => (r.last ? [[r.exerciseId, Date.parse(r.last)]] : [])));
+};
+
+/** Exercises in the template of a preset that isn't archived: an add-back of one adds nothing */
+export const loadTemplateExerciseIds = async (): Promise<Set<string>> => {
+  const rows = await db
+    .selectDistinct({ exerciseId: templateItemsTable.exerciseId })
+    .from(templateItemsTable)
+    .innerJoin(presetsTable, eq(presetsTable.id, templateItemsTable.presetId))
+    .where(eq(presetsTable.archived, false));
+  return new Set(rows.map(r => r.exerciseId));
+};
 
 /** Every pain row with the exercise it hurt on: through its set, or its skipped exercise */
 export const loadGuardrailPain = async (): Promise<PainRow[]> => {
@@ -144,7 +181,10 @@ export const undoAction = (id: string) => {
 
 // ---------- apply ----------
 
-/** The workout's exercises in workout order, and last time's set counts for them and `extraIds` */
+/**
+ * The workout's exercises in workout order, last time's set counts for them and `extraIds`, and
+ * the workout's preset with the presets each of `extraIds` had working sets in (an add-back's home)
+ */
 const readPlan = (tx: Tx, workoutId: string, extraIds: string[]) => {
   const rows = inWorkoutOrder(
     tx
@@ -192,7 +232,39 @@ const readPlan = (tx: Tx, workoutId: string, extraIds: string[]) => {
           .all()
       : []
   );
-  return { rows, exercises, lastSets };
+  const [w] = tx
+    .select({ presetId: workoutsTable.presetId })
+    .from(workoutsTable)
+    .where(eq(workoutsTable.id, workoutId))
+    .all();
+  const presets = new Map<string, Set<number | null>>();
+  if (extraIds.length)
+    for (const r of tx
+      .selectDistinct({
+        exerciseId: workoutExercisesTable.exerciseId,
+        presetId: workoutsTable.presetId,
+      })
+      .from(workoutSetsTable)
+      .innerJoin(
+        workoutExercisesTable,
+        eq(workoutExercisesTable.id, workoutSetsTable.workoutExerciseId)
+      )
+      .innerJoin(workoutsTable, eq(workoutsTable.id, workoutExercisesTable.workoutId))
+      .where(
+        and(
+          eq(workoutsTable.status, "finished"),
+          eq(workoutSetsTable.warmup, false),
+          eq(workoutSetsTable.skipped, false),
+          ne(workoutExercisesTable.section, "warmup"),
+          inArray(workoutExercisesTable.exerciseId, extraIds)
+        )
+      )
+      .all()) {
+      let set = presets.get(r.exerciseId);
+      if (!set) presets.set(r.exerciseId, (set = new Set()));
+      set.add(r.presetId);
+    }
+  return { rows, exercises, lastSets, home: { presetId: w?.presetId ?? null, presets } };
 };
 
 const addBackIds = (actions: GuardrailAction[]) =>
@@ -292,8 +364,8 @@ export const applyGuardrailFixes = (tx: Tx, workoutId: string, onlyActionId?: st
   const now = new Date();
   const live = actionsToApply(actionsSync(tx), workoutId, now, onlyActionId);
   if (!live.length) return;
-  const { rows, exercises, lastSets } = readPlan(tx, workoutId, addBackIds(live));
-  writeFixes(tx, workoutId, rows, planFixWrites(exercises, live, lastSets, now), live, now);
+  const { rows, exercises, lastSets, home } = readPlan(tx, workoutId, addBackIds(live));
+  writeFixes(tx, workoutId, rows, planFixWrites(exercises, live, lastSets, now, home), live, now);
 };
 
 /**

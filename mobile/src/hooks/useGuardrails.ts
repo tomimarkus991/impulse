@@ -1,9 +1,17 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { loadEquipment } from "../db/equipment";
-import { loadExercises } from "../db/exercises";
-import { loadGuardrailActions, loadGuardrailPain } from "../db/guardrails";
-import { loadIllness, loadProgressSets } from "../db/progressHistory";
+import {
+  loadGuardrailActions,
+  loadGuardrailPain,
+  loadTemplateExerciseIds,
+  loadWarmupLastDone,
+} from "../db/guardrails";
+import {
+  cachedEquipment,
+  cachedExercises,
+  cachedIllness,
+  cachedProgressSets,
+} from "../db/historyCache";
 import type { ExerciseKind, LoadStyle } from "../db/types";
 import { allWarnings, watchList } from "../workout/guardrails/index";
 import type { GuardrailAction, GuardrailInput } from "../workout/guardrails/types";
@@ -29,13 +37,15 @@ export const useGuardrails = ({ enabled = true }: { enabled?: boolean } = {}) =>
       if (!enabled) return;
       let live = true;
       Promise.all([
-        loadProgressSets(),
-        loadExercises(),
-        loadIllness(),
+        cachedProgressSets(),
+        cachedExercises(),
+        cachedIllness(),
         loadGuardrailPain(),
         loadGuardrailActions(),
-        loadEquipment(),
-      ]).then(([sets, exercises, outcomes, pain, actions, equipment]) => {
+        cachedEquipment(),
+        loadWarmupLastDone(),
+        loadTemplateExerciseIds(),
+      ]).then(([sets, exercises, outcomes, pain, actions, equipment, warmupLast, inTemplates]) => {
         if (!live) return;
         setRaw({
           input: {
@@ -59,6 +69,8 @@ export const useGuardrails = ({ enabled = true }: { enabled?: boolean } = {}) =>
             outcomes,
             pain,
             now: new Date(),
+            warmupLast,
+            inTemplates,
           },
           actions,
           bandNames: new Map(equipment.map(b => [b.id, b.name])),

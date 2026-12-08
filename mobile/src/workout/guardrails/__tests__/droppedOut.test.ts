@@ -42,6 +42,29 @@ const DAY21 = new Date(2025, 11, 15, 18);
 const DAY20 = new Date(2025, 11, 14, 18);
 
 describe("droppedOutWarnings", () => {
+  it("is quiet for an exercise moved to the warm-up and still done there", () => {
+    const warmupLast = new Map([["pull", new Date(2025, 11, 10, 12).getTime()]]);
+    // Row is the training workout; without Pull-up's warm-up the pattern would drop out too
+    const input = { ...inp([...pullUps, ...recent("row")], DAY21), warmupLast };
+    expect(droppedOutWarnings(input)).toEqual([]);
+  });
+
+  it("still fires when the warm-up sets are older than 21 days", () => {
+    const warmupLast = new Map([["pull", new Date(2025, 10, 20, 12).getTime()]]);
+    const input = { ...inp([...pullUps, ...recent("chin")], DAY21), warmupLast };
+    expect(droppedOutWarnings(input).map(w => w.key)).toEqual(["droppedOut:ex:pull"]);
+  });
+
+  it("offers no add-back for an exercise still in a template", () => {
+    const input = {
+      ...inp([...pullUps, ...recent("chin")], DAY21),
+      inTemplates: new Set(["pull"]),
+    };
+    expect(droppedOutWarnings(input).map(w => [w.key, w.fix])).toEqual([
+      ["droppedOut:ex:pull", null],
+    ]);
+  });
+
   it("fires for an exercise gone 21 days after 4 sessions in the 8 weeks before", () => {
     // Chin-up keeps the pattern alive and is the training workout in the last 21 days
     expect(droppedOutWarnings(inp([...pullUps, ...recent("chin")], DAY21))).toEqual([
@@ -188,10 +211,15 @@ describe("droppedOutWarnings", () => {
       ]);
     });
 
-    it("still shows a dropped pattern, whose exercises count toward the 3", () => {
-      // No Chin-up: vertical pull drops with Pull-up
+    it("hides a dropped pattern too, whose exercises count toward the 3", () => {
+      // No Chin-up: vertical pull drops with Pull-up, in the switch's week
       const sets = [...pullUps, ...hspu, ...row, ...recent("dip"), ...recent("ringRow")];
-      expect(droppedOutWarnings(inp(sets, at(19))).map(w => w.key)).toEqual([
+      expect(droppedOutWarnings(inp(sets, at(19))).map(w => w.key)).toEqual([]);
+    });
+
+    it("shows a dropped pattern outside a switch week", () => {
+      const sets = [...pullUps, ...recent("dip"), ...recent("ringRow")];
+      expect(droppedOutWarnings(inp(sets, at(15))).map(w => w.key)).toEqual([
         "droppedOut:pattern:vertical_pull",
       ]);
     });
@@ -200,6 +228,33 @@ describe("droppedOutWarnings", () => {
       const four = (id: string) => [6, 13, 20, 27].flatMap(d => nov(id, d));
       const sets = [...pullUps, ...hspu, ...four("stretch"), ...four("run"), ...recent("yoga")];
       expect(keys(sets, 17)).toEqual(["droppedOut:ex:pull", "droppedOut:ex:hspu"]);
+    });
+  });
+
+  describe("after a break", () => {
+    // Pull-up last on 24 Nov, then nothing at all until Chin-up on Sat 20 Dec: 26 days off
+    const back = [set("chin-back", "chin", 2025, 12, 20), set("chin-jan", "chin", 2026, 1, 5)];
+
+    it("counts the 21 days from the return, not from the last set", () => {
+      expect(droppedOutWarnings(inp([...pullUps, ...back], new Date(2025, 11, 22, 18)))).toEqual(
+        []
+      );
+      expect(
+        droppedOutWarnings(inp([...pullUps, ...back], new Date(2026, 0, 9, 18))).map(w => w.key)
+      ).toEqual([]);
+      expect(
+        droppedOutWarnings(inp([...pullUps, ...back], new Date(2026, 0, 10, 18))).map(w => [
+          w.key,
+          w.reason,
+        ])
+      ).toEqual([["droppedOut:ex:pull", "Last done 47 days ago, 4× in the 8 weeks before"]]);
+    });
+
+    it("counts from the last set when training went on before day 21", () => {
+      const soon = [set("chin-soon", "chin", 2025, 11, 30), ...recent("chin")];
+      expect(droppedOutWarnings(inp([...pullUps, ...soon], DAY21)).map(w => w.key)).toEqual([
+        "droppedOut:ex:pull",
+      ]);
     });
   });
 

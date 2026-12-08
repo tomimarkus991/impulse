@@ -40,7 +40,13 @@ type Stat = {
  * came back from, so the warnings don't show on Monday and vanish on Wednesday, or come back
  * when one of the switch's exercises returns.
  */
-export const droppedOutWarnings = ({ sets, exercises, now }: GuardrailInput): Warning[] => {
+export const droppedOutWarnings = ({
+  sets,
+  exercises,
+  now,
+  warmupLast = new Map(),
+  inTemplates = new Set(),
+}: GuardrailInput): Warning[] => {
   // Days 0–20 back are recent; days 21–76 back are the 56-day window
   const goneFrom = startOfDay(subDays(now, GONE_DAYS - 1)).getTime();
   const windowFrom = startOfDay(subDays(now, GONE_DAYS + WINDOW_DAYS - 1)).getTime();
@@ -76,7 +82,30 @@ export const droppedOutWarnings = ({ sets, exercises, now }: GuardrailInput): Wa
       }
     }
   }
-  const gone = (st: Stat) => !st.recent && st.window.size >= MIN_SESSIONS;
+  // Moved to the warm-up and still done there: recent for the exercise and its pattern
+  for (const [id, at] of warmupLast) {
+    if (at < goneFrom) continue;
+    const pattern = exercises.get(id)?.pattern;
+    for (const st of [byEx.get(id), pattern ? byPattern.get(pattern) : undefined])
+      if (st) st.recent = true;
+  }
+  /** Every training workout's time, oldest first */
+  const sessions = [...new Set(train.map(s => Date.parse(s.startedAt)))].sort((a, b) => a - b);
+  /**
+   * Where its 21 days count from: the last set, or the first workout after it when its 21 days
+   * ran out during a break (no training until after day 21). Coming back from a break isn't the
+   * moment everything dropped out.
+   */
+  const from = (st: Stat) => {
+    const next = sessions.find(t => t > st.last);
+    return next != null && daysBetween(new Date(st.last), new Date(next)) >= GONE_DAYS
+      ? next
+      : st.last;
+  };
+  const gone = (st: Stat) =>
+    !st.recent &&
+    st.window.size >= MIN_SESSIONS &&
+    daysBetween(new Date(from(st)), now) >= GONE_DAYS;
   const warning = (key: string, subject: string, st: Stat, exerciseId: string | null): Warning => {
     const days = daysBetween(new Date(st.last), now);
     return {
@@ -87,7 +116,8 @@ export const droppedOutWarnings = ({ sets, exercises, now }: GuardrailInput): Wa
       title: `${subject} dropped out`,
       reason: `Last done ${days} days ago, ${st.window.size}× in the 8 weeks before`,
       level: days,
-      fix: exerciseId ? { kind: "addBack", exerciseId } : null,
+      // Still in a template: it is planned already, adding it would change nothing
+      fix: exerciseId && !inTemplates.has(exerciseId) ? { kind: "addBack", exerciseId } : null,
     };
   };
   const usable = (id: string) => {
@@ -128,6 +158,9 @@ export const droppedOutWarnings = ({ sets, exercises, now }: GuardrailInput): Wa
   for (const [p, st] of byPattern) {
     if (!gone(st)) continue;
     goneP.add(p);
+    // Dropped in a program switch's week (vertical and horizontal pull leaving together)
+    const week = monday(addDays(startOfDay(from(st)), GONE_DAYS)).getTime();
+    if ((perWeek.get(week) ?? 0) >= SWITCH_EXERCISES) continue;
     // Most sessions, then most sets, then the most recent; never an archived exercise
     const top = [...st.perExercise]
       .filter(([id]) => usable(id))

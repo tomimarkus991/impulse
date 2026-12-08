@@ -153,6 +153,17 @@ describe("planFixWrites", () => {
       })
     );
   });
+  it("adds back only into a workout of a preset the exercise was trained in", () => {
+    const fix: Fix = { kind: "addBack", exerciseId: "ex-z" };
+    const lastSets = new Map([["ex-z", 2]]);
+    const presets = new Map([["ex-z", new Set<number | null>([1, 2])]]);
+    const legs = planFixWrites([we("a")], [act("b", fix)], lastSets, NOW, { presetId: 3, presets });
+    expect(legs.adds).toEqual([]);
+    expect(legs.applied).toEqual([]);
+    const push = planFixWrites([we("a")], [act("b", fix)], lastSets, NOW, { presetId: 1, presets });
+    expect(push.adds.map(x => x.exerciseId)).toEqual(["ex-z"]);
+    expect(push.applied).toEqual([{ id: "b", fix }]);
+  });
   it("keeps an add-back queued when the workout has no working exercise", () => {
     const fix: Fix = { kind: "addBack", exerciseId: "ex-z" };
     const lastSets = new Map([["ex-z", 2]]);

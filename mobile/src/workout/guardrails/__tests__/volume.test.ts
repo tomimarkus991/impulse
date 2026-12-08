@@ -59,6 +59,10 @@ describe("volumeWarnings", () => {
       weekEnd: new Date(2025, 11, 15).toISOString(),
     });
   });
+  it.each(["mobility", "cardio"])("never fires for %s", pattern => {
+    const quiet = new Map([["pull", ex("pull", pattern)]]);
+    expect(volumeWarnings(input({ exercises: quiet }))).toEqual([]);
+  });
   it("doesn't fire at 30% or less", () => {
     expect(volumeWarnings(input({ sets: [...base, ...thisWeek(13)] }))).toEqual([]);
   });
@@ -66,13 +70,20 @@ describe("volumeWarnings", () => {
     const small = [10, 17, 24].map(d => set(`x${d}`, "pull", 2025, 11, d));
     expect(volumeWarnings(input({ sets: [...small, ...thisWeek(5)] }))).toEqual([]);
   });
-  it("fires at exactly 6 sets this week", () => {
-    const four = [10, 17, 24].flatMap(d =>
+  // An average of 4 a week, Mondays 10, 17, 24 Nov and 1 Dec
+  const four = [
+    ...[10, 17, 24].flatMap(d =>
       Array.from({ length: 4 }, () => set(`f${d}`, "pull", 2025, 11, d))
-    );
-    const dec = Array.from({ length: 4 }, () => set("f1", "pull", 2025, 12, 1));
-    expect(volumeWarnings(input({ sets: [...four, ...dec, ...thisWeek(6)] }))).toMatchObject([
-      { level: 50 },
+    ),
+    ...Array.from({ length: 4 }, () => set("f1", "pull", 2025, 12, 1)),
+  ];
+  it("needs a jump of at least 4 sets", () => {
+    // 7 against 4 is up 75%, but only 3 sets more
+    expect(volumeWarnings(input({ sets: [...four, ...thisWeek(7)] }))).toEqual([]);
+  });
+  it("fires at a jump of exactly 4 sets", () => {
+    expect(volumeWarnings(input({ sets: [...four, ...thisWeek(8)] }))).toMatchObject([
+      { level: 100 },
     ]);
   });
   it("needs an average of at least 4 sets", () => {
