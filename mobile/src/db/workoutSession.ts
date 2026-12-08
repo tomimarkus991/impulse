@@ -3,6 +3,7 @@ import { add, format } from "date-fns";
 import { and, asc, desc, eq, inArray, isNotNull, ne, or } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import { onDataChanged } from "../data/onDataChanged";
+import { bumpDataVersion } from "./dataVersion";
 import { markDataChanged } from "../sync/upload";
 import { pickLastEntry } from "../workout/ghostValues";
 import { DEFAULT_REST_SEC } from "../workout/restInput";
@@ -693,6 +694,8 @@ export const snapshotSession = (workoutId: string): SessionSnapshot => ({
 
 /** Puts the workout's exercises, sets and segments back as they were in `snapshot`. */
 export const restoreSession = (snapshot: SessionSnapshot) => {
+  // Undo in the workout doesn't call markDataChanged
+  bumpDataVersion();
   db.transaction(tx => {
     const now = sessionRows(tx, snapshot.workoutId);
     if (now.pain.length)

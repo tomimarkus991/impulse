@@ -17,6 +17,7 @@ import {
   workoutSetsTable,
   workoutsTable,
 } from "../db/schema";
+import { bumpDataVersion } from "../db/dataVersion";
 import { seedExercises } from "../db/seed/seedExercises";
 import { buildLocalSnapshot } from "../sync/localSnapshot";
 import { clearRestTimer } from "../workout/restTimerStore";
@@ -132,6 +133,9 @@ export const restoreBackup = async (original: Backup) => {
           .run();
     }
   });
+
+  // A restore from the server never calls markDataChanged
+  bumpDataVersion();
 
   // A v1 file has no exercises, so the library would be empty
   if (backup.sourceVersion === 1) await seedExercises({ force: true });

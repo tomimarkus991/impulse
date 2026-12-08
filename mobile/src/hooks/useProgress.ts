@@ -1,13 +1,12 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { loadEquipment } from "../db/equipment";
-import { loadExercises } from "../db/exercises";
 import {
-  loadFirstWorkoutAt,
-  loadIllness,
-  loadProgressSets,
-  loadWorkoutDays,
-} from "../db/progressHistory";
+  cachedEquipment,
+  cachedExercises,
+  cachedIllness,
+  cachedProgressSets,
+} from "../db/historyCache";
+import { loadFirstWorkoutAt, loadWorkoutDays } from "../db/progressHistory";
 import type { ExerciseKind, LoadStyle } from "../db/types";
 import type { Outcome } from "../workout/progress/chart";
 import { records } from "../workout/progress/records";
@@ -34,10 +33,10 @@ export const useProgress = () => {
     useCallback(() => {
       let live = true;
       Promise.all([
-        loadProgressSets(),
-        loadExercises(),
-        loadEquipment(),
-        loadIllness(),
+        cachedProgressSets(),
+        cachedExercises(),
+        cachedEquipment(),
+        cachedIllness(),
         loadFirstWorkoutAt(),
         loadWorkoutDays(),
       ]).then(([sets, exercises, equipment, illness, firstWorkoutAt, workoutStarts]) => {

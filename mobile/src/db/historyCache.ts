@@ -1,0 +1,13 @@
+import { cachedUntilChange } from "./dataVersion";
+import { loadEquipment } from "./equipment";
+import { loadExercises } from "./exercises";
+import { loadIllness, loadProgressSets } from "./progressHistory";
+
+/**
+ * The history the Progress tab's hooks (progress, guardrails, achievements) share: read once after
+ * each data change, not by each hook on every visit. Callers must not mutate what they get.
+ */
+export const cachedProgressSets = cachedUntilChange(loadProgressSets);
+export const cachedExercises = cachedUntilChange(loadExercises);
+export const cachedEquipment = cachedUntilChange(loadEquipment);
+export const cachedIllness = cachedUntilChange(loadIllness);
