@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { MAX_TARGET } from "../formatTarget";
-import { goalHint, goalOf, REP_GOALS } from "../repGoal";
+import { goalHint, goalKeys, goalOf, GOALS, REP_GOALS } from "../repGoal";
 
 describe("goalOf", () => {
   it("finds the goal whose range matches exactly", () => {
@@ -32,5 +32,27 @@ describe("goalHint", () => {
   });
   it("gives every goal a colour", () => {
     for (const g of Object.values(REP_GOALS)) expect(g.color).toMatch(/^#[0-9A-F]{6}$/i);
+  });
+});
+
+describe("hold goals", () => {
+  it("finds a hold goal only for timed exercises", () => {
+    expect(goalOf(5, 10, "time")).toBe("short");
+    expect(goalOf(15, 30, "time")).toBe("medium");
+    expect(goalOf(30, 60, "time")).toBe("long");
+    expect(goalOf(5, 10)).toBe("custom");
+    // 15–30 is Endurance for reps and Medium for a hold
+    expect(goalOf(15, 30)).toBe("endurance");
+    expect(goalOf(3, 6, "time")).toBe("custom");
+  });
+  it("lists the goals per kind, easiest to longest", () => {
+    expect(goalKeys("reps")).toEqual(["strength", "muscle", "endurance"]);
+    expect(goalKeys("time")).toEqual(["short", "medium", "long"]);
+  });
+  it("explains holding longer, then a harder step", () => {
+    expect(goalHint("short")).toBe(
+      "Hold 5–10 s. Once every set reaches 10 s, move to a harder step and start again at 5 s."
+    );
+    expect(GOALS.long).toMatchObject({ min: 30, max: 60, label: "Long" });
   });
 });

@@ -36,6 +36,7 @@ import type { SessionExercise } from "../../db/workoutSession";
 import { toDraft } from "../../db/workoutSession";
 import { formatSet, splitLeadingReps, splitSideReps } from "../../workout/formatSet";
 import { formatSeconds, formatTarget } from "../../workout/formatTarget";
+import { goalBar, goalText } from "../../workout/goalBar";
 import { skipLabel } from "../../workout/pain";
 import {
   EMPTY_TAGS,
@@ -115,6 +116,7 @@ export type CardHandlers = {
 };
 
 const GREEN = "#30D158";
+const GOAL_BLUE = "#64D2FF";
 /** As wide as the grey ✓ button (an icon-only pillSm is square, 36), so the 🏷 lines up */
 const CHECK_SLOT = 36;
 const WARMUP_COLOR = "#FF9F0A";
@@ -363,6 +365,30 @@ const RowMotion = ({
   );
 };
 
+/**
+ * A 4 px bar on a set row's bottom edge, 0 on the left and the goal's top on the right: the goal
+ * range is a light-blue stretch, the set fills it solid blue.
+ */
+const GoalBar = ({ zoneStart, fill }: { zoneStart: number; fill: number | null }) => (
+  <View
+    // Absolute children sit inside the row's border, past its padding: edge to edge
+    className="absolute bottom-0 left-0 right-0 h-1 bg-[#3a3a39]"
+    accessibilityElementsHidden
+    importantForAccessibility="no-hide-descendants"
+  >
+    <View
+      className="absolute top-0 bottom-0 right-0"
+      style={{ left: `${zoneStart * 100}%`, backgroundColor: `${GOAL_BLUE}4D` }}
+    />
+    {fill != null && fill > 0 && (
+      <View
+        className="absolute top-0 bottom-0 left-0"
+        style={{ width: `${fill * 100}%`, backgroundColor: GOAL_BLUE }}
+      />
+    )}
+  </View>
+);
+
 const SetRow = ({
   we,
   row,
@@ -509,10 +535,17 @@ const SetRow = ({
   // Only the next open row can be skipped: a skip takes the exercise's next set's place
   const skippable = !set && editable && row.index === we.sets.length;
 
+  // The goal bar on the row's bottom edge (work sets only): a warm-up isn't aiming at the goal
+  const bar = warmupRow ? null : goalBar(kind, we.targetMin, we.targetMax, set ? draft : null);
+
   const body = (
     <View
-      className="px-2 rounded-xl bg-[#2c2c2b]"
-      style={{ borderWidth: 2, borderColor: outlined ? color : "transparent" }}
+      className="px-2 rounded-xl bg-[#2c2c2b] overflow-hidden"
+      style={{
+        borderWidth: 2,
+        borderColor: outlined ? color : "transparent",
+        paddingBottom: bar ? 4 : 0,
+      }}
     >
       <View
         className={
@@ -614,15 +647,20 @@ const SetRow = ({
               ) : null}
               {otherStyle ? <P className="text-[13px] text-[#8e8e93]"> · different style</P> : null}
             </P>
-            {chips.map((c, i) => (
-              <BandChip
-                key={`${c.band.id}-${i}`}
-                band={c.band}
-                wraps={c.wraps}
-                highlight={greenChips}
-              />
-            ))}
           </View>
+          {chips.length > 0 && (
+            // Bands on their own line under the numbers, so a long kg or tag text never crowds them
+            <View className="flex-row flex-wrap items-center gap-1 mt-1">
+              {chips.map((c, i) => (
+                <BandChip
+                  key={`${c.band.id}-${i}`}
+                  band={c.band}
+                  wraps={c.wraps}
+                  highlight={greenChips}
+                />
+              ))}
+            </View>
+          )}
         </Pressable>
         {openNote && (
           // Every set's own tag button, so tagging never depends on knowing about the hold
@@ -707,6 +745,7 @@ const SetRow = ({
           {note ? <P className="flex-shrink text-[14px] text-[#a1a1a6]">{note}</P> : null}
         </Pressable>
       ) : null}
+      {bar && <GoalBar zoneStart={bar.zoneStart} fill={bar.fill} />}
     </View>
   );
 
@@ -955,14 +994,23 @@ const MemberHeader = ({
         </Pressable>
       )}
     </View>
-    {/* Sets, target and rest only: each set row shows its own kg and bands */}
+    {/* Sets, target and rest only: each set row shows its own kg and bands. A goal range leads in blue */}
     <P className="text-sm text-[#a1a1a6]">
-      {formatTarget(
-        we.exercise.kind as ExerciseKind,
-        we.plannedSets,
-        we.targetMin,
-        we.targetMax,
-        we.restSec
+      {goalText(we.exercise.kind as ExerciseKind, we.targetMin, we.targetMax) ? (
+        <>
+          <P className="text-[15px]" fontFamily="Rubik-SemiBold" style={{ color: GOAL_BLUE }}>
+            {goalText(we.exercise.kind as ExerciseKind, we.targetMin, we.targetMax)}
+          </P>
+          {` · ${formatTarget(we.exercise.kind as ExerciseKind, we.plannedSets, null, null, we.restSec)}`}
+        </>
+      ) : (
+        formatTarget(
+          we.exercise.kind as ExerciseKind,
+          we.plannedSets,
+          we.targetMin,
+          we.targetMax,
+          we.restSec
+        )
       )}
     </P>
     {bump && (

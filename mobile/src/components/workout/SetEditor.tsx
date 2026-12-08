@@ -25,9 +25,18 @@ import {
   toDraft,
   updateBlock,
 } from "../../workout/setBlocks";
-import { hintedStyle, STYLE_TAGS, StyleTag, TAG_COLOR, TAG_LABEL } from "../../workout/setTags";
+import {
+  assistSide,
+  hintedStyle,
+  STYLE_TAGS,
+  StyleTag,
+  styleTagsFor,
+  TAG_COLOR,
+  TAG_LABEL,
+  withAssist,
+} from "../../workout/setTags";
 import type { SetDraft } from "../../workout/types";
-import { StyleHint, TagChip, TagHeading } from "./SetNoteSheet";
+import { AssistSides, StyleHint, TagChip, TagHeading } from "./SetNoteSheet";
 import { P } from "../P";
 import { Lip } from "../ui/Lip";
 import { RealButton } from "../ui/RealButton";
@@ -617,24 +626,32 @@ export const SetEditor = ({
         <View className="gap-2">
           <TagHeading>How you did it</TagHeading>
           <View className="flex-row flex-wrap gap-2">
-            {STYLE_TAGS.map(tag => (
+            {styleTagsFor(title, style).map(tag => (
               <TagChip
                 key={tag}
                 small
                 label={TAG_LABEL[tag]}
                 color={TAG_COLOR[tag]}
-                selected={style.includes(tag)}
+                selected={tag === "assisted" ? assistSide(style) != null : style.includes(tag)}
                 onPress={() => {
                   setPickedStyle(tag);
                   setStyle(s =>
-                    s.includes(tag)
-                      ? s.filter(t => t !== tag)
-                      : STYLE_TAGS.filter(t => t === tag || s.includes(t))
+                    tag === "assisted"
+                      ? withAssist(s, assistSide(s) ? null : "both")
+                      : s.includes(tag)
+                        ? s.filter(t => t !== tag)
+                        : STYLE_TAGS.filter(t => t === tag || s.includes(t))
                   );
                 }}
               />
             ))}
           </View>
+          {perSide && assistSide(style) && (
+            <AssistSides
+              side={assistSide(style)!}
+              onPick={side => setStyle(s => withAssist(s, side))}
+            />
+          )}
           <StyleHint tag={hintedStyle(pickedStyle, style)} />
         </View>
       )}

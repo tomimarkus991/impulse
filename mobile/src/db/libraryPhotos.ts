@@ -1,65 +1,70 @@
 import { useEffect, useState } from "react";
 import { Directory, File, Paths } from "expo-file-system";
-import { libraryPhotoSource } from "./seed/library";
-
-const BASE = "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises";
-/** Start and end of the movement */
-const FRAMES = [0, 1] as const;
+import { libraryPhotos, photoCredit, type LibraryPhoto } from "./seed/library";
 
 // The cache folder: the phone may clear it, and the photos then download again
 const photoDir = () => new Directory(Paths.cache, "library-photos");
-const fileOf = (source: string, frame: number) => new File(photoDir(), `${source}-${frame}.jpg`);
+
+/**
+ * The cached file of a photo. free-exercise-db's keep their old names ("Dips-0.jpg"), so photos
+ * cached before wger came along still count.
+ */
+const fileOf = (photo: LibraryPhoto) => {
+  const fedb = photo.url.match(/\/exercises\/([^/]+)\/(\d+)\.jpg$/);
+  const name = fedb ? `${fedb[1]}-${fedb[2]}.jpg` : `${photo.source}-${photo.url.split("/").pop()}`;
+  return new File(photoDir(), name);
+};
 
 /** One download per photo, however many cards ask for it at once */
 const downloading = new Map<string, Promise<string>>();
 
-const download = (source: string, frame: number) => {
-  const key = `${source}-${frame}`;
-  let pending = downloading.get(key);
+const download = (photo: LibraryPhoto) => {
+  let pending = downloading.get(photo.url);
   if (!pending) {
     pending = (async () => {
-      // The other photo of a pair whose download failed halfway
-      const existing = fileOf(source, frame);
+      // A photo of a set whose download failed halfway
+      const existing = fileOf(photo);
       if (existing.exists) return existing.uri;
       const dir = photoDir();
       if (!dir.exists) dir.create({ intermediates: true });
-      const file = await File.downloadFileAsync(
-        `${BASE}/${source}/${frame}.jpg`,
-        fileOf(source, frame)
-      );
+      const file = await File.downloadFileAsync(photo.url, fileOf(photo));
       return file.uri;
-    })().finally(() => downloading.delete(key));
-    downloading.set(key, pending);
+    })().finally(() => downloading.delete(photo.url));
+    downloading.set(photo.url, pending);
   }
   return pending;
 };
 
-const cachedUris = (source: string) => {
-  const files = FRAMES.map(f => fileOf(source, f));
+const cachedUris = (photos: LibraryPhoto[]) => {
+  if (!photos.length) return null;
+  const files = photos.map(fileOf);
   return files.every(f => f.exists) ? files.map(f => f.uri) : null;
 };
 
 /**
- * The library exercise's start and end photos as local file URIs: straight from the cache, or
- * after downloading them the first time they're shown. Null while downloading, offline, or for an
- * exercise without them.
+ * The library exercise's photos as local file URIs, in order (free-exercise-db's start and end, or
+ * however many wger has), straight from the cache or after downloading them the first time
+ * they're shown, with the credit they need (null for public-domain ones). Null while downloading,
+ * offline, or for an exercise without photos.
  */
 export const useLibraryPhotos = (exerciseId: string) => {
-  const source = libraryPhotoSource(exerciseId);
-  const [uris, setUris] = useState(() => (source ? cachedUris(source) : null));
+  const photos = libraryPhotos(exerciseId);
+  const [uris, setUris] = useState(() => cachedUris(photos));
   useEffect(() => {
-    if (!source) return setUris(null);
-    const cached = cachedUris(source);
+    if (!photos.length) return setUris(null);
+    const cached = cachedUris(photos);
     setUris(cached);
     if (cached) return;
     let live = true;
-    Promise.all(FRAMES.map(f => download(source, f)))
+    Promise.all(photos.map(download))
       .then(got => live && setUris(got))
       // Offline or gone: the coloured letter stays, and the next showing tries again
       .catch(() => {});
     return () => {
       live = false;
     };
-  }, [source]);
-  return uris;
+  }, [exerciseId]);
+  return uris
+    ? { uris, credit: photoCredit(photos), credited: photos.filter(p => p.source === "wger") }
+    : null;
 };

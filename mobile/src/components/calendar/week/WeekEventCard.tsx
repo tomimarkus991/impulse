@@ -160,7 +160,7 @@ export const WeekEventCard = ({
               )}
             </View>
           )}
-          {showStart && <StartEventWorkoutButton event={event} preset={preset} />}
+          {showStart && <StartEventWorkoutButton event={event} onStart={onPress} />}
         </View>
       </Lip>
     </Pressable>

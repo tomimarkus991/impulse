@@ -18,7 +18,7 @@ import {
 } from "../../workout/bulkEdit";
 import { formatRest, MAX_TARGET } from "../../workout/formatTarget";
 import { KG_MAX, KG_STEP } from "../../workout/plates";
-import { goalOf, REP_GOALS, type RepGoal } from "../../workout/repGoal";
+import { goalOf, GOALS, type Goal } from "../../workout/repGoal";
 import { DEFAULT_REST_SEC } from "../../workout/restInput";
 import { SETS_MAX, type TargetField } from "../../workout/targetStep";
 import { P } from "../P";
@@ -75,14 +75,18 @@ const BulkEditForm = ({
   /** Max as it was before the MAX chip turned on, so turning it off gives that back */
   const [beforeMax, setBeforeMax] = useState<{ max: Maybe<number | null>; touched: boolean }>();
 
-  const reps = unit === "reps";
+  // Reps pick a rep goal, seconds a hold goal
+  const goalKind = unit === "reps" ? "reps" : unit === "seconds" ? "time" : null;
+  const reps = goalKind != null;
   const mixedRange = targets.min === MIXED || targets.max === MIXED;
   const goal =
-    targets.min === MIXED || targets.max === MIXED ? "custom" : goalOf(targets.min, targets.max);
+    targets.min === MIXED || targets.max === MIXED
+      ? "custom"
+      : goalOf(targets.min, targets.max, goalKind ?? "reps");
   // Open for a shared range that fits no goal; a mixed one starts closed behind the tiles
   const [customOpen, setCustomOpen] = useState(() => !mixedRange && goal === "custom");
-  const pick = (g: RepGoal) => {
-    setTargets(t => ({ ...t, min: REP_GOALS[g].min, max: REP_GOALS[g].max }));
+  const pick = (g: Goal) => {
+    setTargets(t => ({ ...t, min: GOALS[g].min, max: GOALS[g].max }));
     setTouched(t => new Set(t).add("min").add("max"));
     // A goal replaces whatever MAX had, so the chip has nothing to give back
     setBeforeMax(undefined);
@@ -230,6 +234,7 @@ const BulkEditForm = ({
       {reps && (
         <CardSection title="What are you training?">
           <RepGoalTiles
+            kind={goalKind ?? "reps"}
             selected={goal === "custom" ? null : goal}
             onPick={pick}
             customOpen={customOpen}

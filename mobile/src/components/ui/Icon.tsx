@@ -481,6 +481,17 @@ const OBJECTS = {
       </G>
     ),
   },
+  /** Map marker: distance, places */
+  marker: {
+    tones: [...ORANGE, "#2c2c2b"],
+    draw: ({ a, b, c }) => (
+      <G>
+        <Path d="M16 29s-9.5-8.6-9.5-15.5a9.5 9.5 0 0 1 19 0C25.5 20.4 16 29 16 29z" fill={a} />
+        <Circle cx={16} cy={13.5} r={4} fill={b} />
+        <Circle cx={16} cy={13.5} r={1.8} fill={c} />
+      </G>
+    ),
+  },
   lock: {
     tones: [YELLOW[0], "#8a6d00"],
     draw: ({ a, b, c }) => (
@@ -656,6 +667,73 @@ const OBJECTS = {
         <Rect x={4} y={4} width={24} height={24} rx={6} fill={a} />
         <Path d="M9 13a7 7 0 0 1 14 0z" fill={b} />
         <Path d="M16 13l2.5-4" stroke={ink} strokeWidth={2} {...S} />
+      </G>
+    ),
+  },
+  /** Flexed arm: the muscle goal */
+  bicep: {
+    tones: [...BLUE],
+    draw: ({ a, b }) => (
+      <G>
+        <Path
+          d="M7 27c-2-6 0-12 4-16l3-6c1-2 4-1 4 1l-1 5c3-1 6 0 8 2 3 3 3 8 0 11-3 3-8 4-12 3z"
+          fill={a}
+        />
+        <Path d="M17 15c3-1 6 1 6 4" stroke={b} strokeWidth={2.4} {...S} />
+      </G>
+    ),
+  },
+  /** Fully charged battery: the endurance goal */
+  "battery-full": {
+    tones: [...GREEN],
+    draw: ({ a, b, c }) => (
+      <G>
+        <Rect
+          x={3}
+          y={9}
+          width={23}
+          height={14}
+          rx={3.5}
+          stroke={c}
+          strokeWidth={2.6}
+          fill="none"
+        />
+        <Rect x={27} y={13} width={2.5} height={6} rx={1} fill={c} />
+        <Rect x={6.5} y={12.5} width={5} height={7} rx={1.5} fill={a} />
+        <Rect x={12.5} y={12.5} width={5} height={7} rx={1.5} fill={a} />
+        <Rect x={18.5} y={12.5} width={4} height={7} rx={1.5} fill={b} />
+      </G>
+    ),
+  },
+  /** Lightning bolt: the short hold goal */
+  bolt: {
+    tones: [...ORANGE],
+    draw: ({ a, b }) => (
+      <G>
+        <Path
+          d="M18 3L7 18h8l-2 11 12-16h-8z"
+          fill={a}
+          stroke={a}
+          strokeWidth={1.5}
+          strokeLinejoin="round"
+        />
+        <Path d="M17 8l-6 8h4" stroke={b} strokeWidth={1.8} {...S} />
+      </G>
+    ),
+  },
+  /** Hourglass: the long hold goal */
+  hourglass: {
+    tones: [GREEN[0], GREEN[1]],
+    draw: ({ a, b }) => (
+      <G>
+        <Rect x={7} y={3} width={18} height={3.5} rx={1.5} fill={a} />
+        <Rect x={7} y={25.5} width={18} height={3.5} rx={1.5} fill={a} />
+        <Path
+          d="M9.5 6.5h13c0 5-6.5 7-6.5 9.5s6.5 4.5 6.5 9.5h-13c0-5 6.5-7 6.5-9.5S9.5 11.5 9.5 6.5z"
+          fill={b}
+        />
+        <Path d="M12 25.5c0-2.5 4-4 4-5.5 0 1.5 4 3 4 5.5z" fill={a} />
+        <Path d="M13 9.5h6l-3 3z" fill={a} />
       </G>
     ),
   },

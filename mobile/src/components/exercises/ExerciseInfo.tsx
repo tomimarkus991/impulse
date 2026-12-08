@@ -1,13 +1,15 @@
 import { type IconName } from "../ui/Icon";
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { View } from "react-native";
 import { parseAreas } from "../../db/exercises";
 import { exerciseInfo } from "../../db/exerciseInfo";
+import { glossaryTerm, splitTerms, type TermPart } from "../../db/glossary";
 import { type ExerciseKind, type Pattern, type SelectExercise } from "../../db/types";
 import { AREA_LABEL, KIND_SHORT, MUSCLE_LABEL } from "../../workout/labels";
 import { laddersFor } from "../../workout/progressions";
 import { P } from "../P";
 import { RealButton } from "../ui/RealButton";
+import { Sheet } from "../ui/Sheet";
 import { ALSO_COLOR, BodyMap, JOINT_COLOR, MAIN_COLOR } from "./BodyMap";
 import { Picture } from "./ExercisePicture";
 import { MetaBadge, PatternTag, tint } from "./PatternTag";
@@ -72,29 +74,105 @@ const InfoPill = ({ label, color, filled }: { label: string; color: string; fill
   </View>
 );
 
+/** Glossary words in the how-to text: light blue, underlined (dotted where the platform can) */
+const TERM_COLOR = "#9FDFFF";
+
 /** A heading over numbered steps or bullet points; nothing when the list is empty */
 const InfoList = ({
   title,
   items,
   numbered = false,
+  onTerm,
 }: {
   title: string;
-  items: string[];
+  items: TermPart[][];
   numbered?: boolean;
+  /** A glossary word was tapped */
+  onTerm: (term: string) => void;
 }) =>
   items.length === 0 ? null : (
     <View className="gap-1.5">
       <InfoHeading>{title}</InfoHeading>
-      {items.map((item, i) => (
+      {items.map((parts, i) => (
         <View key={i} className="flex-row gap-2">
           <P className="w-4 text-[14px] text-[#8e8e93]" fontFamily="Rubik-Medium">
             {numbered ? `${i + 1}.` : "•"}
           </P>
-          <P className="flex-1 text-[14px] leading-5">{item}</P>
+          <P className="flex-1 text-[14px] leading-5">
+            {parts.map((part, j) =>
+              part.term ? (
+                <P
+                  key={j}
+                  className="text-[14px] leading-5"
+                  accessibilityRole="button"
+                  accessibilityHint="Explains the word"
+                  onPress={() => onTerm(part.term!)}
+                  suppressHighlighting
+                  style={{
+                    color: TERM_COLOR,
+                    textDecorationLine: "underline",
+                    textDecorationStyle: "dotted",
+                    textDecorationColor: TERM_COLOR,
+                  }}
+                >
+                  {part.text}
+                </P>
+              ) : (
+                part.text
+              )
+            )}
+          </P>
         </View>
       ))}
     </View>
   );
+
+/** What a tapped glossary word means, with the exercise that teaches it when there is one */
+const TermSheet = ({
+  term,
+  all,
+  current,
+  onOpen,
+  onClose,
+}: {
+  term: string | null;
+  all: SelectExercise[];
+  /** The exercise on screen, which needs no link to itself */
+  current: string;
+  onOpen: (exercise: SelectExercise) => void;
+  onClose: () => void;
+}) => {
+  const entry = term ? glossaryTerm(term) : null;
+  const linked =
+    entry?.exercise && entry.exercise !== current
+      ? all.find(e => e.id === entry.exercise)
+      : undefined;
+  return (
+    <Sheet visible={!!entry} onClose={onClose}>
+      {entry && (
+        <View className="gap-2">
+          <P className="text-[19px]" fontFamily="Rubik-SemiBold" accessibilityRole="header">
+            {term}
+          </P>
+          <P className="text-[15px] leading-[22px] text-[#d1d1d6]">{entry.definition}</P>
+          {linked && (
+            <View className="mt-2 self-start">
+              <RealButton
+                size="pillSm"
+                variant="neutral"
+                title={`See ${linked.name}`}
+                onPress={() => {
+                  onClose();
+                  onOpen(linked);
+                }}
+              />
+            </View>
+          )}
+        </View>
+      )}
+    </Sheet>
+  );
+};
 
 /**
  * An exercise's details: picture, muscles, how to, mistakes, benefits and progression. The library
@@ -118,6 +196,17 @@ export const ExerciseDetails = ({
   const areas = parseAreas(exercise);
   const { muscles, instructions, mistakes, benefits, level } = exerciseInfo(exercise);
   const ladders = useMemo(() => laddersFor(exercise, all), [exercise, all]);
+  // Each glossary word is marked once per exercise, the first time it shows up
+  const lists = useMemo(() => {
+    const seen = new Set<string>();
+    const split = (lines: string[]) => lines.map(line => splitTerms(line, seen));
+    return {
+      instructions: split(instructions),
+      mistakes: split(mistakes),
+      benefits: split(benefits),
+    };
+  }, [instructions, mistakes, benefits]);
+  const [term, setTerm] = useState<string | null>(null);
   return (
     <>
       <View className="overflow-hidden rounded-2xl">
@@ -173,9 +262,16 @@ export const ExerciseDetails = ({
           </View>
         </View>
       )}
-      <InfoList title="How to do it" items={instructions} numbered />
-      <InfoList title="Mistakes to avoid" items={mistakes} />
-      <InfoList title="Benefits" items={benefits} />
+      <InfoList title="How to do it" items={lists.instructions} numbered onTerm={setTerm} />
+      <InfoList title="Mistakes to avoid" items={lists.mistakes} onTerm={setTerm} />
+      <InfoList title="Benefits" items={lists.benefits} onTerm={setTerm} />
+      <TermSheet
+        term={term}
+        all={all}
+        current={exercise.id}
+        onOpen={onOpen}
+        onClose={() => setTerm(null)}
+      />
       {ladders.map(ladder => (
         <View key={ladder.goal.id} className="gap-1.5">
           <InfoHeading>

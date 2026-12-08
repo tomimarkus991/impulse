@@ -16,7 +16,7 @@ export const MAX_TARGET = 999;
 export const formatSeconds = (sec: number) => (sec < 60 ? `${sec} s` : formatRest(sec));
 
 /** "20–30 s" for short holds, "1:00–1:30" once the top end reaches a minute. */
-const timeRange = (min: number | null, max: number | null) => {
+export const timeRange = (min: number | null, max: number | null) => {
   if (max === MAX_TARGET) return min == null || min === max ? "max" : `${formatSeconds(min)}–max`;
   if (min != null && max != null && min !== max) {
     if (max < 60) return `${min}–${max} s`;

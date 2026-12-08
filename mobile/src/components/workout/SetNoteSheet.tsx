@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import {
+  assistSide,
+  type AssistSide,
   parseSetTags,
   serializeSetTags,
   SetTags,
@@ -9,12 +11,13 @@ import {
   hintedStyle,
   isStyleTag,
   STYLE_HINT,
-  STYLE_TAGS,
+  styleTagsFor,
   type StyleTag,
   Tag,
   TAG_LABEL,
   toggleTag,
   togglePainSpot,
+  withAssist,
 } from "../../workout/setTags";
 import { withScore, type PainEntry } from "../../workout/pain";
 import { P } from "../P";
@@ -86,6 +89,39 @@ export const StyleHint = ({ tag }: { tag: StyleTag | null }) =>
     </View>
   ) : null;
 
+const SIDE_LABEL: Record<AssistSide, string> = { left: "Left", right: "Right", both: "Both" };
+
+/** Under "Used assistance" on a per-side set: which leg had the hand help */
+export const AssistSides = ({
+  side,
+  onPick,
+}: {
+  side: AssistSide;
+  onPick: (side: AssistSide) => void;
+}) => (
+  <View className="flex-row gap-1.5 p-1 rounded-[12px] bg-[#2c2c2e]">
+    {(["left", "right", "both"] as const).map(s => (
+      <Pressable
+        key={s}
+        accessibilityRole="radio"
+        accessibilityState={{ selected: side === s }}
+        accessibilityLabel={`Used assistance, ${SIDE_LABEL[s].toLowerCase()}`}
+        onPress={() => onPick(s)}
+        className="flex-1 items-center py-2 rounded-[9px]"
+        style={{ backgroundColor: side === s ? TAG_COLOR.assisted : "transparent" }}
+      >
+        <P
+          className="text-[14px]"
+          fontFamily="Rubik-SemiBold"
+          style={{ color: side === s ? "#111" : "#a1a1a6" }}
+        >
+          {SIDE_LABEL[s]}
+        </P>
+      </Pressable>
+    ))}
+  </View>
+);
+
 export const TagHeading = ({ children }: { children: string }) => (
   <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]" fontFamily="Rubik-Bold">
     {children}
@@ -104,11 +140,14 @@ export const SetNoteSheet = ({
   initialTags,
   initialPain,
   initialNote,
+  perSide = false,
   onSave,
   onClose,
 }: {
   title: string;
   subtitle: string;
+  /** Left and right logged apart: "Used assistance" can then name a side */
+  perSide?: boolean;
   initialTags: string;
   initialPain: PainEntry[];
   initialNote: string | null;
@@ -160,7 +199,7 @@ export const SetNoteSheet = ({
       {(
         [
           ["How it felt", FEEL_TAGS],
-          ["How you did it", STYLE_TAGS],
+          ["How you did it", styleTagsFor(title, tags.tags)],
         ] as const
       ).map(([heading, list]) => (
         <View key={heading} className="gap-2">
@@ -171,12 +210,20 @@ export const SetNoteSheet = ({
                 key={tag}
                 label={TAG_LABEL[tag]}
                 color={TAG_COLOR[tag]}
-                selected={tags.tags.includes(tag)}
+                selected={
+                  tag === "assisted" ? assistSide(tags.tags) != null : tags.tags.includes(tag)
+                }
                 onPress={() => toggle(tag)}
               />
             ))}
           </View>
-          {list === STYLE_TAGS && <StyleHint tag={hintedStyle(picked, tags.tags)} />}
+          {heading === "How you did it" && perSide && assistSide(tags.tags) && (
+            <AssistSides
+              side={assistSide(tags.tags)!}
+              onPick={side => setTags(t => ({ ...t, tags: withAssist(t.tags, side) }))}
+            />
+          )}
+          {heading === "How you did it" && <StyleHint tag={hintedStyle(picked, tags.tags)} />}
         </View>
       ))}
       {pain && (

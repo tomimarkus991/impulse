@@ -73,7 +73,7 @@ export type ExerciseFilter = {
   mineOnly: boolean;
   /** Only the library's warm-up exercises */
   warmupOnly: boolean;
-  /** Only the library exercises to film first that have no photo yet; outside production only */
+  /** Only the exercises without a picture yet (own or library); outside production only */
   toFilmOnly: boolean;
   showArchived: boolean;
 };
@@ -111,14 +111,11 @@ type Lookup = (exercise: SelectExercise) => LibraryInfo | null;
 type ToFilm = (exercise: SelectExercise) => boolean;
 
 /**
- * Whether the library wants this exercise filmed first (priority 1) and it has no photo yet: the
- * picker's camera badge and the "To film first" filter. The lookups come in so this stays pure.
+ * Whether the exercise has no picture yet, its own or the library's: the picker's camera badge
+ * and the "No picture" filter. The photo lookup comes in so this stays pure.
  */
-export const isToFilm = (
-  e: SelectExercise,
-  priorityOf: (exerciseId: string) => number | null,
-  hasPhoto: (exercise: SelectExercise) => boolean
-) => priorityOf(e.id) === 1 && !hasPhoto(e);
+export const isToFilm = (e: SelectExercise, hasPhoto: (exercise: SelectExercise) => boolean) =>
+  !hasPhoto(e);
 
 // db/exercises has the same parse but loads the database, which this pure module must not
 const areasOf = (e: SelectExercise): Area[] => {

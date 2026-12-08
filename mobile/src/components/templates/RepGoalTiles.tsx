@@ -2,28 +2,31 @@ import { Icon } from "../ui/Icon";
 import * as Haptics from "expo-haptics";
 import React from "react";
 import { Pressable, View } from "react-native";
-import { goalHint, REP_GOAL_KEYS, REP_GOALS, type RepGoal } from "../../workout/repGoal";
+import { goalHint, goalKeys, GOALS, type Goal, type GoalKind } from "../../workout/repGoal";
 import { P } from "../P";
 import { Lip } from "../ui/Lip";
 
 const RADIUS = 12;
 
-/** One goal: a lipped tile with the emoji, the name and its range. */
+/** One goal: a lipped tile with the icon, the name and its range. */
 const GoalTile = ({
   goal,
+  unit,
   selected,
   onPress,
 }: {
-  goal: RepGoal;
+  goal: Goal;
+  unit: string;
   selected: boolean;
   onPress: () => void;
 }) => {
-  const { min, max, label, emoji, color } = REP_GOALS[goal];
+  const { min, max, label, icon, color } = GOALS[goal];
+  const spoken = unit === "s" ? "seconds" : unit;
   return (
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ checked: selected, selected }}
-      accessibilityLabel={`${label}, ${min} to ${max} reps`}
+      accessibilityLabel={`${label}, ${min} to ${max} ${spoken}`}
       onPress={onPress}
       className="flex-1"
     >
@@ -53,12 +56,12 @@ const GoalTile = ({
               backgroundColor: selected ? `${color}33` : "transparent",
             }}
           >
-            <P className="text-[22px]">{emoji}</P>
+            <Icon name={icon} size={30} />
             <P className="text-[14px] text-white" fontFamily="Rubik-Bold" numberOfLines={1}>
               {label}
             </P>
             <P className="text-[12px] text-[#a1a1a6]" numberOfLines={1}>
-              {min}–{max} reps
+              {min}–{max} {unit}
             </P>
           </View>
         </Lip>
@@ -68,27 +71,30 @@ const GoalTile = ({
 };
 
 /**
- * What a rep exercise trains: three goal tiles, the selected goal's hint and the "Custom range"
+ * What an exercise trains: three goal tiles (reps, or hold seconds for a timed exercise), the selected goal's hint and the "Custom range"
  * link. The parent shows its own min / max rows under it while `customOpen`.
  */
 export const RepGoalTiles = ({
+  kind = "reps",
   selected,
   onPick,
   customOpen,
   onToggleCustom,
 }: {
+  kind?: GoalKind;
   /** null when none matches: a custom or mixed range */
-  selected: RepGoal | null;
-  onPick: (goal: RepGoal) => void;
+  selected: Goal | null;
+  onPick: (goal: Goal) => void;
   customOpen: boolean;
   onToggleCustom: () => void;
 }) => (
   <View className="gap-3">
     <View className="flex-row gap-2" accessibilityRole="radiogroup">
-      {REP_GOAL_KEYS.map(goal => (
+      {goalKeys(kind).map(goal => (
         <GoalTile
           key={goal}
           goal={goal}
+          unit={kind === "time" ? "s" : "reps"}
           selected={selected === goal}
           onPress={() => {
             Haptics.selectionAsync().catch(() => {});
@@ -106,7 +112,7 @@ export const RepGoalTiles = ({
         accessibilityElementsHidden={!selected}
         importantForAccessibility={selected ? "auto" : "no-hide-descendants"}
       >
-        <P className="text-[13px] text-[#E5E5E7]">{goalHint(selected ?? REP_GOAL_KEYS[0])}</P>
+        <P className="text-[13px] text-[#E5E5E7]">{goalHint(selected ?? goalKeys(kind)[0])}</P>
       </View>
     )}
     <Pressable

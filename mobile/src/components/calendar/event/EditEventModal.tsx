@@ -141,6 +141,8 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
   const event = events.get(dayKey)?.find(e => e.id === id) ?? selectedEvent;
 
   const rest = isRestPreset(preset ?? event);
+  // Not started yet: the routine is laid out open above Start, to skim before starting
+  const startable = !workout && canStart && !rest;
   const day = format(new Date(event.start), "yyyy-MM-dd");
   const outcome = async (status: Outcome, note = "") => {
     await saveOutcome(event, preset?.id ?? null, status, note);
@@ -257,8 +259,11 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
         </P>
       </Lip>
 
+      {startable && items.length > 0 && (
+        <RoutinePreview items={items} exercises={exercises} folded={false} />
+      )}
       <View className="gap-2.5">
-        {!workout && canStart && !rest && (
+        {startable && (
           <RealButton
             title="Start workout"
             color={event.color}
@@ -381,18 +386,25 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
                 <View className="flex-1">
                   <RealButton
                     variant="neutral"
+                    size="pill"
                     title="😴 Didn't train"
                     onPress={() => setCancelling(true)}
                   />
                 </View>
                 <View className="flex-1">
-                  <RealButton variant="neutral" title="🤒 Sick" onPress={() => outcome("sick")} />
+                  <RealButton
+                    variant="neutral"
+                    size="pill"
+                    title="🤒 Sick"
+                    onPress={() => outcome("sick")}
+                  />
                 </View>
               </View>
               <View className="flex-row gap-2.5">
                 <View className="flex-1">
                   <RealButton
                     variant="neutral"
+                    size="pill"
                     title="🤕 Injured"
                     onPress={() => setPainFor("injured")}
                   />
@@ -402,8 +414,10 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
             </View>
           ))}
       </View>
-      {/* The day first (start or skip it), then the routine folded away until you want it */}
-      {!rest && items.length > 0 && <RoutinePreview items={items} exercises={exercises} />}
+      {/* After the day is settled the routine folds away until you want it */}
+      {!rest && !startable && items.length > 0 && (
+        <RoutinePreview items={items} exercises={exercises} />
+      )}
       <View className="flex-row gap-2">
         {preset && !rest && (
           <ActionChip

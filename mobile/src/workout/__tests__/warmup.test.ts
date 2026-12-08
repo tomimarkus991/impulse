@@ -2,6 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import type { SetDraft } from "../types";
 import {
   parseWarmupPlan,
+  onStep,
   stepWarmupSets,
   warmupBox,
   warmupSets,
@@ -208,6 +209,7 @@ describe("ladder-step warm-ups", () => {
     kind,
     pattern,
     warmupExerciseId: null as string | null,
+    perSide: false,
   });
   const pushUp = ex("push-up", "horizontal_push");
   const pike = ex("pike");
@@ -265,6 +267,25 @@ describe("ladder-step warm-ups", () => {
     expect(stepWarmupSets(hspu({ first: longer }), pike).map(s => s.segments[0].seconds)).toEqual([
       25, 15,
     ]);
+  });
+
+  it("follows the step's sides, not the sides of the exercise it warms up", () => {
+    // Elevated pistol squat (left, right) warming up on Bodyweight squat (both legs at once)
+    const left = { ...set(6, null).segments[0], side: "left" as const };
+    const first = { warmup: false, segments: [left, { ...left, side: "right" as const }] };
+    const sides = (sets: SetDraft[]) => sets.map(s => s.segments.map(g => `${g.side} ${g.reps}`));
+    expect(sides(stepWarmupSets(hspu({ first }), pike))).toEqual([["both 8"], ["both 5"]]);
+    expect(sides(stepWarmupSets(hspu({ first }), { ...pike, perSide: true }))).toEqual([
+      ["left 8", "right 8"],
+      ["left 5", "right 5"],
+    ]);
+  });
+
+  it("moves planned sets onto another step in that step's sides", () => {
+    const [planned] = stepWarmupSets(hspu(), { ...pike, perSide: true });
+    const moved = onStep(planned, lowPike);
+    expect(moved.asExerciseId).toBe("pike-low");
+    expect(moved.segments.map(g => `${g.side} ${g.reps}`)).toEqual(["both 8"]);
   });
 
   it("leaves sets with kg or a band to the other rules", () => {

@@ -12,6 +12,9 @@ import {
   toggleTag,
   togglePainSpot,
   withStyle,
+  assistSide,
+  styleTagsFor,
+  withAssist,
   type SetTags,
 } from "../setTags";
 
@@ -174,5 +177,42 @@ describe("hintedStyle", () => {
   it("falls back to the last one on, or nothing", () => {
     expect(hintedStyle("paused", ["hard", "slow"])).toBe("slow");
     expect(hintedStyle(null, ["hard"])).toBeNull();
+  });
+});
+
+describe("Used assistance", () => {
+  it("shows the chip only on pistol variations and the dragon squat", () => {
+    expect(styleTagsFor("Box pistol squat")).toContain("assisted");
+    expect(styleTagsFor("Dragon squat")).toContain("assisted");
+    expect(styleTagsFor("Pull-up")).not.toContain("assisted");
+  });
+
+  it("never gives the side variants a chip of their own", () => {
+    const chips = styleTagsFor("Pistol squat");
+    expect(chips).not.toContain("assistedLeft");
+    expect(chips).not.toContain("assistedRight");
+  });
+
+  it("keeps the chip on any exercise whose set already has it, so it can be turned off", () => {
+    expect(styleTagsFor("Pull-up", ["assistedRight"])).toContain("assisted");
+  });
+
+  it("swaps the side and keeps the other tags", () => {
+    expect(withAssist(["hard", "assisted"], "right")).toEqual(["hard", "assistedRight"]);
+    expect(withAssist(["assistedLeft", "paused"], null)).toEqual(["paused"]);
+    expect(assistSide(["assistedRight"])).toBe("right");
+    expect(assistSide(["assisted"])).toBe("both");
+    expect(assistSide(["hard"])).toBeNull();
+  });
+
+  it("turns every side off from the chip, and on for both sides", () => {
+    expect(toggleTag({ tags: ["assistedLeft"], pain: [] }, "assisted").tags).toEqual([]);
+    expect(toggleTag(EMPTY_TAGS, "assisted").tags).toEqual(["assisted"]);
+  });
+
+  it("stores the side in the tag and labels it", () => {
+    const stored = serializeSetTags({ tags: ["assistedRight"], pain: [] });
+    expect(stored).toBe('["assistedRight"]');
+    expect(tagLabels(parseSetTags(stored))[0].text).toBe("Used assistance (R)");
   });
 });

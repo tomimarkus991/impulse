@@ -18,6 +18,10 @@ export const STYLE_TAGS = [
   "paused",
   "partialRange",
   "kipping",
+  // Held a bar or door frame. One chip; the side is part of the name, so it travels as one tag
+  "assisted",
+  "assistedLeft",
+  "assistedRight",
 ] as const;
 export const TAGS = [...FEEL_TAGS, ...STYLE_TAGS] as const;
 export type Tag = (typeof TAGS)[number];
@@ -50,6 +54,9 @@ export const TAG_LABEL: Record<Tag, string> = {
   paused: "Paused",
   partialRange: "Partial range",
   kipping: "Kipping",
+  assisted: "Used assistance",
+  assistedLeft: "Used assistance (L)",
+  assistedRight: "Used assistance (R)",
 };
 
 export const TAG_COLOR: Record<Tag, string> = {
@@ -64,7 +71,12 @@ export const TAG_COLOR: Record<Tag, string> = {
   paused: "#64D2FF",
   partialRange: "#AC8E68",
   kipping: "#FF6482",
+  assisted: "#30B0C7",
+  assistedLeft: "#30B0C7",
+  assistedRight: "#30B0C7",
 };
+
+const ASSIST_HINT = "Held a bar, door frame or other support with your hands.";
 
 /** What each "How you did it" tag means, shown under the chips once one is picked */
 export const STYLE_HINT: Record<StyleTag, string> = {
@@ -74,6 +86,9 @@ export const STYLE_HINT: Record<StyleTag, string> = {
   paused: "Held still 1–2 s at the bottom or hardest point of each rep.",
   partialRange: "Didn't use the full range, e.g. half reps.",
   kipping: "Swung or drove with the hips to help the rep, e.g. kipping pull-ups.",
+  assisted: ASSIST_HINT,
+  assistedLeft: ASSIST_HINT,
+  assistedRight: ASSIST_HINT,
 };
 
 /**
@@ -90,6 +105,41 @@ export const isStyleTag = (tag: Tag): tag is StyleTag =>
 export const withStyle = (current: SetTags, style: StyleTag[]): SetTags => {
   const tags = [...current.tags.filter(t => !isStyleTag(t)), ...style];
   return { tags: TAGS.filter(t => tags.includes(t)), pain: current.pain };
+};
+
+/** "Used assistance" on both sides, or one side of a per-side set */
+export const ASSIST_TAGS = ["assisted", "assistedLeft", "assistedRight"] as const;
+export type AssistTag = (typeof ASSIST_TAGS)[number];
+export type AssistSide = "left" | "right" | "both";
+
+const isAssist = (tag: string): tag is AssistTag =>
+  (ASSIST_TAGS as readonly string[]).includes(tag);
+
+// Moves you can do holding on with a hand: every pistol squat variation and the dragon squat
+const ASSISTABLE = /pistol|dragon squat/i;
+
+/**
+ * The "How you did it" chips for an exercise: the side variants of "Used assistance" never get a
+ * chip of their own, and the chip shows only on moves you can hold on through (or when the set
+ * already has it, so it can be turned off).
+ */
+export const styleTagsFor = (exerciseName: string, on: readonly Tag[] = []): StyleTag[] =>
+  STYLE_TAGS.filter(
+    t => !isAssist(t) || (t === "assisted" && (ASSISTABLE.test(exerciseName) || on.some(isAssist)))
+  );
+
+/** Which side "Used assistance" is on, null when it is off */
+export const assistSide = (tags: readonly Tag[]): AssistSide | null => {
+  const tag = tags.find(isAssist);
+  return tag === "assistedLeft" ? "left" : tag === "assistedRight" ? "right" : tag ? "both" : null;
+};
+
+/** `tags` with "Used assistance" on `side` (null turns it off), in TAGS order */
+export const withAssist = <T extends Tag>(tags: readonly T[], side: AssistSide | null): T[] => {
+  const tag: AssistTag =
+    side === "left" ? "assistedLeft" : side === "right" ? "assistedRight" : "assisted";
+  const next: Tag[] = [...tags.filter(t => !isAssist(t)), ...(side ? [tag] : [])];
+  return TAGS.filter(t => next.includes(t)) as T[];
 };
 
 const isTag = (s: string): s is Tag => (TAGS as readonly string[]).includes(s);
@@ -130,6 +180,12 @@ export const tagsOnConfirm = (picked: string | undefined, style: StyleTag[] | un
 
 /** Turns one tag on or off, keeping TAGS order; turning Pain off forgets where. */
 export const toggleTag = (current: SetTags, tag: Tag): SetTags => {
+  // Any side of "Used assistance" counts as on: the chip turns them all off, or on for both sides
+  if (isAssist(tag))
+    return {
+      ...current,
+      tags: withAssist(current.tags, assistSide(current.tags) ? null : "both"),
+    };
   if (current.tags.includes(tag)) {
     return {
       tags: current.tags.filter(t => t !== tag),

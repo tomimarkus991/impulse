@@ -2,6 +2,7 @@ import { Icon, isControlIcon, type IconName } from "../../src/components/ui/Icon
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, Keyboard, KeyboardAvoidingView, Pressable, View } from "react-native";
+import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import Animated, {
   Easing,
   FadeIn,
@@ -14,6 +15,7 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  type SharedValue,
 } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { ExerciseForm } from "../../src/components/exercises/ExerciseForm";
@@ -559,6 +561,15 @@ export default function TemplateEditorScreen() {
       removeTemplateItems(ids)
     );
   };
+  // One card's Remove (swiped or in the open card): gone at once, with Undo instead of a question
+  const removeOne = (item: SelectTemplateItem) => {
+    setOpenIds(o => o.filter(id => id !== item.id));
+    setSelected(s => s.filter(x => x !== item.id));
+    const touched = [item.id, ...loneAfterRemove(items, [item.id])];
+    withUndo(`${byId.get(item.exerciseId)?.name ?? "Exercise"} removed`, 1, touched, () =>
+      removeTemplateItems([item.id])
+    );
+  };
   const resting = items.filter(i => takesRest(i.section, kindOf(i)));
   const applyRestForAll = (restSec: number | null) => {
     setRestForAll(false);
@@ -741,39 +752,42 @@ export default function TemplateEditorScreen() {
                     cardLayout(item.id, e.nativeEvent.layout.y, e.nativeEvent.layout.height)
                   }
                 >
-                  <TemplateItemCard
-                    item={item}
-                    exercise={byId.get(item.exerciseId)}
-                    selected={selected.includes(item.id)}
-                    selecting={selectMode}
-                    selectable={item.id !== copySource}
-                    open={!selectMode && openIds.includes(item.id)}
-                    onToggleOpen={() => toggleOpen(item.id)}
-                    onToggleSelect={() =>
-                      setSelected(s =>
-                        s.includes(item.id) ? s.filter(x => x !== item.id) : [...s, item.id]
-                      )
-                    }
-                    onChange={c => change(item, c)}
-                    // At a section's edge an arrow carries it into the next section
-                    onMove={d => applyLayout(moveAcross(items, item.id, d))}
-                    onRemove={async () => {
-                      dismissUndo();
-                      await removeTemplateItem(item.id);
-                      setSelected(s => s.filter(x => x !== item.id));
-                      reload();
-                    }}
-                    onCopy={() => {
-                      setOpenIds([]);
-                      setPlacing(item.id);
-                    }}
-                    canMoveUp={canMove(items, item.id, -1)}
-                    canMoveDown={canMove(items, item.id, 1)}
-                    bands={activeBands}
-                    bandNames={bandNames}
-                    onAddBands={() => setAddingBands(true)}
-                    prep={isPrepBefore(items, item.id)}
-                  />
+                  <ReanimatedSwipeable
+                    {...SWIPE}
+                    enabled={!selectMode && !placing}
+                    renderRightActions={progress => (
+                      <RemoveAction progress={progress} onPress={() => removeOne(item)} />
+                    )}
+                  >
+                    <TemplateItemCard
+                      item={item}
+                      exercise={byId.get(item.exerciseId)}
+                      selected={selected.includes(item.id)}
+                      selecting={selectMode}
+                      selectable={item.id !== copySource}
+                      open={!selectMode && openIds.includes(item.id)}
+                      onToggleOpen={() => toggleOpen(item.id)}
+                      onToggleSelect={() =>
+                        setSelected(s =>
+                          s.includes(item.id) ? s.filter(x => x !== item.id) : [...s, item.id]
+                        )
+                      }
+                      onChange={c => change(item, c)}
+                      // At a section's edge an arrow carries it into the next section
+                      onMove={d => applyLayout(moveAcross(items, item.id, d))}
+                      onRemove={() => removeOne(item)}
+                      onCopy={() => {
+                        setOpenIds([]);
+                        setPlacing(item.id);
+                      }}
+                      canMoveUp={canMove(items, item.id, -1)}
+                      canMoveDown={canMove(items, item.id, 1)}
+                      bands={activeBands}
+                      bandNames={bandNames}
+                      onAddBands={() => setAddingBands(true)}
+                      prep={isPrepBefore(items, item.id)}
+                    />
+                  </ReanimatedSwipeable>
                 </Animated.View>,
               ]),
               ...(addWarmup
@@ -1228,3 +1242,41 @@ const PrepRow = ({
     </Pressable>
   </View>
 );
+
+// Swipe left like a set in a workout: a short pull opens Remove, no swipe from the left
+const SWIPE = {
+  friction: 2,
+  rightThreshold: 40,
+  overshootRight: false,
+  dragOffsetFromRight: -30,
+  dragOffsetFromLeft: 10000,
+} as const;
+
+/**
+ * Behind a swiped exercise card: takes it out of the routine (with Undo). Hidden until the swipe
+ * starts, or its red shows past the closed card's rounded corners.
+ */
+const RemoveAction = ({
+  progress,
+  onPress,
+}: {
+  progress: SharedValue<number>;
+  onPress: () => void;
+}) => {
+  const style = useAnimatedStyle(() => ({ opacity: progress.value > 0.01 ? 1 : 0 }));
+  return (
+    <Animated.View style={[{ flexDirection: "row" }, style]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Remove exercise"
+        onPress={onPress}
+        className="items-center justify-center ml-2 rounded-xl w-[84px] bg-[#3a2321]"
+      >
+        <Icon name="trash" size={20} color="#ff6961" />
+        <P className="text-[13px] text-[#ff6961]" fontFamily="Rubik-Medium">
+          Remove
+        </P>
+      </Pressable>
+    </Animated.View>
+  );
+};

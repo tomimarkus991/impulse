@@ -77,7 +77,6 @@ describe("library progressions", () => {
       "Pistol squat negative to bench",
       "Box pistol squat",
       "Elevated pistol squat",
-      "Assisted pistol squat",
       "Pistol squat negative",
       "Pistol squat",
     ]);

@@ -100,14 +100,14 @@ const pairs = <T,>(list: T[]) =>
   Array.from({ length: Math.ceil(list.length / 2) }, (_, i) => list.slice(i * 2, i * 2 + 2));
 
 /**
- * Every build but production: a camera on the exercises to film first (priority 1), until it has
- * its own photo. The rest wait their turn without a mark.
+ * Every build but production: a camera on each exercise without a picture yet (its own or the
+ * library's), until it gets one.
  */
-const PriorityBadge = ({ exercise }: { exercise: SelectExercise }) => {
+const NoPictureBadge = ({ exercise }: { exercise: SelectExercise }) => {
   if (!toFilm?.(exercise)) return null;
   return (
     <View
-      accessibilityLabel="Film this one first"
+      accessibilityLabel="No picture yet"
       style={{
         position: "absolute",
         top: 9,
@@ -190,7 +190,7 @@ const ExerciseCard = React.memo(function ExerciseCard({
           </P>
         </View>
       </Pressable>
-      <PriorityBadge exercise={exercise} />
+      <NoPictureBadge exercise={exercise} />
       {onToggle && (
         <CornerButton
           icon={added ? "check" : "add"}

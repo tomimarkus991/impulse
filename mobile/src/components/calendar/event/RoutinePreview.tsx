@@ -13,18 +13,22 @@ import { SECTION_LABEL } from "../../../workout/labels";
 import { P } from "../../P";
 
 /**
- * The day's routine folded into one row; tapping it unfolds the whole list, read-only, so the
- * sheet stays about the day (start or skip) and the list is there when you want it.
+ * The day's routine, read-only. Before a start it is laid out open, to skim before Start;
+ * otherwise it folds into one row that unfolds on a tap.
  */
 export const RoutinePreview = ({
   items,
   exercises,
+  folded = true,
 }: {
   /** Already in layout order (sortLayout) */
   items: SelectTemplateItem[];
   exercises: SelectExercise[];
+  /** false: always open, without the fold row */
+  folded?: boolean;
 }) => {
-  const [open, setOpen] = useState(false);
+  const [unfolded, setUnfolded] = useState(false);
+  const open = !folded || unfolded;
   const byId = new Map(exercises.map(e => [e.id, e]));
   const sections = (Object.keys(SECTION_LABEL) as Section[])
     .map(section => ({ section, rows: items.filter(i => i.section === section) }))
@@ -33,18 +37,20 @@ export const RoutinePreview = ({
 
   return (
     <View className="rounded-[16px] bg-[#2c2c2b]">
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        accessibilityLabel={open ? `Hide the ${count}` : `Show the ${count}`}
-        onPress={() => setOpen(o => !o)}
-        className="flex-row items-center px-4 py-3.5"
-      >
-        <P className="flex-1 text-[15px]">{count}</P>
-        <Icon name={open ? "chevron-up" : "chevron-down"} size={18} color="#a1a1a6" />
-      </Pressable>
+      {folded && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          accessibilityLabel={open ? `Hide the ${count}` : `Show the ${count}`}
+          onPress={() => setUnfolded(o => !o)}
+          className="flex-row items-center px-4 py-3.5"
+        >
+          <P className="flex-1 text-[15px]">{count}</P>
+          <Icon name={open ? "chevron-up" : "chevron-down"} size={18} color="#a1a1a6" />
+        </Pressable>
+      )}
       {open && (
-        <View className="gap-3 px-4 pt-3 pb-4 border-t border-[#3a3a39]">
+        <View className={`gap-3 px-4 pb-4 ${folded ? "pt-3 border-t border-[#3a3a39]" : "pt-3.5"}`}>
           {sections.map(({ section, rows }) => {
             // Name the letters once per section, so "A" reads as a superset
             const groups = [...new Set(rows.map(r => r.supersetGroup).filter(Boolean))];

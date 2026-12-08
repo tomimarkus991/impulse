@@ -46,6 +46,7 @@ import { RollingNumber } from "../ui/RollingNumber";
 import { showFilmingTools } from "../../utils/buildVariant";
 import { SlidingTabs } from "../ui/SlidingTabs";
 import { SheetScrollView } from "../ui/Sheet";
+import { Icon, type IconName } from "../ui/Icon";
 import { EquipmentIcon } from "./EquipmentIcon";
 import { LevelBars } from "./LevelBars";
 import { LabeledBody, type BodyMode, type BodySide } from "./LabeledBody";
@@ -115,15 +116,15 @@ const AnyOf = <T extends string>({
   />
 );
 
-/** Each kind's emoji, colour when picked, and a sample of what it logs, for first-timers */
-const KIND_LOOK: Record<ExerciseKind, { emoji: string; color: string; example: string }> = {
-  reps: { emoji: "🔁", color: "#30D158", example: "3 × 10" },
-  time: { emoji: "⏸", color: "#64d2ff", example: "0:30" },
-  duration: { emoji: "⏱", color: "#FFD60A", example: "20 min" },
-  distance: { emoji: "📍", color: "#FF9F0A", example: "5 km" },
+/** Each kind's icon, colour when picked, and a sample of what it logs, for first-timers */
+const KIND_LOOK: Record<ExerciseKind, { icon: IconName; color: string; example: string }> = {
+  reps: { icon: "refresh", color: "#30D158", example: "3 × 10" },
+  time: { icon: "timer", color: "#64d2ff", example: "0:30" },
+  duration: { icon: "clock", color: "#FFD60A", example: "20 min" },
+  distance: { icon: "marker", color: "#FF9F0A", example: "5 km" },
 };
 
-/** A "Logged as" tile: the Pattern tile's lip, with an emoji, a sample and a count. */
+/** A "Logged as" tile: the Pattern tile's lip, with an icon, a sample and a count. */
 const KindTile = ({
   kind,
   count,
@@ -135,7 +136,7 @@ const KindTile = ({
   selected: boolean;
   onPress: () => void;
 }) => {
-  const { emoji, color, example } = KIND_LOOK[kind];
+  const { icon, color, example } = KIND_LOOK[kind];
   return (
     <Pressable
       accessibilityRole="button"
@@ -161,9 +162,10 @@ const KindTile = ({
             paddingHorizontal: 11,
           }}
         >
-          <P className="text-[20px]" accessible={false}>
-            {emoji}
-          </P>
+          {/* On a dark disc, so the icon keeps its colours on the picked tile's colour too */}
+          <View className="items-center justify-center w-8 h-8 rounded-full bg-[#1f1f1e]">
+            <Icon name={icon} size={20} />
+          </View>
           <View className="flex-1">
             <P
               className="text-[14px]"
@@ -392,7 +394,7 @@ const activeFilters = (f: ExerciseFilter): ActiveFilter[] => {
       ? [
           {
             id: "film",
-            label: "To film",
+            label: "No picture",
             remove: (g: ExerciseFilter) => ({ ...g, toFilmOnly: false }),
           },
         ]
@@ -597,7 +599,7 @@ export const ExerciseFilterPanel = ({
         : new Map<string, number>(),
     [contentTab, exercises, counted]
   );
-  // How many the "To film first" switch would show, with the other filters kept
+  // How many the "No picture" switch would show, with the other filters kept
   const toFilmCount = useMemo(
     () =>
       contentTab === "more" && toFilm
@@ -740,7 +742,7 @@ export const ExerciseFilterPanel = ({
             {(
               [
                 ...(showFilmingTools
-                  ? [["toFilmOnly", `🎥 To film first · ${toFilmCount}`] as const]
+                  ? [["toFilmOnly", `No picture · ${toFilmCount}`] as const]
                   : []),
                 ["warmupOnly", "Warm-up exercises only"],
                 ["mineOnly", "My exercises only"],
@@ -752,10 +754,13 @@ export const ExerciseFilterPanel = ({
                 key={key}
                 className="flex-row items-center justify-between border-b border-[#2e2e2d] py-2.5"
               >
-                <P className="text-[15px]">{label}</P>
+                <View className="flex-row items-center gap-2">
+                  {key === "toFilmOnly" && <Icon name="video" size={18} />}
+                  <P className="text-[15px]">{label}</P>
+                </View>
                 <Switch
                   accessibilityLabel={
-                    key === "toFilmOnly" ? `To film first, ${toFilmCount} exercises` : label
+                    key === "toFilmOnly" ? `No picture, ${toFilmCount} exercises` : label
                   }
                   value={draft[key]}
                   onValueChange={v => set({ [key]: v })}

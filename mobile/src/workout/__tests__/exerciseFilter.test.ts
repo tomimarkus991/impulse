@@ -147,25 +147,24 @@ describe("matchesFilter", () => {
   });
 });
 
-describe("to film first", () => {
-  // Only "first" is priority 1; "later" waits; "shot" has its photo; "mine" has no priority
-  const priority = (id: string) => ({ first: 1, later: 2, shot: 1, coreFirst: 1 })[id] ?? null;
+describe("no picture", () => {
+  // "shot" has its photo; the rest, library or the user's own, have none
   const hasPhoto = (e: SelectExercise) => e.image != null;
-  const toFilm = (e: SelectExercise) => isToFilm(e, priority, hasPhoto);
+  const toFilm = (e: SelectExercise) => isToFilm(e, hasPhoto);
   const first = ex("first");
   const later = ex("later");
   const shot = ex("shot", { image: "shot.jpg" });
   const list = [first, later, shot, mine];
 
-  it("is a priority 1 exercise without its photo", () => {
-    expect(list.filter(toFilm).map(e => e.id)).toEqual(["first"]);
+  it("is any exercise without a picture", () => {
+    expect(list.filter(toFilm).map(e => e.id)).toEqual(["first", "later", "mine"]);
   });
 
-  it("keeps only the exercises to film first", () => {
+  it("keeps only the exercises without a picture", () => {
     const pick = (filter: ExerciseFilter) =>
       list.filter(e => matchesFilter(e, filter, lookup, undefined, toFilm)).map(e => e.id);
-    expect(pick(f({ toFilmOnly: true }))).toEqual(["first"]);
-    expect(pick(f({ toFilmOnly: true, patterns: ["core"] }))).toEqual([]);
+    expect(pick(f({ toFilmOnly: true }))).toEqual(["first", "later", "mine"]);
+    expect(pick(f({ toFilmOnly: true, patterns: ["core"] }))).toEqual(["mine"]);
   });
 
   it("is ignored without the filming tools", () => {
@@ -181,7 +180,7 @@ describe("to film first", () => {
       e => (toFilm(e) ? "yes" : null),
       toFilm
     );
-    expect(counts.get("yes")).toBe(1);
+    expect(counts.get("yes")).toBe(2);
   });
 
   it("counts as one active filter", () => {

@@ -246,6 +246,7 @@ export const ExerciseMenuSheet = ({
   exercises,
   onChangeStep,
   onSwap,
+  onAddWarmup,
   onSkip,
   onLoad,
   rest,
@@ -267,6 +268,8 @@ export const ExerciseMenuSheet = ({
   onChangeStep: (exercise: SelectExercise) => void;
   /** "Swap exercise": picks any exercise for some of the sets left; hidden when not given */
   onSwap?: () => void;
+  /** "Add warm-up": opens the sheet to pick warm-up sets by hand; hidden when not given */
+  onAddWarmup?: () => void;
   /** "Skip today" with a note and, unless it was just skipped, the spots it was skipped for */
   onSkip: (note: string, skip: SkipPain | null) => void;
   /** Sets one kg for the sets not logged yet */
@@ -444,6 +447,14 @@ export const ExerciseMenuSheet = ({
                 icon="superset"
                 label={`Superset with ${joinName}`}
                 onPress={() => onSuperset("join")}
+              />
+            )}
+            {onAddWarmup && (
+              <Row
+                icon="flame"
+                label="Add warm-up"
+                description="Easier sets before your first set"
+                onPress={onAddWarmup}
               />
             )}
             {ladders.length > 0 && (

@@ -158,6 +158,7 @@ export type StepExercise = {
   kind: string;
   pattern: string | null;
   warmupExerciseId: string | null;
+  perSide: boolean;
 };
 
 /**
@@ -186,7 +187,10 @@ export const warmupStep = <T extends StepExercise>(exercise: T, steps: T[]): T |
  * easier step of its ladder: 8 then 5 easy reps, or holds of about 60 % and 40 % of today's time.
  * Only the last set when the same pattern already worked today.
  */
-export const stepWarmupSets = (input: WarmupInput, step: { id: string }): SetDraft[] => {
+export const stepWarmupSets = (
+  input: WarmupInput,
+  step: { id: string; perSide: boolean }
+): SetDraft[] => {
   const seg = input.first?.segments[0];
   if (!seg || seg.bands.length || (seg.loadKg ?? 0) > 0) return [];
   if (input.earlier.some(e => e.exerciseId === input.exerciseId)) return [];
@@ -197,21 +201,39 @@ export const stepWarmupSets = (input: WarmupInput, step: { id: string }): SetDra
         ? [8, 5]
         : [];
   const same = input.earlier.some(e => e.pattern === input.pattern);
-  return (same ? amounts.slice(-1) : amounts).map(n => ({
-    warmup: true,
-    asExerciseId: step.id,
-    segments: [
+  return (same ? amounts.slice(-1) : amounts).map(n =>
+    onStep(
       {
-        kind: "full",
-        side: seg.side,
-        reps: seg.seconds != null ? null : n,
-        seconds: seg.seconds != null ? n : null,
-        loadKg: null,
-        bands: [],
+        warmup: true,
+        segments: [
+          {
+            kind: "full",
+            side: "both",
+            reps: seg.seconds != null ? null : n,
+            seconds: seg.seconds != null ? n : null,
+            loadKg: null,
+            bands: [],
+          },
+        ],
       },
-    ],
-  }));
+      step
+    )
+  );
 };
+
+/**
+ * A warm-up set done as a step, in that step's sides: left and right for a one-leg step, else both
+ * at once. The sides come from the step, not from the exercise it warms up (a one-leg Elevated
+ * pistol squat warms up on two-leg Bodyweight squats).
+ */
+export const onStep = (set: SetDraft, step: { id: string; perSide: boolean }): SetDraft => ({
+  ...set,
+  asExerciseId: step.id,
+  segments: (step.perSide ? (["left", "right"] as const) : (["both"] as const)).map(side => ({
+    ...set.segments[0],
+    side,
+  })),
+});
 
 /** The stored warm-up plan: null untouched, [] dismissed, else the sets ＋ planned. */
 export const parseWarmupPlan = (text: string | null): SetDraft[] | null => {

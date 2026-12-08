@@ -1,5 +1,12 @@
 import { describe, expect, it } from "@jest/globals";
-import { isCalisthenics, isWarmup } from "../seed/library";
+import {
+  isCalisthenics,
+  isWarmup,
+  libraryPhotos,
+  licenseName,
+  licenseUrl,
+  photoCredit,
+} from "../seed/library";
 import seed from "../seed/exercises.json";
 
 const id = (name: string) => seed.find(e => e.name === name)!.id;
@@ -26,7 +33,13 @@ describe("isCalisthenics", () => {
 
 describe("isWarmup", () => {
   it("marks the warm-up exercises, old and new", () => {
-    for (const name of ["Arm Circles", "Jumping jacks", "Scapular pull-up", "Cossack squat"])
+    for (const name of [
+      "Arm Circles",
+      "Jumping jacks",
+      "Scapular pull-up",
+      "Cossack squat",
+      "Bodyweight Squat",
+    ])
       expect([name, isWarmup(id(name))]).toEqual([name, true]);
   });
 
@@ -69,6 +82,21 @@ describe("progression ladders", () => {
   it("no longer lists Handstand Push-Ups, merged into Freestanding HSPU by migration 0026", () => {
     expect(ids.has("f133b91c-1429-5981-b22b-8fa9295ac1b4")).toBe(false);
   });
+
+  it("no longer lists Scapular depression, merged into Scapular pull-up by migration 0051", () => {
+    expect(ids.has("6fca74c1-8b60-4e7f-81c0-4fc52ba8b47e")).toBe(false);
+  });
+
+  it("no longer lists Assisted pistol squat, now the Used assistance tag (migration 0052)", () => {
+    expect(ids.has("2eef32af-4fd6-4519-a5bf-ac1e24d3fdc7")).toBe(false);
+  });
+});
+
+describe("band shoulder warm-ups", () => {
+  it("are horizontal pulls, not overhead presses", () => {
+    expect(seed.find(e => e.name === "Band Pull Apart")!.pattern).toBe("horizontal_pull");
+    expect(seed.find(e => e.name === "Band external rotation")!.pattern).toBe("horizontal_pull");
+  });
 });
 
 describe("Reverse deadlift", () => {
@@ -84,5 +112,76 @@ describe("Reverse deadlift", () => {
 
   it("comes in a new batch so phones that have the app receive it", () => {
     expect(plain.batch).toBe(Math.max(...seed.filter(e => e !== plain).map(e => e.batch)) + 1);
+  });
+});
+
+describe("photo licences", () => {
+  it("names and links each wger licence", () => {
+    expect(licenseName("CC-BY-SA 4")).toBe("CC BY-SA 4.0");
+    expect(licenseUrl("CC-BY-SA 4")).toBe("https://creativecommons.org/licenses/by-sa/4.0/");
+    expect(licenseUrl("CC-BY-SA 3")).toBe("https://creativecommons.org/licenses/by-sa/3.0/");
+  });
+  it("has a link for every licence in the seed's credited photos", () => {
+    for (const e of seed)
+      for (const p of libraryPhotos(e.id))
+        if (p.source === "wger") expect(licenseUrl(p.license)).not.toBeNull();
+  });
+});
+
+describe("library photos", () => {
+  it("keeps free-exercise-db's start and end photos, uncredited", () => {
+    const photos = libraryPhotos(id("Dip"));
+    expect(photos.map(p => p.url)).toEqual([
+      "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Parallel_Bar_Dip/0.jpg",
+      "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Parallel_Bar_Dip/1.jpg",
+    ]);
+    expect(photoCredit(photos)).toBeNull();
+  });
+  it("shows every wger photo where free-exercise-db has none, with its credit", () => {
+    const photos = libraryPhotos(id("Leg raise"));
+    expect(photos).toHaveLength(2);
+    expect(photos.every(p => p.source === "wger")).toBe(true);
+    expect(photoCredit(photos)).toBe("wger · Everkinetic · CC BY-SA 3");
+  });
+  it("lists each author and licence once, and leaves out a missing author", () => {
+    expect(
+      photoCredit([
+        {
+          source: "wger",
+          url: "a",
+          page: "p",
+          license: "CC-BY-SA 4",
+          author: "gustavo5",
+          ai: false,
+        },
+        {
+          source: "wger",
+          url: "b",
+          page: "p",
+          license: "CC-BY-SA 3",
+          author: "Everkinetic",
+          ai: false,
+        },
+        {
+          source: "wger",
+          url: "c",
+          page: "p",
+          license: "CC-BY-SA 3",
+          author: "Everkinetic",
+          ai: false,
+        },
+        { source: "wger", url: "d", page: "p", license: "CC-BY-SA 4", author: null, ai: true },
+      ])
+    ).toBe("wger · gustavo5 · Everkinetic · CC BY-SA 4, CC BY-SA 3");
+  });
+  it("keeps each matched photo's source page, licence and author in the seed", () => {
+    const listed = seed.flatMap(e =>
+      "photos" in e ? (e.photos as { page: string; license: string }[]) : []
+    );
+    expect(listed.length).toBeGreaterThan(40);
+    expect(listed.every(p => p.page.startsWith("https://") && p.license)).toBe(true);
+  });
+  it("has none for an exercise without a match", () => {
+    expect(libraryPhotos(id("Front lever"))).toEqual([]);
   });
 });

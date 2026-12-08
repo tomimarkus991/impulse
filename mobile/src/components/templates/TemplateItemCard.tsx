@@ -16,7 +16,7 @@ import { formatTarget, MAX_TARGET } from "../../workout/formatTarget";
 import { SECTION_LABEL } from "../../workout/labels";
 import { KG_STEP, usesBar } from "../../workout/plates";
 import { SETS_MAX, stepTargets, type TargetField, type Targets } from "../../workout/targetStep";
-import { goalOf, REP_GOALS, type RepGoal } from "../../workout/repGoal";
+import { goalOf, GOALS, type Goal } from "../../workout/repGoal";
 import { loadsFor, parseSetLoads, setLoadsChanges } from "../../workout/setLoads";
 import { bandsFor, parseSetBands, setBandsText } from "../../workout/setBands";
 import type { Load } from "../../workout/setBlocks";
@@ -389,14 +389,14 @@ const SetsRepsFields = ({
     set(next);
   };
 
-  const reps = kind === "reps";
-  const goal = goalOf(shown.min, shown.max);
+  // Reps pick a rep goal, holds a hold goal; other kinds keep plain min / max rows
+  const goalKind = kind === "reps" || kind === "time" ? kind : null;
+  const goal = goalOf(shown.min, shown.max, goalKind ?? "reps");
   // Open when the range fits no goal; stays open if stepping lands on one
   const [customOpen, setCustomOpen] = useState(
-    () => goalOf(item.targetMin, item.targetMax) === "custom"
+    () => goalOf(item.targetMin, item.targetMax, goalKind ?? "reps") === "custom"
   );
-  const pick = (g: RepGoal) =>
-    set({ ...latest.current, min: REP_GOALS[g].min, max: REP_GOALS[g].max }, true);
+  const pick = (g: Goal) => set({ ...latest.current, min: GOALS[g].min, max: GOALS[g].max }, true);
 
   const hasMax = kind === "reps" || kind === "time";
   const isMax = shown.max === MAX_TARGET;
@@ -450,12 +450,13 @@ const SetsRepsFields = ({
     </>
   );
 
-  if (reps)
+  if (goalKind)
     return (
       <>
         <CardSection title="Sets">{setsRow}</CardSection>
         <CardSection title="What are you training?">
           <RepGoalTiles
+            kind={goalKind}
             selected={goal === "custom" ? null : goal}
             onPick={pick}
             customOpen={customOpen}

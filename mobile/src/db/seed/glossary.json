@@ -1,0 +1,341 @@
+{
+  "Archer": {
+    "definition": "A one-sided version where one arm works and the other stays straight to the side.",
+    "variants": []
+  },
+  "Back lever": {
+    "definition": "Hanging from a bar with straight arms and holding your straight body level, face down.",
+    "variants": [],
+    "exercise": "9b1234c9-d42b-4a7e-ac57-8ef8b2dfa034"
+  },
+  "Biceps": {
+    "definition": "The muscle on the front of your upper arm that bends the elbow.",
+    "variants": [
+      "bicep"
+    ]
+  },
+  "Chin-up": {
+    "definition": "A pull-up with palms facing you.",
+    "variants": [],
+    "exercise": "75317289-2da4-4bc0-b605-857314b7e965"
+  },
+  "Compression": {
+    "definition": "Folding your legs tight to your chest using your abs and hip flexors.",
+    "variants": []
+  },
+  "Counterweight": {
+    "definition": "Something you move to the other side to balance your weight.",
+    "variants": []
+  },
+  "Dead hang": {
+    "definition": "Hanging from a bar with straight arms and relaxed body.",
+    "variants": [
+      "full hang"
+    ],
+    "exercise": "79054f82-9016-4925-81a9-504b3cd3cfab"
+  },
+  "Depressed shoulders": {
+    "definition": "Shoulders pulled down, away from your ears. On a bar it turns a loose hang into an active one.",
+    "variants": [
+      "depress",
+      "depressed",
+      "depressing",
+      "depression",
+      "scapular depression"
+    ]
+  },
+  "Dip bars": {
+    "definition": "Two parallel bars at about hip height that you hold to support yourself on straight arms.",
+    "variants": []
+  },
+  "Engage your core": {
+    "definition": "Tense your middle as if bracing for a light poke in the stomach, while still breathing.",
+    "variants": [
+      "core engaged",
+      "engage core",
+      "core engagement"
+    ]
+  },
+  "Explosive": {
+    "definition": "Moving as fast and hard as you can.",
+    "variants": [
+      "explosively"
+    ]
+  },
+  "False grip": {
+    "definition": "A grip with the wrist on top of the bar or rings, palm wrapped over, instead of hanging from the fingers. It makes the move from pulling to pushing in a muscle-up possible.",
+    "variants": []
+  },
+  "Fast muscle fibres": {
+    "definition": "Muscle fibres that make quick, powerful moves but tire fast.",
+    "variants": []
+  },
+  "Flaring": {
+    "definition": "Elbows pointing out wide to the sides instead of staying near your body.",
+    "variants": []
+  },
+  "Freestanding handstand": {
+    "definition": "A handstand held in balance without a wall.",
+    "variants": [],
+    "exercise": "ec2f7509-3cc7-47eb-a85f-9d4b29152543"
+  },
+  "Front lever": {
+    "definition": "Hanging from a bar with straight arms and holding your straight body level, face up.",
+    "variants": [],
+    "exercise": "e954e80d-690f-4866-9f50-6754aed8f371"
+  },
+  "Glutes": {
+    "definition": "Your bottom muscles.",
+    "variants": [
+      "glute"
+    ]
+  },
+  "Hamstrings": {
+    "definition": "The muscles on the back of your thighs.",
+    "variants": [
+      "hamstring"
+    ]
+  },
+  "Handstand push-up": {
+    "definition": "Lowering your head toward the floor and pushing back up while in a handstand.",
+    "variants": []
+  },
+  "Hip extension": {
+    "definition": "Straightening the hips so body and thighs form a line.",
+    "variants": []
+  },
+  "Hip flexors": {
+    "definition": "The muscles at the front of your hips that lift your legs.",
+    "variants": [
+      "hip flexor"
+    ]
+  },
+  "Hollow body": {
+    "definition": "A curved body shape like a shallow banana: lower back pressed flat, ribs pulled down, legs together and straight. Most bar and floor skills use it to keep the body stiff.",
+    "variants": [
+      "hollow",
+      "hollow body position",
+      "hollow position",
+      "hollow shape"
+    ],
+    "exercise": "910ec5cd-f763-41cc-af68-24f2d988981e"
+  },
+  "Inverted": {
+    "definition": "Upside down.",
+    "variants": []
+  },
+  "Iron cross": {
+    "definition": "A ring hold with arms straight out to the sides and the body hanging straight.",
+    "variants": [],
+    "exercise": "4ee173f5-31e4-5ee4-b3f8-c3d0861365f1"
+  },
+  "Kipping": {
+    "definition": "Swinging the legs or hips to throw the body up, so momentum does part of the work. Strict reps use no swing.",
+    "variants": [
+      "kip"
+    ]
+  },
+  "L-sit": {
+    "definition": "Holding yourself up on straight arms with straight legs out in front, level with the floor.",
+    "variants": [
+      "l-sit"
+    ],
+    "exercise": "022795d2-fb0a-454a-a753-c2df59291317"
+  },
+  "Lats": {
+    "definition": "The big wing-shaped muscles on the sides of your back. They pull your arms down toward your hips, so they do most of the work in pull-ups and levers.",
+    "variants": [
+      "lat"
+    ]
+  },
+  "Lockout": {
+    "definition": "The end of a rep with the arms or legs fully straight.",
+    "variants": [
+      "lock out",
+      "locked out"
+    ]
+  },
+  "Maltese": {
+    "definition": "A ring hold with the body level just above ring height and arms spread wide.",
+    "variants": []
+  },
+  "Manna": {
+    "definition": "An extreme sitting hold where the legs are raised high and the hips go behind the hands.",
+    "variants": []
+  },
+  "Mixed grip": {
+    "definition": "One palm facing you and the other facing away.",
+    "variants": []
+  },
+  "Muscle-up": {
+    "definition": "Pulling up over a bar or rings and pushing into a support on top in one move.",
+    "variants": [
+      "muscle up",
+      "muscle-ups",
+      "muscle ups"
+    ]
+  },
+  "Negative": {
+    "definition": "The lowering part of a movement, done slowly on purpose.",
+    "variants": []
+  },
+  "Neutral grip": {
+    "definition": "Holding handles with palms facing each other.",
+    "variants": []
+  },
+  "Neutral neck": {
+    "definition": "Head in line with your spine, not tipped back or tucked down.",
+    "variants": [
+      "neck neutral",
+      "neutral gaze"
+    ]
+  },
+  "Obliques": {
+    "definition": "The ab muscles on the sides of your waist.",
+    "variants": [
+      "oblique"
+    ]
+  },
+  "Overhand grip": {
+    "definition": "Holding the bar with palms facing away from you.",
+    "variants": [
+      "overhand"
+    ]
+  },
+  "Parallettes": {
+    "definition": "Small low bars you grip on the floor, one per hand. They keep the wrists straight and give room for your legs to pass under.",
+    "variants": [
+      "parallette"
+    ]
+  },
+  "Pike": {
+    "definition": "Bent at the hips with the legs straight, like an upside-down V.",
+    "variants": [
+      "pike position",
+      "piked",
+      "piking"
+    ]
+  },
+  "Pistol squat": {
+    "definition": "A full squat on one leg with the other leg held straight out in front.",
+    "variants": [
+      "pistol"
+    ],
+    "exercise": "d6d4e589-9336-41b7-824f-019bc6b389e3"
+  },
+  "Planche": {
+    "definition": "Balancing on straight arms with your whole body held level above the floor, feet off.",
+    "variants": [],
+    "exercise": "c1e3611d-02e9-4a7e-a4ed-3e92dd00bd90"
+  },
+  "Plank": {
+    "definition": "Holding a straight body on hands or forearms and toes, like the top of a push-up.",
+    "variants": [
+      "high plank"
+    ],
+    "exercise": "3bacb69e-3690-5e67-8d0b-586a40b80995"
+  },
+  "Protract": {
+    "definition": "Push your shoulder blades apart, away from your spine, so the upper back rounds slightly. Like pushing the floor away at the top of a push-up.",
+    "variants": [
+      "protracted",
+      "protracting",
+      "protraction"
+    ]
+  },
+  "Quads": {
+    "definition": "The muscles on the front of your thighs.",
+    "variants": []
+  },
+  "Range of motion": {
+    "definition": "How far a movement goes, from start to end.",
+    "variants": []
+  },
+  "Resistance band": {
+    "definition": "A big elastic loop that takes some of your weight to make a move easier.",
+    "variants": [
+      "band"
+    ]
+  },
+  "Retract": {
+    "definition": "Squeeze your shoulder blades together, toward your spine.",
+    "variants": [
+      "retracted",
+      "retracting",
+      "retraction"
+    ]
+  },
+  "Rings": {
+    "definition": "Two gymnastic rings hanging on straps; they wobble, so you must steady them.",
+    "variants": [
+      "ring"
+    ]
+  },
+  "Scapula": {
+    "definition": "Your shoulder blade, the flat bone on your upper back. Moving it on purpose (down, back, forward) is what keeps the shoulders strong and safe on the bar.",
+    "variants": [
+      "scapulae",
+      "scapular",
+      "shoulder blade",
+      "shoulder blades"
+    ],
+    "exercise": "69d8661b-9ba3-442e-bc31-ea51444fdb6c"
+  },
+  "Static hold": {
+    "definition": "Holding one position still instead of moving.",
+    "variants": [
+      "static",
+      "static holds"
+    ]
+  },
+  "Straddle": {
+    "definition": "Legs straight and spread wide apart. It moves your weight closer to your hands, so it's easier than legs together.",
+    "variants": [
+      "straddled"
+    ]
+  },
+  "Toes to bar": {
+    "definition": "Hanging from a bar and lifting straight legs until your toes touch it.",
+    "variants": [
+      "toes-to-bar"
+    ],
+    "exercise": "1a4329ee-6a4b-46c8-a4c9-c827bd4c768d"
+  },
+  "Triceps": {
+    "definition": "The muscle on the back of your upper arm that straightens the elbow.",
+    "variants": [
+      "tricep"
+    ]
+  },
+  "Tuck planche": {
+    "definition": "A planche with the knees pulled in to the chest, the easiest planche hold.",
+    "variants": []
+  },
+  "Tuck position": {
+    "definition": "Knees pulled in to the chest. The easiest version of most holds, because the body is short.",
+    "variants": [
+      "advanced tuck",
+      "tuck hold"
+    ]
+  },
+  "Turnover": {
+    "definition": "The moment in a muscle-up when you move from pulling below the bar to pushing above it.",
+    "variants": []
+  },
+  "V-sit": {
+    "definition": "Like an L-sit but with the legs raised higher, so body and legs form a V.",
+    "variants": [
+      "v-sit"
+    ],
+    "exercise": "b59a9b10-3734-480b-aad5-510dfaee24a4"
+  },
+  "Vertebra": {
+    "definition": "One of the small bones that stack up to form your spine.",
+    "variants": []
+  },
+  "Wall handstand": {
+    "definition": "A handstand with your feet resting on a wall for support.",
+    "variants": [],
+    "exercise": "ece56377-6ca9-4d3f-af9d-efebc2771ec1"
+  }
+}
