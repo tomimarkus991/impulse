@@ -75,7 +75,6 @@ export type ExerciseFilter = {
   warmupOnly: boolean;
   /** Only the exercises without a picture yet (own or library); outside production only */
   toFilmOnly: boolean;
-  showArchived: boolean;
 };
 
 export const NO_FILTER: ExerciseFilter = {
@@ -91,10 +90,9 @@ export const NO_FILTER: ExerciseFilter = {
   mineOnly: false,
   warmupOnly: false,
   toFilmOnly: false,
-  showArchived: false,
 };
 
-/** How many filters are on, for the badge on the filter button. Show archived doesn't narrow. */
+/** How many filters are on, for the badge on the filter button */
 export const activeFilterCount = (f: ExerciseFilter) =>
   f.patterns.length +
   f.muscles.length +
@@ -141,7 +139,8 @@ export const matchesFilter = (
   toFilm?: ToFilm
 ) => {
   const on = (key: keyof ExerciseFilter) => key !== skip;
-  if (!f.showArchived && e.archived) return false;
+  // Archived exercises are only kept so logged workouts still resolve them; they're never listed
+  if (e.archived) return false;
   if (on("patterns") && f.patterns.length && !f.patterns.includes(e.pattern as Pattern))
     return false;
   if (on("kind") && f.kind && e.kind !== f.kind) return false;

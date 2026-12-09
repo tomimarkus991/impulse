@@ -265,7 +265,7 @@ const ExerciseInfo = ({
 };
 
 export const ExercisePicker = ({
-  exercises,
+  exercises: all,
   onEdit,
   canEdit = () => true,
   addedIds,
@@ -275,7 +275,6 @@ export const ExercisePicker = ({
   suggestFor,
   suggested,
   header,
-  includeArchived = false,
   warmupOnly = false,
   background = SHEET_COLOR,
   backRef,
@@ -302,7 +301,6 @@ export const ExercisePicker = ({
   suggested?: { label: string; items: SelectExercise[] };
   /** Above the search field, e.g. a title or how many sets each added exercise gets */
   header?: React.ReactNode;
-  includeArchived?: boolean;
   /** Opens with the "Warm-up exercises only" filter on (it can be turned off) */
   warmupOnly?: boolean;
   /** What the picker sits on; the filter and info panels cover the list in this colour */
@@ -313,10 +311,11 @@ export const ExercisePicker = ({
    */
   backRef?: MutableRefObject<(() => boolean) | null>;
 }) => {
+  // Archived exercises stay in the database for logged workouts but never show here or in the count
+  const exercises = useMemo(() => all.filter(e => !e.archived), [all]);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ExerciseFilter>({
     ...NO_FILTER,
-    showArchived: includeArchived,
     warmupOnly,
   });
   const [filterOpen, setFilterOpen] = useState(false);
@@ -368,11 +367,7 @@ export const ExercisePicker = ({
     if (on) added.add(id);
     else added.delete(id);
   }
-  // Archived exercises are left to the filter's "Show archived"
-  const searched = useMemo(
-    () => searchExercises(exercises, query, null, { includeArchived: true }),
-    [exercises, query]
-  );
+  const searched = useMemo(() => searchExercises(exercises, query, null), [exercises, query]);
   const matches = useMemo(
     () => searched.filter(e => matchesFilter(e, filter, exerciseInfo, undefined, toFilm)),
     [searched, filter]
@@ -381,7 +376,6 @@ export const ExercisePicker = ({
   const trimmed = query.trim();
   // "fl" could be many things; the user picks "front lever" instead of the search guessing
   const shortForms = abbreviationsIn(query);
-  // Only names the user can see count, so an archived exercise's name doesn't hide Create
   const exact = matches.some(e => e.name.toLowerCase() === trimmed.toLowerCase());
   // Sorting by name is slow on Hermes (localeCompare); only redo it when the matches change
   // The user's own exercises get their own section at the top, so they're out of the groups

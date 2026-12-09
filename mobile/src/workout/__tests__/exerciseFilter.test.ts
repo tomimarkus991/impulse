@@ -56,7 +56,6 @@ const all = [pullup, curl, hspu, mine, old];
 describe("matchesFilter", () => {
   it("shows everything but archived with no filter", () => {
     expect(ids(all, NO_FILTER)).toEqual(["pullup", "curl", "hspu", "mine"]);
-    expect(ids(all, f({ showArchived: true }))).toContain("old");
   });
 
   it("matches any of the chosen patterns", () => {
@@ -219,9 +218,7 @@ describe("countBy", () => {
 });
 
 describe("activeFilterCount", () => {
-  it("counts each chosen option, not show archived", () => {
-    expect(
-      activeFilterCount(f({ muscles: ["lats", "biceps"], kind: "reps", showArchived: true }))
-    ).toBe(3);
+  it("counts each chosen option", () => {
+    expect(activeFilterCount(f({ muscles: ["lats", "biceps"], kind: "reps" }))).toBe(3);
   });
 });

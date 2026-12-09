@@ -301,7 +301,7 @@ const EquipmentTile = ({
 
 type ActiveFilter = { id: string; label: string; remove: (f: ExerciseFilter) => ExerciseFilter };
 
-/** Every filter that narrows the list, each with how to take it off. Show archived doesn't. */
+/** Every filter that narrows the list, each with how to take it off */
 const activeFilters = (f: ExerciseFilter): ActiveFilter[] => {
   const without =
     <K extends "patterns" | "muscles" | "gluteParts" | "equipment" | "avoid">(key: K, v: string) =>
@@ -747,7 +747,6 @@ export const ExerciseFilterPanel = ({
                 ["warmupOnly", "Warm-up exercises only"],
                 ["mineOnly", "My exercises only"],
                 ["perSideOnly", "One side at a time only"],
-                ["showArchived", "Show archived"],
               ] as const
             ).map(([key, label]) => (
               <View
@@ -839,11 +838,7 @@ export const ExerciseFilterPanel = ({
       </SheetScrollView>
       <ActiveFilters filter={draft} onChange={setDraft} />
       <View className="flex-row gap-2.5 pt-2 pb-4">
-        <RealButton
-          variant="neutral"
-          title="Clear"
-          onPress={() => setDraft({ ...NO_FILTER, showArchived: draft.showArchived })}
-        />
+        <RealButton variant="neutral" title="Clear" onPress={() => setDraft(NO_FILTER)} />
         <RealButton
           className="flex-1"
           accessibilityLabel={shown === 1 ? "Show 1 exercise" : `Show ${shown} exercises`}

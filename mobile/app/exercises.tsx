@@ -68,7 +68,6 @@ export default function ExercisesScreen() {
       <View className="flex-1 px-5 pt-3">
         <ExercisePicker
           exercises={exercises}
-          includeArchived
           background={SCREEN_COLOR}
           backRef={pickerBack}
           // Tapping a card shows its details. Users edit their own exercises; the library's owner
