@@ -1,0 +1,143 @@
+import React, { useState } from "react";
+import { TextInput, View } from "react-native";
+import { deleteBodyLog, saveBodyLog, type LoggedBody } from "../../db/bodyLog";
+import {
+  CAUSES,
+  CAUSE_LABEL,
+  LASTED,
+  LASTED_LABEL,
+  switchKind,
+  type BodyLogKind,
+  type BodyLogStatus,
+  type Cause,
+  type Lasted,
+} from "../../workout/bodyLog";
+import { ymd } from "../../workout/guardrails/history";
+import { withScore, type PainEntry } from "../../workout/pain";
+import { togglePainSpot } from "../../workout/setTags";
+import { inputTextStyle } from "../calendar/addSheet/ColorSwatches";
+import { P } from "../P";
+import { RealButton } from "../ui/RealButton";
+import { Sheet } from "../ui/Sheet";
+import { SlidingTabs } from "../ui/SlidingTabs";
+import { PainPicker } from "../workout/PainPicker";
+import { Chips } from "./Chips";
+
+const Label = ({ children }: { children: string }) => (
+  <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">{children}</P>
+);
+
+/**
+ * Pain or a "feels off" spot outside a workout: where, what caused it, and whether it is still
+ * there. `editing` opens an existing log, with a Delete under Save.
+ */
+export const BodyLogSheet = ({
+  date,
+  editing,
+  onClose,
+  onSaved,
+}: {
+  date: string;
+  editing?: LoggedBody;
+  onClose: () => void;
+  onSaved?: () => void;
+}) => {
+  const log = editing?.log;
+  const [kind, setKind] = useState<BodyLogKind>((log?.kind as BodyLogKind) ?? "pain");
+  const [spots, setSpots] = useState<PainEntry[]>(editing?.spots ?? []);
+  const [cause, setCause] = useState<Cause | null>((log?.cause as Cause | null) ?? null);
+  const [note, setNote] = useState(log?.note ?? "");
+  // A log on today is usually still there; one on a past day usually isn't
+  const [status, setStatus] = useState<BodyLogStatus>(
+    (log?.status as BodyLogStatus) ?? (date === ymd(new Date()) ? "ongoing" : "gone")
+  );
+  const [lasted, setLasted] = useState<Lasted | null>((log?.lasted as Lasted | null) ?? null);
+  const off = kind === "off";
+
+  const save = () => {
+    saveBodyLog({ date: log?.date ?? date, kind, spots, cause, note, status, lasted }, log?.id);
+    onSaved?.();
+    onClose();
+  };
+
+  return (
+    <Sheet visible onClose={onClose}>
+      <P className="text-xl" fontFamily="Rubik-SemiBold">
+        What did you feel?
+      </P>
+      <SlidingTabs
+        options={[
+          { value: "pain", label: "🤕 Pain" },
+          { value: "off", label: "〰️ Feels off" },
+        ]}
+        value={kind}
+        onChange={k => {
+          setKind(k);
+          setSpots(s => switchKind(s, k));
+        }}
+      />
+
+      <View className="gap-2">
+        <Label>Where</Label>
+        <PainPicker
+          spots={spots}
+          scores={!off}
+          hint={off ? "Tap where it feels off" : undefined}
+          onPick={spot =>
+            setSpots(p => {
+              const next = togglePainSpot({ tags: ["pain"], pain: p }, spot).pain;
+              // Feels off has no score; a new spot would start at 3
+              return off ? next.map(s => ({ ...s, score: 0 })) : next;
+            })
+          }
+          onScore={(spot, n) => setSpots(p => withScore(p, spot, n))}
+        />
+      </View>
+
+      <View className="gap-2">
+        <Label>What happened?</Label>
+        <Chips options={CAUSES} labels={CAUSE_LABEL} value={cause} onChange={setCause} />
+        <TextInput
+          accessibilityLabel="Note"
+          placeholder="Note (optional)"
+          placeholderTextColor="#8e8e93"
+          cursorColor="#fff"
+          value={note}
+          onChangeText={setNote}
+          className="h-[52px] rounded-[14px] px-4 text-[17px] text-white bg-[#2c2c2b]"
+          style={[inputTextStyle, { fontFamily: "Rubik-Regular" }]}
+        />
+      </View>
+
+      <View className="gap-2">
+        <Label>Is it still there?</Label>
+        <SlidingTabs
+          options={[
+            { value: "ongoing", label: "Still there" },
+            { value: "gone", label: "Gone" },
+          ]}
+          value={status}
+          onChange={setStatus}
+        />
+      </View>
+      {status === "gone" && (
+        <View className="gap-2">
+          <Label>How long did it last?</Label>
+          <Chips options={LASTED} labels={LASTED_LABEL} value={lasted} onChange={setLasted} />
+        </View>
+      )}
+
+      <RealButton variant="success" title="Save" disabled={spots.length === 0} onPress={save} />
+      {log && (
+        <RealButton
+          variant="danger"
+          title="Delete"
+          onPress={() => {
+            deleteBodyLog(log.id);
+            onClose();
+          }}
+        />
+      )}
+    </Sheet>
+  );
+};
