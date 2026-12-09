@@ -18,7 +18,7 @@ Log pain or a weird feeling that has nothing to do with a workout: "cracked my n
 | Storage | A new `body_log` table, one row per log. Its spots stay in `pain` with a new `logId` | One log covers several spots, so "It's gone" closes them in one tap. The guardrails keep reading one table |
 | Guardrails | Ongoing pain counts as today's pain every day until marked gone. Gone logs and feels-off logs never warn | User chose yes (2026-12-09) |
 | Calendar marker | 🩹 bottom-left on the day a log started. 🤒 / 🤕 keep the top-right corner | User asked to include it. Marking every ongoing day would fill the calendar |
-| Reminder | A local notification at 10:00 on day 1, 3 and 7 after the log, then weekly, until it is gone. One per day for all ongoing logs | User approved the schedule (2026-12-09) |
+| Reminder | A local notification at the daily digest time (10:00 by default) on day 1, 3 and 7 after the log, then weekly, until it is gone. One per day for all ongoing logs | User approved the schedule (2026-12-09) |
 | Charts | A Body section on Progress and a spot page | User asked to include it |
 | Old Log pain rows | Rows from before this spec (no `logId`) keep working as they do; no migration | They have no cause or status to fill in |
 
@@ -54,7 +54,7 @@ A day whose date has a body log (by `body_log.date`) shows 🩹 bottom-left in t
 ### 1.5 Reminder notification
 
 - Title "Is your neck still sore?"; with two or more ongoing logs, "Neck and left wrist still sore?" (up to two spot names, then "+N"). Body: "Neck 5 since yesterday · cracked a joint" for one log, "2 things still logged as there" for more.
-- Days: 1, 3 and 7 days after the log's date, then every 7 days, at 10:00 local time (`DIGEST_HOUR`, `mobile/src/notifications/digest.ts:4`). The days of all ongoing logs merge, so there is at most one reminder per day.
+- Days: 1, 3 and 7 days after the log's date, then every 7 days, at the daily digest time (10:00 unless changed in Settings; `DIGEST_HOUR`, `mobile/src/notifications/digest.ts:4`). The days of all ongoing logs merge, so there is at most one reminder per day.
 - Buttons **It's gone** and **Still there** via a notification category. It's gone opens the app on the It's gone sheet for the oldest ongoing log; Still there dismisses. Tapping the notification body opens the day sheet for today.
 - Scheduled like the digest: a pure function builds the list of reminder dates from ongoing logs over a 30-day window; on app start and after any body log change, all reminders (`data.type = "body-log-reminder"`) are cancelled and rebuilt. Uses the existing notification permission.
 - **Unverified:** whether adding a notification category needs a new native build. If the buttons can't ship, the notification ships without them and tapping it opens the day sheet, where It's gone already sits.
