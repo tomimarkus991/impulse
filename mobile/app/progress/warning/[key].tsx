@@ -1,19 +1,48 @@
-import { router, useLocalSearchParams } from "expo-router";
-import React, { useEffect, useRef } from "react";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WarningData } from "../../../src/components/guardrails/WarningData";
 import { WarningTopCard } from "../../../src/components/guardrails/WarningTopCard";
 import { P } from "../../../src/components/P";
 import { ScreenHeader } from "../../../src/components/ui/ScreenHeader";
-import { dismissWarning, queueFix, undoAction } from "../../../src/db/guardrails";
+import { dismissWarning, loadPlanDays, queueFix, undoAction } from "../../../src/db/guardrails";
 import { useGuardrails } from "../../../src/hooks/useGuardrails";
+import {
+  asksOn,
+  dayName,
+  fixDay,
+  laterLine,
+  type PlanDay,
+} from "../../../src/workout/guardrails/planDays";
 
 /** One warning (spec 1.2): what it is and the fix on top, the data behind it below */
 export default function WarningScreen() {
   const { key } = useLocalSearchParams<{ key: string }>();
   const { data, reload } = useGuardrails();
   const warning = data?.watched.find(w => w.key === key);
+  // The calendar's coming days, so the fix can name the day it lands on
+  const [planDays, setPlanDays] = useState<PlanDay[]>([]);
+  useFocusEffect(
+    useCallback(() => {
+      let live = true;
+      loadPlanDays().then(days => live && setPlanDays(days));
+      return () => {
+        live = false;
+      };
+    }, [])
+  );
+  const plan = useMemo(() => {
+    if (!data || !warning) return { day: null, later: null };
+    const fix = warning.action?.fix ?? warning.fix;
+    const date = fix ? fixDay(fix, planDays, data.input.now) : null;
+    const day = date ? dayName(date, data.input.now) : null;
+    const later = laterLine(
+      warning.rule,
+      date && day ? { name: day, asks: asksOn(warning.rule, warning.key, data.input, date) } : null
+    );
+    return { day, later };
+  }, [data, warning, planDays]);
   // One tap per button: a second tap before the reload would queue, undo or leave twice
   const busy = useRef(false);
   // Fresh data after a reload: the buttons it shows can be tapped again
@@ -50,6 +79,8 @@ export default function WarningScreen() {
           <WarningTopCard
             warning={warning}
             names={data.names}
+            day={plan.day}
+            later={plan.later}
             onFix={reloadAfter(() => queueFix(warning))}
             onDismiss={once(() => {
               dismissWarning(warning.key, warning.level);

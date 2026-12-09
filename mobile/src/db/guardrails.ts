@@ -1,5 +1,6 @@
 import { addDays, format } from "date-fns";
-import { and, count, desc, eq, inArray, like, max, ne } from "drizzle-orm";
+import { startOfDay } from "date-fns";
+import { and, count, desc, eq, gte, inArray, isNull, like, max, ne } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { db } from "../../app/_layout";
 import { markDataChanged } from "../sync/upload";
@@ -8,6 +9,10 @@ import { startTarget } from "../workout/startTarget";
 import { parseAction, parseWeGuardrail, serializeFix } from "../workout/guardrails/actionJson";
 import { planFixWrites, type FixWrites } from "../workout/guardrails/applyFix";
 import type { Watched } from "../workout/guardrails/index";
+import { ymd } from "../workout/guardrails/history";
+import type { PlanDay } from "../workout/guardrails/planDays";
+import { resolveEventPreset } from "../workout/planWorkout";
+import { loadPresets } from "./presets";
 import {
   actionsToApply,
   addPositions,
@@ -25,6 +30,7 @@ import { newId } from "./ids";
 import type { PainEntry } from "../workout/pain";
 import { replaceSkipPain } from "./pain";
 import {
+  eventsTable,
   exercisesTable,
   guardrailActionTable,
   painTable,
@@ -63,6 +69,46 @@ export const loadWarmupLastDone = async (): Promise<Map<string, number>> => {
     )
     .groupBy(workoutExercisesTable.exerciseId);
   return new Map(rows.flatMap(r => (r.last ? [[r.exerciseId, Date.parse(r.last)]] : [])));
+};
+
+/**
+ * Calendar days from today on with a routine and no workout started for them yet, with the
+ * routine's exercises and patterns outside the warm-up (start cards leave the warm-up out too)
+ */
+export const loadPlanDays = async (now = new Date()): Promise<PlanDay[]> => {
+  const [events, presets, items] = await Promise.all([
+    db
+      .select({
+        start: eventsTable.start,
+        presetId: eventsTable.presetId,
+        title: eventsTable.title,
+      })
+      .from(eventsTable)
+      .leftJoin(workoutsTable, eq(workoutsTable.eventId, eventsTable.id))
+      .where(and(gte(eventsTable.start, startOfDay(now).toISOString()), isNull(workoutsTable.id))),
+    loadPresets(),
+    db
+      .select({
+        presetId: templateItemsTable.presetId,
+        exerciseId: templateItemsTable.exerciseId,
+        pattern: exercisesTable.pattern,
+      })
+      .from(templateItemsTable)
+      .innerJoin(exercisesTable, eq(exercisesTable.id, templateItemsTable.exerciseId))
+      .where(ne(templateItemsTable.section, "warmup")),
+  ]);
+  return events.flatMap(e => {
+    const preset = resolveEventPreset(e, presets);
+    if (!preset) return [];
+    const mine = items.filter(i => i.presetId === preset.id);
+    return [
+      {
+        date: ymd(new Date(e.start)),
+        exerciseIds: mine.map(i => i.exerciseId),
+        patterns: [...new Set(mine.map(i => i.pattern))],
+      },
+    ];
+  });
 };
 
 /** Exercises in the template of a preset that isn't archived: an add-back of one adds nothing */

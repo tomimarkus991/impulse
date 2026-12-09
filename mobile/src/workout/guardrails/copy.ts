@@ -4,6 +4,7 @@ import type { Watched } from "./index";
 import type { PastTimes } from "./pastTimes";
 import type { PainSpot } from "../setTags";
 import { spotLabel } from "./pain";
+import { onDay } from "./planDays";
 import type { Rule } from "./types";
 
 /** The part of a reason before " over your last 3 …": "3 → 4 → 6", "Readiness 2, 1, 2" */
@@ -61,37 +62,54 @@ const WHY: Record<Rule, string> = {
     "Three hard or flat workouts in a row is a sign recovery is behind. A lighter day helps it catch up.",
 };
 
+/** A pain warning from one high score rather than a climb */
+const HIGH_PAIN =
+  "A score of 6 or more means the spot hurts more than training should. Skipping what loads it for a few sessions lets it settle.";
+
 /** Why the warning matters (spec 1.2) */
-export const why = (w: Watched): string => WHY[w.rule];
+export const why = (w: Watched): string =>
+  w.rule === "pain" && !w.title.endsWith("rising") ? HIGH_PAIN : WHY[w.rule];
 
 const sets = (n: number) => `${n} ${n === 1 ? "set" : "sets"}`;
 
-/** The blue fix button; null when the warning has no fix. `here` is a workout-start card: the fix lands on this workout */
-export const fixLabel = (w: Watched, names: Map<string, string>, here = false): string | null => {
+/**
+ * The blue fix button; null when the warning has no fix. `here` is a workout-start card: the fix
+ * lands on this workout. `day` names the planned day it would land on ("Tuesday", planDays).
+ */
+export const fixLabel = (
+  w: Watched,
+  names: Map<string, string>,
+  here = false,
+  day: string | null = null
+): string | null => {
   const fix = w.fix;
   if (!fix) return null;
   const when = here ? "this" : "next";
+  const on = !here && day ? onDay(day) : null;
+  const at = on ?? `${when} workout`;
   switch (fix.kind) {
     case "cap": {
       const label = (PATTERN_LABEL[fix.pattern as Pattern] ?? fix.pattern).toLowerCase();
       // The rule fires above 130% of the average and caps at 110%, so the week is usually over
       // already: the workout then keeps 1 set per exercise (spec 2.1)
+      const target = on ? `${label} ${on}` : `${when} ${label} day`;
       return fix.maxSets > 0
-        ? `Cap ${when} ${label} day at ${sets(fix.maxSets)}`
-        : `Cut ${when} ${label} day to 1 set per exercise`;
+        ? `Cap ${target} at ${sets(fix.maxSets)}`
+        : `Cut ${target} to 1 set per exercise`;
     }
     case "skip":
-      return `Skip ${spotLabel({ ...fix.spot, side: null } as PainSpot)} exercises ${when} workout 🛡`;
+      return `Skip ${spotLabel({ ...fix.spot, side: null } as PainSpot)} exercises ${at} 🛡`;
     case "easeIn":
-      return `Ease in ${when} workout`;
+      return `Ease in ${at}`;
     case "addBack": {
       const name = names.get(fix.exerciseId);
-      return name ? `Add ${name} to ${when} workout` : `Add to ${when} workout`;
+      const to = on ?? `to ${when} workout`;
+      return name ? `Add ${name} ${to}` : `Add ${to}`;
     }
     case "deload":
       return "Make this week a deload";
     case "lighter":
-      return `Make ${when} workout lighter`;
+      return on ? `Go lighter ${on}` : `Make ${when} workout lighter`;
   }
 };
 

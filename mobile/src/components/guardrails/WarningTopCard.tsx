@@ -26,18 +26,24 @@ const activeLine = (w: Watched) => {
 export const WarningTopCard = ({
   warning: w,
   names,
+  day,
+  later,
   onFix,
   onDismiss,
   onUndo,
 }: {
   warning: Watched;
   names: Map<string, string>;
+  /** The planned day the fix lands on ("Tuesday"), or null for "next workout" */
+  day: string | null;
+  /** Under the buttons: the choice can wait for the workout (planDays.laterLine) */
+  later: string | null;
   onFix: () => void;
   onDismiss: () => void;
   onUndo: () => void;
 }) => {
   const color = SEVERITY_COLOR[w.severity];
-  const label = fixLabel(w, names);
+  const label = fixLabel(w, names, false, day);
   return (
     <View
       className="rounded-[18px] bg-[#222221] p-4 gap-2"
@@ -52,7 +58,7 @@ export const WarningTopCard = ({
       <P className="text-[14px] text-[#a1a1a6]">{why(w)}</P>
       {w.state === "queued" ? (
         <View className="flex-row items-center gap-1 mt-2">
-          <P className="text-[15px] text-[#a1a1a6]">Queued for next workout ·</P>
+          <P className="text-[15px] text-[#a1a1a6]">Queued for {day ?? "next workout"} ·</P>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Undo the queued fix"
@@ -79,6 +85,7 @@ export const WarningTopCard = ({
               Dismiss for 7 days
             </P>
           </Pressable>
+          {later && <P className="text-[13px] text-[#8e8e93] text-center">{later}</P>}
         </View>
       )}
     </View>

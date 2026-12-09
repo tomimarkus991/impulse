@@ -200,6 +200,10 @@ describe("why", () => {
     expect(why(deload)).toMatch(/^A lighter week every 4–6 weeks/);
     expect(why(empty)).toMatch(/^Three hard or flat workouts/);
   });
+
+  it("explains one high pain score without calling it a climb", () => {
+    expect(why(painHigh)).toMatch(/^A score of 6 or more means the spot hurts/);
+  });
 });
 
 describe("fixLabel", () => {
@@ -226,6 +230,24 @@ describe("fixLabel", () => {
     expect(fixLabel(dropped, names, true)).toBe("Add Weighted dip to this workout");
     expect(fixLabel(deload, names, true)).toBe("Make this week a deload");
     expect(fixLabel(empty, names, true)).toBe("Make this workout lighter");
+  });
+
+  it("names the planned day the fix lands on", () => {
+    expect(fixLabel(volume, names, false, "Tuesday")).toBe(
+      "Cut vertical pull on Tuesday to 1 set per exercise"
+    );
+    expect(fixLabel(painRising, names, false, "Tuesday")).toBe("Skip elbow exercises on Tuesday 🛡");
+    expect(fixLabel(painRising, names, false, "today")).toBe("Skip elbow exercises today 🛡");
+    expect(fixLabel(rampUp, names, false, "tomorrow")).toBe("Ease in tomorrow");
+    expect(fixLabel(dropped, names, false, "22 Dec")).toBe("Add Weighted dip on 22 Dec");
+    expect(fixLabel(deload, names, false, "Tuesday")).toBe("Make this week a deload");
+    expect(fixLabel(empty, names, false, "Tuesday")).toBe("Go lighter on Tuesday");
+  });
+
+  it("keeps this workout on a start card even with a day", () => {
+    expect(fixLabel(painRising, names, true, "Tuesday")).toBe(
+      "Skip elbow exercises this workout 🛡"
+    );
   });
 
   it("adds back without a name when the exercise is unknown", () => {
