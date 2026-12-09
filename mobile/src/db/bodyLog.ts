@@ -1,5 +1,6 @@
 import { and, asc, eq, gte, inArray, lt, lte } from "drizzle-orm";
 import { db } from "../../app/_layout";
+import { rescheduleBodyLogReminders } from "../notifications/bodyLogNotifications";
 import { markDataChanged } from "../sync/upload";
 import { bodyLogRows, goneUpdate, type BodyLogDraft, type Lasted } from "../workout/bodyLog";
 import { entryOfRow, type PainEntry } from "../workout/pain";
@@ -17,6 +18,7 @@ export const onBodyLogChange = (fn: () => void) => {
 };
 const changed = () => {
   markDataChanged();
+  rescheduleBodyLogReminders();
   listeners.forEach(fn => fn());
 };
 

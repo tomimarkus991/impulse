@@ -6,6 +6,7 @@ import {
   isSameMonth,
   startOfMonth,
 } from "date-fns";
+import { router } from "expo-router";
 import React, { useMemo, useRef, useState } from "react";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { AddSheet } from "../../src/components/calendar/addSheet/AddSheet";
@@ -16,8 +17,12 @@ import { PagerHandle } from "../../src/components/calendar/slideTo";
 import { MonthPager } from "../../src/components/calendar/MonthPager";
 import { DynamicHeader } from "../../src/components/ScrollHeader";
 import { SlidingTabs } from "../../src/components/ui/SlidingTabs";
+import { GoneSheet } from "../../src/components/bodyLog/GoneSheet";
 import { SelectEvent } from "../../src/db/types";
+import { useModal } from "../../src/hooks/ModalContext";
+import { useSelect } from "../../src/hooks/SelectContext";
 import { useMonthEvents } from "../../src/hooks/useMonthEvents";
+import { BodyLogNotificationOpener } from "../../src/notifications/bodyLogNotifications";
 import { monthOfWeek, weekForMonth, weekStartOf, weekTitle } from "../../src/utils/week";
 
 type CalendarView = "week" | "month";
@@ -41,6 +46,10 @@ export default function TabOneScreen() {
   const monthPager = useRef<PagerHandle>(null);
   // The tabs switch at once; the pagers swap a frame later (see changeView)
   const [tab, setTab] = useState<CalendarView>("week");
+  // The log a reminder's "It's gone" button closes
+  const [goneId, setGoneId] = useState<string | null>(null);
+  const { setIsCreateEventModalVisible } = useModal();
+  const { setSelectedDate } = useSelect();
 
   const currentMonth = useMemo(() => addMonths(anchorMonth, monthIndex), [anchorMonth, monthIndex]);
   const currentWeek = useMemo(() => addWeeks(anchorWeek, weekIndex), [anchorWeek, weekIndex]);
@@ -115,6 +124,18 @@ export default function TabOneScreen() {
         <EditEventModal selectedEvent={selectedEvent} />
         <AddSheet />
         <RestModal />
+        {goneId && <GoneSheet logId={goneId} onClose={() => setGoneId(null)} />}
+        <BodyLogNotificationOpener
+          onGone={id => {
+            router.navigate("/");
+            setGoneId(id);
+          }}
+          // The + Add sheet is a day's sheet and lists its ongoing logs
+          onOpenDay={() => {
+            setSelectedDate(new Date());
+            setIsCreateEventModalVisible(true);
+          }}
+        />
       </SafeAreaView>
     </SafeAreaProvider>
   );

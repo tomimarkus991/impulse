@@ -27,6 +27,7 @@ import { EventProvider, useEvent } from "../src/hooks/EventContext";
 import { SelectProvider } from "../src/hooks/SelectContext";
 import { ReportRoot } from "../src/devReport/ReportOverlay";
 import { rescheduleDailyDigest, setupNotifications } from "../src/notifications/dailyDigest";
+import { rescheduleBodyLogReminders } from "../src/notifications/bodyLogNotifications";
 import { uploadSnapshot } from "../src/sync/upload";
 import {
   syncUnfinishedReminder,
@@ -150,6 +151,7 @@ function RootLayoutNav() {
     (async () => {
       await setupNotifications();
       rescheduleDailyDigest();
+      rescheduleBodyLogReminders();
       // The permission prompt may have just been answered; retry a reminder that couldn't be set
       syncUnfinishedReminder();
       uploadSnapshot();
@@ -158,6 +160,7 @@ function RootLayoutNav() {
     const subscription = AppState.addEventListener("change", state => {
       if (state === "active") {
         rescheduleDailyDigest();
+        rescheduleBodyLogReminders();
         // Notifications may have been allowed in the system settings meanwhile
         syncUnfinishedReminder();
         uploadSnapshot();

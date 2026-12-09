@@ -25,6 +25,7 @@ import {
   sendTestNotification,
   setupNotifications,
 } from "../src/notifications/dailyDigest";
+import { rescheduleBodyLogReminders } from "../src/notifications/bodyLogNotifications";
 import {
   getNotificationSettings,
   NotificationSettings,
@@ -79,6 +80,7 @@ export default function SettingsScreen() {
     setSettings(next);
     saveNotificationSettings(next);
     rescheduleDailyDigest();
+    rescheduleBodyLogReminders();
   };
 
   const toggleEnabled = async (enabled: boolean) => {
@@ -89,6 +91,7 @@ export default function SettingsScreen() {
     setPermissionBlocked(!granted);
     if (granted) {
       rescheduleDailyDigest();
+      rescheduleBodyLogReminders();
       syncUnfinishedReminder();
     }
   };

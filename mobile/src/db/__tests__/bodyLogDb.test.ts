@@ -16,6 +16,9 @@ import type { BodyLogDraft } from "../../workout/bodyLog";
 // The app's database, swapped for an in-memory one with every migration run
 jest.mock("../../../app/_layout", () => ({ db: require("../testing/memoryDb").memoryDb() }));
 jest.mock("../../sync/upload", () => ({ markDataChanged: () => {} }));
+jest.mock("../../notifications/bodyLogNotifications", () => ({
+  rescheduleBodyLogReminders: () => {},
+}));
 jest.mock("expo-crypto", () => ({ randomUUID: () => require("crypto").randomUUID() }));
 
 const back = { kind: "joint", part: "lower_back", side: null, score: 5 } as const;
