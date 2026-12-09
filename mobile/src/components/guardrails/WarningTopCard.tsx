@@ -1,0 +1,86 @@
+import { format } from "date-fns";
+import React from "react";
+import { Pressable, View } from "react-native";
+import { fixLabel, headline, numbers, why } from "../../workout/guardrails/copy";
+import type { Watched } from "../../workout/guardrails/index";
+import { EASE_STEPS } from "../../workout/guardrails/types";
+import { P } from "../P";
+import { RealButton } from "../ui/RealButton";
+import { SEVERITY_COLOR } from "./colors";
+
+/** A fix already running: "Easing in · next workout at 80%", "Deload until 15 Dec" */
+const activeLine = (w: Watched) => {
+  const fix = w.action?.fix;
+  if (fix?.kind === "easeIn") {
+    const pct = fix.step < EASE_STEPS.length ? EASE_STEPS[fix.step] * 100 : 100;
+    return `Easing in · next workout at ${pct}%`;
+  }
+  if (fix?.kind === "deload") return `Deload until ${format(new Date(fix.until), "d MMM")}`;
+  return "Applied to your workout";
+};
+
+/**
+ * The warning page's top card (spec 1.2): headline in the severity colour, the user's numbers, why
+ * it matters, then the fix and Dismiss, or the queued fix with Undo
+ */
+export const WarningTopCard = ({
+  warning: w,
+  names,
+  onFix,
+  onDismiss,
+  onUndo,
+}: {
+  warning: Watched;
+  names: Map<string, string>;
+  onFix: () => void;
+  onDismiss: () => void;
+  onUndo: () => void;
+}) => {
+  const color = SEVERITY_COLOR[w.severity];
+  const label = fixLabel(w, names);
+  return (
+    <View
+      className="rounded-[18px] bg-[#222221] p-4 gap-2"
+      style={{ borderLeftWidth: 3, borderLeftColor: color }}
+    >
+      <P className="text-[17px]" style={{ color }} fontFamily="Rubik-SemiBold">
+        {headline(w)}
+      </P>
+      <P className="text-[15px]" style={{ color: "#e5e5ea" }}>
+        {numbers(w)}
+      </P>
+      <P className="text-[14px] text-[#a1a1a6]">{why(w)}</P>
+      {w.state === "queued" ? (
+        <View className="flex-row items-center gap-1 mt-2">
+          <P className="text-[15px] text-[#a1a1a6]">Queued for next workout ·</P>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Undo the queued fix"
+            hitSlop={10}
+            onPress={onUndo}
+            className="active:opacity-60"
+          >
+            <P className="text-[15px]" style={{ color: "#0A84FF" }} fontFamily="Rubik-Medium">
+              Undo
+            </P>
+          </Pressable>
+        </View>
+      ) : w.state === "active" ? (
+        <P className="text-[15px] text-[#a1a1a6] mt-2">{activeLine(w)}</P>
+      ) : (
+        <View className="gap-1 mt-2">
+          {label && <RealButton title={label} onPress={onFix} />}
+          <Pressable
+            accessibilityRole="button"
+            onPress={onDismiss}
+            className="items-center py-3 active:opacity-60"
+          >
+            <P className="text-[15px] text-[#a1a1a6]" fontFamily="Rubik-Medium">
+              Dismiss for 7 days
+            </P>
+          </Pressable>
+        </View>
+      )}
+    </View>
+  );
+};

@@ -27,6 +27,7 @@ export const planFromTemplate = (
     plannedDrafts: null,
     bumpUndone: false,
     warmupPlan: null,
+    guardrail: null,
   }));
 
 /** The event's preset: by id when stored, otherwise by title among non-archived presets (old events). */

@@ -8,6 +8,7 @@ import {
   eventsTable,
   exercisesTable,
   goalTable,
+  guardrailActionTable,
   painTable,
   presetsTable,
   templateItemsTable,
@@ -16,6 +17,7 @@ import {
   workoutSetsTable,
   workoutsTable,
 } from "../db/schema";
+import { bumpDataVersion } from "../db/dataVersion";
 import { seedExercises } from "../db/seed/seedExercises";
 import { buildLocalSnapshot } from "../sync/localSnapshot";
 import { clearRestTimer } from "../workout/restTimerStore";
@@ -110,6 +112,7 @@ const TABLES = [
   [workoutSetSegmentsTable, "workoutSetSegments"],
   [painTable, "pain"],
   [goalTable, "goals"],
+  [guardrailActionTable, "guardrailActions"],
 ] as const;
 
 /** Replaces all local data with the backup's contents in one transaction. */
@@ -130,6 +133,9 @@ export const restoreBackup = async (original: Backup) => {
           .run();
     }
   });
+
+  // A restore from the server never calls markDataChanged
+  bumpDataVersion();
 
   // A v1 file has no exercises, so the library would be empty
   if (backup.sourceVersion === 1) await seedExercises({ force: true });

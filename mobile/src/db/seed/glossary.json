@@ -337,5 +337,97 @@
     "definition": "A handstand with your feet resting on a wall for support.",
     "variants": [],
     "exercise": "ece56377-6ca9-4d3f-af9d-efebc2771ec1"
+  },
+  "Rotator cuff": {
+    "definition": "Four small muscles around the shoulder joint that turn the arm in and out and hold the ball of the shoulder in its socket.",
+    "variants": [
+      "rotator cuffs"
+    ],
+    "exercise": "5ca6117c-7343-43a6-a651-d33326482dd4"
+  },
+  "Figure four": {
+    "definition": "Lying or sitting with one ankle crossed over the other knee, so the legs make the shape of a 4. It stretches the buttock of the crossed leg.",
+    "variants": [
+      "figure-four"
+    ],
+    "exercise": "f3419fd8-2faf-43c9-8346-9846572a9aaf"
+  },
+  "90/90": {
+    "definition": "Both knees bent at right angles. Seated, one leg is in front with the shin across your body and the other out to the side and behind you. In 90/90 Breathing you lie face up instead, hips and knees both at right angles with the feet on a wall.",
+    "variants": [
+      "90/90 position",
+      "shin box",
+      "shinbox"
+    ],
+    "exercise": "2268b5e0-d2e1-4edb-87da-3caf83972d83"
+  },
+  "Sit bones": {
+    "definition": "The two bony points at the bottom of your pelvis that you sit on.",
+    "variants": [
+      "sit bone",
+      "sitting bones"
+    ]
+  },
+  "Downward Dog": {
+    "definition": "A pose on hands and feet with the hips pushed high, so the body makes an upside-down V.",
+    "variants": [
+      "downward-facing dog",
+      "down dog"
+    ],
+    "exercise": "2bacf0fa-49b1-4e61-a121-24c2e83e503f"
+  },
+  "Side plank": {
+    "definition": "Holding your body straight on one forearm (or hand) and the side of one foot, hips lifted off the floor.",
+    "variants": [
+      "side planks"
+    ],
+    "exercise": "93f42706-e519-469f-9986-8f7796352afb"
+  },
+  "Hip hinge": {
+    "definition": "Bending forward by pushing the hips back while the back stays flat, instead of rounding the spine.",
+    "variants": [
+      "hinge",
+      "hinges",
+      "hinging"
+    ],
+    "exercise": "bad4cf0a-7226-4c97-af77-65613a48f7d0"
+  },
+  "Bow Pose": {
+    "definition": "Lying face down, holding both ankles behind you and lifting chest and thighs so the body curves like a bow.",
+    "variants": [
+      "bow pose"
+    ],
+    "exercise": "db663df5-efd0-45ce-9375-124e89d2e852"
+  },
+  "Reverse plank": {
+    "definition": "A straight-body hold facing up, with your weight on your hands and heels and your hips lifted.",
+    "variants": [],
+    "exercise": "91d82bf7-0271-4618-9343-c17e6b1c1c45"
+  },
+  "Tuck the tailbone": {
+    "definition": "Tilt the bottom of your hips gently forward and under, as if pointing your tailbone at the floor, so your lower back flattens instead of arching.",
+    "variants": [
+      "tailbone tucked",
+      "tailbone tucked under",
+      "tucking the tailbone",
+      "tucking the tailbone under"
+    ]
+  },
+  "IT band": {
+    "definition": "A long, tough strip of tissue running down the outside of the thigh, from the hip to just below the knee.",
+    "variants": [
+      "IT Band",
+      "iliotibial band"
+    ]
+  },
+  "Thoracic": {
+    "definition": "The upper and middle back, the part of the spine your ribs attach to.",
+    "variants": [
+      "thoracic spine"
+    ]
+  },
+  "Quadruped": {
+    "definition": "On your hands and knees, hands under your shoulders and knees under your hips.",
+    "variants": []
   }
 }

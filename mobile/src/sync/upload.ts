@@ -1,6 +1,7 @@
 import { apiFetch, ApiError } from "../api/client";
 import { getSession } from "../api/session";
 import { Backup, parseBackup } from "../backup/backup";
+import { bumpDataVersion } from "../db/dataVersion";
 import { buildLocalSnapshot } from "./localSnapshot";
 import { getSyncState, setSyncState } from "./syncState";
 
@@ -10,6 +11,7 @@ let timer: ReturnType<typeof setTimeout> | null = null;
 
 /** Call after any local data change. Uploads after a short pause if signed in. */
 export const markDataChanged = () => {
+  bumpDataVersion();
   setSyncState({ pending: true });
   if (!getSession()) return;
 

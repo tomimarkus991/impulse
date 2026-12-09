@@ -3,6 +3,7 @@ import React, { useRef, useState } from "react";
 import { ScrollView, type ScrollViewInstance, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { P } from "../../src/components/P";
+import { WatchOutCard } from "../../src/components/guardrails/WatchOutCard";
 import { ProgressTabCard } from "../../src/components/achievements/ProgressTabCard";
 import { BalanceBar } from "../../src/components/progress/BalanceBar";
 import { ExerciseList } from "../../src/components/progress/ExerciseList";
@@ -13,10 +14,12 @@ import { type HeatFocus, TrainingDaysCard } from "../../src/components/progress/
 import { RecordCards } from "../../src/components/progress/RecordCards";
 import { WeekVolumeCard } from "../../src/components/progress/WeekVolumeCard";
 import { RealButton } from "../../src/components/ui/RealButton";
+import { useGuardrails } from "../../src/hooks/useGuardrails";
 import { useProgress } from "../../src/hooks/useProgress";
 
 export default function ProgressScreen() {
   const { data, reload } = useProgress();
+  const guardrails = useGuardrails();
   const [logging, setLogging] = useState(false);
   const [heatFocus, setHeatFocus] = useState<HeatFocus | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
@@ -55,6 +58,10 @@ export default function ProgressScreen() {
             exercises={data.exercises}
             bandNames={data.bandNames}
             onOpen={open}
+          />
+          <WatchOutCard
+            watched={guardrails.data?.watched ?? []}
+            onOpen={key => router.push({ pathname: "/progress/warning/[key]", params: { key } })}
           />
           <ProgressTabCard />
           <LatestFeed
@@ -104,6 +111,7 @@ export default function ProgressScreen() {
           onSaved={() => {
             setLogging(false);
             reload();
+            guardrails.reload();
           }}
         />
       )}

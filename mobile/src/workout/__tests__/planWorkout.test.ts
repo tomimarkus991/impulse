@@ -73,6 +73,7 @@ describe("planFromTemplate", () => {
         plannedDrafts: null,
         bumpUndone: false,
         warmupPlan: null,
+        guardrail: null,
       },
       {
         id: "id2",
@@ -93,6 +94,7 @@ describe("planFromTemplate", () => {
         plannedDrafts: null,
         bumpUndone: false,
         warmupPlan: null,
+        guardrail: null,
       },
     ]);
   });

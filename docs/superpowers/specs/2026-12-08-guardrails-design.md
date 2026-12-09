@@ -93,14 +93,16 @@ A **pain session** is one workout, or one day for pain logged with no `workoutId
 
 | Rule | Fires when | Level | Fix |
 |---|---|---|---|
-| Volume jump | A pattern's working sets this week are more than 30% above its average over the 4 full weeks before, and this week has at least 6 | % over average | Cap: that pattern's sets in the next workout that has it, this week, at `ceil(avg × 1.1) − sets already this week`. When that is less than the number of the pattern's exercises in the workout, each keeps 1 set. A cap not used by Sunday expires |
+| Volume jump | A pattern's working sets this week are more than 30% above its average over the 4 full weeks before, this week has at least 6, that average is at least 4 sets, and this week is at least 4 sets above it. Mobility and cardio never warn | % over average | Cap: that pattern's sets in the next workout that has it, this week, at `ceil(avg × 1.1) − sets already this week`. When that is less than the number of the pattern's exercises in the workout, each keeps 1 set. A cap not used by Sunday expires |
 | Ramp-up | 7 or more days since the last training workout, or a sick or injured day since it | days off | Ease in: sets and added kg at 60%, then 80%, then 100% over the next 3 training workouts |
-| Dropped out | An exercise with working sets in at least 4 sessions in the 8 weeks before has none for the last 21 days. Also per pattern on the same terms. An exercise whose pattern also dropped out shows only as the pattern | days since | Add back: the exercise at the end of the main section, prefilled with last time's sets (for a pattern: its most-trained exercise) |
+| Dropped out | An exercise with working sets in at least 4 sessions in the 8 weeks before has none for the last 21 days. Also per pattern on the same terms. An exercise whose pattern also dropped out shows only as the pattern. Mobility and cardio never warn, as a pattern or an exercise. When 3 or more exercises reach their day 21 in one Monday–Sunday week (a program switch), none of them shows as an exercise, and a dropped pattern whose day 21 falls in that week doesn't show either. That week comes from each drop's last-done date, counting drops still ahead and ones already come back from, so it doesn't change from day to day. When training paused for 21+ days right after the last time (a break), the 21 days count from the first workout after the break. Sets in a warm-up section count as done (an exercise moved to the warm-up hasn't dropped out) | days since | Add back: the exercise at the end of the main section, prefilled with last time's sets (for a pattern: its most-trained exercise), only in a workout of a preset it had working sets in (else it stays queued). No add-back when the exercise is still in a preset's template |
 | Pain trend | A spot and side (`kind`, `part`, `side`) whose last 3 pain sessions each scored higher than the one before, the latest within 14 days; or a score of 6 or more in the last 7 days. Only `reason` pain (or null) counts | latest score | Skip: the exercises the spot hurt on in the last 28 days go in as skipped with 🛡 and the spot |
-| Deload | The 5 most recent full weeks each have working sets, and none of them is a lighter week. A **lighter week** has total working sets below 70% of the average of the 4 full weeks before it | weeks since the last lighter week | Deload: for 7 days every workout has half the sets (rounded up), same load, no bump |
-| Running on empty | 3 finished workouts in a row with readiness ≤ 2 or RPE ≥ 9 (either counts per workout). Workouts with neither recorded break the run | workouts in the run | Lighter day: the next workout has 70% of sets (rounded up), same load, no bump |
+| Deload | The 5 most recent full weeks each have working sets, and none of them is a lighter week. A **lighter week** has total working sets below 70% of the average of the 4 full weeks before it | weeks since the last lighter week | Deload: for 7 days every workout has half the sets (rounded up, at least one fewer), same load, no bump |
+| Running on empty | 3 finished workouts in a row with readiness ≤ 2 or RPE ≥ 9 (either counts per workout). Workouts with neither recorded break the run | workouts in the run | Lighter day: the next workout has 70% of sets (rounded up, at least one fewer), same load, no bump |
 
 A sick or injured day in the 4 weeks before also means no volume jump fires that week; the ramp-up covers it.
+
+The minimum average of 4 sets, the mobility and cardio exception and the program-switch rule were added after a replay of the rules over the user's real history (2026-12-08) showed volume jumps on rarely trained patterns ("Mobility up 1100%, 6 sets this week, average 1") and dozens of dropped-out rows for warm-up drills and whole programs left at once. Warm-up sets and the Warm-up section were already left out, as Progress leaves them out of working sets.
 
 ### 2.2 Applying a fix
 
@@ -110,7 +112,7 @@ A sick or injured day in the 4 weeks before also means no volume jump fires that
 
 | Fix | Write at start | Read at render |
 |---|---|---|
-| Sets at a % (ease in, deload, lighter day) | `plannedSets` → `ceil(effective × p)`, minimum 1, where effective is `plannedSets`, or last time's set count when `plannedSets` is 0 ("as many as last time", `mobile/src/workout/ghostValues.ts:33`); the old value is kept in `workout_exercise.guardrail` | — (the row count follows `plannedSets`) |
+| Sets at a % (ease in, deload, lighter day) | `plannedSets` → `min(effective − 1, ceil(effective × p))` when effective is 2 or more, so every fix cuts at least one set (1 stays 1), where effective is `plannedSets`, or last time's set count when `plannedSets` is 0 ("as many as last time", `mobile/src/workout/ghostValues.ts:33`); the old value is kept in `workout_exercise.guardrail` | — (the row count follows `plannedSets`) |
 | Added kg at a % (ease in only) | the % in `workout_exercise.guardrail` | added kg `× p`, rounded down to the plate step; a banded row gets one level more band help at 60% and 80%, as the banded warm-ups do |
 | No bump (ease in below 100%, deload, lighter day) | flag in `workout_exercise.guardrail` | the bump is not applied |
 | Cap | effective sets (as above) lowered from the pattern's last exercise first, at least 1 each | — |
@@ -160,7 +162,7 @@ Overrides the user taps are stored (section 3) and count as past times from then
 | `appliedWorkoutId` | text | the workout a queued fix was applied to; for ease in, the latest |
 | `undoneAt` | text | set by Undo |
 
-A fix is queued when its `appliedWorkoutId` is null and it isn't undone. A warning with a queued or active fix shows its row in Watch out with "Queued" or the active step, and no fix card at the workout start.
+A fix is queued when its `appliedWorkoutId` is null and it isn't undone; a queued pain skip lapses 14 days after it was queued, and a cap when its week ends. A warning with a queued or active fix shows its row in Watch out with "Queued" or the active step, and no fix card at the workout start.
 
 ### 3.2 Backup and snapshot
 
@@ -173,7 +175,7 @@ Backup and snapshot go to version 5 (`mobile/src/backup/backup.ts:17` is 4), on 
 
 ## 4. Testing
 
-- Unit tests per rule and per fix with fixed histories, written test-first in `workout/guardrails/__tests__/`, including the edges: 29% vs 31%, 5 vs 6 sets, 6 vs 7 days off, 20 vs 21 days dropped out, a rising vs flat pain run, kg rounding to the plate step and one band level more help.
+- Unit tests per rule and per fix with fixed histories, written test-first in `workout/guardrails/__tests__/`, including the edges: 29% vs 31%, 5 vs 6 sets, an average of 3.75 vs 4 sets, 6 vs 7 days off, 20 vs 21 days dropped out, 2 vs 3 exercises dropping out in one week, a rising vs flat pain run, kg rounding to the plate step and one band level more help.
 - `comebacks` and each rule's history check against small made-up histories with known outcomes.
 - A one-off script runs the rules over the imported Notion history and lists what would have fired and when, to check the thresholds against the user's real injuries before shipping. Thresholds change only after the user sees that list.
 - `applyGuardrailFixes` and Undo against an in-memory database: each fix's writes, and Undo restoring them.

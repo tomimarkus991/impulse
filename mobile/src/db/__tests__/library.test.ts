@@ -111,7 +111,13 @@ describe("Reverse deadlift", () => {
   });
 
   it("comes in a new batch so phones that have the app receive it", () => {
-    expect(plain.batch).toBe(Math.max(...seed.filter(e => e !== plain).map(e => e.batch)) + 1);
+    expect(seed.filter(e => e.batch === plain.batch)).toEqual([plain]);
+  });
+});
+
+describe("checked", () => {
+  it("marks every entry as done or still to fill", () => {
+    expect(seed.filter(e => typeof e.checked !== "boolean").map(e => e.name)).toEqual([]);
   });
 });
 

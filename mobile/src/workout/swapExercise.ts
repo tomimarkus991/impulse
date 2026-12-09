@@ -44,6 +44,7 @@ export const planSwap = (
     note: null,
     bumpUndone: false,
     warmupPlan: null,
+    guardrail: null,
   };
   const place = (offset: number) => ({
     workoutId: we.workoutId,
@@ -64,6 +65,7 @@ export const planSwap = (
     note: null,
     bumpUndone: false,
     warmupPlan: null,
+    guardrail: null,
   });
 
   if (!done) {

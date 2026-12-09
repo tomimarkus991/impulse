@@ -1,9 +1,12 @@
-import { loadEquipment } from "../db/equipment";
 import { loadEventRows, loadFinishedWorkouts } from "../db/achievements";
-import { loadExercises } from "../db/exercises";
+import {
+  cachedEquipment,
+  cachedExercises,
+  cachedIllness,
+  cachedProgressSets,
+} from "../db/historyCache";
 import { loadGoals } from "../db/goals";
 import { loadPresets } from "../db/presets";
-import { loadIllness, loadProgressSets } from "../db/progressHistory";
 import { buildCatalogue } from "./catalogue";
 import { evaluate } from "./evaluate";
 import { goalBadges } from "./goals";
@@ -13,13 +16,13 @@ import { plannedDays } from "./weeks";
 export const loadAchievements = async (now = new Date()) => {
   const [sets, exercises, equipment, workouts, events, presets, illness, goals] = await Promise.all(
     [
-      loadProgressSets(),
-      loadExercises(),
-      loadEquipment(),
+      cachedProgressSets(),
+      cachedExercises(),
+      cachedEquipment(),
       loadFinishedWorkouts(),
       loadEventRows(),
       loadPresets(),
-      loadIllness(),
+      cachedIllness(),
       loadGoals(),
     ]
   );

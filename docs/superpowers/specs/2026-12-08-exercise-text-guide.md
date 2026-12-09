@@ -48,6 +48,8 @@ Write for someone who has never seen the move. The review checks each of these:
 
 ## Review steps
 
+For a whole batch (collecting names, removing duplicates, filling fields, parallel agents), follow [library-fill-workflow.md](2026-12-09-library-fill-workflow.md).
+
 1. **Draft:** an agent writes the text from the sources, following this guide.
 2. **Coach review:** an agent checks every exercise for missing setup or safety, wrong or unclear lines, and leftover source wording.
 3. **Beginner review:** an agent reads it as a beginner and lists what it can't picture, unexplained words, contradictions and prerequisites that don't exist. Fix, then repeat until it's clean.

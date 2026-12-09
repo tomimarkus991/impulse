@@ -3,6 +3,7 @@ import { and, eq, gte, inArray, isNotNull, lt } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import { markDataChanged } from "../sync/upload";
 import { workoutMinutes } from "../utils/week";
+import { reopenFixesTx } from "./guardrails";
 import { deletePainForWorkout } from "./pain";
 import {
   workoutExercisesTable,
@@ -111,6 +112,7 @@ export const loadWeekActivity = async (days: Date[]) => {
 
 /** Deletes a session and its exercises, sets and segments. The calendar event stays. */
 export const deleteWorkoutTx = (tx: Tx, workoutId: string) => {
+  reopenFixesTx(tx, workoutId);
   const exerciseIds = tx
     .select({ id: workoutExercisesTable.id })
     .from(workoutExercisesTable)

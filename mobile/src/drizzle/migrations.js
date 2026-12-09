@@ -1,3 +1,5 @@
+// This file is required for Expo/React Native SQLite migrations - https://orm.drizzle.team/quick-sqlite/expo
+
 import journal from './meta/_journal.json';
 import m0000 from './0000_safe_lily_hollister.sql';
 import m0001 from './0001_cool_doctor_strange.sql';
@@ -52,6 +54,7 @@ import m0049 from './0049_warmup_step.sql';
 import m0050 from './0050_goal.sql';
 import m0051 from './0051_merge_scapular.sql';
 import m0052 from './0052_merge_assisted_pistol.sql';
+import m0053 from './0053_guardrails.sql';
 
   export default {
     journal,
@@ -108,7 +111,8 @@ m0048,
 m0049,
 m0050,
 m0051,
-m0052
+m0052,
+m0053
     }
   }
   
