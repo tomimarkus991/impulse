@@ -4,19 +4,22 @@ import { View } from "react-native";
 import { CalendarDay } from "./CalendarDay";
 import React, { useMemo } from "react";
 import { SelectEvent } from "../../db/types";
+import { ymd } from "../../workout/guardrails/history";
 
 interface Props {
   events: Map<string, SelectEvent[]>;
   weekStartDate: Date;
   setSelectedEvent: (event: SelectEvent) => void;
   month: Date;
+  /** yyyy-MM-dd days with a body log */
+  logDays: Set<string>;
 }
 
 // Shared so empty days keep a stable reference and CalendarDay's memo holds
 const NO_EVENTS: SelectEvent[] = [];
 
 export const CalendarWeek = React.memo(
-  ({ events, weekStartDate, setSelectedEvent, month }: Props) => {
+  ({ events, weekStartDate, setSelectedEvent, month, logDays }: Props) => {
     const daysForWeek = useMemo(
       () =>
         eachDayOfInterval({
@@ -38,6 +41,7 @@ export const CalendarWeek = React.memo(
               eventsForDay={eventsForDay}
               setSelectedEvent={setSelectedEvent}
               isCurrentMonth={isSameMonth(month, day)}
+              bodyLog={logDays.has(ymd(day))}
             />
           );
         })}

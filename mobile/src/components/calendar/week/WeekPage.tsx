@@ -6,7 +6,9 @@ import { SelectEvent } from "../../../db/types";
 import { useEvent } from "../../../hooks/EventContext";
 import { useModal } from "../../../hooks/ModalContext";
 import { useSelect } from "../../../hooks/SelectContext";
+import { useBodyLogDays } from "../../../hooks/useBodyLogDays";
 import { weekDays } from "../../../utils/week";
+import { ymd } from "../../../workout/guardrails/history";
 import { P } from "../../P";
 import { WeekEventCard } from "./WeekEventCard";
 import { onCalendarScroll, resetCalendarScroll } from "../calendarScroll";
@@ -43,6 +45,7 @@ export const WeekPage = React.memo(
     const { setSelectedDate } = useSelect();
 
     const days = useMemo(() => weekDays(addWeeks(anchorWeek, weekIndex)), [anchorWeek, weekIndex]);
+    const logDays = useBodyLogDays(days[0], days[6]);
 
     // Today's row sits in the middle of the screen. Rows above it grow as events load, so keep
     // re-centring on layout changes until the person scrolls the list themselves.
@@ -117,6 +120,7 @@ export const WeekPage = React.memo(
                 >
                   {format(day, "d")}
                 </P>
+                {logDays.has(ymd(day)) && <P className="text-[12px] mt-0.5">🩹</P>}
                 {/* A line down from the date ties several events to the same day */}
                 {eventsForDay.length > 1 && (
                   <View

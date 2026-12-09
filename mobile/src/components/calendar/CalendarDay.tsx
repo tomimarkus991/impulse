@@ -12,10 +12,12 @@ interface Props {
   day: Date;
   setSelectedEvent: (event: SelectEvent) => void;
   isCurrentMonth: boolean;
+  /** A body log started this day */
+  bodyLog: boolean;
 }
 
 export const CalendarDay = React.memo(
-  ({ day, eventsForDay, setSelectedEvent, isCurrentMonth }: Props) => {
+  ({ day, eventsForDay, setSelectedEvent, isCurrentMonth, bodyLog }: Props) => {
     const { setIsEditEventModalVisible, setIsCreateEventModalVisible } = useModal();
     const { setSelectedDate } = useSelect();
 
@@ -36,6 +38,7 @@ export const CalendarDay = React.memo(
         >
           {formatDate(day, "dd")}
         </P>
+        {bodyLog && <P className="text-[10px] text-center">🩹</P>}
         {eventsForDay.map(event => {
           return (
             <CalendarEvent

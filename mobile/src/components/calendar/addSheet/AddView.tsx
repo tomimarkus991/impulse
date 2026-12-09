@@ -212,7 +212,12 @@ export const AddView = ({
         onPress={onLogBody}
         className="flex-row items-center gap-3 rounded-[14px] px-4 py-3 bg-[#2c2c2b]"
       >
-        <P className="text-[20px]">🩹</P>
+        <View
+          className="items-center justify-center rounded-[10px] size-9"
+          style={{ backgroundColor: "#ff5a5a33" }}
+        >
+          <Icon name="medkit" size={18} color="#ff7a7a" />
+        </View>
         <View className="flex-1">
           <P className="text-[17px]" fontFamily="Rubik-SemiBold">
             Log pain or a feeling
