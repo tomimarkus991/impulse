@@ -109,6 +109,7 @@ export const PainPicker = ({
   onScore,
   scores = true,
   hint,
+  noScoreLabel,
 }: {
   spots: PainEntry[];
   onPick: (spot: PainSpot) => void;
@@ -117,6 +118,8 @@ export const PainPicker = ({
   scores?: boolean;
   /** The line shown before any spot is picked, in place of "Tap the muscles that hurt" */
   hint?: string;
+  /** Shown beside each picked spot's name when `scores` is off, e.g. "no score" */
+  noScoreLabel?: string;
 }) => {
   const [mode, setMode] = useState<Mode>("muscles");
   const [width, setWidth] = useState(0);
@@ -171,6 +174,9 @@ export const PainPicker = ({
                 <View className="flex-row items-center justify-between">
                   <P className="text-[15px]" fontFamily="Rubik-SemiBold">
                     {label}
+                    {!scores && noScoreLabel != null && (
+                      <P className="text-[13px] text-[#8e8e93]"> · {noScoreLabel}</P>
+                    )}
                   </P>
                   <Pressable
                     accessibilityRole="button"

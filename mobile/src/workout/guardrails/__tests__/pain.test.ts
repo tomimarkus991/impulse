@@ -186,6 +186,19 @@ describe("ongoing body logs", () => {
     );
     expect(ws).toEqual([]);
   });
+  it("doesn't carry a log dated after today", () => {
+    expect(painWarnings(inp([log("2025-12-12", 7)]))).toEqual([]);
+  });
+  it("names the log that set the carried score", () => {
+    const [w] = painWarnings(inp([log("2025-11-20", 4, "chores"), log("2025-11-25", 7, "sport")]));
+    expect([w.title, w.reason]).toEqual([
+      "Left elbow pain at 7",
+      "Still there since 25 Nov · sport",
+    ]);
+  });
+  it("never warns for an ongoing feels-off log", () => {
+    expect(painWarnings(inp([{ ...log("2025-12-09", 8), reason: "off" }]))).toEqual([]);
+  });
   it("only counts on its own date without carryOngoing", () => {
     expect(painWarnings(inp([log("2025-11-25", 6)]), { carryOngoing: false })).toEqual([]);
   });

@@ -36,10 +36,14 @@ export const painWarnings = (
     const recent = sessions.filter(s => s.date >= since(7) && s.date <= today);
     const high = recent.reduce((m, s) => Math.max(m, s.score), 0);
     // A log still there counts as today's pain until it is marked gone (spec §2); only the high
-    // check carries it, so rising still compares real sessions
+    // check carries it, so rising still compares real sessions. A log dated ahead isn't yet
     const ongoing = carryOngoing
       ? pain.filter(
-          r => r.ongoing && (r.reason == null || r.reason === "pain") && spotKey(r) === key
+          r =>
+            r.ongoing &&
+            r.date <= today &&
+            (r.reason == null || r.reason === "pain") &&
+            spotKey(r) === key
         )
       : [];
     const carried = ongoing.reduce((m, r) => Math.max(m, r.score), 0);
@@ -51,9 +55,16 @@ export const painWarnings = (
     ];
     const level = Math.max(sessions.at(-1)!.score, peak);
     const top = recent.find(s => s.score === high);
+    // The log that set `carried`: the earliest one at that score
+    const setter = ongoing
+      .filter(r => r.score === carried)
+      .reduce<(typeof ongoing)[number] | undefined>(
+        (a, r) => (!a || r.date < a.date ? r : a),
+        undefined
+      );
     // Not `since`: that name is already the window helper above
-    const firstDay = ongoing.reduce((d, r) => (r.date < d ? r.date : d), ongoing[0]?.date ?? "");
-    const cause = ongoing.find(r => r.date === firstDay)?.cause;
+    const firstDay = setter?.date ?? "";
+    const cause = setter?.cause;
     // A function: `top` is undefined when only the rising branch fired with nothing in the last 7 days
     const highReason = () =>
       carried >= high && ongoing.length

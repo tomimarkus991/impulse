@@ -47,9 +47,9 @@ export const BodyLogSheet = ({
   const [spots, setSpots] = useState<PainEntry[]>(editing?.spots ?? []);
   const [cause, setCause] = useState<Cause | null>((log?.cause as Cause | null) ?? null);
   const [note, setNote] = useState(log?.note ?? "");
-  // A log on today is usually still there; one on a past day usually isn't
+  // A log on a past day usually isn't there any more; one on today (or ahead) usually is
   const [status, setStatus] = useState<BodyLogStatus>(
-    (log?.status as BodyLogStatus) ?? (date === ymd(new Date()) ? "ongoing" : "gone")
+    (log?.status as BodyLogStatus) ?? (date < ymd(new Date()) ? "gone" : "ongoing")
   );
   const [lasted, setLasted] = useState<Lasted | null>((log?.lasted as Lasted | null) ?? null);
   const off = kind === "off";
@@ -83,6 +83,7 @@ export const BodyLogSheet = ({
           spots={spots}
           scores={!off}
           hint={off ? "Tap where it feels off" : undefined}
+          noScoreLabel="no score"
           onPick={spot =>
             setSpots(p => {
               const next = togglePainSpot({ tags: ["pain"], pain: p }, spot).pain;
