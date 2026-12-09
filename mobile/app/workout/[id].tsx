@@ -137,6 +137,7 @@ import {
   pauseWorkout,
   setSessionExerciseLoad,
   setSessionExerciseRest,
+  setSessionExerciseTarget,
   saveSessionLayout,
   routineHasExercise,
   setSessionExerciseSets,
@@ -295,6 +296,19 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       live = false;
     };
   }, [restTarget?.exerciseId, restTarget?.section, workout.presetId]);
+  // Whether the routine has the exercise whose menu is open, to offer saving a goal there too
+  const [goalInRoutine, setGoalInRoutine] = useState(false);
+  useEffect(() => {
+    setGoalInRoutine(false);
+    if (!menuFor || workout.presetId == null) return;
+    let live = true;
+    routineHasExercise(workout.presetId, menuFor.exerciseId, menuFor.section).then(
+      has => live && setGoalInRoutine(has)
+    );
+    return () => {
+      live = false;
+    };
+  }, [menuFor?.exerciseId, menuFor?.section, workout.presetId]);
   const [weighing, setWeighing] = useState(false);
   /** The exercise whose info page is open (its name was tapped) */
   const [infoFor, setInfoFor] = useState<SelectExercise | null>(null);
@@ -1883,6 +1897,14 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             reload();
             // Undo puts this workout back; a rest saved to the routine stays there
             offerUndo(`Changed rest · ${menuFor.exercise.name}`, menuFor.exercise.name);
+          }}
+          goalInRoutine={goalInRoutine}
+          onGoal={(min, max, alsoRoutine) => {
+            setSessionExerciseTarget(menuFor, min, max, alsoRoutine ? workout.presetId : null);
+            setMenuFor(null);
+            reload();
+            // Undo puts this workout back; a goal saved to the routine stays there
+            offerUndo(`Changed goal · ${menuFor.exercise.name}`, menuFor.exercise.name);
           }}
           order={cards
             .filter(c => c[0].section === menuFor.section)

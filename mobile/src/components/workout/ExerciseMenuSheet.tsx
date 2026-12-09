@@ -1,7 +1,8 @@
 import { Icon, isControlIcon, type IconName } from "../ui/Icon";
 import React, { useMemo, useState } from "react";
 import { Pressable, Switch, View } from "react-native";
-import type { SelectExercise } from "../../db/types";
+import * as Haptics from "expo-haptics";
+import type { ExerciseKind, SelectExercise } from "../../db/types";
 import type { SessionExercise } from "../../db/workoutSession";
 import { laddersFor } from "../../workout/progressions";
 import { ProgressionLadder } from "../exercises/ProgressionLadder";
@@ -23,6 +24,11 @@ import { RealButton } from "../ui/RealButton";
 import { RestPicker } from "../ui/RestPicker";
 import { Sheet, SheetScrollView } from "../ui/Sheet";
 import { ExerciseDetails } from "../exercises/ExerciseInfo";
+import { MaxChip, StepRow } from "../templates/TemplateItemCard";
+import { MAX_TARGET } from "../../workout/formatTarget";
+import { goalText } from "../../workout/goalBar";
+import { targetLabel } from "../../workout/targetHint";
+import { stepTargets, type Targets } from "../../workout/targetStep";
 
 type Mode =
   | "menu"
@@ -38,6 +44,8 @@ type Mode =
   | "stepConfirm"
   | "kg"
   | "rest"
+  /** The reps or seconds range for this workout */
+  | "goal"
   | "move";
 
 /** "Why skip it today?": a spot (hurts, protecting, feels off) or just skip */
@@ -251,6 +259,8 @@ export const ExerciseMenuSheet = ({
   onLoad,
   rest,
   onRest,
+  goalInRoutine,
+  onGoal,
   order,
   onMove,
   superset,
@@ -280,6 +290,10 @@ export const ExerciseMenuSheet = ({
    */
   rest: { restSec: number | null; superset: boolean; inRoutine: boolean } | null;
   onRest: (restSec: number | null, alsoRoutine: boolean) => void;
+  /** Whether the routine has the exercise, to offer saving a changed goal there too */
+  goalInRoutine: boolean;
+  /** Saves the reps or seconds range, for this workout and maybe the routine */
+  onGoal: (min: number | null, max: number | null, alsoRoutine: boolean) => void;
   /** This workout's cards in the exercise's section, in order, for Move */
   order: { ids: string[]; name: string }[];
   /** Moves its card one place; the sheet stays open for the next tap */
@@ -300,11 +314,28 @@ export const ExerciseMenuSheet = ({
   const [mode, setMode] = useState<Mode>("menu");
   const [text, setText] = useState("");
   const [restSec, setRestSec] = useState<number | null>(null);
+  // The range while Change goal steps it; sets is unused
+  const [range, setRange] = useState<Targets>({ sets: 1, min: null, max: null });
   const [reason, setReason] = useState<PainReason>("pain");
   const [spots, setSpots] = useState<PainEntry[]>([]);
   // The step tapped in Change step, shown before switching to it
   const [preview, setPreview] = useState<SelectExercise | null>(null);
   const name = we.exercise.name;
+  const kind = we.exercise.kind as ExerciseKind;
+  // Only reps and holds have a goal range to change here
+  const hasGoalRange = kind === "reps" || kind === "time";
+  const goalUnit = kind === "time" ? "s" : "reps";
+  const goalValue =
+    goalText(kind, we.targetMin, we.targetMax)?.replace(/^Goal /, "") ??
+    (we.targetMin == null && we.targetMax == null
+      ? "none"
+      : targetLabel(kind, we.targetMin, we.targetMax));
+  const stepRange = (field: "min" | "max", dir: 1 | -1) => {
+    const next = stepTargets(range, field, dir, kind === "time" ? 5 : 1);
+    if (next.min === range.min && next.max === range.max) return;
+    Haptics.selectionAsync().catch(() => {});
+    setRange(next);
+  };
   const addedKg = we.exercise.loadStyle === "bodyweight";
   const current = exercises.find(e => e.id === we.exerciseId);
   // The kg the next set would take: what Change kg starts from
@@ -374,9 +405,11 @@ export const ExerciseMenuSheet = ({
                         ? `${addedKg ? "Added kg" : "Kg"} for ${name}`
                         : mode === "rest"
                           ? `Rest for ${name}`
-                          : mode === "move"
-                            ? "Move in this workout"
-                            : name}
+                          : mode === "goal"
+                            ? `Goal for ${name}`
+                            : mode === "move"
+                              ? "Move in this workout"
+                              : name}
         </P>
       </View>
       {mode === "menu" && superset && (
@@ -406,6 +439,17 @@ export const ExerciseMenuSheet = ({
                 onPress={() => {
                   setRestSec(rest.restSec);
                   setMode("rest");
+                }}
+              />
+            )}
+            {we.status !== "skipped" && hasGoalRange && (
+              <Tile
+                icon="flag"
+                value={goalValue}
+                label="goal"
+                onPress={() => {
+                  setRange({ sets: 1, min: we.targetMin, max: we.targetMax });
+                  setMode("goal");
                 }}
               />
             )}
@@ -594,6 +638,55 @@ export const ExerciseMenuSheet = ({
               variant="outline"
               title="Save to the routine too"
               onPress={() => onRest(restSec, true)}
+            />
+          )}
+        </>
+      )}
+      {mode === "goal" && (
+        <>
+          <P className="text-[15px] text-[#a1a1a6]">
+            {we.sets.length
+              ? "For this workout. Logged sets keep their numbers."
+              : "For this workout."}
+          </P>
+          <View className="gap-3">
+            <StepRow
+              label={`Min ${goalUnit}`}
+              text={range.min == null ? "–" : String(range.min)}
+              empty={range.min == null}
+              onStep={dir => stepRange("min", dir)}
+              canLess={range.min != null}
+              canMore={range.min == null || range.min < MAX_TARGET - 1}
+              right={null}
+            />
+            <StepRow
+              label={`Max ${goalUnit}`}
+              text={range.max === MAX_TARGET ? "MAX" : range.max == null ? "–" : String(range.max)}
+              empty={range.max == null}
+              onStep={dir => stepRange("max", dir)}
+              canLess={range.max !== MAX_TARGET && range.max != null}
+              canMore={
+                range.max !== MAX_TARGET && (range.max == null || range.max < MAX_TARGET - 1)
+              }
+              right={
+                <MaxChip
+                  on={range.max === MAX_TARGET}
+                  onPress={() =>
+                    setRange(r => ({ ...r, max: r.max === MAX_TARGET ? null : MAX_TARGET }))
+                  }
+                />
+              }
+            />
+          </View>
+          <RealButton
+            title="Save for this workout"
+            onPress={() => onGoal(range.min, range.max, false)}
+          />
+          {goalInRoutine && (
+            <RealButton
+              variant="outline"
+              title="Save to the routine too"
+              onPress={() => onGoal(range.min, range.max, true)}
             />
           )}
         </>

@@ -953,6 +953,36 @@ export const setSessionExerciseRest = (
   markDataChanged();
 };
 
+/**
+ * "Change goal": this exercise's target range in this workout, for its goal line and bars. With
+ * `routinePresetId`, the routine's items for the same exercise and section get it too.
+ */
+export const setSessionExerciseTarget = (
+  we: Pick<SelectWorkoutExercise, "id" | "exerciseId" | "section">,
+  targetMin: number | null,
+  targetMax: number | null,
+  routinePresetId: number | null
+) => {
+  db.transaction(tx => {
+    tx.update(workoutExercisesTable)
+      .set({ targetMin, targetMax })
+      .where(eq(workoutExercisesTable.id, we.id))
+      .run();
+    if (routinePresetId != null)
+      tx.update(templateItemsTable)
+        .set({ targetMin, targetMax })
+        .where(
+          and(
+            eq(templateItemsTable.presetId, routinePresetId),
+            eq(templateItemsTable.exerciseId, we.exerciseId),
+            eq(templateItemsTable.section, we.section)
+          )
+        )
+        .run();
+  });
+  markDataChanged();
+};
+
 /** Whether the routine has this exercise in this section, so "Change rest" can offer to save it there. */
 export const routineHasExercise = async (presetId: number, exerciseId: string, section: string) =>
   (
