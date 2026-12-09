@@ -102,7 +102,7 @@ export const loadOngoing = async (date?: string) =>
 export const loadBodyLog = async (id: string) =>
   (await withSpots(await db.select().from(bodyLogTable).where(eq(bodyLogTable.id, id))))[0] ?? null;
 
-/** Days in [from, to] a log started on, for the calendar's 🩹 */
+/** Days in [from, to] a log started on, for the calendar's bandage mark */
 export const loadBodyLogDates = async (from: string, to: string) =>
   new Set(
     (

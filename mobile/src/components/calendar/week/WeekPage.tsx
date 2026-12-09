@@ -10,6 +10,7 @@ import { useBodyLogDays } from "../../../hooks/useBodyLogDays";
 import { weekDays } from "../../../utils/week";
 import { ymd } from "../../../workout/guardrails/history";
 import { P } from "../../P";
+import { Icon } from "../../ui/Icon";
 import { WeekEventCard } from "./WeekEventCard";
 import { onCalendarScroll, resetCalendarScroll } from "../calendarScroll";
 
@@ -120,7 +121,11 @@ export const WeekPage = React.memo(
                 >
                   {format(day, "d")}
                 </P>
-                {logDays.has(ymd(day)) && <P className="text-[12px] mt-0.5">🩹</P>}
+                {logDays.has(ymd(day)) && (
+                  <View className="mt-1">
+                    <Icon name="bandage" size={18} accessibilityLabel="Pain logged" />
+                  </View>
+                )}
                 {/* A line down from the date ties several events to the same day */}
                 {eventsForDay.length > 1 && (
                   <View

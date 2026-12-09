@@ -1,10 +1,11 @@
 import { formatDate, isToday } from "date-fns";
 import React from "react";
-import { Pressable } from "react-native";
+import { Pressable, View } from "react-native";
 import { SelectEvent } from "../../db/types";
 import { useModal } from "../../hooks/ModalContext";
 import { useSelect } from "../../hooks/SelectContext";
 import { P } from "../P";
+import { Icon } from "../ui/Icon";
 import { CalendarEvent } from "./CalendarEvent";
 
 interface Props {
@@ -38,7 +39,11 @@ export const CalendarDay = React.memo(
         >
           {formatDate(day, "dd")}
         </P>
-        {bodyLog && <P className="text-[10px] text-center">🩹</P>}
+        {bodyLog && (
+          <View className="items-center mb-1">
+            <Icon name="bandage" size={24} accessibilityLabel="Pain logged" />
+          </View>
+        )}
         {eventsForDay.map(event => {
           return (
             <CalendarEvent

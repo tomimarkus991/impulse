@@ -624,6 +624,22 @@ const OBJECTS = {
       </G>
     ),
   },
+  bandage: {
+    // A sticking plaster's own tan, not the red of pain warnings
+    tones: ["#D9A373", "#F2D6B8"],
+    draw: ({ a, b, ink }) => (
+      <G transform="rotate(-45 16 16)">
+        <Rect x={3} y={10.5} width={26} height={11} rx={5.5} fill={a} />
+        <Rect x={11.5} y={10.5} width={9} height={11} fill={b} />
+        <G fill={ink}>
+          <Circle cx={14} cy={14} r={1} />
+          <Circle cx={18} cy={14} r={1} />
+          <Circle cx={14} cy={18} r={1} />
+          <Circle cx={18} cy={18} r={1} />
+        </G>
+      </G>
+    ),
+  },
   image: {
     tones: [BLUE[0], GREEN[1], YELLOW[0]],
     draw: ({ a, b, c }) => (
