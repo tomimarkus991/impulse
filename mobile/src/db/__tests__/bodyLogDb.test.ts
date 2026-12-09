@@ -3,6 +3,7 @@ import { db } from "../../../app/_layout";
 import {
   deleteBodyLog,
   loadBodyLogDates,
+  loadBodyRows,
   loadDayLogs,
   loadOngoing,
   markGone,
@@ -10,7 +11,7 @@ import {
   saveBodyLog,
 } from "../bodyLog";
 import { loadDayPain, saveDayPain } from "../pain";
-import { painTable } from "../schema";
+import { painTable, presetsTable, workoutsTable } from "../schema";
 import type { BodyLogDraft } from "../../workout/bodyLog";
 
 // The app's database, swapped for an in-memory one with every migration run
@@ -104,5 +105,41 @@ describe("body log db", () => {
     deleteBodyLog(id);
     off();
     expect(fn).toHaveBeenCalledTimes(3);
+  });
+
+  it("loads pain rows with their log and their workout's preset title", async () => {
+    db.insert(presetsTable).values({ id: 41, title: "Pull", color: "#fff" }).run();
+    db.insert(workoutsTable)
+      .values({ id: "w-pull", status: "finished", startedAt: "2026-06-01T10:00:00Z", presetId: 41 })
+      .run();
+    db.insert(painTable)
+      .values({
+        id: "p-set",
+        date: "2026-06-01",
+        kind: "joint",
+        part: "elbow",
+        side: "left",
+        score: 4,
+        setId: "s1",
+        workoutId: "w-pull",
+      })
+      .run();
+    const logId = saveBodyLog(draft({ date: "2026-06-02", status: "gone", lasted: "hours" }));
+    const rows = (await loadBodyRows("2026-06-01")).filter(r => r.date <= "2026-06-02");
+    expect(rows).toContainEqual(
+      expect.objectContaining({ setId: "s1", workoutTitle: "Pull", score: 4, logId: null })
+    );
+    expect(rows).toContainEqual(
+      expect.objectContaining({
+        logId,
+        logStatus: "gone",
+        logLasted: "hours",
+        cause: "lifting",
+        workoutTitle: null,
+      })
+    );
+    expect(await loadBodyRows("2026-06-03")).not.toContainEqual(
+      expect.objectContaining({ setId: "s1" })
+    );
   });
 });

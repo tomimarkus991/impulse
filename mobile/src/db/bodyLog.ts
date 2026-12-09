@@ -3,9 +3,10 @@ import { db } from "../../app/_layout";
 import { rescheduleBodyLogReminders } from "../notifications/bodyLogNotifications";
 import { markDataChanged } from "../sync/upload";
 import { bodyLogRows, goneUpdate, type BodyLogDraft, type Lasted } from "../workout/bodyLog";
+import type { BodyRow } from "../workout/bodySpots";
 import { entryOfRow, type PainEntry } from "../workout/pain";
 import { newId } from "./ids";
-import { bodyLogTable, painTable } from "./schema";
+import { bodyLogTable, painTable, presetsTable, workoutsTable } from "./schema";
 import type { SelectBodyLog } from "./types";
 
 export type LoggedBody = { log: SelectBodyLog; spots: PainEntry[] };
@@ -101,3 +102,31 @@ export const loadBodyLogDates = async (from: string, to: string) =>
         .where(and(gte(bodyLogTable.date, from), lte(bodyLogTable.date, to)))
     ).map(r => r.date)
   );
+
+/** Pain rows since `from` with their log's state and their workout's title, for the Body section */
+export const loadBodyRows = async (from: string): Promise<BodyRow[]> => {
+  const rows = await db
+    .select({
+      date: painTable.date,
+      kind: painTable.kind,
+      part: painTable.part,
+      side: painTable.side,
+      score: painTable.score,
+      reason: painTable.reason,
+      setId: painTable.setId,
+      workoutExerciseId: painTable.workoutExerciseId,
+      logId: painTable.logId,
+      logStatus: bodyLogTable.status,
+      logLasted: bodyLogTable.lasted,
+      cause: bodyLogTable.cause,
+      workoutId: painTable.workoutId,
+      workoutTitle: presetsTable.title,
+    })
+    .from(painTable)
+    .leftJoin(bodyLogTable, eq(bodyLogTable.id, painTable.logId))
+    .leftJoin(workoutsTable, eq(workoutsTable.id, painTable.workoutId))
+    .leftJoin(presetsTable, eq(presetsTable.id, workoutsTable.presetId))
+    .where(gte(painTable.date, from));
+  // kind and side are stored as text; the pain writers only store these values
+  return rows as BodyRow[];
+};

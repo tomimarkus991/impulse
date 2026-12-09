@@ -6,6 +6,7 @@ import { P } from "../../src/components/P";
 import { WatchOutCard } from "../../src/components/guardrails/WatchOutCard";
 import { ProgressTabCard } from "../../src/components/achievements/ProgressTabCard";
 import { BalanceBar } from "../../src/components/progress/BalanceBar";
+import { BodyCard } from "../../src/components/progress/BodyCard";
 import { ExerciseList } from "../../src/components/progress/ExerciseList";
 import { LatestFeed } from "../../src/components/progress/LatestFeed";
 import { LogResultSheet } from "../../src/components/progress/LogResultSheet";
@@ -14,12 +15,14 @@ import { type HeatFocus, TrainingDaysCard } from "../../src/components/progress/
 import { RecordCards } from "../../src/components/progress/RecordCards";
 import { WeekVolumeCard } from "../../src/components/progress/WeekVolumeCard";
 import { RealButton } from "../../src/components/ui/RealButton";
+import { useBodyRows } from "../../src/hooks/useBodyRows";
 import { useGuardrails } from "../../src/hooks/useGuardrails";
 import { useProgress } from "../../src/hooks/useProgress";
 
 export default function ProgressScreen() {
   const { data, reload } = useProgress();
   const guardrails = useGuardrails();
+  const body = useBodyRows();
   const [logging, setLogging] = useState(false);
   const [heatFocus, setHeatFocus] = useState<HeatFocus | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
@@ -30,6 +33,13 @@ export default function ProgressScreen() {
   const open = (exerciseId: string) =>
     router.push({ pathname: "/progress/[exerciseId]", params: { exerciseId } });
   const now = new Date();
+  const bodyCard = body && (
+    <BodyCard
+      rows={body.rows}
+      now={body.now}
+      onOpen={key => router.push({ pathname: "/progress/body/[spot]", params: { spot: key } })}
+    />
+  );
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
@@ -46,7 +56,11 @@ export default function ProgressScreen() {
         />
       </View>
       {data && data.sets.length === 0 ? (
-        <P className="px-4 text-[#a1a1a6]">Log a workout to see your progress here</P>
+        // Body logs need no workout, so their section shows here too
+        <View className="px-4 gap-3">
+          <P className="text-[#a1a1a6]">Log a workout to see your progress here</P>
+          {bodyCard}
+        </View>
       ) : data ? (
         <ScrollView
           ref={scroll}
@@ -63,6 +77,7 @@ export default function ProgressScreen() {
             watched={guardrails.data?.watched ?? []}
             onOpen={key => router.push({ pathname: "/progress/warning/[key]", params: { key } })}
           />
+          {bodyCard}
           <ProgressTabCard />
           <LatestFeed
             events={data.events}
