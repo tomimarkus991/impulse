@@ -121,7 +121,8 @@ const painRows = (b: Backup): PainRow[] => {
         setExerciseId: set?.exerciseId ?? null,
         setCardExerciseId: setCard?.exerciseId ?? null,
         skipCardExerciseId: skipCard?.exerciseId ?? null,
-      })
+      }),
+      null
     );
   });
 };

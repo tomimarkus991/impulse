@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
+import { painWarnings } from "../pain";
 import { pastTimes } from "../pastTimes";
 import { set } from "../../../test/guardrailSets";
 import type { Outcome } from "../../progress/chart";
@@ -145,6 +146,22 @@ describe("pastTimes", () => {
           tone: "red",
         },
       ],
+    });
+  });
+
+  it("pain: an ongoing log doesn't carry into the replay of a later session", () => {
+    const sets = [...work("w1", 11, 20), ...work("t1", 11, 22)]; // trained 2 days after a 2
+    const pain = [
+      { ...painRow("2025-11-10", 6, "x"), workoutId: null, ongoing: true, cause: "lifting" },
+      painRow("2025-11-20", 2, "w1"),
+    ];
+    const now = new Date(2025, 11, 20);
+    expect(painWarnings(inp(sets, new Date(2025, 10, 20), { pain })).map(w => w.key)).toEqual([
+      "pain:joint:elbow:left",
+    ]);
+    expect(pastTimes("pain", "pain:joint:elbow:left", inp(sets, now, { pain }))).toEqual({
+      count: 0,
+      wrong: [],
     });
   });
 

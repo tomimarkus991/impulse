@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { eq } from "drizzle-orm";
 import { db } from "../../../app/_layout";
-import { applyGuardrailFixes } from "../guardrails";
+import { applyGuardrailFixes, loadGuardrailPain } from "../guardrails";
 import { undoGuardrailOnExercise, undoGuardrailOnWorkout } from "../guardrailUndo";
 import { deleteWorkout } from "../workouts";
 import {
+  bodyLogTable,
   exercisesTable,
   guardrailActionTable,
   painTable,
@@ -92,6 +93,7 @@ beforeEach(() => {
     workoutSetsTable,
     guardrailActionTable,
     painTable,
+    bodyLogTable,
   ])
     db.delete(t).run();
   for (const id of ["warm", "squat", "lunge", "dip", "pistol"]) exercise(id);
@@ -317,5 +319,30 @@ describe("deleting a workout", () => {
     db.update(workoutsTable).set({ status: "finished" }).where(eq(workoutsTable.id, W)).run();
     deleteWorkout(W);
     expect(act("l").appliedWorkoutId).toBe(W);
+  });
+});
+
+describe("loadGuardrailPain", () => {
+  it("returns ongoing log spots with their cause and leaves gone logs out", () => {
+    db.insert(bodyLogTable)
+      .values([
+        { id: "l1", date: "2025-12-01", kind: "pain", cause: "lifting", status: "ongoing" },
+        { id: "l2", date: "2025-12-02", kind: "pain", cause: "chores", status: "gone" },
+      ])
+      .run();
+    const spot = { kind: "joint", part: "elbow", side: "left", score: 6 };
+    db.insert(painTable)
+      .values([
+        { id: "p1", date: "2025-12-01", logId: "l1", ...spot },
+        { id: "p2", date: "2025-12-02", logId: "l2", ...spot },
+        { id: "p3", date: "2025-12-03", workoutId: "w", ...spot },
+      ])
+      .run();
+    return loadGuardrailPain().then(rows => {
+      expect(rows.map(r => [r.date, r.ongoing, r.cause]).sort()).toEqual([
+        ["2025-12-01", true, "lifting"],
+        ["2025-12-03", false, null],
+      ]);
+    });
   });
 });

@@ -16,6 +16,10 @@ export type PainRow = {
   exerciseId: string | null;
   /** A warm-up set done as an easier step: that step's exercise, also hurt on */
   stepExerciseId?: string | null;
+  /** A spot of a body log that is still there: counts as today's pain (body log spec §2) */
+  ongoing?: boolean;
+  /** That log's cause key */
+  cause?: string | null;
 };
 
 export type GuardrailInput = {

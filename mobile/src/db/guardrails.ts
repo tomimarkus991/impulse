@@ -30,6 +30,7 @@ import { newId } from "./ids";
 import type { PainEntry } from "../workout/pain";
 import { replaceSkipPain } from "./pain";
 import {
+  bodyLogTable,
   eventsTable,
   exercisesTable,
   guardrailActionTable,
@@ -128,6 +129,7 @@ export const loadGuardrailPain = async (): Promise<PainRow[]> => {
   const rows = await db
     .select({
       pain: painTable,
+      log: bodyLogTable,
       setExerciseId: workoutSetsTable.exerciseId,
       setCardExerciseId: setCard.exerciseId,
       skipCardExerciseId: skipCard.exerciseId,
@@ -135,8 +137,11 @@ export const loadGuardrailPain = async (): Promise<PainRow[]> => {
     .from(painTable)
     .leftJoin(workoutSetsTable, eq(workoutSetsTable.id, painTable.setId))
     .leftJoin(setCard, eq(setCard.id, workoutSetsTable.workoutExerciseId))
-    .leftJoin(skipCard, eq(skipCard.id, painTable.workoutExerciseId));
-  return rows.map(r => toPainRow(r.pain, painExercises(r)));
+    .leftJoin(skipCard, eq(skipCard.id, painTable.workoutExerciseId))
+    .leftJoin(bodyLogTable, eq(bodyLogTable.id, painTable.logId));
+  return rows
+    .filter(r => r.log?.status !== "gone")
+    .map(r => toPainRow(r.pain, painExercises(r), r.log));
 };
 
 export const loadGuardrailActions = async (): Promise<GuardrailAction[]> =>

@@ -113,7 +113,8 @@ describe("toPainRow", () => {
           reason: null,
           workoutId: "w1",
         },
-        { exerciseId: "ex", stepExerciseId: "step" }
+        { exerciseId: "ex", stepExerciseId: "step" },
+        { status: "ongoing", cause: "lifting" }
       )
     ).toEqual({
       date: "2025-12-01",
@@ -125,7 +126,25 @@ describe("toPainRow", () => {
       workoutId: "w1",
       exerciseId: "ex",
       stepExerciseId: "step",
+      ongoing: true,
+      cause: "lifting",
     });
+  });
+  it("is not ongoing without a log", () => {
+    const r = toPainRow(
+      {
+        date: "2025-12-01",
+        kind: "joint",
+        part: "elbow",
+        side: null,
+        score: 4,
+        reason: null,
+        workoutId: null,
+      },
+      { exerciseId: null, stepExerciseId: null },
+      null
+    );
+    expect([r.ongoing, r.cause]).toEqual([false, null]);
   });
 });
 

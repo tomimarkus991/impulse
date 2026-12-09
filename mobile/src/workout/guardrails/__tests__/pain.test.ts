@@ -149,3 +149,44 @@ describe("painWarnings", () => {
     });
   });
 });
+
+describe("ongoing body logs", () => {
+  const log = (date: string, score: number, cause: string | null = "lifting") =>
+    row(date, score, null, null, { ongoing: true, cause });
+
+  it("warns every day while still there, with since and cause", () => {
+    const [w] = painWarnings(inp([log("2025-11-25", 6)]));
+    expect([w.title, w.reason, w.level]).toEqual([
+      "Left elbow pain at 6",
+      "Still there since 25 Nov · lifting",
+      6,
+    ]);
+  });
+  it("leaves the cause out when there is none", () => {
+    expect(painWarnings(inp([log("2025-11-25", 6, null)]))[0].reason).toBe(
+      "Still there since 25 Nov"
+    );
+  });
+  it("is quiet under 6", () => {
+    expect(painWarnings(inp([log("2025-11-25", 5)]))).toEqual([]);
+  });
+  it("keeps the workout's line when workout pain scored higher", () => {
+    const [w] = painWarnings(inp([log("2025-11-25", 6), row("2025-12-08", 7, "w3", "pull")]));
+    expect(w.reason).toBe("Scored 7 on 8 Dec");
+  });
+  it("doesn't make a rising trend out of the carried score", () => {
+    // Sessions by date: 5 (2 Dec, the log), 2, 4. Carrying the 5 to today as a session would
+    // read 2 → 4 → 5 and fire "rising"
+    const ws = painWarnings(
+      inp([
+        log("2025-12-02", 5),
+        row("2025-12-04", 2, "w1", "pull"),
+        row("2025-12-06", 4, "w2", "pull"),
+      ])
+    );
+    expect(ws).toEqual([]);
+  });
+  it("only counts on its own date without carryOngoing", () => {
+    expect(painWarnings(inp([log("2025-11-25", 6)]), { carryOngoing: false })).toEqual([]);
+  });
+});

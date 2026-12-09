@@ -131,11 +131,14 @@ const pain = (input: GuardrailInput, key: string): PastTimes => {
   let count = 0;
   const wrong: PastWrong[] = [];
   for (const s of sessions) {
-    const fired = painWarnings({
-      ...input,
-      pain: rows.filter(p => p.date <= s.date),
-      now: fromYmd(s.date),
-    }).find(w => w.key === key);
+    const fired = painWarnings(
+      {
+        ...input,
+        pain: rows.filter(p => p.date <= s.date),
+        now: fromYmd(s.date),
+      },
+      { carryOngoing: false }
+    ).find(w => w.key === key);
     const ids = fired?.fix?.kind === "skip" ? fired.fix.exerciseIds : [];
     const until = ymd(addDays(fromYmd(s.date), 7));
     const first = train

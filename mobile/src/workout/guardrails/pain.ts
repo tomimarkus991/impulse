@@ -1,7 +1,8 @@
 import { format, subDays } from "date-fns";
 import { AREA_LABEL, MUSCLE_LABEL } from "../labels";
 import { painSpotLabel, type PainSpot } from "../setTags";
-import { fromYmd, painSessions, ymd } from "./history";
+import { CAUSE_LABEL, type Cause } from "../bodyLog";
+import { fromYmd, painSessions, spotKey, ymd } from "./history";
 import type { GuardrailInput, Warning } from "./types";
 
 export const HIGH = 6;
@@ -18,7 +19,10 @@ export const spotLabel = (spot: PainSpot) => {
  * Per spot: the last 3 pain sessions each higher than the one before, the latest within 14
  * days; or a score of 6 or more in the last 7 days (spec 2.1).
  */
-export const painWarnings = ({ pain, now }: GuardrailInput): Warning[] => {
+export const painWarnings = (
+  { pain, now }: GuardrailInput,
+  { carryOngoing = true } = {}
+): Warning[] => {
   const today = ymd(now);
   const since = (days: number) => ymd(subDays(now, days));
   return [...painSessions(pain)].flatMap(([key, sessions]): Warning[] => {
@@ -31,23 +35,40 @@ export const painWarnings = ({ pain, now }: GuardrailInput): Warning[] => {
       last3[2].date >= since(14);
     const recent = sessions.filter(s => s.date >= since(7) && s.date <= today);
     const high = recent.reduce((m, s) => Math.max(m, s.score), 0);
-    if (!rising && high < HIGH) return [];
+    // A log still there counts as today's pain until it is marked gone (spec §2); only the high
+    // check carries it, so rising still compares real sessions
+    const ongoing = carryOngoing
+      ? pain.filter(
+          r => r.ongoing && (r.reason == null || r.reason === "pain") && spotKey(r) === key
+        )
+      : [];
+    const carried = ongoing.reduce((m, r) => Math.max(m, r.score), 0);
+    const peak = Math.max(high, carried);
+    if (!rising && peak < HIGH) return [];
     const label = cap(spotLabel(spot));
     const exerciseIds = [
       ...new Set(sessions.filter(s => s.date >= since(28)).flatMap(s => s.exerciseIds)),
     ];
-    const level = Math.max(sessions.at(-1)!.score, high);
+    const level = Math.max(sessions.at(-1)!.score, peak);
     const top = recent.find(s => s.score === high);
+    // Not `since`: that name is already the window helper above
+    const firstDay = ongoing.reduce((d, r) => (r.date < d ? r.date : d), ongoing[0]?.date ?? "");
+    const cause = ongoing.find(r => r.date === firstDay)?.cause;
+    // A function: `top` is undefined when only the rising branch fired with nothing in the last 7 days
+    const highReason = () =>
+      carried >= high && ongoing.length
+        ? `Still there since ${format(fromYmd(firstDay), "d MMM")}${cause ? ` · ${CAUSE_LABEL[cause as Cause]?.toLowerCase() ?? cause}` : ""}`
+        : `Scored ${high} on ${format(fromYmd(top!.date), "d MMM")}`;
     return [
       {
         rule: "pain",
         key: `pain:${key}`,
         severity: "red",
         subject: label,
-        title: rising ? `${label} pain rising` : `${label} pain at ${high}`,
+        title: rising ? `${label} pain rising` : `${label} pain at ${peak}`,
         reason: rising
           ? `${last3.map(s => s.score).join(" → ")} over your last 3 ${last3.every(s => s.workoutId) ? "workouts" : "sessions"}`
-          : `Scored ${high} on ${format(fromYmd(top!.date), "d MMM")}`,
+          : highReason(),
         level,
         fix: exerciseIds.length
           ? {
