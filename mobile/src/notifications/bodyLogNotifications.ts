@@ -72,9 +72,14 @@ export const BodyLogNotificationOpener = ({
       if (data?.type !== BODY_LOG_TYPE) return;
       // Handled once: a later launch must not open it again
       Notifications.clearLastNotificationResponse();
-      if (response!.actionIdentifier === "still") return;
-      if (response!.actionIdentifier === "gone") {
-        if (typeof data.logId === "string") handlers.current.onGone(data.logId);
+      const action = response!.actionIdentifier;
+      if (action === "gone" || action === "still") {
+        if (action === "gone" && typeof data.logId === "string")
+          handlers.current.onGone(data.logId);
+        // An action button leaves the notification in the shade on Android
+        Notifications.dismissNotificationAsync(response!.notification.request.identifier).catch(
+          () => {}
+        );
         return;
       }
       handlers.current.onOpenDay();

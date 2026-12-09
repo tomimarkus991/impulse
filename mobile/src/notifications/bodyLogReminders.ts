@@ -1,7 +1,7 @@
 import { addDays, differenceInCalendarDays, format, set, startOfDay } from "date-fns";
 import type { LoggedBody } from "../db/bodyLog";
 import { CAUSE_LABEL, type Cause } from "../workout/bodyLog";
-import { fromYmd } from "../workout/guardrails/history";
+import { fromYmd, ymd } from "../workout/guardrails/history";
 import { painSpotLabel } from "../workout/setTags";
 import { DIGEST_WINDOW_DAYS, type DigestTime } from "./digest";
 
@@ -45,16 +45,21 @@ const text = (due: LoggedBody[], at: Date) => {
   };
 };
 
-/** One reminder per day any ongoing log is due, in the next 30 days, after `now` */
+/**
+ * One reminder per day any ongoing log is due, in the next 30 days, after `now`. It names every
+ * log still there that day (started before it), not only the ones due
+ */
 export const buildBodyLogReminders = (
   logs: LoggedBody[],
   now: Date,
   time: DigestTime
 ): BodyLogReminder[] => {
-  const byDay = new Map<number, LoggedBody[]>();
+  const days = new Set<number>();
   const end = addDays(startOfDay(now), DIGEST_WINDOW_DAYS);
-  for (const l of logs) {
-    if (l.log.status !== "ongoing" || !l.spots.length) continue;
+  const ongoing = logs
+    .filter(l => l.log.status === "ongoing" && l.spots.length)
+    .sort((a, b) => a.log.date.localeCompare(b.log.date));
+  for (const l of ongoing) {
     const start = fromYmd(l.log.date);
     for (const off of reminderOffsets(differenceInCalendarDays(end, start))) {
       const at = set(addDays(start, off), {
@@ -64,14 +69,16 @@ export const buildBodyLogReminders = (
         milliseconds: 0,
       });
       if (at <= now || at > end) continue;
-      byDay.set(at.getTime(), [...(byDay.get(at.getTime()) ?? []), l]);
+      days.add(at.getTime());
     }
   }
-  return [...byDay]
-    .sort(([a], [b]) => a - b)
-    .map(([t, due]) => {
-      // The oldest log due that day is the one the notification's "It's gone" closes
-      const sorted = [...due].sort((a, b) => a.log.date.localeCompare(b.log.date));
-      return { date: new Date(t), ...text(sorted, new Date(t)), logId: sorted[0].log.id };
+  return [...days]
+    .sort((a, b) => a - b)
+    .map(t => {
+      const at = new Date(t);
+      const day = ymd(at);
+      const there = ongoing.filter(l => l.log.date < day);
+      // The oldest log still there is the one the notification's "It's gone" closes
+      return { date: at, ...text(there, at), logId: there[0].log.id };
     });
 };

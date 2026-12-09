@@ -58,6 +58,29 @@ describe("buildBodyLogReminders", () => {
       logId: "a",
     });
   });
+  it("names every log still there on a day, and closes the oldest", () => {
+    const r = buildBodyLogReminders(
+      [log("a", "2026-12-01", "lower_back"), log("b", "2026-12-03", "wrist")],
+      new Date(2026, 11, 5, 12),
+      T
+    );
+    // 6 Dec is day 3 for b only; a is still there too
+    const sixth = r.find(x => x.date.getDate() === 6)!;
+    expect(sixth).toMatchObject({
+      title: "Lower back and wrist still sore?",
+      body: "2 things still logged as there",
+      logId: "a",
+    });
+  });
+  it("leaves out a log that starts on the reminder's day or later", () => {
+    const r = buildBodyLogReminders(
+      [log("a", "2026-12-08", "lower_back"), log("b", "2026-12-11", "wrist")],
+      now,
+      T
+    );
+    // 11 Dec is day 3 for a; b starts that day
+    expect(r[0]).toMatchObject({ title: "Is your lower back still sore?", logId: "a" });
+  });
   it("skips times already past and gone logs", () => {
     const r = buildBodyLogReminders(
       [log("a", "2026-12-08", "lower_back"), log("g", "2026-12-08", "knee", 5, { status: "gone" })],
