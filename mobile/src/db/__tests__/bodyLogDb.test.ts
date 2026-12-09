@@ -66,6 +66,37 @@ describe("body log db", () => {
     expect((await loadOngoing()).map(l => l.log.id)).not.toContain(id);
   });
 
+  it("doesn't overwrite a log that is already gone", async () => {
+    const id = saveBodyLog(draft({ date: "2026-11-06", status: "gone", lasted: "day" }));
+    markGone(id, "hours", new Date(2026, 10, 9, 12));
+    const [found] = (await loadDayLogs("2026-11-06")).filter(l => l.log.id === id);
+    expect(found.log).toMatchObject({ status: "gone", lasted: "day", goneOn: null });
+  });
+
+  it("sets goneOn to today when an edit marks an ongoing log gone", async () => {
+    const id = saveBodyLog(draft({ date: "2026-11-07" }));
+    saveBodyLog(
+      draft({ date: "2026-11-07", status: "gone", lasted: "day" }),
+      id,
+      new Date(2026, 10, 9, 12)
+    );
+    const goneOn = async () =>
+      (await loadDayLogs("2026-11-07")).find(l => l.log.id === id)!.log.goneOn;
+    expect(await goneOn()).toBe("2026-11-09");
+    // Edited again while gone: keeps the day it went
+    saveBodyLog(
+      draft({ date: "2026-11-07", status: "gone", lasted: "days" }),
+      id,
+      new Date(2026, 10, 12, 12)
+    );
+    expect(await goneOn()).toBe("2026-11-09");
+  });
+
+  it("leaves goneOn empty on a log created as gone", async () => {
+    const id = saveBodyLog(draft({ date: "2026-11-08", status: "gone", lasted: "day" }));
+    expect((await loadDayLogs("2026-11-08")).find(l => l.log.id === id)!.log.goneOn).toBeNull();
+  });
+
   it("loads ongoing logs started before the day only", async () => {
     const before = saveBodyLog(draft({ date: "2026-10-01" }));
     const same = saveBodyLog(draft({ date: "2026-10-02" }));
@@ -141,5 +172,13 @@ describe("body log db", () => {
     expect(await loadBodyRows("2026-06-03")).not.toContainEqual(
       expect.objectContaining({ setId: "s1" })
     );
+  });
+
+  it("loads an ongoing log's rows from before `from`", async () => {
+    const ongoing = saveBodyLog(draft({ date: "2026-01-05" }));
+    const gone = saveBodyLog(draft({ date: "2026-01-05", status: "gone", lasted: "day" }));
+    const ids = (await loadBodyRows("2026-05-01")).map(r => r.logId);
+    expect(ids).toContain(ongoing);
+    expect(ids).not.toContain(gone);
   });
 });

@@ -18,6 +18,7 @@ import {
   workoutSetsTable,
   workoutsTable,
 } from "../db/schema";
+import { notifyBodyLogChange } from "../db/bodyLog";
 import { bumpDataVersion } from "../db/dataVersion";
 import { seedExercises } from "../db/seed/seedExercises";
 import { buildLocalSnapshot } from "../sync/localSnapshot";
@@ -138,6 +139,8 @@ export const restoreBackup = async (original: Backup) => {
 
   // A restore from the server never calls markDataChanged
   bumpDataVersion();
+  // Restored logs need their reminders, and open lists and the calendar need a reload
+  notifyBodyLogChange();
 
   // A v1 file has no exercises, so the library would be empty
   if (backup.sourceVersion === 1) await seedExercises({ force: true });

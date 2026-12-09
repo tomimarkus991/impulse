@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, lt, lte } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lt, lte, or } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import { rescheduleBodyLogReminders } from "../notifications/bodyLogNotifications";
 import { markDataChanged } from "../sync/upload";
@@ -6,6 +6,7 @@ import { bodyLogRows, goneUpdate, type BodyLogDraft, type Lasted } from "../work
 import type { BodyRow } from "../workout/bodySpots";
 import { entryOfRow, type PainEntry } from "../workout/pain";
 import { newId } from "./ids";
+import { ymd } from "../workout/guardrails/history";
 import { bodyLogTable, painTable, presetsTable, workoutsTable } from "./schema";
 import type { SelectBodyLog } from "./types";
 
@@ -17,20 +18,25 @@ export const onBodyLogChange = (fn: () => void) => {
   listeners.add(fn);
   return () => listeners.delete(fn);
 };
-const changed = () => {
-  markDataChanged();
+/** Refreshes reminders and listeners without marking data changed, e.g. after a restore */
+export const notifyBodyLogChange = () => {
   rescheduleBodyLogReminders();
   listeners.forEach(fn => fn());
 };
+const changed = () => {
+  markDataChanged();
+  notifyBodyLogChange();
+};
 
 /** A new log, or `id`'s log replaced with the draft (its spots too) */
-export const saveBodyLog = (draft: BodyLogDraft, id?: string) => {
+export const saveBodyLog = (draft: BodyLogDraft, id?: string, now = new Date()) => {
   const { log, pain } = bodyLogRows(draft, newId, id);
   db.transaction(tx => {
     if (id) {
-      // Editing keeps goneOn when the log stays gone
+      // Editing keeps goneOn when the log stays gone; an ongoing log edited to gone went today
       const old = tx.select().from(bodyLogTable).where(eq(bodyLogTable.id, id)).get();
       if (old?.status === "gone" && log.status === "gone") log.goneOn = old.goneOn;
+      if (old?.status === "ongoing" && log.status === "gone") log.goneOn = ymd(now);
       tx.delete(painTable).where(eq(painTable.logId, id)).run();
       tx.delete(bodyLogTable).where(eq(bodyLogTable.id, id)).run();
     }
@@ -41,8 +47,12 @@ export const saveBodyLog = (draft: BodyLogDraft, id?: string) => {
   return log.id;
 };
 
+/** Closes a log still ongoing; an old notification can't overwrite one already gone */
 export const markGone = (id: string, lasted: Lasted | null, now = new Date()) => {
-  db.update(bodyLogTable).set(goneUpdate(lasted, now)).where(eq(bodyLogTable.id, id)).run();
+  db.update(bodyLogTable)
+    .set(goneUpdate(lasted, now))
+    .where(and(eq(bodyLogTable.id, id), eq(bodyLogTable.status, "ongoing")))
+    .run();
   changed();
 };
 
@@ -103,7 +113,7 @@ export const loadBodyLogDates = async (from: string, to: string) =>
     ).map(r => r.date)
   );
 
-/** Pain rows since `from` with their log's state and their workout's title, for the Body section */
+/** Pain rows since `from` (and every row of a log still ongoing) with their log's state and their workout's title, for the Body section */
 export const loadBodyRows = async (from: string): Promise<BodyRow[]> => {
   const rows = await db
     .select({
@@ -126,7 +136,7 @@ export const loadBodyRows = async (from: string): Promise<BodyRow[]> => {
     .leftJoin(bodyLogTable, eq(bodyLogTable.id, painTable.logId))
     .leftJoin(workoutsTable, eq(workoutsTable.id, painTable.workoutId))
     .leftJoin(presetsTable, eq(presetsTable.id, workoutsTable.presetId))
-    .where(gte(painTable.date, from));
+    .where(or(gte(painTable.date, from), eq(bodyLogTable.status, "ongoing")));
   // kind and side are stored as text; the pain writers only store these values
   return rows as BodyRow[];
 };

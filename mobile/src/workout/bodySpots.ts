@@ -48,15 +48,18 @@ const felt = (r: BodyRow) =>
 const isOff = (r: BodyRow) => r.reason === "off";
 const isOngoing = (r: BodyRow) => r.logId != null && r.logStatus === "ongoing";
 
-const recent = (rows: BodyRow[], now: Date) => {
+const recent = (rows: BodyRow[], now: Date, { keepOngoing = false } = {}) => {
   const from = ymd(subDays(now, WEEKS_8));
-  return rows.filter(r => felt(r) && r.date >= from);
+  return rows.filter(r => felt(r) && (r.date >= from || (keepOngoing && isOngoing(r))));
 };
 
-/** The Body section: one entry per spot, ongoing spots first, then the latest first */
+/**
+ * The Body section: one entry per spot, ongoing spots first, then the latest first. A log still
+ * ongoing shows however long ago it started
+ */
 export const bodySpots = (rows: BodyRow[], now: Date): BodySpot[] => {
   const bySpot = new Map<string, BodySpot>();
-  for (const r of recent(rows, now)) {
+  for (const r of recent(rows, now, { keepOngoing: true })) {
     const key = spotKey(r);
     const s = bySpot.get(key) ?? { key, label: label(r), ongoing: false, last: r.date };
     s.ongoing ||= isOngoing(r);

@@ -26,8 +26,10 @@ jest.mock("expo-file-system", () => ({}));
 jest.mock("expo-document-picker", () => ({}));
 jest.mock("../../sync/localSnapshot", () => ({}));
 jest.mock("../../sync/upload", () => ({ markDataChanged: jest.fn() }));
+jest.mock("../../db/bodyLog", () => ({ notifyBodyLogChange: jest.fn() }));
 
 import * as Notifications from "expo-notifications";
+import { notifyBodyLogChange } from "../../db/bodyLog";
 import {
   bodyLogTable,
   eventsTable,
@@ -137,6 +139,12 @@ describe("restoreBackup", () => {
 
     expect(Storage.getItemSync(REST_TIMER_KEY)).toBeNull();
     expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith("n1");
+  });
+
+  it("refreshes body log reminders and listeners after the restore", async () => {
+    jest.mocked(notifyBodyLogChange).mockClear();
+    await restoreBackup(createBackup([], [], now));
+    expect(notifyBodyLogChange).toHaveBeenCalledTimes(1);
   });
 
   it("deletes children before parents and inserts parents before children", async () => {

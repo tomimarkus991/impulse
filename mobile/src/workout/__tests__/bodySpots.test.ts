@@ -37,6 +37,13 @@ describe("bodySpots", () => {
     expect(bodySpots([set({ date: "2026-10-13" })], now)).toEqual([]);
   });
 
+  it("keeps a spot whose log is still ongoing, however old", () => {
+    expect(bodySpots([log({ date: "2026-09-01", logStatus: "ongoing" })], now)).toEqual([
+      { key: ELBOW, label: "Left elbow", ongoing: true, last: "2026-09-01" },
+    ]);
+    expect(bodySpots([log({ date: "2026-09-01" })], now)).toEqual([]);
+  });
+
   it("leaves out protect, and off without a log, but keeps a feels-off log", () => {
     expect(bodySpots([row({ reason: "protect", workoutExerciseId: "we1" })], now)).toEqual([]);
     expect(bodySpots([row({ reason: "off", workoutExerciseId: "we1" })], now)).toEqual([]);
