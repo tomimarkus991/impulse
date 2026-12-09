@@ -1,8 +1,8 @@
-import { differenceInCalendarDays, format, subDays } from "date-fns";
+import { differenceInCalendarDays, format } from "date-fns";
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
-import { WEEKS_8, type SpotLog, type SpotPoint } from "../../workout/bodySpots";
+import { chartStart, type SpotLog, type SpotPoint } from "../../workout/bodySpots";
 import { HIGH } from "../../workout/guardrails/pain";
 import { fromYmd } from "../../workout/guardrails/history";
 import { painInfo } from "../../workout/pain";
@@ -52,12 +52,14 @@ export const SpotChart = ({
 }) => {
   const [width, setWidth] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
-  const start = subDays(now, WEEKS_8);
+  // Starts earlier when an ongoing log is older than 8 weeks, so its bar stays on the chart
+  const start = fromYmd(chartStart(points, now));
+  const days = differenceInCalendarDays(now, start);
   const base = height - BOTTOM;
   const x = (date: string) =>
     SIDE +
     BAR / 2 +
-    (differenceInCalendarDays(fromYmd(date), start) / WEEKS_8) * (width - SIDE * 2 - BAR);
+    (differenceInCalendarDays(fromYmd(date), start) / days) * (width - SIDE * 2 - BAR);
   const y = (v: number) => base - (v / 10) * (base - TOP);
 
   const tip = (() => {

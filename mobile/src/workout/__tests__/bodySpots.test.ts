@@ -1,5 +1,12 @@
 import { describe, expect, it } from "@jest/globals";
-import { bodySpots, causeCounts, spotLogs, spotPoints, type BodyRow } from "../bodySpots";
+import {
+  bodySpots,
+  causeCounts,
+  chartStart,
+  spotLogs,
+  spotPoints,
+  type BodyRow,
+} from "../bodySpots";
 
 const now = new Date(2026, 11, 9, 12);
 const ELBOW = "joint:elbow:left";
@@ -106,6 +113,29 @@ describe("spotPoints", () => {
   it("leaves out rows older than 8 weeks and skip reasons", () => {
     const rows = [set({ date: "2026-10-13" }), row({ reason: "protect", workoutExerciseId: "we" })];
     expect(spotPoints(rows, ELBOW, now)).toEqual([]);
+  });
+
+  it("keeps an ongoing log older than 8 weeks, but not a gone one", () => {
+    const rows = [
+      log({ date: "2026-09-01", score: 5, logStatus: "ongoing" }),
+      log({ date: "2026-09-02", score: 4, logStatus: "gone" }),
+    ];
+    expect(spotPoints(rows, ELBOW, now)).toEqual([
+      { date: "2026-09-01", score: 5, ongoing: true, off: false },
+    ]);
+  });
+});
+
+describe("chartStart", () => {
+  it("starts 8 weeks back", () => {
+    expect(chartStart([{ date: "2026-12-01", score: 3, ongoing: false, off: false }], now)).toBe(
+      "2026-10-14"
+    );
+  });
+  it("starts at an older point", () => {
+    expect(chartStart([{ date: "2026-09-01", score: 5, ongoing: true, off: false }], now)).toBe(
+      "2026-09-01"
+    );
   });
 });
 

@@ -71,10 +71,13 @@ export const bodySpots = (rows: BodyRow[], now: Date): BodySpot[] => {
   );
 };
 
-/** One point per day the spot was felt, oldest first; pain outranks a feels-off log */
+/**
+ * One point per day the spot was felt, oldest first; pain outranks a feels-off log. A log still
+ * ongoing keeps its point however long ago it started
+ */
 export const spotPoints = (rows: BodyRow[], key: string, now: Date): SpotPoint[] => {
   const byDay = new Map<string, BodyRow[]>();
-  for (const r of recent(rows, now)) {
+  for (const r of recent(rows, now, { keepOngoing: true })) {
     if (spotKey(r) !== key) continue;
     byDay.set(r.date, [...(byDay.get(r.date) ?? []), r]);
   }
@@ -89,6 +92,13 @@ export const spotPoints = (rows: BodyRow[], key: string, now: Date): SpotPoint[]
       );
       return { date, score: top.score, ongoing: isOngoing(top), off: false };
     });
+};
+
+/** The spot chart's first day: 8 weeks back, or an older ongoing log's point */
+export const chartStart = (points: SpotPoint[], now: Date) => {
+  const from = ymd(subDays(now, WEEKS_8));
+  const first = points[0]?.date;
+  return first && first < from ? first : from;
 };
 
 const logSub = (r: BodyRow) => {
