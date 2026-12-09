@@ -111,20 +111,23 @@ const illness = (b: Backup): Outcome[] =>
 const painRows = (b: Backup): PainRow[] => {
   const cards = new Map(b.workoutExercises.map(e => [e.id, e]));
   const sets = new Map(b.workoutSets.map(s => [s.id, s]));
-  return b.pain.map(p => {
-    const set = p.setId ? sets.get(p.setId) : undefined;
-    const setCard = set ? cards.get(set.workoutExerciseId) : undefined;
-    const skipCard = p.workoutExerciseId ? cards.get(p.workoutExerciseId) : undefined;
-    return toPainRow(
-      p,
-      painExercises({
-        setExerciseId: set?.exerciseId ?? null,
-        setCardExerciseId: setCard?.exerciseId ?? null,
-        skipCardExerciseId: skipCard?.exerciseId ?? null,
-      }),
-      null
-    );
-  });
+  const logs = new Map(b.bodyLogs.map(l => [l.id, l]));
+  return b.pain
+    .filter(p => logs.get(p.logId ?? "")?.status !== "gone")
+    .map(p => {
+      const set = p.setId ? sets.get(p.setId) : undefined;
+      const setCard = set ? cards.get(set.workoutExerciseId) : undefined;
+      const skipCard = p.workoutExerciseId ? cards.get(p.workoutExerciseId) : undefined;
+      return toPainRow(
+        p,
+        painExercises({
+          setExerciseId: set?.exerciseId ?? null,
+          setCardExerciseId: setCard?.exerciseId ?? null,
+          skipCardExerciseId: skipCard?.exerciseId ?? null,
+        }),
+        logs.get(p.logId ?? "") ?? null
+      );
+    });
 };
 
 /** useGuardrails' exercise map; a v1 file has none, so the restore's seeded library stands in */

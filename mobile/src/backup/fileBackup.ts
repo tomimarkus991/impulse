@@ -4,6 +4,7 @@ import { Directory, File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { db } from "../../app/_layout";
 import {
+  bodyLogTable,
   equipmentTable,
   eventsTable,
   exercisesTable,
@@ -110,6 +111,7 @@ const TABLES = [
   [workoutExercisesTable, "workoutExercises"],
   [workoutSetsTable, "workoutSets"],
   [workoutSetSegmentsTable, "workoutSetSegments"],
+  [bodyLogTable, "bodyLogs"],
   [painTable, "pain"],
   [goalTable, "goals"],
   [guardrailActionTable, "guardrailActions"],

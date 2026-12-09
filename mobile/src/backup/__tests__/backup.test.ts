@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import type {
+  SelectBodyLog,
   SelectEquipment,
   SelectEvent,
   SelectExercise,
@@ -228,13 +229,14 @@ const workoutData = {
   pain: [] as SelectPain[],
   goals: [] as SelectGoal[],
   guardrailActions: [] as SelectGuardrailAction[],
+  bodyLogs: [] as SelectBodyLog[],
 };
 
 describe("backup v2", () => {
   it("round-trips all workout tables", () => {
     const backup = createBackup([event], [preset], now, workoutData);
 
-    expect(backup.version).toBe(5);
+    expect(backup.version).toBe(6);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -411,7 +413,7 @@ describe("backup v3", () => {
       ],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(5);
+    expect(backup.version).toBe(6);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -473,7 +475,7 @@ describe("backup v4", () => {
       goals: [goalRow, { ...goalRow, id: "g2", archivedAt: "2026-12-08T10:00:00.000Z" }],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(5);
+    expect(backup.version).toBe(6);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -578,7 +580,7 @@ describe("backup v5", () => {
       ],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(5);
+    expect(backup.version).toBe(6);
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed).toEqual(backup);
     expect(parsed.workoutExercises[0].guardrail).toBe('{"key":"k"}');
@@ -612,6 +614,89 @@ describe("backup v5", () => {
     const backup = createBackup([event], [preset], now, {
       ...emptyWorkoutData(),
       guardrailActions: [{ ...actionRow, ...change } as SelectGuardrailAction],
+    });
+    expect(() => parseBackup(JSON.stringify(backup))).toThrow(BackupError);
+  });
+});
+
+const logRow: SelectBodyLog = {
+  id: "bl1",
+  date: "2026-12-08",
+  kind: "pain",
+  cause: "lifting",
+  note: null,
+  status: "ongoing",
+  lasted: null,
+  goneOn: null,
+};
+const logPain = {
+  id: "p1",
+  date: "2026-12-08",
+  kind: "joint",
+  part: "elbow",
+  side: "left",
+  score: 6,
+  setId: null,
+  workoutId: null,
+  note: null,
+  reason: null,
+  workoutExerciseId: null,
+  logId: "bl1",
+};
+
+describe("backup v6", () => {
+  it("round-trips a body log and its pain row's logId", () => {
+    const data = {
+      ...emptyWorkoutData(),
+      bodyLogs: [
+        logRow,
+        {
+          ...logRow,
+          id: "bl2",
+          kind: "off",
+          status: "gone",
+          lasted: "hours",
+          goneOn: "2026-12-09",
+        },
+      ],
+      pain: [logPain],
+    };
+    const backup = createBackup([event], [preset], now, data);
+    expect(backup.version).toBe(6);
+    const parsed = parseBackup(JSON.stringify(backup));
+    expect(parsed).toEqual(backup);
+    expect(parsed.pain[0].logId).toBe("bl1");
+  });
+
+  it("reads a v5 backup with no body logs and no logId", () => {
+    const v5 = JSON.parse(
+      JSON.stringify({
+        ...createBackup([event], [preset], now, { ...emptyWorkoutData(), pain: [logPain] }),
+        version: 5,
+      })
+    );
+    delete v5.bodyLogs;
+    delete v5.pain[0].logId;
+    const parsed = parseBackup(JSON.stringify(v5));
+    expect(parsed.bodyLogs).toEqual([]);
+    expect(parsed.pain[0].logId).toBeNull();
+    expect(parsed.sourceVersion).toBe(5);
+  });
+
+  it("rejects a v6 backup without body logs", () => {
+    const backup = createBackup([event], [preset], now) as Record<string, unknown>;
+    delete backup.bodyLogs;
+    expect(() => parseBackup(JSON.stringify(backup))).toThrow("The backup is missing bodyLogs");
+  });
+
+  it.each([
+    ["no date", { date: undefined }],
+    ["an unknown kind", { kind: "nuke" }],
+    ["an unknown status", { status: "later" }],
+  ])("rejects a body log with %s", (_, change) => {
+    const backup = createBackup([event], [preset], now, {
+      ...emptyWorkoutData(),
+      bodyLogs: [{ ...logRow, ...change } as SelectBodyLog],
     });
     expect(() => parseBackup(JSON.stringify(backup))).toThrow(BackupError);
   });

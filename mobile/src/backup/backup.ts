@@ -1,4 +1,5 @@
 import type {
+  SelectBodyLog,
   SelectEquipment,
   SelectEvent,
   SelectExercise,
@@ -15,7 +16,7 @@ import type {
 import { sourceByDate } from "../workout/source";
 
 export const BACKUP_APP = "impulse";
-export const BACKUP_VERSION = 5;
+export const BACKUP_VERSION = 6;
 
 export type WorkoutData = {
   equipment: SelectEquipment[];
@@ -28,13 +29,14 @@ export type WorkoutData = {
   pain: SelectPain[];
   goals: SelectGoal[];
   guardrailActions: SelectGuardrailAction[];
+  bodyLogs: SelectBodyLog[];
 };
 
 export type Backup = WorkoutData & {
   app: typeof BACKUP_APP;
   version: typeof BACKUP_VERSION;
   /** Version of the parsed file. Restore reseeds exercises after a v1 file. Not serialised meaningfully. */
-  sourceVersion: 1 | 2 | 3 | 4 | 5;
+  sourceVersion: 1 | 2 | 3 | 4 | 5 | 6;
   exportedAt: string;
   events: SelectEvent[];
   presets: SelectPreset[];
@@ -51,6 +53,7 @@ export const emptyWorkoutData = (): WorkoutData => ({
   pain: [],
   goals: [],
   guardrailActions: [],
+  bodyLogs: [],
 });
 
 export class BackupError extends Error {}
@@ -359,7 +362,8 @@ const parsePain = (value: unknown, i: number): SelectPain => {
     // Absent from backups made before skip reasons: null reads as pain
     reason: str(r.reason),
     workoutExerciseId: str(r.workoutExerciseId),
-    logId: null,
+    // Absent before version 6
+    logId: str(r.logId),
   };
 };
 
@@ -415,6 +419,33 @@ const parseGuardrailAction = (value: unknown, i: number): SelectGuardrailAction 
   };
 };
 
+const BODY_LOG_KINDS = ["pain", "off"];
+const BODY_LOG_STATUSES = ["ongoing", "gone"];
+
+const parseBodyLog = (value: unknown, i: number): SelectBodyLog => {
+  const r = requireFields("Body log", value, i, {
+    id: "string",
+    date: "string",
+    kind: "string",
+    status: "string",
+  });
+  if (!BODY_LOG_KINDS.includes(r.kind as string))
+    return fail(`Body log ${i + 1} has an unknown kind`);
+  if (!BODY_LOG_STATUSES.includes(r.status as string)) {
+    return fail(`Body log ${i + 1} has an unknown status`);
+  }
+  return {
+    id: r.id as string,
+    date: r.date as string,
+    kind: r.kind as string,
+    cause: str(r.cause),
+    note: str(r.note),
+    status: r.status as string,
+    lasted: str(r.lasted),
+    goneOn: str(r.goneOn),
+  };
+};
+
 const listOf = <T>(
   data: Record<string, unknown>,
   key: string,
@@ -441,7 +472,8 @@ export const parseBackup = (text: string): Backup => {
     data.version !== 2 &&
     data.version !== 3 &&
     data.version !== 4 &&
-    data.version !== 5
+    data.version !== 5 &&
+    data.version !== 6
   ) {
     return fail(`Unsupported backup version ${data.version}`);
   }
@@ -467,6 +499,8 @@ export const parseBackup = (text: string): Backup => {
           // Absent before version 5
           guardrailActions:
             data.version >= 5 ? listOf(data, "guardrailActions", parseGuardrailAction) : [],
+          // Absent before version 6
+          bodyLogs: data.version >= 6 ? listOf(data, "bodyLogs", parseBodyLog) : [],
         };
 
   return {

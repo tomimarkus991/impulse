@@ -29,6 +29,7 @@ jest.mock("../../sync/upload", () => ({ markDataChanged: jest.fn() }));
 
 import * as Notifications from "expo-notifications";
 import {
+  bodyLogTable,
   eventsTable,
   exercisesTable,
   goalTable,
@@ -142,11 +143,12 @@ describe("restoreBackup", () => {
     await restoreBackup(createBackup([], [], now));
 
     const deletes = calls.filter(c => c.op === "delete").map(c => c.table);
-    expect(deletes).toHaveLength(12);
+    expect(deletes).toHaveLength(13);
     expect(deletes[0]).toBe(guardrailActionTable);
     expect(deletes[1]).toBe(goalTable);
     expect(deletes[2]).toBe(painTable);
-    expect(deletes[11]).toBe(presetsTable);
+    expect(deletes[3]).toBe(bodyLogTable);
+    expect(deletes[12]).toBe(presetsTable);
   });
 
   it("inserts backup rows", async () => {
@@ -199,6 +201,41 @@ describe("restoreBackup", () => {
     expect(calls.find(c => c.op === "insert" && c.table === guardrailActionTable)?.rows).toEqual([
       action,
     ]);
+  });
+
+  it("inserts a backup's body logs and the pain row pointing at them", async () => {
+    const log = {
+      id: "bl1",
+      date: "2026-12-08",
+      kind: "pain",
+      cause: null,
+      note: null,
+      status: "ongoing",
+      lasted: null,
+      goneOn: null,
+    };
+    const pain = {
+      id: "p1",
+      date: "2026-12-08",
+      kind: "joint",
+      part: "elbow",
+      side: null,
+      score: 6,
+      setId: null,
+      workoutId: null,
+      note: null,
+      reason: null,
+      workoutExerciseId: null,
+      logId: "bl1",
+    };
+    await restoreBackup(
+      createBackup([], [], now, { ...emptyWorkoutData(), bodyLogs: [log], pain: [pain] })
+    );
+
+    const order = calls.filter(c => c.op === "insert").map(c => c.table);
+    expect(calls.find(c => c.op === "insert" && c.table === bodyLogTable)?.rows).toEqual([log]);
+    expect(calls.find(c => c.op === "insert" && c.table === painTable)?.rows).toEqual([pain]);
+    expect(order.indexOf(bodyLogTable)).toBeLessThan(order.indexOf(painTable));
   });
 
   it("re-seeds exercises after a v1 restore, even if seeded before", async () => {

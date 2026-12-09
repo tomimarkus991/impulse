@@ -71,7 +71,7 @@ public class SnapshotService {
         return new SnapshotInfoDto(user.getLastSnapshotAt(), events.size(), presets.size());
     }
 
-    /** Same checks and messages as @Valid gave, plus the v2 list shapes, from v3 the pain list and from v4 the goals list and from v5 the guardrail actions list. */
+    /** Same checks and messages as @Valid gave, plus the v2 list shapes, from v3 the pain list and from v4 the goals list and from v5 the guardrail actions list and from v6 the body logs list. */
     private SnapshotDto validate(JsonNode body) {
         if (body == null || !body.isObject()) {
             throw new SnapshotValidationException("Malformed request body");
@@ -105,6 +105,9 @@ public class SnapshotService {
         }
         if (snapshot.version() >= 5 && !body.path("guardrailActions").isArray()) {
             throw new SnapshotValidationException("guardrailActions must be an array");
+        }
+        if (snapshot.version() >= 6 && !body.path("bodyLogs").isArray()) {
+            throw new SnapshotValidationException("bodyLogs must be an array");
         }
         return snapshot;
     }
