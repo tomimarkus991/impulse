@@ -392,6 +392,7 @@ describe("backup v3", () => {
           note: null,
           reason: null,
           workoutExerciseId: null,
+          logId: null,
         },
         {
           id: "p2",
@@ -405,6 +406,7 @@ describe("backup v3", () => {
           note: null,
           reason: "protect",
           workoutExerciseId: "we1",
+          logId: null,
         },
       ],
     };
@@ -431,6 +433,7 @@ describe("backup v3", () => {
               note: null,
               reason: null,
               workoutExerciseId: null,
+              logId: null,
             },
           ],
         })
@@ -503,6 +506,7 @@ describe("backup v4", () => {
       note: null,
       reason: null,
       workoutExerciseId: null,
+      logId: null,
     };
     const v3 = {
       ...createBackup([event], [preset], now, { ...emptyWorkoutData(), pain: [pain] }),

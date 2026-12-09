@@ -200,6 +200,8 @@ export const painTable = sqliteTable("pain", {
   reason: text(),
   /** Set only on the spots of a skipped exercise ("Skip today") */
   workoutExerciseId: text(),
+  /** The body log this spot belongs to (Log pain or a feeling); null for every other row */
+  logId: text(),
 });
 
 /** The user's own achievement goals (achievements spec 3.5); deleting one sets archivedAt. */
@@ -214,6 +216,23 @@ export const goalTable = sqliteTable("goal", {
   tier: text().notNull(),
   createdAt: text().notNull(),
   archivedAt: text(),
+});
+
+/**
+ * Pain or a feeling logged outside a workout (body log spec). Its spots are pain rows with this
+ * logId; deleting or editing a log replaces them in the same transaction (no foreign keys).
+ */
+export const bodyLogTable = sqliteTable("body_log", {
+  id: text().primaryKey(),
+  /** Local day it started, yyyy-MM-dd */
+  date: text().notNull(),
+  kind: text().notNull(), // pain | off
+  cause: text(), // joint_crack | lifting | chores | slept | sport | unknown; null when none picked
+  note: text(),
+  status: text().notNull(), // ongoing | gone
+  lasted: text(), // minutes | hours | day | days; only when gone
+  /** Day it was marked gone; null when it was saved as gone */
+  goneOn: text(),
 });
 
 /** What the user did with a guardrail warning (spec 5 section 3.1); the warnings themselves are computed */

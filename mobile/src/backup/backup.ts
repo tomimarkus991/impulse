@@ -359,6 +359,7 @@ const parsePain = (value: unknown, i: number): SelectPain => {
     // Absent from backups made before skip reasons: null reads as pain
     reason: str(r.reason),
     workoutExerciseId: str(r.workoutExerciseId),
+    logId: null,
   };
 };
 

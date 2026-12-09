@@ -1,4 +1,5 @@
 import {
+  bodyLogTable,
   equipmentTable,
   eventsTable,
   exercisesTable,
@@ -23,6 +24,7 @@ export type SelectEquipment = typeof equipmentTable.$inferSelect;
 export type SelectExercise = typeof exercisesTable.$inferSelect;
 export type SelectTemplateItem = typeof templateItemsTable.$inferSelect;
 export type SelectPain = typeof painTable.$inferSelect;
+export type SelectBodyLog = typeof bodyLogTable.$inferSelect;
 export type SelectGoal = typeof goalTable.$inferSelect;
 export type CreateGoal = typeof goalTable.$inferInsert;
 export type SelectGuardrailAction = typeof guardrailActionTable.$inferSelect;

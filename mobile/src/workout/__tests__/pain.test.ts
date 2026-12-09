@@ -72,6 +72,7 @@ const row = (over: Partial<SelectPain>): SelectPain => ({
   note: null,
   reason: null,
   workoutExerciseId: null,
+  logId: null,
   ...over,
 });
 
