@@ -10,7 +10,7 @@ import { loadEquipment } from "../../db/equipment";
 import { loadExercises } from "../../db/exercises";
 import { saveResult } from "../../db/logResult";
 import type { LoadStyle, SelectEquipment, SelectExercise } from "../../db/types";
-import { TIME_STEP_SEC } from "../../workout/loadCard";
+import { timeStepFor } from "../../workout/loadCard";
 import { usesBar } from "../../workout/plates";
 import { inputTextStyle } from "../calendar/addSheet/ColorSwatches";
 import { ExercisePicker } from "../exercises/ExercisePicker";
@@ -139,7 +139,7 @@ export const LogResultSheet = ({
   const [panel, setPanel] = useState<Panel>(null);
   const [note, setNote] = useState("");
 
-  const stepBy = kind === "time" ? (exercise?.timeStepSec ?? TIME_STEP_SEC) : 1;
+  const stepBy = kind === "time" ? timeStepFor(exercise?.timeStepSec ?? null, value) : 1;
   const { style: nudgeStyle, nudge } = useStepNudge();
   const step = (dir: 1 | -1) => {
     nudge(dir);

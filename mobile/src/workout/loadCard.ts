@@ -10,6 +10,12 @@ export const LOAD_STEPS = [0.5, 1, 2] as const;
 /** The seconds − / + change a timed exercise by, picked in the set editor; 5 s unless changed. */
 export const TIME_STEPS = [1, 5, 15, 30, 60] as const;
 export const TIME_STEP_SEC = 5;
+/** Holds shorter than this step by 1 s until the user picks a step */
+const SHORT_HOLD_SEC = 20;
+
+/** A hold's step: the user's pick, else 1 s under 20 s of hold and 5 s from 20 s up. */
+export const timeStepFor = (own: number | null, seconds: number | null) =>
+  own ?? (seconds != null && seconds < SHORT_HOLD_SEC ? 1 : TIME_STEP_SEC);
 
 /** A time step's chip: "15 s", "1 min". */
 export const timeStepLabel = (sec: number) => (sec >= 60 ? `${sec / 60} min` : `${sec} s`);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { loadCaption, loadNumber, loadStepFor, stepLoad, timeStepLabel } from "../loadCard";
+import { loadCaption, loadNumber, loadStepFor, stepLoad, timeStepFor, timeStepLabel } from "../loadCard";
 
 const band = { equipmentId: "b1", wraps: 1 as const };
 
@@ -56,5 +56,20 @@ describe("timeStepLabel", () => {
   it("shows seconds, and a minute as 1 min", () => {
     expect(timeStepLabel(15)).toBe("15 s");
     expect(timeStepLabel(60)).toBe("1 min");
+  });
+});
+
+describe("timeStepFor", () => {
+  it("steps a hold under 20 s by 1 s and longer ones by 5 s", () => {
+    expect(timeStepFor(null, 15)).toBe(1);
+    expect(timeStepFor(null, 19)).toBe(1);
+    expect(timeStepFor(null, 20)).toBe(5);
+    expect(timeStepFor(null, 45)).toBe(5);
+    expect(timeStepFor(null, null)).toBe(5);
+  });
+
+  it("keeps the user's pick", () => {
+    expect(timeStepFor(15, 10)).toBe(15);
+    expect(timeStepFor(1, 60)).toBe(1);
   });
 });

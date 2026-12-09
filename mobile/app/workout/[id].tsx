@@ -105,7 +105,7 @@ import {
 import { exerciseInfo } from "../../src/db/exerciseInfo";
 import { libraryLoadStep } from "../../src/db/seed/library";
 import { usesBar } from "../../src/workout/plates";
-import { loadStepFor, TIME_STEP_SEC } from "../../src/workout/loadCard";
+import { loadStepFor, timeStepFor } from "../../src/workout/loadCard";
 import type { ExerciseKind, LoadStyle, SelectEquipment, SelectExercise } from "../../src/db/types";
 import { deleteWorkout } from "../../src/db/workouts";
 import {
@@ -447,7 +447,10 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             bandInfoById
           );
           const loadStepKg = loadStepFor(we.exercise.loadStepKg, libraryLoadStep(we.exerciseId));
-          const timeStepSec = we.exercise.timeStepSec ?? TIME_STEP_SEC;
+          const timeStepSec = timeStepFor(
+            we.exercise.timeStepSec,
+            rows.find(r => r)?.segments[0]?.seconds ?? we.targetMin
+          );
           const bump = bumpRows({
             last: lastEntryByWe.get(we.id) ?? null,
             rows,
@@ -1652,7 +1655,10 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             libraryLoadStep(editing.we.exerciseId)
           )}
           onLoadStep={n => setExerciseStep(editing.we.exerciseId, { loadStepKg: n }).then(reload)}
-          timeStepSec={editing.we.exercise.timeStepSec ?? TIME_STEP_SEC}
+          timeStepSec={timeStepFor(
+            editing.we.exercise.timeStepSec,
+            editing.draft?.segments[0]?.seconds ?? editing.we.targetMin
+          )}
           onTimeStep={n => setExerciseStep(editing.we.exerciseId, { timeStepSec: n }).then(reload)}
           onTagOrNote={
             editing.setId

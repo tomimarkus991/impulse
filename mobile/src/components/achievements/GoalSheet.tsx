@@ -15,7 +15,7 @@ import type { GoalMetric, GoalSpec } from "../../achievements/types";
 import { createGoal } from "../../db/goals";
 import { libraryLoadStep } from "../../db/seed/library";
 import type { SelectExercise } from "../../db/types";
-import { loadStepFor, TIME_STEP_SEC } from "../../workout/loadCard";
+import { loadStepFor, timeStepFor } from "../../workout/loadCard";
 import type { BandInfo, ProgressSet } from "../../workout/progress/types";
 import { inputTextStyle } from "../calendar/addSheet/ColorSwatches";
 import { ExercisePicker } from "../exercises/ExercisePicker";
@@ -41,10 +41,11 @@ const unitOf = (g: GoalSpec) =>
       ? "s"
       : "reps";
 
-const stepOf = (e: SelectExercise, g: GoalSpec) => {
+/** `seconds` is the hold at hand, for a hold's step */
+const stepOf = (e: SelectExercise, g: GoalSpec, seconds: number | null) => {
   const unit = unitOf(g);
   if (unit === "kg") return loadStepFor(e.loadStepKg, libraryLoadStep(e.id));
-  if (unit === "s") return e.timeStepSec ?? TIME_STEP_SEC;
+  if (unit === "s") return timeStepFor(e.timeStepSec, seconds);
   return 1;
 };
 
@@ -172,7 +173,7 @@ export const GoalSheet = ({
       sets.filter(s => s.exerciseId === e.id),
       bands
     );
-    setText(String(goalStart(b, stepOf(e, probe))));
+    setText(String(goalStart(b, stepOf(e, probe, b))));
   };
 
   const pick = (e: SelectExercise) => {
@@ -282,7 +283,7 @@ export const GoalSheet = ({
               big
               text={text}
               setText={setText}
-              step={stepOf(exercise, spec)}
+              step={stepOf(exercise, spec, toNumber(text))}
               min={unitOf(spec) === "kg" ? 0 : 1}
               label={tileLabel(spec.metric, spec.external)}
             />
