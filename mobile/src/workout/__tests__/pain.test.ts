@@ -36,6 +36,7 @@ describe("painRows", () => {
         note: null,
         reason: null,
         workoutExerciseId: null,
+        logId: null,
       },
       {
         id: "id2",
@@ -49,6 +50,7 @@ describe("painRows", () => {
         note: null,
         reason: null,
         workoutExerciseId: null,
+        logId: null,
       },
     ]);
   });
@@ -224,4 +226,20 @@ describe("painInfo", () => {
     expect(painInfo(14)).toEqual(painInfo(10));
     expect(painInfo(4.6)).toEqual(painInfo(5));
   });
+});
+
+it("links rows to a body log", () => {
+  const rows = painRows(
+    [{ kind: "joint", part: "lower_back", side: null, score: 4 }],
+    { date: "2026-12-09", logId: "L" },
+    () => "x"
+  );
+  expect(rows[0].logId).toBe("L");
+  expect(
+    painRows(
+      [{ kind: "joint", part: "lower_back", side: null, score: 4 }],
+      { date: "2026-12-09" },
+      () => "x"
+    )[0].logId
+  ).toBeNull();
 });

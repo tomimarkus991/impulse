@@ -82,6 +82,7 @@ export const painRows = (
     workoutId?: string;
     workoutExerciseId?: string;
     reason?: PainReason;
+    logId?: string;
   },
   newId: () => string
 ): SelectPain[] =>
@@ -97,6 +98,7 @@ export const painRows = (
     note: null,
     reason: link.reason ?? null,
     workoutExerciseId: link.workoutExerciseId ?? null,
+    logId: link.logId ?? null,
   }));
 
 const isMuscle = (s: string): s is Muscle => (MUSCLES as readonly string[]).includes(s);
@@ -110,6 +112,10 @@ const entryOf = (r: SelectPain, score: number): PainEntry | null => {
   if (r.kind === "joint" && isArea(r.part)) return { kind: "joint", part: r.part, side, score };
   return null;
 };
+
+/** A body log's spot row as an entry; a feels-off spot has score 0 */
+export const entryOfRow = (r: SelectPain): PainEntry | null =>
+  entryOf(r, reasonOf(r) === "pain" ? clamp(r.score) : 0);
 
 /**
  * Stored set or day pain as entries; a row with an unknown part or side is dropped, and so is a
