@@ -30,6 +30,7 @@ export const WarningTopCard = ({
   later,
   onFix,
   onDismiss,
+  onRemoved,
   onUndo,
 }: {
   warning: Watched;
@@ -40,6 +41,8 @@ export const WarningTopCard = ({
   later: string | null;
   onFix: () => void;
   onDismiss: () => void;
+  /** Dropped out only: the user took it out on purpose */
+  onRemoved: () => void;
   onUndo: () => void;
 }) => {
   const color = SEVERITY_COLOR[w.severity];
@@ -85,6 +88,19 @@ export const WarningTopCard = ({
               Dismiss for 7 days
             </P>
           </Pressable>
+          {w.rule === "droppedOut" && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={onRemoved}
+              className="items-center py-3 active:opacity-60"
+            >
+              <P className="text-[15px] text-[#a1a1a6]" fontFamily="Rubik-Medium">
+                {w.key.startsWith("droppedOut:pattern:")
+                  ? "I've stopped training this"
+                  : "I've removed this exercise"}
+              </P>
+            </Pressable>
+          )}
           {later && <P className="text-[13px] text-[#8e8e93] text-center">{later}</P>}
         </View>
       )}

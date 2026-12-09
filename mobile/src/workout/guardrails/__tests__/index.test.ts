@@ -116,6 +116,27 @@ describe("watchList", () => {
     expect(watchList([warning("k")], [dismiss(days(-1))], NOW)).toHaveLength(1);
     expect(watchList([warning("k", { level: 41 })], [dismiss(days(3))], NOW)).toHaveLength(1);
   });
+  it("keeps a dropped-out dismissal for its 7 days though the days since keep growing", () => {
+    // Dismissed at 43 days since; a day later it is 44, which is not worse
+    const dismiss = action("d", { kind: "dismiss", fix: null, level: 43, until: days(6) });
+    const dropped = warning("d", { rule: "droppedOut", severity: "blue", level: 44 });
+    expect(watchList([dropped], [dismiss], NOW)).toEqual([]);
+    expect(watchList([dropped], [{ ...dismiss, until: days(-1) }], NOW)).toHaveLength(1);
+  });
+  it("hides a removed exercise until it is done again", () => {
+    // Removed yesterday at 43 days since: still the same last time at 44 today
+    const removed = action("d", { kind: "dismiss", fix: null, level: 43, until: null });
+    const dropped = (level: number) =>
+      warning("d", { rule: "droppedOut", severity: "blue", level });
+    expect(watchList([dropped(44)], [removed], NOW)).toEqual([]);
+    expect(watchList([dropped(90)], [removed], NOW)).toEqual([]);
+    // Done again 20 days later and dropped out again: a newer last time, so it warns
+    expect(watchList([dropped(21)], [removed], NOW)).toHaveLength(1);
+  });
+  it("never hides other rules with an endless dismissal", () => {
+    const removed = action("k", { kind: "dismiss", fix: null, until: null });
+    expect(watchList([warning("k")], [removed], NOW)).toHaveLength(1);
+  });
   it("still shows a live ease in whose ramp-up stopped firing, from its saved warning", () => {
     const saved = warning("rampUp:a", { rule: "rampUp", title: "Back after 9 days off" });
     const list = watchList(

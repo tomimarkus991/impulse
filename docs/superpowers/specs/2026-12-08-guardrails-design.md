@@ -125,7 +125,9 @@ The minimum average of 4 sets, the mobility and cardio exception and the program
 
 ### 2.3 Dismissing
 
-"Dismiss for 7 days" hides that `key` for 7 days. It shows again early when its `level` gets worse than when it was dismissed (pain score up, % higher, more days).
+"Dismiss for 7 days" hides that `key` for 7 days. It shows again early when its `level` gets worse than when it was dismissed (pain score up, % higher, more days off). Dropped out never shows early: its days since only grow, which is not getting worse.
+
+Dropped out also has "I've removed this exercise" ("I've stopped training this" for a pattern) for a deliberate drop. It is a dismissal with no `until`, and hides the warning until the exercise is done again: while its last-done day is the one it was removed with (`level` + days since the dismissal ≤ the warning's `level`). Dropping it again later warns again.
 
 ### 2.4 Override history
 

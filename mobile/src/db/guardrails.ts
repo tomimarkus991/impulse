@@ -206,6 +206,25 @@ export const dismissWarning = (key: string, level: number) => {
   markDataChanged();
 };
 
+/**
+ * "I've removed this exercise" on a dropped-out warning: a dismissal with no end, which hides it
+ * until the exercise is done again (watchList). `level` is the days since it was last done.
+ */
+export const markRemoved = (key: string, level: number) => {
+  db.insert(guardrailActionTable)
+    .values({
+      id: newId(),
+      key,
+      kind: "dismiss",
+      fix: null,
+      level,
+      createdAt: new Date().toISOString(),
+      until: null,
+    })
+    .run();
+  markDataChanged();
+};
+
 /** "Train anyway" on the override sheet: counts as a past time from now on (spec 2.4) */
 export const recordOverride = (key: string, level: number) => {
   db.insert(guardrailActionTable)

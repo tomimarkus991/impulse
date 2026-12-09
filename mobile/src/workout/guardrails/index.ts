@@ -1,6 +1,7 @@
 import { deloadWarnings } from "./deload";
 import { droppedOutWarnings } from "./droppedOut";
 import { emptyWarnings } from "./empty";
+import { daysBetween } from "./history";
 import { painWarnings } from "./pain";
 import { rampUpWarnings } from "./rampUp";
 import { EASE_STEPS, type GuardrailAction, type GuardrailInput, type Warning } from "./types";
@@ -43,6 +44,18 @@ export const isLive = (a: GuardrailAction, now: Date) => {
 const stateOf = (a: GuardrailAction): WarningState => (a.appliedWorkoutId ? "active" : "queued");
 
 /**
+ * Whether a dismissal still hides the warning. "Dismiss for 7 days" has an `until` and gives way
+ * early when the warning gets worse; for dropped out, days since only grow, which is not worse.
+ * "I've removed this" (dropped out only) has no `until`: it hides until the exercise is done again,
+ * seen as a later last-done day than the one it was removed with (level is days since it).
+ */
+const hides = (a: GuardrailAction, w: Warning, now: Date) => {
+  if (a.until == null)
+    return w.rule === "droppedOut" && w.level >= a.level + daysBetween(new Date(a.createdAt), now);
+  return Date.parse(a.until) > now.getTime() && (w.rule === "droppedOut" || w.level <= a.level);
+};
+
+/**
  * Warnings to show: dismissed ones hidden unless worse, each with its fix's state. A live fix whose
  * warning stopped firing (the comeback was trained, so ramp-up is quiet) still shows, from the
  * warning saved in its action, so "Easing in · day 2 of 3" stays visible (spec 3.1). Sorted as
@@ -55,13 +68,7 @@ export const watchList = (
 ): Watched[] => {
   const rows: Watched[] = warnings.flatMap((w): Watched[] => {
     const mine = actions.filter(a => a.key === w.key);
-    const dismissed = mine.some(
-      a =>
-        a.kind === "dismiss" &&
-        a.until != null &&
-        Date.parse(a.until) > now.getTime() &&
-        w.level <= a.level
-    );
+    const dismissed = mine.some(a => a.kind === "dismiss" && hides(a, w, now));
     if (dismissed) return [];
     const live = mine.find(a => isLive(a, now)) ?? null;
     return [{ ...w, state: live ? stateOf(live) : "open", action: live }];

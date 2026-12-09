@@ -6,7 +6,13 @@ import { WarningData } from "../../../src/components/guardrails/WarningData";
 import { WarningTopCard } from "../../../src/components/guardrails/WarningTopCard";
 import { P } from "../../../src/components/P";
 import { ScreenHeader } from "../../../src/components/ui/ScreenHeader";
-import { dismissWarning, loadPlanDays, queueFix, undoAction } from "../../../src/db/guardrails";
+import {
+  dismissWarning,
+  loadPlanDays,
+  markRemoved,
+  queueFix,
+  undoAction,
+} from "../../../src/db/guardrails";
 import { useGuardrails } from "../../../src/hooks/useGuardrails";
 import {
   asksOn,
@@ -84,6 +90,10 @@ export default function WarningScreen() {
             onFix={reloadAfter(() => queueFix(warning))}
             onDismiss={once(() => {
               dismissWarning(warning.key, warning.level);
+              router.back();
+            })}
+            onRemoved={once(() => {
+              markRemoved(warning.key, warning.level);
               router.back();
             })}
             onUndo={reloadAfter(() => {
