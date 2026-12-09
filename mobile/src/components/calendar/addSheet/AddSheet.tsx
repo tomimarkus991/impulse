@@ -23,6 +23,8 @@ import { MAX_PINNED, pinnedPresets, visiblePresets } from "../../../utils/preset
 import { Sheet } from "../../ui/Sheet";
 import { AddedToast } from "./AddedToast";
 import { AddView } from "./AddView";
+import { BodyLogSheet } from "../../bodyLog/BodyLogSheet";
+import { ymd } from "../../../workout/guardrails/history";
 import { AllPresetsView, PresetMenu } from "./AllPresetsView";
 
 type SheetView = "add" | "all";
@@ -44,6 +46,7 @@ export const AddSheet = () => {
   const [addedEvent, setAddedEvent] = useState<SelectEvent | null>(null);
   // A tile is being dragged in All presets: the sheet must not take the drag too
   const [sorting, setSorting] = useState(false);
+  const [logging, setLogging] = useState(false);
 
   const date = selectedDate ?? new Date();
 
@@ -234,6 +237,7 @@ export const AddSheet = () => {
             onAdd={addEvent}
             onOpenAll={() => openAll("add")}
             onOpenEdit={() => openAll("add")}
+            onLogBody={() => setLogging(true)}
           />
         )}
 
@@ -264,6 +268,8 @@ export const AddSheet = () => {
           />
         )}
       </Sheet>
+
+      {logging && <BodyLogSheet date={ymd(date)} onClose={() => setLogging(false)} />}
 
       {addedEvent && (
         <AddedToast

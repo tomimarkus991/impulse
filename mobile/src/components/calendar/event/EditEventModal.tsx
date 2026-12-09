@@ -21,6 +21,8 @@ import { isRestPreset } from "../../../utils/presets";
 import { deleteWorkout } from "../../../db/workouts";
 import { saveDayPain } from "../../../db/pain";
 import { DayPainSheet } from "../DayPainSheet";
+import { BodyLogSheet } from "../../bodyLog/BodyLogSheet";
+import { DayLogList } from "../../bodyLog/DayLogList";
 import { resolveEventPreset } from "../../../workout/planWorkout";
 import { sortLayout } from "../../../workout/templateLayout";
 import { Field } from "../../ui/Field";
@@ -108,7 +110,7 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
   const [cancelNote, setCancelNote] = useState("");
   const [items, setItems] = useState<SelectTemplateItem[]>([]);
   const [exercises, setExercises] = useState<SelectExercise[]>([]);
-  const [painFor, setPainFor] = useState<"injured" | "log" | null>(null);
+  const [painFor, setPainFor] = useState<"injured" | "log" | "body" | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [askDelete, setAskDelete] = useState(false);
 
@@ -436,9 +438,11 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
           icon="medkit"
           tile="#ff5a5a33"
           iconColor="#ff7a7a"
-          onPress={() => setPainFor("log")}
+          // An injured day keeps editing the injury's spots; other days get a body log
+          onPress={() => setPainFor(workout?.status === "injured" ? "log" : "body")}
         />
       </View>
+      <DayLogList date={day} />
       {painFor === "injured" && (
         <DayPainSheet
           date={day}
@@ -466,6 +470,7 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
           }}
         />
       )}
+      {painFor === "body" && <BodyLogSheet date={day} onClose={() => setPainFor(null)} />}
       {askDelete && (
         // A logged workout is kept and only loses its link to the day (deleteEvent)
         <AskSheet

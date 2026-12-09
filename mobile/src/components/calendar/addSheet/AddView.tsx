@@ -4,6 +4,8 @@ import React, { ReactNode, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { SelectPreset } from "../../../db/types";
 import { otherPresets, pinnedPresets } from "../../../utils/presets";
+import { ymd } from "../../../workout/guardrails/history";
+import { DayLogList } from "../../bodyLog/DayLogList";
 import { P } from "../../P";
 import { RealButton } from "../../ui/RealButton";
 import { ColorSwatches, inputTextStyle } from "./ColorSwatches";
@@ -24,6 +26,7 @@ interface Props {
   onAdd: () => void;
   onOpenAll: () => void;
   onOpenEdit: () => void;
+  onLogBody: () => void;
 }
 
 // Lays tiles out two per row, padding the last row so tiles keep their width
@@ -58,6 +61,7 @@ export const AddView = ({
   onAdd,
   onOpenAll,
   onOpenEdit,
+  onLogBody,
 }: Props) => {
   const [isPickingColor, setIsPickingColor] = useState(false);
   const pinned = pinnedPresets(presets);
@@ -195,6 +199,28 @@ export const AddView = ({
           </P>
         </Pressable>
       </View>
+
+      <View className="flex-row items-center gap-3">
+        <View className="flex-1 h-px bg-[#333332]" />
+        <P className="text-sm text-[#8e8e93]">or</P>
+        <View className="flex-1 h-px bg-[#333332]" />
+      </View>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Log pain or a feeling"
+        onPress={onLogBody}
+        className="flex-row items-center gap-3 rounded-[14px] px-4 py-3 bg-[#2c2c2b]"
+      >
+        <P className="text-[20px]">🩹</P>
+        <View className="flex-1">
+          <P className="text-[17px]" fontFamily="Rubik-SemiBold">
+            Log pain or a feeling
+          </P>
+          <P className="text-[13px] text-[#8e8e93]">Neck, after lifting a box…</P>
+        </View>
+      </Pressable>
+      <DayLogList date={ymd(date)} />
     </View>
   );
 };
