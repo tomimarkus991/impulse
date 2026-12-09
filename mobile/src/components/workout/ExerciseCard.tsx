@@ -107,6 +107,12 @@ export type CardHandlers = {
   onUndoBump: (we: SessionExercise) => void;
   /** Undo on a guardrail fix's line: this exercise's part of the fixes goes (spec 2.2) */
   onUndoGuardrail: (we: SessionExercise) => void;
+  /** "Use 20" on the target box: today and the routine take the other routine's target */
+  onUseTarget: (we: SessionExercise) => void;
+  /** "Keep 6" on the target box: hides it until the other routine changes again */
+  onKeepTarget: (we: SessionExercise) => void;
+  /** Undo on the "Now 20, same as Push" line */
+  onUndoTarget: (we: SessionExercise) => void;
   /** ＋ on the warm-up box: these sets become the exercise's planned warm-ups */
   onAddWarmups: (we: SessionExercise, sets: SetDraft[]) => void;
   /** Skip on the warm-up box, as the ⋯ menu's "Not today": hides it, or skips the sets left */
@@ -941,6 +947,7 @@ const MemberHeader = ({
   onCollapse,
   bump,
   guard,
+  target,
 }: {
   we: SessionExercise;
   tag?: string;
@@ -950,6 +957,8 @@ const MemberHeader = ({
   bump?: string;
   /** A guardrail fix's line ("60% · 2 sets, +12 kg"), while it applies and wasn't undone */
   guard?: string;
+  /** Another routine's newer target: the box, or the line after "Use" */
+  target?: TargetLine;
   /** Shown on a done or skipped card that was opened, left of the actions button */
   onCollapse?: () => void;
 }) => (
@@ -1041,6 +1050,26 @@ const MemberHeader = ({
     )}
     {guard && (
       <GuardrailLine text={guard} onUndo={editable ? () => h.onUndoGuardrail(we) : undefined} />
+    )}
+    {target?.kind === "hint" && we.status !== "skipped" && (
+      <TargetBox we={we} line={target} h={h} />
+    )}
+    {target?.kind === "used" && (
+      <View className="flex-row flex-wrap items-center gap-x-2">
+        <P className="text-sm" style={{ color: GREEN }}>
+          {target.text}
+        </P>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Undo the new target"
+          onPress={() => h.onUndoTarget(we)}
+          hitSlop={8}
+        >
+          <P className="text-sm text-primary" fontFamily="Rubik-Medium">
+            Undo
+          </P>
+        </Pressable>
+      </View>
     )}
     {we.note && <P className="text-sm text-[#8e8e93]">{we.note}</P>}
   </View>
@@ -1201,6 +1230,53 @@ const SupersetSetTile = ({
  * One timeline entry: an exercise, or a superset as one card with its rows in the order performed.
  * A done or skipped card collapses to one line until tapped.
  */
+/**
+ * Another routine changed this exercise's target more recently (workout/targetHint): a box offering
+ * it, or, once used, a green line with Undo.
+ */
+export type TargetLine =
+  | { kind: "hint"; text: string; down: boolean; keep: string; use: string }
+  | { kind: "used"; text: string };
+
+const TargetBox = ({
+  we,
+  line,
+  h,
+}: {
+  we: SessionExercise;
+  line: Extract<TargetLine, { kind: "hint" }>;
+  h: CardHandlers;
+}) => (
+  <View
+    className="gap-2 px-3 py-2.5 mt-2 rounded-xl"
+    style={{ backgroundColor: line.down ? "#2f2a1a" : "#1c2a3d" }}
+  >
+    <P className="text-sm" style={{ color: line.down ? "#f3e2b0" : "#cfe3ff" }}>
+      {line.text}
+    </P>
+    <View className="flex-row gap-2">
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => h.onKeepTarget(we)}
+        className="items-center justify-center flex-1 h-9 rounded-[10px] bg-[#3a3a39] active:opacity-70"
+      >
+        <P className="text-sm text-white" fontFamily="Rubik-Medium">
+          {line.keep}
+        </P>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => h.onUseTarget(we)}
+        className="items-center justify-center flex-1 h-9 rounded-[10px] bg-primary active:opacity-70"
+      >
+        <P className="text-sm text-white" fontFamily="Rubik-Medium">
+          {line.use}
+        </P>
+      </Pressable>
+    </View>
+  </View>
+);
+
 export const ExerciseCard = ({
   members,
   state,
@@ -1211,6 +1287,7 @@ export const ExerciseCard = ({
   bumpByExercise,
   bumpedByExercise,
   guardLineByExercise,
+  targetLineByExercise,
   lastByExercise,
   lastRestsByExercise,
   lastStylesByExercise,
@@ -1238,6 +1315,8 @@ export const ExerciseCard = ({
   bumpedByExercise: Map<string, (BumpKind | null)[]>;
   /** A guardrail fix's line per workout_exercise id, while it applies */
   guardLineByExercise: Map<string, string>;
+  /** Another routine's newer target per workout_exercise id: the box, or the line after "Use" */
+  targetLineByExercise: Map<string, TargetLine>;
   /** Last time's work sets, the rest before each and their style tags, per workout_exercise id */
   lastByExercise: Map<string, SetDraft[]>;
   lastRestsByExercise: Map<string, (number | null)[]>;
@@ -1387,6 +1466,7 @@ export const ExerciseCard = ({
                     h={handlers}
                     bump={bumpByExercise.get(we.id)}
                     guard={guardLineByExercise.get(we.id)}
+                    target={editable ? targetLineByExercise.get(we.id) : undefined}
                     onCollapse={state !== "open" && i === 0 ? onToggle : undefined}
                   />
                   {box && <WarmupBoxView we={we} box={box} bandNames={bandNames} h={handlers} />}

@@ -640,6 +640,7 @@ export const TemplateItemCard = ({
   bandNames,
   onAddBands,
   prep = false,
+  targetHint,
 }: {
   item: SelectTemplateItem;
   exercise: SelectExercise | undefined;
@@ -666,6 +667,8 @@ export const TemplateItemCard = ({
   onAddBands: () => void;
   /** It warms up the exercise right after it (see prepExercises): a flame before its name */
   prep?: boolean;
+  /** Another routine changed this exercise's target more recently (workout/targetHint) */
+  targetHint?: { text: string; use: string; onUse: () => void; onDismiss: () => void };
 }) => {
   const kind = (exercise?.kind ?? "reps") as ExerciseKind;
   const unit =
@@ -742,6 +745,25 @@ export const TemplateItemCard = ({
               <P className="text-sm text-[#a1a1a6]" numberOfLines={2}>
                 {summary}
               </P>
+              {targetHint && !selecting && (
+                <View className="flex-row items-center gap-x-2.5 mt-0.5">
+                  <P className="flex-shrink text-sm text-[#a1a1a6]">{targetHint.text}</P>
+                  <Pressable accessibilityRole="button" onPress={targetHint.onUse} hitSlop={8}>
+                    <P className="text-sm text-primary" fontFamily="Rubik-Medium">
+                      {targetHint.use}
+                    </P>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Keep this routine's target"
+                    onPress={targetHint.onDismiss}
+                    hitSlop={8}
+                    className="ml-auto"
+                  >
+                    <Icon name="close" size={14} color="#6b6b6e" />
+                  </Pressable>
+                </View>
+              )}
             </View>
             {!selecting &&
               (open ? (

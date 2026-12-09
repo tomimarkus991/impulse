@@ -32,6 +32,8 @@ describe("planFromTemplate", () => {
           loadKg: 20,
           setLoadsKg: null,
           bands: null,
+          targetChangedAt: null,
+          targetHintSeenAt: null,
         },
         {
           id: "t2",
@@ -48,6 +50,8 @@ describe("planFromTemplate", () => {
           loadKg: null,
           setLoadsKg: null,
           bands: null,
+          targetChangedAt: null,
+          targetHintSeenAt: null,
         },
       ],
       new Map([["pull", "last time: slow negatives"]]),

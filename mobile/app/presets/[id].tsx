@@ -73,6 +73,8 @@ import { NewPresetForm } from "../../src/components/calendar/addSheet/AllPresets
 import { copyItems } from "../../src/workout/copyItems";
 import { PresetCopyCard } from "../../src/components/presets/PresetCopyCard";
 import { formatTarget } from "../../src/workout/formatTarget";
+import { keepTargetHint, loadTargetHints } from "../../src/db/targetHints";
+import { shortTarget, targetHintLine } from "../../src/workout/targetHint";
 import { isRestPreset } from "../../src/utils/presets";
 import { lastEntry, startWorkoutNow } from "../../src/db/workoutSession";
 import { loadUsualTimes } from "../../src/db/sectionTimes";
@@ -660,6 +662,27 @@ export default function TemplateEditorScreen() {
     reload();
   };
 
+  /** Items another routine changed the target of more recently (workout/targetHint); read with each reload */
+  const targetHints = useMemo(
+    () => new Map(loadTargetHints(presetId).map(t => [t.itemId, t.hint])),
+    // items is the trigger: it changes on every reload
+    [items, presetId]
+  );
+  const targetHintFor = (item: SelectTemplateItem) => {
+    const hint = targetHints.get(item.id);
+    if (!hint) return undefined;
+    const kind = (byId.get(item.exerciseId)?.kind ?? "reps") as ExerciseKind;
+    return {
+      text: targetHintLine(kind, hint),
+      use: `Use ${shortTarget(kind, hint.targetMin, hint.targetMax)}`,
+      onUse: () => change(item, { targetMin: hint.targetMin, targetMax: hint.targetMax }),
+      onDismiss: () => {
+        keepTargetHint(item.id, hint);
+        reload();
+      },
+    };
+  };
+
   const superset = supersetAction(items, selected);
   const [askArchive, setAskArchive] = useState(false);
 
@@ -852,6 +875,7 @@ export default function TemplateEditorScreen() {
                       bandNames={bandNames}
                       onAddBands={() => setAddingBands(true)}
                       prep={isPrepBefore(items, item.id)}
+                      targetHint={targetHintFor(item)}
                     />
                   </ReanimatedSwipeable>
                 </Animated.View>,

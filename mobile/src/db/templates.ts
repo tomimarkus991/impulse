@@ -7,7 +7,12 @@ import { presetsTable, templateItemsTable, workoutsTable } from "./schema";
 import type { RoutineSetup } from "../workout/addSetup";
 import type { SelectTemplateItem } from "./types";
 
-export type TemplateItemInput = Omit<SelectTemplateItem, "id">;
+/** The change stamps are optional: the trigger and the target hint keep them (see workout/targetHint) */
+export type TemplateItemInput = Omit<
+  SelectTemplateItem,
+  "id" | "targetChangedAt" | "targetHintSeenAt"
+> &
+  Partial<Pick<SelectTemplateItem, "targetChangedAt" | "targetHintSeenAt">>;
 
 export const loadTemplate = (presetId: number) =>
   db

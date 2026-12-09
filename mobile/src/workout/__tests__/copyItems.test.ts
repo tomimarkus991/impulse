@@ -23,6 +23,8 @@ const row = (
   loadKg: 10,
   setLoadsKg: null,
   bands: '[["b"]]',
+  targetChangedAt: null,
+  targetHintSeenAt: null,
 });
 
 describe("copyItems", () => {

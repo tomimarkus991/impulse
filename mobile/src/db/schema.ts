@@ -90,6 +90,11 @@ export const templateItemsTable = sqliteTable("template_item", {
   // Planned bands as a JSON list of each set's equipment ids ('[["a"],["b"]]'), one entry when
   // every set has the same; see workout/setBands. Null to use last time's
   bands: text(),
+  // When targetMin/targetMax last changed (ISO); a trigger stamps it on any write that changes them
+  // (migration 0055). Null for items not changed since. See workout/targetHint
+  targetChangedAt: text(),
+  // The other routine's targetChangedAt that "Keep" dismissed, so its hint stays away until it changes again
+  targetHintSeenAt: text(),
 });
 
 export const workoutsTable = sqliteTable("workout", {

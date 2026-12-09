@@ -170,6 +170,8 @@ const workoutData = {
       loadKg: 20,
       setLoadsKg: null,
       bands: null,
+      targetChangedAt: "2026-12-08T10:00:00.000Z",
+      targetHintSeenAt: null,
     } satisfies SelectTemplateItem,
   ],
   workouts: [workoutRow],

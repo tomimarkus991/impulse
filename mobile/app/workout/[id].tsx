@@ -28,7 +28,17 @@ import {
   AddExerciseRow,
   CardHandlers,
   ExerciseCard,
+  type TargetLine,
 } from "../../src/components/workout/ExerciseCard";
+import {
+  applyTargetInWorkout,
+  keepTargetHint,
+  loadTargetHints,
+  undoUsedTarget,
+  type ItemTargetHint,
+  type UsedTarget,
+} from "../../src/db/targetHints";
+import { retargetRows, shortTarget, targetHintText } from "../../src/workout/targetHint";
 import { ExerciseMenuSheet } from "../../src/components/workout/ExerciseMenuSheet";
 import { AddWarmupSheet } from "../../src/components/workout/AddWarmupSheet";
 import { SkipSetSheet } from "../../src/components/workout/SkipSetSheet";
@@ -569,6 +579,47 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       ),
     [detail.exercises, startByWe, actionsById, isActive]
   );
+  /**
+   * Another routine's newer target for this routine's exercises (workout/targetHint), while the
+   * workout is on. Read again with every reload, so Keep and Use take it away.
+   */
+  const [targetHints, setTargetHints] = useState<ItemTargetHint[]>([]);
+  useEffect(() => {
+    setTargetHints(isActive && workout.presetId != null ? loadTargetHints(workout.presetId) : []);
+  }, [detail, isActive, workout.presetId]);
+  /** "Use 20" per workout_exercise, for the green line's Undo; gone when the screen closes */
+  const [usedTargets, setUsedTargets] = useState<Map<string, { used: UsedTarget; text: string }>>(
+    new Map()
+  );
+  const targetHintOf = (we: SessionExercise) =>
+    targetHints.find(t => t.exerciseId === we.exerciseId && t.section === we.section);
+  const targetLineByWe = useMemo(
+    () =>
+      new Map(
+        detail.exercises.flatMap((we): (readonly [string, TargetLine])[] => {
+          const used = usedTargets.get(we.id);
+          if (used) return [[we.id, { kind: "used", text: used.text }]];
+          const t = targetHints.find(
+            h => h.exerciseId === we.exerciseId && h.section === we.section
+          );
+          if (!t) return [];
+          const kind = we.exercise.kind as ExerciseKind;
+          return [
+            [
+              we.id,
+              {
+                kind: "hint",
+                text: targetHintText(kind, t.hint),
+                down: t.hint.direction === "down",
+                keep: `Keep ${shortTarget(kind, we.targetMin, we.targetMax)}`,
+                use: `Use ${shortTarget(kind, t.hint.targetMin, t.hint.targetMax)}`,
+              },
+            ],
+          ];
+        })
+      ),
+    [detail.exercises, targetHints, usedTargets]
+  );
   /** The workout-wide fixes' lines at the top: ease in, deload, lighter day */
   const fixLines = useMemo(
     () =>
@@ -1062,6 +1113,51 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           reloadGuardrails();
         })
       ),
+    onUseTarget: we =>
+      guard(() => {
+        const t = targetHintOf(we);
+        if (!t) return;
+        const kind = we.exercise.kind as ExerciseKind;
+        // The rows not logged yet take the new target; logged work sets hold the first ghost rows
+        const done = we.sets.filter(s => !s.warmup).length;
+        const ghosts = ghostsByExercise.get(we.id) ?? [];
+        const planned: (SetDraft | null)[] = parsePlannedDrafts(we.plannedDrafts);
+        retargetRows(
+          ghosts.slice(done),
+          kind,
+          we.exercise.perSide,
+          t.hint.targetMin,
+          t.hint.targetMax
+        ).forEach((row, i) => {
+          while (planned.length < done + i) planned.push(null);
+          planned[done + i] = row;
+        });
+        const used = applyTargetInWorkout(we, t.itemId, t.hint, JSON.stringify(planned));
+        if (used) {
+          const text = `Now ${shortTarget(kind, t.hint.targetMin, t.hint.targetMax)}, same as ${t.hint.presetTitle}`;
+          setUsedTargets(m => new Map(m).set(we.id, { used, text }));
+        }
+        reload();
+      }),
+    onKeepTarget: we =>
+      guard(() => {
+        const t = targetHintOf(we);
+        if (!t) return;
+        keepTargetHint(t.itemId, t.hint);
+        reload();
+      }),
+    onUndoTarget: we =>
+      guard(() => {
+        const u = usedTargets.get(we.id);
+        if (!u) return;
+        undoUsedTarget(u.used);
+        setUsedTargets(m => {
+          const next = new Map(m);
+          next.delete(we.id);
+          return next;
+        });
+        reload();
+      }),
   };
 
   // The editor's Delete: the set goes, and so does the rest it started when it was the latest
@@ -1310,6 +1406,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                     bumpByExercise={bumpByWe}
                     bumpedByExercise={bumpedByWe}
                     guardLineByExercise={guardLineByWe}
+                    targetLineByExercise={targetLineByWe}
                     lastByExercise={lastByWe}
                     lastRestsByExercise={lastRestsByWe}
                     lastStylesByExercise={lastStylesByWe}

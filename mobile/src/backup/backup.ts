@@ -230,6 +230,9 @@ const parseTemplateItem = (value: unknown, i: number): SelectTemplateItem => {
     setLoadsKg: str(r.setLoadsKg),
     // Absent in backups made before routines planned bands
     bands: str(r.bands),
+    // Absent in backups made before the cross-routine target hint
+    targetChangedAt: str(r.targetChangedAt),
+    targetHintSeenAt: str(r.targetHintSeenAt),
   };
 };
 
