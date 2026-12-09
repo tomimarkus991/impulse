@@ -1,6 +1,6 @@
 import React, { memo, useId } from "react";
 import { View } from "react-native";
-import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, Stop } from "react-native-svg";
+import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import type { Area, Muscle } from "../../db/types";
 import { AREA_LABEL, MUSCLE_LABEL } from "../../workout/labels";
 import { isPainLit, TAG_COLOR, type PainSide, type PainSpot } from "../../workout/setTags";
@@ -30,6 +30,12 @@ export const PAIN_COLOR = TAG_COLOR.pain;
 
 /** Mirrors the viewer's left half onto the right. */
 const MIRROR = `translate(${BODY_WIDTH} 0) scale(-1 1)`;
+
+const NECK = "trapezius_neck" as const;
+/** The source art only rings the neck on the back; picking pain rings the throat too */
+const FRONT_NECK = { area: NECK, x: 330.26, y: 172 };
+/** The bare neck between the head and the traps, which has no muscle of its own to tap */
+const NECK_TAP = { x: 290, y: 132, width: 80, height: 50 };
 
 /**
  * One view of the body. With `allJoints`, every joint shows as a grey ring (red when stressed),
@@ -103,6 +109,7 @@ export const Figure = memo(function Figure({
   const jointsTappable = pain ? pain.joints : !!onToggleJoint;
   const showAllJoints = pain ? pain.joints : allJoints;
   const pathSides = musclePathSides(view);
+  const joints = pain && view === FRONT ? [...view.joints, FRONT_NECK] : view.joints;
   // The extras are drawn on the figure's left thigh, then mirrored onto its right
   const extrasFor = (side: PainSide | null) =>
     THIGH_EXTRAS.map(({ muscle, d }) => (
@@ -185,7 +192,7 @@ export const Figure = memo(function Figure({
             strokeLinejoin="round"
           />
         ))}
-        {view.joints
+        {joints
           .map(j => ({ ...j, side: sideAt(view, j.x) }))
           .filter(j => showAllJoints || jointLit(j.area, j.side))
           .map((j, i) => {
@@ -207,6 +214,14 @@ export const Figure = memo(function Figure({
               </G>
             );
           })}
+        {/* Last, so it takes the tap over the neck ring under it */}
+        {pain && !pain.joints && (
+          <Rect
+            {...NECK_TAP}
+            fill="transparent"
+            onPress={() => pain.onPick(jointSpot(NECK, null))}
+          />
+        )}
       </Svg>
       {label != null && <P className="text-[11px] text-[#8e8e93]">{label}</P>}
     </View>
