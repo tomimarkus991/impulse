@@ -141,11 +141,14 @@ import {
   routineHasExercise,
   setSessionExerciseSets,
   setSessionPlannedDraft,
+  setSessionPlannedRows,
+  restoreSessionPlannedRows,
   resumeWorkout,
   setBumpUndone,
 } from "../../src/db/workoutSession";
 import { useEvent } from "../../src/hooks/EventContext";
 import { formatSet } from "../../src/workout/formatSet";
+import { fillRows, setsLabel } from "../../src/workout/fillSets";
 import { draftWithLoad, pickLastEntry } from "../../src/workout/ghostValues";
 import { bumpReason, bumpRows, startingRows, type BumpKind } from "../../src/workout/progression";
 import { discardCopy } from "../../src/workout/discardCopy";
@@ -817,6 +820,70 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     setEditing(null);
     await setSessionPlannedDraft(we, index, draft);
     reload();
+  };
+
+  /**
+   * After a set is saved in the editor: when rows after it aren't logged yet and would change, a
+   * toast offers them what this edit changed (workout/fillSets). `edited` is the saved row: a
+   * planned row's index, a logged set's id, or a new set logged just now.
+   */
+  const offerFill = (
+    we: SessionExercise,
+    before: SetDraft | null,
+    after: SetDraft,
+    edited: { ghostIndex: number } | { setId: string } | "new"
+  ) => {
+    if (after.warmup) return;
+    const work = we.sets.filter(s => !s.warmup);
+    const [setNo, start] =
+      edited === "new"
+        ? [work.length + 1, work.length + 1]
+        : "ghostIndex" in edited
+          ? [edited.ghostIndex + 1, edited.ghostIndex + 1]
+          : [work.findIndex(s => s.id === edited.setId) + 1, work.length];
+    const ghosts = (ghostsByExercise.get(we.id) ?? []).slice(start);
+    const next = fillRows(before, after, ghosts);
+    const rows = next.flatMap((draft, i) =>
+      draft && JSON.stringify(draft) !== JSON.stringify(ghosts[i])
+        ? [{ index: start + i, draft }]
+        : []
+    );
+    if (!rows.length || setNo < 1) return;
+    const kind = we.exercise.kind as ExerciseKind;
+    const label = setsLabel(rows.map(r => r.index));
+    const Label = `${label[0].toUpperCase()}${label.slice(1)}`;
+    const many = rows.length > 1;
+    setToast({
+      id: toastId.current++,
+      title: `Set ${setNo} is ${formatSet(after.segments, kind, we.exercise.loadStyle as LoadStyle, bandNames)}`,
+      detail: `Same for ${label}?`,
+      ms: UNDO_MS,
+      action: {
+        label: "Apply",
+        onPress: () => {
+          const was = setSessionPlannedRows(we.id, rows);
+          reload();
+          setToast({
+            id: toastId.current++,
+            title: `${Label} updated`,
+            detail: `Tap Undo to put ${many ? "them" : "it"} back`,
+            ms: UNDO_MS,
+            action: {
+              label: "Undo",
+              onPress: () => {
+                restoreSessionPlannedRows(we.id, was);
+                reload();
+                setToast({
+                  id: toastId.current++,
+                  title: "Undone",
+                  detail: `${Label} ${many ? "are back as they were" : "is back as it was"}`,
+                });
+              },
+            },
+          });
+        },
+      },
+    });
   };
 
   /** Dev only: logs every set left in the Warm-up section as planned, to get to the main work fast */
@@ -1569,11 +1636,13 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           bands={activeBands}
           bandNames={bandNames}
           // A warm-up from a row not logged yet is logged, so a row for set 1 comes in under it
-          onSave={draft =>
-            !editing.setId && editing.ghostIndex != null && !draft.warmup
-              ? savePlanned(editing.we, editing.ghostIndex, draft)
-              : save(editing.we, draft, editing.setId)
-          }
+          onSave={async draft => {
+            const { we, setId, ghostIndex, draft: before } = editing;
+            const planned = !setId && ghostIndex != null && !draft.warmup;
+            if (planned) await savePlanned(we, ghostIndex, draft);
+            else await save(we, draft, setId);
+            offerFill(we, before, draft, planned ? { ghostIndex } : setId ? { setId } : "new");
+          }}
           onClose={() => setEditing(null)}
           onAddBands={() => setAddingBands(true)}
           // The Warm-up section is warm-up already: no W sets inside it

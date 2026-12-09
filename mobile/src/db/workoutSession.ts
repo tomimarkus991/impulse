@@ -1001,6 +1001,42 @@ export const setSessionPlannedDraft = async (
   markDataChanged();
 };
 
+/**
+ * "Same for sets 2–4?" (workout/fillSets): several planned rows in one write, onto what is stored
+ * now. Returns the text as it was, for Undo.
+ */
+export const setSessionPlannedRows = (
+  weId: string,
+  rows: { index: number; draft: SetDraft }[]
+): string | null =>
+  db.transaction(tx => {
+    const was =
+      tx
+        .select({ plannedDrafts: workoutExercisesTable.plannedDrafts })
+        .from(workoutExercisesTable)
+        .where(eq(workoutExercisesTable.id, weId))
+        .get()?.plannedDrafts ?? null;
+    const text = rows.reduce<string | null>(
+      (t, { index, draft }) => withPlannedDraft(t, index, draft),
+      was
+    );
+    tx.update(workoutExercisesTable)
+      .set({ plannedDrafts: text })
+      .where(eq(workoutExercisesTable.id, weId))
+      .run();
+    markDataChanged();
+    return was;
+  });
+
+/** Undo for setSessionPlannedRows: the planned rows as they were. */
+export const restoreSessionPlannedRows = (weId: string, plannedDrafts: string | null) => {
+  db.update(workoutExercisesTable)
+    .set({ plannedDrafts })
+    .where(eq(workoutExercisesTable.id, weId))
+    .run();
+  markDataChanged();
+};
+
 // ---------- workout ----------
 
 export const updateWorkout = async (
