@@ -222,3 +222,20 @@ describe("savedChangesText", () => {
     ).toBe("Dips removed, Face pulls added +2 more");
   });
 });
+
+describe("the ready warm-up line", () => {
+  it("reads as one Add with its drill count", () => {
+    const row = diffRowText(
+      { type: "warmup", key: "legs", workoutExerciseIds: ["a", "b", "c"], checked: true },
+      { name: id => id }
+    );
+    expect(row).toEqual({
+      kind: "warmup",
+      title: "Legs warm-up",
+      reason: "3 drills in Warm-up, from now on",
+      label: "Add the Legs warm-up to the template, 3 drills in Warm-up, from now on",
+      action: { text: "Add", at: "start" },
+    });
+    expect(savedChangesText([row])).toBe("Legs warm-up added");
+  });
+});

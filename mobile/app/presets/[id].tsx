@@ -82,6 +82,17 @@ import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
 import { isWarmupName } from "../../src/workout/warmupRoutine";
 import { Storage } from "expo-sqlite/kv-store";
 import { isPrepBefore, PrepSuggestion, prepSuggestions } from "../../src/workout/prepExercises";
+import { ReadyWarmupCard } from "../../src/components/warmups/ReadyWarmupCard";
+import { ReadyWarmupSheet } from "../../src/components/warmups/ReadyWarmupSheet";
+import {
+  missingDrills,
+  pickWarmup,
+  readyWarmup,
+  warmupFor,
+  warmupMinutes,
+  type ReadyWarmupKey,
+  type WarmupDrill,
+} from "../../src/workout/readyWarmups";
 import { slotBefore } from "../../src/workout/templateLayout";
 import { startSetup } from "../../src/workout/addSetup";
 import {
@@ -396,6 +407,61 @@ export default function TemplateEditorScreen() {
       }
     );
     if (added[0]) open(added[0]);
+  };
+
+  // The ready warm-up that fits this routine's exercises (roadmap 13), hidden per routine by ✕
+  const readyHiddenKey = `readyWarmupHidden:${presetId}`;
+  const [readyHidden, setReadyHidden] = useState(() => {
+    try {
+      return Storage.getItemSync(readyHiddenKey) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const hideReady = () => {
+    setReadyHidden(true);
+    try {
+      Storage.setItemSync(readyHiddenKey, "1");
+    } catch {}
+  };
+  const [readySheet, setReadySheet] = useState(false);
+  const matchItems = items.flatMap(i => {
+    const e = byId.get(i.exerciseId);
+    return e ? [{ name: e.name, pattern: e.pattern, section: i.section }] : [];
+  });
+  const readyKey = pickWarmup(matchItems);
+  const ready = readyWarmup(readyKey, byId);
+  const readyMissing = missingDrills(
+    ready,
+    items.map(i => i.exerciseId)
+  );
+  // Once the routine has exercises to warm up for, until all its drills are in or it's hidden
+  const showReady =
+    !readyHidden && readyMissing.length > 0 && matchItems.some(i => i.section !== "warmup");
+  // At the end of Warm-up, one set each and no rest, with Undo
+  const addReady = (key: ReadyWarmupKey, drills: WarmupDrill[]) => {
+    if (!drills.length) return;
+    dismissUndo();
+    const start = nextPosition(items, "warmup");
+    withUndo(`${readyWarmup(key).title} added`, drills.length, [], () =>
+      insertTemplateItems(
+        drills.map((drill, i) => ({
+          presetId,
+          exerciseId: drill.exerciseId,
+          section: "warmup",
+          position: start + i,
+          supersetGroup: null,
+          sets: 1,
+          targetMin: drill.target,
+          targetMax: drill.target,
+          restSec: null,
+          note: null,
+          loadKg: null,
+          setLoadsKg: null,
+          bands: null,
+        }))
+      )
+    );
   };
 
   // The picker's ✓: takes out the newest copy of the exercise, so an earlier one keeps its setup
@@ -790,6 +856,22 @@ export default function TemplateEditorScreen() {
                   </ReanimatedSwipeable>
                 </Animated.View>,
               ]),
+              ...(addWarmup && showReady
+                ? [
+                    <Animated.View key="ready-warmup" {...motion}>
+                      <ReadyWarmupCard
+                        warmup={ready}
+                        forText={warmupFor(matchItems, readyKey)}
+                        minutes={warmupMinutes(ready, id => byId.get(id))}
+                        drills={readyMissing.length}
+                        addTitle="Add all"
+                        onAdd={() => addReady(readyKey, readyMissing)}
+                        onSee={() => setReadySheet(true)}
+                        onHide={hideReady}
+                      />
+                    </Animated.View>,
+                  ]
+                : []),
               ...(addWarmup
                 ? [
                     <Animated.View key="add-warmup" {...motion}>
@@ -1076,6 +1158,19 @@ export default function TemplateEditorScreen() {
           }}
         />
       </Sheet>
+
+      {readySheet && (
+        <ReadyWarmupSheet
+          initial={readyKey}
+          exercises={exercises}
+          haveIds={items.map(i => i.exerciseId)}
+          onAdd={(key, drills) => {
+            setReadySheet(false);
+            addReady(key, drills);
+          }}
+          onClose={() => setReadySheet(false)}
+        />
+      )}
 
       <BulkEditSheet
         visible={bulkEditing}

@@ -23,6 +23,7 @@ import {
   workoutVolumeKg,
 } from "../../workout/finishSummary";
 import { routineOrder, routineSupersets } from "../../workout/routineOrder";
+import { addedWarmup } from "../../workout/readyWarmups";
 import { skipLabel } from "../../workout/pain";
 import { sectionTimes, UsualTimes } from "../../workout/sectionTimes";
 import { loadUsualTimes } from "../../db/sectionTimes";
@@ -61,6 +62,7 @@ const ROW_ICON: Record<
   }
 > = {
   add: { icon: "add", color: GREEN, bg: "rgba(48,209,88,0.15)" },
+  warmup: { icon: "flame", color: "#FF9F0A", bg: "rgba(255,159,10,0.15)" },
   remove: { icon: "remove", color: "#ff6961", bg: "rgba(255,69,58,0.15)" },
   // "×" as in sets × reps: the count changes, nothing is added
   sets: { glyph: "×", color: GREEN, bg: "rgba(48,209,88,0.15)" },
@@ -144,6 +146,7 @@ export const FinishPage = ({
   color,
   lastByWe,
   bandNames,
+  library,
   celebrate: celebrateOnOpen = true,
   onDone,
 }: {
@@ -153,6 +156,8 @@ export const FinishPage = ({
   /** Last time's work sets per workout exercise (the same ones the ghosts use) */
   lastByWe: Map<string, SetDraft[]>;
   bandNames: Map<string, string>;
+  /** The phone's exercises: a ready warm-up counts only the drills the phone has */
+  library: { has: (id: string) => boolean };
   /** Confetti on opening; false when the results are reopened later */
   celebrate?: boolean;
   /** `saved` says what the ticked rows changed, for a toast; none when nothing was ticked */
@@ -209,8 +214,24 @@ export const FinishPage = ({
           // Moved during the workout: offer to keep the order, unticked like every suggestion
           const order = routineOrder(template, detail.exercises);
           const supersets = routineSupersets(template, detail.exercises);
+          // A whole ready warm-up added today is one line, ticked: it was picked on purpose
+          const warm = addedWarmup(
+            detail.exercises
+              .filter(e => e.status === "added")
+              .map(e => ({
+                workoutExerciseId: e.id,
+                exerciseId: e.exerciseId,
+                section: e.section,
+              })),
+            template.map(t => t.exerciseId),
+            library
+          );
           const diff: DiffLine[] = [
-            ...templateDiff(template, counts),
+            ...(warm ? [{ type: "warmup" as const, ...warm, checked: true }] : []),
+            ...templateDiff(template, counts).filter(
+              l =>
+                !(warm && l.type === "add" && warm.workoutExerciseIds.includes(l.workoutExerciseId))
+            ),
             ...(order.moves.length ? [{ type: "order" as const, ...order, checked: false }] : []),
             // Regrouped during the workout: offer to keep the supersets, unticked too
             ...(supersets ? [{ type: "supersets" as const, ...supersets, checked: false }] : []),

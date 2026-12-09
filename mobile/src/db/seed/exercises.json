@@ -40977,6 +40977,7 @@
     ],
     "equipment": "none",
     "level": "beginner",
+    "warmup": true,
     "source": null,
     "batch": 8,
     "priority": null,
