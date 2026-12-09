@@ -3,7 +3,7 @@ import { drizzle } from "drizzle-orm/expo-sqlite";
 import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
 import { useFonts } from "expo-font";
 import * as Notifications from "expo-notifications";
-import { router, Stack } from "expo-router";
+import { DarkTheme, router, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import * as SQLite from "expo-sqlite";
 import React, { useEffect, useState } from "react";
@@ -46,6 +46,12 @@ SplashScreen.preventAutoHideAsync();
 const expo = SQLite.openDatabaseSync("db.db");
 
 export const db = drizzle(expo);
+
+// A screen that paints a frame late shows the navigator's background; the light default flashed white
+const navigationTheme = {
+  ...DarkTheme,
+  colors: { ...DarkTheme.colors, background: "#151514", card: "#151514" },
+};
 
 export default function RootLayout() {
   const { success } = useMigrations(db, migrations);
@@ -180,23 +186,25 @@ function RootLayoutNav() {
           <ModalProvider>
             <SelectProvider>
               <ReportRoot>
-                <Stack>
-                  <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                  <Stack.Screen name="settings" options={{ headerShown: false }} />
-                  <Stack.Screen name="equipment" options={{ headerShown: false }} />
-                  <Stack.Screen name="exercises" options={{ headerShown: false }} />
-                  <Stack.Screen name="presets/[id]" options={{ headerShown: false }} />
-                  <Stack.Screen
-                    name="workout/[id]"
-                    options={{ headerShown: false, gestureEnabled: false }}
-                  />
-                  <Stack.Screen name="progress/[exerciseId]" options={{ headerShown: false }} />
-                  <Stack.Screen name="progress/latest" options={{ headerShown: false }} />
-                  <Stack.Screen name="progress/warning/[key]" options={{ headerShown: false }} />
-                  <Stack.Screen name="progress/body/[spot]" options={{ headerShown: false }} />
-                  <Stack.Screen name="achievements/index" options={{ headerShown: false }} />
-                  <Stack.Screen name="achievements/[id]" options={{ headerShown: false }} />
-                </Stack>
+                <ThemeProvider value={navigationTheme}>
+                  <Stack>
+                    <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                    <Stack.Screen name="settings" options={{ headerShown: false }} />
+                    <Stack.Screen name="equipment" options={{ headerShown: false }} />
+                    <Stack.Screen name="exercises" options={{ headerShown: false }} />
+                    <Stack.Screen name="presets/[id]" options={{ headerShown: false }} />
+                    <Stack.Screen
+                      name="workout/[id]"
+                      options={{ headerShown: false, gestureEnabled: false }}
+                    />
+                    <Stack.Screen name="progress/[exerciseId]" options={{ headerShown: false }} />
+                    <Stack.Screen name="progress/latest" options={{ headerShown: false }} />
+                    <Stack.Screen name="progress/warning/[key]" options={{ headerShown: false }} />
+                    <Stack.Screen name="progress/body/[spot]" options={{ headerShown: false }} />
+                    <Stack.Screen name="achievements/index" options={{ headerShown: false }} />
+                    <Stack.Screen name="achievements/[id]" options={{ headerShown: false }} />
+                  </Stack>
+                </ThemeProvider>
                 <WorkoutBubble />
                 <OverlayWorkoutBubble />
                 <ActiveWorkoutPromptHost />
