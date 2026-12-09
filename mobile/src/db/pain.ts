@@ -115,20 +115,22 @@ export const loadPainForSets = async (setIds: string[]) => {
 /**
  * A day's own pain (never set pain): an injured outcome's spots (workoutId) or, without one, "Log
  * pain" rows for the date. A skipped exercise's spots share the workoutId with no setId, so they
- * are left out by their workoutExerciseId: saving the day's pain must not delete or show them.
+ * are left out by their workoutExerciseId, and a body log's spots by their logId: saving the day's pain must not delete or show them.
  */
 const dayWhere = (date: string, workoutId: string | null) =>
   workoutId
     ? and(
         eq(painTable.workoutId, workoutId),
         isNull(painTable.setId),
-        isNull(painTable.workoutExerciseId)
+        isNull(painTable.workoutExerciseId),
+        isNull(painTable.logId)
       )
     : and(
         eq(painTable.date, date),
         isNull(painTable.workoutId),
         isNull(painTable.setId),
-        isNull(painTable.workoutExerciseId)
+        isNull(painTable.workoutExerciseId),
+        isNull(painTable.logId)
       );
 
 export const loadDayPain = async (date: string, workoutId: string | null) =>

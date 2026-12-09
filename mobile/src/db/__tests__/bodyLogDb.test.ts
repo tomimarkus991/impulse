@@ -1,0 +1,105 @@
+import { describe, expect, it, jest } from "@jest/globals";
+import { db } from "../../../app/_layout";
+import {
+  deleteBodyLog,
+  loadBodyLogDates,
+  loadDayLogs,
+  loadOngoing,
+  markGone,
+  onBodyLogChange,
+  saveBodyLog,
+} from "../bodyLog";
+import { loadDayPain, saveDayPain } from "../pain";
+import { painTable } from "../schema";
+import type { BodyLogDraft } from "../../workout/bodyLog";
+
+// The app's database, swapped for an in-memory one with every migration run
+jest.mock("../../../app/_layout", () => ({ db: require("../testing/memoryDb").memoryDb() }));
+jest.mock("../../sync/upload", () => ({ markDataChanged: () => {} }));
+jest.mock("expo-crypto", () => ({ randomUUID: () => require("crypto").randomUUID() }));
+
+const back = { kind: "joint", part: "lower_back", side: null, score: 5 } as const;
+const wrist = { kind: "joint", part: "wrist", side: "right", score: 3 } as const;
+const draft = (extra: Partial<BodyLogDraft> = {}): BodyLogDraft => ({
+  date: "2026-12-09",
+  kind: "pain",
+  spots: [back],
+  cause: "lifting",
+  note: "",
+  status: "ongoing",
+  lasted: null,
+  ...extra,
+});
+const painRowsOf = (logId: string) =>
+  db
+    .select()
+    .from(painTable)
+    .all()
+    .filter(r => r.logId === logId);
+
+describe("body log db", () => {
+  it("saves a log and loads it back with its spots", async () => {
+    const id = saveBodyLog(draft({ date: "2026-11-01" }));
+    const [found] = (await loadDayLogs("2026-11-01")).filter(l => l.log.id === id);
+    expect(found.log).toMatchObject({ id, date: "2026-11-01", status: "ongoing" });
+    expect(found.spots).toEqual([back]);
+  });
+
+  it("replaces the rows when editing", async () => {
+    const id = saveBodyLog(draft({ date: "2026-11-02", spots: [back, wrist] }));
+    expect(painRowsOf(id)).toHaveLength(2);
+    saveBodyLog(draft({ date: "2026-11-02" }), id);
+    expect(painRowsOf(id)).toHaveLength(1);
+    expect((await loadDayLogs("2026-11-02")).filter(l => l.log.id === id)).toHaveLength(1);
+  });
+
+  it("marks gone and drops it from ongoing", async () => {
+    const id = saveBodyLog(draft({ date: "2026-11-03" }));
+    expect((await loadOngoing()).map(l => l.log.id)).toContain(id);
+    markGone(id, "hours", new Date(2026, 10, 5, 12));
+    const [found] = (await loadDayLogs("2026-11-03")).filter(l => l.log.id === id);
+    expect(found.log).toMatchObject({ status: "gone", lasted: "hours", goneOn: "2026-11-05" });
+    expect((await loadOngoing()).map(l => l.log.id)).not.toContain(id);
+  });
+
+  it("loads ongoing logs started before the day only", async () => {
+    const before = saveBodyLog(draft({ date: "2026-10-01" }));
+    const same = saveBodyLog(draft({ date: "2026-10-02" }));
+    const gone = saveBodyLog(draft({ date: "2026-10-01", status: "gone", lasted: "day" }));
+    const ids = (await loadOngoing("2026-10-02")).map(l => l.log.id);
+    expect(ids).toContain(before);
+    expect(ids).not.toContain(same);
+    expect(ids).not.toContain(gone);
+  });
+
+  it("deletes the log and its pain rows", async () => {
+    const id = saveBodyLog(draft({ date: "2026-11-04" }));
+    deleteBodyLog(id);
+    expect(painRowsOf(id)).toHaveLength(0);
+    expect((await loadDayLogs("2026-11-04")).filter(l => l.log.id === id)).toHaveLength(0);
+  });
+
+  it("keeps log rows out of Log pain", async () => {
+    const id = saveBodyLog(draft({ date: "2026-09-09" }));
+    expect(await loadDayPain("2026-09-09", null)).toEqual([]);
+    saveDayPain("2026-09-09", null, []);
+    expect(painRowsOf(id)).toHaveLength(1);
+  });
+
+  it("lists the dates with a log", async () => {
+    saveBodyLog(draft({ date: "2026-08-15" }));
+    const dates = await loadBodyLogDates("2026-08-01", "2026-08-31");
+    expect(dates.has("2026-08-15")).toBe(true);
+    expect(dates.has("2026-09-09")).toBe(false);
+  });
+
+  it("tells listeners after save, gone and delete", () => {
+    const fn = jest.fn();
+    const off = onBodyLogChange(fn);
+    const id = saveBodyLog(draft({ date: "2026-07-01" }));
+    markGone(id, null);
+    deleteBodyLog(id);
+    off();
+    expect(fn).toHaveBeenCalledTimes(3);
+  });
+});
