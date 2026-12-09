@@ -908,6 +908,52 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       reload();
     });
   /**
+   * The rest that logging `draft` as a new set of `we` starts: its seconds and the next-up line,
+   * or null when none does (the workout isn't running, a superset moves on, or it was the last set).
+   */
+  const restAfterLog = (we: SessionExercise, draft: SetDraft, warmupRest?: number) => {
+    if (!isActive) return null;
+    const next = warmupRest
+      ? ({ kind: "timer", seconds: warmupRest } as const)
+      : afterConfirm(
+          detail.exercises.map(e => ({ ...e, rows: rowCount(e) })),
+          we.id,
+          we.sets.length,
+          draft.warmup
+        );
+    if (next.kind !== "timer") return null;
+    // `detail` is from before this confirm, so count the new set in by hand
+    const withNew = (e: SessionExercise) => {
+      const sets = e.id === we.id ? [...e.sets, { warmup: draft.warmup }] : e.sets;
+      const ghosts = ghostsByExercise.get(e.id)?.length ?? 0;
+      return {
+        id: e.id,
+        name: e.exercise.name,
+        status: e.status,
+        sets,
+        rows: exerciseRows(sets, ghosts).length,
+      };
+    };
+    const up = nextUp(
+      cards.map(c => c.map(withNew)),
+      Math.max(
+        0,
+        cards.findIndex(c => c.some(e => e.id === we.id))
+      )
+    );
+    // Nothing left to do: no rest after the last set, the finish comes next
+    if (!up) return null;
+    return {
+      seconds: next.seconds,
+      // Between planned warm-ups the next row is the next warm-up, not set 1
+      text:
+        warmupRest && warmupRest !== LAST_WARMUP_REST_SEC
+          ? `Next: ${we.exercise.name} · warm-up`
+          : nextUpText(up),
+    };
+  };
+
+  /**
    * Logs a new set, or changes `setId`. `warmupRest` is set for a warm-up planned by the warm-up
    * box: it rests that long, where a warm-up marked by hand rests not at all.
    */
@@ -921,61 +967,23 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     if (setId) {
       updateSet(setId, draft, loadStyle, workout.bodyweightKg);
     } else {
-      const round = we.sets.length;
+      // Worked out before the confirm, from the sets as they were
+      const rest = restAfterLog(we, draft, warmupRest);
       // The rest timer that ran before this set, if it belongs to this exercise or its superset
       const restSec = restForSet(takeLastRest(), we.id, detail.exercises);
       confirmSet(we.id, draft, loadStyle, workout.bodyweightKg, restSec);
-      if (isActive) {
-        const next = warmupRest
-          ? ({ kind: "timer", seconds: warmupRest } as const)
-          : afterConfirm(
-              detail.exercises.map(e => ({ ...e, rows: rowCount(e) })),
-              we.id,
-              round,
-              draft.warmup
-            );
-        if (next.kind === "timer") {
-          // `detail` is from before this confirm, so count the new set in by hand
-          const withNew = (e: SessionExercise) => {
-            const sets = e.id === we.id ? [...e.sets, { warmup: draft.warmup }] : e.sets;
-            const ghosts = ghostsByExercise.get(e.id)?.length ?? 0;
-            return {
-              id: e.id,
-              name: e.exercise.name,
-              status: e.status,
-              sets,
-              rows: exerciseRows(sets, ghosts).length,
-            };
-          };
-          const up = nextUp(
-            cards.map(c => c.map(withNew)),
-            Math.max(
-              0,
-              cards.findIndex(c => c.some(e => e.id === we.id))
-            )
-          );
-          // Nothing left to do: no rest after the last set, the finish comes next
-          if (up) {
-            await startRestTimer(
-              next.seconds,
-              we.id,
-              // Between planned warm-ups the next row is the next warm-up, not set 1
-              warmupRest && warmupRest !== LAST_WARMUP_REST_SEC
-                ? `Next: ${we.exercise.name} · warm-up`
-                : nextUpText(up)
-            );
-            // Once per workout: a muted phone skips the beeps, so say so instead of failing quietly
-            if (!warnedMuted.current && isMediaMuted()) {
-              warnedMuted.current = true;
-              setToast({
-                id: toastId.current++,
-                title: "Media volume is off",
-                detail: "The rest timer won't beep until you turn it up",
-              });
-            }
-          } else await clearRestTimer();
-        } else await clearRestTimer();
-      }
+      if (rest) {
+        await startRestTimer(rest.seconds, we.id, rest.text);
+        // Once per workout: a muted phone skips the beeps, so say so instead of failing quietly
+        if (!warnedMuted.current && isMediaMuted()) {
+          warnedMuted.current = true;
+          setToast({
+            id: toastId.current++,
+            title: "Media volume is off",
+            detail: "The rest timer won't beep until you turn it up",
+          });
+        }
+      } else if (isActive) await clearRestTimer();
     }
     setEditing(null);
     reload();
@@ -1646,6 +1654,17 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             else await save(we, draft, setId);
             offerFill(we, before, draft, planned ? { ghostIndex } : setId ? { setId } : "new");
           }}
+          // A planned row can be logged right here, like its ✓; its tags and note go with it
+          onLog={
+            !editing.setId && editing.ghostIndex != null
+              ? async draft => {
+                  const { we, draft: before } = editing;
+                  await save(we, { ...draft, pending: draft.pending ?? before?.pending });
+                  offerFill(we, before, draft, "new");
+                }
+              : undefined
+          }
+          logRests={draft => !!restAfterLog(editing.we, draft)}
           onClose={() => setEditing(null)}
           onAddBands={() => setAddingBands(true)}
           // The Warm-up section is warm-up already: no W sets inside it

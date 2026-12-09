@@ -367,6 +367,10 @@ const AddTile = ({
 };
 
 /** Small warm-up toggle chip (off by default). */
+/** Finish workout's green: the button that marks a set done */
+const DONE_GREEN = "#30D158";
+const DONE_TEXT = "#06280f";
+
 const WarmupChip = ({ on, onPress }: { on: boolean; onPress: () => void }) => (
   <Pressable
     accessibilityRole="switch"
@@ -403,6 +407,8 @@ export const SetEditor = ({
   bands,
   bandNames,
   onSave,
+  onLog,
+  logRests,
   onClose,
   onAddBands,
   canWarmup = true,
@@ -426,6 +432,10 @@ export const SetEditor = ({
   bands: SelectEquipment[];
   bandNames: Map<string, string>;
   onSave: (draft: SetDraft) => void;
+  /** A planned row only: logs it as done (like its ✓), so Save just keeps the change as the plan */
+  onLog?: (draft: SetDraft) => void;
+  /** Whether logging this draft starts a rest; the log button says so */
+  logRests?: (draft: SetDraft) => boolean;
   onClose: () => void;
   onAddBands: () => void;
   /** Warm-ups come first: false once a work set comes before this one */
@@ -464,6 +474,19 @@ export const SetEditor = ({
   // Swiping the sheet away keeps what was changed, even with a side not viewed yet
   const [opened] = useState(() => draftSnapshot(draft()));
   const dismiss = () => (isChanged(opened, draft()) ? onSave(draft()) : onClose());
+  // No rest follows the last set, or any set while the workout isn't running: then it just logs
+  const rests = !!onLog && !!logRests?.(draft());
+  const logButton = (size?: "pillSm") =>
+    onLog && (
+      <RealButton
+        size={size}
+        color={DONE_GREEN}
+        textColor={DONE_TEXT}
+        icon={rests ? "timer" : "check"}
+        title={rests ? "Save and start rest" : "Save as done"}
+        onPress={() => onLog(draft())}
+      />
+    );
 
   const targetLoad = (t: LoadTarget): Load => {
     const start = groupStart(state, t.side);
@@ -534,6 +557,8 @@ export const SetEditor = ({
           <WarmupChip on={state.warmup} onPress={() => setState(s => setWarmup(s, !s.warmup))} />
         )}
       </View>
+      {/* Up top too: the sheet is often closed from the top without scrolling to the bottom */}
+      {onLog && <View className="flex-row justify-end">{logButton("pillSm")}</View>}
 
       <MixBar state={state} />
 
@@ -670,6 +695,18 @@ export const SetEditor = ({
           icon="arrow-right"
           onPress={() => showSide(unseen.side)}
         />
+      ) : onLog ? (
+        <>
+          {logButton()}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => onSave(draft())}
+            hitSlop={8}
+            className="items-center py-2 active:opacity-60"
+          >
+            <P className="text-[15px] text-[#a1a1a6]">Save set</P>
+          </Pressable>
+        </>
       ) : (
         <RealButton title="Save set" onPress={() => onSave(draft())} />
       )}
