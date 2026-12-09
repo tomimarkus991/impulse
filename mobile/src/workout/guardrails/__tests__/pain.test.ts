@@ -199,6 +199,9 @@ describe("ongoing body logs", () => {
   it("never warns for an ongoing feels-off log", () => {
     expect(painWarnings(inp([{ ...log("2025-12-09", 8), reason: "off" }]))).toEqual([]);
   });
+  it("never warns for a gone log", () => {
+    expect(painWarnings(inp([row("2025-12-09", 7, null, null, { gone: true })]))).toEqual([]);
+  });
   it("only counts on its own date without carryOngoing", () => {
     expect(painWarnings(inp([log("2025-11-25", 6)]), { carryOngoing: false })).toEqual([]);
   });

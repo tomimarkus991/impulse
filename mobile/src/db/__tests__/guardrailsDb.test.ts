@@ -323,7 +323,7 @@ describe("deleting a workout", () => {
 });
 
 describe("loadGuardrailPain", () => {
-  it("returns ongoing log spots with their cause and leaves gone logs out", () => {
+  it("returns log spots with their cause, gone ones marked gone", () => {
     db.insert(bodyLogTable)
       .values([
         { id: "l1", date: "2025-12-01", kind: "pain", cause: "lifting", status: "ongoing" },
@@ -339,9 +339,10 @@ describe("loadGuardrailPain", () => {
       ])
       .run();
     return loadGuardrailPain().then(rows => {
-      expect(rows.map(r => [r.date, r.ongoing, r.cause]).sort()).toEqual([
-        ["2025-12-01", true, "lifting"],
-        ["2025-12-03", false, null],
+      expect(rows.map(r => [r.date, r.ongoing, r.cause, r.gone]).sort()).toEqual([
+        ["2025-12-01", true, "lifting", undefined],
+        ["2025-12-02", false, "chores", true],
+        ["2025-12-03", false, null, undefined],
       ]);
     });
   });

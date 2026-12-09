@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { comebacks, rampUpWarnings } from "../rampUp";
+import { comebacks, rampUpWarnings, wrongAfter } from "../rampUp";
 import { set } from "../../../test/guardrailSets";
 import type { Outcome } from "../../progress/chart";
 import type { GuardrailInput, PainRow } from "../types";
@@ -146,5 +146,17 @@ describe("comebacks", () => {
         })
       )[0].wrong
     ).toEqual({ kind: "injured", date: "2025-11-23" });
+  });
+});
+
+describe("wrongAfter", () => {
+  it("counts a gone log's pain", () => {
+    const pain = [painRow("2025-12-09", 7, { workoutId: null, exerciseId: null, gone: true })];
+    const from = new Date(2025, 11, 1, 18).toISOString();
+    expect(wrongAfter(inp([], new Date(2025, 11, 10, 18), { pain }), from, 14)).toEqual({
+      kind: "pain",
+      date: "2025-12-09",
+      spot: "joint:elbow:left",
+    });
   });
 });

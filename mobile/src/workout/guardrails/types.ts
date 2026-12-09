@@ -20,6 +20,8 @@ export type PainRow = {
   ongoing?: boolean;
   /** That log's cause key */
   cause?: string | null;
+  /** A spot of a body log marked gone: kept for history, never a pain warning */
+  gone?: true;
 };
 
 export type GuardrailInput = {

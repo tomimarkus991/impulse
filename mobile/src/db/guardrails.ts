@@ -139,9 +139,7 @@ export const loadGuardrailPain = async (): Promise<PainRow[]> => {
     .leftJoin(setCard, eq(setCard.id, workoutSetsTable.workoutExerciseId))
     .leftJoin(skipCard, eq(skipCard.id, painTable.workoutExerciseId))
     .leftJoin(bodyLogTable, eq(bodyLogTable.id, painTable.logId));
-  return rows
-    .filter(r => r.log?.status !== "gone")
-    .map(r => toPainRow(r.pain, painExercises(r), r.log));
+  return rows.map(r => toPainRow(r.pain, painExercises(r), r.log));
 };
 
 export const loadGuardrailActions = async (): Promise<GuardrailAction[]> =>

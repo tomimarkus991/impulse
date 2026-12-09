@@ -20,9 +20,11 @@ export const spotLabel = (spot: PainSpot) => {
  * days; or a score of 6 or more in the last 7 days (spec 2.1).
  */
 export const painWarnings = (
-  { pain, now }: GuardrailInput,
+  { pain: all, now }: GuardrailInput,
   { carryOngoing = true } = {}
 ): Warning[] => {
+  // A gone log's rows stay in the input for the other rules, but never warn here
+  const pain = all.filter(r => !r.gone);
   const today = ymd(now);
   const since = (days: number) => ymd(subDays(now, days));
   return [...painSessions(pain)].flatMap(([key, sessions]): Warning[] => {

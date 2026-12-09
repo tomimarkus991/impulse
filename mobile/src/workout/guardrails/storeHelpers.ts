@@ -73,6 +73,7 @@ export const toPainRow = (
   stepExerciseId: ids.stepExerciseId,
   ongoing: log?.status === "ongoing",
   cause: log?.cause ?? null,
+  ...(log?.status === "gone" && { gone: true as const }),
 });
 
 /** The add-back action that added the exercise; null when no add-back added it */
