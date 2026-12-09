@@ -6,6 +6,8 @@ How to add exercises to `mobile/src/db/seed/exercises.json` and give them full i
 
 The text rules live in [exercise-text-guide.md](2026-12-08-exercise-text-guide.md). This file covers the steps around them.
 
+Every entry has `checked`. `true` means its fields and text are final and need no more work. `false` means it still needs this workflow. Pick the next group from the `checked: false` entries. The app never reads the field; `seedExercises.ts` inserts only the phone's columns.
+
 ## 1. Collect names
 
 - **Sources and licences:**
@@ -27,6 +29,7 @@ The text rules live in [exercise-text-guide.md](2026-12-08-exercise-text-guide.m
 
 - Every new entry gets a new id (`uuid4`) and the next `batch` number. The batch is how phones that already have the app receive new exercises (see `seedExercises.ts`). Ids are never reused.
 - `source`: `wger:<id>` (several ids joined by commas when merged), the free-exercise-db id, or `null` for names from elsewhere.
+- `checked`: `false` until step 7 comes back clean.
 - Keep the file's format: `json.dumps(seed, indent=2, ensure_ascii=False) + "\n"`.
 
 ## 4. Draft the info
@@ -85,9 +88,12 @@ The text rules live in [exercise-text-guide.md](2026-12-08-exercise-text-guide.m
   - no exercise with empty text;
   - `npx jest` and `npx tsc --noEmit` pass in `mobile/`.
 - Then run the coach and beginner reviews again on the changed exercises until they come back clean. The first run did one round of each, and that second pass is still open.
+- Once the reviews come back clean, set `checked: true` on the group.
 - `library.test.ts` must not assume one batch is always the newest. The Reverse deadlift test now checks only that it has a batch of its own.
 
 ## Left open after the first run (225 exercises, batch 8)
+
+Batch 8 is marked `checked: true` anyway (decided 2026-12-09), together with the 105 GORNATION exercises from the text rewrite. Everything else started at `false`. The items below are optional.
 
 - The second coach and beginner pass on the changed exercises.
 - Names written as their most common version, still to check against a video:

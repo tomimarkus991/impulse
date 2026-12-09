@@ -115,6 +115,12 @@ describe("Reverse deadlift", () => {
   });
 });
 
+describe("checked", () => {
+  it("marks every entry as done or still to fill", () => {
+    expect(seed.filter(e => typeof e.checked !== "boolean").map(e => e.name)).toEqual([]);
+  });
+});
+
 describe("photo licences", () => {
   it("names and links each wger licence", () => {
     expect(licenseName("CC-BY-SA 4")).toBe("CC BY-SA 4.0");
