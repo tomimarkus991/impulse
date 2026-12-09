@@ -1,0 +1,76 @@
+import React from "react";
+import { Pressable, View } from "react-native";
+import Animated, { Easing, FadeIn, FadeOut } from "react-native-reanimated";
+import type { ReadyWarmup } from "../../workout/readyWarmups";
+import { P } from "../P";
+import { Icon } from "../ui/Icon";
+import { RealButton } from "../ui/RealButton";
+
+export const WARMUP_ORANGE = "#FF9F0A";
+
+/**
+ * "Legs warm-up · 7 min · 9 drills" in a Warm-up section, with what it loosens and for which
+ * exercises. Add puts its missing drills in; See drills opens the sheet; ✕ hides it here.
+ */
+export const ReadyWarmupCard = ({
+  warmup,
+  forText,
+  minutes,
+  drills,
+  addTitle,
+  onAdd,
+  onSee,
+  onHide,
+}: {
+  warmup: ReadyWarmup;
+  /** The routine's exercises it is for, e.g. "Elevated pistol squat and Donkey Calf Raises" */
+  forText: string;
+  minutes: number;
+  /** How many drills Add puts in */
+  drills: number;
+  /** "Add all" in a routine, "Add to today" in a workout */
+  addTitle: string;
+  onAdd: () => void;
+  onSee: () => void;
+  onHide: () => void;
+}) => (
+  <Animated.View
+    entering={FadeIn.duration(280).easing(Easing.out(Easing.cubic))}
+    exiting={FadeOut.duration(150)}
+    className="gap-2 rounded-2xl p-3"
+    style={{ borderWidth: 1.5, borderStyle: "dashed", borderColor: "rgba(255,159,10,0.55)" }}
+  >
+    <View className="flex-row items-center gap-2">
+      <Icon name="flame" size={16} color={WARMUP_ORANGE} />
+      <P className="flex-1 text-[15px] text-[#a1a1a6]" numberOfLines={1}>
+        <P className="text-[15px] text-white" fontFamily="Rubik-SemiBold">
+          {warmup.title}
+        </P>
+        {` · ${minutes} min · ${drills} ${drills === 1 ? "drill" : "drills"}`}
+      </P>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Don't suggest the ${warmup.title} here`}
+        onPress={onHide}
+        hitSlop={8}
+        className="items-center justify-center size-8"
+      >
+        <Icon name="close" size={18} color="#6b6b6e" />
+      </Pressable>
+    </View>
+    <P className="text-[14px] text-[#a1a1a6]">
+      {forText ? `${warmup.focus} for ${forText}.` : `${warmup.focus}.`}
+    </P>
+    <View className="flex-row gap-2 pt-1">
+      <RealButton
+        size="pillSm"
+        icon="add"
+        title={addTitle}
+        color={WARMUP_ORANGE}
+        accessibilityLabel={`${addTitle}: ${warmup.title}`}
+        onPress={onAdd}
+      />
+      <RealButton size="pillSm" variant="neutral" title="See drills" onPress={onSee} />
+    </View>
+  </Animated.View>
+);

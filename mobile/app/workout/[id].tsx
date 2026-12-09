@@ -39,6 +39,18 @@ import { DiscardWorkoutSheet } from "../../src/components/workout/DiscardWorkout
 import { EndWorkoutSheet } from "../../src/components/workout/EndWorkoutSheet";
 import { FinishDock, FINISH_DOCK_HEIGHT } from "../../src/components/workout/FinishDock";
 import { Toast, UNDO_MS, WorkoutToast } from "../../src/components/workout/WorkoutToast";
+import { Storage } from "expo-sqlite/kv-store";
+import { ReadyWarmupCard } from "../../src/components/warmups/ReadyWarmupCard";
+import { ReadyWarmupSheet } from "../../src/components/warmups/ReadyWarmupSheet";
+import {
+  missingDrills,
+  pickWarmup,
+  readyWarmup,
+  warmupFor,
+  warmupMinutes,
+  type ReadyWarmupKey,
+  type WarmupDrill,
+} from "../../src/workout/readyWarmups";
 import { CHEERS, NEW_EXERCISE_CHEERS, cheerAt } from "../../src/workout/cheers";
 import { addedToast } from "../../src/workout/addedToast";
 import { FinishPage } from "../../src/components/workout/FinishPage";
@@ -101,6 +113,7 @@ import {
   changeSessionExercise,
   swapSessionExercise,
   skipSessionExercise,
+  addSessionWarmup,
   restoreSession,
   SessionSnapshot,
   snapshotSession,
@@ -857,6 +870,71 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     setAskChange(() => action);
   };
 
+  // The ready warm-up for today's exercises (roadmap 13); ✕ hides it for this workout
+  const readyHiddenKey = `readyWarmupHidden:workout:${workout.id}`;
+  const [readyHidden, setReadyHidden] = useState(() => {
+    try {
+      return Storage.getItemSync(readyHiddenKey) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const hideReady = () => {
+    setReadyHidden(true);
+    try {
+      Storage.setItemSync(readyHiddenKey, "1");
+    } catch {}
+  };
+  const [readySheet, setReadySheet] = useState(false);
+  const exerciseById = useMemo(() => new Map(exercises.map(e => [e.id, e])), [exercises]);
+  const readyItems = detail.exercises.flatMap(we => {
+    const e = exerciseById.get(we.exerciseId);
+    return e ? [{ name: e.name, pattern: e.pattern, section: we.section }] : [];
+  });
+  const readyKey = pickWarmup(readyItems);
+  const ready = readyWarmup(readyKey, exerciseById);
+  const readyMissing = missingDrills(
+    ready,
+    detail.exercises.map(we => we.exerciseId)
+  );
+  // Before any work set: a warm-up after the main work has started is too late to suggest
+  const showReady =
+    editable &&
+    workout.status !== "finished" &&
+    !readyHidden &&
+    readyMissing.length > 0 &&
+    readyItems.some(i => i.section !== "warmup") &&
+    !detail.exercises.some(
+      we => we.section !== "warmup" && we.sets.some(s => !s.skipped && !s.warmup)
+    );
+  const addReady = (key: ReadyWarmupKey, drills: WarmupDrill[]) =>
+    guard(() => {
+      if (!drills.length) return;
+      const snapshot = snapshotSession(workout.id);
+      addSessionWarmup(
+        workout.id,
+        drills,
+        Math.max(-1, ...detail.exercises.filter(x => x.section === "warmup").map(x => x.position)) +
+          1
+      );
+      reload();
+      const title = readyWarmup(key).title;
+      setToast({
+        id: toastId.current++,
+        title: `${title} added`,
+        detail: "Tap Undo to take it out",
+        ms: UNDO_MS,
+        action: {
+          label: "Undo",
+          onPress: () => {
+            restoreSession(snapshot);
+            reload();
+            setToast({ id: toastId.current++, title: "Undone", detail: `${title} is out again` });
+          },
+        },
+      });
+    });
+
   /** After a guardrail change: the warnings, the workout and the calendar card */
   const reloadGuardrails = () => {
     guardrails.reload();
@@ -1038,6 +1116,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     });
 
   let lastSection: string | null = null;
+  let readyShown = false;
 
   const toastAt = (bottom?: number) =>
     toast && (
@@ -1174,6 +1253,10 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
               const id = members[0].id;
               const state = states.get(id) ?? "open";
               const header = members[0].section !== lastSection ? members[0].section : null;
+              // The ready warm-up closes the Warm-up section: right before the first other card
+              const readyHere = showReady && members[0].section !== "warmup" && !readyShown;
+              const noWarmupSection = readyHere && lastSection === null;
+              if (readyHere) readyShown = true;
               lastSection = members[0].section;
               return (
                 <Animated.View
@@ -1181,6 +1264,25 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                   layout={GLIDE}
                   onLayout={e => cardTops.current.set(id, e.nativeEvent.layout.y)}
                 >
+                  {readyHere && (
+                    <View className="pb-4 pl-9">
+                      {noWarmupSection && (
+                        <P className="pb-2 text-[13px] uppercase tracking-wider text-[#a1a1a6]">
+                          {SECTION_LABEL.warmup}
+                        </P>
+                      )}
+                      <ReadyWarmupCard
+                        warmup={ready}
+                        forText={warmupFor(readyItems, readyKey)}
+                        minutes={warmupMinutes(ready, eid => exerciseById.get(eid))}
+                        drills={readyMissing.length}
+                        addTitle="Add to today"
+                        onAdd={() => addReady(readyKey, readyMissing)}
+                        onSee={() => setReadySheet(true)}
+                        onHide={hideReady}
+                      />
+                    </View>
+                  )}
                   {header && (
                     <View className="flex-row items-center justify-between pb-2 pl-9">
                       <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">
@@ -1406,6 +1508,18 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         />
       )}
 
+      {readySheet && (
+        <ReadyWarmupSheet
+          initial={readyKey}
+          exercises={exercises}
+          haveIds={detail.exercises.map(we => we.exerciseId)}
+          onAdd={(key, drills) => {
+            setReadySheet(false);
+            addReady(key, drills);
+          }}
+          onClose={() => setReadySheet(false)}
+        />
+      )}
       {askChange && (
         <AskSheet
           title="This workout is finished"
@@ -1923,6 +2037,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           color={color}
           lastByWe={lastByWe}
           bandNames={bandNames}
+          library={exerciseById}
           celebrate={finishing === "ended"}
           onDone={saved => {
             setFinishing(null);

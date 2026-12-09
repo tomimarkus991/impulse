@@ -1,0 +1,166 @@
+import { describe, expect, it } from "@jest/globals";
+import seed from "../../db/seed/exercises.json";
+import { isWarmup } from "../../db/seed/library";
+import {
+  addedWarmup,
+  missingDrills,
+  pickWarmup,
+  READY_WARMUPS,
+  readyWarmup,
+  warmupFor,
+  warmupMinutes,
+  type WarmupMatchItem,
+} from "../readyWarmups";
+
+const byName = new Map(seed.map(e => [e.name, e]));
+const item = (name: string, pattern: string, section = "main"): WarmupMatchItem => ({
+  name,
+  pattern,
+  section,
+});
+
+// The user's own routines on 2026-12-09, outside their Warm-up sections
+const LEGS = [
+  item("Elevated pistol squat", "legs"),
+  item("Donkey Calf Raises", "legs", "accessory"),
+  item("Kettlebell shin raise", "legs", "accessory"),
+  item("Advanced dragonflag hold", "straight_arm"),
+];
+const PUSH = [
+  item("Igor shoulder system", "mobility", "accessory"),
+  item("Sideways wrist curl", "wrist_forearm", "accessory"),
+  item("Straight-arm raise", "straight_arm", "accessory"),
+  item("Bridge hold", "core", "accessory"),
+  item("Wall HSPU", "vertical_push"),
+  item("Dip", "vertical_push"),
+  item("Elevated pike push-up", "vertical_push"),
+];
+const PULL = [
+  item("Reverse wrist curl", "wrist_forearm", "accessory"),
+  item("Standing pancake hinge", "mobility", "accessory"),
+  item("Advanced tuck front lever", "straight_arm"),
+  item("90/90 hip switch", "mobility", "accessory"),
+  item("Reverse deadlift", "horizontal_pull"),
+  item("Igor shoulder system", "mobility", "accessory"),
+  item("Explosive pull-up", "vertical_pull"),
+  item("Arm raise on stomach", "straight_arm"),
+  item("Face pull on rings", "horizontal_pull"),
+];
+const HANDSTAND = [
+  item("Handstand mobility shoulder stretch", "vertical_push"),
+  item("Wall handstand", "vertical_push"),
+];
+
+describe("READY_WARMUPS", () => {
+  it("only uses library exercises tagged for warm-up, once each per warm-up", () => {
+    for (const w of READY_WARMUPS) {
+      const ids = w.drills.map(d => d.exerciseId);
+      expect([w.key, new Set(ids).size]).toEqual([w.key, ids.length]);
+      for (const id of ids) expect([w.key, id, isWarmup(id)]).toEqual([w.key, id, true]);
+    }
+  });
+
+  it("takes about five to eight minutes each", () => {
+    const kindOf = (id: string) => seed.find(e => e.id === id);
+    for (const w of READY_WARMUPS) {
+      const minutes = warmupMinutes(w, kindOf);
+      expect([w.key, minutes >= 4 && minutes <= 9]).toEqual([w.key, true]);
+    }
+  });
+});
+
+describe("pickWarmup", () => {
+  it("matches the user's routines", () => {
+    expect(pickWarmup(LEGS)).toBe("legs");
+    expect(pickWarmup(PUSH)).toBe("push");
+    expect(pickWarmup(PULL)).toBe("pull");
+    expect(pickWarmup(HANDSTAND)).toBe("handstand");
+  });
+
+  it("falls back to General for a tie, a spread-out routine or nothing to go on", () => {
+    expect(pickWarmup([item("Squat", "legs"), item("Bench press", "horizontal_push")])).toBe(
+      "general"
+    );
+    expect(
+      pickWarmup([item("Curl", "arms"), item("Run", "cardio"), item("Squat", "legs", "accessory")])
+    ).toBe("general");
+    expect(pickWarmup([])).toBe("general");
+    expect(pickWarmup([item("Stretch", "mobility")])).toBe("general");
+  });
+
+  it("ignores the Warm-up section", () => {
+    expect(pickWarmup([...LEGS, ...HANDSTAND.map(i => ({ ...i, section: "warmup" }))])).toBe(
+      "legs"
+    );
+  });
+});
+
+describe("warmupFor", () => {
+  it("names the routine's exercises the warm-up fits, Main first", () => {
+    expect(warmupFor(LEGS, "legs")).toBe("Elevated pistol squat, Donkey Calf Raises and 1 more");
+    expect(warmupFor(HANDSTAND, "handstand")).toBe(
+      "Handstand mobility shoulder stretch and Wall handstand"
+    );
+    expect(warmupFor([item("Squat", "legs")], "legs")).toBe("Squat");
+  });
+});
+
+describe("readyWarmup with the phone's library", () => {
+  it("leaves out drills the phone doesn't have", () => {
+    const legs = readyWarmup("legs");
+    const deleted = legs.drills[1].exerciseId;
+    const library = new Set(legs.drills.map(d => d.exerciseId).filter(id => id !== deleted));
+    expect(readyWarmup("legs", library).drills).toEqual(
+      legs.drills.filter(d => d.exerciseId !== deleted)
+    );
+  });
+});
+
+describe("missingDrills", () => {
+  it("leaves out drills the routine already has", () => {
+    const legs = readyWarmup("legs");
+    const left = missingDrills(legs, [legs.drills[0].exerciseId]);
+    expect(left).toEqual(legs.drills.slice(1));
+  });
+});
+
+describe("addedWarmup", () => {
+  const legs = readyWarmup("legs");
+  const adds = legs.drills.map((d, i) => ({
+    workoutExerciseId: `we${i}`,
+    exerciseId: d.exerciseId,
+    section: "warmup",
+  }));
+
+  it("finds a whole warm-up added today in Warm-up", () => {
+    expect(addedWarmup(adds, [])).toEqual({
+      key: "legs",
+      workoutExerciseIds: adds.map(a => a.workoutExerciseId),
+    });
+  });
+
+  it("needs every drill, in Warm-up, and none of them in the routine yet", () => {
+    expect(addedWarmup(adds.slice(1), [])).toBeNull();
+    expect(
+      addedWarmup(
+        adds.map(a => ({ ...a, section: "main" })),
+        []
+      )
+    ).toBeNull();
+    expect(addedWarmup(adds, [legs.drills[2].exerciseId])).toBeNull();
+  });
+
+  it("counts only the drills the phone has, like the card", () => {
+    const deleted = legs.drills[1].exerciseId;
+    const library = new Set(legs.drills.map(d => d.exerciseId).filter(id => id !== deleted));
+    const offered = adds.filter(a => a.exerciseId !== deleted);
+    expect(addedWarmup(offered, [], library)).toEqual({
+      key: "legs",
+      workoutExerciseIds: offered.map(a => a.workoutExerciseId),
+    });
+  });
+});
+
+it("has the library names the drills were picked by", () => {
+  expect(byName.get("Hip Bridge Hold")?.id).toBe(readyWarmup("legs").drills[5].exerciseId);
+});

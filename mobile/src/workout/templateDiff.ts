@@ -1,5 +1,6 @@
 import type { OrderMove, SupersetChange } from "./routineOrder";
 import type { LayoutChange } from "./templateLayout";
+import { readyWarmup, type ReadyWarmupKey } from "./readyWarmups";
 
 type TemplateRef = { id: string; exerciseId: string; sets: number };
 /** workSets = confirmed non-warm-up sets; confirmedSets (optional) = all confirmed sets. */
@@ -37,7 +38,14 @@ export type DiffLine =
       type: "supersets";
       changes: LayoutChange[];
       checked: boolean;
-    } & SupersetChange);
+    } & SupersetChange)
+  | {
+      /** A ready warm-up added today (readyWarmups.addedWarmup): its drills join Warm-up as one line */
+      type: "warmup";
+      key: ReadyWarmupKey;
+      workoutExerciseIds: string[];
+      checked: boolean;
+    };
 
 /**
  * Differences from the template, in the order: added, skipped, removed from the workout, more sets.
@@ -188,6 +196,18 @@ export const diffRowText = (
       ].join("; ");
       return { kind: "supersets", title, reason, label: `${title}: ${reason}` };
     }
+    case "warmup": {
+      const title = readyWarmup(line.key).title;
+      const n = line.workoutExerciseIds.length;
+      const reason = `${n} ${n === 1 ? "drill" : "drills"} in Warm-up, from now on`;
+      return {
+        kind: "warmup",
+        title,
+        reason,
+        label: `Add the ${title} to the template, ${reason}`,
+        action: { text: "Add", at: "start" },
+      };
+    }
   }
 };
 
@@ -212,6 +232,8 @@ export const savedChangesText = (rows: DiffRowText[]): string | null => {
         return "today's order kept";
       case "supersets":
         return "today's supersets kept";
+      case "warmup":
+        return `${r.title} added`;
     }
   };
   const named = rows.slice(0, TOAST_NAMES).map(phrase);

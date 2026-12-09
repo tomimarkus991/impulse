@@ -626,6 +626,34 @@ export const addSessionExercise = async (
   markDataChanged();
 };
 
+/**
+ * A ready warm-up's drills at the end of today's Warm-up section, one set each with no rest (the
+ * routine stays as it is; the finish page offers to keep them). Returns the new rows' ids.
+ */
+export const addSessionWarmup = (
+  workoutId: string,
+  drills: { exerciseId: string; target: number }[],
+  startPosition: number
+) => {
+  const rows = drills.map((drill, i) => ({
+    id: newId(),
+    workoutId,
+    exerciseId: drill.exerciseId,
+    position: startPosition + i,
+    section: "warmup",
+    supersetGroup: null,
+    plannedSets: 1,
+    targetMin: drill.target,
+    targetMax: drill.target,
+    restSec: null,
+    status: "added",
+  }));
+  if (!rows.length) return [];
+  db.insert(workoutExercisesTable).values(rows).run();
+  markDataChanged();
+  return rows.map(r => r.id);
+};
+
 /** "Remove from workout": deletes the exercise and its sets from this session; the template stays. */
 /** This workout's exercises, sets and segments as stored, for Undo after a menu change. */
 export type SessionSnapshot = {
@@ -1089,6 +1117,29 @@ export const applyTemplateChanges = (detail: SessionDetail, lines: DiffLine[]) =
             note: we.note,
           })
           .run();
+      } else if (line.type === "warmup") {
+        // At the end of Warm-up, one set each with today's targets and no rest
+        let nextWarmup =
+          Math.max(-1, ...template.filter(t => t.section === "warmup").map(t => t.position)) + 1;
+        for (const weId of line.workoutExerciseIds) {
+          const we = detail.exercises.find(e => e.id === weId);
+          if (!we) continue;
+          tx.insert(templateItemsTable)
+            .values({
+              id: newId(),
+              presetId,
+              exerciseId: we.exerciseId,
+              position: nextWarmup++,
+              section: "warmup",
+              supersetGroup: null,
+              sets: 1,
+              targetMin: we.targetMin,
+              targetMax: we.targetMax,
+              restSec: null,
+              note: null,
+            })
+            .run();
+        }
       } else if (line.type === "supersets") {
         for (const { id, position, supersetGroup } of line.changes)
           tx.update(templateItemsTable)
