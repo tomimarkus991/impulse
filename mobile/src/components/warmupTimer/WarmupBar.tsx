@@ -25,8 +25,8 @@ export const WarmupBar = ({
   skip,
 }: WarmupTimerProps) => {
   const inBreak = phase === "break";
-  // In a break the coming step is `next`
-  const shown = inBreak ? next : step;
+  // In a break `step` is the one the break leads to
+  const shown = step;
   const exercise = shown ? exerciseOf(shown.exerciseId) : undefined;
   const side = shown ? sideText(shown) : null;
   const sub = [inBreak ? "Break" : null, side, `${position} of ${total}`]
@@ -74,7 +74,8 @@ export const WarmupBar = ({
       )}
       <View className="flex-row items-center gap-2">
         {/* − / + hide in a break, as on the player; Resume takes their room */}
-        {!inBreak && (
+        {/* No step shown (it's gone): only Resume, which finds the next one */}
+        {!inBreak && step && (
           <RealButton
             variant="neutral"
             size="pillSm"
@@ -92,7 +93,7 @@ export const WarmupBar = ({
           title="Resume"
           onPress={resume}
         />
-        {!inBreak && (
+        {!inBreak && step && (
           <RealButton
             variant="neutral"
             size="pillSm"
@@ -102,7 +103,9 @@ export const WarmupBar = ({
             onPress={() => adjust(5)}
           />
         )}
-        <RealButton variant="neutral" size="pillSm" icon="skip" title="Skip" onPress={skip} />
+        {step && (
+          <RealButton variant="neutral" size="pillSm" icon="skip" title="Skip" onPress={skip} />
+        )}
       </View>
     </Animated.View>
   );

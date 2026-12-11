@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, ne } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import { markDataChanged } from "../sync/upload";
 import { toTimedTarget } from "../workout/timedRows";
@@ -8,8 +8,11 @@ import { exercisesTable, templateItemsTable, workoutExercisesTable, workoutsTabl
 import type { LoadStyle } from "./types";
 
 const presetOf = (workoutId: string) =>
-  db.select({ presetId: workoutsTable.presetId }).from(workoutsTable).where(eq(workoutsTable.id, workoutId)).all()[0]
-    ?.presetId ?? null;
+  db
+    .select({ presetId: workoutsTable.presetId })
+    .from(workoutsTable)
+    .where(eq(workoutsTable.id, workoutId))
+    .all()[0]?.presetId ?? null;
 
 /**
  * Start warm-up, the first time: every Warm-up row of the workout and of its routine that isn't
@@ -59,11 +62,17 @@ export const makeWarmupTimed = (workoutId: string) => {
 
 /**
  * − / + 5 s: the row's new seconds, today and in its routine. The routine row is matched by order:
- * the n-th Warm-up row with this exercise today is the routine's n-th one.
+ * the n-th Warm-up row with this exercise today is the routine's n-th one. Rows added today only
+ * (status "added": ready drills, + Exercise) aren't the routine's, so they don't count and save
+ * to today only. A routine row not timed yet keeps its reps.
  */
 export const setWarmupSeconds = (workoutExerciseId: string, seconds: number) => {
   db.transaction(tx => {
-    const we = tx.select().from(workoutExercisesTable).where(eq(workoutExercisesTable.id, workoutExerciseId)).all()[0];
+    const we = tx
+      .select()
+      .from(workoutExercisesTable)
+      .where(eq(workoutExercisesTable.id, workoutExerciseId))
+      .all()[0];
     if (!we) return;
     tx.update(workoutExercisesTable)
       .set({ targetMin: seconds, targetMax: seconds })
@@ -74,7 +83,7 @@ export const setWarmupSeconds = (workoutExerciseId: string, seconds: number) => 
       .from(workoutsTable)
       .where(eq(workoutsTable.id, we.workoutId))
       .all()[0]?.presetId;
-    if (presetId == null) return;
+    if (presetId == null || we.status === "added") return;
     const nth = tx
       .select({ id: workoutExercisesTable.id })
       .from(workoutExercisesTable)
@@ -82,14 +91,15 @@ export const setWarmupSeconds = (workoutExerciseId: string, seconds: number) => 
         and(
           eq(workoutExercisesTable.workoutId, we.workoutId),
           eq(workoutExercisesTable.section, "warmup"),
-          eq(workoutExercisesTable.exerciseId, we.exerciseId)
+          eq(workoutExercisesTable.exerciseId, we.exerciseId),
+          ne(workoutExercisesTable.status, "added")
         )
       )
       .orderBy(asc(workoutExercisesTable.position))
       .all()
       .findIndex(r => r.id === workoutExerciseId);
     const item = tx
-      .select({ id: templateItemsTable.id })
+      .select({ id: templateItemsTable.id, timed: templateItemsTable.timed })
       .from(templateItemsTable)
       .where(
         and(
@@ -100,7 +110,7 @@ export const setWarmupSeconds = (workoutExerciseId: string, seconds: number) => 
       )
       .orderBy(asc(templateItemsTable.position))
       .all()[nth];
-    if (item)
+    if (item?.timed)
       tx.update(templateItemsTable)
         .set({ targetMin: seconds, targetMax: seconds })
         .where(eq(templateItemsTable.id, item.id))

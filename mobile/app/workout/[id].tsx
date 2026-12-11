@@ -1567,6 +1567,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                       {header === "warmup" &&
                         editable &&
                         isActive &&
+                        // Last time's sets set the card's row count, so wait for them
+                        historyReady &&
                         timerSteps.length > 0 &&
                         !warmupTimer.view && (
                           <RealButton

@@ -30,10 +30,46 @@ const seed = () => {
   db.insert(presetsTable).values({ id: 41, title: "Legs", color: "#30D158" }).run();
   db.insert(templateItemsTable)
     .values([
-      { id: "t-fysio", presetId: 41, exerciseId: "fysio", position: 0, section: "warmup", sets: 3, targetMin: 20, targetMax: 20 },
-      { id: "t-plank", presetId: 41, exerciseId: "plank", position: 1, section: "warmup", sets: 1, targetMin: 30, targetMax: 30 },
-      { id: "t-bike", presetId: 41, exerciseId: "bike", position: 2, section: "warmup", sets: 1, targetMin: 5, targetMax: 5 },
-      { id: "t-squat", presetId: 41, exerciseId: "squat", position: 0, section: "main", sets: 3, targetMin: 8, targetMax: 12 },
+      {
+        id: "t-fysio",
+        presetId: 41,
+        exerciseId: "fysio",
+        position: 0,
+        section: "warmup",
+        sets: 3,
+        targetMin: 20,
+        targetMax: 20,
+      },
+      {
+        id: "t-plank",
+        presetId: 41,
+        exerciseId: "plank",
+        position: 1,
+        section: "warmup",
+        sets: 1,
+        targetMin: 30,
+        targetMax: 30,
+      },
+      {
+        id: "t-bike",
+        presetId: 41,
+        exerciseId: "bike",
+        position: 2,
+        section: "warmup",
+        sets: 1,
+        targetMin: 5,
+        targetMax: 5,
+      },
+      {
+        id: "t-squat",
+        presetId: 41,
+        exerciseId: "squat",
+        position: 0,
+        section: "main",
+        sets: 3,
+        targetMin: 8,
+        targetMax: 12,
+      },
     ])
     .run();
   db.insert(workoutsTable)
@@ -41,9 +77,39 @@ const seed = () => {
     .run();
   db.insert(workoutExercisesTable)
     .values([
-      { id: "we-fysio", workoutId: "w", exerciseId: "fysio", position: 0, section: "warmup", plannedSets: 3, targetMin: 20, targetMax: 20, status: "planned" },
-      { id: "we-plank", workoutId: "w", exerciseId: "plank", position: 1, section: "warmup", plannedSets: 1, targetMin: 30, targetMax: 30, status: "planned" },
-      { id: "we-squat", workoutId: "w", exerciseId: "squat", position: 0, section: "main", plannedSets: 3, targetMin: 8, targetMax: 12, status: "planned" },
+      {
+        id: "we-fysio",
+        workoutId: "w",
+        exerciseId: "fysio",
+        position: 0,
+        section: "warmup",
+        plannedSets: 3,
+        targetMin: 20,
+        targetMax: 20,
+        status: "planned",
+      },
+      {
+        id: "we-plank",
+        workoutId: "w",
+        exerciseId: "plank",
+        position: 1,
+        section: "warmup",
+        plannedSets: 1,
+        targetMin: 30,
+        targetMax: 30,
+        status: "planned",
+      },
+      {
+        id: "we-squat",
+        workoutId: "w",
+        exerciseId: "squat",
+        position: 0,
+        section: "main",
+        plannedSets: 3,
+        targetMin: 8,
+        targetMax: 12,
+        status: "planned",
+      },
     ])
     .run();
 };
@@ -64,7 +130,10 @@ beforeEach(() => {
 describe("a timed row in the session", () => {
   it("reads as a time exercise", async () => {
     seed();
-    db.update(workoutExercisesTable).set({ timed: true }).where(eq(workoutExercisesTable.id, "we-fysio")).run();
+    db.update(workoutExercisesTable)
+      .set({ timed: true })
+      .where(eq(workoutExercisesTable.id, "we-fysio"))
+      .run();
     const detail = await loadSession("w");
     const kinds = Object.fromEntries(detail!.exercises.map(e => [e.id, e.exercise.kind]));
     expect(kinds).toEqual({ "we-fysio": "time", "we-plank": "time", "we-squat": "reps" });
@@ -72,8 +141,10 @@ describe("a timed row in the session", () => {
 });
 
 describe("the warm-up timer's writes", () => {
-  const we = (id: string) => db.select().from(workoutExercisesTable).where(eq(workoutExercisesTable.id, id)).all()[0];
-  const ti = (id: string) => db.select().from(templateItemsTable).where(eq(templateItemsTable.id, id)).all()[0];
+  const we = (id: string) =>
+    db.select().from(workoutExercisesTable).where(eq(workoutExercisesTable.id, id)).all()[0];
+  const ti = (id: string) =>
+    db.select().from(templateItemsTable).where(eq(templateItemsTable.id, id)).all()[0];
 
   it("makeWarmupTimed converts today's and the routine's whole Warm-up, once", () => {
     seed();
@@ -97,6 +168,39 @@ describe("the warm-up timer's writes", () => {
     expect(ti("t-fysio")).toMatchObject({ targetMin: 45, targetMax: 45 });
   });
 
+  it("a row added today saves to today only, and the routine's own row still matches", () => {
+    seed();
+    db.insert(workoutExercisesTable)
+      .values({
+        id: "we-fysio-added",
+        workoutId: "w",
+        exerciseId: "fysio",
+        position: -1,
+        section: "warmup",
+        plannedSets: 1,
+        targetMin: 20,
+        targetMax: 20,
+        status: "added",
+      })
+      .run();
+    makeWarmupTimed("w");
+    setWarmupSeconds("we-fysio-added", 90);
+    expect(we("we-fysio-added").targetMin).toBe(90);
+    expect(ti("t-fysio").targetMin).toBe(60);
+    setWarmupSeconds("we-fysio", 45);
+    expect(ti("t-fysio").targetMin).toBe(45);
+  });
+
+  it("a routine row not timed yet keeps its reps", () => {
+    seed();
+    db.update(workoutExercisesTable)
+      .set({ timed: true, targetMin: 60, targetMax: 60 })
+      .where(eq(workoutExercisesTable.id, "we-fysio"))
+      .run();
+    setWarmupSeconds("we-fysio", 45);
+    expect(ti("t-fysio")).toMatchObject({ timed: false, targetMin: 20 });
+  });
+
   it("a workout without a routine saves to today only", () => {
     seed();
     db.update(workoutsTable).set({ presetId: null }).where(eq(workoutsTable.id, "w")).run();
@@ -109,12 +213,23 @@ describe("the warm-up timer's writes", () => {
   it("logTimedSet logs seconds-only segments, one side or both", async () => {
     seed();
     logTimedSet("we-fysio", [{ side: "both", seconds: 58 }], "bodyweight", 80);
-    logTimedSet("we-plank", [{ side: "left", seconds: 30 }, { side: "right", seconds: 25 }], "bodyweight", 80);
+    logTimedSet(
+      "we-plank",
+      [
+        { side: "left", seconds: 30 },
+        { side: "right", seconds: 25 },
+      ],
+      "bodyweight",
+      80
+    );
     const detail = await loadSession("w");
     const f = detail!.exercises.find(e => e.id === "we-fysio")!;
     expect(f.sets[0]).toMatchObject({ warmup: false, skipped: false });
     expect(f.sets[0].segments).toMatchObject([{ side: "both", reps: null, seconds: 58 }]);
     const p = detail!.exercises.find(e => e.id === "we-plank")!;
-    expect(p.sets[0].segments.map(s => [s.side, s.seconds])).toEqual([["left", 30], ["right", 25]]);
+    expect(p.sets[0].segments.map(s => [s.side, s.seconds])).toEqual([
+      ["left", 30],
+      ["right", 25],
+    ]);
   });
 });

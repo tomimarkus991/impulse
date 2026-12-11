@@ -16,7 +16,13 @@ import {
   type ClockState,
 } from "../../workout/warmupTimer/clock";
 import { relocate, secondsLeft, stepKey, type Step } from "../../workout/warmupTimer/queue";
-import { clearTimer, loadBreakSec, loadTimer, saveBreakSec, saveTimer } from "../../workout/warmupTimer/store";
+import {
+  clearTimer,
+  loadBreakSec,
+  loadTimer,
+  saveBreakSec,
+  saveTimer,
+} from "../../workout/warmupTimer/store";
 
 const KEEP_AWAKE_TAG = "warmup-timer";
 
@@ -72,7 +78,12 @@ export const useWarmupTimer = ({
   const writeLogs = useCallback(
     (logs: ClockLog[]) => {
       for (const log of logs)
-        logTimedSet(log.workoutExerciseId, log.sides, loadStyleRef.current(log.workoutExerciseId), bodyweightKg);
+        logTimedSet(
+          log.workoutExerciseId,
+          log.sides,
+          loadStyleRef.current(log.workoutExerciseId),
+          bodyweightKg
+        );
       if (logs.length) reloadRef.current();
     },
     [bodyweightKg]
@@ -92,7 +103,8 @@ export const useWarmupTimer = ({
   // A reopened workout: catch a running timer up to now (logging what ended), then show it paused.
   // Waits for last time's sets, or a step past the routine's planned sets would look gone
   useEffect(() => {
-    if (!historyReady) return;
+    // Not when a timer started meanwhile: it is already running here
+    if (!historyReady || clockRef.current) return;
     const saved = loadTimer(workoutId);
     if (!saved) return;
     // Paused, then the workout was finished: the timer is over
@@ -178,7 +190,13 @@ export const useWarmupTimer = ({
     if (!key) return null;
     return key === c.key
       ? c
-      : { ...start(stepsRef.current.filter(s => stepKey(s) === key), c.pausedAt), pausedAt: c.pausedAt };
+      : {
+          ...start(
+            stepsRef.current.filter(s => stepKey(s) === key),
+            c.pausedAt
+          ),
+          pausedAt: c.pausedAt,
+        };
   };
   const resume = () => {
     if (clockRef.current?.pausedAt == null) return;
@@ -198,7 +216,9 @@ export const useWarmupTimer = ({
     }
     commit(next);
     // A paused clock doesn't tick, so its shown time follows here
-    setLeft(Math.max(1, Math.ceil(next.length - ((next.pausedAt ?? Date.now()) - next.phaseStart) / 1000)));
+    setLeft(
+      Math.max(1, Math.ceil(next.length - ((next.pausedAt ?? Date.now()) - next.phaseStart) / 1000))
+    );
   };
   const skip = () => {
     const c = current();
@@ -225,7 +245,10 @@ export const useWarmupTimer = ({
   const inBreak = clock?.phase === "break";
   // In a break, `left` is the break's; the step after it hasn't started
   const totalLeft =
-    index < 0 ? 0 : secondsLeft(steps, index, inBreak ? steps[index].seconds : left, breakSec) + (inBreak ? left : 0);
+    index < 0
+      ? 0
+      : secondsLeft(steps, index, inBreak ? steps[index].seconds : left, breakSec) +
+        (inBreak ? left : 0);
 
   return {
     view: !active
@@ -240,7 +263,8 @@ export const useWarmupTimer = ({
     phase: clock?.phase ?? null,
     /** Null when the saved step is gone (the bar then shows "Warm-up" and Resume finds the next) */
     step: index >= 0 ? steps[index] : null,
-    next: index >= 0 ? ((inBreak ? steps[index] : steps[index + 1]) ?? null) : null,
+    /** The step after `step` (in a break, `step` is the one the break leads to) */
+    next: index >= 0 ? (steps[index + 1] ?? null) : null,
     position: clock ? allSteps.findIndex(s => stepKey(s) === clock.key) + 1 : 0,
     total: allSteps.length,
     left,

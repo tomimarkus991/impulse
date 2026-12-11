@@ -68,8 +68,8 @@ export const WarmupPlayer = ({
   const [editBreak, setEditBreak] = useState(false);
   const done = finishedSec != null;
   const inBreak = phase === "break";
-  // In a break the coming step is `next`; `step` is the same one
-  const shown = inBreak ? next : step;
+  // In a break `step` is the one the break leads to
+  const shown = step;
   const exercise = shown ? exerciseOf(shown.exerciseId) : undefined;
   const side = shown ? sideText(shown) : null;
 
