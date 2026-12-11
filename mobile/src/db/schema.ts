@@ -95,6 +95,9 @@ export const templateItemsTable = sqliteTable("template_item", {
   targetChangedAt: text(),
   // The other routine's targetChangedAt that "Keep" dismissed, so its hint stays away until it changes again
   targetHintSeenAt: text(),
+  // Time only: targetMin/targetMax are seconds per set (per side), whatever the exercise's kind.
+  // Set by the warm-up timer on Warm-up rows; see workout/timedRows
+  timed: int({ mode: "boolean" }).notNull().default(false),
 });
 
 export const workoutsTable = sqliteTable("workout", {
@@ -148,6 +151,9 @@ export const workoutExercisesTable = sqliteTable("workout_exercise", {
   guardrail: text(),
   // The warm-up box (workout/warmup): null untouched, "[]" dismissed, else JSON SetDraft[] planned by ＋
   warmupPlan: text(),
+  // Time only: targetMin/targetMax are seconds per set (per side), whatever the exercise's kind.
+  // Set by the warm-up timer on Warm-up rows; see workout/timedRows
+  timed: int({ mode: "boolean" }).notNull().default(false),
 });
 
 export const workoutSetsTable = sqliteTable("workout_set", {

@@ -34,6 +34,7 @@ describe("planFromTemplate", () => {
           bands: null,
           targetChangedAt: null,
           targetHintSeenAt: null,
+          timed: false,
         },
         {
           id: "t2",
@@ -52,6 +53,7 @@ describe("planFromTemplate", () => {
           bands: null,
           targetChangedAt: null,
           targetHintSeenAt: null,
+          timed: false,
         },
       ],
       new Map([["pull", "last time: slow negatives"]]),
@@ -78,6 +80,7 @@ describe("planFromTemplate", () => {
         bumpUndone: false,
         warmupPlan: null,
         guardrail: null,
+        timed: false,
       },
       {
         id: "id2",
@@ -99,8 +102,35 @@ describe("planFromTemplate", () => {
         bumpUndone: false,
         warmupPlan: null,
         guardrail: null,
+        timed: false,
       },
     ]);
+  });
+});
+
+describe("planFromTemplate timed", () => {
+  it("copies a timed row's flag with its seconds", () => {
+    const item = {
+      id: "t1",
+      presetId: 1,
+      exerciseId: "pull",
+      position: 0,
+      section: "warmup",
+      supersetGroup: null,
+      sets: 1,
+      targetMin: 60,
+      targetMax: 60,
+      restSec: null,
+      note: null,
+      loadKg: null,
+      setLoadsKg: null,
+      bands: null,
+      targetChangedAt: null,
+      targetHintSeenAt: null,
+      timed: true,
+    };
+    const [we] = planFromTemplate("w1", [item], new Map(), () => "we1");
+    expect(we).toMatchObject({ timed: true, targetMin: 60, targetMax: 60 });
   });
 });
 

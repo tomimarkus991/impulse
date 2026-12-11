@@ -77,6 +77,7 @@ export const splitForStep = (
       targetMin: we.targetMin,
       targetMax: we.targetMax,
       restSec: we.restSec,
+      timed: we.timed,
       ...rows,
       status: "added",
       note: null,

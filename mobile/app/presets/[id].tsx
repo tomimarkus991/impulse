@@ -345,6 +345,7 @@ export default function TemplateEditorScreen() {
       position: nextPosition(items, section),
       supersetGroup: null,
       note: null,
+      timed: false,
       // Its setup from another routine, or from last time, so nothing is typed twice
       ...startSetup({
         kind: exercise.kind as ExerciseKind,
@@ -401,6 +402,7 @@ export default function TemplateEditorScreen() {
             position: slot.position,
             supersetGroup: null,
             note: null,
+            timed: false,
             ...setup,
             restSec: null,
           },
@@ -465,6 +467,7 @@ export default function TemplateEditorScreen() {
           loadKg: null,
           setLoadsKg: null,
           bands: null,
+          timed: false,
         }))
       );
     });

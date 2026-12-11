@@ -34,7 +34,9 @@ export const planSwap = (
   const swapped = {
     exerciseId: swap.exerciseId,
     plannedSets: swap.sets,
-    ...startTarget(swap.kind),
+    // A timed Warm-up row stays timed with its seconds (warm-up timer spec 2.2a)
+    ...(we.timed ? { targetMin: we.targetMin, targetMax: we.targetMax } : startTarget(swap.kind)),
+    timed: we.timed,
     restSec: DEFAULT_REST_SEC,
     targetLoadKg: null,
     targetSetLoadsKg: null,
@@ -60,6 +62,7 @@ export const planSwap = (
     targetMin: we.targetMin,
     targetMax: we.targetMax,
     restSec: we.restSec,
+    timed: we.timed,
     ...rowsFrom(we, done + swap.sets, later),
     status,
     note: null,

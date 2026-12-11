@@ -25,6 +25,7 @@ const row = (
   bands: '[["b"]]',
   targetChangedAt: null,
   targetHintSeenAt: null,
+  timed: false,
 });
 
 describe("copyItems", () => {

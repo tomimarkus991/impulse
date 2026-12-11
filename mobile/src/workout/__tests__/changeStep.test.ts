@@ -29,6 +29,7 @@ const we = (over: Partial<SelectWorkoutExercise> = {}): SelectWorkoutExercise =>
   bumpUndone: false,
   warmupPlan: null,
   guardrail: null,
+  timed: false,
   ...over,
 });
 const work = { warmup: false };
@@ -64,6 +65,7 @@ describe("splitForStep", () => {
       bumpUndone: false,
       warmupPlan: null,
       guardrail: null,
+      timed: false,
     });
   });
 

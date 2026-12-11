@@ -172,6 +172,7 @@ const workoutData = {
       bands: null,
       targetChangedAt: "2026-12-08T10:00:00.000Z",
       targetHintSeenAt: null,
+      timed: false,
     } satisfies SelectTemplateItem,
   ],
   workouts: [workoutRow],
@@ -196,6 +197,7 @@ const workoutData = {
       bumpUndone: false,
       warmupPlan: null,
       guardrail: null,
+      timed: false,
     } satisfies SelectWorkoutExercise,
   ],
   workoutSets: [
@@ -350,6 +352,28 @@ describe("backup v2", () => {
     );
 
     expect(parseBackup(text).workouts.map(w => w.source)).toEqual(["notion", "app"]);
+  });
+
+  it("reads rows without timed as false and keeps timed: true", () => {
+    const { timed: _t, ...item } = workoutData.templateItems[0] as Record<string, unknown>;
+    const { timed: _w, ...exercise } = workoutData.workoutExercises[0] as Record<string, unknown>;
+    const text = JSON.stringify(
+      createBackup([event], [preset], now, {
+        ...workoutData,
+        templateItems: [
+          item,
+          { ...item, id: "t2", timed: true },
+        ] as unknown as typeof workoutData.templateItems,
+        workoutExercises: [
+          exercise,
+          { ...exercise, id: "we2", timed: true },
+        ] as unknown as typeof workoutData.workoutExercises,
+      })
+    );
+    const parsed = parseBackup(text);
+
+    expect(parsed.templateItems.map(r => r.timed)).toEqual([false, true]);
+    expect(parsed.workoutExercises.map(r => r.timed)).toEqual([false, true]);
   });
 
   it("defaults a workout exercise's bumpUndone to false and keeps true", () => {

@@ -29,6 +29,7 @@ const we = (over: Partial<SelectWorkoutExercise> = {}): SelectWorkoutExercise =>
   bumpUndone: false,
   warmupPlan: null,
   guardrail: null,
+  timed: false,
   ...over,
 });
 const work = { warmup: false };
@@ -50,6 +51,7 @@ const swapped = {
   bumpUndone: false,
   warmupPlan: null,
   guardrail: null,
+  timed: false,
 };
 
 describe("planSwap", () => {
@@ -93,6 +95,7 @@ describe("planSwap", () => {
         bumpUndone: false,
         warmupPlan: null,
         guardrail: null,
+        timed: false,
       },
     ]);
   });
@@ -171,6 +174,19 @@ describe("planSwap", () => {
     expect(plan.added[0].plannedDrafts).toBeNull();
     expect(parsePlannedDrafts(plan.added[1].plannedDrafts)).toEqual([draft(2), draft(3)]);
     expect(plan.added[1].targetSetLoadsKg).toBe("[25,27.5]");
+  });
+});
+
+describe("planSwap timed", () => {
+  it("keeps a timed row timed with its seconds", () => {
+    const timed = we({ timed: true, targetMin: 45, targetMax: 45 });
+    const plan = planSwap({ ...timed, sets: [] }, [], {
+      exerciseId: "other",
+      kind: "reps",
+      sets: 4,
+      left: 4,
+    });
+    expect(plan.update).toMatchObject({ timed: true, targetMin: 45, targetMax: 45 });
   });
 });
 

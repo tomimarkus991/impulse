@@ -233,6 +233,8 @@ const parseTemplateItem = (value: unknown, i: number): SelectTemplateItem => {
     // Absent in backups made before the cross-routine target hint
     targetChangedAt: str(r.targetChangedAt),
     targetHintSeenAt: str(r.targetHintSeenAt),
+    // Absent in backups made before the warm-up timer
+    timed: bool(r.timed),
   };
 };
 
@@ -295,6 +297,8 @@ const parseWorkoutExercise = (value: unknown, i: number): SelectWorkoutExercise 
     warmupPlan: str(r.warmupPlan),
     // Absent before version 5
     guardrail: str(r.guardrail),
+    // Absent in backups made before the warm-up timer
+    timed: bool(r.timed),
   };
 };
 
