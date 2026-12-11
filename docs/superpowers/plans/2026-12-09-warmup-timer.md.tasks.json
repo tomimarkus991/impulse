@@ -1,0 +1,132 @@
+{
+  "planPath": "docs/superpowers/plans/2026-12-09-warmup-timer.md",
+  "tasks": [
+    {
+      "id": 0,
+      "subject": "Task 0: Worktree and baseline",
+      "status": "completed"
+    },
+    {
+      "id": 1,
+      "subject": "Task 1: timed column and its copies",
+      "status": "completed",
+      "blockedBy": [
+        0
+      ]
+    },
+    {
+      "id": 2,
+      "subject": "Task 2: timedRows.ts pure conversions",
+      "status": "completed",
+      "blockedBy": [
+        0
+      ]
+    },
+    {
+      "id": 3,
+      "subject": "Task 3: each side in targets, seconds in logged sets",
+      "status": "completed",
+      "blockedBy": [
+        0
+      ]
+    },
+    {
+      "id": 4,
+      "subject": "Task 4: Workout screen reads timed rows as time",
+      "status": "completed",
+      "blockedBy": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": 5,
+      "subject": "Task 5: Routine editor and target hints",
+      "status": "completed",
+      "blockedBy": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": 6,
+      "subject": "Task 6: Leaving Warm-up converts back",
+      "status": "completed",
+      "blockedBy": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": 7,
+      "subject": "Task 7: Ready warm-ups are added timed",
+      "status": "completed",
+      "blockedBy": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": 8,
+      "subject": "Task 8: queue.ts steps",
+      "status": "completed",
+      "blockedBy": [
+        2
+      ]
+    },
+    {
+      "id": 9,
+      "subject": "Task 9: clock.ts state machine",
+      "status": "completed",
+      "blockedBy": [
+        8
+      ]
+    },
+    {
+      "id": 10,
+      "subject": "Task 10: db warmupTimer.ts",
+      "status": "completed",
+      "blockedBy": [
+        4,
+        8
+      ]
+    },
+    {
+      "id": 11,
+      "subject": "Task 11: useWarmupTimer hook and store",
+      "status": "completed",
+      "blockedBy": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": 12,
+      "subject": "Task 12: WarmupPlayer and WarmupBar",
+      "status": "completed",
+      "blockedBy": [
+        11
+      ]
+    },
+    {
+      "id": 13,
+      "subject": "Task 13: Wire into the workout screen + phone test",
+      "status": "completed",
+      "blockedBy": [
+        12
+      ],
+      "note": "Phone test moved to roadmap row 15"
+    },
+    {
+      "id": 14,
+      "subject": "Task 14: Review",
+      "status": "completed",
+      "blockedBy": [
+        13
+      ]
+    }
+  ],
+  "lastUpdated": "2026-12-11T10:29:49.370286+00:00"
+}
