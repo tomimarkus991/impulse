@@ -50,7 +50,11 @@ import { EndWorkoutSheet } from "../../src/components/workout/EndWorkoutSheet";
 import { FinishDock, FINISH_DOCK_HEIGHT } from "../../src/components/workout/FinishDock";
 import { Toast, UNDO_MS, WorkoutToast } from "../../src/components/workout/WorkoutToast";
 import { Storage } from "expo-sqlite/kv-store";
-import { ReadyWarmupCard } from "../../src/components/warmups/ReadyWarmupCard";
+import { ReadyWarmupCard, WARMUP_ORANGE } from "../../src/components/warmups/ReadyWarmupCard";
+import { useWarmupTimer } from "../../src/components/warmupTimer/useWarmupTimer";
+import { WarmupBar } from "../../src/components/warmupTimer/WarmupBar";
+import { WarmupPlayer } from "../../src/components/warmupTimer/WarmupPlayer";
+import { buildSteps, rowSeconds, secondsLeft } from "../../src/workout/warmupTimer/queue";
 import { ReadyWarmupSheet } from "../../src/components/warmups/ReadyWarmupSheet";
 import {
   missingDrills,
@@ -152,7 +156,12 @@ import { formatSet } from "../../src/workout/formatSet";
 import { fillRows, setsLabel } from "../../src/workout/fillSets";
 import { draftWithLoad, pickLastEntry } from "../../src/workout/ghostValues";
 import { bumpReason, bumpRows, startingRows, type BumpKind } from "../../src/workout/progression";
-import { drillSeconds, timedHistory, untimedHistory } from "../../src/workout/timedRows";
+import {
+  drillSeconds,
+  timedHistory,
+  toTimedTarget,
+  untimedHistory,
+} from "../../src/workout/timedRows";
 import { discardCopy } from "../../src/workout/discardCopy";
 import { SECTION_LABEL } from "../../src/workout/labels";
 import { samePattern } from "../../src/workout/exerciseSuggestions";
@@ -248,6 +257,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const [lastByWe, setLastByWe] = useState<Map<string, SetDraft[]>>(new Map());
   // The entry ghosts come from, for the progression bump's trigger (targets and every set)
   const [lastEntryByWe, setLastEntryByWe] = useState<Map<string, HistoryEntry | null>>(new Map());
+  /** Last time's sets have loaded, so each card's rows are final (the warm-up timer waits for it) */
+  const [historyReady, setHistoryReady] = useState(false);
   // Last time's rest before each work set, to colour today's rest against
   const [lastRestsByWe, setLastRestsByWe] = useState<Map<string, (number | null)[]>>(new Map());
   // Last time's style tags per work set, apart from lastByWe so ghosts never carry them
@@ -410,6 +421,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       setLastRestsByWe(new Map(last.map(([id, e]) => [id, e?.rests ?? []])));
       setLastStylesByWe(new Map(last.map(([id, e]) => [id, e?.styles ?? []])));
       setLastEntryByWe(new Map(last));
+      setHistoryReady(true);
     });
     // History only changes with the set of exercises, not with each confirmed set
   }, [exerciseIds, workout.id, workout.presetId]);
@@ -549,6 +561,34 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         })
       ),
     [detail.exercises, startByWe, activeBumpByWe]
+  );
+
+  /** The Warm-up rows as the warm-up timer plays them, top to bottom (see warmupTimer/queue) */
+  const warmupRows = useMemo(
+    () =>
+      detail.exercises
+        .filter(we => we.section === "warmup" && we.status !== "skipped")
+        .sort((a, b) => a.position - b.position)
+        .map(we => ({
+          id: we.id,
+          exerciseId: we.exerciseId,
+          perSide: we.exercise.perSide,
+          // The card's own rows: max(plannedSets, last time's sets), at least 1
+          rowCount: Math.max(1, ghostsByExercise.get(we.id)?.length ?? we.plannedSets),
+          doneCount: we.sets.filter(s => !s.warmup).length,
+          // A row not timed yet counts as it will be once Start warm-up converts it, so the
+          // button's minutes and the first step are right before the reload
+          seconds: we.timed
+            ? rowSeconds(we.targetMin, we.targetMax)
+            : toTimedTarget(we.exercise.kind, we.targetMin, we.targetMax).targetMax,
+        })),
+    [detail.exercises, ghostsByExercise]
+  );
+  /** The warm-up timer's steps not done yet, and all of them for "3 of 8" */
+  const timerSteps = useMemo(() => buildSteps(warmupRows), [warmupRows]);
+  const allTimerSteps = useMemo(
+    () => buildSteps(warmupRows.map(r => ({ ...r, doneCount: 0 }))),
+    [warmupRows]
   );
 
   /** Per row, the bump's kind when the bump stepped that row up and it wasn't changed since */
@@ -847,6 +887,25 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         animated: true,
       });
     }, 500);
+
+  const warmupTimer = useWarmupTimer({
+    workoutId: workout.id,
+    active: isActive && editable,
+    historyReady,
+    steps: timerSteps,
+    allSteps: allTimerSteps,
+    loadStyleOf: weId =>
+      (detail.exercises.find(e => e.id === weId)?.exercise.loadStyle ?? "bodyweight") as LoadStyle,
+    bodyweightKg: workout.bodyweightKg,
+    reload,
+    onDone: () => {
+      // `detail.exercises` isn't in card order; `cards` is
+      const main = cards.find(c => c[0].section === "main");
+      if (main) scrollToCard(main[0].id);
+    },
+  });
+  /** The paused bar's height, so the list's top clears it */
+  const [warmupBarHeight, setWarmupBarHeight] = useState(0);
   const onScroll = useAnimatedScrollHandler(e => {
     scrollY.value = e.contentOffset.y;
   });
@@ -1355,6 +1414,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           onScroll={onScroll}
           scrollEventThrottle={16}
           contentContainerStyle={{
+            // The paused warm-up bar is pinned over the list; the first card starts below it
+            paddingTop: warmupTimer.view === "bar" ? warmupBarHeight : 0,
             paddingBottom: insets.bottom + 40 + (allDone ? FINISH_DOCK_HEIGHT : 0),
           }}
           keyboardShouldPersistTaps="handled"
@@ -1503,6 +1564,19 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                       <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">
                         {SECTION_LABEL[header as keyof typeof SECTION_LABEL] ?? header}
                       </P>
+                      {header === "warmup" &&
+                        editable &&
+                        isActive &&
+                        timerSteps.length > 0 &&
+                        !warmupTimer.view && (
+                          <RealButton
+                            size="pillSm"
+                            color={WARMUP_ORANGE}
+                            icon="play"
+                            title={`Start warm-up · ${Math.max(1, Math.round(secondsLeft(timerSteps, 0, timerSteps[0].seconds, warmupTimer.breakSec) / 60))} min`}
+                            onPress={warmupTimer.startTimer}
+                          />
+                        )}
                       {__DEV__ && header === "warmup" && isActive && (
                         <RealButton
                           variant="neutral"
@@ -1564,6 +1638,20 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             </Animated.View>
           </Animated.View>
         </Animated.ScrollView>
+        {/* Paused: pinned under the slim bar, over the list, which still scrolls */}
+        {warmupTimer.view === "bar" && (
+          <View
+            className="absolute"
+            style={{ left: 16, right: 16, top: insets.top + SLIM_BAR_HEIGHT + 8 }}
+            onLayout={e => setWarmupBarHeight(e.nativeEvent.layout.height)}
+          >
+            <WarmupBar
+              {...warmupTimer}
+              title={SECTION_LABEL.warmup}
+              exerciseOf={id => exerciseById.get(id)}
+            />
+          </View>
+        )}
       </KeyboardAvoidingView>
 
       {/* The status bar is see-through: without this, the list showed behind the clock and battery
@@ -2292,6 +2380,13 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                 ms: 3000,
               });
           }}
+        />
+      )}
+      {warmupTimer.view === "full" && (
+        <WarmupPlayer
+          {...warmupTimer}
+          title={SECTION_LABEL.warmup}
+          exerciseOf={id => exerciseById.get(id)}
         />
       )}
     </View>
