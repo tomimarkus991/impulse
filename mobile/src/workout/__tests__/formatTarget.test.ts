@@ -110,4 +110,9 @@ describe("formatTarget with bands", () => {
       formatTarget("reps", 3, 5, 5, null, { kg: null, style: "bodyweight", bands: '[["g"]]' })
     ).toBe("3 × 5");
   });
+
+  it("a timed per-side row reads each side", () => {
+    expect(formatTarget("time", 1, 30, 30, null, undefined, true)).toBe("1 × 30 s each side");
+    expect(formatTarget("time", 3, 40, 40, null, undefined, false)).toBe("3 × 40 s");
+  });
 });

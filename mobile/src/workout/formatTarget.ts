@@ -50,7 +50,9 @@ export const formatTarget = (
     /** The planned bands (see setBands), shown by name when `bandNames` is given */
     bands?: string | null;
     bandNames?: Map<string, string>;
-  }
+  },
+  /** A timed per-side row: its seconds are per side */
+  eachSide = false
 ) => {
   // A distance target is kept in metres
   if (kind === "distance") {
@@ -71,10 +73,11 @@ export const formatTarget = (
 
   const unit = kind === "time" ? "" : UNIT[kind];
   // One run reads "5 km", not "1 × 5 km"
+  const side = eachSide && range ? " each side" : "";
   const main = range
     ? kind === "distance" && sets === 1
       ? `${range}${unit}`
-      : `${sets} × ${range}${unit}`
+      : `${sets} × ${range}${unit}${side}`
     : sets === 1 && kind === "distance"
       ? "1 run"
       : `${sets} sets`;

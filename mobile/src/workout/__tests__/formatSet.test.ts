@@ -109,6 +109,12 @@ describe("formatSet", () => {
   });
 });
 
+describe("formatSet for a warm-up timer set", () => {
+  it("a seconds-only set of a reps exercise shows its seconds", () => {
+    expect(formatSet([seg({ seconds: 45 })], "reps", "bodyweight", new Map())).toContain("45 s");
+  });
+});
+
 describe("formatLoad", () => {
   it("joins added load and bands with a dot", () => {
     expect(

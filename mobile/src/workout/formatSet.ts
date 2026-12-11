@@ -5,14 +5,18 @@ import type { SegmentDraft } from "./types";
 
 const value = (s: SegmentDraft, kind: ExerciseKind) => {
   const side = s.side === "left" ? "L" : s.side === "right" ? "R" : "";
+  // A warm-up timer set has seconds and no reps, whatever the exercise's kind
+  const secondsOnly = s.reps == null && (s.seconds ?? 0) > 0 && s.kind === "full";
   const n =
-    kind === "reps"
-      ? s.kind === "negative" && s.seconds
-        ? `${s.reps ?? 0} × ${s.seconds} s`
-        : `${s.reps ?? 0}`
-      : kind === "time"
-        ? formatSeconds(s.seconds ?? 0)
-        : `${Math.round((s.seconds ?? 0) / 60)} min`;
+    secondsOnly && kind !== "duration"
+      ? formatSeconds(s.seconds!)
+      : kind === "reps"
+        ? s.kind === "negative" && s.seconds
+          ? `${s.reps ?? 0} × ${s.seconds} s`
+          : `${s.reps ?? 0}`
+        : kind === "time"
+          ? formatSeconds(s.seconds ?? 0)
+          : `${Math.round((s.seconds ?? 0) / 60)} min`;
   const suffix = s.kind === "partial" ? " partial" : s.kind === "negative" ? " negative" : "";
   return `${n}${side}${suffix}`;
 };
@@ -79,7 +83,9 @@ export const formatSetParts = (
   const sides = sideBySide ? sideLoads(segments, loadStyle, bandNames) : null;
   if (sides) return { what: segments.map(s => value(s, kind)).join(" "), load: sides };
   return {
-    what: segments.map((s, i) => (loads[i] ? `${value(s, kind)} (${loads[i]})` : value(s, kind))).join(" + "),
+    what: segments
+      .map((s, i) => (loads[i] ? `${value(s, kind)} (${loads[i]})` : value(s, kind)))
+      .join(" + "),
     load: "",
   };
 };
@@ -143,6 +149,7 @@ export const readoutSet = (
   bandNames: Map<string, string>
 ) => {
   const { what, load } = formatSetParts(segments, kind, loadStyle, bandNames);
-  const named = kind === "reps" && /^\d+$/.test(what) ? `${what} ${what === "1" ? "rep" : "reps"}` : what;
+  const named =
+    kind === "reps" && /^\d+$/.test(what) ? `${what} ${what === "1" ? "rep" : "reps"}` : what;
   return load ? `${named} · ${load}` : named;
 };
