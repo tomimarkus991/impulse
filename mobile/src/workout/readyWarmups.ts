@@ -4,6 +4,7 @@
  * ordinary Warm-up rows, one set each. Not the "Warm-up" routine (warmupRoutine.ts), and not the
  * warm-up for one exercise (prepExercises.ts).
  */
+import { repsToSeconds } from "./timedRows";
 
 export type ReadyWarmupKey = "general" | "legs" | "push" | "pull" | "handstand" | "core";
 
@@ -211,7 +212,7 @@ export const warmupFor = (items: WarmupMatchItem[], key: ReadyWarmupKey, max = 2
   return shown.length < 2 ? shown.join("") : `${shown.slice(0, -1).join(", ")} and ${shown.at(-1)}`;
 };
 
-/** Roughly how long it takes: 3 s a rep (each side), the hold's seconds, 10 s to change over */
+/** Roughly how long it takes: a rep drill as its timed seconds (each side), the hold's seconds, 10 s to change over */
 export const warmupMinutes = (
   warmup: ReadyWarmup,
   kindOf: (exerciseId: string) => { kind: string; perSide: boolean } | undefined
@@ -220,7 +221,7 @@ export const warmupMinutes = (
     const k = kindOf(drill.exerciseId);
     const work =
       k?.kind === "reps"
-        ? drill.target * 3 * (k.perSide ? 2 : 1)
+        ? repsToSeconds(drill.target) * (k.perSide ? 2 : 1)
         : drill.target * (k?.perSide ? 2 : 1);
     return sum + work + 10;
   }, 0);

@@ -10,6 +10,7 @@ import {
   workoutsTable,
 } from "../schema";
 import { addedWarmup, readyWarmup } from "../../workout/readyWarmups";
+import { drillSeconds } from "../../workout/timedRows";
 
 // The app's database, swapped for an in-memory one with every migration run
 jest.mock("../../../app/_layout", () => ({ db: require("../testing/memoryDb").memoryDb() }));
@@ -71,7 +72,11 @@ describe("a ready warm-up added to today's workout", () => {
       ])
       .run();
 
-    const ids = addSessionWarmup(W, legs.drills);
+    const drills = legs.drills.map(d => ({
+      exerciseId: d.exerciseId,
+      target: drillSeconds(d.target, "reps"),
+    }));
+    const ids = addSessionWarmup(W, drills);
     const added = db
       .select()
       .from(workoutExercisesTable)
@@ -88,10 +93,11 @@ describe("a ready warm-up added to today's workout", () => {
         r.targetMin,
         r.restSec,
         r.status,
+        r.timed,
       ])
     ).toEqual([
-      ...legs.drills.map((d, i) => [d.exerciseId, "warmup", i, 1, d.target, null, "added"]),
-      ["fysio", "warmup", legs.drills.length, 1, null, null, "planned"],
+      ...drills.map((d, i) => [d.exerciseId, "warmup", i, 1, d.target, null, "added", true]),
+      ["fysio", "warmup", legs.drills.length, 1, null, null, "planned", false],
     ]);
     expect(ids).toHaveLength(legs.drills.length);
 
@@ -113,10 +119,36 @@ describe("a ready warm-up added to today's workout", () => {
       .filter(t => t.section === "warmup")
       .sort((a, b) => a.position - b.position);
     expect(
-      template.map(t => [t.exerciseId, t.position, t.sets, t.targetMin, t.targetMax, t.restSec])
+      template.map(t => [
+        t.exerciseId,
+        t.position,
+        t.sets,
+        t.targetMin,
+        t.targetMax,
+        t.restSec,
+        t.timed,
+      ])
     ).toEqual([
-      ...legs.drills.map((d, i) => [d.exerciseId, i, 1, d.target, d.target, null]),
-      ["fysio", legs.drills.length, 1, null, null, null],
+      ...drills.map((d, i) => [d.exerciseId, i, 1, d.target, d.target, null, true]),
+      ["fysio", legs.drills.length, 1, null, null, null, false],
     ]);
+  });
+
+  it("a timed Warm-up row added to the routine from the finish page converts back", async () => {
+    db.update(workoutExercisesTable)
+      .set({ timed: true, targetMin: 60, targetMax: 60 })
+      .where(eq(workoutExercisesTable.id, "we-warm"))
+      .run();
+    const detail = (await loadSession(W))!;
+    applyTemplateChanges(detail, [
+      { type: "add", workoutExerciseId: "we-warm", exerciseId: "fysio", sets: 1, checked: true },
+    ]);
+    const main = db
+      .select()
+      .from(templateItemsTable)
+      .where(eq(templateItemsTable.presetId, PRESET))
+      .all()
+      .filter(t => t.section === "main" && t.exerciseId === "fysio");
+    expect(main.map(t => [t.timed, t.targetMin, t.targetMax])).toEqual([[false, 20, 20]]);
   });
 });

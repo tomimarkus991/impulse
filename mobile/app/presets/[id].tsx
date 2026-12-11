@@ -82,7 +82,7 @@ import { formatDuration } from "../../src/workout/sectionTimes";
 import { useEvent } from "../../src/hooks/EventContext";
 import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
 import { isWarmupName } from "../../src/workout/warmupRoutine";
-import { rowKind } from "../../src/workout/timedRows";
+import { drillSeconds, rowKind } from "../../src/workout/timedRows";
 import { Storage } from "expo-sqlite/kv-store";
 import { isPrepBefore, PrepSuggestion, prepSuggestions } from "../../src/workout/prepExercises";
 import { ReadyWarmupCard } from "../../src/components/warmups/ReadyWarmupCard";
@@ -465,14 +465,14 @@ export default function TemplateEditorScreen() {
           position: i,
           supersetGroup: null,
           sets: 1,
-          targetMin: drill.target,
-          targetMax: drill.target,
+          targetMin: drillSeconds(drill.target, byId.get(drill.exerciseId)?.kind ?? "reps"),
+          targetMax: drillSeconds(drill.target, byId.get(drill.exerciseId)?.kind ?? "reps"),
           restSec: null,
           note: null,
           loadKg: null,
           setLoadsKg: null,
           bands: null,
-          timed: false,
+          timed: true,
         }))
       );
     });

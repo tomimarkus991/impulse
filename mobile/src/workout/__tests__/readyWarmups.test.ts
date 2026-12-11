@@ -11,6 +11,7 @@ import {
   warmupMinutes,
   type WarmupMatchItem,
 } from "../readyWarmups";
+import { repsToSeconds } from "../timedRows";
 
 const byName = new Map(seed.map(e => [e.name, e]));
 const item = (name: string, pattern: string, section = "main"): WarmupMatchItem => ({
@@ -66,6 +67,16 @@ describe("READY_WARMUPS", () => {
       const minutes = warmupMinutes(w, kindOf);
       expect([w.key, minutes >= 4 && minutes <= 9]).toEqual([w.key, true]);
     }
+  });
+
+  it("counts a reps drill as its timed seconds, each side, plus 10 s to change over", () => {
+    // 20 drills of 8 reps: 25 s each (3 s a rep would give 24 s)
+    const drills = Array.from({ length: 20 }, () => ({ exerciseId: "x", target: 8 }));
+    const w = { ...READY_WARMUPS[0], drills };
+    const total = (perSide: boolean) => warmupMinutes(w, () => ({ kind: "reps", perSide }));
+    expect(total(false)).toBe(Math.round((20 * (repsToSeconds(8) + 10)) / 60));
+    expect(total(true)).toBe(Math.round((20 * (repsToSeconds(8) * 2 + 10)) / 60));
+    expect(repsToSeconds(8)).toBe(25);
   });
 });
 

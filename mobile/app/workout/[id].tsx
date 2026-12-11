@@ -152,7 +152,7 @@ import { formatSet } from "../../src/workout/formatSet";
 import { fillRows, setsLabel } from "../../src/workout/fillSets";
 import { draftWithLoad, pickLastEntry } from "../../src/workout/ghostValues";
 import { bumpReason, bumpRows, startingRows, type BumpKind } from "../../src/workout/progression";
-import { timedHistory, untimedHistory } from "../../src/workout/timedRows";
+import { drillSeconds, timedHistory, untimedHistory } from "../../src/workout/timedRows";
 import { discardCopy } from "../../src/workout/discardCopy";
 import { SECTION_LABEL } from "../../src/workout/labels";
 import { samePattern } from "../../src/workout/exerciseSuggestions";
@@ -1080,7 +1080,13 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     guard(() => {
       if (!drills.length) return;
       const snapshot = snapshotSession(workout.id);
-      addSessionWarmup(workout.id, drills);
+      addSessionWarmup(
+        workout.id,
+        drills.map(d => ({
+          exerciseId: d.exerciseId,
+          target: drillSeconds(d.target, exerciseById.get(d.exerciseId)?.kind ?? "reps"),
+        }))
+      );
       reload();
       const title = readyWarmup(key).title;
       setToast({

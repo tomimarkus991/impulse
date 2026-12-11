@@ -24,6 +24,7 @@ import {
   withStyle,
 } from "../workout/setTags";
 import { DiffLine, toSkip } from "../workout/templateDiff";
+import { fromTimedTarget } from "../workout/timedRows";
 import { totalKg } from "../workout/totalKg";
 import { endLoneSupersets } from "./supersets";
 import { applyGuardrailFixes } from "./guardrails";
@@ -630,7 +631,7 @@ export const addSessionExercise = async (
 /**
  * A ready warm-up's drills at the start of today's Warm-up section, one set each with no rest,
  * before the routine's own warm-up exercises (the routine stays as it is; the finish page offers
- * to keep them). Returns the new rows' ids.
+ * to keep them). The rows are timed: each drill's `target` is seconds. Returns the new rows' ids.
  */
 export const addSessionWarmup = (
   workoutId: string,
@@ -649,6 +650,7 @@ export const addSessionWarmup = (
     targetMax: drill.target,
     restSec: null,
     status: "added",
+    timed: true,
   }));
   db.transaction(tx => {
     const warmup = tx
@@ -1192,6 +1194,18 @@ export const applyTemplateChanges = (detail: SessionDetail, lines: DiffLine[]) =
     for (const line of ordered) {
       if (line.type === "add") {
         const we = detail.exercises.find(e => e.id === line.workoutExerciseId)!;
+        // A timed row's exercise kind reads "time" in the session, so the real kind comes from
+        // the exercise
+        const kind = we.timed
+          ? (tx
+              .select({ kind: exercisesTable.kind })
+              .from(exercisesTable)
+              .where(eq(exercisesTable.id, we.exerciseId))
+              .all()[0]?.kind ?? "reps")
+          : null;
+        const targets = kind
+          ? fromTimedTarget(kind, we.targetMin, we.targetMax)
+          : { targetMin: we.targetMin, targetMax: we.targetMax };
         tx.insert(templateItemsTable)
           .values({
             id: newId(),
@@ -1201,8 +1215,8 @@ export const applyTemplateChanges = (detail: SessionDetail, lines: DiffLine[]) =
             section: "main",
             supersetGroup: null,
             sets: line.sets,
-            targetMin: we.targetMin,
-            targetMax: we.targetMax,
+            ...targets,
+            timed: false,
             restSec: we.restSec,
             note: we.note,
           })
@@ -1239,6 +1253,7 @@ export const applyTemplateChanges = (detail: SessionDetail, lines: DiffLine[]) =
               sets: 1,
               targetMin: we.targetMin,
               targetMax: we.targetMax,
+              timed: we.timed,
               restSec: null,
               note: null,
             })
