@@ -6,3 +6,5 @@
 # IDE run configs and Python caches
 api/.run/
 __pycache__/
+
+impulse_exercise_pictures
