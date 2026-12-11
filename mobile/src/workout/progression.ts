@@ -76,6 +76,7 @@ export const bumpRows = ({
   loadStepKg,
   timeStepSec,
   bands,
+  timed,
 }: {
   last: HistoryEntry | null;
   rows: (SetDraft | null)[];
@@ -85,8 +86,10 @@ export const bumpRows = ({
   timeStepSec: number;
   /** The user's bands that aren't archived */
   bands: BandInfo[];
+  /** A timed warm-up row: its seconds are set by the timer, never bumped */
+  timed?: boolean;
 }): Bump | null => {
-  if (!last || last.targetMax == null) return null;
+  if (timed || !last || last.targetMax == null) return null;
   if (kind !== "reps" && kind !== "time") return null;
   const work = last.sets.filter(s => !s.warmup);
   if (!work.length || work.length < (last.plannedSets ?? 0)) return null;

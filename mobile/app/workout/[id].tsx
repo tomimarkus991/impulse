@@ -152,6 +152,7 @@ import { formatSet } from "../../src/workout/formatSet";
 import { fillRows, setsLabel } from "../../src/workout/fillSets";
 import { draftWithLoad, pickLastEntry } from "../../src/workout/ghostValues";
 import { bumpReason, bumpRows, startingRows, type BumpKind } from "../../src/workout/progression";
+import { timedHistory, untimedHistory } from "../../src/workout/timedRows";
 import { discardCopy } from "../../src/workout/discardCopy";
 import { SECTION_LABEL } from "../../src/workout/labels";
 import { samePattern } from "../../src/workout/exerciseSuggestions";
@@ -442,20 +443,44 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     [bands]
   );
 
+  /**
+   * Last time's sets to compare today's against (the trend colours, the finish page): a timed row
+   * against its seconds sets, an untimed reps row without the timer's seconds-only sets
+   */
+  const lastToCompare = useMemo(
+    () =>
+      new Map(
+        detail.exercises.map(we => {
+          const raw = lastByWe.get(we.id) ?? [];
+          return [
+            we.id,
+            we.timed
+              ? raw.filter(s => s.segments.some(g => (g.seconds ?? 0) > 0))
+              : untimedHistory(raw, we.exercise.kind),
+          ] as const;
+        })
+      ),
+    [detail.exercises, lastByWe]
+  );
+
   /** Each exercise's rows before and after the bump; the bump is null when it doesn't apply */
   const startByWe = useMemo(
     () =>
       new Map(
         detail.exercises.map(we => {
-          const last = lastByWe.get(we.id) ?? [];
+          const raw = lastByWe.get(we.id) ?? [];
           const kind = we.exercise.kind as ExerciseKind;
+          const blank = defaultDraft(kind, we.exercise.perSide, we.targetMin, we.targetMax);
+          // A timed row ignores last time's reps-only sets, so its rows start from its seconds; an
+          // untimed reps row ignores the timer's seconds-only sets of the same exercise
+          const last = we.timed ? timedHistory(raw, blank) : untimedHistory(raw, kind);
           const n = Math.max(we.plannedSets, last.length);
           const rows = startingRows(
             last,
             we.plannedSets,
             // The routine's kg for each row: one for all, or each set's own
             loadsFor(we.targetLoadKg, we.targetSetLoadsKg, n),
-            defaultDraft(kind, we.exercise.perSide, we.targetMin, we.targetMax),
+            blank,
             // The routine's bands for each row, like its kg
             bandsFor(we.targetBands, n),
             bandInfoById
@@ -473,6 +498,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             loadStepKg,
             timeStepSec,
             bands: bandInfos,
+            timed: we.timed,
           });
           const reason = bump ? bumpReason(bump.kinds, last, kind, loadStepKg, timeStepSec) : null;
           // A guardrail fix has the last word: its load % on the rows, and no bump (spec 2.2)
@@ -1494,7 +1520,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                     bumpedByExercise={bumpedByWe}
                     guardLineByExercise={guardLineByWe}
                     targetLineByExercise={targetLineByWe}
-                    lastByExercise={lastByWe}
+                    lastByExercise={lastToCompare}
                     lastRestsByExercise={lastRestsByWe}
                     lastStylesByExercise={lastStylesByWe}
                     bandNames={bandNames}
@@ -2243,7 +2269,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           detail={detail}
           title={title}
           color={color}
-          lastByWe={lastByWe}
+          lastByWe={lastToCompare}
           bandNames={bandNames}
           library={exerciseById}
           celebrate={finishing === "ended"}

@@ -206,7 +206,8 @@ export const loadSession = async (workoutId: string): Promise<SessionDetail | nu
     workout,
     exercises: rows.map(r => ({
       ...r.we,
-      exercise: r.exercise,
+      // A timed row (warm-up timer) is time only, whatever its exercise's kind
+      exercise: r.we.timed ? { ...r.exercise, kind: "time" } : r.exercise,
       sets: sets.get(r.we.id) ?? [],
       skipPain: skips.get(r.we.id) ?? null,
     })),

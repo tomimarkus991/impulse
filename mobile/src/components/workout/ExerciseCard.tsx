@@ -1017,7 +1017,7 @@ const MemberHeader = ({
           <P className="text-[15px]" fontFamily="Rubik-SemiBold" style={{ color: GOAL_BLUE }}>
             {goalText(we.exercise.kind as ExerciseKind, we.targetMin, we.targetMax)}
           </P>
-          {` · ${formatTarget(we.exercise.kind as ExerciseKind, we.plannedSets, null, null, we.restSec)}`}
+          {` · ${formatTarget(we.exercise.kind as ExerciseKind, we.plannedSets, null, null, we.restSec, undefined, we.timed && we.exercise.perSide)}`}
         </>
       ) : (
         formatTarget(
@@ -1025,7 +1025,9 @@ const MemberHeader = ({
           we.plannedSets,
           we.targetMin,
           we.targetMax,
-          we.restSec
+          we.restSec,
+          undefined,
+          we.timed && we.exercise.perSide
         )
       )}
     </P>

@@ -54,6 +54,9 @@ describe("bumpRows", () => {
   it("doesn't bump with fewer working sets than planned", () => {
     expect(bumpRows({ ...base, last: entry(hit.slice(0, 2)), rows: hit })).toBeNull();
   });
+  it("never bumps a timed row", () => {
+    expect(bumpRows({ ...base, last: entry(hit), rows: hit, timed: true })).toBeNull();
+  });
   it("doesn't bump without targets (Notion entries)", () => {
     expect(bumpRows({ ...base, last: entry(hit, null), rows: hit })).toBeNull();
   });
