@@ -21,7 +21,7 @@ const W = "w-legs";
 const legs = readyWarmup("legs");
 
 describe("a ready warm-up added to today's workout", () => {
-  it("goes to the end of Warm-up, then into the routine from the finish page's line", async () => {
+  it("goes to the start of Warm-up, then into the routine from the finish page's line", async () => {
     for (const id of ["fysio", "pistol", ...legs.drills.map(d => d.exerciseId)])
       db.insert(exercisesTable).values({ id, name: id, kind: "reps", pattern: "legs" }).run();
     db.insert(presetsTable).values({ id: PRESET, title: "Legs", color: "#30D158" }).run();
@@ -71,14 +71,14 @@ describe("a ready warm-up added to today's workout", () => {
       ])
       .run();
 
-    const ids = addSessionWarmup(W, legs.drills, 1);
+    const ids = addSessionWarmup(W, legs.drills);
     const added = db
       .select()
       .from(workoutExercisesTable)
       .where(eq(workoutExercisesTable.workoutId, W))
       .orderBy(asc(workoutExercisesTable.position))
       .all()
-      .filter(r => ids.includes(r.id));
+      .filter(r => r.section === "warmup");
     expect(
       added.map(r => [
         r.exerciseId,
@@ -89,9 +89,11 @@ describe("a ready warm-up added to today's workout", () => {
         r.restSec,
         r.status,
       ])
-    ).toEqual(
-      legs.drills.map((d, i) => [d.exerciseId, "warmup", 1 + i, 1, d.target, null, "added"])
-    );
+    ).toEqual([
+      ...legs.drills.map((d, i) => [d.exerciseId, "warmup", i, 1, d.target, null, "added"]),
+      ["fysio", "warmup", legs.drills.length, 1, null, null, "planned"],
+    ]);
+    expect(ids).toHaveLength(legs.drills.length);
 
     const detail = (await loadSession(W))!;
     const warm = addedWarmup(
@@ -113,8 +115,8 @@ describe("a ready warm-up added to today's workout", () => {
     expect(
       template.map(t => [t.exerciseId, t.position, t.sets, t.targetMin, t.targetMax, t.restSec])
     ).toEqual([
-      ["fysio", 0, 1, null, null, null],
-      ...legs.drills.map((d, i) => [d.exerciseId, 1 + i, 1, d.target, d.target, null]),
+      ...legs.drills.map((d, i) => [d.exerciseId, i, 1, d.target, d.target, null]),
+      ["fysio", legs.drills.length, 1, null, null, null],
     ]);
   });
 });

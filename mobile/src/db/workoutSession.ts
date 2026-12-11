@@ -627,19 +627,20 @@ export const addSessionExercise = async (
 };
 
 /**
- * A ready warm-up's drills at the end of today's Warm-up section, one set each with no rest (the
- * routine stays as it is; the finish page offers to keep them). Returns the new rows' ids.
+ * A ready warm-up's drills at the start of today's Warm-up section, one set each with no rest,
+ * before the routine's own warm-up exercises (the routine stays as it is; the finish page offers
+ * to keep them). Returns the new rows' ids.
  */
 export const addSessionWarmup = (
   workoutId: string,
-  drills: { exerciseId: string; target: number }[],
-  startPosition: number
+  drills: { exerciseId: string; target: number }[]
 ) => {
+  if (!drills.length) return [];
   const rows = drills.map((drill, i) => ({
     id: newId(),
     workoutId,
     exerciseId: drill.exerciseId,
-    position: startPosition + i,
+    position: i,
     section: "warmup",
     supersetGroup: null,
     plannedSets: 1,
@@ -648,8 +649,24 @@ export const addSessionWarmup = (
     restSec: null,
     status: "added",
   }));
-  if (!rows.length) return [];
-  db.insert(workoutExercisesTable).values(rows).run();
+  db.transaction(tx => {
+    const warmup = tx
+      .select({ id: workoutExercisesTable.id, position: workoutExercisesTable.position })
+      .from(workoutExercisesTable)
+      .where(
+        and(
+          eq(workoutExercisesTable.workoutId, workoutId),
+          eq(workoutExercisesTable.section, "warmup")
+        )
+      )
+      .all();
+    for (const we of warmup)
+      tx.update(workoutExercisesTable)
+        .set({ position: we.position + rows.length })
+        .where(eq(workoutExercisesTable.id, we.id))
+        .run();
+    tx.insert(workoutExercisesTable).values(rows).run();
+  });
   markDataChanged();
   return rows.map(r => r.id);
 };
@@ -1165,7 +1182,13 @@ export const applyTemplateChanges = (detail: SessionDetail, lines: DiffLine[]) =
     let nextMain =
       Math.max(-1, ...template.filter(t => t.section === "main").map(t => t.position)) + 1;
 
-    for (const line of lines.filter(l => l.checked)) {
+    // The ready warm-up last: it shifts Warm-up as it is after any order change
+    const checked = lines.filter(l => l.checked);
+    const ordered = [
+      ...checked.filter(l => l.type !== "warmup"),
+      ...checked.filter(l => l.type === "warmup"),
+    ];
+    for (const line of ordered) {
       if (line.type === "add") {
         const we = detail.exercises.find(e => e.id === line.workoutExerciseId)!;
         tx.insert(templateItemsTable)
@@ -1184,18 +1207,32 @@ export const applyTemplateChanges = (detail: SessionDetail, lines: DiffLine[]) =
           })
           .run();
       } else if (line.type === "warmup") {
-        // At the end of Warm-up, one set each with today's targets and no rest
-        let nextWarmup =
-          Math.max(-1, ...template.filter(t => t.section === "warmup").map(t => t.position)) + 1;
-        for (const weId of line.workoutExerciseIds) {
+        // At the start of Warm-up, before the routine's own warm-up exercises: one set each with
+        // today's targets and no rest
+        const drills = line.workoutExerciseIds.flatMap(weId => {
           const we = detail.exercises.find(e => e.id === weId);
-          if (!we) continue;
-          tx.insert(templateItemsTable)
+          return we ? [we] : [];
+        });
+        const warmup = tx
+          .select({ id: templateItemsTable.id, position: templateItemsTable.position })
+          .from(templateItemsTable)
+          .where(
+            and(eq(templateItemsTable.presetId, presetId), eq(templateItemsTable.section, "warmup"))
+          )
+          .all();
+        for (const t of warmup)
+          tx.update(templateItemsTable)
+            .set({ position: t.position + drills.length })
+            .where(eq(templateItemsTable.id, t.id))
+            .run();
+        drills.forEach((we, i) =>
+          tx
+            .insert(templateItemsTable)
             .values({
               id: newId(),
               presetId,
               exerciseId: we.exerciseId,
-              position: nextWarmup++,
+              position: i,
               section: "warmup",
               supersetGroup: null,
               sets: 1,
@@ -1204,8 +1241,8 @@ export const applyTemplateChanges = (detail: SessionDetail, lines: DiffLine[]) =
               restSec: null,
               note: null,
             })
-            .run();
-        }
+            .run()
+        );
       } else if (line.type === "supersets") {
         for (const { id, position, supersetGroup } of line.changes)
           tx.update(templateItemsTable)

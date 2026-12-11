@@ -440,18 +440,22 @@ export default function TemplateEditorScreen() {
   // Once the routine has exercises to warm up for, until all its drills are in or it's hidden
   const showReady =
     !readyHidden && readyMissing.length > 0 && matchItems.some(i => i.section !== "warmup");
-  // At the end of Warm-up, one set each and no rest, with Undo
+  // At the start of Warm-up, before the routine's own warm-up exercises: one set each and no
+  // rest, with Undo (which also moves those back)
   const addReady = (key: ReadyWarmupKey, drills: WarmupDrill[]) => {
     if (!drills.length) return;
     dismissUndo();
-    const start = nextPosition(items, "warmup");
-    withUndo(`${readyWarmup(key).title} added`, drills.length, [], () =>
-      insertTemplateItems(
+    const warmup = items.filter(i => i.section === "warmup");
+    withUndo(`${readyWarmup(key).title} added`, drills.length, idsOf(warmup), () => {
+      updateTemplateItems(
+        warmup.map(i => ({ id: i.id, changes: { position: i.position + drills.length } }))
+      );
+      return insertTemplateItems(
         drills.map((drill, i) => ({
           presetId,
           exerciseId: drill.exerciseId,
           section: "warmup",
-          position: start + i,
+          position: i,
           supersetGroup: null,
           sets: 1,
           targetMin: drill.target,
@@ -462,8 +466,8 @@ export default function TemplateEditorScreen() {
           setLoadsKg: null,
           bands: null,
         }))
-      )
-    );
+      );
+    });
   };
 
   // The picker's ✓: takes out the newest copy of the exercise, so an earlier one keeps its setup

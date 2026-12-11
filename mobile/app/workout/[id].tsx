@@ -1054,12 +1054,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     guard(() => {
       if (!drills.length) return;
       const snapshot = snapshotSession(workout.id);
-      addSessionWarmup(
-        workout.id,
-        drills,
-        Math.max(-1, ...detail.exercises.filter(x => x.section === "warmup").map(x => x.position)) +
-          1
-      );
+      addSessionWarmup(workout.id, drills);
       reload();
       const title = readyWarmup(key).title;
       setToast({
