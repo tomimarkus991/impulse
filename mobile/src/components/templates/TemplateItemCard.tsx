@@ -568,7 +568,8 @@ export const cardSummary = (
       perSet: item.setLoadsKg,
       bands: item.bands,
       bandNames,
-    }
+    },
+    item.timed && !!exercise?.perSide
   );
 
 /** Done on an open card: the focused field saves as the keyboard closes, then the card closes. */

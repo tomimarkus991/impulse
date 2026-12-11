@@ -82,6 +82,7 @@ import { formatDuration } from "../../src/workout/sectionTimes";
 import { useEvent } from "../../src/hooks/EventContext";
 import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
 import { isWarmupName } from "../../src/workout/warmupRoutine";
+import { rowKind } from "../../src/workout/timedRows";
 import { Storage } from "expo-sqlite/kv-store";
 import { isPrepBefore, PrepSuggestion, prepSuggestions } from "../../src/workout/prepExercises";
 import { ReadyWarmupCard } from "../../src/components/warmups/ReadyWarmupCard";
@@ -108,6 +109,10 @@ import {
   supersetAction,
   ungroup,
 } from "../../src/workout/templateLayout";
+
+/** A timed row's card reads its exercise as time only (warm-up timer) */
+const timedExercise = <T extends { kind: string }>(e: T | undefined, timed: boolean) =>
+  e && timed ? { ...e, kind: "time" } : e;
 
 const exercisesText = (n: number) => `${n} ${n === 1 ? "exercise" : "exercises"}`;
 
@@ -491,7 +496,7 @@ export default function TemplateEditorScreen() {
   };
 
   const kindOf = (item: SelectTemplateItem) =>
-    (byId.get(item.exerciseId)?.kind ?? "reps") as ExerciseKind;
+    rowKind(byId.get(item.exerciseId)?.kind ?? "reps", item.timed);
   const kgMaxOf = (item: SelectTemplateItem) =>
     KG_MAX[(byId.get(item.exerciseId)?.loadStyle ?? "bodyweight") as LoadStyle];
   const selectedItems = sorted.filter(i => selected.includes(i.id));
@@ -857,7 +862,7 @@ export default function TemplateEditorScreen() {
                   >
                     <TemplateItemCard
                       item={item}
-                      exercise={byId.get(item.exerciseId)}
+                      exercise={timedExercise(byId.get(item.exerciseId), item.timed)}
                       selected={selected.includes(item.id)}
                       selecting={selectMode}
                       selectable={item.id !== copySource}

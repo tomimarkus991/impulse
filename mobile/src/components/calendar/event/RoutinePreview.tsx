@@ -2,7 +2,6 @@ import { Icon } from "../../ui/Icon";
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import type {
-  ExerciseKind,
   LoadStyle,
   Section,
   SelectExercise,
@@ -10,6 +9,7 @@ import type {
 } from "../../../db/types";
 import { formatTarget } from "../../../workout/formatTarget";
 import { SECTION_LABEL } from "../../../workout/labels";
+import { rowKind } from "../../../workout/timedRows";
 import { P } from "../../P";
 
 /**
@@ -80,7 +80,7 @@ export const RoutinePreview = ({
                       </P>
                       <P className="text-[13px] text-[#a1a1a6]">
                         {formatTarget(
-                          (exercise?.kind ?? "reps") as ExerciseKind,
+                          rowKind(exercise?.kind ?? "reps", item.timed),
                           item.sets,
                           item.targetMin,
                           item.targetMax,
@@ -89,7 +89,8 @@ export const RoutinePreview = ({
                             kg: item.loadKg,
                             perSet: item.setLoadsKg,
                             style: (exercise?.loadStyle ?? "bodyweight") as LoadStyle,
-                          }
+                          },
+                          item.timed && !!exercise?.perSide
                         )}
                       </P>
                     </View>

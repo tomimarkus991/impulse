@@ -127,3 +127,43 @@ describe("a target changed in one routine", () => {
     expect(item("push-glide")).toEqual(before);
   });
 });
+
+describe("a timed row's target hints", () => {
+  it("a timed row in another routine gives no hint to an untimed one", () => {
+    db.insert(exercisesTable)
+      .values({ id: "hip", name: "Hip opener", kind: "reps", pattern: "legs" })
+      .run();
+    db.insert(presetsTable)
+      .values([
+        { id: 11, title: "Legs A", color: "#fff" },
+        { id: 12, title: "Legs B", color: "#fff" },
+      ])
+      .run();
+    const row = {
+      exerciseId: "hip",
+      position: 0,
+      sets: 2,
+      section: "warmup",
+      targetMin: 6,
+      targetMax: 6,
+    };
+    db.insert(templateItemsTable)
+      .values([
+        { ...row, id: "a-hip", presetId: 11 },
+        { ...row, id: "b-hip", presetId: 12 },
+      ])
+      .run();
+    // Control: untimed on both sides, the newer target is offered
+    db.update(templateItemsTable)
+      .set({ targetMin: 20, targetMax: 20 })
+      .where(eq(templateItemsTable.id, "a-hip"))
+      .run();
+    expect(loadTargetHints(12)).toHaveLength(1);
+    // Only the other routine's item is timed: its seconds aren't this item's reps
+    db.update(templateItemsTable)
+      .set({ timed: true })
+      .where(eq(templateItemsTable.id, "a-hip"))
+      .run();
+    expect(loadTargetHints(12)).toEqual([]);
+  });
+});

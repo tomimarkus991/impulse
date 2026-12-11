@@ -2,7 +2,8 @@ import { and, eq, inArray, ne } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import { markDataChanged } from "../sync/upload";
 import { targetHint, type TargetHint } from "../workout/targetHint";
-import type { ExerciseKind, SelectTemplateItem, SelectWorkoutExercise } from "./types";
+import { rowKind } from "../workout/timedRows";
+import type { SelectTemplateItem, SelectWorkoutExercise } from "./types";
 import { exercisesTable, presetsTable, templateItemsTable, workoutExercisesTable } from "./schema";
 
 /** A routine item whose exercise got a newer target in another routine. See workout/targetHint. */
@@ -31,6 +32,7 @@ export const loadTargetHints = (presetId: number): ItemTargetHint[] => {
       presetTitle: presetsTable.title,
       exerciseId: templateItemsTable.exerciseId,
       section: templateItemsTable.section,
+      timed: templateItemsTable.timed,
       targetMin: templateItemsTable.targetMin,
       targetMax: templateItemsTable.targetMax,
       targetChangedAt: templateItemsTable.targetChangedAt,
@@ -50,9 +52,12 @@ export const loadTargetHints = (presetId: number): ItemTargetHint[] => {
     .all();
   return own.flatMap(({ item, kind }) => {
     const hint = targetHint(
-      kind as ExerciseKind,
+      rowKind(kind, item.timed),
       item,
-      others.filter(o => o.exerciseId === item.exerciseId && o.section === item.section)
+      others.filter(
+        o =>
+          o.exerciseId === item.exerciseId && o.section === item.section && o.timed === item.timed
+      )
     );
     return hint
       ? [{ itemId: item.id, exerciseId: item.exerciseId, section: item.section, hint }]
