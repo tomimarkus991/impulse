@@ -324,7 +324,7 @@ export const ExerciseForm = ({
 
       {/* The card as it will look in the library, filling in as you choose */}
       <View className="overflow-hidden rounded-2xl bg-[#262625]" style={cardLift}>
-        <Picture exercise={preview} height={editing ? 180 : 110} />
+        <Picture exercise={preview} shape={editing ? "square" : "card"} />
         <View className="gap-0.5 px-3 py-2.5">
           <P className="text-[16px]" fontFamily="Rubik-SemiBold" numberOfLines={1}>
             {trimmed || "Name it below"}

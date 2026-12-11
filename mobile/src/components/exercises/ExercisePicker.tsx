@@ -179,7 +179,7 @@ const ExerciseCard = React.memo(function ExerciseCard({
         onPress={() => onPress(exercise)}
         onLongPress={onEdit && (() => onEdit(exercise))}
       >
-        <Picture exercise={exercise} height={104} />
+        <Picture exercise={exercise} shape="card" />
         <View className="gap-0.5 px-2.5 py-2">
           {/* The whole name, on as many lines as it needs; the card beside it grows to match */}
           <P className="text-[14px]" fontFamily="Rubik-Medium">

@@ -210,7 +210,7 @@ export const ExerciseDetails = ({
   return (
     <>
       <View className="overflow-hidden rounded-2xl">
-        <Picture exercise={exercise} height={200} />
+        <Picture exercise={exercise} shape="square" />
         <CornerButton
           icon="close"
           label="Close"

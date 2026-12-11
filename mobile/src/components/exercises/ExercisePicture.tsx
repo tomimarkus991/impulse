@@ -115,15 +115,24 @@ const Movement = ({ uris }: { uris: string[] }) => {
 };
 
 /**
+ * The picture's box: a fixed shape, so every phone crops a photo the same way. Photos are shot
+ * 3:2 with the body inside the middle square, so both shapes show the whole body.
+ * - square: screens about one exercise
+ * - card: library cards, 4:3
+ */
+const ASPECT = { square: 1, card: 4 / 3 } as const;
+export type PictureShape = keyof typeof ASPECT;
+
+/**
  * The exercise's photo: the user's own if set, else the library's photos taking turns (with a
  * credit when their licence asks for one), else its pattern colour with its first letter.
  */
 export const Picture = ({
   exercise,
-  height,
+  shape,
 }: {
   exercise: Pick<SelectExercise, "id" | "name" | "pattern" | "image">;
-  height: number;
+  shape: PictureShape;
 }) => {
   // A file check on disk: only when the photo name changes, not on every draw
   const uri = useMemo(() => exerciseImageUri(exercise), [exercise.image]);
@@ -132,7 +141,10 @@ export const Picture = ({
   // No pattern yet while a new exercise is being filled in
   const color = PATTERN_COLOR[exercise.pattern as Pattern] ?? "#3a3a39";
   return (
-    <View style={{ height, backgroundColor: `${color}99` }} className="items-center justify-center">
+    <View
+      style={{ aspectRatio: ASPECT[shape], backgroundColor: `${color}99` }}
+      className="items-center justify-center"
+    >
       {uri ? (
         <Image source={{ uri }} resizeMode="cover" style={fill} accessibilityIgnoresInvertColors />
       ) : photos ? (

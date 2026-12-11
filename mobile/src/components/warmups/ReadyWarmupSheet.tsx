@@ -139,7 +139,7 @@ export const ReadyWarmupSheet = ({
                   style={{ borderTopWidth: 1, borderTopColor: "#2c2c2e" }}
                 >
                   <View className="overflow-hidden rounded-[10px]" style={{ width: 48 }}>
-                    <Picture exercise={exercise} height={48} />
+                    <Picture exercise={exercise} shape="square" />
                   </View>
                   <P className="flex-1 text-[16px] text-white" numberOfLines={2}>
                     {exercise.name}

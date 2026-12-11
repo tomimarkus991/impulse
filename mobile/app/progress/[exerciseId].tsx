@@ -217,7 +217,7 @@ export default function ExerciseProgressScreen() {
     return (
       <ScrollView ref={scrollRef} contentContainerClassName="px-4 pb-10 gap-3">
         <View className="rounded-2xl overflow-hidden">
-          <Picture exercise={{ ...exercise, image: exercise.image ?? null }} height={180} />
+          <Picture exercise={{ ...exercise, image: exercise.image ?? null }} shape="square" />
         </View>
         <MetricChips
           options={metrics.map(m => ({ value: m, label: METRIC_LABEL[m] }))}
