@@ -3,6 +3,7 @@ import { db } from "../../app/_layout";
 import { endLoneSupersets } from "./supersets";
 import { markDataChanged } from "../sync/upload";
 import { newId } from "./ids";
+import { untimeTemplateRows } from "./timedRowsDb";
 import { presetsTable, templateItemsTable, workoutsTable } from "./schema";
 import type { RoutineSetup } from "../workout/addSetup";
 import type { SelectTemplateItem } from "./types";
@@ -63,6 +64,10 @@ export const saveTemplateLayout = (
     for (const { id, ...rest } of changes) {
       tx.update(templateItemsTable).set(rest).where(eq(templateItemsTable.id, id)).run();
     }
+    untimeTemplateRows(
+      tx,
+      changes.map(c => c.id)
+    );
   });
   markDataChanged();
 };
@@ -92,6 +97,7 @@ export const insertTemplateItems = (rows: TemplateItemInput[]) => {
         .values({ ...row, id: ids[i] })
         .run()
     );
+    untimeTemplateRows(tx, ids);
   });
   markDataChanged();
   return ids;
