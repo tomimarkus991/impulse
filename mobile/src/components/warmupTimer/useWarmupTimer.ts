@@ -1,0 +1,258 @@
+import * as Haptics from "expo-haptics";
+import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { skipSet } from "../../db/workoutSession";
+import { logTimedSet, makeWarmupTimed, setWarmupSeconds } from "../../db/warmupTimer";
+import type { LoadStyle } from "../../db/types";
+import { playRestCountdown, startsCountdown } from "../../workout/restSound";
+import {
+  adjust as adjustClock,
+  pause as pauseClock,
+  resume as resumeClock,
+  skip as skipClock,
+  start,
+  tick,
+  type ClockLog,
+  type ClockState,
+} from "../../workout/warmupTimer/clock";
+import { relocate, secondsLeft, stepKey, type Step } from "../../workout/warmupTimer/queue";
+import { clearTimer, loadBreakSec, loadTimer, saveBreakSec, saveTimer } from "../../workout/warmupTimer/store";
+
+const KEEP_AWAKE_TAG = "warmup-timer";
+
+/**
+ * The warm-up timer on the workout screen. Steps come from the screen (rebuilt on every reload);
+ * the clock lives here. `view` is "full" while it runs (and on the done screen), "bar" when paused,
+ * null when off.
+ */
+export const useWarmupTimer = ({
+  workoutId,
+  active,
+  historyReady,
+  steps,
+  allSteps,
+  loadStyleOf,
+  bodyweightKg,
+  reload,
+  onDone,
+}: {
+  workoutId: string;
+  /** The workout is active and can be edited; a finished one never shows the timer */
+  active: boolean;
+  /** Last time's sets have loaded, so the steps have the card's full row counts */
+  historyReady: boolean;
+  /** The steps not done yet */
+  steps: Step[];
+  /** Every step, done ones too, for "3 of 8" */
+  allSteps: Step[];
+  loadStyleOf: (workoutExerciseId: string) => LoadStyle;
+  bodyweightKg: number | null;
+  reload: () => unknown;
+  onDone: () => void;
+}) => {
+  const stepsRef = useRef(steps);
+  stepsRef.current = steps;
+  // Callbacks from the screen change on every render; held in refs so the interval and the done
+  // timeout don't restart after each logged set
+  const loadStyleRef = useRef(loadStyleOf);
+  loadStyleRef.current = loadStyleOf;
+  const reloadRef = useRef(reload);
+  reloadRef.current = reload;
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
+  const clockRef = useRef<ClockState | null>(null);
+  const startedAt = useRef<number>(Date.now());
+  const pausedSteps = useRef<Step[]>(steps);
+  const prevLeft = useRef<number | null>(null);
+  const [clock, setClock] = useState<ClockState | null>(null);
+  const [left, setLeft] = useState(0);
+  const [breakSec, setBreakSecState] = useState(loadBreakSec);
+  const [finished, setFinished] = useState<number | null>(null);
+
+  const writeLogs = useCallback(
+    (logs: ClockLog[]) => {
+      for (const log of logs)
+        logTimedSet(log.workoutExerciseId, log.sides, loadStyleRef.current(log.workoutExerciseId), bodyweightKg);
+      if (logs.length) reloadRef.current();
+    },
+    [bodyweightKg]
+  );
+
+  /** The one place the clock changes: ref, render and saved state */
+  const commit = useCallback(
+    (next: ClockState | null) => {
+      clockRef.current = next;
+      setClock(next);
+      if (next && next.phase !== "done") saveTimer(workoutId, next, startedAt.current);
+      else clearTimer();
+    },
+    [workoutId]
+  );
+
+  // A reopened workout: catch a running timer up to now (logging what ended), then show it paused.
+  // Waits for last time's sets, or a step past the routine's planned sets would look gone
+  useEffect(() => {
+    if (!historyReady) return;
+    const saved = loadTimer(workoutId);
+    if (!saved) return;
+    // Paused, then the workout was finished: the timer is over
+    if (!active) {
+      clearTimer();
+      return;
+    }
+    startedAt.current = saved.startedAt;
+    const now = Date.now();
+    const t = tick(saved.state, stepsRef.current, loadBreakSec(), saved.state.pausedAt ?? now);
+    writeLogs(t.logs);
+    pausedSteps.current = stepsRef.current;
+    setLeft(t.left);
+    commit(t.state.phase === "done" ? null : pauseClock(t.state, now));
+    // Only on opening the workout, once its history is in
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workoutId, historyReady]);
+
+  const runTick = useCallback(() => {
+    const c = clockRef.current;
+    if (!c || c.phase === "done" || c.pausedAt != null) return;
+    const t = tick(c, stepsRef.current, breakSec, Date.now());
+    writeLogs(t.logs);
+    if (t.state.phase === "step" && startsCountdown(prevLeft.current, t.left)) {
+      playRestCountdown();
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    }
+    prevLeft.current = t.left;
+    setLeft(t.left);
+    if (t.state.phase === "done") {
+      commit(t.state);
+      setFinished(Math.round((Date.now() - startedAt.current) / 1000));
+    } else if (t.state.phase !== c.phase || t.state.key !== c.key) commit(t.state);
+    else clockRef.current = t.state;
+  }, [breakSec, commit, writeLogs]);
+
+  const running = !!clock && clock.phase !== "done" && clock.pausedAt == null;
+  useEffect(() => {
+    if (!running) return;
+    runTick();
+    const id = setInterval(runTick, 250);
+    activateKeepAwakeAsync(KEEP_AWAKE_TAG).catch(() => {});
+    return () => {
+      clearInterval(id);
+      deactivateKeepAwake(KEEP_AWAKE_TAG).catch(() => {});
+    };
+  }, [running, runTick]);
+
+  // "Warm-up done · 7:40" for 2 s, then close and go to Main
+  useEffect(() => {
+    if (finished == null) return;
+    const id = setTimeout(() => {
+      setFinished(null);
+      commit(null);
+      onDoneRef.current();
+    }, 2000);
+    return () => clearTimeout(id);
+  }, [finished, commit]);
+
+  const startTimer = () => {
+    makeWarmupTimed(workoutId);
+    reloadRef.current();
+    startedAt.current = Date.now();
+    prevLeft.current = null;
+    const c = start(stepsRef.current, Date.now());
+    setLeft(c.length);
+    commit(c);
+  };
+  const pause = () => {
+    const c = clockRef.current;
+    if (!c) return;
+    pausedSteps.current = stepsRef.current;
+    commit(pauseClock(c, Date.now()));
+  };
+  /**
+   * The clock as it stands now. A paused clock's step may be gone (the workout changed while
+   * paused): it moves to that step again, or the next one left; null when none is left.
+   */
+  const current = (): ClockState | null => {
+    const c = clockRef.current;
+    if (!c || c.pausedAt == null) return c;
+    const key = relocate(pausedSteps.current, c.key, stepsRef.current);
+    if (!key) return null;
+    return key === c.key
+      ? c
+      : { ...start(stepsRef.current.filter(s => stepKey(s) === key), c.pausedAt), pausedAt: c.pausedAt };
+  };
+  const resume = () => {
+    if (clockRef.current?.pausedAt == null) return;
+    const c = current();
+    if (!c) return commit(null);
+    commit(resumeClock(c, Date.now()));
+  };
+  const adjust = (delta: number) => {
+    const c = current();
+    if (!c) return commit(null);
+    const next = adjustClock(c, delta, Date.now());
+    if (next === c) return;
+    const step = stepsRef.current.find(s => stepKey(s) === c.key);
+    if (step) {
+      setWarmupSeconds(step.workoutExerciseId, next.length);
+      reloadRef.current();
+    }
+    commit(next);
+    // A paused clock doesn't tick, so its shown time follows here
+    setLeft(Math.max(1, Math.ceil(next.length - ((next.pausedAt ?? Date.now()) - next.phaseStart) / 1000)));
+  };
+  const skip = () => {
+    const c = current();
+    if (!c) return commit(null);
+    const s = skipClock(c, stepsRef.current, breakSec, Date.now());
+    if (s.skipped) {
+      skipSet(s.skipped);
+      reloadRef.current();
+    }
+    if (s.state.phase === "done") setFinished(Math.round((Date.now() - startedAt.current) / 1000));
+    commit(s.state);
+    if (s.state.phase !== "done") setLeft(s.state.length);
+  };
+  const stop = () => {
+    commit(null);
+    setLeft(0);
+  };
+  const setBreakSec = (sec: number) => {
+    saveBreakSec(sec);
+    setBreakSecState(loadBreakSec());
+  };
+
+  const index = clock ? steps.findIndex(s => stepKey(s) === clock.key) : -1;
+  const inBreak = clock?.phase === "break";
+  // In a break, `left` is the break's; the step after it hasn't started
+  const totalLeft =
+    index < 0 ? 0 : secondsLeft(steps, index, inBreak ? steps[index].seconds : left, breakSec) + (inBreak ? left : 0);
+
+  return {
+    view: !active
+      ? null
+      : finished != null
+        ? ("full" as const)
+        : !clock || clock.phase === "done"
+          ? null
+          : clock.pausedAt != null
+            ? ("bar" as const)
+            : ("full" as const),
+    phase: clock?.phase ?? null,
+    /** Null when the saved step is gone (the bar then shows "Warm-up" and Resume finds the next) */
+    step: index >= 0 ? steps[index] : null,
+    next: index >= 0 ? ((inBreak ? steps[index] : steps[index + 1]) ?? null) : null,
+    position: clock ? allSteps.findIndex(s => stepKey(s) === clock.key) + 1 : 0,
+    total: allSteps.length,
+    left,
+    totalLeft,
+    breakSec,
+    finishedSec: finished,
+    startTimer,
+    pause,
+    resume,
+    adjust,
+    skip,
+    stop,
+    setBreakSec,
+  };
+};
