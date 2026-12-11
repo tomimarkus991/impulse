@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { eq } from "drizzle-orm";
 import { db } from "../../../app/_layout";
 import { loadSession } from "../workoutSession";
+import { logTimedSet, makeWarmupTimed, setWarmupSeconds } from "../warmupTimer";
 import {
   exercisesTable,
   presetsTable,
@@ -67,5 +68,53 @@ describe("a timed row in the session", () => {
     const detail = await loadSession("w");
     const kinds = Object.fromEntries(detail!.exercises.map(e => [e.id, e.exercise.kind]));
     expect(kinds).toEqual({ "we-fysio": "time", "we-plank": "time", "we-squat": "reps" });
+  });
+});
+
+describe("the warm-up timer's writes", () => {
+  const we = (id: string) => db.select().from(workoutExercisesTable).where(eq(workoutExercisesTable.id, id)).all()[0];
+  const ti = (id: string) => db.select().from(templateItemsTable).where(eq(templateItemsTable.id, id)).all()[0];
+
+  it("makeWarmupTimed converts today's and the routine's whole Warm-up, once", () => {
+    seed();
+    makeWarmupTimed("w");
+    expect(we("we-fysio")).toMatchObject({ timed: true, targetMin: 60, targetMax: 60 });
+    expect(we("we-plank")).toMatchObject({ timed: true, targetMin: 30, targetMax: 30 });
+    expect(we("we-squat")).toMatchObject({ timed: false, targetMin: 8 });
+    expect(ti("t-fysio")).toMatchObject({ timed: true, targetMin: 60 });
+    // In the routine only, not in today's workout: still converted, minutes × 60
+    expect(ti("t-bike")).toMatchObject({ timed: true, targetMin: 300, targetMax: 300 });
+    expect(ti("t-squat")).toMatchObject({ timed: false });
+    makeWarmupTimed("w");
+    expect(we("we-fysio").targetMin).toBe(60);
+  });
+
+  it("setWarmupSeconds saves to today and to the matching routine row", () => {
+    seed();
+    makeWarmupTimed("w");
+    setWarmupSeconds("we-fysio", 45);
+    expect(we("we-fysio")).toMatchObject({ targetMin: 45, targetMax: 45 });
+    expect(ti("t-fysio")).toMatchObject({ targetMin: 45, targetMax: 45 });
+  });
+
+  it("a workout without a routine saves to today only", () => {
+    seed();
+    db.update(workoutsTable).set({ presetId: null }).where(eq(workoutsTable.id, "w")).run();
+    makeWarmupTimed("w");
+    setWarmupSeconds("we-fysio", 45);
+    expect(we("we-fysio").targetMin).toBe(45);
+    expect(ti("t-fysio")).toMatchObject({ timed: false, targetMin: 20 });
+  });
+
+  it("logTimedSet logs seconds-only segments, one side or both", async () => {
+    seed();
+    logTimedSet("we-fysio", [{ side: "both", seconds: 58 }], "bodyweight", 80);
+    logTimedSet("we-plank", [{ side: "left", seconds: 30 }, { side: "right", seconds: 25 }], "bodyweight", 80);
+    const detail = await loadSession("w");
+    const f = detail!.exercises.find(e => e.id === "we-fysio")!;
+    expect(f.sets[0]).toMatchObject({ warmup: false, skipped: false });
+    expect(f.sets[0].segments).toMatchObject([{ side: "both", reps: null, seconds: 58 }]);
+    const p = detail!.exercises.find(e => e.id === "we-plank")!;
+    expect(p.sets[0].segments.map(s => [s.side, s.seconds])).toEqual([["left", 30], ["right", 25]]);
   });
 });

@@ -1,0 +1,134 @@
+import { and, asc, eq } from "drizzle-orm";
+import { db } from "../../app/_layout";
+import { markDataChanged } from "../sync/upload";
+import { toTimedTarget } from "../workout/timedRows";
+import type { StepSide } from "../workout/warmupTimer/queue";
+import { confirmSet } from "./workoutSession";
+import { exercisesTable, templateItemsTable, workoutExercisesTable, workoutsTable } from "./schema";
+import type { LoadStyle } from "./types";
+
+const presetOf = (workoutId: string) =>
+  db.select({ presetId: workoutsTable.presetId }).from(workoutsTable).where(eq(workoutsTable.id, workoutId)).all()[0]
+    ?.presetId ?? null;
+
+/**
+ * Start warm-up, the first time: every Warm-up row of the workout and of its routine that isn't
+ * timed yet becomes timed, its target converted to seconds (spec 2.3).
+ */
+export const makeWarmupTimed = (workoutId: string) => {
+  const presetId = presetOf(workoutId);
+  db.transaction(tx => {
+    const today = tx
+      .select({ row: workoutExercisesTable, kind: exercisesTable.kind })
+      .from(workoutExercisesTable)
+      .innerJoin(exercisesTable, eq(exercisesTable.id, workoutExercisesTable.exerciseId))
+      .where(
+        and(
+          eq(workoutExercisesTable.workoutId, workoutId),
+          eq(workoutExercisesTable.section, "warmup"),
+          eq(workoutExercisesTable.timed, false)
+        )
+      )
+      .all();
+    for (const { row, kind } of today)
+      tx.update(workoutExercisesTable)
+        .set({ timed: true, ...toTimedTarget(kind, row.targetMin, row.targetMax) })
+        .where(eq(workoutExercisesTable.id, row.id))
+        .run();
+    if (presetId == null) return;
+    const routine = tx
+      .select({ row: templateItemsTable, kind: exercisesTable.kind })
+      .from(templateItemsTable)
+      .innerJoin(exercisesTable, eq(exercisesTable.id, templateItemsTable.exerciseId))
+      .where(
+        and(
+          eq(templateItemsTable.presetId, presetId),
+          eq(templateItemsTable.section, "warmup"),
+          eq(templateItemsTable.timed, false)
+        )
+      )
+      .all();
+    for (const { row, kind } of routine)
+      tx.update(templateItemsTable)
+        .set({ timed: true, ...toTimedTarget(kind, row.targetMin, row.targetMax) })
+        .where(eq(templateItemsTable.id, row.id))
+        .run();
+  });
+  markDataChanged();
+};
+
+/**
+ * − / + 5 s: the row's new seconds, today and in its routine. The routine row is matched by order:
+ * the n-th Warm-up row with this exercise today is the routine's n-th one.
+ */
+export const setWarmupSeconds = (workoutExerciseId: string, seconds: number) => {
+  db.transaction(tx => {
+    const we = tx.select().from(workoutExercisesTable).where(eq(workoutExercisesTable.id, workoutExerciseId)).all()[0];
+    if (!we) return;
+    tx.update(workoutExercisesTable)
+      .set({ targetMin: seconds, targetMax: seconds })
+      .where(eq(workoutExercisesTable.id, workoutExerciseId))
+      .run();
+    const presetId = tx
+      .select({ presetId: workoutsTable.presetId })
+      .from(workoutsTable)
+      .where(eq(workoutsTable.id, we.workoutId))
+      .all()[0]?.presetId;
+    if (presetId == null) return;
+    const nth = tx
+      .select({ id: workoutExercisesTable.id })
+      .from(workoutExercisesTable)
+      .where(
+        and(
+          eq(workoutExercisesTable.workoutId, we.workoutId),
+          eq(workoutExercisesTable.section, "warmup"),
+          eq(workoutExercisesTable.exerciseId, we.exerciseId)
+        )
+      )
+      .orderBy(asc(workoutExercisesTable.position))
+      .all()
+      .findIndex(r => r.id === workoutExerciseId);
+    const item = tx
+      .select({ id: templateItemsTable.id })
+      .from(templateItemsTable)
+      .where(
+        and(
+          eq(templateItemsTable.presetId, presetId),
+          eq(templateItemsTable.section, "warmup"),
+          eq(templateItemsTable.exerciseId, we.exerciseId)
+        )
+      )
+      .orderBy(asc(templateItemsTable.position))
+      .all()[nth];
+    if (item)
+      tx.update(templateItemsTable)
+        .set({ targetMin: seconds, targetMax: seconds })
+        .where(eq(templateItemsTable.id, item.id))
+        .run();
+  });
+  markDataChanged();
+};
+
+/** A set the timer finished: seconds only, one segment per side */
+export const logTimedSet = (
+  workoutExerciseId: string,
+  sides: { side: StepSide; seconds: number }[],
+  loadStyle: LoadStyle,
+  bodyweightKg: number | null
+) =>
+  confirmSet(
+    workoutExerciseId,
+    {
+      warmup: false,
+      segments: sides.map(s => ({
+        kind: "full",
+        side: s.side,
+        reps: null,
+        seconds: s.seconds,
+        loadKg: null,
+        bands: [],
+      })),
+    },
+    loadStyle,
+    bodyweightKg
+  );
