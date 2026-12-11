@@ -1,0 +1,109 @@
+import React from "react";
+import { View } from "react-native";
+import Animated, { Easing, FadeIn, FadeOut } from "react-native-reanimated";
+import { Picture } from "../exercises/ExercisePicture";
+import { P } from "../P";
+import { RealButton } from "../ui/RealButton";
+import { WARMUP_ORANGE } from "../warmups/ReadyWarmupCard";
+import { clockText, sideText, type WarmupTimerProps } from "./WarmupPlayer";
+
+/**
+ * The paused warm-up timer, pinned over the workout list: the step's picture, name, "Left side ·
+ * 3 of 8" and the frozen clock, then −5 s, Resume, +5 s and Skip. When the saved step is gone it
+ * shows "Warm-up · paused" and Resume finds the next step.
+ */
+export const WarmupBar = ({
+  exerciseOf,
+  phase,
+  step,
+  next,
+  position,
+  total,
+  left,
+  resume,
+  adjust,
+  skip,
+}: WarmupTimerProps) => {
+  const inBreak = phase === "break";
+  // In a break the coming step is `next`
+  const shown = inBreak ? next : step;
+  const exercise = shown ? exerciseOf(shown.exerciseId) : undefined;
+  const side = shown ? sideText(shown) : null;
+  const sub = [inBreak ? "Break" : null, side, `${position} of ${total}`]
+    .filter(Boolean)
+    .join(" · ");
+
+  return (
+    <Animated.View
+      entering={FadeIn.duration(220).easing(Easing.out(Easing.cubic))}
+      exiting={FadeOut.duration(150)}
+      className="gap-3 rounded-2xl bg-[#1c1c1e] px-3 py-3"
+      style={{
+        shadowColor: "#000",
+        shadowOpacity: 0.45,
+        shadowRadius: 12,
+        shadowOffset: { width: 0, height: 6 },
+        elevation: 8,
+      }}
+    >
+      {shown ? (
+        <View className="flex-row items-center gap-3">
+          <View className="overflow-hidden rounded-xl" style={{ width: 44, height: 44 }}>
+            {exercise && <Picture exercise={exercise} height={44} />}
+          </View>
+          <View className="flex-1">
+            <P className="text-[16px] text-white" fontFamily="Rubik-SemiBold" numberOfLines={1}>
+              {exercise?.name ?? "Warm-up"}
+            </P>
+            <P className="text-[13px] text-[#a1a1a6]" numberOfLines={1}>
+              {sub}
+            </P>
+          </View>
+          <P
+            className="text-[24px] text-white"
+            fontFamily="Rubik-ExtraBold"
+            style={{ fontVariant: ["tabular-nums"] }}
+          >
+            {clockText(left)}
+          </P>
+        </View>
+      ) : (
+        <P className="text-[16px] text-white" fontFamily="Rubik-SemiBold">
+          Warm-up · paused
+        </P>
+      )}
+      <View className="flex-row items-center gap-2">
+        {/* − / + hide in a break, as on the player; Resume takes their room */}
+        {!inBreak && (
+          <RealButton
+            variant="neutral"
+            size="pillSm"
+            icon="remove"
+            title="5 s"
+            accessibilityLabel="5 seconds less"
+            onPress={() => adjust(-5)}
+          />
+        )}
+        <RealButton
+          className="flex-1"
+          size="pillSm"
+          color={WARMUP_ORANGE}
+          icon="play"
+          title="Resume"
+          onPress={resume}
+        />
+        {!inBreak && (
+          <RealButton
+            variant="neutral"
+            size="pillSm"
+            icon="add"
+            title="5 s"
+            accessibilityLabel="5 seconds more"
+            onPress={() => adjust(5)}
+          />
+        )}
+        <RealButton variant="neutral" size="pillSm" icon="skip" title="Skip" onPress={skip} />
+      </View>
+    </Animated.View>
+  );
+};
