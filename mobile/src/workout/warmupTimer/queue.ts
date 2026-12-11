@@ -1,0 +1,71 @@
+import { MAX_TARGET } from "../formatTarget";
+import { DEFAULT_TIMED_SEC } from "../timedRows";
+
+export type StepSide = "both" | "left" | "right";
+
+/** One countdown: a set of a Warm-up row, or one side of a per-side set */
+export type Step = {
+  workoutExerciseId: string;
+  exerciseId: string;
+  /** 1-based, among the card's rows */
+  setNumber: number;
+  setsTotal: number;
+  side: StepSide;
+  seconds: number;
+};
+
+/** A Warm-up row as the timer needs it, in the card order */
+export type QueueRow = {
+  id: string;
+  exerciseId: string;
+  perSide: boolean;
+  /** The card's set rows (its own count, at least 1) */
+  rowCount: number;
+  /** Sets already logged or skipped */
+  doneCount: number;
+  seconds: number;
+};
+
+export const stepKey = (s: Pick<Step, "workoutExerciseId" | "setNumber" | "side">) =>
+  `${s.workoutExerciseId}:${s.setNumber}:${s.side}`;
+
+/** A timed row's seconds per set: its top, else its bottom; none or "max" gets 30 s */
+export const rowSeconds = (min: number | null, max: number | null) => {
+  const n = max === MAX_TARGET ? null : (max ?? min);
+  return n && n > 0 ? n : DEFAULT_TIMED_SEC;
+};
+
+export const buildSteps = (rows: QueueRow[]): Step[] =>
+  rows.flatMap(r => {
+    const sides: StepSide[] = r.perSide ? ["left", "right"] : ["both"];
+    const steps: Step[] = [];
+    for (let n = r.doneCount + 1; n <= r.rowCount; n++)
+      for (const side of sides)
+        steps.push({
+          workoutExerciseId: r.id,
+          exerciseId: r.exerciseId,
+          setNumber: n,
+          setsTotal: r.rowCount,
+          side,
+          seconds: r.seconds,
+        });
+    return steps;
+  });
+
+/** Seconds to the end: what's left of `steps[index]`, every later step, and a break before each */
+export const secondsLeft = (steps: Step[], index: number, left: number, breakSec: number) => {
+  const later = steps.slice(index + 1);
+  return left + later.reduce((sum, s) => sum + s.seconds, 0) + later.length * breakSec;
+};
+
+/**
+ * The step to carry on with after the list was rebuilt: `key` itself when it's still there, else
+ * the first later step (in the old order) that is. Null when none is left.
+ */
+export const relocate = (before: Step[], key: string, after: Step[]) => {
+  const keys = new Set(after.map(stepKey));
+  if (keys.has(key)) return key;
+  const from = before.findIndex(s => stepKey(s) === key);
+  const next = before.slice(from + 1).find(s => keys.has(stepKey(s)));
+  return next ? stepKey(next) : null;
+};
