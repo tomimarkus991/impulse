@@ -18,7 +18,7 @@ const DIGEST_DATA_TYPE = "daily-digest";
 
 export const setupNotifications = async () => {
   Notifications.setNotificationHandler({
-    // In the app the rest bar beeps and vibrates instead, so rest notifications stay hidden and silent
+    // In the app the rest bar beeps instead, so rest notifications stay hidden and silent
     handleNotification: async notification => {
       const isRest = notification.request.content.data?.type === REST_NOTIFICATION_TYPE;
       return {

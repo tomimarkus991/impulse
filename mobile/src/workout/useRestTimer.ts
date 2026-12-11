@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AppState, Vibration } from "react-native";
+import { AppState } from "react-native";
 import { hasNativeRestSound } from "../../modules/workout-notification";
 import { remainingSec } from "./restTimer";
 import { playRestCountdown, startsCountdown } from "./restSound";
@@ -12,8 +12,8 @@ import {
 
 /**
  * The stored rest timer as a ticking countdown. With `watch`, it also plays the 2-1-0 beeps (app
- * open only; when it's closed the rest notification plays them), vibrates and clears the timer at 0.
- * Only the app-wide RestTimerWatcher passes `watch`, so the buzz happens on any screen, once.
+ * open only; when it's closed the rest notification plays them) and clears the timer at 0.
+ * Only the app-wide RestTimerWatcher passes `watch`, so this happens on any screen, once.
  */
 export const useRestTimer = (watch = false) => {
   const [timer, setTimer] = useState<StoredRestTimer | null>(getStoredRestTimer);
@@ -48,9 +48,6 @@ export const useRestTimer = (watch = false) => {
 
   useEffect(() => {
     if (!watch || !timer || left > 0) return;
-    // Buzz only when it just ran out with the app open; a timer that expired while closed clears silently
-    const justEnded = Date.now() - Date.parse(timer.endsAt) < 2000;
-    if (justEnded && AppState.currentState === "active") Vibration.vibrate([0, 400, 200, 400]);
     // Ran to the end: its length is the rest before the next set
     endRestTimer();
   }, [watch, timer, left]);
