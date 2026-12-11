@@ -1,19 +1,12 @@
 import { useEffect, useState } from "react";
 import { Directory, File, Paths } from "expo-file-system";
-import { libraryPhotos, photoCredit, type LibraryPhoto } from "./seed/library";
+import { libraryPhotos, photoCredit, photoFileName, type LibraryPhoto } from "./seed/library";
 
 // The cache folder: the phone may clear it, and the photos then download again
 const photoDir = () => new Directory(Paths.cache, "library-photos");
 
-/**
- * The cached file of a photo. free-exercise-db's keep their old names ("Dips-0.jpg"), so photos
- * cached before wger came along still count.
- */
-const fileOf = (photo: LibraryPhoto) => {
-  const fedb = photo.url.match(/\/exercises\/([^/]+)\/(\d+)\.jpg$/);
-  const name = fedb ? `${fedb[1]}-${fedb[2]}.jpg` : `${photo.source}-${photo.url.split("/").pop()}`;
-  return new File(photoDir(), name);
-};
+/** The cached file of a photo */
+const fileOf = (photo: LibraryPhoto) => new File(photoDir(), photoFileName(photo));
 
 /** One download per photo, however many cards ask for it at once */
 const downloading = new Map<string, Promise<string>>();

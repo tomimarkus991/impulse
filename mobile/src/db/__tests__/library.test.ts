@@ -6,6 +6,8 @@ import {
   licenseName,
   licenseUrl,
   photoCredit,
+  photoFileName,
+  photosOf,
 } from "../seed/library";
 import seed from "../seed/exercises.json";
 
@@ -189,5 +191,42 @@ describe("library photos", () => {
   });
   it("has none for an exercise without a match", () => {
     expect(libraryPhotos(id("Front lever"))).toEqual([]);
+  });
+});
+
+describe("Impulse's own photos", () => {
+  const own = (id: string, n: number, v: string) =>
+    `https://imagedelivery.net/HASH/impulse/exercises/${id}/${n}/public?v=${v}`;
+  const dip = seed.find(e => e.name === "Dip")!;
+
+  it("replace free-exercise-db's and wger's, in order, without a credit", () => {
+    const photos = photosOf({ ...dip, pictures: [own(dip.id, 1, "aa"), own(dip.id, 2, "bb")] });
+    expect(photos.map(p => p.url)).toEqual([own(dip.id, 1, "aa"), own(dip.id, 2, "bb")]);
+    expect(photos.every(p => p.source === "impulse")).toBe(true);
+    expect(photoCredit(photos)).toBeNull();
+  });
+  it("leave the library's photos when there are none", () => {
+    expect(photosOf({ ...dip, pictures: [] })).toEqual(photosOf(dip));
+  });
+  it("are cached under the exercise, the photo's place and its version", () => {
+    const [photo] = photosOf({ ...dip, pictures: [own("ex-1", 2, "3f9a1c0d")] });
+    expect(photoFileName(photo)).toBe("impulse-ex-1-2-3f9a1c0d.webp");
+  });
+  it("get a new file name when the photo is replaced", () => {
+    const [a] = photosOf({ ...dip, pictures: [own("ex-1", 1, "aaaa")] });
+    const [b] = photosOf({ ...dip, pictures: [own("ex-1", 1, "bbbb")] });
+    expect(photoFileName(a)).not.toBe(photoFileName(b));
+  });
+  it("keep free-exercise-db's and wger's cache names", () => {
+    expect(photosOf(dip).map(photoFileName)).toEqual([
+      "Parallel_Bar_Dip-0.jpg",
+      "Parallel_Bar_Dip-1.jpg",
+    ]);
+    const legRaise = seed.find(e => e.name === "Leg raise")!;
+    expect(
+      photosOf(legRaise)
+        .map(photoFileName)
+        .every(n => n.startsWith("wger-"))
+    ).toBe(true);
   });
 });
