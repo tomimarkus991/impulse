@@ -108,7 +108,7 @@ export const WeekEventCard = ({
             </P>
             {subline && (
               <View className="flex-row items-center gap-1 mt-0.5">
-                {icon && <Icon name={icon} size={14} />}
+                {icon && <Icon name={icon} size={18} />}
                 <P
                   className="flex-shrink text-sm"
                   fontFamily="Rubik-Medium"

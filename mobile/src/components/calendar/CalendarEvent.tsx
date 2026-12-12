@@ -72,8 +72,8 @@ export const CalendarEvent = ({ onPress, ...event }: Props) => {
             style={{ gap: 2 }}
             accessible={false}
           >
-            {icon && <Icon name={icon} size={14} />}
-            {unwell && <Icon name="unwell" size={14} accessibilityLabel="Unwell" />}
+            {icon && <Icon name={icon} size={16} />}
+            {unwell && <Icon name="unwell" size={16} accessibilityLabel="Unwell" />}
             {readiness && (
               // A dark backing so the battery reads on any pill colour; below 16px its fill vanishes
               <View style={{ backgroundColor: "#121212", borderRadius: 4, padding: 1.5 }}>
