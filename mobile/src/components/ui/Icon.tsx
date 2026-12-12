@@ -650,8 +650,118 @@ const OBJECTS = {
         <Rect x={17.1} y={5.5} width={3.4} height={12} rx={1.7} fill={a} />
         <Rect x={20.9} y={8} width={3.4} height={10} rx={1.7} fill={a} />
         <Rect x={9.5} y={12.5} width={14.8} height={9} rx={3.5} fill={a} />
-        <Rect x={5.2} y={12} width={3.4} height={8} rx={1.7} fill={a} transform="rotate(-30 6.9 16)" />
+        <Rect
+          x={5.2}
+          y={12}
+          width={3.4}
+          height={8}
+          rx={1.7}
+          fill={a}
+          transform="rotate(-30 6.9 16)"
+        />
         <Path d="M4 27c2.5-2 5.5-2 8 0s5.5 2 8 0 5.5-2 8 0" stroke={b} strokeWidth={2.6} {...S} />
+      </G>
+    ),
+  },
+  pain: {
+    // A sharp burst in red, apart from the tan plaster of an injury
+    tones: [...RED],
+    draw: ({ a, b }) => (
+      <G>
+        <Path
+          d="M16.0 2.0L18.9 9.1L25.9 6.1L22.9 13.1L30.0 16.0L22.9 18.9L25.9 25.9L18.9 22.9L16.0 30.0L13.1 22.9L6.1 25.9L9.1 18.9L2.0 16.0L9.1 13.1L6.1 6.1L13.1 9.1z"
+          fill={a}
+          stroke={a}
+          strokeWidth={1.5}
+          strokeLinejoin="round"
+        />
+        <Path
+          d="M16.0 8.0L17.7 11.8L21.7 10.3L20.2 14.3L24.0 16.0L20.2 17.7L21.7 21.7L17.7 20.2L16.0 24.0L14.3 20.2L10.3 21.7L11.8 17.7L8.0 16.0L11.8 14.3L10.3 10.3L14.3 11.8z"
+          fill={b}
+          stroke={b}
+          strokeWidth={1}
+          strokeLinejoin="round"
+        />
+      </G>
+    ),
+  },
+  off: {
+    // Feels off: unsettled waves rather than a hurt
+    tones: [...INDIGO],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M4 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0 4 2 6 0" stroke={b} strokeWidth={3} {...S} />
+        <Path
+          d="M4 16c2-2.5 4-2.5 6 0s4 2.5 6 0 4-2.5 6 0 4 2.5 6 0"
+          stroke={a}
+          strokeWidth={3}
+          {...S}
+        />
+        <Path d="M4 23c2-2 4-2 6 0s4 2 6 0 4-2 6 0 4 2 6 0" stroke={b} strokeWidth={3} {...S} />
+      </G>
+    ),
+  },
+  shield: {
+    tones: [...BLUE],
+    draw: ({ a, b, ink }) => (
+      <G>
+        <Path d="M16 3l11 4v8c0 7-5 12-11 14C10 27 5 22 5 15V7z" fill={a} />
+        <Path d="M16 3v26C10 27 5 22 5 15V7z" fill={b} opacity={0.55} />
+        <Path d="M11 16l3.5 3.5L21 13" stroke={ink} strokeWidth={3} {...S} />
+      </G>
+    ),
+  },
+  thermometer: {
+    tones: [RED[0], "#ffd9d6"],
+    draw: ({ a, b }) => (
+      <G>
+        <Rect x={12.5} y={3} width={7} height={18} rx={3.5} fill={b} />
+        <Circle cx={16} cy={23} r={6} fill={a} />
+        <Rect x={14.6} y={10} width={2.8} height={12} rx={1.4} fill={a} />
+        <Path d="M22.5 7h3M22.5 11h3M22.5 15h3" stroke={b} strokeWidth={2} strokeLinecap="round" />
+      </G>
+    ),
+  },
+  moon: {
+    tones: [...INDIGO],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M18 6.5A11 11 0 1 0 27 22 9 9 0 0 1 18 6.5z" fill={a} />
+        <Path d="M22 3.5h5l-5 5.5h5" stroke={b} strokeWidth={2.4} {...S} />
+      </G>
+    ),
+  },
+  trophy: {
+    tones: [...YELLOW],
+    draw: ({ a, b }) => (
+      <G>
+        <Path
+          d="M9.5 7H5.5v2.5a4.5 4.5 0 0 0 4.5 4.5M22.5 7h4v2.5a4.5 4.5 0 0 1-4.5 4.5"
+          stroke={b}
+          strokeWidth={2.6}
+          {...S}
+        />
+        <Path d="M9 4h14v8a7 7 0 0 1-14 0z" fill={a} />
+        <Rect x={14.5} y={18} width={3} height={5} fill={b} />
+        <Rect x={9.5} y={22} width={13} height={6} rx={2} fill={a} />
+      </G>
+    ),
+  },
+  star: {
+    tones: [...YELLOW],
+    draw: ({ a, b }) => (
+      <G>
+        <Path
+          d="M16.0 3.5L19.5 12.1L28.8 12.8L21.7 18.9L23.9 27.9L16.0 23.0L8.1 27.9L10.3 18.9L3.2 12.8L12.5 12.1z"
+          fill={a}
+          stroke={a}
+          strokeWidth={2}
+          strokeLinejoin="round"
+        />
+        <Path
+          d="M16.0 10.0L17.8 14.5L22.7 14.8L18.9 18.0L20.1 22.7L16.0 20.1L11.9 22.7L13.1 18.0L9.3 14.8L14.2 14.5z"
+          fill={b}
+        />
       </G>
     ),
   },
