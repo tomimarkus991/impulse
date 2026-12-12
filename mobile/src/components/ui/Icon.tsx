@@ -659,6 +659,34 @@ const OBJECTS = {
       </G>
     ),
   },
+  unwell: {
+    // Blanket and tea: someone wrapped up with a mug, for feeling unwell rather than a hurt spot
+    tones: ["#64D2FF", "#f5c9a8", "#8E8E93", "#E5E5E7"],
+    draw: ({ a, b, c, ink }) => (
+      <G>
+        <Path d="M4 30L6 17Q13 11 20 17L22 30z" fill={a} />
+        <Path d="M7.5 15.5Q13 6 18.5 15.5" fill="none" stroke={a} strokeWidth={3} />
+        <Circle cx={13} cy={12} r={4.4} fill={b} />
+        <Path d="M8.6 12a4.4 4.4 0 0 1 8.8 0c-1.7-1.9-5.6-2.3-8.8 0z" fill={c} />
+        <Path
+          d="M9 21l4 3 4-3"
+          stroke="#b3e9ff"
+          strokeWidth={1.4}
+          fill="none"
+          strokeLinecap="round"
+        />
+        <Rect x={20} y={20} width={7.5} height={8} rx={1.8} fill={ink} />
+        <Path d="M27.5 22.2h1a1.8 1.8 0 0 1 0 3.6h-1" stroke={ink} strokeWidth={1.6} fill="none" />
+        <Path
+          d="M22 18q-1-1.5 0-3M25.3 18q-1-1.5 0-3"
+          stroke={c}
+          strokeWidth={1.4}
+          fill="none"
+          strokeLinecap="round"
+        />
+      </G>
+    ),
+  },
   pain: {
     // A sharp burst in red, apart from the tan plaster of an injury
     tones: [...RED],

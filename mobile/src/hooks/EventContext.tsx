@@ -1,4 +1,6 @@
-import React, { createContext, useContext, useState, ReactNode } from "react";
+import React, { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { loadUnwellLogs, onBodyLogChange } from "../db/bodyLog";
+import { inSpans, unwellSpan } from "../workout/unwellOffer";
 import { SelectEvent, SelectPreset } from "../db/types";
 import { loadWorkoutStatuses } from "../db/workoutSession";
 import { syncUnfinishedReminder } from "../workout/unfinishedReminder";
@@ -19,7 +21,11 @@ type ContextType = {
   /** eventId → effort (RPE) 1–10, only where one was picked; reloaded with the statuses */
   workoutRpe: Map<number, number>;
   reloadWorkoutStatus: () => Promise<void>;
+  /** Whether a yyyy-MM-dd day is covered by an Unwell log, for the pills' blanket icon */
+  isUnwellDay: (day: string) => boolean;
 };
+
+type Span = { from: string; to: string };
 
 const Context = createContext<ContextType | undefined>(undefined);
 
@@ -30,6 +36,22 @@ export const EventProvider = ({ children }: { children: ReactNode }) => {
   const [workoutStatus, setWorkoutStatus] = useState<Map<number, string>>(new Map());
   const [workoutReadiness, setWorkoutReadiness] = useState<Map<number, number>>(new Map());
   const [workoutRpe, setWorkoutRpe] = useState<Map<number, number>>(new Map());
+  const [unwellSpans, setUnwellSpans] = useState<Span[]>([]);
+
+  // Unwell logs are few; loaded whole and again whenever a body log changes or is restored
+  useEffect(() => {
+    let live = true;
+    const load = () =>
+      loadUnwellLogs()
+        .then(logs => live && setUnwellSpans(logs.map(l => unwellSpan(l, new Date()))))
+        .catch(e => console.warn("Failed to load Unwell logs", e));
+    load();
+    const off = onBodyLogChange(load);
+    return () => {
+      live = false;
+      off();
+    };
+  }, [dataVersion]);
 
   // Every start, finish and discard reloads the statuses, so the 6-hour reminder follows here too,
   // and a planned day's light version offer goes once its workout is started (or comes back)
@@ -61,6 +83,7 @@ export const EventProvider = ({ children }: { children: ReactNode }) => {
         workoutReadiness,
         workoutRpe,
         reloadWorkoutStatus,
+        isUnwellDay: day => inSpans(unwellSpans, day),
       }}
     >
       {children}

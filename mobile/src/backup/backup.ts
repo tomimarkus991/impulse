@@ -13,11 +13,12 @@ import type {
   SelectWorkoutSet,
   SelectWorkoutSetSegment,
 } from "../db/types";
+import { SEVERITIES } from "../workout/bodyLog";
 import { MASSAGE_TYPES } from "../workout/massage";
 import { sourceByDate } from "../workout/source";
 
 export const BACKUP_APP = "impulse";
-export const BACKUP_VERSION = 7;
+export const BACKUP_VERSION = 8;
 
 export type WorkoutData = {
   equipment: SelectEquipment[];
@@ -37,7 +38,7 @@ export type Backup = WorkoutData & {
   app: typeof BACKUP_APP;
   version: typeof BACKUP_VERSION;
   /** Version of the parsed file. Restore reseeds exercises after a v1 file. Not serialised meaningfully. */
-  sourceVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  sourceVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
   exportedAt: string;
   events: SelectEvent[];
   presets: SelectPreset[];
@@ -427,8 +428,8 @@ const parseGuardrailAction = (value: unknown, i: number): SelectGuardrailAction 
   };
 };
 
-// Massage since version 7
-const BODY_LOG_KINDS = ["pain", "off", "massage"];
+// Massage since version 7, unwell since version 8
+const BODY_LOG_KINDS = ["pain", "off", "massage", "unwell"];
 const BODY_LOG_STATUSES = ["ongoing", "gone"];
 
 const parseBodyLog = (value: unknown, i: number): SelectBodyLog => {
@@ -450,6 +451,10 @@ const parseBodyLog = (value: unknown, i: number): SelectBodyLog => {
     return fail(`Body log ${i + 1} has an unknown massage type`);
   if (intensity != null && !(Number.isInteger(intensity) && intensity >= 1 && intensity <= 5))
     return fail(`Body log ${i + 1} has an intensity outside 1-5`);
+  // Absent before version 8: null, as for every log but Unwell
+  const severity = str(r.severity);
+  if (severity != null && !(SEVERITIES as readonly string[]).includes(severity))
+    return fail(`Body log ${i + 1} has an unknown severity`);
   return {
     id: r.id as string,
     date: r.date as string,
@@ -461,6 +466,7 @@ const parseBodyLog = (value: unknown, i: number): SelectBodyLog => {
     goneOn: str(r.goneOn),
     massageType,
     intensity,
+    severity,
   };
 };
 
@@ -492,7 +498,8 @@ export const parseBackup = (text: string): Backup => {
     data.version !== 4 &&
     data.version !== 5 &&
     data.version !== 6 &&
-    data.version !== 7
+    data.version !== 7 &&
+    data.version !== 8
   ) {
     return fail(`Unsupported backup version ${data.version}`);
   }

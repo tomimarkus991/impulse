@@ -1,0 +1,1 @@
+ALTER TABLE `body_log` ADD `severity` text;
