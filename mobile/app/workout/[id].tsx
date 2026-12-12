@@ -991,6 +991,15 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   /** Each card's top inside the list (under the hero), by its first member's id */
   const cardTops = useRef(new Map<string, number>());
+  /** The light version offer's top inside the list, while it shows */
+  const offerTop = useRef<number | null>(null);
+  /** Set when Unwell is saved mid-workout and the offer isn't laid out yet: it scrolls once it is */
+  const scrollToOffer = useRef(false);
+  const scrollOfferIntoView = (top: number) =>
+    scrollRef.current?.scrollTo({
+      y: Math.max(0, heroHeight + top - insets.top - SLIM_BAR_HEIGHT - 12),
+      animated: true,
+    });
   /** After a move in the ••• menu: scroll so the moved card sits just under the slim bar */
   const scrollToCard = (exerciseId: string) =>
     // After the cards have glided to their new places (GLIDE is 450 ms)
@@ -1174,13 +1183,15 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
 
   /**
    * Logs a new set, or changes `setId`. `warmupRest` is set for a warm-up planned by the warm-up
-   * box: it rests that long, where a warm-up marked by hand rests not at all.
+   * box: it rests that long, where a warm-up marked by hand rests not at all. `noRest` is for an
+   * ended activity clock: climbing or a run needs no rest timer after it.
    */
   const save = async (
     we: SessionExercise,
     draft: SetDraft,
     setId?: string,
-    warmupRest?: number
+    warmupRest?: number,
+    noRest = false
   ) => {
     const loadStyle = we.exercise.loadStyle as LoadStyle;
     let newId: string | undefined;
@@ -1188,7 +1199,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       updateSet(setId, draft, loadStyle, workout.bodyweightKg);
     } else {
       // Worked out before the confirm, from the sets as they were
-      const rest = restAfterLog(we, draft, warmupRest);
+      const rest = noRest ? null : restAfterLog(we, draft, warmupRest);
       // The rest timer that ran before this set, if it belongs to this exercise or its superset
       const restSec = restForSet(takeLastRest(), we.id, detail.exercises);
       newId = confirmSet(we.id, draft, loadStyle, workout.bodyweightKg, restSec);
@@ -1268,7 +1279,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     const seconds = loggedSeconds(we.exercise.kind, elapsedSec(clock, Date.now()));
     setActivityClock(null);
     const draft = runDraft(null, seconds, null);
-    const setId = await save(we, draft);
+    const setId = await save(we, draft, undefined, undefined, true);
     // The time is in already: closing the sheet keeps it
     if (we.exercise.kind === "distance" && setId) setEditing({ we, setId, draft });
   };
@@ -1738,18 +1749,29 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
               </View>
             )}
             {isActive && version === "full" && lightOptions.some(o => o.example) && (
-              <View className="mb-4">
+              <View
+                className="mb-4"
+                onLayout={e => {
+                  offerTop.current = e.nativeEvent.layout.y;
+                  // Saved Unwell from a skipped set: bring its offer into view
+                  if (!scrollToOffer.current) return;
+                  scrollToOffer.current = false;
+                  scrollOfferIntoView(e.nativeEvent.layout.y);
+                }}
+              >
                 <LightVersionOffer
                   options={lightOptions}
                   title={offerWords?.title}
                   sub={offerWords?.sub}
-                  onShow={unwell.markShown}
                   onUse={v => {
+                    // Answered: it doesn't come back on this workout. Left unanswered, it stays
+                    unwell.markShown();
                     setLightOffer(null);
                     unwell.clear();
                     switchVersion(v, "Light version on");
                   }}
                   onKeep={() => {
+                    unwell.markShown();
                     setLightOffer(null);
                     unwell.clear();
                   }}
@@ -1814,7 +1836,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                     </View>
                   )}
                   {header && (
-                    <View className="flex-row items-center justify-between pb-2 pl-9">
+                    <View className="flex-row flex-wrap items-center justify-between gap-y-2 pb-2 pl-9">
                       <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">
                         {SECTION_LABEL[header as keyof typeof SECTION_LABEL] ?? header}
                       </P>
@@ -2221,8 +2243,10 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             saveUnwell(u);
             setSkipWhy(null);
             unwell.saved(u);
-            // The offer sits above the cards
-            scrollRef.current?.scrollTo({ y: 0, animated: true });
+            // The offer sits above the cards: scroll to it now if it shows, else once it does
+            if (offerTop.current != null && lightOptions.some(o => o.example))
+              scrollOfferIntoView(offerTop.current);
+            else scrollToOffer.current = true;
           }}
         />
       )}

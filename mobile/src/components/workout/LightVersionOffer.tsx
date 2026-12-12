@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { Pressable, View } from "react-native";
 import Animated, { Easing, FadeInDown, FadeOut } from "react-native-reanimated";
 import type { LightVersion } from "../../workout/lightVersion";
@@ -25,7 +25,6 @@ export const LightVersionOffer = ({
   options,
   title = "Rough day? Do a light version instead of skipping",
   sub,
-  onShow,
   onUse,
   onKeep,
 }: {
@@ -33,16 +32,9 @@ export const LightVersionOffer = ({
   title?: string;
   /** A grey line under the title: why the first option fits */
   sub?: string;
-  /** Once, when the card appears */
-  onShow?: () => void;
   onUse: (version: LightVersion) => void;
   onKeep: () => void;
 }) => {
-  useEffect(() => {
-    onShow?.();
-    // Only on appearing: a new callback each render must not count as showing again
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   return (
     <Animated.View
       entering={FadeInDown.duration(280).easing(Easing.out(Easing.cubic))}

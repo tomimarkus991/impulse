@@ -1049,8 +1049,8 @@ const MemberHeader = ({
   h: CardHandlers;
   /** A duration or distance exercise: no sets or targets, just its clock */
   activity?: boolean;
-  /** Its clock is running */
-  going?: boolean;
+  /** Its clock is running, or "paused" */
+  going?: boolean | "paused";
   /** The progression bump line, while it applies and wasn't undone */
   bump?: string;
   /** A guardrail fix's line ("60% · 2 sets, +12 kg"), while it applies and wasn't undone */
@@ -1107,7 +1107,7 @@ const MemberHeader = ({
         </Pressable>
       )}
     </View>
-    {going && <GoingLabel />}
+    {going && <GoingLabel paused={going === "paused"} />}
     {/* Sets, target and rest only: each set row shows its own kg and bands. A goal range leads in blue */}
     {!activity && (
       <P className="text-sm text-[#a1a1a6]">
@@ -1273,14 +1273,15 @@ const TileButton = ({
   );
 };
 
-/** Room left at the end of a tile's name for its two buttons */
-const TILE_BUTTONS_ROOM = "\u2003".repeat(6);
 /** Room at the start of a tile's name for its tag badge */
 const TILE_TAG_ROOM = "\u2003\u2003\u2002";
+/** Width the − / + buttons take at the end of the name's last line: 2 × 30 + gap, inset, spacing */
+const TILE_BUTTONS_WIDTH = 72;
 
 /**
  * A superset's sets: a tile per exercise with its tag and name (up to two lines) and − / +
- * buttons at the end of the last line.
+ * buttons at the end of the last line. When that line has no room left for them, they get a row
+ * of their own under the name, so a long name never runs under them.
  */
 const SupersetSetTile = ({
   we,
@@ -1294,23 +1295,15 @@ const SupersetSetTile = ({
   removable: boolean;
   onAdd: () => void;
   onRemove: () => void;
-}) => (
-  <View
-    className="relative px-2.5 py-2 rounded-xl bg-[#2c2c2b] min-h-[68px]"
-    style={{ flexBasis: "47%", flexGrow: 1 }}
-  >
-    {/* The tag badge, as on the rows; the name leaves room for it at the start of its first line */}
-    <View className="absolute items-center justify-center px-1.5 h-6 rounded-md bg-[#3a3a39] left-2.5 top-[9px]">
-      <P className="text-[12px]" fontFamily="Rubik-SemiBold">
-        {tag}
-      </P>
-    </View>
-    <P className="text-[14px] leading-[26px]" numberOfLines={2}>
-      <P className="text-transparent">{TILE_TAG_ROOM}</P>
-      {we.exercise.name}
-      <P className="text-transparent">{TILE_BUTTONS_ROOM}</P>
-    </P>
-    <View className="absolute flex-row gap-1.5 right-1.5 bottom-1.5">
+}) => {
+  const [nameWidth, setNameWidth] = useState(0);
+  const [lastLine, setLastLine] = useState<{ width: number; count: number } | null>(null);
+  const ownRow =
+    !!lastLine &&
+    nameWidth > 0 &&
+    (lastLine.count > 2 || nameWidth - lastLine.width < TILE_BUTTONS_WIDTH);
+  const buttons = (
+    <>
       <TileButton
         icon="remove"
         rgb="255,105,97"
@@ -1324,9 +1317,40 @@ const SupersetSetTile = ({
         label={`Add a set of ${we.exercise.name}`}
         onPress={onAdd}
       />
+    </>
+  );
+  return (
+    <View
+      className="relative px-2.5 py-2 rounded-xl bg-[#2c2c2b] min-h-[68px]"
+      style={{ flexBasis: "47%", flexGrow: 1 }}
+    >
+      {/* The tag badge, as on the rows; the name leaves room for it at the start of its first line */}
+      <View className="absolute items-center justify-center px-1.5 h-6 rounded-md bg-[#3a3a39] left-2.5 top-[9px]">
+        <P className="text-[12px]" fontFamily="Rubik-SemiBold">
+          {tag}
+        </P>
+      </View>
+      <P
+        className="text-[14px] leading-[26px]"
+        numberOfLines={2}
+        onLayout={e => setNameWidth(e.nativeEvent.layout.width)}
+        onTextLayout={e => {
+          const lines = e.nativeEvent.lines;
+          const last = lines[Math.min(lines.length, 2) - 1];
+          if (last) setLastLine({ width: last.width, count: lines.length });
+        }}
+      >
+        <P className="text-transparent">{TILE_TAG_ROOM}</P>
+        {we.exercise.name}
+      </P>
+      {ownRow ? (
+        <View className="flex-row gap-1.5 self-end -mr-1 mt-1">{buttons}</View>
+      ) : (
+        <View className="absolute flex-row gap-1.5 right-1.5 bottom-1.5">{buttons}</View>
+      )}
     </View>
-  </View>
-);
+  );
+};
 
 /**
  * One timeline entry: an exercise, or a superset as one card with its rows in the order performed.
@@ -1608,7 +1632,7 @@ export const ExerciseCard = ({
                     target={editable ? targetLineByExercise.get(we.id) : undefined}
                     onCollapse={state !== "open" && i === 0 ? onToggle : undefined}
                     activity={!!activity}
-                    going={!!clock}
+                    going={!clock ? false : clock.pausedAt != null ? "paused" : true}
                   />
                   {box && <WarmupBoxView we={we} box={box} bandNames={bandNames} h={handlers} />}
                 </React.Fragment>

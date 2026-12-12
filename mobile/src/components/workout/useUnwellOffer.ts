@@ -5,8 +5,8 @@ import { unwellLines, type UnwellOffer } from "../../workout/unwellOffer";
 
 /**
  * The Unwell light version offer on an active workout: due at the start (unwellOffer), or right
- * after Unwell is saved from a skipped set. A workout shows a light offer once: `markShown` runs
- * when any offer card appears, readiness's too.
+ * after Unwell is saved from a skipped set. A workout's offer is answered once: `markShown` runs
+ * on Use or Keep (readiness's offer too), so an unanswered one comes back after leaving the screen.
  */
 export const useUnwellOffer = (workoutId: string, active: boolean) => {
   const [offer, setOffer] = useState<UnwellOffer | null>(null);

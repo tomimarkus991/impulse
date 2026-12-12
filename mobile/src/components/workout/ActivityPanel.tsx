@@ -120,12 +120,15 @@ export const ActivityPanel = ({
   );
 };
 
-/** "● Going", next to the name of a card whose clock runs */
-export const GoingLabel = () => (
-  <View className="flex-row items-center gap-1.5">
-    <View className="size-2 rounded-full" style={{ backgroundColor: ACTIVITY_GREEN }} />
-    <P className="text-sm" fontFamily="Rubik-SemiBold" style={{ color: ACTIVITY_GREEN }}>
-      Going
-    </P>
-  </View>
-);
+/** "● Going" under the name of a card whose clock runs, or a grey "● Paused" */
+export const GoingLabel = ({ paused = false }: { paused?: boolean }) => {
+  const color = paused ? "#8e8e93" : ACTIVITY_GREEN;
+  return (
+    <View className="flex-row items-center gap-1.5">
+      <View className="size-2 rounded-full" style={{ backgroundColor: color }} />
+      <P className="text-sm" fontFamily="Rubik-SemiBold" style={{ color }}>
+        {paused ? "Paused" : "Going"}
+      </P>
+    </View>
+  );
+};
