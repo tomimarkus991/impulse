@@ -1535,7 +1535,7 @@ export const ExerciseCard = ({
                     name: m.exercise.name,
                     kind: m.exercise.kind as ExerciseKind,
                     status: m.status,
-                    sets: m.sets.map(toDraft),
+                    sets: m.sets.map(s => ({ ...toDraft(s), skipped: s.skipped })),
                     skip: skipLabel(m.skipPain)?.text,
                   }))
                 )}

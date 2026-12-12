@@ -48,9 +48,18 @@ export const isDone = (we: FlowExercise) =>
 
 export type CardState = "open" | "done" | "skipped";
 
-/** A card (one exercise or a superset) is done when every member that isn't skipped is done. */
+/** Every work set was skipped one by one (e.g. through the warm-up timer's Skip) */
+const allSetsSkipped = (we: { sets: FlowSet[] }) => {
+  const work = we.sets.filter(s => !s.warmup);
+  return work.length > 0 && work.every(s => s.skipped);
+};
+
+/**
+ * A card (one exercise or a superset) is done when every member that isn't skipped is done. A
+ * member whose sets were all skipped counts as skipped once its rows are filled.
+ */
 export const cardState = (members: FlowExercise[]): CardState => {
-  const active = members.filter(m => m.status !== "skipped");
+  const active = members.filter(m => m.status !== "skipped" && !(isDone(m) && allSetsSkipped(m)));
   if (!active.length) return "skipped";
   return active.every(isDone) ? "done" : "open";
 };
@@ -144,6 +153,7 @@ export const summaryLine = (
   members
     .map(m => {
       if (m.status === "skipped") return [m.name, "skipped", m.skip].filter(Boolean).join(" · ");
+      if (allSetsSkipped(m)) return `${m.name} · skipped`;
       const values = m.sets
         .filter(s => !s.warmup && !s.skipped)
         .map(s => shortSet(s.segments, m.kind));

@@ -138,6 +138,13 @@ describe("workoutProgress", () => {
     expect(cardState([ex("a", 3, [work, skip, work])])).toBe("done");
   });
 
+  it("calls a card skipped when every one of its sets was skipped", () => {
+    const skip = { warmup: false, skipped: true };
+    expect(cardState([ex("a", 2, [skip, skip])])).toBe("skipped");
+    // In a superset the other member still makes it done
+    expect(cardState([ex("a", 1, [skip]), ex("b", 1, [work])])).toBe("done");
+  });
+
   it("is empty with nothing planned", () => {
     expect(workoutProgress([]).ratio).toBe(0);
   });
@@ -161,6 +168,17 @@ describe("summary", () => {
     expect(summaryLine([{ name: "Dip", kind: "reps", status: "skipped", sets: [] }])).toBe(
       "Dip · skipped"
     );
+  });
+
+  it("leaves skipped sets out, and marks a card whose sets were all skipped", () => {
+    const done = { warmup: false, segments: [seg({ seconds: 30 })] };
+    const skip = { warmup: false, skipped: true, segments: [] };
+    expect(
+      summaryLine([{ name: "Stretch", kind: "time", status: "planned", sets: [done, skip] }])
+    ).toBe("Stretch · 30 s");
+    expect(
+      summaryLine([{ name: "Stretch", kind: "time", status: "planned", sets: [skip, skip, skip] }])
+    ).toBe("Stretch · skipped");
   });
 
   it("says why an exercise was skipped", () => {

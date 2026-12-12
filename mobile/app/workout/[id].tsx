@@ -1359,7 +1359,11 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       })[0]
     : undefined;
 
-  const setCount = detail.exercises.reduce((n, we) => n + we.sets.length, 0);
+  // Sets actually logged: a set skipped this once holds a row but logs nothing
+  const setCount = detail.exercises.reduce(
+    (n, we) => n + we.sets.filter(s => !s.skipped).length,
+    0
+  );
   const discardMenu = discardCopy(setCount);
 
   // Back to wherever the workout was opened from; opening it again resumes it
