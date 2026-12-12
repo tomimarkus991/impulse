@@ -230,14 +230,15 @@ export const goalTable = sqliteTable("goal", {
 });
 
 /**
- * Pain, a feeling or a massage logged outside a workout (body log spec). Its spots are pain rows with this
- * logId; deleting or editing a log replaces them in the same transaction (no foreign keys).
+ * Pain, a feeling, a massage or feeling unwell logged outside a workout (body log spec). Its
+ * spots are pain rows with this logId; deleting or editing a log replaces them in the same
+ * transaction (no foreign keys). Unwell has no spots.
  */
 export const bodyLogTable = sqliteTable("body_log", {
   id: text().primaryKey(),
   /** Local day it started, yyyy-MM-dd */
   date: text().notNull(),
-  kind: text().notNull(), // pain | off | massage
+  kind: text().notNull(), // pain | off | massage | unwell
   cause: text(), // joint_crack | lifting | chores | slept | sport | unknown; null when none picked
   note: text(),
   status: text().notNull(), // ongoing | gone
@@ -248,6 +249,8 @@ export const bodyLogTable = sqliteTable("body_log", {
   massageType: text(),
   /** A massage's intensity, 1–5; null for pain and off */
   intensity: int(),
+  /** How unwell: a_bit_off | coming_down | sick; null for every other kind */
+  severity: text(),
 });
 
 /** What the user did with a guardrail warning (spec 5 section 3.1); the warnings themselves are computed */

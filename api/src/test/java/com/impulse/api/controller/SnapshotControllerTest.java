@@ -215,6 +215,18 @@ class SnapshotControllerTest extends IntegrationTest {
     }
 
     @Test
+    void putV8_isAcceptedWithAnUnwellLog() throws Exception {
+        putSnapshot(token, SNAPSHOT_V2.replace("\"version\": 2", "\"version\": 8, \"pain\": [], \"goals\": [], \"guardrailActions\": [], \"bodyLogs\": [{\"id\": \"bl1\", \"date\": \"2026-12-11\", \"kind\": \"unwell\", \"status\": \"ongoing\", \"severity\": \"coming_down\"}]"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get(PATH).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(8))
+                .andExpect(jsonPath("$.bodyLogs[0].kind").value("unwell"))
+                .andExpect(jsonPath("$.bodyLogs[0].severity").value("coming_down"));
+    }
+
+    @Test
     void put_rejectsAV6BodyWithoutBodyLogs() throws Exception {
         putSnapshot(token, SNAPSHOT_V2.replace("\"version\": 2", "\"version\": 6, \"pain\": [], \"goals\": [], \"guardrailActions\": []"))
                 .andExpect(status().isBadRequest())
@@ -270,9 +282,9 @@ class SnapshotControllerTest extends IntegrationTest {
 
     @Test
     void put_rejectsAWrongVersion() throws Exception {
-        putSnapshot(token, SNAPSHOT.replace("\"version\": 1", "\"version\": 8"))
+        putSnapshot(token, SNAPSHOT.replace("\"version\": 1", "\"version\": 9"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("version must be 1, 2, 3, 4, 5, 6 or 7"));
+                .andExpect(jsonPath("$.error").value("version must be 1, 2, 3, 4, 5, 6, 7 or 8"));
     }
 
     @Test

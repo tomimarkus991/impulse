@@ -164,10 +164,12 @@ import {
   versionStep,
   VERSIONS,
   workoutVersion,
-  type LightVersion,
   type WorkoutVersion,
 } from "../../src/workout/lightVersion";
 import { setWorkoutVersion } from "../../src/db/lightVersion";
+import { saveUnwell } from "../../src/db/bodyLog";
+import { mergeOffers } from "../../src/workout/unwellOffer";
+import { useUnwellOffer } from "../../src/components/workout/useUnwellOffer";
 import {
   LightVersionOffer,
   type LightOption,
@@ -668,16 +670,25 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   );
   /** The readiness answer that offers a light version (Wrecked or Tired), until one is picked */
   const [lightOffer, setLightOffer] = useState<number | null>(null);
+  const unwell = useUnwellOffer(workout.id, isActive);
+  // Unwell and a rough readiness answer share one offer
+  const offerWords = useMemo(
+    () =>
+      mergeOffers(
+        unwell.offer,
+        lightOffer == null ? null : lightOffer <= 1 ? ["minimum", "lighter"] : ["lighter"]
+      ),
+    [unwell.offer, lightOffer]
+  );
   const lightOptions = useMemo((): LightOption[] => {
-    if (lightOffer == null) return [];
-    const offered: LightVersion[] = lightOffer <= 1 ? ["minimum", "lighter"] : ["lighter"];
-    return offered.map(v => ({
+    if (!offerWords) return [];
+    return offerWords.offered.map(v => ({
       version: v,
       title: VERSIONS.find(o => o.value === v)!.label,
       rule: VERSIONS.find(o => o.value === v)!.rule,
       example: versionExample(versionExercises, v),
     }));
-  }, [lightOffer, versionExercises]);
+  }, [offerWords, versionExercises]);
   /** Switches the sets still to do to `next`; the toast's Undo puts the version before back */
   const switchVersion = (next: WorkoutVersion, title?: string) => {
     const before = version;
@@ -1626,11 +1637,18 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
               <View className="mb-4">
                 <LightVersionOffer
                   options={lightOptions}
+                  title={offerWords?.title}
+                  sub={offerWords?.sub}
+                  onShow={unwell.markShown}
                   onUse={v => {
                     setLightOffer(null);
+                    unwell.clear();
                     switchVersion(v, "Light version on");
                   }}
-                  onKeep={() => setLightOffer(null)}
+                  onKeep={() => {
+                    setLightOffer(null);
+                    unwell.clear();
+                  }}
                 />
               </View>
             )}
@@ -2067,6 +2085,14 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             setSkippedSetReason(skipWhy, skip);
             setSkipWhy(null);
             reload();
+          }}
+          onUnwell={u => {
+            // The set stays a plain skip; the feeling goes to the Body log
+            saveUnwell(u);
+            setSkipWhy(null);
+            unwell.saved(u);
+            // The offer sits above the cards
+            scrollRef.current?.scrollTo({ y: 0, animated: true });
           }}
         />
       )}

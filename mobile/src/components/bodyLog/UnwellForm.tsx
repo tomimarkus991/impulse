@@ -1,0 +1,123 @@
+import DateTimePicker from "@react-native-community/datetimepicker";
+import { addDays } from "date-fns";
+import React, { useState } from "react";
+import { Platform, View } from "react-native";
+import type { UnwellInput } from "../../db/bodyLog";
+import type { SelectBodyLog } from "../../db/types";
+import {
+  SEVERITIES,
+  SEVERITY_LABEL,
+  SINCE,
+  SINCE_LABEL,
+  sinceDate,
+  sinceOf,
+  type BodyLogStatus,
+  type Severity,
+  type Since,
+} from "../../workout/bodyLog";
+import { fromYmd, ymd } from "../../workout/guardrails/history";
+import { P } from "../P";
+import { Chips } from "./Chips";
+
+/** Unwell's accent, the blanket's teal */
+export const UNWELL_TEAL = "#64D2FF";
+
+type Still = "yes" | "mostly_gone";
+const STILL = ["yes", "mostly_gone"] as const;
+const STILL_LABEL: Record<Still, string> = { yes: "Yes", mostly_gone: "Mostly gone" };
+
+const Label = ({ children }: { children: string }) => (
+  <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">{children}</P>
+);
+
+/**
+ * The three Unwell questions and what they make: since when, how bad and whether it is still
+ * there. `input` is null until all three are answered. `log` fills them from an existing log.
+ */
+export const useUnwellDraft = (log?: Pick<SelectBodyLog, "date" | "severity" | "status">) => {
+  const today = new Date();
+  const [since, setSince] = useState<Since | null>(log ? sinceOf(log.date, today) : "today");
+  // The day Earlier picked; 3 days ago until one is picked
+  const [earlier, setEarlier] = useState(log?.date ?? ymd(addDays(today, -3)));
+  const [severity, setSeverity] = useState<Severity | null>(
+    (log?.severity as Severity | null) ?? null
+  );
+  const [still, setStill] = useState<Still | null>(
+    log ? (log.status === "gone" ? "mostly_gone" : "yes") : "yes"
+  );
+  const input: UnwellInput | null =
+    since && severity && still
+      ? {
+          date: sinceDate(since, today, earlier),
+          severity,
+          status: (still === "yes" ? "ongoing" : "gone") satisfies BodyLogStatus,
+        }
+      : null;
+  return { since, setSince, earlier, setEarlier, severity, setSeverity, still, setStill, input };
+};
+
+export type UnwellDraft = ReturnType<typeof useUnwellDraft>;
+
+/** Since / How bad / Still feel it?, as teal chips; no body spot */
+export const UnwellForm = ({ draft }: { draft: UnwellDraft }) => {
+  const [picking, setPicking] = useState(false);
+  return (
+    <>
+      <View className="gap-2">
+        <Label>Since</Label>
+        <Chips
+          options={SINCE}
+          labels={{
+            ...SINCE_LABEL,
+            earlier:
+              draft.since === "earlier"
+                ? fromYmd(draft.earlier).toLocaleDateString(undefined, {
+                    day: "numeric",
+                    month: "short",
+                  })
+                : SINCE_LABEL.earlier,
+          }}
+          value={draft.since}
+          color={UNWELL_TEAL}
+          onChange={s => {
+            draft.setSince(s);
+            setPicking(s === "earlier");
+          }}
+        />
+        {picking && (
+          <DateTimePicker
+            value={fromYmd(draft.earlier)}
+            mode="date"
+            maximumDate={new Date()}
+            display={Platform.OS === "ios" ? "spinner" : "default"}
+            themeVariant="dark"
+            onChange={(event, picked) => {
+              if (Platform.OS === "android") setPicking(false);
+              if (event.type === "set" && picked) draft.setEarlier(ymd(picked));
+            }}
+          />
+        )}
+      </View>
+      <View className="gap-2">
+        <Label>How bad</Label>
+        <Chips
+          options={SEVERITIES}
+          labels={SEVERITY_LABEL}
+          value={draft.severity}
+          color={UNWELL_TEAL}
+          onChange={draft.setSeverity}
+        />
+      </View>
+      <View className="gap-2">
+        <Label>Still feel it?</Label>
+        <Chips
+          options={STILL}
+          labels={STILL_LABEL}
+          value={draft.still}
+          color={UNWELL_TEAL}
+          onChange={draft.setStill}
+        />
+      </View>
+    </>
+  );
+};

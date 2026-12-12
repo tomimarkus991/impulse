@@ -223,6 +223,7 @@ describe("restoreBackup", () => {
       goneOn: null,
       massageType: null,
       intensity: null,
+      severity: null,
     };
     const pain = {
       id: "p1",

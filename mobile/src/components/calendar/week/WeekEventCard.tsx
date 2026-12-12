@@ -5,6 +5,7 @@ import { useEvent } from "../../../hooks/EventContext";
 import { isRestPreset } from "../../../utils/presets";
 import { eventSubline } from "../../../utils/week";
 import { isMissed, outcomeIcon } from "../../../workout/eventOutcome";
+import { ymd } from "../../../workout/guardrails/history";
 import { resolveEventPreset } from "../../../workout/planWorkout";
 import { readinessLevel, withReadinessLabel } from "../../../workout/readiness";
 import { rpeInfo, withRpeLabel } from "../../../workout/rpe";
@@ -43,11 +44,12 @@ export const WeekEventCard = ({
   notes,
   onPress,
 }: Props) => {
-  const { presets, workoutStatus, workoutReadiness, workoutRpe } = useEvent();
+  const { presets, workoutStatus, workoutReadiness, workoutRpe, isUnwellDay } = useEvent();
   const preset = resolveEventPreset(event, presets);
   const exerciseCount = preset ? (templateCounts.get(preset.id) ?? 0) : null;
   const status = workoutStatus.get(event.id);
-  const icon = outcomeIcon(status);
+  // Sick or injured wins over a day under an Unwell log
+  const icon = outcomeIcon(status) ?? (isUnwellDay(ymd(new Date(event.start))) ? "unwell" : null);
   const subline = eventSubline({
     status,
     minutes: durations.get(event.id) ?? null,
