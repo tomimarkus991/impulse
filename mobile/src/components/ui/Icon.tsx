@@ -182,12 +182,13 @@ const OBJECTS = {
     ),
   },
   tag: {
-    tones: [...ORANGE, "", "#2c2c2b"],
+    // A plain tan label, like the 🏷 it replaced
+    tones: ["#E8B96A", "#F5D59A", "", "#2c2c2b"],
     draw: ({ a, b, ink }) => (
-      <G>
-        <Path d="M4 14V6a2 2 0 0 1 2-2h8l14 14-10 10z" fill={a} />
-        <Path d="M4 14V6a2 2 0 0 1 2-2h8l3 3L4 20z" fill={b} opacity={0.6} />
-        <Circle cx={10} cy={10} r={2.6} fill={ink} />
+      <G transform="rotate(-40 16 16)">
+        <Path d="M10 8.5h11a3.5 3.5 0 0 1 3.5 3.5v8a3.5 3.5 0 0 1-3.5 3.5H10l-6.5-7.5z" fill={a} />
+        <Path d="M10 8.5h11a3.5 3.5 0 0 1 3.5 3.5v2.5H4.8z" fill={b} />
+        <Circle cx={9.4} cy={16} r={2} fill={ink} />
       </G>
     ),
   },
@@ -641,25 +642,19 @@ const OBJECTS = {
     ),
   },
   massage: {
-    // Recovery's purple: a hand pressing on waves
-    tones: [...PURPLE],
-    draw: ({ a, b }) => (
+    // A therapist pressing on the back of someone lying on a table, in the recovery purple
+    tones: [PURPLE[0], "#f5c9a8", "#8E8E93", "#E5E5E7"],
+    draw: ({ a, b, c, ink }) => (
       <G>
-        <Rect x={9.5} y={6} width={3.4} height={12} rx={1.7} fill={a} />
-        <Rect x={13.3} y={4.5} width={3.4} height={13} rx={1.7} fill={a} />
-        <Rect x={17.1} y={5.5} width={3.4} height={12} rx={1.7} fill={a} />
-        <Rect x={20.9} y={8} width={3.4} height={10} rx={1.7} fill={a} />
-        <Rect x={9.5} y={12.5} width={14.8} height={9} rx={3.5} fill={a} />
-        <Rect
-          x={5.2}
-          y={12}
-          width={3.4}
-          height={8}
-          rx={1.7}
-          fill={a}
-          transform="rotate(-30 6.9 16)"
-        />
-        <Path d="M4 27c2.5-2 5.5-2 8 0s5.5 2 8 0 5.5-2 8 0" stroke={b} strokeWidth={2.6} {...S} />
+        <Rect x={1.5} y={25} width={29} height={4} rx={2} fill={ink} />
+        <Rect x={2} y={20} width={21} height={5.5} rx={2.75} fill={b} />
+        <Path d="M10 20.5h7" stroke="#c99a7a" strokeWidth={1.4} strokeLinecap="round" />
+        <Circle cx={26.3} cy={21.2} r={3.4} fill={c} />
+        <Circle cx={16.3} cy={2.8} r={1.8} fill={c} />
+        <Circle cx={13} cy={6.3} r={3.8} fill={b} />
+        <Path d="M9.2 6.3a3.8 3.8 0 0 1 7.6 0c-1.5-1.6-4.8-2-7.6 0z" fill={c} />
+        <Path d="M6.5 19.5L7.8 13.5Q13 10.8 18.2 13.5L19.5 19.5z" fill={a} />
+        <Path d="M8.8 13.8L11.8 20.5M17.2 13.8L14.2 20.5" stroke={b} strokeWidth={2.6} {...S} />
       </G>
     ),
   },
@@ -686,18 +681,14 @@ const OBJECTS = {
     ),
   },
   off: {
-    // Feels off: unsettled waves rather than a hurt
-    tones: [...INDIGO],
-    draw: ({ a, b }) => (
+    // Feels off: a gauge whose needle has drifted low, not a hurt
+    tones: [...INDIGO, "", "#ffffff"],
+    draw: ({ a, b, ink }) => (
       <G>
-        <Path d="M4 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0 4 2 6 0" stroke={b} strokeWidth={3} {...S} />
-        <Path
-          d="M4 16c2-2.5 4-2.5 6 0s4 2.5 6 0 4-2.5 6 0 4 2.5 6 0"
-          stroke={a}
-          strokeWidth={3}
-          {...S}
-        />
-        <Path d="M4 23c2-2 4-2 6 0s4 2 6 0 4-2 6 0 4 2 6 0" stroke={b} strokeWidth={3} {...S} />
+        <Path d="M4 22a12 12 0 0 1 24 0" stroke={b} strokeWidth={4} {...S} />
+        <Path d="M4 22a12 12 0 0 1 4.2-9.1" stroke={a} strokeWidth={4} {...S} />
+        <Path d="M16 22L9.5 14" stroke={ink} strokeWidth={2.6} {...S} />
+        <Circle cx={16} cy={22} r={3.2} fill={a} />
       </G>
     ),
   },

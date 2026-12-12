@@ -721,7 +721,7 @@ const SetRow = ({
                 width={34}
                 faceClassName="items-center justify-center"
               >
-                <Icon name="tag" size={17} />
+                <Icon name="tag" size={24} />
               </Lip>
             )}
           </Pressable>

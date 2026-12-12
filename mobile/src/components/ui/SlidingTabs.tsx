@@ -86,7 +86,7 @@ const Item = ({
         {icon && (
           <Icon
             name={icon}
-            size={Math.round(fontSize * 1.15)}
+            size={Math.round(fontSize * 1.5)}
             color={selected ? undefined : "#E5E5E7"}
           />
         )}
