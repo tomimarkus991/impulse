@@ -59,7 +59,7 @@ describe("painSessions", () => {
       pain("2025-12-02", 4),
       pain("2025-12-03", 2, { reason: "protect" }),
     ]);
-    expect(s.get("joint:elbow:left")!.map(x => [x.date, x.score])).toEqual([
+    expect(s.get("elbow")!.map(x => [x.date, x.score])).toEqual([
       ["2025-12-01", 5],
       ["2025-12-02", 4],
     ]);
@@ -70,7 +70,7 @@ describe("painSessions", () => {
       pain("2025-12-01", 4, { workoutId: "a" }),
       pain("2025-12-01", 5, { workoutId: "b" }),
     ]);
-    expect(s.get("joint:elbow:left")!.map(x => [x.workoutId, x.score])).toEqual([
+    expect(s.get("elbow")!.map(x => [x.workoutId, x.score])).toEqual([
       ["b", 5],
       ["a", 4],
     ]);
@@ -79,14 +79,26 @@ describe("painSessions", () => {
     const [x] = painSessions([
       pain("2025-12-01", 3, { workoutId: "a", exerciseId: "hspu", stepExerciseId: "pike" }),
       pain("2025-12-01", 4, { workoutId: "a", exerciseId: "hspu" }),
-    ]).get("joint:elbow:left")!;
+    ]).get("elbow")!;
     expect(x.exerciseIds).toEqual(["hspu", "pike"]);
   });
   it("carries the spot on each session", () => {
     const [x] = painSessions([
       pain("2025-12-01", 3, { kind: "muscle", part: "biceps", side: null }),
-    ]).get("muscle:biceps:none")!;
+    ]).get("biceps")!;
     expect(x.spot).toEqual({ kind: "muscle", part: "biceps", side: null });
+  });
+  it("joins one region's sides and its muscle and joint names into one history", () => {
+    const s = painSessions([
+      pain("2025-12-01", 3, { side: "left" }),
+      pain("2025-12-02", 4, { side: "right" }),
+      pain("2025-12-03", 5, { kind: "muscle", part: "traps", side: "right" }),
+      pain("2025-12-04", 2, { kind: "joint", part: "trapezius_neck", side: null }),
+    ]);
+    expect([...s].map(([k, v]) => [k, v.map(x => x.score)])).toEqual([
+      ["elbow", [3, 4]],
+      ["traps", [5, 2]],
+    ]);
   });
   it("keys spots by kind, part and side", () => {
     expect(spotKey({ kind: "muscle", part: "biceps", side: null })).toBe("muscle:biceps:none");

@@ -135,7 +135,7 @@ describe("pastTimes", () => {
       painRow("2025-11-10", 6, "w4"),
     ];
     expect(
-      pastTimes("pain", "pain:joint:elbow:left", inp(sets, new Date(2025, 11, 20), { pain }))
+      pastTimes("pain", "pain:elbow", inp(sets, new Date(2025, 11, 20), { pain }))
     ).toEqual({
       count: 2,
       wrong: [
@@ -157,9 +157,9 @@ describe("pastTimes", () => {
     ];
     const now = new Date(2025, 11, 20);
     expect(painWarnings(inp(sets, new Date(2025, 10, 20), { pain })).map(w => w.key)).toEqual([
-      "pain:joint:elbow:left",
+      "pain:elbow",
     ]);
-    expect(pastTimes("pain", "pain:joint:elbow:left", inp(sets, now, { pain }))).toEqual({
+    expect(pastTimes("pain", "pain:elbow", inp(sets, now, { pain }))).toEqual({
       count: 0,
       wrong: [],
     });

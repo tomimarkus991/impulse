@@ -28,6 +28,9 @@ const row = (
   ...extra,
 });
 const SPOT = { kind: "joint", part: "elbow", side: "left" };
+/** The red warnings: a quiet red rule still leaves the softer amber card */
+const red = (...args: Parameters<typeof painWarnings>) =>
+  painWarnings(...args).filter(w => w.severity === "red");
 
 describe("painWarnings", () => {
   it("fires when the last 3 sessions rise, skipping the exercises they hurt on", () => {
@@ -43,19 +46,20 @@ describe("painWarnings", () => {
     expect(rest).toEqual([]);
     expect(w).toEqual({
       rule: "pain",
-      key: "pain:joint:elbow:left",
+      key: "pain:elbow",
       severity: "red",
       subject: "Left elbow",
       title: "Left elbow pain rising",
       reason: "3 → 4 → 6 over your last 3 workouts",
       level: 6,
       fix: { kind: "skip", exerciseIds: ["pull", "row"], spot: SPOT },
+      spot: SPOT,
     });
   });
 
   it("is quiet when the scores don't each rise", () => {
     expect(
-      painWarnings(
+      red(
         inp([
           row("2025-12-01", 3, "w1", "pull"),
           row("2025-12-04", 4, "w2", "pull"),
@@ -90,7 +94,7 @@ describe("painWarnings", () => {
 
   it("is quiet when the latest rising session is over 14 days ago", () => {
     expect(
-      painWarnings(
+      red(
         inp([
           row("2025-11-15", 3, "w1", "pull"),
           row("2025-11-20", 4, "w2", "pull"),
@@ -117,7 +121,7 @@ describe("painWarnings", () => {
   });
 
   it("is quiet on a 5 in the last 7 days", () => {
-    expect(painWarnings(inp([row("2025-12-09", 5, "w1", "pull")]))).toEqual([]);
+    expect(red(inp([row("2025-12-09", 5, "w1", "pull")]))).toEqual([]);
   });
 
   it("shows an unknown part as stored, even one named like an object property", () => {
@@ -128,7 +132,7 @@ describe("painWarnings", () => {
   });
 
   it("is quiet on a 6 eight days ago", () => {
-    expect(painWarnings(inp([row("2025-12-02", 6, "w1", "pull")]))).toEqual([]);
+    expect(red(inp([row("2025-12-02", 6, "w1", "pull")]))).toEqual([]);
   });
 
   it("ignores protect rows", () => {
@@ -142,7 +146,7 @@ describe("painWarnings", () => {
       inp([row("2025-12-09", 7, null, null, { kind: "muscle", part: "biceps", side: null })])
     );
     expect(w).toMatchObject({
-      key: "pain:muscle:biceps:none",
+      key: "pain:biceps",
       subject: "Biceps",
       title: "Biceps pain at 7",
       fix: null,
@@ -168,7 +172,7 @@ describe("ongoing body logs", () => {
     );
   });
   it("is quiet under 6", () => {
-    expect(painWarnings(inp([log("2025-11-25", 5)]))).toEqual([]);
+    expect(red(inp([log("2025-11-25", 5)]))).toEqual([]);
   });
   it("keeps the workout's line when workout pain scored higher", () => {
     const [w] = painWarnings(inp([log("2025-11-25", 6), row("2025-12-08", 7, "w3", "pull")]));
@@ -177,7 +181,7 @@ describe("ongoing body logs", () => {
   it("doesn't make a rising trend out of the carried score", () => {
     // Sessions by date: 5 (2 Dec, the log), 2, 4. Carrying the 5 to today as a session would
     // read 2 → 4 → 5 and fire "rising"
-    const ws = painWarnings(
+    const ws = red(
       inp([
         log("2025-12-02", 5),
         row("2025-12-04", 2, "w1", "pull"),
@@ -200,9 +204,128 @@ describe("ongoing body logs", () => {
     expect(painWarnings(inp([{ ...log("2025-12-09", 8), reason: "off" }]))).toEqual([]);
   });
   it("never warns for a gone log", () => {
-    expect(painWarnings(inp([row("2025-12-09", 7, null, null, { gone: true })]))).toEqual([]);
+    expect(red(inp([row("2025-12-09", 7, null, null, { gone: true })]))).toEqual([]);
   });
   it("only counts on its own date without carryOngoing", () => {
-    expect(painWarnings(inp([log("2025-11-25", 6)]), { carryOngoing: false })).toEqual([]);
+    expect(red(inp([log("2025-11-25", 6)]), { carryOngoing: false })).toEqual([]);
+  });
+});
+
+describe("regions", () => {
+  it("joins left, right and no side of one spot for the thresholds", () => {
+    const [w, ...rest] = painWarnings(
+      inp([
+        row("2025-12-01", 3, "w1", "pull", { side: "left" }),
+        row("2025-12-04", 4, "w2", "pull", { side: "right" }),
+        row("2025-12-08", 5, "w3", "row", { side: null }),
+      ])
+    );
+    expect(rest).toEqual([]);
+    expect(w).toMatchObject({
+      key: "pain:elbow",
+      severity: "red",
+      title: "Elbow pain rising",
+      spot: { kind: "joint", part: "elbow", side: null },
+    });
+  });
+
+  it("joins a muscle and the joint of the same place", () => {
+    const [w, ...rest] = painWarnings(
+      inp([
+        row("2025-12-01", 3, "w1", "shrug", { kind: "joint", part: "trapezius_neck", side: null }),
+        row("2025-12-04", 4, "w2", "shrug", { kind: "muscle", part: "traps", side: "right" }),
+        row("2025-12-08", 5, "w3", "shrug", { kind: "muscle", part: "traps", side: "right" }),
+      ])
+    );
+    expect(rest).toEqual([]);
+    expect(w).toMatchObject({ key: "pain:traps", severity: "red", subject: "Right traps" });
+  });
+});
+
+describe("sore and old pain", () => {
+  const traps = { kind: "muscle" as const, part: "traps", side: "right" as const };
+  const log = (date: string, score: number, extra: Partial<PainRow> = {}) =>
+    row(date, score, null, null, { ...traps, ongoing: true, cause: "slept", ...extra });
+
+  it("warns amber for a log still there at any score, however old", () => {
+    const [w, ...rest] = painWarnings(inp([log("2025-11-04", 3)]));
+    expect(rest).toEqual([]);
+    expect(w).toEqual({
+      rule: "pain",
+      key: "pain:traps",
+      severity: "amber",
+      subject: "Right traps",
+      title: "Right traps sore since 4 Nov · take it slow",
+      reason: "Logged at 3 · slept wrong",
+      level: 3,
+      fix: null,
+      spot: traps,
+    });
+  });
+
+  it("dates a sore spot from its first log still there", () => {
+    const [w] = painWarnings(inp([log("2025-11-04", 2), log("2025-11-20", 4, { cause: null })]));
+    expect([w.title, w.reason, w.level]).toEqual([
+      "Right traps sore since 4 Nov · take it slow",
+      "Logged at 4 · slept wrong",
+      4,
+    ]);
+  });
+
+  it("stays red when the log still there is 6 or more", () => {
+    expect(painWarnings(inp([log("2025-11-04", 6)]))).toMatchObject([
+      { key: "pain:traps", severity: "red" },
+    ]);
+  });
+
+  it("only counts a log still there with carryOngoing", () => {
+    expect(
+      painWarnings(inp([log("2025-11-04", 3)]), { carryOngoing: false }).map(w => w.title)
+    ).toEqual(["You had right traps pain on 4 Nov · take it slow"]);
+  });
+
+  it("asks gently about pain in the last 120 days, even a gone log", () => {
+    const [w, ...rest] = painWarnings(
+      inp([
+        row("2025-09-01", 5, "w0", "shrug", traps),
+        row("2025-10-02", 4, null, null, { ...traps, gone: true }),
+      ])
+    );
+    expect(rest).toEqual([]);
+    expect(w).toEqual({
+      rule: "pain",
+      key: "pain:traps",
+      severity: "amber",
+      subject: "Right traps",
+      title: "You had right traps pain on 2 Oct · take it slow",
+      reason: "Scored 4",
+      level: 4,
+      fix: null,
+      spot: traps,
+      startOnly: true,
+    });
+  });
+
+  it("forgets pain over 120 days ago, feels-off and protect rows", () => {
+    expect(
+      painWarnings(
+        inp([
+          row("2025-08-11", 5, "w0", "shrug", traps), // 121 days
+          row("2025-12-01", 4, null, null, { reason: "off" }),
+          row("2025-12-01", 4, "w1", "pull", { reason: "protect" }),
+        ])
+      )
+    ).toEqual([]);
+  });
+
+  it("gives one warning per region, the worst", () => {
+    const ws = painWarnings(
+      inp([
+        row("2025-11-01", 3, "w0", "shrug", { kind: "joint", part: "trapezius_neck", side: null }),
+        log("2025-11-04", 3),
+        row("2025-12-09", 7, "w1", "shrug", traps),
+      ])
+    );
+    expect(ws.map(w => [w.key, w.severity])).toEqual([["pain:traps", "red"]]);
   });
 });

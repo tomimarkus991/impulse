@@ -5,6 +5,7 @@ import type { PastTimes } from "./pastTimes";
 import type { PainSpot } from "../setTags";
 import { spotLabel } from "./pain";
 import { onDay } from "./planDays";
+import { firstSentence } from "./startCards";
 import type { Rule } from "./types";
 
 /** The part of a reason before " over your last 3 …": "3 → 4 → 6", "Readiness 2, 1, 2" */
@@ -35,6 +36,8 @@ export const headline = (w: Watched): string => {
       return `${w.level} weeks without a lighter week`;
     case "empty":
       return w.reason.includes(" over ") ? lead(w.reason) : `${w.level} low workouts in a row`;
+    case "massage":
+      return w.title;
   }
 };
 
@@ -60,17 +63,45 @@ const WHY: Record<Rule, string> = {
   deload: "A lighter week every 4–6 weeks lets joints and tendons catch up with your muscles.",
   empty:
     "Three hard or flat workouts in a row is a sign recovery is behind. A lighter day helps it catch up.",
+  massage:
+    "A deep or hard massage leaves muscles tender for a day, much like a hard workout. Loading them again right away makes a strain more likely.",
 };
 
 /** A pain warning from one high score rather than a climb */
 const HIGH_PAIN =
   "A score of 6 or more means the spot hurts more than training should. Skipping what loads it for a few sessions lets it settle.";
 
+/** An amber pain warning: a spot still sore, or one that hurt in the last months */
+const SORE_PAIN =
+  "A spot that is still sore heals slower under heavy load. Go lighter on what loads it, or skip it today.";
+const OLD_PAIN =
+  "A spot that hurt in the last few months gets hurt again more easily. Warm it up well and go lighter on what loads it.";
+
 /** Why the warning matters (spec 1.2) */
-export const why = (w: Watched): string =>
-  w.rule === "pain" && !w.title.endsWith("rising") ? HIGH_PAIN : WHY[w.rule];
+export const why = (w: Watched): string => {
+  if (w.rule !== "pain") return WHY[w.rule];
+  if (w.severity === "amber") return w.startOnly ? OLD_PAIN : SORE_PAIN;
+  return w.title.endsWith("rising") ? WHY.pain : HIGH_PAIN;
+};
 
 const sets = (n: number) => `${n} ${n === 1 ? "set" : "sets"}`;
+
+/** "Shrug", "Shrug and Row", "Shrug, Row and Face pull" */
+const listNames = (names: string[]) =>
+  names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+
+/**
+ * A workout-start card's short explanation: why's first sentence, or for a massage the exercises
+ * of this workout that load its areas ("Shrug and Row load these areas. Give them a day.")
+ */
+export const cardWhy = (w: Watched, names: Map<string, string>): string => {
+  if (w.rule === "massage" && w.fix?.kind === "skip") {
+    const list = w.fix.exerciseIds.flatMap(id => names.get(id) ?? []);
+    if (list.length)
+      return `${listNames(list)} ${list.length === 1 ? "loads" : "load"} these areas. Give them a day.`;
+  }
+  return firstSentence(why(w));
+};
 
 /**
  * The blue fix button; null when the warning has no fix. `here` is a workout-start card: the fix
@@ -98,6 +129,8 @@ export const fixLabel = (
         : `Cut ${target} to 1 set per exercise`;
     }
     case "skip":
+      // A massage's areas are many; its card names the exercises above the button
+      if (w.rule === "massage") return `Skip them ${at}`;
       return `Skip ${spotLabel({ ...fix.spot, side: null } as PainSpot)} exercises ${at} 🛡`;
     case "easeIn":
       return `Ease in ${at}`;
@@ -115,7 +148,9 @@ export const fixLabel = (
 
 /** The grey keep button on a workout-start card (spec 1.3) */
 export const keepLabel = (w: Watched): string =>
-  w.rule === "pain" || w.rule === "droppedOut" ? "Keep" : "Train as planned";
+  w.rule === "pain" || w.rule === "droppedOut" || w.rule === "massage"
+    ? "Keep"
+    : "Train as planned";
 
 const INSTEAD: Record<Rule, string> = {
   volume: "Cap sets instead",
@@ -124,6 +159,7 @@ const INSTEAD: Record<Rule, string> = {
   droppedOut: "Add it instead",
   deload: "Deload instead",
   empty: "Go lighter instead",
+  massage: "Skip them instead",
 };
 
 /** The override sheet's blue button (spec 1.5) */
@@ -141,6 +177,7 @@ const DID: Record<Rule, string> = {
   deload: "gone 5 or more weeks without a lighter week",
   empty: "trained at full volume after 3 low workouts",
   droppedOut: "kept an exercise out",
+  massage: "trained right after a hard massage",
 };
 
 /** "You have no <comebacks> of your own yet" */
@@ -151,6 +188,7 @@ const NONE: Record<Rule, string> = {
   deload: "long runs without a lighter week",
   empty: "runs of low workouts",
   droppedOut: "dropped exercises",
+  massage: "workouts right after a hard massage",
 };
 
 /** Sheet C's count sentence: "You've … 2 times. Both went wrong:" */

@@ -2,10 +2,13 @@ import { format, subDays } from "date-fns";
 import { AREA_LABEL, MUSCLE_LABEL } from "../labels";
 import { painSpotLabel, type PainSpot } from "../setTags";
 import { CAUSE_LABEL, type Cause } from "../bodyLog";
-import { fromYmd, painSessions, spotKey, ymd } from "./history";
-import type { GuardrailInput, Warning } from "./types";
+import { fromYmd, painSessions, ymd, type PainSession } from "./history";
+import { regionOf, regionSpot } from "./regions";
+import type { GuardrailInput, PainRow, Warning } from "./types";
 
 export const HIGH = 6;
+/** How far back pain felt still asks to take it slow on what loads the spot */
+export const OLD_PAIN_DAYS = 120;
 export const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 /** "left elbow"; an unknown part (an old or renamed one) shows as stored instead of throwing */
@@ -15,82 +18,134 @@ export const spotLabel = (spot: PainSpot) => {
   return known ? painSpotLabel(spot) : spot.side ? `${spot.side} ${spot.part}` : spot.part;
 };
 
+const isPain = (r: PainRow) => r.reason == null || r.reason === "pain";
+const day = (date: string) => format(fromYmd(date), "d MMM");
+const causeText = (cause: string | null | undefined) =>
+  cause ? ` · ${CAUSE_LABEL[cause as Cause]?.toLowerCase() ?? cause}` : "";
+
 /**
- * Per spot: the last 3 pain sessions each higher than the one before, the latest within 14
- * days; or a score of 6 or more in the last 7 days (spec 2.1).
+ * One warning per region (regionOf: any side, a muscle with its joint), the worst that fires:
+ * - red: the last 3 pain sessions each higher than the one before, the latest within 14 days; or
+ *   a score of 6 or more in the last 7 days, a body log still there counting as today (spec 2.1)
+ * - amber: a pain body log still there, at any score, however old
+ * - amber, start card only: pain felt in the last 120 days, a gone log's too
  */
-export const painWarnings = (
-  { pain: all, now }: GuardrailInput,
-  { carryOngoing = true } = {}
-): Warning[] => {
-  // A gone log's rows stay in the input for the other rules, but never warn here
-  const pain = all.filter(r => !r.gone);
+export const painWarnings = (input: GuardrailInput, { carryOngoing = true } = {}): Warning[] => {
+  const today = ymd(input.now);
+  const felt = input.pain.filter(isPain);
+  // A gone log's rows stay in the input for the other rules and the old-pain card, but never
+  // warn red or sore
+  const live = felt.filter(r => !r.gone);
+  const sessionsBy = painSessions(live);
+  const regions = [...new Set(felt.map(regionOf))];
+  return regions.flatMap((region): Warning[] => {
+    const mine = (rows: PainRow[]) => rows.filter(r => regionOf(r) === region);
+    const red = redWarning(input, region, sessionsBy.get(region) ?? [], mine(live), carryOngoing);
+    if (red) return [red];
+    const ongoing = carryOngoing
+      ? mine(live).filter(r => r.ongoing && r.score > 0 && r.date <= today)
+      : [];
+    if (ongoing.length) return [soreWarning(region, ongoing)];
+    const old = mine(felt).filter(
+      r => r.score > 0 && r.date <= today && r.date >= ymd(subDays(input.now, OLD_PAIN_DAYS))
+    );
+    return old.length ? [oldWarning(region, old)] : [];
+  });
+};
+
+const byDate = (a: PainRow, b: PainRow) => a.date.localeCompare(b.date);
+
+/** "Right traps sore since 4 Nov · take it slow": a pain log still there under 6 */
+const soreWarning = (region: string, ongoing: PainRow[]): Warning => {
+  const rows = [...ongoing].sort(byDate);
+  const first = rows[0];
+  const spot = regionSpot(rows);
+  const label = cap(spotLabel(spot as PainSpot));
+  const level = Math.max(...rows.map(r => r.score));
+  return {
+    rule: "pain",
+    key: `pain:${region}`,
+    severity: "amber",
+    subject: label,
+    title: `${label} sore since ${day(first.date)} · take it slow`,
+    reason: `Logged at ${level}${causeText(first.cause)}`,
+    level,
+    fix: null,
+    spot,
+  };
+};
+
+/** "You had right traps pain on 2 Oct · take it slow": the latest pain of the last 120 days */
+const oldWarning = (region: string, old: PainRow[]): Warning => {
+  const rows = [...old].sort(byDate);
+  const last = rows[rows.length - 1];
+  const spot = regionSpot(rows);
+  return {
+    rule: "pain",
+    key: `pain:${region}`,
+    severity: "amber",
+    subject: cap(spotLabel(spot as PainSpot)),
+    title: `You had ${spotLabel(spot as PainSpot)} pain on ${day(last.date)} · take it slow`,
+    reason: `Scored ${last.score}`,
+    level: last.score,
+    fix: null,
+    spot,
+    startOnly: true,
+  };
+};
+
+/** The red warning (spec 2.1), or null when the region's pain is neither high nor rising */
+const redWarning = (
+  { now }: GuardrailInput,
+  region: string,
+  sessions: PainSession[],
+  rows: PainRow[],
+  carryOngoing: boolean
+): Warning | null => {
+  if (!sessions.length) return null;
   const today = ymd(now);
   const since = (days: number) => ymd(subDays(now, days));
-  return [...painSessions(pain)].flatMap(([key, sessions]): Warning[] => {
-    const spot = sessions[0].spot as PainSpot;
-    const last3 = sessions.slice(-3);
-    const rising =
-      last3.length === 3 &&
-      last3[0].score < last3[1].score &&
-      last3[1].score < last3[2].score &&
-      last3[2].date >= since(14);
-    const recent = sessions.filter(s => s.date >= since(7) && s.date <= today);
-    const high = recent.reduce((m, s) => Math.max(m, s.score), 0);
-    // A log still there counts as today's pain until it is marked gone (spec §2); only the high
-    // check carries it, so rising still compares real sessions. A log dated ahead isn't yet
-    const ongoing = carryOngoing
-      ? pain.filter(
-          r =>
-            r.ongoing &&
-            r.date <= today &&
-            (r.reason == null || r.reason === "pain") &&
-            spotKey(r) === key
-        )
-      : [];
-    const carried = ongoing.reduce((m, r) => Math.max(m, r.score), 0);
-    const peak = Math.max(high, carried);
-    if (!rising && peak < HIGH) return [];
-    const label = cap(spotLabel(spot));
-    const exerciseIds = [
-      ...new Set(sessions.filter(s => s.date >= since(28)).flatMap(s => s.exerciseIds)),
-    ];
-    const level = Math.max(sessions.at(-1)!.score, peak);
-    const top = recent.find(s => s.score === high);
-    // The log that set `carried`: the earliest one at that score
-    const setter = ongoing
-      .filter(r => r.score === carried)
-      .reduce<(typeof ongoing)[number] | undefined>(
-        (a, r) => (!a || r.date < a.date ? r : a),
-        undefined
-      );
-    // Not `since`: that name is already the window helper above
-    const firstDay = setter?.date ?? "";
-    const cause = setter?.cause;
-    // A function: `top` is undefined when only the rising branch fired with nothing in the last 7 days
-    const highReason = () =>
-      carried >= high && ongoing.length
-        ? `Still there since ${format(fromYmd(firstDay), "d MMM")}${cause ? ` · ${CAUSE_LABEL[cause as Cause]?.toLowerCase() ?? cause}` : ""}`
-        : `Scored ${high} on ${format(fromYmd(top!.date), "d MMM")}`;
-    return [
-      {
-        rule: "pain",
-        key: `pain:${key}`,
-        severity: "red",
-        subject: label,
-        title: rising ? `${label} pain rising` : `${label} pain at ${peak}`,
-        reason: rising
-          ? `${last3.map(s => s.score).join(" → ")} over your last 3 ${last3.every(s => s.workoutId) ? "workouts" : "sessions"}`
-          : highReason(),
-        level,
-        fix: exerciseIds.length
-          ? {
-              kind: "skip",
-              exerciseIds,
-              spot: { kind: spot.kind, part: spot.part, side: spot.side },
-            }
-          : null,
-      },
-    ];
-  });
+  const spot = regionSpot([...rows].sort(byDate));
+  const last3 = sessions.slice(-3);
+  const rising =
+    last3.length === 3 &&
+    last3[0].score < last3[1].score &&
+    last3[1].score < last3[2].score &&
+    last3[2].date >= since(14);
+  const recent = sessions.filter(s => s.date >= since(7) && s.date <= today);
+  const high = recent.reduce((m, s) => Math.max(m, s.score), 0);
+  // A log still there counts as today's pain until it is marked gone (spec §2); only the high
+  // check carries it, so rising still compares real sessions. A log dated ahead isn't yet
+  const ongoing = carryOngoing ? rows.filter(r => r.ongoing && r.date <= today) : [];
+  const carried = ongoing.reduce((m, r) => Math.max(m, r.score), 0);
+  const peak = Math.max(high, carried);
+  if (!rising && peak < HIGH) return null;
+  const label = cap(spotLabel(spot as PainSpot));
+  const exerciseIds = [
+    ...new Set(sessions.filter(s => s.date >= since(28)).flatMap(s => s.exerciseIds)),
+  ];
+  const level = Math.max(sessions.at(-1)!.score, peak);
+  const top = recent.find(s => s.score === high);
+  // The log that set `carried`: the earliest one at that score
+  const setter = ongoing
+    .filter(r => r.score === carried)
+    .reduce<PainRow | undefined>((a, r) => (!a || r.date < a.date ? r : a), undefined);
+  // A function: `top` is undefined when only the rising branch fired with nothing in the last 7 days
+  const highReason = () =>
+    carried >= high && setter
+      ? `Still there since ${day(setter.date)}${causeText(setter.cause)}`
+      : `Scored ${high} on ${day(top!.date)}`;
+  return {
+    rule: "pain",
+    key: `pain:${region}`,
+    severity: "red",
+    subject: label,
+    title: rising ? `${label} pain rising` : `${label} pain at ${peak}`,
+    reason: rising
+      ? `${last3.map(s => s.score).join(" → ")} over your last 3 ${last3.every(s => s.workoutId) ? "workouts" : "sessions"}`
+      : highReason(),
+    level,
+    fix: exerciseIds.length ? { kind: "skip", exerciseIds, spot } : null,
+    spot,
+  };
 };

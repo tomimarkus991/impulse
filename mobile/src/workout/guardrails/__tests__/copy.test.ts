@@ -2,6 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import { set } from "../../../test/guardrailSets";
 import {
   anywayLabel,
+  cardWhy,
   fixLabel,
   headline,
   illBreak,
@@ -201,6 +202,12 @@ describe("why", () => {
     expect(why(empty)).toMatch(/^Three hard or flat workouts/);
   });
 
+  it("explains a sore spot and an old one without calling them high", () => {
+    const sore = { ...painHigh, severity: "amber" as const };
+    expect(why(sore)).toMatch(/^A spot that is still sore/);
+    expect(why({ ...sore, startOnly: true })).toMatch(/^A spot that hurt in the last few months/);
+  });
+
   it("explains one high pain score without calling it a climb", () => {
     expect(why(painHigh)).toMatch(/^A score of 6 or more means the spot hurts/);
   });
@@ -334,6 +341,59 @@ describe("stateLabel", () => {
     ).toBe("Deload");
     expect(stateLabel({ ...empty, state: "active", action: action({ kind: "lighter" }) })).toBe(
       "Lighter"
+    );
+  });
+});
+
+describe("massage copy", () => {
+  const traps = { kind: "muscle" as const, part: "traps", side: null };
+  const massage = watched({
+    rule: "massage",
+    key: "massage:m1",
+    title: "Deep-tissue massage yesterday · traps, upper back",
+    reason: "Deep tissue · intensity 4",
+    level: 4,
+    spot: traps,
+    regions: ["traps", "upper_back"],
+    fix: { kind: "skip", exerciseIds: ["shrug", "row"], spot: traps },
+    startOnly: true,
+  });
+  const names = new Map([
+    ["shrug", "Shrug"],
+    ["row", "Barbell row"],
+    ["face", "Face pull"],
+  ]);
+
+  it("names the exercises that load the massaged areas on its card", () => {
+    expect(cardWhy(massage, names)).toBe(
+      "Shrug and Barbell row load these areas. Give them a day."
+    );
+    const one = { ...massage, fix: { ...massage.fix!, exerciseIds: ["row"] } } as Watched;
+    expect(cardWhy(one, names)).toBe("Barbell row loads these areas. Give them a day.");
+    const three = {
+      ...massage,
+      fix: { ...massage.fix!, exerciseIds: ["shrug", "row", "face"] },
+    } as Watched;
+    expect(cardWhy(three, names)).toBe(
+      "Shrug, Barbell row and Face pull load these areas. Give them a day."
+    );
+  });
+
+  it("keeps the first sentence of why for other rules' cards", () => {
+    expect(cardWhy(volume, names)).toBe(
+      "A jump over 30% in one week gives tendons little time to adapt."
+    );
+  });
+
+  it("skips them, keeps, and fills the override sheet", () => {
+    expect(fixLabel(massage, names, true)).toBe("Skip them this workout");
+    expect(keepLabel(massage)).toBe("Keep");
+    expect(insteadLabel(massage)).toBe("Skip them instead");
+    expect(anywayLabel(massage)).toBe("Keep anyway");
+    expect(headline(massage)).toBe("Deep-tissue massage yesterday · traps, upper back");
+    expect(why(massage)).toMatch(/massage/i);
+    expect(noPastLine(massage)).toBe(
+      "You have no workouts right after a hard massage of your own yet to compare with."
     );
   });
 });

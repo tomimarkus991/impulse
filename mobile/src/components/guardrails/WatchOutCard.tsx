@@ -6,14 +6,18 @@ import { P } from "../P";
 import { Chevron, Label } from "../progress/parts";
 import { SEVERITY_COLOR } from "./colors";
 
-/** The Progress tab's "Watch out · N" (spec 1.1): one row per warning, most severe first */
+/**
+ * The Progress tab's "Watch out · N" (spec 1.1): one row per warning, most severe first. A
+ * start-only warning (pain felt months ago) asks at the workout only.
+ */
 export const WatchOutCard = ({
-  watched,
+  watched: all,
   onOpen,
 }: {
   watched: Watched[];
   onOpen: (key: string) => void;
 }) => {
+  const watched = all.filter(w => !w.startOnly);
   if (!watched.length) return null;
   return (
     <View>

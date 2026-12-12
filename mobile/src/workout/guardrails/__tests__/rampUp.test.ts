@@ -160,3 +160,27 @@ describe("wrongAfter", () => {
     });
   });
 });
+
+describe("rampUpWarnings: a body log from lifting or sport", () => {
+  const sets = work("a", 8); // 2 days ago
+  const now = new Date(2025, 11, 10, 18);
+  const log = (date: string, cause: string, extra: Partial<PainRow> = {}) =>
+    painRow(date, 3, { workoutId: null, exerciseId: null, ongoing: true, cause, ...extra });
+
+  it("counts a log still there after the last workout as an injury", () => {
+    for (const cause of ["lifting", "sport"])
+      expect(rampUpWarnings(inp(sets, now, { pain: [log("2025-12-09", cause)] }))).toMatchObject([
+        { title: "Back after being injured", fix: { kind: "easeIn", step: 0 } },
+      ]);
+  });
+
+  it("ignores other causes, gone logs and logs before the last workout", () => {
+    for (const pain of [
+      [log("2025-12-09", "slept")],
+      [log("2025-12-09", "lifting", { ongoing: false, gone: true })],
+      [log("2025-12-01", "lifting")],
+      [log("2025-12-09", "lifting", { reason: "off" })],
+    ])
+      expect(rampUpWarnings(inp(sets, now, { pain }))).toEqual([]);
+  });
+});

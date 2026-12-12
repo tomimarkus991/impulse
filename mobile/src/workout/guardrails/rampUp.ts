@@ -1,17 +1,31 @@
 import { addDays } from "date-fns";
-import { daysBetween, illBetween, illIn, isIll, spotKey, trainingWorkouts, ymd } from "./history";
+import {
+  daysBetween,
+  illBetween,
+  illIn,
+  isIll,
+  logInjuries,
+  spotKey,
+  trainingWorkouts,
+  ymd,
+} from "./history";
 import type { GuardrailInput, Warning } from "./types";
 
 export const BREAK_DAYS = 7;
 
-export const rampUpWarnings = ({ sets, outcomes, now }: GuardrailInput): Warning[] => {
+export const rampUpWarnings = ({ sets, outcomes, pain, now }: GuardrailInput): Warning[] => {
   const last = trainingWorkouts(sets)
     .filter(w => Date.parse(w.startedAt) <= now.getTime())
     .at(-1);
   if (!last) return [];
   const days = daysBetween(new Date(last.startedAt), now);
-  // After the last workout: a long injury that began before it and lasts past it counts too
-  const ill = illIn(outcomes, Date.parse(last.startedAt) + 1, now.getTime());
+  // After the last workout: a long injury that began before it and lasts past it counts too, and
+  // so does a body log from lifting or sport that is still there
+  const ill = illIn(
+    [...outcomes, ...logInjuries(pain, now)],
+    Date.parse(last.startedAt) + 1,
+    now.getTime()
+  );
   if (days < BREAK_DAYS && !ill) return [];
   const title =
     days >= BREAK_DAYS ? `Back after ${days} days off` : `Back after being ${ill!.status}`;

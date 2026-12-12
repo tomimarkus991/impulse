@@ -380,5 +380,8 @@ export const WarningData = (props: Props) => {
       return <DeloadData {...props} />;
     case "empty":
       return <EmptyData {...props} />;
+    case "massage":
+      // A start card only: its title already says which areas and when
+      return null;
   }
 };

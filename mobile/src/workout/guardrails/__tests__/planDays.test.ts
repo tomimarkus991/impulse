@@ -62,7 +62,7 @@ describe("dayName", () => {
 });
 
 describe("asksOn", () => {
-  // A 6 on 8 Dec fires for 7 days: still on Tuesday the 15th, gone on Wednesday the 16th
+  // A 6 on 8 Dec fires red for 7 days, then the softer card until 120 days after it
   const pain: PainRow = {
     date: "2026-12-08",
     kind: "joint",
@@ -80,11 +80,13 @@ describe("asksOn", () => {
     pain: [pain],
     now: NOW,
   };
-  const key = "pain:joint:lower_back:none";
+  const key = "pain:lower_back";
 
   it("asks while the warning still fires that day", () => {
     expect(asksOn("pain", key, input, "2026-12-15")).toBe(true);
-    expect(asksOn("pain", key, input, "2026-12-16")).toBe(false);
+    // The softer "you had pain" card asks for 120 days after it
+    expect(asksOn("pain", key, input, "2027-04-07")).toBe(true);
+    expect(asksOn("pain", key, input, "2027-04-08")).toBe(false);
   });
 
   it("never asks for dropped out, which has no start card", () => {

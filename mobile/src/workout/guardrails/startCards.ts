@@ -4,16 +4,24 @@ import type { PainSpot } from "../setTags";
 import type { SetDraft } from "../types";
 import type { Watched } from "./index";
 import { spotLabel } from "./pain";
+import { regionOf } from "./regions";
 import { addedByOf } from "./storeHelpers";
 import { EASE_STEPS, type GuardrailAction, type WeGuardrail } from "./types";
 
-/** An exercise of the open workout, as the start cards need it */
-type CardExercise = { exerciseId: string; pattern: string | null; section: string; status: string };
+/** An exercise of the open workout, as the start cards need it; `regions` from exerciseRegions */
+type CardExercise = {
+  exerciseId: string;
+  pattern: string | null;
+  section: string;
+  status: string;
+  regions?: string[];
+};
 
 /**
  * The open warnings to show as cards at the start of a workout (spec 1.3): ramp-up, deload and
  * running on empty touch every workout; a volume jump one with an exercise of its pattern; pain one
- * with an exercise it would skip. Dropped out lives on the Progress tab only. A warning trained
+ * with an exercise it would skip or that loads its spot's region, and its skip then covers those
+ * too; a massage one with an exercise that loads one of its regions, skipping those. Dropped out lives on the Progress tab only. A warning trained
  * anyway since the workout started is gone, and so is one whose fix is already written into this
  * workout: a lighter day, cap or skip is no longer live once applied, so watchList calls it open
  * again, and a second tap would apply it twice.
@@ -26,8 +34,8 @@ export const startCards = (
 ): Watched[] => {
   const work = exercises.filter(e => e.section !== "warmup" && e.status !== "skipped");
   const start = Date.parse(workout.startedAt);
-  return watched.filter(w => {
-    if (w.state !== "open") return false;
+  return watched.flatMap((w): Watched[] => {
+    if (w.state !== "open") return [];
     if (
       actions.some(
         a =>
@@ -36,21 +44,41 @@ export const startCards = (
             (a.kind === "fix" && a.appliedWorkoutId === workout.id && !a.undoneAt))
       )
     )
-      return false;
+      return [];
     const fix = w.fix;
     switch (w.rule) {
       case "rampUp":
       case "deload":
       case "empty":
-        return true;
+        return [w];
       case "volume":
-        return fix?.kind === "cap" && work.some(e => e.pattern === fix.pattern);
+        return fix?.kind === "cap" && work.some(e => e.pattern === fix.pattern) ? [w] : [];
       case "pain":
-        return fix?.kind === "skip" && work.some(e => fix.exerciseIds.includes(e.exerciseId));
+      case "massage":
+        return painCard(w, work);
       case "droppedOut":
-        return false;
+        return [];
     }
   });
+};
+
+/**
+ * A pain or massage warning on this workout's exercises it would skip or that load its regions
+ * (a massage's, else the pain spot's one), if any
+ */
+const painCard = (w: Watched, work: CardExercise[]): Watched[] => {
+  const skip = w.fix?.kind === "skip" ? w.fix : null;
+  // A warning saved in an older action has no spot of its own, only its skip's
+  const spot = w.spot ?? skip?.spot;
+  const regions = w.regions ?? (spot ? [regionOf(spot)] : []);
+  const here = work
+    .filter(
+      e => skip?.exerciseIds.includes(e.exerciseId) || e.regions?.some(r => regions.includes(r))
+    )
+    .map(e => e.exerciseId);
+  if (!here.length || !spot) return [];
+  const exerciseIds = [...new Set([...(skip?.exerciseIds ?? []), ...here])];
+  return [{ ...w, fix: { kind: "skip", exerciseIds, spot: skip?.spot ?? spot } }];
 };
 
 /** The text up to its first full stop: a card's short explanation */

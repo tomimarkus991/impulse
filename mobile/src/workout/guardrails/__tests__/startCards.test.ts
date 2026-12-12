@@ -108,6 +108,66 @@ describe("startCards", () => {
     expect(out.map(w => w.key)).toEqual(["p1"]);
   });
 
+  it("keeps a pain warning when an exercise loads its spot, skipping those too", () => {
+    const traps = { kind: "muscle" as const, part: "traps", side: "right" as const };
+    const sore = watched({ rule: "pain", key: "pain:traps", spot: traps });
+    const red = watched({
+      rule: "pain",
+      key: "pain:traps",
+      severity: "red",
+      fix: { kind: "skip", exerciseIds: ["shrug"], spot: traps },
+    });
+    const work = [
+      ex("hs", "vertical_push", { regions: ["shoulder", "traps", "wrist"] }),
+      ex("curl", "arms", { regions: ["biceps"] }),
+      ex("shrug", "arms", { regions: [] }),
+    ];
+    expect(startCards([sore], [], work, STARTED)).toMatchObject([
+      { key: "pain:traps", fix: { kind: "skip", exerciseIds: ["hs"], spot: traps } },
+    ]);
+    expect(startCards([red], [], work, STARTED)).toMatchObject([
+      { fix: { kind: "skip", exerciseIds: ["shrug", "hs"], spot: traps } },
+    ]);
+    expect(startCards([sore], [], [ex("curl", "arms", { regions: ["biceps"] })], STARTED)).toEqual(
+      []
+    );
+  });
+
+  it("matches a joint warning to an exercise's muscle of the same place", () => {
+    const neck = watched({
+      rule: "pain",
+      key: "pain:traps",
+      spot: { kind: "joint", part: "trapezius_neck", side: null },
+    });
+    expect(
+      startCards([neck], [], [ex("row", "horizontal_pull", { regions: ["traps"] })], STARTED)
+    ).toHaveLength(1);
+  });
+
+  it("shows a massage warning on the exercises that load any of its regions, skipping them", () => {
+    const traps = { kind: "muscle" as const, part: "traps", side: null };
+    const massage = watched({
+      rule: "massage",
+      key: "massage:m1",
+      spot: traps,
+      regions: ["traps", "upper_back"],
+      fix: { kind: "skip", exerciseIds: [], spot: traps },
+      startOnly: true,
+    });
+    const work = [
+      ex("shrug", "arms", { regions: ["traps"] }),
+      ex("row", "horizontal_pull", { regions: ["upper_back", "biceps"] }),
+      ex("squat", "squat", { regions: ["quads", "knee"] }),
+      ex("face", "arms", { regions: ["upper_back"], section: "warmup" }),
+    ];
+    expect(startCards([massage], [], work, STARTED)).toMatchObject([
+      { key: "massage:m1", fix: { kind: "skip", exerciseIds: ["shrug", "row"], spot: traps } },
+    ]);
+    expect(
+      startCards([massage], [], [ex("squat", "squat", { regions: ["quads"] })], STARTED)
+    ).toEqual([]);
+  });
+
   it("ignores warm-up section and skipped exercises", () => {
     const w = watched({
       rule: "volume",

@@ -216,6 +216,7 @@ import {
   type StyleTag,
   tagsOnConfirm,
 } from "../../src/workout/setTags";
+import { exerciseRegions } from "../../src/workout/guardrails/regions";
 import type { HistoryEntry, SetDraft } from "../../src/workout/types";
 
 /**
@@ -729,6 +730,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       detail.exercises.map(we => ({
         exerciseId: we.exerciseId,
         pattern: we.exercise.pattern,
+        regions: exerciseRegions(we.exercise),
         section: we.section,
         status: we.status,
       })),

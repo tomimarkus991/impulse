@@ -13,6 +13,7 @@ import {
   ymd,
 } from "./history";
 import { cap, painWarnings, spotLabel } from "./pain";
+import { regionOf, regionSpot } from "./regions";
 import { BREAK_DAYS, comebacks, wrongAfter, type Wrong } from "./rampUp";
 import type { GuardrailInput, Rule } from "./types";
 import { volumeWarnings } from "./volume";
@@ -123,9 +124,9 @@ const volume = (input: GuardrailInput, key: string): PastTimes => {
  * scored higher, or an injured day, within 14 days of that workout.
  */
 const pain = (input: GuardrailInput, key: string): PastTimes => {
-  const spot = key.slice("pain:".length);
-  const rows = input.pain.filter(p => spotKey(p) === spot);
-  const sessions = painSessions(rows).get(spot) ?? [];
+  const region = key.slice("pain:".length);
+  const rows = input.pain.filter(p => regionOf(p) === region);
+  const sessions = painSessions(rows).get(region) ?? [];
   const train = input.sets.filter(s => s.source !== "log");
   const seen = new Set<string>();
   let count = 0;
@@ -138,7 +139,8 @@ const pain = (input: GuardrailInput, key: string): PastTimes => {
         now: fromYmd(s.date),
       },
       { carryOngoing: false }
-    ).find(w => w.key === key);
+      // The red rule only: the softer card asks about any pain of the last months
+    ).find(w => w.key === key && w.severity === "red");
     const ids = fired?.fix?.kind === "skip" ? fired.fix.exerciseIds : [];
     const until = ymd(addDays(fromYmd(s.date), 7));
     const first = train
@@ -158,7 +160,7 @@ const pain = (input: GuardrailInput, key: string): PastTimes => {
           .map(t => input.exercises.get(t.exerciseId)?.name ?? t.exerciseId)
       ),
     ].join(", ");
-    const label = cap(spotLabel(spotOf(spot)));
+    const label = cap(spotLabel(regionSpot(rows) as PainSpot));
     const end = ymd(addDays(at, 14));
     const higher = sessions.find(o => o.date >= day && o.date <= end && o.score > s.score);
     const injured = wrongAfter(input, first.startedAt, 14, ["injured"]);

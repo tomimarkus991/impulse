@@ -60,7 +60,14 @@ export const toPainRow = (
     workoutId: string | null;
   },
   ids: { exerciseId: string | null; stepExerciseId: string | null },
-  log: { status: string; cause: string | null } | null
+  log: {
+    id?: string;
+    kind?: string;
+    status: string;
+    cause: string | null;
+    massageType?: string | null;
+    intensity?: number | null;
+  } | null
 ): PainRow => ({
   date: r.date,
   kind: r.kind as PainRow["kind"],
@@ -74,6 +81,10 @@ export const toPainRow = (
   ongoing: log?.status === "ongoing",
   cause: log?.cause ?? null,
   ...(log?.status === "gone" && { gone: true as const }),
+  ...(log?.kind === "massage" && {
+    logId: log.id ?? null,
+    massage: { type: log.massageType ?? null, intensity: log.intensity ?? null },
+  }),
 });
 
 /** The add-back action that added the exercise; null when no add-back added it */

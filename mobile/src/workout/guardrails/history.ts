@@ -1,6 +1,7 @@
 import { addWeeks, differenceInCalendarDays, startOfWeek } from "date-fns";
 import type { Outcome } from "../progress/chart";
 import type { ProgressSet } from "../progress/types";
+import { regionOf } from "./regions";
 import type { PainRow } from "./types";
 
 export const DAY = 86_400_000;
@@ -65,15 +66,16 @@ export type PainSession = {
 };
 
 /**
- * Per spot: its pain sessions (one per workout, or per day without one), oldest first; pain
- * reason only. Sessions on the same day keep the order their first row has in the input (the
- * loader's date order): the Map keeps insertion order and the sort is stable.
+ * Per region (regionOf: left, right and no side together, a muscle with its joint): its pain
+ * sessions (one per workout, or per day without one), oldest first; pain reason only. A session's
+ * spot is its first row's. Sessions on the same day keep the order their first row has in the
+ * input (the loader's date order): the Map keeps insertion order and the sort is stable.
  */
 export const painSessions = (rows: PainRow[]) => {
   const bySpot = new Map<string, Map<string, PainSession>>();
   for (const r of rows) {
     if (r.reason != null && r.reason !== "pain") continue;
-    const spot = spotKey(r);
+    const spot = regionOf(r);
     const sessions = bySpot.get(spot) ?? new Map<string, PainSession>();
     const k = r.workoutId ?? `day:${r.date}`;
     const s = sessions.get(k) ?? {
@@ -117,6 +119,31 @@ export const illIn = (outcomes: Outcome[], from: number, to: number) =>
         isIll(o) && Date.parse(o.startedAt) <= to && Date.parse(o.finishedAt ?? o.startedAt) >= from
     )
     .sort((a, b) => a.startedAt.localeCompare(b.startedAt))[0];
+
+/** Causes of a body log that make its pain an injury */
+const INJURY_CAUSES = new Set(["lifting", "sport"]);
+
+/**
+ * Each pain body log still there whose cause is lifting or sport, as an injured day on its date
+ * (not to its end: the ramp-up then asks once, at the first workout after it). A log dated today
+ * counts from now at the latest.
+ */
+export const logInjuries = (pain: PainRow[], now: Date): Outcome[] =>
+  pain
+    .filter(
+      r =>
+        r.ongoing &&
+        !r.gone &&
+        (r.reason == null || r.reason === "pain") &&
+        INJURY_CAUSES.has(r.cause ?? "") &&
+        r.date <= ymd(now)
+    )
+    .map(r => ({
+      startedAt: new Date(Math.min(fromYmd(r.date).getTime(), now.getTime())).toISOString(),
+      status: "injured" as const,
+      note: null,
+      finishedAt: null,
+    }));
 
 /** Whether a sick or injured day falls in [from, to], ms */
 export const illBetween = (outcomes: Outcome[], from: number, to: number) =>

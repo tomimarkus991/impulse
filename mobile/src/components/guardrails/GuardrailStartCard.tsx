@@ -1,8 +1,7 @@
 import React from "react";
 import { View } from "react-native";
-import { fixLabel, keepLabel, why } from "../../workout/guardrails/copy";
+import { cardWhy, fixLabel, keepLabel } from "../../workout/guardrails/copy";
 import type { Watched } from "../../workout/guardrails/index";
-import { firstSentence } from "../../workout/guardrails/startCards";
 import { P } from "../P";
 import { RealButton } from "../ui/RealButton";
 import { SEVERITY_COLOR } from "./colors";
@@ -31,7 +30,7 @@ export const GuardrailStartCard = ({
       <P className="text-[16px]" fontFamily="Rubik-SemiBold">
         {w.title}
       </P>
-      <P className="text-[14px] text-[#a1a1a6]">{firstSentence(why(w))}</P>
+      <P className="text-[14px] text-[#a1a1a6]">{cardWhy(w, names)}</P>
       <View className="gap-2 mt-1.5">
         {label && <RealButton size="pill" title={label} onPress={onFix} />}
         <RealButton size="pill" variant="neutral" title={keepLabel(w)} onPress={onKeep} />

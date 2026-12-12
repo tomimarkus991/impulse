@@ -2,6 +2,7 @@ import { deloadWarnings } from "./deload";
 import { droppedOutWarnings } from "./droppedOut";
 import { emptyWarnings } from "./empty";
 import { daysBetween } from "./history";
+import { massageWarnings } from "./massage";
 import { painWarnings } from "./pain";
 import { rampUpWarnings } from "./rampUp";
 import { EASE_STEPS, type GuardrailAction, type GuardrailInput, type Warning } from "./types";
@@ -13,7 +14,15 @@ const bySeverity = (a: Warning, b: Warning) =>
   ORDER[a.severity] - ORDER[b.severity] || b.level - a.level;
 
 export const allWarnings = (input: GuardrailInput): Warning[] =>
-  [rampUpWarnings, painWarnings, volumeWarnings, emptyWarnings, deloadWarnings, droppedOutWarnings]
+  [
+    rampUpWarnings,
+    painWarnings,
+    massageWarnings,
+    volumeWarnings,
+    emptyWarnings,
+    deloadWarnings,
+    droppedOutWarnings,
+  ]
     .flatMap(f => f(input))
     .sort(bySeverity);
 

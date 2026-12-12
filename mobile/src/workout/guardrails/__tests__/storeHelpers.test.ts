@@ -130,6 +130,53 @@ describe("toPainRow", () => {
       cause: "lifting",
     });
   });
+  it("carries a massage log's id, type and intensity", () => {
+    const r = toPainRow(
+      {
+        date: "2025-12-01",
+        kind: "muscle",
+        part: "traps",
+        side: null,
+        score: 0,
+        reason: "massage",
+        workoutId: null,
+      },
+      { exerciseId: null, stepExerciseId: null },
+      {
+        id: "bl1",
+        kind: "massage",
+        status: "gone",
+        cause: null,
+        massageType: "deep_tissue",
+        intensity: 4,
+      }
+    );
+    expect(r.logId).toBe("bl1");
+    expect(r.massage).toEqual({ type: "deep_tissue", intensity: 4 });
+  });
+  it("has no massage for a pain log", () => {
+    const r = toPainRow(
+      {
+        date: "2025-12-01",
+        kind: "joint",
+        part: "elbow",
+        side: null,
+        score: 4,
+        reason: null,
+        workoutId: null,
+      },
+      { exerciseId: null, stepExerciseId: null },
+      {
+        id: "bl2",
+        kind: "pain",
+        status: "ongoing",
+        cause: null,
+        massageType: null,
+        intensity: null,
+      }
+    );
+    expect(r.massage).toBeUndefined();
+  });
   it("is not ongoing without a log", () => {
     const r = toPainRow(
       {
