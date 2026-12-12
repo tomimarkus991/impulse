@@ -37,6 +37,9 @@ const FRONT_NECK = { area: NECK, x: 330.26, y: 172 };
 /** The bare neck between the head and the traps, which has no muscle of its own to tap */
 const NECK_TAP = { x: 290, y: 132, width: 80, height: 50 };
 
+/** The figure's halves, for a muscle drawn once across the middle */
+const HALVES = ["left", "right"] as const;
+
 /**
  * One view of the body. With `allJoints`, every joint shows as a grey ring (red when stressed),
  * and `onToggleJoint` makes the rings and hands tappable. With `pain`, each side of a muscle or
@@ -139,6 +142,12 @@ export const Figure = memo(function Figure({
           <ClipPath id={thigh}>
             <Path d={QUAD_LEFT} />
           </ClipPath>
+          <ClipPath id={`left${id}`}>
+            <Rect x={0} y={0} width={BODY_WIDTH / 2} height={BODY_HEIGHT} />
+          </ClipPath>
+          <ClipPath id={`right${id}`}>
+            <Rect x={BODY_WIDTH / 2} y={0} width={BODY_WIDTH / 2} height={BODY_HEIGHT} />
+          </ClipPath>
         </Defs>
         {rim &&
           view.outline.map((d, i) => (
@@ -153,14 +162,30 @@ export const Figure = memo(function Figure({
               strokeLinejoin="round"
             />
           ))}
-        {view.muscles.map(({ muscle, d }, i) => (
-          <Path
-            key={i}
-            d={d}
-            fill={fill(muscle, pathSides[i])}
-            onPress={press(muscle, pathSides[i])}
-          />
-        ))}
+        {view.muscles.map(({ muscle, d }, i) =>
+          pathSides[i] === null ? (
+            // Drawn once across the middle (traps, back, abs): each half is its own side
+            HALVES.map(half => {
+              const side = sideAt(view, half === "left" ? 0 : BODY_WIDTH);
+              return (
+                <Path
+                  key={`${i}${half}`}
+                  d={d}
+                  clipPath={`url(#${half}${id})`}
+                  fill={fill(muscle, side)}
+                  onPress={press(muscle, side)}
+                />
+              );
+            })
+          ) : (
+            <Path
+              key={i}
+              d={d}
+              fill={fill(muscle, pathSides[i])}
+              onPress={press(muscle, pathSides[i])}
+            />
+          )
+        )}
         {view.hands.map((d, i) => {
           const side = handSide(view, d);
           return (

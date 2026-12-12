@@ -19,8 +19,9 @@ const muscleSides = new Map<BodyView, (PainSide | null)[]>();
 
 /**
  * The side of each of the view's muscle paths, by index. A muscle drawn once spans the middle (abs,
- * the back's traps) and has none; one drawn twice is a left and right pair, and the copy that
- * starts further left is on the figure's left half. Pairs that start near the middle (quads,
+ * the back's traps) and has none here; Figure draws it as two halves, one per side. One drawn
+ * twice is a left and right pair, and the copy that starts further left is on the figure's left
+ * half. Pairs that start near the middle (quads,
  * chest) are why it compares the two rather than each with the middle.
  */
 export const musclePathSides = (view: BodyView): (PainSide | null)[] => {
