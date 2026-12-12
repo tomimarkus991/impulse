@@ -110,6 +110,7 @@ export const PainPicker = ({
   scores = true,
   hint,
   noScoreLabel,
+  list = true,
 }: {
   spots: PainEntry[];
   onPick: (spot: PainSpot) => void;
@@ -120,6 +121,8 @@ export const PainPicker = ({
   hint?: string;
   /** Shown beside each picked spot's name when `scores` is off, e.g. "no score" */
   noScoreLabel?: string;
+  /** Whether the picked spots are listed under the body; off, the body alone shows them */
+  list?: boolean;
 }) => {
   const [mode, setMode] = useState<Mode>("muscles");
   const [width, setWidth] = useState(0);
@@ -161,7 +164,7 @@ export const PainPicker = ({
             </View>
           ))}
       </View>
-      {spots.length ? (
+      {list && spots.length ? (
         <View className="gap-2">
           {spots.map(spot => {
             const name = painSpotLabel(spot);

@@ -1,13 +1,9 @@
 import React from "react";
 import { Pressable, View } from "react-native";
 import {
-  AREA_GROUPS,
-  AREA_GROUP_LABEL,
   INTENSITIES,
   MASSAGE_TYPES,
   MASSAGE_TYPE_LABEL,
-  isGroupOn,
-  toggleGroup,
   type MassageType,
 } from "../../workout/massage";
 import type { PainEntry } from "../../workout/pain";
@@ -19,8 +15,6 @@ import { Chips } from "./Chips";
 
 const ORANGE = "#FF9F0A";
 const ORANGE_LIP = "#b36b00";
-const BLUE = "#0A84FF";
-const BLUE_LIP = "#0060c0";
 const GREY = "#3a3a39";
 const GREY_LIP = "#1f1f1e";
 
@@ -28,7 +22,7 @@ const Label = ({ children }: { children: string }) => (
   <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">{children}</P>
 );
 
-/** A pressable rounded rectangle with a lip (never a full pill): a quick-area chip or a segment */
+/** A pressable rounded rectangle with a lip (never a full pill): an intensity segment */
 const LipPress = ({
   label,
   selected,
@@ -86,8 +80,8 @@ const LipPress = ({
 );
 
 /**
- * The massage part of the body log sheet: the areas (quick-area chips that pick a group of spots
- * in one tap, and the body picker for single spots), the type and the intensity 1–5
+ * The massage part of the body log sheet: the areas, picked on the body (the picked spots show on
+ * it, with no list), the type and the intensity 1–5
  */
 export const MassageForm = ({
   spots,
@@ -107,23 +101,11 @@ export const MassageForm = ({
   <>
     <View className="gap-2">
       <Label>Areas</Label>
-      <View className="flex-row flex-wrap gap-2">
-        {AREA_GROUPS.map(g => (
-          <LipPress
-            key={g}
-            role="button"
-            label={AREA_GROUP_LABEL[g]}
-            selected={isGroupOn(spots, g)}
-            color={BLUE}
-            lipColor={BLUE_LIP}
-            onPress={() => onSpots(s => toggleGroup(s, g))}
-          />
-        ))}
-      </View>
       <PainPicker
         spots={spots}
         scores={false}
-        hint="Or tap where you were massaged"
+        list={false}
+        hint="Tap where you were massaged"
         onPick={spot =>
           onSpots(p =>
             togglePainSpot({ tags: ["pain"], pain: p }, spot).pain.map(s => ({ ...s, score: 0 }))
