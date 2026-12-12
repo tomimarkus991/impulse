@@ -216,6 +216,8 @@ export const SheetFlatList = <T,>(props: Omit<FlatListProps<T>, "CellRendererCom
  * `fill` is for content that scrolls itself (a SheetScrollView list): it fills the sheet without
  * the sheet's own ScrollView around it, so there is one scroller and the drag can always reach
  * the top. A list nested in the sheet's ScrollView kept the sheet from closing.
+ * `dragToClose={false}` turns the drag off for content that is dragged itself (rest-time wheels);
+ * the backdrop and the back button still close it.
  */
 export const Sheet = ({
   visible,
@@ -224,6 +226,7 @@ export const Sheet = ({
   tall = false,
   locked = false,
   fill = false,
+  dragToClose = true,
   onBack,
   stepBack,
   overlay,
@@ -240,6 +243,7 @@ export const Sheet = ({
   tall?: boolean;
   locked?: boolean;
   fill?: boolean;
+  dragToClose?: boolean;
 }) => {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
@@ -290,7 +294,7 @@ export const Sheet = ({
   const drag = useMemo(
     () =>
       Gesture.Pan()
-        .enabled(!locked)
+        .enabled(!locked && dragToClose)
         // Only a downward drag activates; upward and sideways moves stay with the lists and controls
         .activeOffsetY(10)
         .failOffsetX([-20, 20])
@@ -328,6 +332,7 @@ export const Sheet = ({
         }),
     [
       locked,
+      dragToClose,
       dragClosed,
       closeLayer,
       settle,

@@ -382,7 +382,7 @@ export const ExerciseMenuSheet = ({
     );
 
   return (
-    <Sheet visible onClose={onClose}>
+    <Sheet visible onClose={onClose} dragToClose={mode !== "rest"}>
       <View className="flex-row items-center gap-1">
         {(mode === "where" || mode === "skip") && <BackButton onPress={() => setMode("why")} />}
         {mode === "stepConfirm" && (
