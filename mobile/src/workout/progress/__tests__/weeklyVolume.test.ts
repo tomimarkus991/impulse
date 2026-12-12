@@ -67,3 +67,15 @@ describe("exerciseWeeks", () => {
     ]);
   });
 });
+
+describe("weeklyVolume timer credits", () => {
+  it("counts a timer run as its credit under its pattern, and it moves the average", () => {
+    const credit = (y: number, m: number, d: number) => ({
+      startedAt: new Date(y, m - 1, d, 12).toISOString(), pattern: "mobility" as const, weight: 0.5,
+    });
+    const v = weeklyVolume([], exercises, NOW, [credit(2025, 12, 9), credit(2025, 11, 26)]);
+    const row = v.rows.find(r => r.pattern === "mobility");
+    expect(row?.thisWeek).toBe(0.5);
+    expect(row?.avg).toBe(0.125);
+  });
+});

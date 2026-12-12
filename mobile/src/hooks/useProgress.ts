@@ -6,6 +6,7 @@ import {
   cachedFirstWorkoutAt,
   cachedIllness,
   cachedProgressSets,
+  cachedTimerCredits,
   cachedWorkoutDays,
 } from "../db/historyCache";
 import type { ExerciseKind, LoadStyle } from "../db/types";
@@ -13,10 +14,13 @@ import type { Outcome } from "../workout/progress/chart";
 import { records } from "../workout/progress/records";
 import { fillBodyweight } from "../workout/progress/strength";
 import type { BandInfo, ProgressExercise, ProgressSet } from "../workout/progress/types";
+import type { TimerCredit } from "../workout/progress/timerCredits";
 import { weeklyVolume } from "../workout/progress/weeklyVolume";
 
 type Raw = {
   sets: ProgressSet[];
+  /** Timer runs that count toward the weekly volume without sets */
+  credits: TimerCredit[];
   exercises: Map<string, ProgressExercise>;
   bands: Map<string, BandInfo>;
   illness: Outcome[];
@@ -46,14 +50,16 @@ export const useProgress = () => {
         cachedIllness(),
         cachedFirstWorkoutAt(),
         cachedWorkoutDays(),
+        cachedTimerCredits(),
       ]).then(loaded => {
         if (!live) return;
         if (loaded.length === last.current.length && loaded.every((v, i) => v === last.current[i]))
           return;
         last.current = loaded;
-        const [sets, exercises, equipment, illness, firstWorkoutAt, workoutStarts] = loaded;
+        const [sets, exercises, equipment, illness, firstWorkoutAt, workoutStarts, credits] = loaded;
         setRaw({
           sets: fillBodyweight(sets),
+          credits,
           exercises: new Map(
             exercises.map(e => [
               e.id,
@@ -90,7 +96,7 @@ export const useProgress = () => {
   const computed = useMemo(() => {
     if (!raw) return null;
     const { events, best } = records(raw.sets, raw.bands, raw.firstWorkoutAt);
-    const volume = weeklyVolume(raw.sets, raw.exercises, new Date());
+    const volume = weeklyVolume(raw.sets, raw.exercises, new Date(), raw.credits);
     const bandNames = new Map([...raw.bands.values()].map(b => [b.id, b.name]));
     return { ...raw, events, best, volume, bandNames };
   }, [raw]);

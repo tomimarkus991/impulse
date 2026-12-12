@@ -18,7 +18,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 
 PROFILE = "dd2cdfec-9172-4661-a8e0-fa4cdc4f0bd4"
-SKIP_ROUTINES = {"test", "rand"}
+SKIP_ROUTINES = {"test", "rand", "käed lühike"}  # käed lühike: removed by migration 0059
 MIN_SECONDS = 60
 # The next round starting this soon after the last one ended is the same session
 SAME_SESSION = timedelta(minutes=3)

@@ -5,6 +5,7 @@ import { Pressable, View } from "react-native";
 import type { Pattern } from "../../db/types";
 import { PATTERN_LABEL } from "../../workout/labels";
 import type { ProgressExercise, ProgressSet } from "../../workout/progress/types";
+import type { TimerCredit } from "../../workout/progress/timerCredits";
 import { weeklyVolume } from "../../workout/progress/weeklyVolume";
 import { P } from "../P";
 
@@ -49,10 +50,12 @@ const weekTitle = (offset: number, start: Date) =>
 export const WeekVolumeCard = ({
   sets,
   exercises,
+  credits,
   now,
 }: {
   sets: ProgressSet[];
   exercises: Map<string, ProgressExercise>;
+  credits: TimerCredit[];
   now: Date;
 }) => {
   const [offset, setOffset] = useState(0);
@@ -61,7 +64,7 @@ export const WeekVolumeCard = ({
   const shown = addWeeks(now, offset);
   const start = startOfWeek(shown, { weekStartsOn: 1 });
   const oldest = -differenceInCalendarWeeks(now, new Date(first.startedAt), { weekStartsOn: 1 });
-  const { rows } = weeklyVolume(sets, exercises, shown);
+  const { rows } = weeklyVolume(sets, exercises, shown, credits);
   const scale = Math.max(...rows.flatMap(r => [r.thisWeek, r.avg]), 1);
   return (
     <View className="bg-[#2c2c2b] rounded-2xl p-3.5">
@@ -106,7 +109,7 @@ export const WeekVolumeCard = ({
               />
             </View>
             <P className="w-[26px] text-[14px] text-right" fontFamily="Rubik-Medium">
-              {r.thisWeek}
+              {Number.isInteger(r.thisWeek) ? r.thisWeek : r.thisWeek.toFixed(1)}
             </P>
           </View>
         ))}
