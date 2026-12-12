@@ -131,7 +131,7 @@ export const fixLabel = (
     case "skip":
       // A massage's areas are many; its card names the exercises above the button
       if (w.rule === "massage") return `Skip them ${at}`;
-      return `Skip ${spotLabel({ ...fix.spot, side: null } as PainSpot)} exercises ${at} 🛡`;
+      return `Skip ${spotLabel({ ...fix.spot, side: null } as PainSpot)} exercises ${at}`;
     case "easeIn":
       return `Ease in ${at}`;
     case "addBack": {

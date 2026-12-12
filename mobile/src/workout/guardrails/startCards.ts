@@ -163,7 +163,7 @@ const fixLine = (
   });
   if (g.skipped) {
     const skip = fixes.find(f => f.kind === "skip");
-    return skip?.kind === "skip" ? `Skipped 🛡 ${spotLabel(skip.spot as PainSpot)}` : "Skipped 🛡";
+    return skip?.kind === "skip" ? `Skipped · ${spotLabel(skip.spot as PainSpot)}` : "Skipped";
   }
   const sets = setsText(plannedSets);
   if (g.loadPct != null) return `${pct(g.loadPct)} · ${sets}${load ? `, ${load}` : ""}`;

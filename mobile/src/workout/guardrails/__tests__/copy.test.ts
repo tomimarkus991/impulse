@@ -216,7 +216,7 @@ describe("why", () => {
 describe("fixLabel", () => {
   it("names each fix", () => {
     expect(fixLabel(volume, names)).toBe("Cut next vertical pull day to 1 set per exercise");
-    expect(fixLabel(painRising, names)).toBe("Skip elbow exercises next workout 🛡");
+    expect(fixLabel(painRising, names)).toBe("Skip elbow exercises next workout");
     expect(fixLabel(rampUp, names)).toBe("Ease in next workout");
     expect(fixLabel(dropped, names)).toBe("Add Weighted dip to next workout");
     expect(fixLabel(deload, names)).toBe("Make this week a deload");
@@ -232,7 +232,7 @@ describe("fixLabel", () => {
 
   it("says this workout on a workout-start card", () => {
     expect(fixLabel(volume, names, true)).toBe("Cut this vertical pull day to 1 set per exercise");
-    expect(fixLabel(painRising, names, true)).toBe("Skip elbow exercises this workout 🛡");
+    expect(fixLabel(painRising, names, true)).toBe("Skip elbow exercises this workout");
     expect(fixLabel(rampUp, names, true)).toBe("Ease in this workout");
     expect(fixLabel(dropped, names, true)).toBe("Add Weighted dip to this workout");
     expect(fixLabel(deload, names, true)).toBe("Make this week a deload");
@@ -243,8 +243,8 @@ describe("fixLabel", () => {
     expect(fixLabel(volume, names, false, "Tuesday")).toBe(
       "Cut vertical pull on Tuesday to 1 set per exercise"
     );
-    expect(fixLabel(painRising, names, false, "Tuesday")).toBe("Skip elbow exercises on Tuesday 🛡");
-    expect(fixLabel(painRising, names, false, "today")).toBe("Skip elbow exercises today 🛡");
+    expect(fixLabel(painRising, names, false, "Tuesday")).toBe("Skip elbow exercises on Tuesday");
+    expect(fixLabel(painRising, names, false, "today")).toBe("Skip elbow exercises today");
     expect(fixLabel(rampUp, names, false, "tomorrow")).toBe("Ease in tomorrow");
     expect(fixLabel(dropped, names, false, "22 Dec")).toBe("Add Weighted dip on 22 Dec");
     expect(fixLabel(deload, names, false, "Tuesday")).toBe("Make this week a deload");
@@ -252,9 +252,7 @@ describe("fixLabel", () => {
   });
 
   it("keeps this workout on a start card even with a day", () => {
-    expect(fixLabel(painRising, names, true, "Tuesday")).toBe(
-      "Skip elbow exercises this workout 🛡"
-    );
+    expect(fixLabel(painRising, names, true, "Tuesday")).toBe("Skip elbow exercises this workout");
   });
 
   it("adds back without a name when the exercise is unknown", () => {

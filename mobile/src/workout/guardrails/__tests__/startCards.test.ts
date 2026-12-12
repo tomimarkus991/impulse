@@ -283,7 +283,7 @@ describe("exerciseLine", () => {
         spot: { kind: "joint", part: "elbow", side: "left" },
       },
     });
-    expect(exerciseLine(g({ skipped: true }), byId(skip), 3, null)).toMatch(/^Skipped 🛡 .*elbow/i);
+    expect(exerciseLine(g({ skipped: true }), byId(skip), 3, null)).toMatch(/^Skipped · .*elbow/i);
   });
 
   it("names a cap, a deload and a lighter day", () => {
