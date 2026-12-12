@@ -1,6 +1,6 @@
 import type { ExerciseKind } from "../db/types";
 import { isStyleTag, parseSetTags, type StyleTag, type Tag } from "./setTags";
-import type { SetDraft } from "./types";
+import type { HistoryEntry, SetDraft } from "./types";
 
 /**
  * How a logged number did against the same set last time:
@@ -85,6 +85,16 @@ export const sameStyle = (today: readonly Tag[], last: readonly Tag[] | undefine
 /** The style tags of each work set (workout_set.tags), one per work set in order, like restsBefore. */
 export const workStyles = (sets: { warmup: boolean; tags: string | null }[]): StyleTag[][] =>
   sets.filter(s => !s.warmup).map(s => parseSetTags(s.tags).tags.filter(isStyleTag));
+
+/**
+ * Last time's work sets, each with its own style tags (see workStyles): a row prefilled from one
+ * keeps them, so ✓ saves the set done the same way, and filtering these sets (untimedHistory)
+ * keeps each style on its set.
+ */
+export const lastWorkSets = (entry: HistoryEntry | null): SetDraft[] =>
+  (entry?.sets ?? [])
+    .filter(s => !s.warmup)
+    .map((s, i) => (entry?.styles?.[i]?.length ? { ...s, style: entry.styles[i] } : s));
 
 /** Shorter rest than last time is better, longer is worse; close enough is no change. */
 export const compareRest = (today: number | null, last: number | null): Trend | null => {

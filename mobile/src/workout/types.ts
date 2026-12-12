@@ -20,7 +20,8 @@ export type SetDraft = {
   segments: SegmentDraft[];
   /**
    * How the reps were done (Explosive…), picked in the set editor and saved as the set's tags.
-   * Undefined leaves a logged set's style tags as they are; history never carries it to ghosts.
+   * Undefined leaves a logged set's style tags as they are. A ghost carries last time's (see
+   * lastWorkSets), so ✓ saves the set done the same way.
    */
   style?: StyleTag[];
   /**
@@ -42,7 +43,7 @@ export type HistoryEntry = {
   rests?: (number | null)[];
   /**
    * The style tags (Slow, Paused…) of each work set (see workStyles), to tell a set done another
-   * way. Kept apart from `sets` so ghosts never carry them; missing in older fixtures.
+   * way; lastWorkSets puts them on the work sets ghosts start from. Missing in older fixtures.
    */
   styles?: StyleTag[][];
   /** That workout_exercise's targetMax and plannedSets, for the progression bump; missing in fixtures */

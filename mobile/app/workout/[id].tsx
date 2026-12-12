@@ -213,9 +213,9 @@ import {
 import {
   isStyleTag,
   serializeSetTags,
-  type StyleTag,
   tagsOnConfirm,
 } from "../../src/workout/setTags";
+import { lastWorkSets } from "../../src/workout/vsLast";
 import { exerciseRegions } from "../../src/workout/guardrails/regions";
 import type { HistoryEntry, SetDraft } from "../../src/workout/types";
 
@@ -262,8 +262,6 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const [historyReady, setHistoryReady] = useState(false);
   // Last time's rest before each work set, to colour today's rest against
   const [lastRestsByWe, setLastRestsByWe] = useState<Map<string, (number | null)[]>>(new Map());
-  // Last time's style tags per work set, apart from lastByWe so ghosts never carry them
-  const [lastStylesByWe, setLastStylesByWe] = useState<Map<string, StyleTag[][]>>(new Map());
   const [bands, setBands] = useState<SelectEquipment[]>([]);
   const [exercises, setExercises] = useState<SelectExercise[]>([]);
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -417,10 +415,10 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       const last = detail.exercises.map(
         we => [we.id, pickLastEntry(history.get(we.exerciseId) ?? [], workout.presetId)] as const
       );
-      // Ghosts follow last time's work sets; warm-ups get their own rows when logged
-      setLastByWe(new Map(last.map(([id, e]) => [id, (e?.sets ?? []).filter(s => !s.warmup)])));
+      // Ghosts follow last time's work sets, each with its style tags; warm-ups get their own rows
+      // when logged
+      setLastByWe(new Map(last.map(([id, e]) => [id, lastWorkSets(e)])));
       setLastRestsByWe(new Map(last.map(([id, e]) => [id, e?.rests ?? []])));
-      setLastStylesByWe(new Map(last.map(([id, e]) => [id, e?.styles ?? []])));
       setLastEntryByWe(new Map(last));
       setHistoryReady(true);
     });
@@ -730,9 +728,9 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       detail.exercises.map(we => ({
         exerciseId: we.exerciseId,
         pattern: we.exercise.pattern,
-        regions: exerciseRegions(we.exercise),
         section: we.section,
         status: we.status,
+        regions: exerciseRegions(we.exercise),
       })),
       workout
     );
@@ -1606,7 +1604,6 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                     targetLineByExercise={targetLineByWe}
                     lastByExercise={lastToCompare}
                     lastRestsByExercise={lastRestsByWe}
-                    lastStylesByExercise={lastStylesByWe}
                     bandNames={bandNames}
                     bandsById={bandsById}
                     warmupByExercise={warmupByWe}
@@ -2233,6 +2230,9 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
               empty={false}
               onStep={dir => setSetsEach(n => Math.min(10, Math.max(1, n + dir)))}
               canLess={setsEach > 1}
+              canMore={setsEach < 10}
+            />
+          }
           // "banded pull up": the base exercise with a band on every set, or a style on its rows
           addWith={{
             styles: true,
@@ -2252,9 +2252,6 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
               addedNames.current.push(e.name);
             },
           }}
-              canMore={setsEach < 10}
-            />
-          }
           onToggle={async (e, adding) => {
             if (adding) {
               await addSessionExercise(

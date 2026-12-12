@@ -43,11 +43,17 @@ import {
   isStyleTag,
   parseSetTags,
   type SetTags,
-  type StyleTag,
   tagLabels,
   withStyle,
 } from "../../workout/setTags";
 import { confirmDraft } from "../../workout/setBlocks";
+import { missedTargetText } from "../../workout/missedTarget";
+import {
+  isRoundOpen,
+  syncRounds,
+  toggleRound,
+  type RoundsState,
+} from "../../workout/supersetRounds";
 import { SetPop } from "../achievements/SetPop";
 import {
   CardRow,
@@ -130,6 +136,10 @@ const GOAL_BLUE = "#64D2FF";
 /** As wide as the grey ✓ button (an icon-only pillSm is square, 36), so the 🏷 lines up */
 const CHECK_SLOT = 36;
 const WARMUP_COLOR = "#FF9F0A";
+/** The line under a logged set that fell short of its planned row */
+const MISSED_ORANGE = "#FF9F0A";
+/** The current superset round's heading */
+const ROUND_BLUE = "#0A84FF";
 
 // A logged number against last time: green better, orange a reps-for-kg trade, red worse
 const TREND_COLOR: Record<Trend, string> = {
@@ -405,7 +415,6 @@ const SetRow = ({
   ghost,
   lastWork,
   lastRests,
-  lastStyles,
   tag,
   name,
   outlined,
@@ -415,15 +424,17 @@ const SetRow = ({
   exerciseNames,
   editable,
   bumped = null,
+  target = null,
   h,
 }: {
   we: SessionExercise;
   row: CardRow;
   ghost: SetDraft | null;
-  /** Last time's work sets, the rest before each and their style tags, to colour this set against */
+  /** A logged work set's planned row as it showed before ✓, for the missed-target line */
+  target?: SetDraft | null;
+  /** Last time's work sets (each with its style tags) and the rest before each, to colour this set against */
   lastWork: SetDraft[];
   lastRests: (number | null)[];
-  lastStyles: StyleTag[][];
   tag?: string;
   /** A superset row's exercise name, small above the numbers, so A1 needn't be looked up */
   name?: string;
@@ -447,7 +458,7 @@ const SetRow = ({
       ? exerciseNames.get(set.exerciseId)
       : undefined;
   name = stepName ?? name;
-  // A logged set's editor starts with its style tags on (history ghosts never carry them)
+  // A logged set's editor starts with its style tags on (a ghost carries last time's own)
   const draft = set
     ? { ...toDraft(set), style: parseSetTags(set.tags).tags.filter(isStyleTag) }
     : ghost;
@@ -481,8 +492,7 @@ const SetRow = ({
     set && !set.warmup ? we.sets.slice(0, row.index).filter(s => !s.warmup).length : null;
   const lastSet = workIndex != null ? lastWork[workIndex] : undefined;
   // Done another way than last time (Slow, Paused...): the numbers don't compare, so no colours
-  const otherStyle =
-    !!set && !!lastSet && !sameStyle(parseSetTags(set.tags).tags, lastStyles[workIndex!]);
+  const otherStyle = !!set && !!lastSet && !sameStyle(parseSetTags(set.tags).tags, lastSet.style);
   const trend = set && lastSet && !otherStyle ? compareSet(toDraft(set), lastSet, kind) : null;
   const sideTrend =
     sideReps && set && lastSet && !otherStyle ? compareSides(toDraft(set), lastSet, kind) : null;
@@ -496,6 +506,11 @@ const SetRow = ({
   const greenChips = bump === "band" && chips.length > 0;
   const greenNumber = bump === "time" || (bump === "band" && chips.length === 0);
   const restToday = workIndex != null ? (restsBefore(we.sets)[workIndex] ?? null) : null;
+  // Fell short of what the row showed before ✓ (last time's set is the red above, not this)
+  const missed =
+    set && target && workIndex != null
+      ? missedTargetText(target, toDraft(set), kind, loadStyle, bandNames)
+      : null;
   const restLast = workIndex != null ? (lastRests[workIndex] ?? null) : null;
 
   // Any row not logged yet takes tags and a note too, kept on the planned row until its ✓
@@ -789,6 +804,11 @@ const SetRow = ({
         </P>
       )}
       {content}
+      {missed && (
+        <P className="pt-1 text-[12px] pl-11" style={{ color: MISSED_ORANGE }}>
+          {missed}
+        </P>
+      )}
       <SetPop we={we} setId={set && !set.skipped ? set.id : undefined} />
       {burst > 0 && (
         <View pointerEvents="none" style={{ position: "absolute", right: 20, top: 24 }}>
@@ -799,22 +819,73 @@ const SetRow = ({
   );
 };
 
-/** "Round 2" over a superset's rows, with a line to the edge; green with a ✓ once all are logged. */
-const RoundLabel = ({ round, first, done }: { round: number; first: boolean; done: boolean }) => (
-  <View
-    className={first ? "flex-row items-center gap-2 pl-1" : "flex-row items-center gap-2 pl-1 mt-2"}
-  >
-    <P
-      className="text-[11px] uppercase tracking-[1px]"
-      fontFamily="Rubik-SemiBold"
-      style={{ color: done ? GREEN : "#6b6b6e" }}
+/**
+ * A superset round's heading. Open: "Round 2" over its rows with a line to the edge, blue for the
+ * current round, green with a ✓ once all are logged. Folded: one row, green-tinted "✓ Round 1 ›"
+ * when done, grey "Round 3 ›" when still to come. Tapping either flips it.
+ */
+const RoundHeader = ({
+  round,
+  first,
+  done,
+  current,
+  open,
+  onToggle,
+}: {
+  round: number;
+  first: boolean;
+  done: boolean;
+  current: boolean;
+  open: boolean;
+  onToggle: () => void;
+}) => {
+  const tint = current ? ROUND_BLUE : done ? GREEN : "#8e8e93";
+  const a11y = `Round ${round}${done ? ", done" : current ? ", now" : ""}`;
+  if (!open)
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={a11y}
+        accessibilityHint="Shows the round's sets"
+        onPress={onToggle}
+        className="flex-row items-center gap-2 px-3 h-10 rounded-xl active:opacity-70"
+        style={{ backgroundColor: done ? `${GREEN}1F` : "#2c2c2b" }}
+      >
+        {done && <Icon name="check" size={14} color={GREEN} />}
+        <P className="flex-1 text-[14px]" fontFamily="Rubik-Medium" style={{ color: tint }}>
+          Round {round}
+        </P>
+        <Icon name="chevron-right" size={16} color={tint} />
+      </Pressable>
+    );
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      accessibilityHint="Folds the round"
+      onPress={onToggle}
+      hitSlop={6}
+      className={
+        first ? "flex-row items-center gap-2 pl-1" : "flex-row items-center gap-2 pl-1 mt-2"
+      }
     >
-      Round {round}
-      {done ? " ✓" : ""}
-    </P>
-    <View className="flex-1 h-px bg-[#2c2c2b]" />
-  </View>
-);
+      <P
+        className="text-[11px] uppercase tracking-[1px]"
+        fontFamily="Rubik-SemiBold"
+        style={{ color: tint }}
+      >
+        Round {round}
+      </P>
+      {done && !current && <Icon name="check" size={12} color={GREEN} />}
+      <View className="flex-1 h-px bg-[#2c2c2b]" />
+      <Icon name="chevron-down" size={14} color="#6b6b6e" />
+    </Pressable>
+  );
+};
+
+/** A superset round's rows fade in as it opens and out as it folds, while the card glides */
+const ROUND_IN = FadeIn.duration(280).easing(Easing.out(Easing.cubic));
+const ROUND_OUT = FadeOut.duration(180);
 
 /**
  * The dashed warm-up box under an exercise's name: the suggested warm-up sets with ＋ and ⋯, then,
@@ -1292,7 +1363,6 @@ export const ExerciseCard = ({
   targetLineByExercise,
   lastByExercise,
   lastRestsByExercise,
-  lastStylesByExercise,
   bandNames,
   bandsById,
   exerciseNames,
@@ -1319,10 +1389,9 @@ export const ExerciseCard = ({
   guardLineByExercise: Map<string, string>;
   /** Another routine's newer target per workout_exercise id: the box, or the line after "Use" */
   targetLineByExercise: Map<string, TargetLine>;
-  /** Last time's work sets, the rest before each and their style tags, per workout_exercise id */
+  /** Last time's work sets (each with its style tags) and the rest before each, per workout_exercise id */
   lastByExercise: Map<string, SetDraft[]>;
   lastRestsByExercise: Map<string, (number | null)[]>;
-  lastStylesByExercise: Map<string, StyleTag[][]>;
   /** The warm-up box per workout_exercise id, while it shows */
   warmupByExercise: Map<string, WarmupBox>;
   bandNames: Map<string, string>;
@@ -1374,6 +1443,33 @@ export const ExerciseCard = ({
       )
     : null;
   const next = order ? nextRow(order, members) : null;
+  // Only the current round shows its rows; read only, or with all done, every round does
+  const currentRound = editable && next ? next.round : null;
+  const [roundsState, setRoundsState] = useState<RoundsState>(() => ({
+    current: currentRound,
+    manual: new Map(),
+  }));
+  const rounds = syncRounds(roundsState, currentRound);
+  if (rounds !== roundsState) setRoundsState(rounds);
+  const roundGroups = order
+    ? order.reduce<{ round: number; rows: typeof order }[]>((groups, r) => {
+        const last = groups.at(-1);
+        if (last?.round === r.round) last.rows.push(r);
+        else groups.push({ round: r.round, rows: [r] });
+        return groups;
+      }, [])
+    : [];
+  /** A logged work set's planned row, as ✓ would have saved it (see SetRow's ✓) */
+  const targetFor = (we: SessionExercise, row: CardRow) => {
+    const set = row.confirmed ? we.sets[row.index] : undefined;
+    if (!set || set.warmup) return null;
+    // Logged work sets hold the first planned rows, in order
+    const work = we.sets.slice(0, row.index).filter(s => !s.warmup).length;
+    const ghosts = ghostsOf(we);
+    if (work >= ghosts.length) return null;
+    const kind = we.exercise.kind as ExerciseKind;
+    return confirmDraft(ghosts[work], kind, we.exercise.perSide, we.targetMin, we.targetMax);
+  };
   const isFresh = (we: SessionExercise, row: CardRow) =>
     we.id === freshId && row.index === rowsCache.get(we.id)!.length - 1;
   const keyOf = (memberId: string, row: number) => `${memberId}:${row}`;
@@ -1479,52 +1575,71 @@ export const ExerciseCard = ({
             <LayoutAnimationConfig skipEntering skipExiting>
               <View className="gap-1.5">
                 {order
-                  ? order.map((r, i) => {
-                      const we = members.find(m => m.id === r.memberId)!;
-                      const row = rowsCache.get(we.id)![r.row];
+                  ? roundGroups.map(({ round, rows }, i) => {
+                      const open = isRoundOpen(rounds, round);
                       return (
-                        <React.Fragment key={`${r.memberId}-${r.row}`}>
-                          {order[i - 1]?.round !== r.round && (
-                            // A round whose only row is leaving takes its label along
-                            <RowMotion
-                              fresh={false}
-                              leaving={order
-                                .filter(o => o.round === r.round)
-                                .every(o => leaving === keyOf(o.memberId, o.row))}
-                            >
-                              <RoundLabel
-                                round={r.round + 1}
-                                first={i === 0}
-                                done={order
-                                  .filter(o => o.round === r.round)
-                                  .every(o => {
-                                    const m = members.find(x => x.id === o.memberId)!;
-                                    return m.status === "skipped" || o.row < m.sets.length;
-                                  })}
-                              />
-                            </RowMotion>
-                          )}
-                          <RowMotion fresh={isFresh(we, row)} leaving={isLeaving(we, row)}>
-                            <SetRow
-                              we={we}
-                              row={row}
-                              ghost={ghostFor(we, row)}
-                              lastWork={lastByExercise.get(we.id) ?? []}
-                              lastRests={lastRestsByExercise.get(we.id) ?? []}
-                              lastStyles={lastStylesByExercise.get(we.id) ?? []}
-                              tag={r.tag}
-                              name={we.exercise.name}
-                              outlined={editable && next === r}
-                              color={color}
-                              bandNames={bandNames}
-                              bandsById={bandsById}
-                              exerciseNames={exerciseNames}
-                              editable={editable && we.status !== "skipped"}
-                              bumped={bumpedFor(we, row)}
-                              h={handlers}
+                        // Each round glides into place while one above opens or folds
+                        <Animated.View
+                          key={`round-${round}`}
+                          layout={CARD_GLIDE}
+                          className="gap-1.5"
+                        >
+                          {/* A round whose only row is leaving takes its heading along */}
+                          <RowMotion
+                            fresh={false}
+                            leaving={rows.every(o => leaving === keyOf(o.memberId, o.row))}
+                          >
+                            <RoundHeader
+                              round={round + 1}
+                              first={i === 0}
+                              done={rows.every(o => {
+                                const m = members.find(x => x.id === o.memberId)!;
+                                return m.status === "skipped" || o.row < m.sets.length;
+                              })}
+                              current={round === currentRound}
+                              open={open}
+                              onToggle={() => setRoundsState(toggleRound(rounds, round))}
                             />
                           </RowMotion>
-                        </React.Fragment>
+                          {open && (
+                            <Animated.View
+                              entering={ROUND_IN}
+                              exiting={ROUND_OUT}
+                              className="gap-1.5"
+                            >
+                              {rows.map(r => {
+                                const we = members.find(m => m.id === r.memberId)!;
+                                const row = rowsCache.get(we.id)![r.row];
+                                return (
+                                  <RowMotion
+                                    key={`${r.memberId}-${r.row}`}
+                                    fresh={isFresh(we, row)}
+                                    leaving={isLeaving(we, row)}
+                                  >
+                                    <SetRow
+                                      we={we}
+                                      row={row}
+                                      ghost={ghostFor(we, row)}
+                                      target={targetFor(we, row)}
+                                      lastWork={lastByExercise.get(we.id) ?? []}
+                                      lastRests={lastRestsByExercise.get(we.id) ?? []}
+                                      tag={r.tag}
+                                      name={we.exercise.name}
+                                      outlined={editable && next === r}
+                                      color={color}
+                                      bandNames={bandNames}
+                                      bandsById={bandsById}
+                                      exerciseNames={exerciseNames}
+                                      editable={editable && we.status !== "skipped"}
+                                      bumped={bumpedFor(we, row)}
+                                      h={handlers}
+                                    />
+                                  </RowMotion>
+                                );
+                              })}
+                            </Animated.View>
+                          )}
+                        </Animated.View>
                       );
                     })
                   : rowsCache.get(members[0].id)!.map(row => (
@@ -1537,9 +1652,9 @@ export const ExerciseCard = ({
                           we={members[0]}
                           row={row}
                           ghost={ghostFor(members[0], row)}
+                          target={targetFor(members[0], row)}
                           lastWork={lastByExercise.get(members[0].id) ?? []}
                           lastRests={lastRestsByExercise.get(members[0].id) ?? []}
-                          lastStyles={lastStylesByExercise.get(members[0].id) ?? []}
                           outlined={false}
                           color={color}
                           bandNames={bandNames}

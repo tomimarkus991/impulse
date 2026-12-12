@@ -1,14 +1,17 @@
 import { describe, expect, it } from "@jest/globals";
-import type { SetDraft } from "../types";
+import type { StyleTag } from "../setTags";
+import type { HistoryEntry, SetDraft } from "../types";
 import {
   compareRest,
   compareSet,
   compareSides,
   kgDropText,
+  lastWorkSets,
   restsBefore,
   sameStyle,
   workStyles,
 } from "../vsLast";
+import { untimedHistory } from "../timedRows";
 
 const set = (reps: number, loadKg: number | null = null): SetDraft => ({
   warmup: false,
@@ -144,6 +147,38 @@ describe("sameStyle", () => {
   it("takes a set with no style known as plain", () => {
     expect(sameStyle([], undefined)).toBe(true);
     expect(sameStyle(["slow"], undefined)).toBe(false);
+  });
+});
+
+describe("lastWorkSets", () => {
+  const warm: SetDraft = { ...set(5), warmup: true };
+  const timerSet: SetDraft = {
+    warmup: false,
+    segments: [{ kind: "full", side: "both", reps: null, seconds: 30, loadKg: null, bands: [] }],
+  };
+  const entry = (sets: SetDraft[], styles?: StyleTag[][]): HistoryEntry => ({
+    workoutExerciseId: "we1",
+    presetId: null,
+    startedAt: "2026-12-01T10:00:00Z",
+    sets,
+    styles,
+  });
+
+  it("gives each work set last time's style, so a row prefilled from it keeps it", () => {
+    expect(lastWorkSets(entry([warm, set(8), set(6)], [["explosive"], []]))).toEqual([
+      { ...set(8), style: ["explosive"] },
+      set(6),
+    ]);
+  });
+
+  it("keeps each style on its own set when the timer's seconds-only sets are left out", () => {
+    const work = lastWorkSets(entry([timerSet, set(8), set(6)], [[], ["slow"], ["paused"]]));
+    expect(untimedHistory(work, "reps").map(s => s.style)).toEqual([["slow"], ["paused"]]);
+  });
+
+  it("is the plain work sets without styles (older fixtures) or without an entry", () => {
+    expect(lastWorkSets(entry([warm, set(8)]))).toEqual([set(8)]);
+    expect(lastWorkSets(null)).toEqual([]);
   });
 });
 
