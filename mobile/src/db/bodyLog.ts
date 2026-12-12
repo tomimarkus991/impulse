@@ -102,16 +102,24 @@ export const loadOngoing = async (date?: string) =>
 export const loadBodyLog = async (id: string) =>
   (await withSpots(await db.select().from(bodyLogTable).where(eq(bodyLogTable.id, id))))[0] ?? null;
 
-/** Days in [from, to] a log started on, for the calendar's bandage mark */
-export const loadBodyLogDates = async (from: string, to: string) =>
-  new Set(
-    (
-      await db
-        .selectDistinct({ date: bodyLogTable.date })
-        .from(bodyLogTable)
-        .where(and(gte(bodyLogTable.date, from), lte(bodyLogTable.date, to)))
-    ).map(r => r.date)
-  );
+/** What the calendar marks on a day: a plaster for pain or feeling off, hands for a massage */
+export type BodyLogMark = { pain: boolean; massage: boolean };
+
+/** Days in [from, to] a log started on, with the marks the calendar shows for them */
+export const loadBodyLogDates = async (from: string, to: string) => {
+  const rows = await db
+    .selectDistinct({ date: bodyLogTable.date, kind: bodyLogTable.kind })
+    .from(bodyLogTable)
+    .where(and(gte(bodyLogTable.date, from), lte(bodyLogTable.date, to)));
+  const marks = new Map<string, BodyLogMark>();
+  for (const r of rows) {
+    const mark = marks.get(r.date) ?? { pain: false, massage: false };
+    if (r.kind === "massage") mark.massage = true;
+    else mark.pain = true;
+    marks.set(r.date, mark);
+  }
+  return marks;
+};
 
 /** Pain rows since `from` (and every row of a log still ongoing) with their log's state and their workout's title, for the Body section */
 export const loadBodyRows = async (from: string): Promise<BodyRow[]> => {

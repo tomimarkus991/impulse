@@ -122,8 +122,13 @@ export const WeekPage = React.memo(
                   {format(day, "d")}
                 </P>
                 {logDays.has(ymd(day)) && (
-                  <View className="mt-1">
-                    <Icon name="bandage" size={18} accessibilityLabel="Pain logged" />
+                  <View className="mt-1 flex-row">
+                    {logDays.get(ymd(day))!.pain && (
+                      <Icon name="bandage" size={18} accessibilityLabel="Pain logged" />
+                    )}
+                    {logDays.get(ymd(day))!.massage && (
+                      <Icon name="massage" size={18} accessibilityLabel="Massage logged" />
+                    )}
                   </View>
                 )}
                 {/* A line down from the date ties several events to the same day */}

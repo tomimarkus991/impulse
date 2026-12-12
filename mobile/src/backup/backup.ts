@@ -13,10 +13,11 @@ import type {
   SelectWorkoutSet,
   SelectWorkoutSetSegment,
 } from "../db/types";
+import { MASSAGE_TYPES } from "../workout/massage";
 import { sourceByDate } from "../workout/source";
 
 export const BACKUP_APP = "impulse";
-export const BACKUP_VERSION = 6;
+export const BACKUP_VERSION = 7;
 
 export type WorkoutData = {
   equipment: SelectEquipment[];
@@ -36,7 +37,7 @@ export type Backup = WorkoutData & {
   app: typeof BACKUP_APP;
   version: typeof BACKUP_VERSION;
   /** Version of the parsed file. Restore reseeds exercises after a v1 file. Not serialised meaningfully. */
-  sourceVersion: 1 | 2 | 3 | 4 | 5 | 6;
+  sourceVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   exportedAt: string;
   events: SelectEvent[];
   presets: SelectPreset[];
@@ -426,7 +427,8 @@ const parseGuardrailAction = (value: unknown, i: number): SelectGuardrailAction 
   };
 };
 
-const BODY_LOG_KINDS = ["pain", "off"];
+// Massage since version 7
+const BODY_LOG_KINDS = ["pain", "off", "massage"];
 const BODY_LOG_STATUSES = ["ongoing", "gone"];
 
 const parseBodyLog = (value: unknown, i: number): SelectBodyLog => {
@@ -441,6 +443,13 @@ const parseBodyLog = (value: unknown, i: number): SelectBodyLog => {
   if (!BODY_LOG_STATUSES.includes(r.status as string)) {
     return fail(`Body log ${i + 1} has an unknown status`);
   }
+  // Absent before version 7: null, as for every pain and feels-off log
+  const massageType = str(r.massageType);
+  const intensity = num(r.intensity);
+  if (massageType != null && !(MASSAGE_TYPES as readonly string[]).includes(massageType))
+    return fail(`Body log ${i + 1} has an unknown massage type`);
+  if (intensity != null && !(Number.isInteger(intensity) && intensity >= 1 && intensity <= 5))
+    return fail(`Body log ${i + 1} has an intensity outside 1-5`);
   return {
     id: r.id as string,
     date: r.date as string,
@@ -450,6 +459,8 @@ const parseBodyLog = (value: unknown, i: number): SelectBodyLog => {
     status: r.status as string,
     lasted: str(r.lasted),
     goneOn: str(r.goneOn),
+    massageType,
+    intensity,
   };
 };
 
@@ -480,7 +491,8 @@ export const parseBackup = (text: string): Backup => {
     data.version !== 3 &&
     data.version !== 4 &&
     data.version !== 5 &&
-    data.version !== 6
+    data.version !== 6 &&
+    data.version !== 7
   ) {
     return fail(`Unsupported backup version ${data.version}`);
   }

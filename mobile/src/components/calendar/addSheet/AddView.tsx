@@ -208,7 +208,7 @@ export const AddView = ({
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Log pain or a feeling"
+        accessibilityLabel="Log pain, a feeling or a massage"
         onPress={onLogBody}
         className="flex-row items-center gap-3 rounded-[14px] px-4 py-3 bg-[#2c2c2b]"
       >
@@ -220,9 +220,11 @@ export const AddView = ({
         </View>
         <View className="flex-1">
           <P className="text-[17px]" fontFamily="Rubik-SemiBold">
-            Log pain or a feeling
+            Log pain, a feeling or a massage
           </P>
-          <P className="text-[13px] text-[#8e8e93]">Neck, after lifting a box…</P>
+          <P className="text-[13px] text-[#8e8e93]">
+            Neck, after lifting a box; a deep-tissue massage…
+          </P>
         </View>
       </Pressable>
       <DayLogList date={ymd(date)} />

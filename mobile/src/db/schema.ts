@@ -207,7 +207,7 @@ export const painTable = sqliteTable("pain", {
   setId: text(),
   workoutId: text(),
   note: text(),
-  /** pain | protect | off; null is pain. Protect and off spots don't hurt, so their score is 0 */
+  /** pain | protect | off | massage; null is pain. Only pain spots hurt: the others store score 0 */
   reason: text(),
   /** Set only on the spots of a skipped exercise ("Skip today") */
   workoutExerciseId: text(),
@@ -230,20 +230,24 @@ export const goalTable = sqliteTable("goal", {
 });
 
 /**
- * Pain or a feeling logged outside a workout (body log spec). Its spots are pain rows with this
+ * Pain, a feeling or a massage logged outside a workout (body log spec). Its spots are pain rows with this
  * logId; deleting or editing a log replaces them in the same transaction (no foreign keys).
  */
 export const bodyLogTable = sqliteTable("body_log", {
   id: text().primaryKey(),
   /** Local day it started, yyyy-MM-dd */
   date: text().notNull(),
-  kind: text().notNull(), // pain | off
+  kind: text().notNull(), // pain | off | massage
   cause: text(), // joint_crack | lifting | chores | slept | sport | unknown; null when none picked
   note: text(),
   status: text().notNull(), // ongoing | gone
   lasted: text(), // minutes | hours | day | days; only when gone
   /** Day it was marked gone; null when it was saved as gone */
   goneOn: text(),
+  /** A massage's type: deep_tissue | sports | relaxing; null for pain and off */
+  massageType: text(),
+  /** A massage's intensity, 1–5; null for pain and off */
+  intensity: int(),
 });
 
 /** What the user did with a guardrail warning (spec 5 section 3.1); the warnings themselves are computed */

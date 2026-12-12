@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { bodyLogRows, goneUpdate, logLines, switchKind, type BodyLogDraft } from "../bodyLog";
+import { groupSpots } from "../massage";
 
 const ids = () => {
   let n = 0;
@@ -30,6 +31,8 @@ describe("bodyLogRows", () => {
       status: "ongoing",
       lasted: null,
       goneOn: null,
+      massageType: null,
+      intensity: null,
     });
     expect(pain.map(p => [p.part, p.score, p.reason, p.logId, p.setId, p.workoutId])).toEqual([
       ["lower_back", 5, "pain", "id1", null, null],
@@ -50,7 +53,43 @@ describe("bodyLogRows", () => {
   });
 });
 
+describe("bodyLogRows for a massage", () => {
+  const massage = draft({
+    kind: "massage",
+    spots: [{ kind: "muscle", part: "traps", side: null, score: 0 }],
+    cause: "lifting",
+    status: "ongoing",
+    lasted: "hours",
+    massageType: "deep_tissue",
+    intensity: 4,
+  });
+  it("stores type and intensity, and is never ongoing, caused or lasting", () => {
+    const { log } = bodyLogRows(massage, ids());
+    expect(log).toMatchObject({
+      kind: "massage",
+      massageType: "deep_tissue",
+      intensity: 4,
+      cause: null,
+      status: "gone",
+      lasted: null,
+    });
+  });
+  it("stores the areas as pain rows with reason massage and score 0", () => {
+    const { pain } = bodyLogRows({ ...massage, spots: [{ ...massage.spots[0], score: 5 }] }, ids());
+    expect(pain.map(p => [p.part, p.reason, p.score, p.logId])).toEqual([
+      ["traps", "massage", 0, "id1"],
+    ]);
+  });
+  it("drops type and intensity from a pain log", () => {
+    const { log } = bodyLogRows(draft({ massageType: "sports", intensity: 2 }), ids());
+    expect([log.massageType, log.intensity]).toEqual([null, null]);
+  });
+});
+
 describe("switchKind", () => {
+  it("drops scores to 0 for a massage", () => {
+    expect(switchKind([neck], "massage")).toEqual([{ ...neck, score: 0 }]);
+  });
   it("keeps spots, drops scores to 0 for off and gives 3 back for pain", () => {
     const off = switchKind([neck], "off");
     expect(off).toEqual([{ ...neck, score: 0 }]);
@@ -86,6 +125,28 @@ describe("logLines", () => {
       title: "〰️ Lower back",
       sub: "Since 9 Dec",
     });
+  });
+  it("names a massage's areas, type and intensity", () => {
+    const m = {
+      ...log,
+      kind: "massage",
+      cause: null,
+      status: "gone",
+      massageType: "deep_tissue",
+      intensity: 4,
+    };
+    const traps = { kind: "muscle", part: "traps", side: null, score: 0 } as const;
+    expect(logLines(m, [traps, { ...neck, score: 0 }], new Date(2026, 11, 10, 12))).toEqual({
+      title: "Massage · Traps, Lower back",
+      sub: "Deep tissue · intensity 4",
+    });
+    expect(logLines({ ...m, massageType: null, intensity: null }, [traps], new Date()).sub).toBe(
+      "Massage"
+    );
+  });
+  it("calls a massage of every muscle full body", () => {
+    const m = { ...log, kind: "massage", massageType: "relaxing", intensity: 2 };
+    expect(logLines(m, groupSpots("full_body"), new Date()).title).toBe("Massage · Full body");
   });
   it("says since today on the day it started", () => {
     expect(logLines(log, [neck], new Date(2026, 11, 9, 12)).sub).toBe("Since today");

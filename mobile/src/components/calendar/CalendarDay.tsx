@@ -1,6 +1,7 @@
 import { formatDate, isToday } from "date-fns";
 import React from "react";
 import { Pressable, View } from "react-native";
+import type { BodyLogMark } from "../../db/bodyLog";
 import { SelectEvent } from "../../db/types";
 import { useModal } from "../../hooks/ModalContext";
 import { useSelect } from "../../hooks/SelectContext";
@@ -13,8 +14,8 @@ interface Props {
   day: Date;
   setSelectedEvent: (event: SelectEvent) => void;
   isCurrentMonth: boolean;
-  /** A body log started this day */
-  bodyLog: boolean;
+  /** The body logs started this day: a plaster for pain, hands for a massage */
+  bodyLog?: BodyLogMark;
 }
 
 export const CalendarDay = React.memo(
@@ -40,8 +41,9 @@ export const CalendarDay = React.memo(
           {formatDate(day, "dd")}
         </P>
         {bodyLog && (
-          <View className="items-center mb-1">
-            <Icon name="bandage" size={24} accessibilityLabel="Pain logged" />
+          <View className="flex-row justify-center mb-1">
+            {bodyLog.pain && <Icon name="bandage" size={24} accessibilityLabel="Pain logged" />}
+            {bodyLog.massage && <Icon name="massage" size={24} accessibilityLabel="Massage logged" />}
           </View>
         )}
         {eventsForDay.map(event => {

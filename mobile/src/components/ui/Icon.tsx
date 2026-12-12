@@ -640,6 +640,21 @@ const OBJECTS = {
       </G>
     ),
   },
+  massage: {
+    // Recovery's purple: a hand pressing on waves
+    tones: [...PURPLE],
+    draw: ({ a, b }) => (
+      <G>
+        <Rect x={9.5} y={6} width={3.4} height={12} rx={1.7} fill={a} />
+        <Rect x={13.3} y={4.5} width={3.4} height={13} rx={1.7} fill={a} />
+        <Rect x={17.1} y={5.5} width={3.4} height={12} rx={1.7} fill={a} />
+        <Rect x={20.9} y={8} width={3.4} height={10} rx={1.7} fill={a} />
+        <Rect x={9.5} y={12.5} width={14.8} height={9} rx={3.5} fill={a} />
+        <Rect x={5.2} y={12} width={3.4} height={8} rx={1.7} fill={a} transform="rotate(-30 6.9 16)" />
+        <Path d="M4 27c2.5-2 5.5-2 8 0s5.5 2 8 0 5.5-2 8 0" stroke={b} strokeWidth={2.6} {...S} />
+      </G>
+    ),
+  },
   image: {
     tones: [BLUE[0], GREEN[1], YELLOW[0]],
     draw: ({ a, b, c }) => (

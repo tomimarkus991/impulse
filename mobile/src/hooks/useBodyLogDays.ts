@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { loadBodyLogDates, onBodyLogChange } from "../db/bodyLog";
+import { loadBodyLogDates, onBodyLogChange, type BodyLogMark } from "../db/bodyLog";
 import { ymd } from "../workout/guardrails/history";
 
-/** yyyy-MM-dd days in [from, to] a body log started on; refreshes when a log changes */
+/** yyyy-MM-dd days in [from, to] a body log started on, with their marks; refreshes when a log changes */
 export const useBodyLogDays = (from: Date, to: Date) => {
-  const [days, setDays] = useState<Set<string>>(new Set());
+  const [days, setDays] = useState<Map<string, BodyLogMark>>(new Map());
   const f = ymd(from);
   const t = ymd(to);
   useEffect(() => {

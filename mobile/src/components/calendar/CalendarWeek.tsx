@@ -3,6 +3,7 @@ import { eachDayOfInterval, endOfWeek, format, isSameMonth, startOfWeek } from "
 import { View } from "react-native";
 import { CalendarDay } from "./CalendarDay";
 import React, { useMemo } from "react";
+import type { BodyLogMark } from "../../db/bodyLog";
 import { SelectEvent } from "../../db/types";
 import { ymd } from "../../workout/guardrails/history";
 
@@ -12,7 +13,7 @@ interface Props {
   setSelectedEvent: (event: SelectEvent) => void;
   month: Date;
   /** yyyy-MM-dd days with a body log */
-  logDays: Set<string>;
+  logDays: Map<string, BodyLogMark>;
 }
 
 // Shared so empty days keep a stable reference and CalendarDay's memo holds
@@ -41,7 +42,7 @@ export const CalendarWeek = React.memo(
               eventsForDay={eventsForDay}
               setSelectedEvent={setSelectedEvent}
               isCurrentMonth={isSameMonth(month, day)}
-              bodyLog={logDays.has(ymd(day))}
+              bodyLog={logDays.get(ymd(day))}
             />
           );
         })}

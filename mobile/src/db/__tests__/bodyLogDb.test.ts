@@ -49,6 +49,25 @@ describe("body log db", () => {
     expect(found.spots).toEqual([back]);
   });
 
+  it("saves a massage with its type and intensity, its areas unscored and never ongoing", async () => {
+    const traps = { kind: "muscle", part: "traps", side: null, score: 0 } as const;
+    const id = saveBodyLog(
+      draft({
+        date: "2026-11-20",
+        kind: "massage",
+        spots: [traps],
+        massageType: "deep_tissue",
+        intensity: 4,
+      })
+    );
+    const [found] = (await loadDayLogs("2026-11-20")).filter(l => l.log.id === id);
+    expect(found.log).toMatchObject({ kind: "massage", massageType: "deep_tissue", intensity: 4 });
+    expect(found.spots).toEqual([traps]);
+    expect(painRowsOf(id).map(r => [r.reason, r.score])).toEqual([["massage", 0]]);
+    expect((await loadOngoing()).map(l => l.log.id)).not.toContain(id);
+    expect(await loadDayPain("2026-11-20", null)).toEqual([]);
+  });
+
   it("replaces the rows when editing", async () => {
     const id = saveBodyLog(draft({ date: "2026-11-02", spots: [back, wrist] }));
     expect(painRowsOf(id)).toHaveLength(2);
@@ -124,8 +143,17 @@ describe("body log db", () => {
   it("lists the dates with a log", async () => {
     saveBodyLog(draft({ date: "2026-08-15" }));
     const dates = await loadBodyLogDates("2026-08-01", "2026-08-31");
-    expect(dates.has("2026-08-15")).toBe(true);
+    expect(dates.get("2026-08-15")).toEqual({ pain: true, massage: false });
     expect(dates.has("2026-09-09")).toBe(false);
+  });
+
+  it("marks massage days apart from pain days", async () => {
+    saveBodyLog(draft({ date: "2026-08-20", kind: "massage", status: "gone", cause: null }));
+    saveBodyLog(draft({ date: "2026-08-21", kind: "massage", status: "gone", cause: null }));
+    saveBodyLog(draft({ date: "2026-08-21" }));
+    const dates = await loadBodyLogDates("2026-08-01", "2026-08-31");
+    expect(dates.get("2026-08-20")).toEqual({ pain: false, massage: true });
+    expect(dates.get("2026-08-21")).toEqual({ pain: true, massage: true });
   });
 
   it("tells listeners after save, gone and delete", () => {

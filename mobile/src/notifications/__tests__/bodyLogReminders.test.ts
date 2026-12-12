@@ -12,6 +12,8 @@ const log = (id: string, date: string, part: string, score = 5, extra = {}) => (
     status: "ongoing",
     lasted: null,
     goneOn: null,
+    massageType: null,
+    intensity: null,
     ...extra,
   },
   spots: [{ kind: "joint" as const, part: part as any, side: null, score }],

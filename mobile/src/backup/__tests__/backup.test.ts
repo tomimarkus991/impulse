@@ -71,7 +71,7 @@ describe("createBackup / parseBackup", () => {
   it.each([
     ["not JSON", "{oops"],
     ["another app", JSON.stringify({ app: "other", version: 1, events: [], presets: [] })],
-    ["a newer version", JSON.stringify({ app: "impulse", version: 6, events: [], presets: [] })],
+    ["a newer version", JSON.stringify({ app: "impulse", version: 8, events: [], presets: [] })],
     ["missing events", JSON.stringify({ app: "impulse", version: 1, presets: [] })],
     [
       "an event with a bad date",
@@ -240,7 +240,7 @@ describe("backup v2", () => {
   it("round-trips all workout tables", () => {
     const backup = createBackup([event], [preset], now, workoutData);
 
-    expect(backup.version).toBe(6);
+    expect(backup.version).toBe(7);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -439,7 +439,7 @@ describe("backup v3", () => {
       ],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(6);
+    expect(backup.version).toBe(7);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -501,7 +501,7 @@ describe("backup v4", () => {
       goals: [goalRow, { ...goalRow, id: "g2", archivedAt: "2026-12-08T10:00:00.000Z" }],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(6);
+    expect(backup.version).toBe(7);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -606,7 +606,7 @@ describe("backup v5", () => {
       ],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(6);
+    expect(backup.version).toBe(7);
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed).toEqual(backup);
     expect(parsed.workoutExercises[0].guardrail).toBe('{"key":"k"}');
@@ -654,6 +654,8 @@ const logRow: SelectBodyLog = {
   status: "ongoing",
   lasted: null,
   goneOn: null,
+  massageType: null,
+  intensity: null,
 };
 const logPain = {
   id: "p1",
@@ -688,7 +690,7 @@ describe("backup v6", () => {
       pain: [logPain],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(6);
+    expect(backup.version).toBe(7);
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed).toEqual(backup);
     expect(parsed.pain[0].logId).toBe("bl1");
@@ -723,6 +725,66 @@ describe("backup v6", () => {
     const backup = createBackup([event], [preset], now, {
       ...emptyWorkoutData(),
       bodyLogs: [{ ...logRow, ...change } as SelectBodyLog],
+    });
+    expect(() => parseBackup(JSON.stringify(backup))).toThrow(BackupError);
+  });
+});
+
+describe("backup v7", () => {
+  const massage: SelectBodyLog = {
+    ...logRow,
+    id: "bl3",
+    kind: "massage",
+    cause: null,
+    status: "gone",
+    massageType: "deep_tissue",
+    intensity: 4,
+  };
+  const massaged = {
+    ...logPain,
+    id: "p3",
+    kind: "muscle",
+    part: "traps",
+    side: null,
+    score: 0,
+    reason: "massage",
+    logId: "bl3",
+  };
+
+  it("round-trips a massage log with its type, intensity and massaged areas", () => {
+    const backup = createBackup([event], [preset], now, {
+      ...emptyWorkoutData(),
+      bodyLogs: [logRow, massage],
+      pain: [logPain, massaged],
+    });
+    expect(backup.version).toBe(7);
+    const parsed = parseBackup(JSON.stringify(backup));
+    expect(parsed).toEqual(backup);
+    expect(parsed.bodyLogs[1]).toMatchObject({ massageType: "deep_tissue", intensity: 4 });
+    expect(parsed.pain[1].reason).toBe("massage");
+  });
+
+  it("reads a v6 body log without type and intensity as null", () => {
+    const v6 = JSON.parse(
+      JSON.stringify({
+        ...createBackup([event], [preset], now, { ...emptyWorkoutData(), bodyLogs: [logRow] }),
+        version: 6,
+      })
+    );
+    delete v6.bodyLogs[0].massageType;
+    delete v6.bodyLogs[0].intensity;
+    const parsed = parseBackup(JSON.stringify(v6));
+    expect(parsed.bodyLogs[0]).toEqual(logRow);
+    expect(parsed.sourceVersion).toBe(6);
+  });
+
+  it.each([
+    ["an unknown massage type", { massageType: "hot_stone" }],
+    ["an intensity out of range", { intensity: 9 }],
+  ])("rejects a massage log with %s", (_, change) => {
+    const backup = createBackup([event], [preset], now, {
+      ...emptyWorkoutData(),
+      bodyLogs: [{ ...massage, ...change } as SelectBodyLog],
     });
     expect(() => parseBackup(JSON.stringify(backup))).toThrow(BackupError);
   });

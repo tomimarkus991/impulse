@@ -81,7 +81,8 @@ export const painRows = (
     setId?: string;
     workoutId?: string;
     workoutExerciseId?: string;
-    reason?: PainReason;
+    /** A massage log's areas are stored with reason massage (workout/massage) */
+    reason?: PainReason | "massage";
     logId?: string;
   },
   newId: () => string
@@ -113,9 +114,9 @@ const entryOf = (r: SelectPain, score: number): PainEntry | null => {
   return null;
 };
 
-/** A body log's spot row as an entry; a feels-off spot has score 0 */
+/** A body log's spot row as an entry; a feels-off or massaged spot has score 0 */
 export const entryOfRow = (r: SelectPain): PainEntry | null =>
-  entryOf(r, reasonOf(r) === "pain" ? clamp(r.score) : 0);
+  entryOf(r, r.reason !== "massage" && reasonOf(r) === "pain" ? clamp(r.score) : 0);
 
 /**
  * Stored set or day pain as entries; a row with an unknown part or side is dropped, and so is a
