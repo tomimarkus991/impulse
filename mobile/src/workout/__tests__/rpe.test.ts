@@ -45,7 +45,7 @@ describe("calendar cards", () => {
   });
   it("shows the pill effort only when no outcome icon is on the day", () => {
     expect(pillRpe(null, 9)).toBe(9);
-    expect(pillRpe("🤕", 9)).toBeNull();
+    expect(pillRpe("bandage", 9)).toBeNull();
     expect(pillRpe(null, undefined)).toBeNull();
   });
 });

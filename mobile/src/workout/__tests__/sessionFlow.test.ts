@@ -166,9 +166,9 @@ describe("summary", () => {
   it("says why an exercise was skipped", () => {
     expect(
       summaryLine([
-        { name: "Dip", kind: "reps", status: "skipped", sets: [], skip: "🛡 Protecting: Traps" },
+        { name: "Dip", kind: "reps", status: "skipped", sets: [], skip: "Protecting: Traps" },
       ])
-    ).toBe("Dip · skipped · 🛡 Protecting: Traps");
+    ).toBe("Dip · skipped · Protecting: Traps");
   });
 });
 

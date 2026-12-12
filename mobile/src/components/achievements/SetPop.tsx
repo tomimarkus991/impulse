@@ -3,13 +3,20 @@ import React, { useEffect, useRef, useState } from "react";
 import Animated, { FadeIn, FadeOut, useReducedMotion } from "react-native-reanimated";
 import { buildCatalogue } from "../../achievements/catalogue";
 import { evaluate } from "../../achievements/evaluate";
-import { badgesOf, popText, sessionSets, unlockedBySet } from "../../achievements/setPop";
+import {
+  badgesOf,
+  popText,
+  sessionSets,
+  unlockedBySet,
+  type PopText,
+} from "../../achievements/setPop";
 import { loadFinishedWorkouts } from "../../db/achievements";
 import { loadEquipment } from "../../db/equipment";
 import { loadExercises } from "../../db/exercises";
 import { loadProgressSets } from "../../db/progressHistory";
 import { toDraft, type SessionExercise } from "../../db/workoutSession";
 import { P } from "../P";
+import { Icon } from "../ui/Icon";
 
 const SHOW_MS = 3000;
 
@@ -52,14 +59,14 @@ const historyFor = (workoutId: string) => {
 };
 
 /**
- * Spec 2.5: a gold pill above a set's ✓ when logging it unlocks a badge or its Shiny ("🏆 Pull-up
- * +30 kg", "🏆 2 achievements"). It compares the exercise's skill and track badges over finished
+ * Spec 2.5: a gold pill above a set's ✓ when logging it unlocks a badge or its Shiny (a trophy and
+ * "Pull-up +30 kg", "2 achievements"). It compares the exercise's skill and track badges over finished
  * history plus this card's sets, fades after 3 s with a light haptic, and never takes a touch.
  * Only a set logged while the row is open pops, not one already there when it mounted.
  */
 export const SetPop = ({ we, setId }: { we: SessionExercise; setId: string | undefined }) => {
   const reduceMotion = useReducedMotion();
-  const [text, setText] = useState<string | null>(null);
+  const [text, setText] = useState<PopText | null>(null);
   const seen = useRef(setId);
   const warmup = we.section === "warmup";
 
@@ -115,11 +122,13 @@ export const SetPop = ({ we, setId }: { we: SessionExercise; setId: string | und
       pointerEvents="none"
       entering={reduceMotion ? undefined : FadeIn.duration(180)}
       exiting={reduceMotion ? undefined : FadeOut.duration(400)}
-      className="absolute flex-row items-center px-3 rounded-full h-7"
+      className="absolute flex-row items-center gap-1 px-3 rounded-full h-7"
       style={{ right: 0, top: -26, backgroundColor: "#FFD60A", zIndex: 20, elevation: 8 }}
     >
+      {/* One colour: a yellow trophy would vanish on the gold pill */}
+      <Icon name={text.icon} size={14} color="#1c1c1e" />
       <P className="text-[13px] text-[#1c1c1e]" fontFamily="Rubik-Bold" numberOfLines={1}>
-        {text}
+        {text.text}
       </P>
     </Animated.View>
   );

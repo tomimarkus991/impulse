@@ -96,7 +96,7 @@ describe("calendar cards", () => {
   });
   it("shows the pill battery only when no outcome icon takes the corner", () => {
     expect(pillReadiness(null, 2)?.label).toBe("Tired");
-    expect(pillReadiness("🤒", 2)).toBeNull();
+    expect(pillReadiness("thermometer", 2)).toBeNull();
     expect(pillReadiness(null, undefined)).toBeNull();
   });
 });

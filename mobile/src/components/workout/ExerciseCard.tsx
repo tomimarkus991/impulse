@@ -133,7 +133,7 @@ export type CardHandlers = {
 
 const GREEN = "#30D158";
 const GOAL_BLUE = "#64D2FF";
-/** As wide as the grey ✓ button (an icon-only pillSm is square, 36), so the 🏷 lines up */
+/** As wide as the grey ✓ button (an icon-only pillSm is square, 36), so the tag button lines up */
 const CHECK_SLOT = 36;
 const WARMUP_COLOR = "#FF9F0A";
 /** The line under a logged set that fell short of its planned row */
@@ -721,7 +721,7 @@ const SetRow = ({
                 width={34}
                 faceClassName="items-center justify-center"
               >
-                <P className="text-[14px]">🏷</P>
+                <Icon name="tag" size={17} />
               </Lip>
             )}
           </Pressable>
@@ -940,6 +940,7 @@ const WarmupBoxView = ({
       style={{ borderWidth: 1.5, borderStyle: "dashed", borderColor: WARMUP_COLOR }}
     >
       <View className="flex-row items-center gap-2">
+        <Icon name="flame" size={16} color={WARMUP_COLOR} />
         <P
           className="flex-1 text-[15px]"
           fontFamily="Rubik-SemiBold"
@@ -947,8 +948,8 @@ const WarmupBoxView = ({
           numberOfLines={1}
         >
           {planned
-            ? `🔥 Warm-up · ${box.total - box.sets.length + 1} of ${box.total}`
-            : `🔥 Warm-up · ${box.sets.length} ${box.sets.length === 1 ? "set" : "sets"}`}
+            ? `Warm-up · ${box.total - box.sets.length + 1} of ${box.total}`
+            : `Warm-up · ${box.sets.length} ${box.sets.length === 1 ? "set" : "sets"}`}
         </P>
         {!planned && (
           <RealButton

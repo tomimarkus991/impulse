@@ -22,22 +22,22 @@ export type BadgeSize = Place;
 const RATIO = 1434 / 1024;
 const BORDER: Record<BadgeSize, number> = { thumb: 2, grid: 2, large: 3 };
 
-/** The ★ a Shiny shows on every size of card (spec 1). */
+/** The star a Shiny shows on every size of card (spec 1). */
 const ShinyStar = ({ size }: { size: BadgeSize }) => (
-  <P
+  <View
     className="absolute"
-    fontFamily="Rubik-Bold"
     style={{
-      top: size === "thumb" ? 0 : 4,
-      right: size === "thumb" ? 2 : 6,
-      fontSize: size === "thumb" ? 9 : size === "grid" ? 14 : 20,
-      color: "#FFE680",
-      textShadowColor: "rgba(0,0,0,0.6)",
-      textShadowRadius: 3,
+      top: size === "thumb" ? 1 : 5,
+      right: size === "thumb" ? 1 : 5,
+      // A soft shadow so the star reads on any art
+      shadowColor: "#000",
+      shadowOpacity: 0.6,
+      shadowRadius: 3,
+      shadowOffset: { width: 0, height: 0 },
     }}
   >
-    ★
-  </P>
+    <Icon name="star" size={size === "thumb" ? 10 : size === "grid" ? 15 : 22} />
+  </View>
 );
 
 /** Skia effects, animated or frozen per spec 1 "Where it animates". Its own component: hooks. */

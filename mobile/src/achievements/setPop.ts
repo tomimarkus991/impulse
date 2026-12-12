@@ -44,11 +44,14 @@ export const unlockedBySet = (states: BadgeState[], setId: string) =>
       (s.earnedBy?.setId === setId || s.shinyBy?.setId === setId)
   );
 
-/** "🏆 Pull-up +30 kg", "★ Pull-up +30 kg" for a Shiny, "🏆 2 achievements"; null for none. */
-export const popText = (unlocks: BadgeState[], setId: string) => {
+/** The pill's icon and words: a trophy, or a star for a Shiny */
+export type PopText = { icon: "trophy" | "star"; text: string };
+
+/** "Pull-up +30 kg" with a trophy (a star for a Shiny), "2 achievements"; null for none. */
+export const popText = (unlocks: BadgeState[], setId: string): PopText | null => {
   if (!unlocks.length) return null;
-  if (unlocks.length > 1) return `🏆 ${unlocks.length} achievements`;
+  if (unlocks.length > 1) return { icon: "trophy", text: `${unlocks.length} achievements` };
   const [s] = unlocks;
   const shiny = s.shinyBy?.setId === setId && s.earnedBy?.setId !== setId;
-  return `${shiny ? "★" : "🏆"} ${s.badge.name}`;
+  return { icon: shiny ? "star" : "trophy", text: s.badge.name };
 };

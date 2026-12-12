@@ -83,7 +83,7 @@ describe("setPop", () => {
     const states = statesWith(sessionSets(card([{ id: "b", kg: 20 }]), now));
     const got = unlockedBySet(states, "b");
     expect(got.map(s => s.badge.id)).toEqual(["pull-up-kg-20"]);
-    expect(popText(got, "b")).toBe("🏆 Pull-up +20 kg");
+    expect(popText(got, "b")).toEqual({ icon: "trophy", text: "Pull-up +20 kg" });
   });
   it("finds nothing for a number already reached", () => {
     const states = statesWith(sessionSets(card([{ id: "b", kg: 10 }]), now));
@@ -94,11 +94,11 @@ describe("setPop", () => {
     const states = statesWith(sessionSets(card([{ id: "b", kg: 30 }]), now));
     const got = unlockedBySet(states, "b");
     expect(got).toHaveLength(2);
-    expect(popText(got, "b")).toBe("🏆 2 achievements");
+    expect(popText(got, "b")).toEqual({ icon: "trophy", text: "2 achievements" });
   });
   it("stars a Shiny", () => {
     const s = statesWith([])[0];
     const shiny = { ...s, unlockedAt: "x", shinyBy: { workoutId: "w", setId: "b" } };
-    expect(popText([shiny], "b")).toBe(`★ ${s.badge.name}`);
+    expect(popText([shiny], "b")).toEqual({ icon: "star", text: s.badge.name });
   });
 });
