@@ -77,6 +77,27 @@ describe("done detection", () => {
   });
 });
 
+describe("activity done detection", () => {
+  const climb = (plannedSets: number, sets: { warmup: boolean }[], status = "planned") => ({
+    ...ex("a", plannedSets, sets, status),
+    exercise: { kind: "duration" },
+  });
+
+  it("is done after its one set, whatever the routine planned", () => {
+    expect(isDone(climb(3, []))).toBe(false);
+    expect(isDone(climb(3, [work]))).toBe(true);
+    expect(workoutProgress([climb(3, [])])).toEqual({ done: 0, planned: 1, ratio: 0 });
+  });
+
+  it("is done after its set even when added today", () => {
+    expect(isDone(climb(0, [work], "added"))).toBe(true);
+  });
+
+  it("is a set row like any other as a timed warm-up row", () => {
+    expect(isDone({ ...climb(2, [work]), timed: true })).toBe(false);
+  });
+});
+
 describe("superset order", () => {
   it("interleaves members round by round with tags", () => {
     const order = supersetOrder("A", [

@@ -66,6 +66,7 @@ const CONTROLS = {
       <Rect x={18} y={7} width={5.5} height={18} rx={2.2} />
     </G>
   ),
+  stop: (c: string) => <Rect x={8.5} y={8.5} width={15} height={15} rx={3} fill={c} />,
   /** A filled circle with an ✕, for clearing a field */
   clear: (c: string) => (
     <G>

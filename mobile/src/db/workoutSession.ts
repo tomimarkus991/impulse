@@ -467,7 +467,7 @@ const insertSegments = (
 
 /**
  * Confirms a set (✓ or editor save). totalKg uses today's bodyweight. `restSec` is the rest timer
- * that ran before it (see restTimer.restForSet).
+ * that ran before it (see restTimer.restForSet). Returns the new set's id.
  */
 export const confirmSet = (
   workoutExerciseId: string,
@@ -476,6 +476,7 @@ export const confirmSet = (
   bodyweightKg: number | null,
   restSec: number | null = null
 ) => {
+  const setId = newId();
   db.transaction(tx => {
     const last = tx
       .select({ position: workoutSetsTable.position })
@@ -484,7 +485,6 @@ export const confirmSet = (
       .orderBy(desc(workoutSetsTable.position))
       .limit(1)
       .all()[0];
-    const setId = newId();
     tx.insert(workoutSetsTable)
       .values({
         id: setId,
@@ -507,6 +507,7 @@ export const confirmSet = (
       replaceSetPain(tx, { id: setId, ...workoutDay(tx, workoutExerciseId) }, pain);
   });
   markDataChanged();
+  return setId;
 };
 
 /** Skips the exercise's next set this once: a set with no segments holds its row. Returns its id. */

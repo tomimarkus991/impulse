@@ -212,6 +212,16 @@ import {
   workoutProgress,
 } from "../../src/workout/sessionFlow";
 import {
+  elapsedSec,
+  isActivity,
+  loggedSeconds,
+  pauseClock,
+  resumeClock,
+  startClock,
+  type ActivityClock,
+} from "../../src/workout/activityClock";
+import { runDraft } from "../../src/workout/run";
+import {
   cardAbove,
   joinCardAbove,
   moveCard,
@@ -559,10 +569,12 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         detail.exercises.map(we => {
           const bump = activeBumpByWe.get(we.id);
           // Rows changed in the set editor but not logged yet replace their ghosts
-          return [
-            we.id,
-            applyPlannedDrafts(bump ? bump.rows : startByWe.get(we.id)!.rows, we.plannedDrafts),
-          ];
+          const rows = applyPlannedDrafts(
+            bump ? bump.rows : startByWe.get(we.id)!.rows,
+            we.plannedDrafts
+          );
+          // An activity logs one set when its clock ends, so the rest timer sees one row
+          return [we.id, isActivity(we.exercise.kind, we.timed) ? rows.slice(0, 1) : rows];
         })
       ),
     [detail.exercises, startByWe, activeBumpByWe]
@@ -1154,6 +1166,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     warmupRest?: number
   ) => {
     const loadStyle = we.exercise.loadStyle as LoadStyle;
+    let newId: string | undefined;
     if (setId) {
       updateSet(setId, draft, loadStyle, workout.bodyweightKg);
     } else {
@@ -1161,7 +1174,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       const rest = restAfterLog(we, draft, warmupRest);
       // The rest timer that ran before this set, if it belongs to this exercise or its superset
       const restSec = restForSet(takeLastRest(), we.id, detail.exercises);
-      confirmSet(we.id, draft, loadStyle, workout.bodyweightKg, restSec);
+      newId = confirmSet(we.id, draft, loadStyle, workout.bodyweightKg, restSec);
       if (rest) {
         await startRestTimer(rest.seconds, we.id, rest.text);
         // Once per workout: a muted phone skips the beeps, so say so instead of failing quietly
@@ -1177,6 +1190,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     }
     setEditing(null);
     reload();
+    return newId;
   };
 
   const guard = (action: () => void) => {
@@ -1205,6 +1219,42 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     } catch {}
   };
   const [readySheet, setReadySheet] = useState(false);
+
+  /**
+   * The running activity clock (a duration or distance exercise), one per workout. Kept in storage
+   * as times, so it carries on while the app is closed.
+   */
+  const activityKey = `activityClock:workout:${workout.id}`;
+  const [storedClock, setStoredClock] = useState<ActivityClock | null>(() => {
+    try {
+      return JSON.parse(Storage.getItemSync(activityKey) ?? "null");
+    } catch {
+      return null;
+    }
+  });
+  const setActivityClock = (c: ActivityClock | null) => {
+    setStoredClock(c);
+    try {
+      if (c) Storage.setItemSync(activityKey, JSON.stringify(c));
+      else Storage.removeItemSync(activityKey);
+    } catch {}
+  };
+  // A clock whose exercise was removed or already logged is left behind
+  const activityWe = storedClock
+    ? detail.exercises.find(
+        e => e.id === storedClock.workoutExerciseId && !e.sets.some(s => !s.warmup && !s.skipped)
+      )
+    : undefined;
+  const activityClock = activityWe ? storedClock : null;
+  /** End: a duration logs its minutes; a run logs its time, then asks km and heart rate */
+  const endActivity = async (we: SessionExercise, clock: ActivityClock) => {
+    const seconds = loggedSeconds(we.exercise.kind, elapsedSec(clock, Date.now()));
+    setActivityClock(null);
+    const draft = runDraft(null, seconds, null);
+    const setId = await save(we, draft);
+    // The time is in already: closing the sheet keeps it
+    if (we.exercise.kind === "distance" && setId) setEditing({ we, setId, draft });
+  };
   const exerciseById = useMemo(() => new Map(exercises.map(e => [e.id, e])), [exercises]);
   const readyItems = detail.exercises.flatMap(we => {
     const e = exerciseById.get(we.exerciseId);
@@ -1296,6 +1346,32 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     );
 
   const handlers: CardHandlers = {
+    onActivityStart: we =>
+      guard(() => {
+        const start = () => setActivityClock(startClock(we.id, Date.now()));
+        if (!activityWe || !activityClock || activityWe.id === we.id) return start();
+        // One clock at a time: the running one ends first
+        const other = activityWe.exercise.name.toLowerCase();
+        Alert.alert(
+          `${activityWe.exercise.name} is still going`,
+          `End ${other} and start ${we.exercise.name.toLowerCase()}?`,
+          [
+            { text: "Cancel", style: "cancel" },
+            {
+              text: `End ${other}`,
+              onPress: async () => {
+                await endActivity(activityWe, activityClock);
+                start();
+              },
+            },
+          ]
+        );
+      }),
+    onActivityPause: () =>
+      guard(() => activityClock && setActivityClock(pauseClock(activityClock, Date.now()))),
+    onActivityResume: () =>
+      guard(() => activityClock && setActivityClock(resumeClock(activityClock, Date.now()))),
+    onActivityEnd: we => guard(() => activityClock && endActivity(we, activityClock)),
     // Read only, so no guard: it works on a finished or paused workout as is
     onInfo: we => setInfoFor(we.exercise),
     onConfirmGhost: (we, ghost) => guard(() => save(we, ghost)),
@@ -1721,6 +1797,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                     handlers={handlers}
                     onToggle={() => toggle(id)}
                     freshId={freshId}
+                    activityClock={activityClock}
                     onCelebrated={() =>
                       setCelebrating(c => {
                         const next = new Set(c);
