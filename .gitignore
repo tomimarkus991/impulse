@@ -8,3 +8,6 @@ api/.run/
 __pycache__/
 
 impulse_exercise_pictures
+
+# Helper agents' scratch copies of the repo
+.claude/worktrees/
