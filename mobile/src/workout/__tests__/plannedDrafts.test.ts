@@ -1,5 +1,10 @@
 import { describe, expect, it } from "@jest/globals";
-import { applyPlannedDrafts, parsePlannedDrafts, withPlannedDraft } from "../plannedDrafts";
+import {
+  applyPlannedDrafts,
+  parsePlannedDrafts,
+  plannedStylesText,
+  withPlannedDraft,
+} from "../plannedDrafts";
 import type { SetDraft } from "../types";
 
 const set = (reps: number, loadKg: number | null = null): SetDraft => ({
@@ -35,5 +40,35 @@ describe("plannedDrafts", () => {
   it("never lets a warm-up take a work set's row", () => {
     const text = withPlannedDraft(null, 0, { ...set(5), warmup: true });
     expect(applyPlannedDrafts([set(8), set(8)], text)).toEqual([set(8), set(8)]);
+  });
+
+  describe("planned styles", () => {
+    const text = plannedStylesText(2, ["explosive"]);
+
+    it("gives every planned row, and the rows after them, that style", () => {
+      expect(applyPlannedDrafts([set(8), set(8), set(8)], text)).toEqual([
+        { ...set(8), style: ["explosive"] },
+        { ...set(8), style: ["explosive"] },
+        { ...set(8), style: ["explosive"] },
+      ]);
+      // No ghost, nothing to style
+      expect(applyPlannedDrafts([null], text)).toEqual([null]);
+    });
+
+    it("is not a changed row", () => {
+      expect(parsePlannedDrafts(text)).toEqual([null, null]);
+    });
+
+    it("stays on the other rows when one row is changed", () => {
+      const changed = withPlannedDraft(text, 0, set(5));
+      expect(applyPlannedDrafts([set(8), set(8)], changed)).toEqual([
+        set(5),
+        { ...set(8), style: ["explosive"] },
+      ]);
+    });
+
+    it("is nothing without styles", () => {
+      expect(plannedStylesText(3, [])).toBeNull();
+    });
   });
 });

@@ -17,7 +17,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { type Pattern, type SelectExercise } from "../../db/types";
+import { type Pattern, type SelectEquipment, type SelectExercise } from "../../db/types";
 import {
   activeFilterCount,
   matchesFilter,
@@ -27,9 +27,14 @@ import {
 import {
   abbreviationsIn,
   groupByPattern,
+  modifierLabel,
+  modifierMatches,
+  type Modifiers,
   searchExercises,
   spellOut,
 } from "../../workout/exerciseSearch";
+import { TAG_LABEL, type StyleTag } from "../../workout/setTags";
+import { BandChip } from "../workout/BandChip";
 import { exerciseInfo } from "../../db/exerciseInfo";
 import { isCalisthenics, isPersonal } from "../../db/seed/library";
 import { suggestExercises } from "../../workout/exerciseSuggestions";
@@ -62,6 +67,7 @@ const CALISTHENICS_COLOR = "#E8E6DF";
 /** One row of the list: the create button, a section header, two cards side by side, or a note. */
 type Row =
   | { type: "create"; key: string }
+  | { type: "preset"; key: string; exercise: SelectExercise }
   | { type: "header"; key: string; label: string; color?: string; count?: number }
   | { type: "cards"; key: string; items: SelectExercise[] }
   | { type: "empty"; key: string }
@@ -90,6 +96,75 @@ const foldedRows = (
       ]
     : []),
 ];
+
+/** A search with modifier words ("banded pull up") offers this many base exercises with them */
+const PRESET_ROWS = 3;
+
+/** What a search's modifier words add to the exercise: bands on every set, style tags */
+export type AddPreset = { bands?: string[]; styles?: StyleTag[] };
+
+const BAND_TINT = { bg: "#0A84FF26", text: "#5eb0ff" };
+const STYLE_TINT = { bg: "#FF9F0A26", text: "#ffc266" };
+
+const PresetTag = ({ label, tint }: { label: string; tint: { bg: string; text: string } }) => (
+  <View className="rounded-[6px] px-1.5 py-0.5" style={{ backgroundColor: tint.bg }}>
+    <P className="text-[11px]" fontFamily="Rubik-SemiBold" style={{ color: tint.text }}>
+      {label}
+    </P>
+  </View>
+);
+
+/** A base exercise offered with the search's band or style: its name, what comes with it, ＋ */
+const PresetRow = ({
+  exercise,
+  modifiers,
+  added,
+  onAdd,
+  onPress,
+}: {
+  exercise: SelectExercise;
+  modifiers: Modifiers;
+  added: boolean;
+  onAdd: () => void;
+  onPress: () => void;
+}) => {
+  const label = modifierLabel(modifiers).toLowerCase();
+  return (
+    <View className="mb-2.5 flex-row items-center rounded-2xl bg-[#262625]" style={cardLift}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${exercise.name}, ${label}`}
+        onPress={onPress}
+        className="flex-1 flex-row items-center gap-3 p-2"
+      >
+        <View className="w-14 overflow-hidden rounded-xl">
+          <Picture exercise={exercise} shape="square" />
+        </View>
+        <View className="flex-1 gap-1">
+          <P className="text-[14px]" fontFamily="Rubik-Medium">
+            {exercise.name}
+          </P>
+          <View className="flex-row flex-wrap gap-1">
+            {modifiers.band && <PresetTag label="+ band" tint={BAND_TINT} />}
+            {modifiers.styles.map(t => (
+              <PresetTag key={t} label={TAG_LABEL[t]} tint={STYLE_TINT} />
+            ))}
+          </View>
+        </View>
+      </Pressable>
+      <View className="pr-2.5">
+        <RealButton
+          size="pillSm"
+          variant={added ? "success" : "primary"}
+          icon={added ? "check" : "add"}
+          accessibilityLabel={added ? `${exercise.name} added, ${label}` : `Add ${exercise.name}, ${label}`}
+          // Once added it stays ✓ for this search; the workout's own card takes it from there
+          onPress={added ? () => {} : onAdd}
+        />
+      </View>
+    </View>
+  );
+};
 
 /** My exercises shows three rows of two before Show more */
 const MINE_FOLDED = 6;
@@ -278,6 +353,7 @@ export const ExercisePicker = ({
   warmupOnly = false,
   background = SHEET_COLOR,
   backRef,
+  addWith,
 }: {
   exercises: SelectExercise[];
   /** Long-pressing a card opens the edit form; tapping it shows its details */
@@ -310,6 +386,16 @@ export const ExercisePicker = ({
    * button; Android's back button is handled here.
    */
   backRef?: MutableRefObject<(() => boolean) | null>;
+  /**
+   * A search with modifier words ("banded pull up", "explosive push up") offers the base
+   * exercises to add with them. Only where the caller can apply them: `styles` false hides the
+   * offer for a style word; `bands` are the user's, and with several the ＋ asks which.
+   */
+  addWith?: {
+    styles: boolean;
+    bands: SelectEquipment[];
+    onAdd: (exercise: SelectExercise, preset: AddPreset) => void;
+  };
 }) => {
   // Archived exercises stay in the database for logged workouts but never show here or in the count
   const exercises = useMemo(() => all.filter(e => !e.archived), [all]);
@@ -377,6 +463,45 @@ export const ExercisePicker = ({
   // "fl" could be many things; the user picks "front lever" instead of the search guessing
   const shortForms = abbreviationsIn(query);
   const exact = matches.some(e => e.name.toLowerCase() === trimmed.toLowerCase());
+  // "banded pull up": Pull-up and the like, to add with a band
+  const offerPresets = !!addWith;
+  const offerStyles = !!addWith?.styles;
+  const preset = useMemo(() => {
+    if (!offerPresets) return null;
+    const { modifiers, items } = modifierMatches(exercises, query);
+    if (!modifiers || (modifiers.styles.length > 0 && !offerStyles)) return null;
+    const shown = items
+      .filter(e => matchesFilter(e, filter, exerciseInfo, undefined, toFilm))
+      .slice(0, PRESET_ROWS);
+    return shown.length ? { modifiers, items: shown } : null;
+  }, [offerPresets, offerStyles, exercises, query, filter]);
+  // Rows added with their preset, by search and exercise, so ＋ turns ✓
+  const [presetAdded, setPresetAdded] = useState<ReadonlySet<string>>(new Set());
+  const presetKey = (e: SelectExercise) => `${trimmed.toLowerCase()}:${e.id}`;
+  // With several bands, which one the exercise gets is asked first
+  const [askBand, setAskBand] = useState<SelectExercise | null>(null);
+  const activeBands = useMemo(
+    () => (addWith?.bands ?? []).filter(b => !b.archived && b.type === "band"),
+    [addWith?.bands]
+  );
+  const addPreset = (e: SelectExercise, bandId?: string) => {
+    if (!addWith || !preset) return;
+    const { band, styles } = preset.modifiers;
+    if (band && bandId === undefined && activeBands.length > 1) return setAskBand(e);
+    // No band owned: the exercise still goes in, with no band planned
+    const bands = band ? [bandId ?? activeBands[0]?.id].filter((id): id is string => !!id) : [];
+    setPresetAdded(s => new Set(s).add(presetKey(e)));
+    rememberExercise(e.id);
+    rememberSearch(trimmed);
+    setTimeout(
+      () =>
+        addWith.onAdd(e, {
+          ...(bands.length ? { bands } : {}),
+          ...(styles.length ? { styles } : {}),
+        }),
+      0
+    );
+  };
   // Sorting by name is slow on Hermes (localeCompare); only redo it when the matches change
   // The user's own exercises get their own section at the top, so they're out of the groups
   const mine = useMemo(() => matches.filter(e => isPersonal(e.id)), [matches]);
@@ -468,6 +593,12 @@ export const ExercisePicker = ({
   );
 
   const rows: Row[] = [
+    ...(preset
+      ? [
+          { type: "header", key: "preset", label: modifierLabel(preset.modifiers) } as const,
+          ...preset.items.map(e => ({ type: "preset", key: `preset:${e.id}`, exercise: e }) as const),
+        ]
+      : []),
     ...(trimmed && !exact ? [{ type: "create", key: "create" } as const] : []),
     ...(recent.length > 0
       ? [
@@ -522,6 +653,18 @@ export const ExercisePicker = ({
 
   const renderRow = (row: Row) => {
     switch (row.type) {
+      case "preset":
+        return (
+          preset && (
+            <PresetRow
+              exercise={row.exercise}
+              modifiers={preset.modifiers}
+              added={presetAdded.has(presetKey(row.exercise))}
+              onAdd={() => addPreset(row.exercise)}
+              onPress={() => setInfoId(row.exercise.id)}
+            />
+          )
+        );
       case "create":
         return (
           <View className="pb-2.5">
@@ -748,6 +891,37 @@ export const ExercisePicker = ({
           dismissRef={infoDismiss}
           background={background}
         />
+      )}
+      {askBand && (
+        <AskSheet
+          title="Which band?"
+          body={`For every set of ${askBand.name}`}
+          onCancel={() => setAskBand(null)}
+        >
+          <View className="gap-2">
+            {activeBands.map(b => (
+              <Pressable
+                key={b.id}
+                accessibilityRole="button"
+                accessibilityLabel={`With ${b.name}`}
+                onPress={() => {
+                  const e = askBand;
+                  setAskBand(null);
+                  addPreset(e, b.id);
+                }}
+              >
+                {({ pressed }) => (
+                  <View
+                    className="flex-row items-center rounded-xl bg-[#2c2c2b] px-3 py-3"
+                    style={{ transform: [{ scale: pressed ? 0.97 : 1 }] }}
+                  >
+                    <BandChip band={b} />
+                  </View>
+                )}
+              </Pressable>
+            ))}
+          </View>
+        </AskSheet>
       )}
       {asking && change && (
         <AskSheet

@@ -2233,6 +2233,25 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
               empty={false}
               onStep={dir => setSetsEach(n => Math.min(10, Math.max(1, n + dir)))}
               canLess={setsEach > 1}
+          // "banded pull up": the base exercise with a band on every set, or a style on its rows
+          addWith={{
+            styles: true,
+            bands,
+            onAdd: async (e, preset) => {
+              await addSessionExercise(
+                workout.id,
+                { id: e.id, kind: e.kind as ExerciseKind },
+                Math.max(
+                  -1,
+                  ...detail.exercises.filter(x => x.section === "main").map(x => x.position)
+                ) + 1,
+                setsEach,
+                preset
+              );
+              reload();
+              addedNames.current.push(e.name);
+            },
+          }}
               canMore={setsEach < 10}
             />
           }

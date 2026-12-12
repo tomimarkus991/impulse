@@ -66,6 +66,7 @@ import {
   type BulkFields,
 } from "../../src/workout/bulkEdit";
 import { KG_MAX } from "../../src/workout/plates";
+import { setBandsText } from "../../src/workout/setBands";
 import { createEquipment, loadEquipment } from "../../src/db/equipment";
 import { EquipmentForm } from "../../src/components/equipment/EquipmentForm";
 import { archivePreset, createPreset, loadPresets, updatePreset } from "../../src/db/presets";
@@ -339,7 +340,8 @@ export default function TemplateEditorScreen() {
   const sorted = sortLayout(items);
   const stuckItem = stuck && !selectMode ? sorted.find(i => openIds.includes(i.id)) : undefined;
 
-  const add = async (exercise: SelectExercise) => {
+  /** `bands`: equipment ids every set plans, from a search like "banded pull up" */
+  const add = async (exercise: SelectExercise, bandIds?: string[]) => {
     dismissUndo();
     // A Warm-up routine fills its Warm-up section
     const section = pickTo ?? (preset && isWarmupName(preset.title) ? "warmup" : "main");
@@ -359,6 +361,7 @@ export default function TemplateEditorScreen() {
         routines: loadRoutineSetups(exercise.id),
         last: await lastEntry(exercise.id, presetId),
       }),
+      ...(bandIds?.length ? { bands: setBandsText([bandIds]) } : {}),
     });
     open(row.id);
     reload();
@@ -1173,6 +1176,8 @@ export default function TemplateEditorScreen() {
             addedIds={items.map(i => i.exerciseId)}
             allowRepeat
             onToggle={(e, adding) => (adding ? add(e) : removeLatest(e))}
+            // A routine plans bands but not style tags: only "banded …" searches offer this
+            addWith={{ styles: false, bands, onAdd: (e, p) => add(e, p.bands) }}
             onCreate={setCreatingName}
             suggestFor={pickTo === "warmup" ? "Warm-up" : preset?.title}
             warmupOnly={pickTo === "warmup"}

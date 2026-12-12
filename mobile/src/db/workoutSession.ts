@@ -10,7 +10,12 @@ import { DEFAULT_REST_SEC } from "../workout/restInput";
 import { resumeChanges } from "../workout/pause";
 import { readinessByEvent } from "../workout/readiness";
 import { rpeByEvent } from "../workout/rpe";
-import { parsePlannedDrafts, withPlannedDraft } from "../workout/plannedDrafts";
+import {
+  parsePlannedDrafts,
+  plannedStylesText,
+  withPlannedDraft,
+} from "../workout/plannedDrafts";
+import { setBandsText } from "../workout/setBands";
 import { planFromTemplate } from "../workout/planWorkout";
 import { splitForStep } from "../workout/changeStep";
 import { planSwap, type Swap } from "../workout/swapExercise";
@@ -20,6 +25,7 @@ import {
   parseSetTags,
   SetTags,
   serializeSetTags,
+  type StyleTag,
   tagsOnConfirm,
   withStyle,
 } from "../workout/setTags";
@@ -606,12 +612,17 @@ export const deleteSet = (setId: string) => {
 
 // ---------- exercises ----------
 
-/** `plannedSets` 0 plans as many sets as last time. A rep exercise starts at 8–12 reps. */
+/**
+ * `plannedSets` 0 plans as many sets as last time. A rep exercise starts at 8–12 reps.
+ * `preset`, from a search like "banded pull up": `bands` (equipment ids) on every set, and
+ * `styles` on every planned row, so ✓ saves the sets with those style tags.
+ */
 export const addSessionExercise = async (
   workoutId: string,
   exercise: { id: string; kind: ExerciseKind },
   position: number,
-  plannedSets = 0
+  plannedSets = 0,
+  preset: { bands?: string[]; styles?: StyleTag[] } = {}
 ) => {
   await db.insert(workoutExercisesTable).values({
     id: newId(),
@@ -624,6 +635,8 @@ export const addSessionExercise = async (
     ...startTarget(exercise.kind),
     restSec: DEFAULT_REST_SEC,
     status: "added",
+    targetBands: preset.bands?.length ? setBandsText([preset.bands]) : null,
+    plannedDrafts: plannedStylesText(plannedSets, preset.styles ?? []),
   });
   markDataChanged();
 };

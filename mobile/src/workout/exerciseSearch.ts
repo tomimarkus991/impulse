@@ -1,4 +1,5 @@
 import { PATTERNS, type Pattern, type SelectExercise } from "../db/types";
+import { STYLE_TAGS, TAG_LABEL, type StyleTag } from "./setTags";
 
 const byName = (a: SelectExercise, b: SelectExercise) =>
   a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
@@ -82,3 +83,74 @@ export const groupByPattern = (exercises: SelectExercise[]) =>
     pattern,
     items: exercises.filter(e => e.pattern === pattern).sort(byName),
   })).filter(g => g.items.length > 0);
+
+/**
+ * Words that say how an exercise is done rather than which one it is: "banded pull up" is a
+ * pull-up with a band, "explosive push up" a push-up with the Explosive style tag.
+ */
+export const MODIFIERS: Record<string, "band" | StyleTag> = {
+  band: "band",
+  banded: "band",
+  bands: "band",
+  explosive: "explosive",
+  plyo: "explosive",
+  plyometric: "explosive",
+  slow: "slow",
+  tempo: "slow",
+  eccentric: "slowEccentric",
+  negative: "slowEccentric",
+  negatives: "slowEccentric",
+  paused: "paused",
+  pause: "paused",
+  partial: "partialRange",
+  kipping: "kipping",
+};
+
+export type Modifiers = { band: boolean; styles: StyleTag[] };
+
+/** The query without its modifier words, and what those words asked for (styles in tag order). */
+export const splitModifiers = (query: string): Modifiers & { rest: string } => {
+  const found = new Set<"band" | StyleTag>();
+  const rest = query
+    .trim()
+    .split(/\s+/)
+    .filter(word => {
+      const m = MODIFIERS[word.toLowerCase().replace(/[^a-z]/g, "")];
+      if (m) found.add(m);
+      return !m;
+    })
+    .join(" ");
+  return { rest, band: found.has("band"), styles: STYLE_TAGS.filter(t => found.has(t)) };
+};
+
+/** "With a band", "Explosive", "Slow, paused, with a band" */
+export const modifierLabel = ({ band, styles }: Modifiers) => {
+  const parts = [...styles.map(t => TAG_LABEL[t].toLowerCase()), ...(band ? ["with a band"] : [])];
+  const text = parts.join(", ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
+/**
+ * For a query with modifier words: the exercises its other words name, to add with the band or
+ * style preset. Closest name first (the exact name, then names starting with it). Leaves out what
+ * the whole query already finds ("Explosive pull-up") and names that already carry a word for the
+ * same modifier ("Band pull-apart" for "banded pull apart").
+ */
+export const modifierMatches = (
+  exercises: SelectExercise[],
+  query: string
+): { modifiers: Modifiers | null; items: SelectExercise[] } => {
+  const { rest, band, styles } = splitModifiers(query);
+  if ((!band && !styles.length) || !compact(rest)) return { modifiers: null, items: [] };
+  const asked = new Set<string>([...(band ? ["band"] : []), ...styles]);
+  const needle = compact(rest);
+  const closeness = (name: string) => {
+    const key = compact(name);
+    return key === needle ? 0 : key.startsWith(needle) ? 1 : 2;
+  };
+  const items = searchExercises(exercises, rest, null)
+    .filter(e => !matchesQuery(e.name, query))
+    .filter(e => !words(e.name).some(w => asked.has(MODIFIERS[w])))
+    .sort((a, b) => closeness(a.name) - closeness(b.name));
+  return { modifiers: { band, styles }, items };
+};
