@@ -86,14 +86,18 @@ import { isWarmupName } from "../../src/workout/warmupRoutine";
 import { drillSeconds, rowKind } from "../../src/workout/timedRows";
 import { Storage } from "expo-sqlite/kv-store";
 import { isPrepBefore, PrepSuggestion, prepSuggestions } from "../../src/workout/prepExercises";
-import { ReadyWarmupCard } from "../../src/components/warmups/ReadyWarmupCard";
+import { ReadyWarmupCard, ReadyWarmupInRow } from "../../src/components/warmups/ReadyWarmupCard";
 import { ReadyWarmupSheet } from "../../src/components/warmups/ReadyWarmupSheet";
 import {
   missingDrills,
   pickWarmup,
   readyWarmup,
+  sheetStart,
+  suggestReason,
   warmupFor,
   warmupMinutes,
+  warmupsIn,
+  warmupsInLine,
   type ReadyWarmupKey,
   type WarmupDrill,
 } from "../../src/workout/readyWarmups";
@@ -447,9 +451,17 @@ export default function TemplateEditorScreen() {
     ready,
     items.map(i => i.exerciseId)
   );
-  // Once the routine has exercises to warm up for, until all its drills are in or it's hidden
-  const showReady =
-    !readyHidden && readyMissing.length > 0 && matchItems.some(i => i.section !== "warmup");
+  // Ready warm-ups already in Warm-up: once one is, the card gives way to a status row and the
+  // auto-pick's missing drills aren't offered again
+  const readyIn = warmupsIn(
+    items.filter(i => i.section === "warmup").map(i => i.exerciseId),
+    byId
+  );
+  const canSuggest = !readyHidden && matchItems.some(i => i.section !== "warmup");
+  // Once the routine has exercises to warm up for, until a warm-up is in or it's hidden
+  const showReady = canSuggest && !readyIn.length && readyMissing.length > 0;
+  const showReadyIn = canSuggest && readyIn.length > 0;
+
   // At the start of Warm-up, before the routine's own warm-up exercises: one set each and no
   // rest, with Undo (which also moves those back)
   const addReady = (key: ReadyWarmupKey, drills: WarmupDrill[]) => {
@@ -911,6 +923,16 @@ export default function TemplateEditorScreen() {
                     </Animated.View>,
                   ]
                 : []),
+              ...(addWarmup && showReadyIn
+                ? [
+                    <Animated.View key="ready-warmup-in" {...motion}>
+                      <ReadyWarmupInRow
+                        line={warmupsInLine(readyIn)}
+                        onAddAnother={() => setReadySheet(true)}
+                      />
+                    </Animated.View>,
+                  ]
+                : []),
               ...(addWarmup
                 ? [
                     <Animated.View key="add-warmup" {...motion}>
@@ -1202,7 +1224,9 @@ export default function TemplateEditorScreen() {
 
       {readySheet && (
         <ReadyWarmupSheet
-          initial={readyKey}
+          initial={sheetStart(readyKey, readyIn)}
+          suggested={readyKey}
+          reason={suggestReason(matchItems, readyKey)}
           exercises={exercises}
           haveIds={items.map(i => i.exerciseId)}
           onAdd={(key, drills) => {

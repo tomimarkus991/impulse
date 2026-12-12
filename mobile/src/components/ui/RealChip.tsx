@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable } from "react-native";
+import { Pressable, View } from "react-native";
 import { P } from "../P";
 import { Lip } from "./Lip";
 
@@ -11,14 +11,18 @@ import { Lip } from "./Lip";
 export const RealChip = ({
   label,
   selected,
+  badge,
   onPress,
 }: {
   label: string;
   selected?: boolean;
+  /** A small tag after the label, e.g. "Suggested" */
+  badge?: string;
   onPress: () => void;
 }) => (
   <Pressable
     accessibilityRole="button"
+    accessibilityLabel={badge ? `${label}, ${badge.toLowerCase()}` : undefined}
     accessibilityState={{ selected: !!selected }}
     onPress={onPress}
   >
@@ -38,9 +42,25 @@ export const RealChip = ({
           shadowOffset: { width: 0, height: 3 },
           elevation: pressed ? 1 : 4,
         }}
-        faceStyle={{ alignItems: "center", justifyContent: "center", paddingHorizontal: 16 }}
+        faceStyle={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 6,
+          paddingHorizontal: 16,
+        }}
       >
         <P className="text-[14px] text-white">{label}</P>
+        {badge && (
+          <View
+            className="rounded-md px-1.5 py-0.5"
+            style={{ backgroundColor: "rgba(255,255,255,0.18)" }}
+          >
+            <P className="text-[11px] text-white" fontFamily="Rubik-Medium">
+              {badge}
+            </P>
+          </View>
+        )}
       </Lip>
     )}
   </Pressable>

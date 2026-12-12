@@ -51,7 +51,11 @@ import { EndWorkoutSheet } from "../../src/components/workout/EndWorkoutSheet";
 import { FinishDock, FINISH_DOCK_HEIGHT } from "../../src/components/workout/FinishDock";
 import { Toast, UNDO_MS, WorkoutToast } from "../../src/components/workout/WorkoutToast";
 import { Storage } from "expo-sqlite/kv-store";
-import { ReadyWarmupCard, WARMUP_ORANGE } from "../../src/components/warmups/ReadyWarmupCard";
+import {
+  ReadyWarmupCard,
+  ReadyWarmupInRow,
+  WARMUP_ORANGE,
+} from "../../src/components/warmups/ReadyWarmupCard";
 import { useWarmupTimer } from "../../src/components/warmupTimer/useWarmupTimer";
 import { WarmupBar } from "../../src/components/warmupTimer/WarmupBar";
 import { WarmupPlayer } from "../../src/components/warmupTimer/WarmupPlayer";
@@ -61,8 +65,12 @@ import {
   missingDrills,
   pickWarmup,
   readyWarmup,
+  sheetStart,
+  suggestReason,
   warmupFor,
   warmupMinutes,
+  warmupsIn,
+  warmupsInLine,
   type ReadyWarmupKey,
   type WarmupDrill,
 } from "../../src/workout/readyWarmups";
@@ -219,11 +227,7 @@ import {
   takeOutOfSuperset,
   ungroup,
 } from "../../src/workout/templateLayout";
-import {
-  isStyleTag,
-  serializeSetTags,
-  tagsOnConfirm,
-} from "../../src/workout/setTags";
+import { isStyleTag, serializeSetTags, tagsOnConfirm } from "../../src/workout/setTags";
 import { lastWorkSets } from "../../src/workout/vsLast";
 import { exerciseRegions } from "../../src/workout/guardrails/regions";
 import type { HistoryEntry, SetDraft } from "../../src/workout/types";
@@ -1216,16 +1220,23 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     ready,
     detail.exercises.map(we => we.exerciseId)
   );
+  // Ready warm-ups already in today's Warm-up (from the routine or added here): once one is, the
+  // card gives way to a status row and the auto-pick's missing drills aren't offered again
+  const readyIn = warmupsIn(
+    detail.exercises.filter(we => we.section === "warmup").map(we => we.exerciseId),
+    exerciseById
+  );
   // Before any work set: a warm-up after the main work has started is too late to suggest
-  const showReady =
+  const canSuggest =
     editable &&
     workout.status !== "finished" &&
     !readyHidden &&
-    readyMissing.length > 0 &&
     readyItems.some(i => i.section !== "warmup") &&
     !detail.exercises.some(
       we => we.section !== "warmup" && we.sets.some(s => !s.skipped && !s.warmup)
     );
+  const showReady = canSuggest && !readyIn.length && readyMissing.length > 0;
+  const showReadyIn = canSuggest && readyIn.length > 0;
   const addReady = (key: ReadyWarmupKey, drills: WarmupDrill[]) =>
     guard(() => {
       if (!drills.length) return;
@@ -1639,7 +1650,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
               const state = states.get(id) ?? "open";
               const header = members[0].section !== lastSection ? members[0].section : null;
               // The ready warm-up closes the Warm-up section: right before the first other card
-              const readyHere = showReady && members[0].section !== "warmup" && !readyShown;
+              const readyHere =
+                (showReady || showReadyIn) && members[0].section !== "warmup" && !readyShown;
               const noWarmupSection = readyHere && lastSection === null;
               if (readyHere) readyShown = true;
               lastSection = members[0].section;
@@ -1656,16 +1668,23 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                           {SECTION_LABEL.warmup}
                         </P>
                       )}
-                      <ReadyWarmupCard
-                        warmup={ready}
-                        forText={warmupFor(readyItems, readyKey)}
-                        minutes={warmupMinutes(ready, eid => exerciseById.get(eid))}
-                        drills={readyMissing.length}
-                        addTitle="Add to today"
-                        onAdd={() => addReady(readyKey, readyMissing)}
-                        onSee={() => setReadySheet(true)}
-                        onHide={hideReady}
-                      />
+                      {showReady ? (
+                        <ReadyWarmupCard
+                          warmup={ready}
+                          forText={warmupFor(readyItems, readyKey)}
+                          minutes={warmupMinutes(ready, eid => exerciseById.get(eid))}
+                          drills={readyMissing.length}
+                          addTitle="Add to today"
+                          onAdd={() => addReady(readyKey, readyMissing)}
+                          onSee={() => setReadySheet(true)}
+                          onHide={hideReady}
+                        />
+                      ) : (
+                        <ReadyWarmupInRow
+                          line={warmupsInLine(readyIn)}
+                          onAddAnother={() => setReadySheet(true)}
+                        />
+                      )}
                     </View>
                   )}
                   {header && (
@@ -1955,7 +1974,9 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
 
       {readySheet && (
         <ReadyWarmupSheet
-          initial={readyKey}
+          initial={sheetStart(readyKey, readyIn)}
+          suggested={readyKey}
+          reason={suggestReason(readyItems, readyKey, "workout")}
           exercises={exercises}
           haveIds={detail.exercises.map(we => we.exerciseId)}
           onAdd={(key, drills) => {
