@@ -7,6 +7,7 @@ import type { PainEntry } from "../../workout/pain";
 import { painSpotLabel } from "../../workout/setTags";
 import { DayPainSheet } from "../calendar/DayPainSheet";
 import { P } from "../P";
+import { Icon, type IconName } from "../ui/Icon";
 import { RealButton } from "../ui/RealButton";
 import { BodyLogSheet } from "./BodyLogSheet";
 import { GoneSheet } from "./GoneSheet";
@@ -16,11 +17,13 @@ const Label = ({ children }: { children: string }) => (
 );
 
 const Row = ({
+  icon,
   title,
   sub,
   onPress,
   onGone,
 }: {
+  icon: IconName;
   title: string;
   sub?: string;
   onPress: () => void;
@@ -32,9 +35,12 @@ const Row = ({
     className="flex-row items-center gap-3 rounded-[14px] bg-[#2c2c2b] px-4 py-3"
   >
     <View className="flex-1">
-      <P className="text-[15px]" fontFamily="Rubik-SemiBold">
-        {title}
-      </P>
+      <View className="flex-row items-center gap-1.5">
+        <Icon name={icon} size={16} />
+        <P className="flex-shrink text-[15px]" fontFamily="Rubik-SemiBold">
+          {title}
+        </P>
+      </View>
       {sub && <P className="text-[13px] text-[#8e8e93]">{sub}</P>}
     </View>
     {onGone && <RealButton size="pill" variant="neutral" title="It's gone" onPress={onGone} />}
@@ -77,10 +83,11 @@ export const DayLogList = ({ date }: { date: string }) => {
   const { day, ongoing, old } = lists;
   const now = new Date();
   const row = (l: LoggedBody) => {
-    const { title, sub } = logLines(l.log, l.spots, now);
+    const { icon, title, sub } = logLines(l.log, l.spots, now);
     return (
       <Row
         key={l.log.id}
+        icon={icon}
         title={title}
         sub={sub}
         onPress={() => setEditing(l)}
@@ -97,7 +104,8 @@ export const DayLogList = ({ date }: { date: string }) => {
           {day.map(row)}
           {old.length > 0 && (
             <Row
-              title={`🤕 ${old.map(s => `${cap(painSpotLabel(s))} ${s.score}`).join(", ")} · logged before`}
+              icon="pain"
+              title={`${old.map(s => `${cap(painSpotLabel(s))} ${s.score}`).join(", ")} · logged before`}
               onPress={() => setEditingOld(true)}
             />
           )}

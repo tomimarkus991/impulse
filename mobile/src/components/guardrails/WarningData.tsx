@@ -17,10 +17,12 @@ import { illBreak } from "../../workout/guardrails/copy";
 import type { Watched } from "../../workout/guardrails/index";
 import { EASE_STEPS, type GuardrailInput } from "../../workout/guardrails/types";
 import { PATTERN_LABEL } from "../../workout/labels";
+import { outcomeIcon } from "../../workout/eventOutcome";
 import { painInfo } from "../../workout/pain";
 import { readinessLevel } from "../../workout/readiness";
 import { rpeInfo } from "../../workout/rpe";
 import { P } from "../P";
+import { Icon, type IconName } from "../ui/Icon";
 import { Label } from "../progress/parts";
 import { Battery } from "../workout/Battery";
 import { SEVERITY_COLOR } from "./colors";
@@ -80,14 +82,19 @@ const Card = ({ children }: { children: React.ReactNode }) => (
 );
 
 /** "Name ……… 4 sets" rows */
-const CountRows = ({ rows }: { rows: { key: string; name: string; value: string }[] }) => (
+type CountRow = { key: string; name: string; value: string; icon?: IconName | null };
+
+const CountRows = ({ rows }: { rows: CountRow[] }) => (
   <View className="gap-2">
     {rows.map(r => (
       <View key={r.key} className="flex-row justify-between gap-3">
         <P className="text-[15px] flex-shrink" numberOfLines={1}>
           {r.name}
         </P>
-        <P className="text-[15px] text-[#a1a1a6]">{r.value}</P>
+        <View className="flex-row items-center gap-1.5">
+          <P className="text-[15px] text-[#a1a1a6]">{r.value}</P>
+          {r.icon && <Icon name={r.icon} size={16} />}
+        </View>
       </View>
     ))}
   </View>
@@ -185,8 +192,7 @@ const RampUpData = ({ warning: w, input }: Props) => {
     if (last)
       status = illIn(input.outcomes, Date.parse(last.startedAt) + 1, input.now.getTime())?.status;
   }
-  const whyOff =
-    status === "sick" ? "Sick 🤒" : status === "injured" ? "Injured 🤕" : "No workouts";
+  const whyOff = status === "sick" ? "Sick" : status === "injured" ? "Injured" : "No workouts";
   // The next step: 0 until the first eased workout, then the action's own step
   const next = w.state === "active" && w.action?.fix?.kind === "easeIn" ? w.action.fix.step : 0;
   const steps = [...EASE_STEPS.map(p => p * 100), 100];
@@ -196,7 +202,7 @@ const RampUpData = ({ warning: w, input }: Props) => {
       <CountRows
         rows={[
           { key: "days", name: "Days off", value: String(w.level) },
-          { key: "why", name: "Why", value: whyOff },
+          { key: "why", name: "Why", value: whyOff, icon: outcomeIcon(status) },
         ]}
       />
       <Label left="Ease in over 3 workouts" />

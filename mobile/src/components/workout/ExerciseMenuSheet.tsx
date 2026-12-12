@@ -9,7 +9,7 @@ import { ProgressionLadder } from "../exercises/ProgressionLadder";
 import { P } from "../P";
 import { formatClock } from "../../workout/formatClock";
 import {
-  REASON_EMOJI,
+  REASON_ICON,
   withScore,
   type PainEntry,
   type PainReason,
@@ -51,24 +51,24 @@ type Mode =
 /** "Why skip it today?": a spot (hurts, protecting, feels off) or just skip */
 export const REASONS: {
   reason: PainReason | null;
-  emoji: string;
+  icon: IconName;
   title: string;
   subtitle: string;
 }[] = [
   {
     reason: "pain",
-    emoji: REASON_EMOJI.pain,
+    icon: REASON_ICON.pain,
     title: "It hurts",
     subtitle: "Pick the spot and how much",
   },
   {
     reason: "protect",
-    emoji: REASON_EMOJI.protect,
+    icon: REASON_ICON.protect,
     title: "Protecting a spot",
     subtitle: "Doesn't hurt, saving it",
   },
-  { reason: "off", emoji: REASON_EMOJI.off, title: "Feels off", subtitle: "Not pain, just weird" },
-  { reason: null, emoji: "⏭", title: "Just skip", subtitle: "Tired, no time, no gear…" },
+  { reason: "off", icon: REASON_ICON.off, title: "Feels off", subtitle: "Not pain, just weird" },
+  { reason: null, icon: "skip", title: "Just skip", subtitle: "Tired, no time, no gear…" },
 ];
 
 export const WHERE: Record<PainReason, { title: string; hint?: string }> = {
@@ -77,14 +77,14 @@ export const WHERE: Record<PainReason, { title: string; hint?: string }> = {
   off: { title: "What feels off?", hint: "Tap what feels off" },
 };
 
-/** One big choice on the why page: emoji, title and a grey line */
+/** One big choice on the why page: icon, title and a grey line */
 export const ReasonRow = ({
-  emoji,
+  icon,
   title,
   subtitle,
   onPress,
 }: {
-  emoji: string;
+  icon: IconName;
   title: string;
   subtitle: string;
   onPress: () => void;
@@ -96,7 +96,9 @@ export const ReasonRow = ({
     onPress={onPress}
     className="flex-row items-center gap-3.5 px-4 py-3.5 rounded-[16px] bg-[#2a2a29] active:bg-[#3a3a39]"
   >
-    <P className="text-[26px] w-9 text-center">{emoji}</P>
+    <View className="items-center w-9">
+      <Icon name={icon} size={28} />
+    </View>
     <View className="flex-1">
       <P className="text-[17px]" fontFamily="Rubik-SemiBold" numberOfLines={1}>
         {title}
@@ -559,7 +561,7 @@ export const ExerciseMenuSheet = ({
           {REASONS.map(r => (
             <ReasonRow
               key={r.title}
-              emoji={r.emoji}
+              icon={r.icon}
               title={r.title}
               subtitle={r.subtitle}
               onPress={() => {

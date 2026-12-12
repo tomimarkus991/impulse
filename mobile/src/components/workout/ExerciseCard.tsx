@@ -37,7 +37,7 @@ import { toDraft } from "../../db/workoutSession";
 import { formatSet, splitLeadingReps, splitSideReps } from "../../workout/formatSet";
 import { formatSeconds, formatTarget } from "../../workout/formatTarget";
 import { goalBar, goalText } from "../../workout/goalBar";
-import { skipLabel } from "../../workout/pain";
+import { skipLabel, type SkipLabel } from "../../workout/pain";
 import {
   EMPTY_TAGS,
   isStyleTag,
@@ -249,6 +249,15 @@ const SkipAction = ({ onPress }: { onPress: () => void }) => (
   </Pressable>
 );
 
+/** " · Pain: Left wrist 4" with the reason's icon inline, inside a line of text */
+const SkipWhy = ({ why, size }: { why: SkipLabel | null; size: number }) =>
+  why ? (
+    <>
+      {" · "}
+      <Icon name={why.icon} size={size} /> {why.text}
+    </>
+  ) : null;
+
 /** A set skipped this once: it keeps its place, dashed and empty, with Undo. */
 const SkippedRow = ({
   label,
@@ -260,8 +269,8 @@ const SkippedRow = ({
   label: string;
   tag?: string;
   name?: string;
-  /** Why it was skipped, e.g. "🤕 Pain: Left wrist 4" (see skipLabel) */
-  why?: string | null;
+  /** Why it was skipped, e.g. "Pain: Left wrist 4" with its icon (see skipLabel) */
+  why?: SkipLabel | null;
   onUndo?: () => void;
 }) => (
   <View
@@ -292,7 +301,11 @@ const SkippedRow = ({
       )}
       <P className="text-[16px] text-[#6b6b6e]" numberOfLines={1}>
         {tag ? "skipped this round" : "skipped"}
-        {why ? <P className="text-[13px] text-[#a1a1a6]">{` · ${why}`}</P> : null}
+        {why ? (
+          <P className="text-[13px] text-[#a1a1a6]">
+            <SkipWhy why={why} size={13} />
+          </P>
+        ) : null}
       </P>
     </View>
     {onUndo && (
@@ -1051,9 +1064,8 @@ const MemberHeader = ({
       >
         <P className="text-[17px]" fontFamily="Rubik-Medium" numberOfLines={2}>
           {we.exercise.name}
-          {we.status === "skipped"
-            ? [" · skipped", skipLabel(we.skipPain)].filter(Boolean).join(" · ")
-            : ""}
+          {we.status === "skipped" && " · skipped"}
+          {we.status === "skipped" && <SkipWhy why={skipLabel(we.skipPain)} size={15} />}
           {/* The chevron says the name opens something */}
           <P className="text-[17px] text-[#8e8e93]"> ›</P>
         </P>
@@ -1523,7 +1535,7 @@ export const ExerciseCard = ({
                     kind: m.exercise.kind as ExerciseKind,
                     status: m.status,
                     sets: m.sets.map(toDraft),
-                    skip: skipLabel(m.skipPain),
+                    skip: skipLabel(m.skipPain)?.text,
                   }))
                 )}
               </P>

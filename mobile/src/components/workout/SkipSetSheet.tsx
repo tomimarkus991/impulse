@@ -38,7 +38,7 @@ export const SkipSetSheet = ({
             {REASONS.map(r => (
               <ReasonRow
                 key={r.title}
-                emoji={r.emoji}
+                icon={r.icon}
                 title={r.title}
                 subtitle={r.subtitle}
                 onPress={() => {

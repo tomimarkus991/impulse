@@ -166,20 +166,22 @@ describe("skip spots", () => {
   });
 
   it("labels a skip with its reason and spots", () => {
-    expect(skipLabel({ reason: "protect", spots: [{ ...traps, score: 0 }] })).toBe(
-      "🛡 Protecting: Traps"
-    );
-    expect(skipLabel({ reason: "pain", spots: [{ ...elbow, score: 5 }] })).toBe(
-      "🤕 Pain: Left elbow 5"
-    );
+    expect(skipLabel({ reason: "protect", spots: [{ ...traps, score: 0 }] })).toEqual({
+      icon: "shield",
+      text: "Protecting: Traps",
+    });
+    expect(skipLabel({ reason: "pain", spots: [{ ...elbow, score: 5 }] })).toEqual({
+      icon: "pain",
+      text: "Pain: Left elbow 5",
+    });
     expect(
       skipLabel({
         reason: "off",
         spots: [{ kind: "joint", part: "lower_back", side: null, score: 0 }],
       })
-    ).toBe("〰️ Feels off: Lower back");
-    expect(skipLabel({ reason: "pain", spots: [elbow, traps] })).toBe(
-      "🤕 Pain: Left elbow 6, Traps 3"
+    ).toEqual({ icon: "off", text: "Feels off: Lower back" });
+    expect(skipLabel({ reason: "pain", spots: [elbow, traps] })?.text).toBe(
+      "Pain: Left elbow 6, Traps 3"
     );
     expect(skipLabel(null)).toBeNull();
     expect(skipLabel({ reason: "pain", spots: [] })).toBeNull();

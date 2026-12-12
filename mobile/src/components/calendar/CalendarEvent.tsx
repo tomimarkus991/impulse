@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { GestureResponderEvent, Pressable, View } from "react-native";
 import { SelectEvent } from "../../db/types";
+import { Icon } from "../ui/Icon";
 import { Lip } from "../ui/Lip";
 import { useEvent } from "../../hooks/EventContext";
 import { isRestPreset } from "../../utils/presets";
@@ -25,7 +26,7 @@ export const CalendarEvent = ({ onPress, ...event }: Props) => {
   const tag = outcomeTag(status);
   const icon = outcomeIcon(status);
   const readinessValue = workoutReadiness.get(id);
-  // The corner holds one mark: a sick or injured face wins over the battery
+  // The corner holds one mark: a sick or injured icon wins over the battery
   const readiness = pillReadiness(icon, readinessValue);
   const rpeValue = workoutRpe.get(id);
   const rpe = pillRpe(icon, rpeValue);
@@ -61,14 +62,14 @@ export const CalendarEvent = ({ onPress, ...event }: Props) => {
           </P>
         </Lip>
         {/* One top-right group, read like the week chip: battery, then effort. A sick or injured
-            face takes the same corner, and those days have neither. */}
+            icon takes the same corner, and those days have neither. */}
         {hasMarks && (
           <View
             className="absolute -top-1.5 -right-1 flex-row items-center"
             style={{ gap: 2 }}
             accessible={false}
           >
-            {icon && <P className="text-[12px]">{icon}</P>}
+            {icon && <Icon name={icon} size={14} />}
             {readiness && (
               // A dark backing so the battery reads on any pill colour; below 16px its fill vanishes
               <View style={{ backgroundColor: "#121212", borderRadius: 4, padding: 1.5 }}>

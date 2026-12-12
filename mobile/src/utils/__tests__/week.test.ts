@@ -109,11 +109,11 @@ describe("eventSubline", () => {
     );
   });
 
-  it("starts sick and injured outcomes with their icon", () => {
-    expect(eventSubline({ status: "sick", minutes: null, exerciseCount: 6 })).toBe("🤒 Sick");
+  it("says sick and injured outcomes in words", () => {
+    expect(eventSubline({ status: "sick", minutes: null, exerciseCount: 6 })).toBe("Sick");
     expect(
       eventSubline({ status: "injured", minutes: null, exerciseCount: 6, note: "elbow" })
-    ).toBe("🤕 Injured · elbow");
+    ).toBe("Injured · elbow");
   });
 
   it("shows a day outcome with its note", () => {

@@ -1,3 +1,4 @@
+import type { IconName } from "../components/ui/Icon";
 import type { OrderMove, SupersetChange } from "./routineOrder";
 import type { LayoutChange } from "./templateLayout";
 import { readyWarmup, type ReadyWarmupKey } from "./readyWarmups";
@@ -114,11 +115,13 @@ export const toSkip = (done: DoneRef[]) =>
  * What a checklist row says: an icon kind, a bold title, a small grey reason, and one spoken
  * sentence. `action` is the coloured words that say what ticking does, before or after the title
  * ("Add Face pulls", "Bench press 3 → 4 sets"), so the row reads without knowing the icons.
+ * `reasonIcon` is a skip's reason, drawn before the grey line.
  */
 export type DiffRowText = {
   kind: DiffLine["type"];
   title: string;
   reason: string;
+  reasonIcon?: IconName;
   label: string;
   action?: { text: string; at: "start" | "end" };
 };
@@ -126,15 +129,15 @@ export type DiffRowText = {
 /**
  * The checklist row for a line. `pastAdds` counts earlier finished workouts of the same preset
  * where this exercise was added on top of the template; the current workout makes one more.
- * `skipped` is a remove line's session row (with its skip label, null without spots); none means
- * the exercise was removed from the workout.
+ * `skipped` is a remove line's session row (with its skip label and icon, null without spots);
+ * none means the exercise was removed from the workout.
  */
 export const diffRowText = (
   line: DiffLine,
   ctx: {
     name: (exerciseId: string) => string;
     pastAdds?: number;
-    skipped?: { label: string | null } | null;
+    skipped?: { label: string | null; icon?: IconName } | null;
   }
 ): DiffRowText => {
   const { name } = ctx;
@@ -162,6 +165,7 @@ export const diffRowText = (
         kind: "remove",
         title,
         reason,
+        ...(ctx.skipped?.label && ctx.skipped.icon ? { reasonIcon: ctx.skipped.icon } : {}),
         label: `Remove ${title} from template, ${reason}`,
         action: { text: "Remove", at: "start" },
       };

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
+import { Icon, type IconName } from "./Icon";
 import Animated, {
   Easing,
   interpolateColor,
@@ -10,7 +11,8 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-type Option<T extends string> = { value: T; label: string };
+/** `icon` sits left of the label: in colour on the picked tab, one dimmed colour on the rest */
+type Option<T extends string> = { value: T; label: string; icon?: IconName };
 /** default: grey pill, blue label. primary: blue pill with a lip and glow, white label. */
 type Tone = "default" | "primary";
 
@@ -19,6 +21,7 @@ const SLIDE = { duration: 220, easing: Easing.out(Easing.cubic) };
 
 const Item = ({
   label,
+  icon,
   index,
   x,
   pillWidth,
@@ -28,6 +31,7 @@ const Item = ({
   onPress,
 }: {
   label: string;
+  icon?: IconName;
   index: number;
   /** Where the pill is, so the label lights up as the pill arrives rather than after a render */
   x: SharedValue<number>;
@@ -41,16 +45,19 @@ const Item = ({
   const on = tone === "primary" ? "#ffffff" : "#0A84FF";
   const scale = useSharedValue(1);
 
-  const style = useAnimatedStyle(() => {
-    // 1 with the pill right under this label, 0 a whole pill away
-    const lit =
-      pillWidth > 0 ? Math.max(0, 1 - Math.abs(x.value / pillWidth - index)) : selected ? 1 : 0;
-    return {
-      opacity: restOpacity + (1 - restOpacity) * lit,
-      color: interpolateColor(lit, [0, 1], ["#E5E5E7", on]),
-      transform: [{ scale: scale.value }],
-    };
-  });
+  // 1 with the pill right under this label, 0 a whole pill away
+  const lit = (v: number) => {
+    "worklet";
+    return pillWidth > 0 ? Math.max(0, 1 - Math.abs(v / pillWidth - index)) : selected ? 1 : 0;
+  };
+  // The icon dims with the label, so opacity and scale go on the row they share
+  const rowStyle = useAnimatedStyle(() => ({
+    opacity: restOpacity + (1 - restOpacity) * lit(x.value),
+    transform: [{ scale: scale.value }],
+  }));
+  const textStyle = useAnimatedStyle(() => ({
+    color: interpolateColor(lit(x.value), [0, 1], ["#E5E5E7", on]),
+  }));
 
   return (
     <Pressable
@@ -63,22 +70,37 @@ const Item = ({
       }
       style={{ flex: 1, zIndex: 1, borderRadius: 10 }}
     >
-      <Animated.Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
+      <Animated.View
         style={[
           {
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 6,
             paddingVertical: 10,
             paddingHorizontal: 4,
-            textAlign: "center",
-            fontSize,
-            fontFamily: "Rubik-SemiBold",
           },
-          style,
+          rowStyle,
         ]}
       >
-        {label}
-      </Animated.Text>
+        {icon && (
+          <Icon
+            name={icon}
+            size={Math.round(fontSize * 1.15)}
+            color={selected ? undefined : "#E5E5E7"}
+          />
+        )}
+        <Animated.Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={[
+            { flexShrink: 1, textAlign: "center", fontSize, fontFamily: "Rubik-SemiBold" },
+            textStyle,
+          ]}
+        >
+          {label}
+        </Animated.Text>
+      </Animated.View>
     </Pressable>
   );
 };
@@ -184,6 +206,7 @@ export const SlidingTabs = <T extends string>({
         <Item
           key={o.value}
           label={o.label}
+          icon={o.icon}
           index={i}
           x={x}
           pillWidth={pillWidth}

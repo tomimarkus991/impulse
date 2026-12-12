@@ -111,7 +111,8 @@ describe("logLines", () => {
   const log = bodyLogRows(draft({ spots: [neck, wrist] }), ids()).log;
   it("names spots with scores and the cause, and says since when", () => {
     expect(logLines(log, [neck, wrist], new Date(2026, 11, 10, 12))).toEqual({
-      title: "🤕 Lower back 5, Right wrist 3 · Cracked a joint",
+      icon: "pain",
+      title: "Lower back 5, Right wrist 3 · Cracked a joint",
       sub: "Since yesterday",
     });
   });
@@ -122,7 +123,8 @@ describe("logLines", () => {
   it("has no scores for feels off, and a date for older logs", () => {
     const off = { ...log, kind: "off", cause: null };
     expect(logLines(off, [{ ...neck, score: 0 }], new Date(2026, 11, 20, 12))).toEqual({
-      title: "〰️ Lower back",
+      icon: "off",
+      title: "Lower back",
       sub: "Since 9 Dec",
     });
   });
@@ -137,6 +139,7 @@ describe("logLines", () => {
     };
     const traps = { kind: "muscle", part: "traps", side: null, score: 0 } as const;
     expect(logLines(m, [traps, { ...neck, score: 0 }], new Date(2026, 11, 10, 12))).toEqual({
+      icon: "massage",
       title: "Massage · Traps, Lower back",
       sub: "Deep tissue · intensity 4",
     });

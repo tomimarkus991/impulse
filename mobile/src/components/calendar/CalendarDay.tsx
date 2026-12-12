@@ -42,8 +42,10 @@ export const CalendarDay = React.memo(
         </P>
         {bodyLog && (
           <View className="flex-row justify-center mb-1">
-            {bodyLog.pain && <Icon name="bandage" size={24} accessibilityLabel="Pain logged" />}
-            {bodyLog.massage && <Icon name="massage" size={24} accessibilityLabel="Massage logged" />}
+            {bodyLog.pain && <Icon name="pain" size={24} accessibilityLabel="Pain logged" />}
+            {bodyLog.massage && (
+              <Icon name="massage" size={24} accessibilityLabel="Massage logged" />
+            )}
           </View>
         )}
         {eventsForDay.map(event => {
