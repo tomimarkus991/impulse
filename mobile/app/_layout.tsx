@@ -28,6 +28,8 @@ import { SelectProvider } from "../src/hooks/SelectContext";
 import { ReportRoot } from "../src/devReport/ReportOverlay";
 import { rescheduleDailyDigest, setupNotifications } from "../src/notifications/dailyDigest";
 import { rescheduleBodyLogReminders } from "../src/notifications/bodyLogNotifications";
+import { rescheduleLightOffers } from "../src/notifications/lightOfferNotifications";
+import { LightOfferNotificationOpener } from "../src/components/workout/LightOfferOpener";
 import { uploadSnapshot } from "../src/sync/upload";
 import {
   syncUnfinishedReminder,
@@ -158,6 +160,7 @@ function RootLayoutNav() {
       await setupNotifications();
       rescheduleDailyDigest();
       rescheduleBodyLogReminders();
+      rescheduleLightOffers();
       // The permission prompt may have just been answered; retry a reminder that couldn't be set
       syncUnfinishedReminder();
       uploadSnapshot();
@@ -167,6 +170,7 @@ function RootLayoutNav() {
       if (state === "active") {
         rescheduleDailyDigest();
         rescheduleBodyLogReminders();
+        rescheduleLightOffers();
         // Notifications may have been allowed in the system settings meanwhile
         syncUnfinishedReminder();
         uploadSnapshot();
@@ -209,6 +213,7 @@ function RootLayoutNav() {
                 <OverlayWorkoutBubble />
                 <ActiveWorkoutPromptHost />
                 <UnfinishedNotificationOpener />
+                <LightOfferNotificationOpener />
               </ReportRoot>
             </SelectProvider>
           </ModalProvider>

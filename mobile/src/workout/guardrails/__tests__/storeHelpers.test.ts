@@ -425,6 +425,20 @@ describe("routineCounts", () => {
       routineCounts({ status: "planned", plannedSets: 4, guardrail: json({ undone: true }) })
     ).toEqual({ plannedSets: 4, guardrailSkip: false });
   });
+  it("compares with the sets before a lighter version of the workout", () => {
+    const version = { kind: "minimum" as const, plannedSetsBefore: 3 };
+    expect(
+      routineCounts({
+        status: "planned",
+        plannedSets: 1,
+        guardrail: json({ undone: true, plannedSetsBefore: 3, version }),
+      })
+    ).toEqual({ plannedSets: 3, guardrailSkip: false });
+    // Beside a fix that still applies: the sets before the fix
+    expect(
+      routineCounts({ status: "planned", plannedSets: 1, guardrail: json({ version }) })
+    ).toEqual({ plannedSets: 4, guardrailSkip: false });
+  });
   it("marks an exercise a guardrail skipped, but not one the user skipped after its Undo", () => {
     expect(
       routineCounts({ status: "skipped", plannedSets: 4, guardrail: json({ skipped: true }) })

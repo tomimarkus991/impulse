@@ -1,0 +1,155 @@
+process.env.TZ = "Europe/Tallinn";
+
+import { describe, expect, it } from "@jest/globals";
+import type { SelectEvent, SelectPreset } from "../../db/types";
+import { lightOfferContent, planLightOffers, usualStartTime } from "../lightOffer";
+
+// Local-time constructor (months are 1-based here for readability)
+const local = (y: number, m: number, d: number, h = 0, min = 0) => new Date(y, m - 1, d, h, min);
+
+// 2026-12-07 is a Monday
+const mondays = (times: [number, number][]) =>
+  times.map(([h, min], i) => local(2026, 12, 7 - 7 * i, h, min));
+
+describe("usualStartTime", () => {
+  it("is the median start on that weekday with at least 3 of them", () => {
+    const starts = [
+      ...mondays([
+        [18, 0],
+        [17, 30],
+        [19, 0],
+      ]),
+      local(2026, 12, 8, 7, 0),
+    ];
+    expect(usualStartTime(starts, 1)).toEqual({ hour: 18, minute: 0 });
+  });
+
+  it("averages the two middle starts of an even count", () => {
+    const starts = mondays([
+      [18, 0],
+      [17, 0],
+      [19, 0],
+      [20, 0],
+    ]);
+    expect(usualStartTime(starts, 1)).toEqual({ hour: 18, minute: 30 });
+  });
+
+  it("falls back to every workout's median with fewer than 3 on the weekday", () => {
+    const starts = [
+      ...mondays([
+        [18, 0],
+        [18, 0],
+      ]),
+      local(2026, 12, 8, 7, 0),
+      local(2026, 12, 9, 7, 0),
+      local(2026, 12, 10, 9, 0),
+    ];
+    expect(usualStartTime(starts, 1)).toEqual({ hour: 9, minute: 0 });
+  });
+
+  it("is unknown with fewer than 5 workouts", () => {
+    expect(
+      usualStartTime(
+        mondays([
+          [18, 0],
+          [18, 0],
+        ]),
+        1
+      )
+    ).toBeNull();
+    expect(usualStartTime([], 3)).toBeNull();
+  });
+});
+
+let nextId = 1;
+const event = (start: Date, title: string, presetId: number | null = 1): SelectEvent => ({
+  id: nextId++,
+  color: "#000000",
+  locked: false,
+  start: start.toISOString(),
+  end: new Date(start.getTime() + 2 * 60 * 60 * 1000).toISOString(),
+  title,
+  presetId,
+});
+const preset = (id: number, title: string) => ({ id, title, archived: false }) as SelectPreset;
+const presets = [preset(1, "Push"), preset(2, "Pull")];
+
+describe("planLightOffers", () => {
+  const now = local(2026, 12, 7, 8, 0);
+
+  it("offers each planned day's first workout not started: 14:00 without history, never before its own start + 2 h", () => {
+    const push = event(local(2026, 12, 7, 18), "Push day");
+    const pull = event(local(2026, 12, 7, 19), "Pull", 2);
+    const tomorrow = event(local(2026, 12, 8, 9), "Pull", 2);
+    const offers = planLightOffers([pull, tomorrow, push], presets, new Set(), [], now);
+    expect(offers.map(o => [o.event.id, o.preset.id, o.date])).toEqual([
+      [push.id, 1, local(2026, 12, 7, 20, 0)],
+      [tomorrow.id, 2, local(2026, 12, 8, 14, 0)],
+    ]);
+  });
+
+  it("comes two hours after the usual start when there is history", () => {
+    const starts = mondays([
+      [10, 0],
+      [10, 30],
+      [11, 0],
+    ]);
+    const push = event(local(2026, 12, 7, 9), "Push");
+    const [o] = planLightOffers([push], presets, new Set(), starts, now);
+    expect(o.date).toEqual(local(2026, 12, 7, 12, 30));
+  });
+
+  it("passes over started workouts, events with no routine and times already gone", () => {
+    const started = event(local(2026, 12, 8, 18), "Push");
+    const noRoutine = event(local(2026, 12, 9, 18), "Walk", null);
+    const later = event(local(2026, 12, 9, 19), "Pull", 2);
+    const offers = planLightOffers(
+      [started, noRoutine, later],
+      presets,
+      new Set([started.id]),
+      [],
+      now
+    );
+    expect(offers.map(o => o.event.id)).toEqual([later.id]);
+    // Today at 14:00 is gone by 15:00
+    const today = event(local(2026, 12, 7, 9), "Push");
+    expect(planLightOffers([today], presets, new Set(), [], local(2026, 12, 7, 15))).toEqual([]);
+  });
+
+  it("finds an old event's routine by its title", () => {
+    const old = event(local(2026, 12, 8, 18), "Pull", null);
+    expect(planLightOffers([old], presets, new Set(), [], now)[0].preset.id).toBe(2);
+  });
+
+  it("only looks a week ahead", () => {
+    const far = event(local(2026, 12, 15, 18), "Push");
+    expect(planLightOffers([far], presets, new Set(), [], now)).toEqual([]);
+  });
+
+  it("stays on the day when the usual start is late", () => {
+    const starts = mondays([
+      [22, 30],
+      [23, 0],
+      [22, 45],
+    ]);
+    const late = event(local(2026, 12, 14, 22), "Push");
+    const [o] = planLightOffers([late], presets, new Set(), starts, local(2026, 12, 13, 8));
+    expect(o.date).toEqual(local(2026, 12, 14, 23, 30));
+  });
+});
+
+describe("lightOfferContent", () => {
+  it("names the workout and lists the lighter sets, one per line", () => {
+    expect(
+      lightOfferContent("Push day", ["Bench press 3 × 80 → 2 × 55 kg", "Dips 3 × 12 → 2 × 12"])
+    ).toEqual({
+      title: "Push day still waiting · try it lighter?",
+      body: "Bench press 3 × 80 → 2 × 55 kg\nDips 3 × 12 → 2 × 12",
+    });
+  });
+
+  it("asks without lines when the routine has none", () => {
+    expect(lightOfferContent("", []).title).toBe("Workout still waiting · try it lighter?");
+    expect(lightOfferContent("Push", []).body).toBe("A lighter version beats skipping it.");
+  });
+});

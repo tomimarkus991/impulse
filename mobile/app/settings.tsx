@@ -26,6 +26,7 @@ import {
   setupNotifications,
 } from "../src/notifications/dailyDigest";
 import { rescheduleBodyLogReminders } from "../src/notifications/bodyLogNotifications";
+import { rescheduleLightOffers } from "../src/notifications/lightOfferNotifications";
 import {
   getNotificationSettings,
   NotificationSettings,
@@ -81,6 +82,15 @@ export default function SettingsScreen() {
     saveNotificationSettings(next);
     rescheduleDailyDigest();
     rescheduleBodyLogReminders();
+    rescheduleLightOffers();
+  };
+
+  const toggleLightOffer = async (lightOffer: boolean) => {
+    updateSettings({ lightOffer });
+    if (!lightOffer) return;
+    const granted = await setupNotifications();
+    setPermissionBlocked(!granted);
+    if (granted) rescheduleLightOffers();
   };
 
   const toggleEnabled = async (enabled: boolean) => {
@@ -212,6 +222,20 @@ export default function SettingsScreen() {
           />
           <Divider />
           <Row
+            icon="battery"
+            title="Light version offers"
+            subtitle="When a planned workout hasn't started by your usual time + 2 h"
+            right={
+              <Switch
+                value={settings.lightOffer}
+                onValueChange={toggleLightOffer}
+                trackColor={{ true: "#0A84FF", false: "#48484a" }}
+                thumbColor="#FFFFFF"
+              />
+            }
+          />
+          <Divider />
+          <Row
             icon="send"
             title="Send a test"
             subtitle="Arrives in a few seconds"
@@ -236,7 +260,7 @@ export default function SettingsScreen() {
           />
         )}
 
-        {permissionBlocked && settings.enabled && (
+        {permissionBlocked && (settings.enabled || settings.lightOffer) && (
           <Pressable
             onPress={() => Linking.openSettings()}
             className="flex-row items-center gap-3 p-4 rounded-[18px] bg-[#3a2a12]"

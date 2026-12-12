@@ -227,7 +227,8 @@ export const routineCounts = (we: {
   const g = parseWeGuardrail(we.guardrail);
   const live = g != null && !g.undone;
   return {
-    plannedSets: live ? g.plannedSetsBefore : we.plannedSets,
+    // A lighter version of the workout isn't the routine getting shorter either
+    plannedSets: live ? g.plannedSetsBefore : (g?.version?.plannedSetsBefore ?? we.plannedSets),
     guardrailSkip: live && g.skipped && we.status === "skipped",
   };
 };

@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, ReactNode } from "react";
 import { SelectEvent, SelectPreset } from "../db/types";
 import { loadWorkoutStatuses } from "../db/workoutSession";
 import { syncUnfinishedReminder } from "../workout/unfinishedReminder";
+import { rescheduleLightOffers } from "../notifications/lightOfferNotifications";
 
 type ContextType = {
   events: Map<string, SelectEvent[]>;
@@ -30,13 +31,15 @@ export const EventProvider = ({ children }: { children: ReactNode }) => {
   const [workoutReadiness, setWorkoutReadiness] = useState<Map<number, number>>(new Map());
   const [workoutRpe, setWorkoutRpe] = useState<Map<number, number>>(new Map());
 
-  // Every start, finish and discard reloads the statuses, so the 6-hour reminder follows here too
+  // Every start, finish and discard reloads the statuses, so the 6-hour reminder follows here too,
+  // and a planned day's light version offer goes once its workout is started (or comes back)
   const reloadWorkoutStatus = async () => {
     const { status, readiness, rpe } = await loadWorkoutStatuses();
     setWorkoutStatus(status);
     setWorkoutReadiness(readiness);
     setWorkoutRpe(rpe);
     syncUnfinishedReminder();
+    rescheduleLightOffers();
   };
 
   const reloadEvents = () => {

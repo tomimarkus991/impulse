@@ -114,4 +114,10 @@ export type WeGuardrail = {
   /** The status before a pain fix skipped it (planned, or added by hand); Undo gives it back */
   statusBefore?: string;
   undone: boolean;
+  /**
+   * A lighter version of the workout picked for this exercise (workout/lightVersion), and the
+   * plannedSets Full gives back. A guardrail JSON that holds only a version is `undone`, so the
+   * fix lines and Undo pass over it.
+   */
+  version?: { kind: "lighter" | "minimum"; plannedSetsBefore: number };
 };

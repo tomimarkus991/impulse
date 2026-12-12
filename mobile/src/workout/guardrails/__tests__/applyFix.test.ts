@@ -255,6 +255,19 @@ describe("planFixWrites", () => {
     );
     expect(out.updates[0].guardrail).toEqual(g({ actionIds: ["old", "c"] }));
   });
+  it("keeps a lighter version picked before the fix", () => {
+    const version = { kind: "lighter" as const, plannedSetsBefore: 4 };
+    const only = g({ undone: true, plannedSetsBefore: 4, version });
+    const out = planFixWrites(
+      [we("a", { plannedSets: 2, guardrail: only })],
+      [act("c", { kind: "cap", pattern: "vertical_pull", maxSets: 1, weekEnd: "x" })],
+      none,
+      NOW
+    );
+    expect(out.updates[0].guardrail).toEqual(
+      g({ actionIds: ["c"], plannedSetsBefore: 2, version })
+    );
+  });
   it("starts a deload's 7 days at its first workout, and keeps them after", () => {
     const fix: Fix = { kind: "deload", until: "2025-12-01T00:00:00.000Z" };
     const first = planFixWrites([we("a")], [act("d", fix)], none, NOW);

@@ -11,6 +11,7 @@ import {
 } from "../workout/restTimerStore";
 import { UNFINISHED_CHANNEL_ID } from "../workout/unfinishedReminder";
 import { BODY_LOG_CHANNEL_ID, setupBodyLogCategory } from "./bodyLogNotifications";
+import { LIGHT_OFFER_CHANNEL_ID, setupLightOfferCategory } from "./lightOfferNotifications";
 import { buildDigests, getDigestWindow } from "./digest";
 
 const ANDROID_CHANNEL_ID = "daily-digest";
@@ -54,9 +55,14 @@ export const setupNotifications = async () => {
       name: "Pain check-ins",
       importance: Notifications.AndroidImportance.DEFAULT,
     });
+    await Notifications.setNotificationChannelAsync(LIGHT_OFFER_CHANNEL_ID, {
+      name: "Light version offers",
+      importance: Notifications.AndroidImportance.DEFAULT,
+    });
   }
   // A failed category only loses the reminder's buttons; the permission ask below must still run
   await setupBodyLogCategory().catch(e => console.warn("Failed to set body log buttons", e));
+  await setupLightOfferCategory().catch(e => console.warn("Failed to set light offer buttons", e));
 
   const permissions = await Notifications.getPermissionsAsync();
 

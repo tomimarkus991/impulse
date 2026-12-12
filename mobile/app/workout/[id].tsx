@@ -156,21 +156,29 @@ import { useEvent } from "../../src/hooks/EventContext";
 import { formatSet } from "../../src/workout/formatSet";
 import { fillRows, setsLabel } from "../../src/workout/fillSets";
 import { draftWithLoad, pickLastEntry } from "../../src/workout/ghostValues";
-import { bumpReason, bumpRows, startingRows, type BumpKind } from "../../src/workout/progression";
+import { bumpReason, bumpRows, type BumpKind } from "../../src/workout/progression";
+import { plannedStartRows } from "../../src/workout/startRows";
 import {
-  drillSeconds,
-  timedHistory,
-  toTimedTarget,
-  untimedHistory,
-} from "../../src/workout/timedRows";
+  versionExample,
+  versionRows,
+  versionStep,
+  VERSIONS,
+  workoutVersion,
+  type LightVersion,
+  type WorkoutVersion,
+} from "../../src/workout/lightVersion";
+import { setWorkoutVersion } from "../../src/db/lightVersion";
+import {
+  LightVersionOffer,
+  type LightOption,
+} from "../../src/components/workout/LightVersionOffer";
+import { SlidingTabs } from "../../src/components/ui/SlidingTabs";
+import { drillSeconds, toTimedTarget, untimedHistory } from "../../src/workout/timedRows";
 import { discardCopy } from "../../src/workout/discardCopy";
 import { SECTION_LABEL } from "../../src/workout/labels";
 import { samePattern } from "../../src/workout/exerciseSuggestions";
 import { laddersFor } from "../../src/workout/progressions";
-import { loadsFor } from "../../src/workout/setLoads";
-import { bandsFor } from "../../src/workout/setBands";
 import { applyPlannedDrafts, parsePlannedDrafts } from "../../src/workout/plannedDrafts";
-import { defaultDraft } from "../../src/workout/setBlocks";
 import { isPaused } from "../../src/workout/pause";
 import { showReadiness } from "../../src/workout/readiness";
 import { dismissReadiness, isReadinessDismissed } from "../../src/settings/readinessDismissed";
@@ -227,6 +235,10 @@ import type { HistoryEntry, SetDraft } from "../../src/workout/types";
 type Editing = { we: SessionExercise; setId?: string; ghostIndex?: number; draft: SetDraft | null };
 
 const FALLBACK_COLOR = "#0A84FF";
+
+/** The toast after switching version */
+const versionToast = (v: WorkoutVersion) =>
+  v === "full" ? "Full plan back" : `${v === "lighter" ? "Lighter" : "Minimum"} version on`;
 
 /** Consecutive members of one superset in one section share a card. */
 const toCards = (sorted: SessionExercise[]) => {
@@ -480,21 +492,10 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     () =>
       new Map(
         detail.exercises.map(we => {
-          const raw = lastByWe.get(we.id) ?? [];
           const kind = we.exercise.kind as ExerciseKind;
-          const blank = defaultDraft(kind, we.exercise.perSide, we.targetMin, we.targetMax);
-          // A timed row ignores last time's reps-only sets, so its rows start from its seconds; an
-          // untimed reps row ignores the timer's seconds-only sets of the same exercise
-          const last = we.timed ? timedHistory(raw, blank) : untimedHistory(raw, kind);
-          const n = Math.max(we.plannedSets, last.length);
-          const rows = startingRows(
-            last,
-            we.plannedSets,
-            // The routine's kg for each row: one for all, or each set's own
-            loadsFor(we.targetLoadKg, we.targetSetLoadsKg, n),
-            blank,
-            // The routine's bands for each row, like its kg
-            bandsFor(we.targetBands, n),
+          const { rows, last } = plannedStartRows(
+            { ...we, kind, perSide: we.exercise.perSide },
+            lastByWe.get(we.id) ?? [],
             bandInfoById
           );
           const loadStepKg = loadStepFor(we.exercise.loadStepKg, libraryLoadStep(we.exerciseId));
@@ -515,20 +516,24 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           const reason = bump ? bumpReason(bump.kinds, last, kind, loadStepKg, timeStepSec) : null;
           // A guardrail fix has the last word: its load % on the rows, and no bump (spec 2.2)
           const g = parseWeGuardrail(we.guardrail);
+          const external = we.exercise.loadStyle === "external";
           return [
             we.id,
             {
-              rows: guardrailRows(
-                rows,
-                g,
-                loadStepKg,
-                bandInfoById,
-                we.exercise.loadStyle === "external"
+              // A lighter version of the workout lowers what is left on top (workout/lightVersion)
+              rows: versionRows(
+                guardrailRows(rows, g, loadStepKg, bandInfoById, external),
+                g?.version?.kind,
+                {
+                  loadStepKg: versionStep(we.exercise.loadStepKg, libraryLoadStep(we.exerciseId)),
+                  external,
+                }
               ),
               plain: rows,
               bump,
               reason,
               g,
+              lastCount: last.length,
             },
           ] as const;
         })
@@ -542,7 +547,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         detail.exercises.map(we => {
           const s = startByWe.get(we.id)!;
           // A finished or cancelled workout shows its rows as they started, with no bump line
-          const noBump = !!s.g && !s.g.undone && s.g.noBump;
+          const noBump = (!!s.g && !s.g.undone && s.g.noBump) || !!s.g?.version;
           return [we.id, isActive && s.bump && !we.bumpUndone && !noBump ? s.bump : null] as const;
         })
       ),
@@ -601,7 +606,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           const s = startByWe.get(we.id)!;
           // A guardrail's load % greens the cells it lowered, as the bump greens what it raised
           const eased =
-            isActive && s.g && !s.g.undone && s.g.loadPct != null
+            isActive && s.g && ((!s.g.undone && s.g.loadPct != null) || s.g.version)
               ? guardrailRowKinds(s.plain, s.rows)
               : null;
           return [
@@ -629,6 +634,87 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       ),
     [detail.exercises, startByWe, activeBumpByWe]
   );
+  /** Full, Lighter or Minimum (workout/lightVersion), kept on the exercises */
+  const version = useMemo(() => workoutVersion(detail.exercises), [detail.exercises]);
+  const versionInput = useMemo(
+    () =>
+      detail.exercises.map(we => ({
+        id: we.id,
+        section: we.section,
+        status: we.status,
+        plannedSets: we.plannedSets,
+        done: we.sets.filter(s => !s.warmup).length,
+        lastCount: startByWe.get(we.id)?.lastCount ?? 0,
+        guardrail: we.guardrail,
+      })),
+    [detail.exercises, startByWe]
+  );
+  // The latest rows, for an Undo tapped after a reload
+  const versionInputRef = useRef(versionInput);
+  versionInputRef.current = versionInput;
+  /** The rows as drawn, for the offer's "3 × 80 kg → 2 × 55 kg" */
+  const versionExercises = useMemo(
+    () =>
+      detail.exercises.map(we => ({
+        name: we.exercise.name,
+        section: we.section,
+        status: we.status,
+        rows: ghostsByExercise.get(we.id) ?? [],
+        done: we.sets.filter(s => !s.warmup).length,
+        loadStepKg: versionStep(we.exercise.loadStepKg, libraryLoadStep(we.exerciseId)),
+        external: we.exercise.loadStyle === "external",
+      })),
+    [detail.exercises, ghostsByExercise]
+  );
+  /** The readiness answer that offers a light version (Wrecked or Tired), until one is picked */
+  const [lightOffer, setLightOffer] = useState<number | null>(null);
+  const lightOptions = useMemo((): LightOption[] => {
+    if (lightOffer == null) return [];
+    const offered: LightVersion[] = lightOffer <= 1 ? ["minimum", "lighter"] : ["lighter"];
+    return offered.map(v => ({
+      version: v,
+      title: VERSIONS.find(o => o.value === v)!.label,
+      rule: VERSIONS.find(o => o.value === v)!.rule,
+      example: versionExample(versionExercises, v),
+    }));
+  }, [lightOffer, versionExercises]);
+  /** Switches the sets still to do to `next`; the toast's Undo puts the version before back */
+  const switchVersion = (next: WorkoutVersion, title?: string) => {
+    const before = version;
+    if (next === before) return;
+    const dropped = setWorkoutVersion(versionInputRef.current, next);
+    reload();
+    const n = Math.abs(dropped);
+    const sets = `${n} ${n === 1 ? "set" : "sets"}`;
+    setToast({
+      id: toastId.current++,
+      title: title ?? versionToast(next),
+      detail: dropped >= 0 ? `${sets} dropped` : `${sets} back`,
+      ms: UNDO_MS,
+      action: {
+        label: "Undo",
+        onPress: () => {
+          setWorkoutVersion(versionInputRef.current, before);
+          reload();
+          setToast({
+            id: toastId.current++,
+            title: "Undone",
+            detail: before === "full" ? "The full plan is back" : `${versionToast(before)} again`,
+          });
+        },
+      },
+    });
+  };
+  // "Start lighter" on the planned-day notification opens the workout with ?version=lighter
+  const { version: versionParam } = useLocalSearchParams<{ version?: string }>();
+  useEffect(() => {
+    if (!isActive || !historyReady) return;
+    if (versionParam !== "lighter" && versionParam !== "minimum") return;
+    router.setParams({ version: undefined });
+    if (version === "full") switchVersion(versionParam, "Light version on");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [versionParam, isActive, historyReady]);
+
   // Only an active workout shows start cards and fix lines: a finished one loads no history
   const guardrails = useGuardrails({ enabled: isActive });
   // One tap per guardrail button: a second tap before the reload would apply or record twice
@@ -1520,6 +1606,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                   value={workout.readiness}
                   onPick={value => {
                     setReadinessReopened(false);
+                    // Wrecked or Tired: offer a light version instead of skipping
+                    setLightOffer(value <= 2 && version === "full" ? value : null);
                     updateWorkout(workout.id, { readiness: value }).then(() => {
                       reload();
                       // The calendar card's readiness battery reads the workout status
@@ -1531,6 +1619,18 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                     setReadinessDismissed(true);
                     dismissReadiness(workout.id);
                   }}
+                />
+              </View>
+            )}
+            {isActive && version === "full" && lightOptions.some(o => o.example) && (
+              <View className="mb-4">
+                <LightVersionOffer
+                  options={lightOptions}
+                  onUse={v => {
+                    setLightOffer(null);
+                    switchVersion(v, "Light version on");
+                  }}
+                  onKeep={() => setLightOffer(null)}
                 />
               </View>
             )}
@@ -1721,6 +1821,21 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                         icon: "pause" as const,
                         onPress: pause,
                       }),
+                },
+                {
+                  key: "version",
+                  label: "Workout version",
+                  description: VERSIONS.find(v => v.value === version)!.rule,
+                  icon: "filters",
+                  onPress: () => {},
+                  control: (
+                    <SlidingTabs
+                      options={VERSIONS.map(v => ({ value: v.value, label: v.label }))}
+                      value={version}
+                      fontSize={14}
+                      onChange={v => switchVersion(v)}
+                    />
+                  ),
                 },
                 {
                   key: "readiness",

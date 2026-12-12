@@ -48,6 +48,8 @@ const base = (we: PlanExercise): WeGuardrail => {
       actionIds: [...old.actionIds],
       added: old.added,
       ...(old.addedBy ? { addedBy: old.addedBy } : {}),
+      // A lighter version picked before the fix stays on (workout/lightVersion)
+      ...(old.version ? { version: old.version } : {}),
     };
   return { ...old, actionIds: [...old.actionIds] };
 };

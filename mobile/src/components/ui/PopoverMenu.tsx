@@ -15,6 +15,11 @@ export type PopoverMenuItem = {
   destructive?: boolean;
   /** A rounded square in this colour drawn in place of the icon (e.g. an event's colour) */
   swatch?: string;
+  /**
+   * A control under the label (e.g. SlidingTabs). The row then isn't a button: the control does
+   * the work, and the menu stays open so its change shows.
+   */
+  control?: React.ReactNode;
   onPress: () => void;
 };
 
@@ -79,6 +84,36 @@ export const PopoverMenu = ({
       >
         {items.map((item, i) => {
           const color = item.destructive ? "#ff6961" : "#E5E5E7";
+          if (item.control)
+            return (
+              <View
+                key={item.key}
+                className="px-4 py-3 gap-2.5"
+                style={{
+                  borderTopWidth: i > 0 ? StyleSheet.hairlineWidth : 0,
+                  borderTopColor: "#3a3a39",
+                }}
+              >
+                <View className="flex-row items-center gap-3">
+                  <Icon
+                    name={item.icon}
+                    size={19}
+                    color={isControlIcon(item.icon) ? color : undefined}
+                  />
+                  <View className="shrink">
+                    <P className="text-base" fontFamily="Rubik-Medium" style={{ color }}>
+                      {item.label}
+                    </P>
+                    {item.description ? (
+                      <P className="text-[13px] leading-[17px] text-[#8e8e93] mt-0.5">
+                        {item.description}
+                      </P>
+                    ) : null}
+                  </View>
+                </View>
+                {item.control}
+              </View>
+            );
           return (
             <Pressable
               key={item.key}

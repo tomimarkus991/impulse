@@ -1,0 +1,52 @@
+import { describe, expect, it } from "@jest/globals";
+import { plannedStartRows, type StartItem } from "../startRows";
+import type { SetDraft } from "../types";
+
+const set = (
+  reps: number | null,
+  loadKg: number | null,
+  seconds: number | null = null
+): SetDraft => ({
+  warmup: false,
+  segments: [{ kind: "full", side: "both", reps, seconds, loadKg, bands: [] }],
+});
+const item = (over: Partial<StartItem> = {}): StartItem => ({
+  kind: "reps",
+  perSide: false,
+  plannedSets: 3,
+  targetMin: 8,
+  targetMax: 12,
+  targetLoadKg: null,
+  targetSetLoadsKg: null,
+  targetBands: null,
+  timed: false,
+  ...over,
+});
+const kgs = (rows: (SetDraft | null)[]) => rows.map(r => r?.segments[0].loadKg ?? null);
+
+describe("plannedStartRows", () => {
+  it("starts from last time's sets, one row per planned set", () => {
+    const { rows } = plannedStartRows(item(), [set(10, 80), set(9, 80)], new Map());
+    expect(kgs(rows)).toEqual([80, 80, 80]);
+    expect(rows.map(r => r?.segments[0].reps)).toEqual([10, 9, 9]);
+  });
+
+  it("puts the routine's kg on each row, unless last time was heavier", () => {
+    expect(
+      kgs(plannedStartRows(item({ targetLoadKg: 70 }), [set(10, 80)], new Map()).rows)
+    ).toEqual([80, 80, 80]);
+    expect(
+      kgs(plannedStartRows(item({ targetSetLoadsKg: "[90,85]" }), [set(10, 80)], new Map()).rows)
+    ).toEqual([90, 85, 85]);
+  });
+
+  it("starts a row with no history from the target with the routine's kg", () => {
+    const { rows } = plannedStartRows(item({ plannedSets: 2, targetLoadKg: 40 }), [], new Map());
+    expect(rows).toEqual([set(8, 40), set(8, 40)]);
+  });
+
+  it("leaves the timer's seconds-only sets out of an untimed reps row", () => {
+    const { last } = plannedStartRows(item(), [set(null, null, 30), set(10, null)], new Map());
+    expect(last).toEqual([set(10, null)]);
+  });
+});
