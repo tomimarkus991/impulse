@@ -44,7 +44,7 @@ const nextText = (
 
 /**
  * The full-screen warm-up timer: the step's picture, name and side, a big countdown, −5 s / pause
- * / +5 s and Skip. A break shows the step after it. Hardware back pauses it into the bar.
+ * / +5 s, and a Next strip with the break length and Skip. A break shows the step after it. Hardware back pauses it into the bar.
  */
 export const WarmupPlayer = ({
   title,
@@ -226,12 +226,9 @@ export const WarmupPlayer = ({
                 )}
               </View>
             </View>
-            <View className="items-center">
-              <RealButton variant="neutral" size="pillSm" title="Skip" icon="skip" onPress={skip} />
-            </View>
           </View>
 
-          {/* Next-up strip; "break 5 s" opens − / + for the break length */}
+          {/* Next-up strip; "break 5 s" opens − / + for the break length, then Skip */}
           <View
             className="flex-row items-center gap-3 px-4 py-3 mx-4 mb-3 rounded-2xl"
             style={{ backgroundColor: "#1c1c1e" }}
@@ -284,6 +281,8 @@ export const WarmupPlayer = ({
                 {`break ${breakSec} s`}
               </P>
             </Pressable>
+            {/* Down here, away from pause, so a missed tap doesn't skip a step */}
+            <RealButton variant="neutral" size="pillSm" title="Skip" icon="skip" onPress={skip} />
           </View>
         </>
       )}

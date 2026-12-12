@@ -9,7 +9,7 @@ import { clockText, sideText, type WarmupTimerProps } from "./WarmupPlayer";
 
 /**
  * The paused warm-up timer, pinned over the workout list: the step's picture, name, "Left side ·
- * 3 of 8" and the frozen clock, then −5 s, Resume, +5 s and Skip. When the saved step is gone it
+ * 3 of 8" and the frozen clock, then −5 s, Resume (▶), +5 s and Skip. When the saved step is gone it
  * shows "Warm-up · paused" and Resume finds the next step.
  */
 export const WarmupBar = ({
@@ -89,7 +89,8 @@ export const WarmupBar = ({
           className="flex-1"
           size="pillSm"
           color={WARMUP_ORANGE}
-          title="Resume"
+          icon="play"
+          accessibilityLabel="Resume"
           onPress={resume}
         />
         {!inBreak && step && (
@@ -103,7 +104,6 @@ export const WarmupBar = ({
           />
         )}
         {step && (
-          // Icon only, so Resume keeps room for its label on one line
           <RealButton
             variant="neutral"
             size="pillSm"
