@@ -163,8 +163,8 @@ export type YearSummary = {
   days: number;
   sets: number;
   off: number;
-  /** Jan to Dec: training days and sick or injured days; `has` is false before the history starts or after today */
-  months: { train: number; ill: number; has: boolean }[];
+  /** Jan to Dec: training days, sick days and injured days; `has` is false before the history starts or after today */
+  months: { train: number; sick: number; injured: number; has: boolean }[];
 };
 
 /** A summary per year, newest first, for the year rows. */
@@ -174,12 +174,13 @@ export const yearSummaries = (days: HeatDay[]): YearSummary[] => {
     const year = d.date.getFullYear();
     const y =
       years.get(year) ??
-      { year, days: 0, sets: 0, off: 0, months: Array.from({ length: 12 }, () => ({ train: 0, ill: 0, has: false })) };
+      { year, days: 0, sets: 0, off: 0, months: Array.from({ length: 12 }, () => ({ train: 0, sick: 0, injured: 0, has: false })) };
     const m = y.months[d.date.getMonth()];
     m.has = true;
     if (d.ill) {
       y.off++;
-      m.ill++;
+      if (d.ill === 2) m.injured++;
+      else m.sick++;
     } else if (d.workout) {
       y.days++;
       m.train++;

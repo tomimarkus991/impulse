@@ -105,14 +105,20 @@ describe("year rows", () => {
   const starts = ["2025-12-30", "2026-01-05", "2026-01-06", "2026-02-02"].map(at);
   const days = historyDays([ps("2026-01-05"), ps("2026-01-05"), ps("2026-01-06")], starts, now, [
     { startedAt: "2026-01-20T08:00:00.000Z", status: "sick" },
+    { startedAt: "2026-01-22T08:00:00.000Z", status: "injured" },
+    { startedAt: "2026-01-23T08:00:00.000Z", status: "injured" },
   ]);
   it("runs from the first workout to today", () => {
     expect([format(days[0].date, "yyyy-MM-dd"), format(days[days.length - 1].date, "yyyy-MM-dd")]).toEqual(["2025-12-30", "2026-02-04"]);
   });
   it("sums each year and month, newest first", () => {
     const [y26, y25] = yearSummaries(days);
-    expect([y26.year, y26.days, y26.sets, y26.off]).toEqual([2026, 3, 3, 1]);
-    expect(y26.months.slice(0, 3)).toEqual([{ train: 2, ill: 1, has: true }, { train: 1, ill: 0, has: true }, { train: 0, ill: 0, has: false }]);
+    expect([y26.year, y26.days, y26.sets, y26.off]).toEqual([2026, 3, 3, 3]);
+    expect(y26.months.slice(0, 3)).toEqual([
+      { train: 2, sick: 1, injured: 2, has: true },
+      { train: 1, sick: 0, injured: 0, has: true },
+      { train: 0, sick: 0, injured: 0, has: false },
+    ]);
     expect([y25.year, y25.days, y25.months[11].train, y25.months[0].has]).toEqual([2025, 1, 1, false]);
   });
   it("lays a year out in week columns with a gap before each month", () => {

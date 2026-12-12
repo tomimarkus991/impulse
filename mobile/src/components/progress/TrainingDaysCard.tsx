@@ -97,19 +97,32 @@ const DayLegend = () => (
 /** Weeks to scroll to and outline for a moment; `at` changes on every tap so the same run replays */
 export type HeatFocus = { from: Date; to: Date; at: number };
 
-/** Training per month as bars, sick or injured time stacked on top in red. */
+/**
+ * Training per month as bars, with injured time in red on top and sick time in orange under it.
+ * The topmost segment gets the rounded corners.
+ */
 const MonthBars = ({ months, max }: { months: YearSummary["months"]; max: number }) => (
   <View>
     <View className="flex-row items-end" style={{ height: BARS_H, gap: 3 }}>
       {months.map((m, i) => (
         <View key={i} className="flex-1 justify-end h-full" style={{ opacity: m.has ? 1 : 0.35 }}>
-          {m.ill > 0 && (
+          {m.injured > 0 && (
             <View
               style={{
-                height: (m.ill / max) * BARS_H,
+                height: (m.injured / max) * BARS_H,
                 backgroundColor: INJURED,
                 borderTopLeftRadius: 3,
                 borderTopRightRadius: 3,
+              }}
+            />
+          )}
+          {m.sick > 0 && (
+            <View
+              style={{
+                height: (m.sick / max) * BARS_H,
+                backgroundColor: SICK,
+                borderTopLeftRadius: m.injured ? 0 : 3,
+                borderTopRightRadius: m.injured ? 0 : 3,
               }}
             />
           )}
@@ -118,8 +131,8 @@ const MonthBars = ({ months, max }: { months: YearSummary["months"]; max: number
               height: Math.max((m.train / max) * BARS_H, 3),
               backgroundColor: m.has && m.train ? BLUE : REST,
               borderRadius: 3,
-              borderTopLeftRadius: m.ill ? 0 : 3,
-              borderTopRightRadius: m.ill ? 0 : 3,
+              borderTopLeftRadius: m.sick || m.injured ? 0 : 3,
+              borderTopRightRadius: m.sick || m.injured ? 0 : 3,
             }}
           />
         </View>
@@ -403,7 +416,7 @@ export const TrainingDaysCard = ({
     [sets, workoutStarts, illness, today]
   );
   const years = useMemo(() => yearSummaries(days), [days]);
-  const max = Math.max(1, ...years.flatMap(y => y.months.map(m => m.train + m.ill)));
+  const max = Math.max(1, ...years.flatMap(y => y.months.map(m => m.train + m.sick + m.injured)));
   const groups = useMemo(() => groupYears(years), [years]);
   const [open, setOpen] = useState(() => new Set([now.getFullYear()]));
   // The older years, folded into one row, shown one by one; keyed by their newest year
@@ -516,7 +529,8 @@ export const TrainingDaysCard = ({
       })}
       <View className="flex-row flex-wrap mt-1" style={{ columnGap: 12, rowGap: 6 }}>
         <Swatch color={BLUE} label="Training days a month" />
-        <Swatch color={INJURED} label="Sick or injured days" />
+        <Swatch color={SICK} label="Sick days" />
+        <Swatch color={INJURED} label="Injured days" />
       </View>
     </View>
   );
