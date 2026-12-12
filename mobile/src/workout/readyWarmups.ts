@@ -259,3 +259,57 @@ export const addedWarmup = (
   }
   return best;
 };
+
+/**
+ * The ready warm-ups already in a Warm-up section: all their drills that the phone has are in it.
+ * Once one is in, the card stops offering the auto-pick's missing drills.
+ */
+export const warmupsIn = (
+  warmupExerciseIds: Iterable<string>,
+  library?: { has: (id: string) => boolean }
+): ReadyWarmupKey[] => {
+  const have = new Set(warmupExerciseIds);
+  return READY_WARMUPS.flatMap(({ key }) => {
+    const { drills } = readyWarmup(key, library);
+    return drills.length && drills.every(drill => have.has(drill.exerciseId)) ? [key] : [];
+  });
+};
+
+/** "Pull" for the Pull warm-up, as its chip and the status row name it */
+export const shortTitle = (key: ReadyWarmupKey) => readyWarmup(key).title.replace(" warm-up", "");
+
+/** "Pull warm-up is in", "Pull + Legs warm-ups are in" */
+export const warmupsInLine = (keys: ReadyWarmupKey[]) =>
+  keys.length === 1
+    ? `${readyWarmup(keys[0]).title} is in`
+    : `${keys.map(shortTitle).join(" + ")} warm-ups are in`;
+
+const GROUP_NOUN: Record<Exclude<ReadyWarmupKey, "general">, string> = {
+  legs: "legs",
+  push: "pushing",
+  pull: "pulling",
+  handstand: "handstands",
+  core: "core",
+};
+
+/**
+ * Why the sheet suggests a warm-up: "Suggested: most of this routine is pulling (Pull-up and
+ * Rows)", or for General "Suggested: this routine is a mix (…)".
+ */
+export const suggestReason = (
+  items: WarmupMatchItem[],
+  key: ReadyWarmupKey,
+  where: "routine" | "workout" = "routine"
+) => {
+  const names = warmupFor(items, key);
+  const list = names ? ` (${names})` : "";
+  return key === "general"
+    ? `Suggested: this ${where} is a mix${list}`
+    : `Suggested: most of this ${where} is ${GROUP_NOUN[key]}${list}`;
+};
+
+/** The sheet opens on the suggestion, or on the first warm-up not in yet when it is */
+export const sheetStart = (suggested: ReadyWarmupKey, inKeys: ReadyWarmupKey[]) =>
+  inKeys.includes(suggested)
+    ? (READY_WARMUPS.find(w => !inKeys.includes(w.key))?.key ?? suggested)
+    : suggested;

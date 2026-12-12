@@ -6,6 +6,7 @@ import {
   missingDrills,
   READY_WARMUPS,
   readyWarmup,
+  shortTitle,
   warmupMinutes,
   type ReadyWarmupKey,
   type WarmupDrill,
@@ -63,17 +64,24 @@ const DrillInfo = ({
 };
 
 /**
- * The drills of a ready warm-up, each with its picture; chips switch to another warm-up. The
- * button adds the drills the routine or workout doesn't have yet. Tapping a row shows its how-to.
+ * The drills of a ready warm-up, each with its picture; chips switch to another warm-up, and the
+ * auto-pick's chip says "Suggested". The button adds the drills the routine or workout doesn't
+ * have yet, so a second warm-up adds only the drills the first didn't. Tapping a row shows its how-to.
  */
 export const ReadyWarmupSheet = ({
   initial,
+  suggested,
+  reason,
   exercises,
   haveIds,
   onAdd,
   onClose,
 }: {
   initial: ReadyWarmupKey;
+  /** The auto-pick: its chip carries "Suggested" */
+  suggested: ReadyWarmupKey;
+  /** Why it is suggested, shown while its chip is selected */
+  reason: string;
   /** Every exercise, for names, pictures and the how-to */
   exercises: SelectExercise[];
   /** Exercises already in the routine or workout: their drills aren't added twice */
@@ -107,6 +115,7 @@ export const ReadyWarmupSheet = ({
           <P className="text-[22px] text-white" fontFamily="Rubik-SemiBold">
             {warmup.title}
           </P>
+          {key === suggested && <P className="-mt-2 text-[14px] text-[#a1a1a6]">{reason}</P>}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -115,8 +124,9 @@ export const ReadyWarmupSheet = ({
             {READY_WARMUPS.map(w => (
               <RealChip
                 key={w.key}
-                label={w.title.replace(" warm-up", "")}
+                label={shortTitle(w.key)}
                 selected={w.key === key}
+                badge={w.key === suggested ? "Suggested" : undefined}
                 onPress={() => setKey(w.key)}
               />
             ))}
@@ -163,7 +173,7 @@ export const ReadyWarmupSheet = ({
             disabled={!missing.length}
             title={
               missing.length
-                ? `Add ${missing.length} ${missing.length === 1 ? "drill" : "drills"} to Warm-up`
+                ? `Add ${warmup.title} · ${missing.length} ${missing.length === 1 ? "drill" : "drills"}`
                 : "All drills are in"
             }
             onPress={() => onAdd(key, missing)}

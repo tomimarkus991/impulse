@@ -74,3 +74,38 @@ export const ReadyWarmupCard = ({
     </View>
   </Animated.View>
 );
+
+/**
+ * "✓ Pull warm-up is in · Add another": takes the card's place once a ready warm-up is in the
+ * Warm-up section, so its missing drills aren't offered again. Add another opens the sheet.
+ */
+export const ReadyWarmupInRow = ({
+  line,
+  onAddAnother,
+}: {
+  line: string;
+  onAddAnother: () => void;
+}) => (
+  <Animated.View
+    entering={FadeIn.duration(280).easing(Easing.out(Easing.cubic))}
+    exiting={FadeOut.duration(150)}
+    className="flex-row items-center gap-2 rounded-xl px-3 py-2.5"
+    style={{ backgroundColor: "rgba(255,159,10,0.1)" }}
+  >
+    <Icon name="check" size={15} color={WARMUP_ORANGE} />
+    <P className="flex-1 text-[14px]" style={{ color: WARMUP_ORANGE }} numberOfLines={1}>
+      {line}
+    </P>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Add another ready warm-up"
+      onPress={onAddAnother}
+      hitSlop={8}
+      className="active:opacity-70"
+    >
+      <P className="text-[14px]" fontFamily="Rubik-SemiBold" style={{ color: WARMUP_ORANGE }}>
+        Add another
+      </P>
+    </Pressable>
+  </Animated.View>
+);
