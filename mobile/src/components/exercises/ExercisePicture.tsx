@@ -140,10 +140,13 @@ export const Picture = ({
   const [credits, setCredits] = useState(false);
   // No pattern yet while a new exercise is being filled in
   const color = PATTERN_COLOR[exercise.pattern as Pattern] ?? "#3a3a39";
+  const [height, setHeight] = useState(0);
+  const letterSize = height ? Math.min(44, Math.round(height * 0.55)) : 44;
   return (
     <View
       style={{ aspectRatio: ASPECT[shape], backgroundColor: `${color}99` }}
       className="items-center justify-center"
+      onLayout={e => setHeight(e.nativeEvent.layout.height)}
     >
       {uri ? (
         <Image source={{ uri }} resizeMode="cover" style={fill} accessibilityIgnoresInvertColors />
@@ -172,10 +175,19 @@ export const Picture = ({
           {credits && <PhotoCredits photos={photos.credited} onClose={() => setCredits(false)} />}
         </>
       ) : (
+        // Sized to the tile (44px at most) with no font padding, so it stays centred and whole in
+        // small thumbnails too
         <P
-          className="text-[44px] opacity-40"
+          className="opacity-40"
           fontFamily="Rubik-Bold"
-          style={{ color: "#fff" }}
+          style={{
+            color: "#fff",
+            fontSize: letterSize,
+            lineHeight: letterSize,
+            includeFontPadding: false,
+            textAlign: "center",
+            textAlignVertical: "center",
+          }}
           importantForAccessibility="no"
         >
           {exercise.name.charAt(0).toUpperCase() || "?"}
