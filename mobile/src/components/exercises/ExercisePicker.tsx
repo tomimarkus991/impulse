@@ -26,6 +26,7 @@ import {
 } from "../../workout/exerciseFilter";
 import {
   abbreviationsIn,
+  bestMatches,
   groupByPattern,
   modifierLabel,
   modifierMatches,
@@ -63,6 +64,8 @@ import { toFilm } from "./toFilm";
 const FIRST_ROWS = 6;
 /** Chalk white, so the calisthenics header doesn't share a pattern's colour */
 const CALISTHENICS_COLOR = "#E8E6DF";
+/** The app's blue, apart from every pattern colour */
+const BEST_COLOR = "#0A84FF";
 
 /** One row of the list: the create button, a section header, two cards side by side, or a note. */
 type Row =
@@ -157,7 +160,9 @@ const PresetRow = ({
           size="pillSm"
           variant={added ? "success" : "primary"}
           icon={added ? "check" : "add"}
-          accessibilityLabel={added ? `${exercise.name} added, ${label}` : `Add ${exercise.name}, ${label}`}
+          accessibilityLabel={
+            added ? `${exercise.name} added, ${label}` : `Add ${exercise.name}, ${label}`
+          }
           // Once added it stays ✓ for this search; the workout's own card takes it from there
           onPress={added ? () => {} : onAdd}
         />
@@ -502,17 +507,24 @@ export const ExercisePicker = ({
       0
     );
   };
+  // While searching, the closest names go on top, so "pull up" shows Pull-up first instead of
+  // deep in its section; they're left out of the sections below
+  const best = useMemo(() => bestMatches(matches, query), [matches, query]);
+  const rest = useMemo(() => {
+    const top = new Set(best.map(e => e.id));
+    return top.size ? matches.filter(e => !top.has(e.id)) : matches;
+  }, [matches, best]);
   // Sorting by name is slow on Hermes (localeCompare); only redo it when the matches change
   // The user's own exercises get their own section at the top, so they're out of the groups
-  const mine = useMemo(() => matches.filter(e => isPersonal(e.id)), [matches]);
+  const mine = useMemo(() => rest.filter(e => isPersonal(e.id)), [rest]);
   // Calisthenics comes next as one section (kept in pattern order inside), out of the pattern groups
   const { calisthenics, groups } = useMemo(() => {
-    const library = matches.filter(e => !isPersonal(e.id));
+    const library = rest.filter(e => !isPersonal(e.id));
     return {
       calisthenics: groupByPattern(library.filter(e => isCalisthenics(e.id))).flatMap(g => g.items),
       groups: groupByPattern(library.filter(e => !isCalisthenics(e.id))),
     };
-  }, [matches]);
+  }, [rest]);
   // Suggestions only while browsing; a search or filter is the user saying what they want
   // A suggested card the user just added fades out first; only then does the list close the gap
   const [leaving, setLeaving] = useState<ReadonlySet<string>>(new Set());
@@ -596,10 +608,18 @@ export const ExercisePicker = ({
     ...(preset
       ? [
           { type: "header", key: "preset", label: modifierLabel(preset.modifiers) } as const,
-          ...preset.items.map(e => ({ type: "preset", key: `preset:${e.id}`, exercise: e }) as const),
+          ...preset.items.map(
+            e => ({ type: "preset", key: `preset:${e.id}`, exercise: e }) as const
+          ),
         ]
       : []),
     ...(trimmed && !exact ? [{ type: "create", key: "create" } as const] : []),
+    ...(best.length > 0
+      ? [
+          { type: "header", key: "best", label: "Best match", color: BEST_COLOR } as const,
+          ...cardRows(best, "best"),
+        ]
+      : []),
     ...(recent.length > 0
       ? [
           { type: "header", key: "recent", label: "Recent" } as const,
@@ -634,6 +654,7 @@ export const ExercisePicker = ({
         ]
       : []),
     ...(groups.length === 0 &&
+    best.length === 0 &&
     mine.length === 0 &&
     calisthenics.length === 0 &&
     (!trimmed || filterCount > 0)

@@ -2,8 +2,11 @@ import { describe, expect, it } from "@jest/globals";
 import type { SelectExercise } from "../../db/types";
 import {
   abbreviationsIn,
+  bestMatches,
   groupByPattern,
+  MATCH,
   matchesQuery,
+  matchScore,
   modifierLabel,
   modifierMatches,
   searchExercises,
@@ -82,6 +85,82 @@ describe("matchesQuery", () => {
     ["Floor press", "front lever"],
   ])("%s is not found by %s", (name, query) => {
     expect(matchesQuery(name, query)).toBe(false);
+  });
+});
+
+describe("typos", () => {
+  it.each([
+    ["Pull-up", "pullupp"],
+    ["Pull-up", "pul up"],
+    ["Pull-up", "pull upp"],
+    ["Pull-up", "pyll-up"],
+    ["Australian pull-up", "pullupp"],
+    ["Handstand Push-Ups", "handstnd"],
+    ["Handstand Push-Ups", "handstnad pushup"],
+  ])("%s is found by %s", (name, query) => {
+    expect(matchesQuery(name, query)).toBe(true);
+  });
+
+  it.each([
+    // Under 4 letters typed, no typo is forgiven
+    ["Pull-up", "pyl"],
+    // One typo for 4–7 letters: two is too many
+    ["Pull-up", "pulupp"],
+    // A typo counts only at a word's start, not in the middle of one
+    ["Hip thrust", "rsut"],
+    ["Pull-up", "push"],
+  ])("%s is not found by %s", (name, query) => {
+    expect(matchesQuery(name, query)).toBe(false);
+  });
+});
+
+describe("matchScore", () => {
+  it("ranks exact, near exact, start, word start, typo, then contains", () => {
+    expect(matchScore("Pull-up", "pull up")).toBe(MATCH.exact);
+    expect(matchScore("Pull-ups", "pullup")).toBe(MATCH.exact);
+    expect(matchScore("Pull-up", "pullupp")).toBe(MATCH.nearExact);
+    expect(matchScore("Pull-up negative", "pullup")).toBe(MATCH.start);
+    expect(matchScore("Australian pull-up", "pull up")).toBe(MATCH.wordStart);
+    expect(matchScore("Pull-up negative", "pullupp")).toBe(MATCH.typo);
+    expect(matchScore("Pull-up", "llup")).toBe(MATCH.contains);
+    expect(matchScore("Pull-up", "squat")).toBeNull();
+  });
+});
+
+describe("bestMatches", () => {
+  const lib = [
+    ex("a", "Australian pull-up", "horizontal_pull"),
+    ex("b", "Archer pull-up", "vertical_pull"),
+    ex("c", "Pull-up negative", "vertical_pull"),
+    ex("d", "Pull-up", "vertical_pull"),
+    ex("e", "Explosive pull-up", "vertical_pull"),
+    ex("f", "Band Pull Apart", "horizontal_pull"),
+  ];
+
+  it("puts the exact name first, then names starting with it, then word starts", () => {
+    expect(bestMatches(lib, "pull up").map(e => e.name)).toEqual([
+      "Pull-up",
+      "Pull-up negative",
+      "Archer pull-up",
+      "Explosive pull-up",
+    ]);
+  });
+
+  it("finds Pull-up first through a typo", () => {
+    expect(bestMatches(lib, "pullupp")[0].name).toBe("Pull-up");
+  });
+
+  it("puts Pull-up with a typo above a name that runs into the query", () => {
+    const withRocky = [...lib, ex("g", "Rocky Pull-Ups/Pulldowns", "vertical_pull")];
+    expect(bestMatches(withRocky, "pullupp").map(e => e.name)[0]).toBe("Pull-up");
+  });
+
+  it("adds no typo matches when enough names match as typed", () => {
+    expect(searchExercises(lib, "pull up", null).map(e => e.name)).not.toContain("Band Pull Apart");
+  });
+
+  it("is empty without a query", () => {
+    expect(bestMatches(lib, "  ")).toEqual([]);
   });
 });
 
