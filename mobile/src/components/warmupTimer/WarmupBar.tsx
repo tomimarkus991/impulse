@@ -49,7 +49,7 @@ export const WarmupBar = ({
       {shown ? (
         <View className="flex-row items-center gap-3">
           <View className="overflow-hidden rounded-xl" style={{ width: 44, height: 44 }}>
-            {exercise && <Picture exercise={exercise} height={44} />}
+            {exercise && <Picture exercise={exercise} shape="square" />}
           </View>
           <View className="flex-1">
             <P className="text-[16px] text-white" fontFamily="Rubik-SemiBold" numberOfLines={1}>

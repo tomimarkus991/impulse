@@ -153,8 +153,12 @@ export const WarmupPlayer = ({
               </P>
             )}
             {exercise && (
-              <View className="overflow-hidden rounded-3xl">
-                <Picture exercise={exercise} height={inBreak ? 160 : 240} />
+              // A square as tall as the old full-width photo, so the countdown stays where it was
+              <View
+                className="overflow-hidden rounded-3xl self-center"
+                style={{ width: inBreak ? 160 : 240 }}
+              >
+                <Picture exercise={exercise} shape="square" />
               </View>
             )}
             <View className="gap-1">
