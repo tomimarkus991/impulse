@@ -37,16 +37,19 @@ const Label = ({ children }: { children: string }) => (
 export const BodyLogSheet = ({
   date,
   editing,
+  initialKind = "pain",
   onClose,
   onSaved,
 }: {
   date: string;
   editing?: LoggedBody;
+  /** The tab a new log opens on */
+  initialKind?: BodyLogKind;
   onClose: () => void;
   onSaved?: () => void;
 }) => {
   const log = editing?.log;
-  const [kind, setKind] = useState<BodyLogKind>((log?.kind as BodyLogKind) ?? "pain");
+  const [kind, setKind] = useState<BodyLogKind>((log?.kind as BodyLogKind) ?? initialKind);
   const [spots, setSpots] = useState<PainEntry[]>(editing?.spots ?? []);
   const [cause, setCause] = useState<Cause | null>((log?.cause as Cause | null) ?? null);
   const [note, setNote] = useState(log?.note ?? "");

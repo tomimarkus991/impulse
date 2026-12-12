@@ -1,12 +1,14 @@
-import { Icon } from "../../ui/Icon";
+import { Icon, type IconName } from "../../ui/Icon";
 import { format } from "date-fns";
 import React, { ReactNode, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { SelectPreset } from "../../../db/types";
 import { otherPresets, pinnedPresets } from "../../../utils/presets";
+import type { BodyLogKind } from "../../../workout/bodyLog";
 import { ymd } from "../../../workout/guardrails/history";
 import { DayLogList } from "../../bodyLog/DayLogList";
 import { P } from "../../P";
+import { Lip } from "../../ui/Lip";
 import { RealButton } from "../../ui/RealButton";
 import { ColorSwatches, inputTextStyle } from "./ColorSwatches";
 import { PresetTile, textColorOn } from "./PresetTile";
@@ -26,8 +28,46 @@ interface Props {
   onAdd: () => void;
   onOpenAll: () => void;
   onOpenEdit: () => void;
-  onLogBody: () => void;
+  /** Opens the body log on its pain, feels-off or massage tab */
+  onLogBody: (kind: BodyLogKind) => void;
 }
+
+const BODY_TILES: { kind: BodyLogKind; icon: IconName; label: string }[] = [
+  { kind: "pain", icon: "pain", label: "Pain" },
+  { kind: "off", icon: "off", label: "Feels off" },
+  { kind: "massage", icon: "massage", label: "Massage" },
+];
+
+/** A lipped tile: the kind's icon over its name */
+const BodyTile = ({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+}) => (
+  <Pressable accessibilityRole="button" onPress={onPress} className="flex-1">
+    {({ pressed }) => (
+      <Lip
+        pressed={pressed}
+        lip={4}
+        sink={2}
+        color="#2c2c2b"
+        lipColor="#1a1a19"
+        radius={14}
+        height={84}
+        faceStyle={{ alignItems: "center", justifyContent: "center", gap: 6 }}
+      >
+        <Icon name={icon} size={30} />
+        <P className="text-[15px]" fontFamily="Rubik-Medium">
+          {label}
+        </P>
+      </Lip>
+    )}
+  </Pressable>
+);
 
 // Lays tiles out two per row, padding the last row so tiles keep their width
 const TileGrid = ({ children }: { children: ReactNode[] }) => {
@@ -206,27 +246,16 @@ export const AddView = ({
         <View className="flex-1 h-px bg-[#333332]" />
       </View>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Log pain, a feeling or a massage"
-        onPress={onLogBody}
-        className="flex-row items-center gap-3 rounded-[14px] px-4 py-3 bg-[#2c2c2b]"
-      >
-        <View
-          className="items-center justify-center rounded-[10px] size-9"
-          style={{ backgroundColor: "#ff5a5a33" }}
-        >
-          <Icon name="medkit" size={18} color="#ff7a7a" />
+      <View className="gap-2">
+        <P className="text-[17px]" fontFamily="Rubik-SemiBold">
+          Log how your body feels
+        </P>
+        <View className="flex-row gap-2">
+          {BODY_TILES.map(t => (
+            <BodyTile key={t.kind} {...t} onPress={() => onLogBody(t.kind)} />
+          ))}
         </View>
-        <View className="flex-1">
-          <P className="text-[17px]" fontFamily="Rubik-SemiBold">
-            Log pain, a feeling or a massage
-          </P>
-          <P className="text-[13px] text-[#8e8e93]">
-            Neck, after lifting a box; a deep-tissue massage…
-          </P>
-        </View>
-      </Pressable>
+      </View>
       <DayLogList date={ymd(date)} />
     </View>
   );

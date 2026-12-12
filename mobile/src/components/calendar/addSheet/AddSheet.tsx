@@ -24,6 +24,7 @@ import { Sheet } from "../../ui/Sheet";
 import { AddedToast } from "./AddedToast";
 import { AddView } from "./AddView";
 import { BodyLogSheet } from "../../bodyLog/BodyLogSheet";
+import type { BodyLogKind } from "../../../workout/bodyLog";
 import { ymd } from "../../../workout/guardrails/history";
 import { AllPresetsView, PresetMenu } from "./AllPresetsView";
 
@@ -46,7 +47,8 @@ export const AddSheet = () => {
   const [addedEvent, setAddedEvent] = useState<SelectEvent | null>(null);
   // A tile is being dragged in All presets: the sheet must not take the drag too
   const [sorting, setSorting] = useState(false);
-  const [logging, setLogging] = useState(false);
+  // The body log tab to open on, or null while it is closed
+  const [logging, setLogging] = useState<BodyLogKind | null>(null);
 
   const date = selectedDate ?? new Date();
 
@@ -237,7 +239,7 @@ export const AddSheet = () => {
             onAdd={addEvent}
             onOpenAll={() => openAll("add")}
             onOpenEdit={() => openAll("add")}
-            onLogBody={() => setLogging(true)}
+            onLogBody={setLogging}
           />
         )}
 
@@ -269,7 +271,9 @@ export const AddSheet = () => {
         )}
       </Sheet>
 
-      {logging && <BodyLogSheet date={ymd(date)} onClose={() => setLogging(false)} />}
+      {logging && (
+        <BodyLogSheet date={ymd(date)} initialKind={logging} onClose={() => setLogging(null)} />
+      )}
 
       {addedEvent && (
         <AddedToast
