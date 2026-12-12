@@ -89,7 +89,6 @@ export const WarmupBar = ({
           className="flex-1"
           size="pillSm"
           color={WARMUP_ORANGE}
-          icon="play"
           title="Resume"
           onPress={resume}
         />
@@ -104,7 +103,14 @@ export const WarmupBar = ({
           />
         )}
         {step && (
-          <RealButton variant="neutral" size="pillSm" icon="skip" title="Skip" onPress={skip} />
+          // Icon only, so Resume keeps room for its label on one line
+          <RealButton
+            variant="neutral"
+            size="pillSm"
+            icon="skip"
+            accessibilityLabel="Skip"
+            onPress={skip}
+          />
         )}
       </View>
     </Animated.View>

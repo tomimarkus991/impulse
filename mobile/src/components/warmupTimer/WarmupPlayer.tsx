@@ -103,7 +103,7 @@ export const WarmupPlayer = ({
             fontFamily="Rubik-Medium"
             numberOfLines={1}
           >
-            {`${title} · ${position} of ${total}`}
+            {`${title} · ${done ? total : position} of ${total}`}
           </P>
           {!done && (
             <P className="text-[15px] text-[#a1a1a6]" style={{ fontVariant: ["tabular-nums"] }}>

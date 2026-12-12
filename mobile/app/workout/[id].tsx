@@ -8,6 +8,7 @@ import Animated, {
   useAnimatedReaction,
   useAnimatedRef,
   useAnimatedScrollHandler,
+  useAnimatedStyle,
   useSharedValue,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -910,6 +911,10 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     scrollY.value = e.contentOffset.y;
   });
   const pinAt = Math.max(1, heroHeight - insets.top - SLIM_BAR_HEIGHT);
+  // The paused warm-up bar rides just under the header, then sticks under the slim bar
+  const warmupBarStyle = useAnimatedStyle(() => ({
+    top: Math.max(insets.top + SLIM_BAR_HEIGHT + 8, heroHeight + 12 - scrollY.value),
+  }));
   useAnimatedReaction(
     () => scrollY.value > pinAt,
     (now, before) => {
@@ -1414,8 +1419,6 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           onScroll={onScroll}
           scrollEventThrottle={16}
           contentContainerStyle={{
-            // The paused warm-up bar is pinned over the list; the first card starts below it
-            paddingTop: warmupTimer.view === "bar" ? warmupBarHeight : 0,
             paddingBottom: insets.bottom + 40 + (allDone ? FINISH_DOCK_HEIGHT : 0),
           }}
           keyboardShouldPersistTaps="handled"
@@ -1439,6 +1442,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
               note={fixLines.find(l => l.hero)?.hero ?? null}
             />
           </View>
+          {/* Room for the paused warm-up bar, which sits here until the header scrolls away */}
+          {warmupTimer.view === "bar" && <View style={{ height: warmupBarHeight + 12 }} />}
 
           <Animated.View layout={GLIDE} className="px-4 pt-5">
             {workout.status === "finished" && workout.source === "app" && (
@@ -1639,11 +1644,11 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             </Animated.View>
           </Animated.View>
         </Animated.ScrollView>
-        {/* Paused: pinned under the slim bar, over the list, which still scrolls */}
+        {/* Paused: under the header, then pinned under the slim bar, over the list, which still scrolls */}
         {warmupTimer.view === "bar" && (
-          <View
+          <Animated.View
             className="absolute"
-            style={{ left: 16, right: 16, top: insets.top + SLIM_BAR_HEIGHT + 8 }}
+            style={[{ left: 16, right: 16 }, warmupBarStyle]}
             onLayout={e => setWarmupBarHeight(e.nativeEvent.layout.height)}
           >
             <WarmupBar
@@ -1651,7 +1656,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
               title={SECTION_LABEL.warmup}
               exerciseOf={id => exerciseById.get(id)}
             />
-          </View>
+          </Animated.View>
         )}
       </KeyboardAvoidingView>
 
