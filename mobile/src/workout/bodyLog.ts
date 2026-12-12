@@ -1,4 +1,5 @@
 import { differenceInCalendarDays, format } from "date-fns";
+import type { IconName } from "../components/ui/Icon";
 import type { SelectBodyLog, SelectPain } from "../db/types";
 import { fromYmd, ymd } from "./guardrails/history";
 import { painRows, type PainEntry } from "./pain";
@@ -85,8 +86,10 @@ export const goneUpdate = (lasted: Lasted | null, now: Date) => ({
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+type LogLines = { icon: IconName; title: string; sub: string };
+
 /** "Massage · Traps, Lower back" over "Deep tissue · intensity 4" */
-const massageLines = (log: SelectBodyLog, spots: PainEntry[]) => {
+const massageLines = (log: SelectBodyLog, spots: PainEntry[]): LogLines => {
   const areas = isGroupOn(spots, "full_body")
     ? "Full body"
     : spots.map(s => cap(painSpotLabel(s))).join(", ");
@@ -94,11 +97,14 @@ const massageLines = (log: SelectBodyLog, spots: PainEntry[]) => {
   const sub = [type ?? "Massage", log.intensity != null ? `intensity ${log.intensity}` : null]
     .filter(Boolean)
     .join(" · ");
-  return { title: `Massage · ${areas}`, sub };
+  return { icon: "massage", title: `Massage · ${areas}`, sub };
 };
 
-/** A list row: "🤕 Neck 5 · Cracked a joint" over "Since yesterday" / "Lasted hours · gone" */
-export const logLines = (log: SelectBodyLog, spots: PainEntry[], now: Date) => {
+/**
+ * A list row: the kind's icon and "Neck 5 · Cracked a joint" over "Since yesterday" /
+ * "Lasted hours · gone"
+ */
+export const logLines = (log: SelectBodyLog, spots: PainEntry[], now: Date): LogLines => {
   if (log.kind === "massage") return massageLines(log, spots);
   const off = log.kind === "off";
   const names = spots.map(s => cap(painSpotLabel(s)) + (off ? "" : ` ${s.score}`)).join(", ");
@@ -111,5 +117,5 @@ export const logLines = (log: SelectBodyLog, spots: PainEntry[], now: Date) => {
         ? `Lasted ${LASTED_LABEL[log.lasted as Lasted].toLowerCase()} · gone`
         : "Gone"
       : `Since ${since}`;
-  return { title: `${off ? "〰️" : "🤕"} ${names}${cause}`, sub };
+  return { icon: off ? "off" : "pain", title: `${names}${cause}`, sub };
 };

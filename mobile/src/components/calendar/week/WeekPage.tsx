@@ -124,7 +124,7 @@ export const WeekPage = React.memo(
                 {logDays.has(ymd(day)) && (
                   <View className="mt-1 flex-row">
                     {logDays.get(ymd(day))!.pain && (
-                      <Icon name="bandage" size={18} accessibilityLabel="Pain logged" />
+                      <Icon name="pain" size={18} accessibilityLabel="Pain logged" />
                     )}
                     {logDays.get(ymd(day))!.massage && (
                       <Icon name="massage" size={18} accessibilityLabel="Massage logged" />

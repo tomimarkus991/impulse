@@ -343,7 +343,11 @@ export const FinishPage = ({
       });
     // A remove line's exercise still has its row when skipped; removed from the workout, it has none
     const we = detail.exercises.find(e => e.exerciseId === line.exerciseId);
-    return diffRowText(line, { name, skipped: we ? { label: skipLabel(we.skipPain) } : null });
+    const why = we && skipLabel(we.skipPain);
+    return diffRowText(line, {
+      name,
+      skipped: we ? { label: why ? why.text : null, icon: why ? why.icon : undefined } : null,
+    });
   };
 
   const checklist = (
@@ -382,7 +386,10 @@ export const FinishPage = ({
                     </P>
                   )}
                 </P>
-                <P className="text-[12px] text-[#8e8e93]">{row.reason}</P>
+                <View className="flex-row items-center gap-1">
+                  {row.reasonIcon && <Icon name={row.reasonIcon} size={13} />}
+                  <P className="flex-shrink text-[12px] text-[#8e8e93]">{row.reason}</P>
+                </View>
               </View>
               <Icon
                 name={line.checked ? "checkbox" : "checkbox-empty"}

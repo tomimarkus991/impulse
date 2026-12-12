@@ -56,9 +56,9 @@ describe("injured", () => {
 });
 
 describe("outcomeIcon", () => {
-  it("gives sick 🤒 and injured 🤕, and nothing else an icon", () => {
-    expect(outcomeIcon("sick")).toBe("🤒");
-    expect(outcomeIcon("injured")).toBe("🤕");
+  it("gives sick and injured an icon, and nothing else", () => {
+    expect(outcomeIcon("sick")).toBe("thermometer");
+    expect(outcomeIcon("injured")).toBe("bandage");
     expect(outcomeIcon("cancelled")).toBeNull();
     expect(outcomeIcon(undefined)).toBeNull();
   });

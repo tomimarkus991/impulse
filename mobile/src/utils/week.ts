@@ -1,4 +1,4 @@
-import { isOutcome, outcomeIcon, outcomeText } from "../workout/eventOutcome";
+import { isOutcome, outcomeText } from "../workout/eventOutcome";
 import { formatKm } from "../workout/run";
 import {
   addDays,
@@ -51,7 +51,8 @@ export const monthChips = (center: Date, before: number, after: number): MonthCh
   const first = startOfMonth(center);
   for (let i = -before; i <= after; i++) {
     const month = new Date(first.getFullYear(), first.getMonth() + i, 1);
-    if (i === -before || month.getMonth() === 0) out.push({ kind: "year", year: month.getFullYear() });
+    if (i === -before || month.getMonth() === 0)
+      out.push({ kind: "year", year: month.getFullYear() });
     out.push({ kind: "month", month });
   }
   return out;
@@ -104,11 +105,8 @@ export const eventSubline = ({
     ];
     return parts.filter(Boolean).join(" · ");
   }
-  if (isOutcome(status)) {
-    const icon = outcomeIcon(status);
-    const text = outcomeText(status, note);
-    return icon ? `${icon} ${text}` : text;
-  }
+  // The card draws a sick or injured icon before this (outcomeIcon)
+  if (isOutcome(status)) return outcomeText(status, note);
   if (!exerciseCount) return null;
   return `${exerciseCount} ${exerciseCount === 1 ? "exercise" : "exercises"}`;
 };

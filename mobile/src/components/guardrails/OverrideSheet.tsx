@@ -13,6 +13,7 @@ import { fromYmd } from "../../workout/guardrails/history";
 import type { Watched } from "../../workout/guardrails/index";
 import type { PastTimes } from "../../workout/guardrails/pastTimes";
 import { P } from "../P";
+import { Icon } from "../ui/Icon";
 import { RealButton } from "../ui/RealButton";
 import { Sheet } from "../ui/Sheet";
 import { SEVERITY_COLOR } from "./colors";
@@ -44,20 +45,23 @@ export const OverrideSheet = ({
   };
   const withPast = past.wrong.length > 0;
   const title = withPast
-    ? "⚠ Last time you did this"
+    ? "Last time you did this"
     : w.rule === "rampUp"
-      ? "⚠ Risky comeback"
-      : `⚠ ${w.title}`;
+      ? "Risky comeback"
+      : w.title;
   return (
     <Sheet visible onClose={onClose}>
       <View className="gap-3">
-        <P
-          className="text-[20px]"
-          style={{ color: SEVERITY_COLOR.amber }}
-          fontFamily="Rubik-SemiBold"
-        >
-          {title}
-        </P>
+        <View className="flex-row items-center gap-2">
+          <Icon name="warning" size={22} color={SEVERITY_COLOR.amber} />
+          <P
+            className="flex-shrink text-[20px]"
+            style={{ color: SEVERITY_COLOR.amber }}
+            fontFamily="Rubik-SemiBold"
+          >
+            {title}
+          </P>
+        </View>
         {withPast ? (
           <>
             <P className="text-[15px]" style={{ color: "#e5e5ea" }}>

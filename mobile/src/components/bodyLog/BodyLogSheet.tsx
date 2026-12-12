@@ -88,9 +88,9 @@ export const BodyLogSheet = ({
       </P>
       <SlidingTabs
         options={[
-          { value: "pain", label: "🤕 Pain" },
-          { value: "off", label: "〰️ Feels off" },
-          { value: "massage", label: "Massage" },
+          { value: "pain", label: "Pain", icon: "pain" },
+          { value: "off", label: "Feels off", icon: "off" },
+          { value: "massage", label: "Massage", icon: "massage" },
         ]}
         value={kind}
         onChange={k => {

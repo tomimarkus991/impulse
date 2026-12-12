@@ -1,3 +1,4 @@
+import type { IconName } from "../components/ui/Icon";
 import type { SelectPain } from "../db/types";
 import { AREAS, MUSCLES, type Area, type Muscle } from "../db/types";
 import { painSpotLabel, type PainSpot } from "./setTags";
@@ -16,8 +17,12 @@ export type PainEntry = PainSpot & { score: number };
 export const PAIN_REASONS = ["pain", "protect", "off"] as const;
 export type PainReason = (typeof PAIN_REASONS)[number];
 
-export const REASON_EMOJI: Record<PainReason, string> = { pain: "🤕", protect: "🛡", off: "〰️" };
-/** The reason in words, next to its emoji: the emoji alone (〰️) doesn't say what it means */
+export const REASON_ICON: Record<PainReason, IconName> = {
+  pain: "pain",
+  protect: "shield",
+  off: "off",
+};
+/** The reason in words, next to its icon: the waves alone don't say what they mean */
 export const REASON_WORD: Record<PainReason, string> = {
   pain: "Pain",
   protect: "Protecting",
@@ -151,13 +156,19 @@ export const skipsFromRows = (
   return result;
 };
 
-/** "🤕 Pain: Left elbow 5", "🛡 Protecting: Traps": why the exercise was skipped; null with no spots. */
-export const skipLabel = (skip: SkipPain | null | undefined) => {
+/** Why an exercise was skipped: the reason's icon and words, drawn side by side */
+export type SkipLabel = { icon: IconName; text: string };
+
+/** "Pain: Left elbow 5", "Protecting: Traps" with the reason's icon; null with no spots. */
+export const skipLabel = (skip: SkipPain | null | undefined): SkipLabel | null => {
   if (!skip?.spots.length) return null;
   const spots = skip.spots.map(spot => {
     const name = painSpotLabel(spot);
     const label = name.charAt(0).toUpperCase() + name.slice(1);
     return skip.reason === "pain" ? `${label} ${spot.score}` : label;
   });
-  return `${REASON_EMOJI[skip.reason]} ${REASON_WORD[skip.reason]}: ${spots.join(", ")}`;
+  return {
+    icon: REASON_ICON[skip.reason],
+    text: `${REASON_WORD[skip.reason]}: ${spots.join(", ")}`,
+  };
 };

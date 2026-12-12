@@ -114,9 +114,12 @@ describe("diffRowText", () => {
       label: "Remove Dips from template, skipped",
       action: { text: "Remove", at: "start" },
     });
-    expect(diffRowText(remove, { name, skipped: { label: "🤕 Pain: Left elbow 5" } }).reason).toBe(
-      "skipped · 🤕 Pain: Left elbow 5"
-    );
+    const why = diffRowText(remove, {
+      name,
+      skipped: { label: "Pain: Left elbow 5", icon: "pain" },
+    });
+    expect(why.reason).toBe("skipped · Pain: Left elbow 5");
+    expect(why.reasonIcon).toBe("pain");
   });
 
   it("says a remove line with no workout row was removed from the workout", () => {

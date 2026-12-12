@@ -314,10 +314,14 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
         )}
         {workout && isOutcome(workout.status) && (
           <View className="items-center gap-1">
-            <P className="text-center text-[#a1a1a6]">
-              {outcomeIcon(workout.status) ? `${outcomeIcon(workout.status)} ` : ""}
-              {outcomeText(workout.status, workout.note)}
-            </P>
+            <View className="flex-row items-center gap-1.5">
+              {outcomeIcon(workout.status) && (
+                <Icon name={outcomeIcon(workout.status)!} size={16} />
+              )}
+              <P className="flex-shrink text-center text-[#a1a1a6]">
+                {outcomeText(workout.status, workout.note)}
+              </P>
+            </View>
             {/* Outcomes save on one tap, so a mis-tap needs an easy way back */}
             <Pressable
               accessibilityRole="button"
@@ -346,14 +350,20 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
                 />
               </View>
               <View className="flex-1">
-                <RealButton variant="neutral" title="🤒 Sick" onPress={() => outcome("sick")} />
+                <RealButton
+                  variant="neutral"
+                  icon="thermometer"
+                  title="Sick"
+                  onPress={() => outcome("sick")}
+                />
               </View>
             </View>
             <View className="flex-row gap-2.5">
               <View className="flex-1">
                 <RealButton
                   variant="neutral"
-                  title="🤕 Injured"
+                  icon="bandage"
+                  title="Injured"
                   onPress={() => setPainFor("injured")}
                 />
               </View>
@@ -389,7 +399,8 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
                   <RealButton
                     variant="neutral"
                     size="pill"
-                    title="😴 Didn't train"
+                    icon="moon"
+                    title="Didn't train"
                     onPress={() => setCancelling(true)}
                   />
                 </View>
@@ -397,7 +408,8 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
                   <RealButton
                     variant="neutral"
                     size="pill"
-                    title="🤒 Sick"
+                    icon="thermometer"
+                    title="Sick"
                     onPress={() => outcome("sick")}
                   />
                 </View>
@@ -407,7 +419,8 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
                   <RealButton
                     variant="neutral"
                     size="pill"
-                    title="🤕 Injured"
+                    icon="bandage"
+                    title="Injured"
                     onPress={() => setPainFor("injured")}
                   />
                 </View>

@@ -4,11 +4,12 @@ import { SelectEvent } from "../../../db/types";
 import { useEvent } from "../../../hooks/EventContext";
 import { isRestPreset } from "../../../utils/presets";
 import { eventSubline } from "../../../utils/week";
-import { isMissed } from "../../../workout/eventOutcome";
+import { isMissed, outcomeIcon } from "../../../workout/eventOutcome";
 import { resolveEventPreset } from "../../../workout/planWorkout";
 import { readinessLevel, withReadinessLabel } from "../../../workout/readiness";
 import { rpeInfo, withRpeLabel } from "../../../workout/rpe";
 import { P } from "../../P";
+import { Icon } from "../../ui/Icon";
 import { HeroBackdrop } from "../../presets/PresetHero";
 import { Lip } from "../../ui/Lip";
 import { Battery } from "../../workout/Battery";
@@ -46,6 +47,7 @@ export const WeekEventCard = ({
   const preset = resolveEventPreset(event, presets);
   const exerciseCount = preset ? (templateCounts.get(preset.id) ?? 0) : null;
   const status = workoutStatus.get(event.id);
+  const icon = outcomeIcon(status);
   const subline = eventSubline({
     status,
     minutes: durations.get(event.id) ?? null,
@@ -103,14 +105,17 @@ export const WeekEventCard = ({
               {event.title}
             </P>
             {subline && (
-              <P
-                className="text-sm mt-0.5"
-                fontFamily="Rubik-Medium"
-                style={{ color: onColor, opacity: 0.8 }}
-                numberOfLines={1}
-              >
-                {subline}
-              </P>
+              <View className="flex-row items-center gap-1 mt-0.5">
+                {icon && <Icon name={icon} size={14} />}
+                <P
+                  className="flex-shrink text-sm"
+                  fontFamily="Rubik-Medium"
+                  style={{ color: onColor, opacity: 0.8 }}
+                  numberOfLines={1}
+                >
+                  {subline}
+                </P>
+              </View>
             )}
           </View>
           {/* One chip holds both: how ready you were, then how hard it was */}

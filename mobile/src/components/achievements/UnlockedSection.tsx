@@ -16,9 +16,10 @@ import type { BadgeState } from "../../achievements/types";
 import type { ExerciseKind, LoadStyle } from "../../db/types";
 import { formatSet } from "../../workout/formatSet";
 import { P } from "../P";
+import { Icon } from "../ui/Icon";
 import { BadgeCard } from "../badges/BadgeCard";
 
-/** Made Shiny by this workout, not unlocked by it: "★ Shiny comeback" (spec 2.5). */
+/** Made Shiny by this workout, not unlocked by it: "Shiny comeback" with a star (spec 2.5). */
 const shinyHere = (s: BadgeState, workoutId: string) =>
   s.shinyBy?.workoutId === workoutId && s.earnedBy?.workoutId !== workoutId;
 
@@ -106,12 +107,15 @@ export const UnlockedSection = ({
         <FlipIn key={top.badge.id} flip={celebrate && tierRank(top.badge.tier) >= tierRank("holo")}>
           <BadgeCard state={top} size="large" width={180} />
         </FlipIn>
-        <P
-          className="text-[13px] mt-2 uppercase"
-          style={{ letterSpacing: 0.8, color: comeback ? "#FFE680" : "#8e8e93" }}
-        >
-          {comeback ? "★ Shiny comeback" : `Unlocked · ${TIER_NAME[top.badge.tier]}`}
-        </P>
+        <View className="flex-row items-center gap-1 mt-2">
+          {comeback && <Icon name="star" size={14} />}
+          <P
+            className="text-[13px] uppercase"
+            style={{ letterSpacing: 0.8, color: comeback ? "#FFE680" : "#8e8e93" }}
+          >
+            {comeback ? "Shiny comeback" : `Unlocked · ${TIER_NAME[top.badge.tier]}`}
+          </P>
+        </View>
         {line ? (
           <P className="text-[14px] text-[#a1a1a6] mt-1 text-center" numberOfLines={2}>
             {line}
@@ -127,9 +131,12 @@ export const UnlockedSection = ({
           <P className="flex-1 text-[15px]" numberOfLines={1}>
             {s.badge.name}
           </P>
-          <P className="text-[13px] text-[#8e8e93]">
-            {shinyHere(s, workoutId) ? "★ Shiny" : TIER_NAME[s.badge.tier]}
-          </P>
+          <View className="flex-row items-center gap-1">
+            {shinyHere(s, workoutId) && <Icon name="star" size={13} />}
+            <P className="text-[13px] text-[#8e8e93]">
+              {shinyHere(s, workoutId) ? "Shiny" : TIER_NAME[s.badge.tier]}
+            </P>
+          </View>
         </View>
       ))}
     </View>
