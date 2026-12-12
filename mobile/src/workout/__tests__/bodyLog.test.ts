@@ -1,5 +1,13 @@
 import { describe, expect, it } from "@jest/globals";
-import { bodyLogRows, goneUpdate, logLines, switchKind, type BodyLogDraft } from "../bodyLog";
+import {
+  bodyLogRows,
+  goneUpdate,
+  logLines,
+  sinceDate,
+  sinceOf,
+  switchKind,
+  type BodyLogDraft,
+} from "../bodyLog";
 import { groupSpots } from "../massage";
 
 const ids = () => {
@@ -33,6 +41,7 @@ describe("bodyLogRows", () => {
       goneOn: null,
       massageType: null,
       intensity: null,
+      severity: null,
     });
     expect(pain.map(p => [p.part, p.score, p.reason, p.logId, p.setId, p.workoutId])).toEqual([
       ["lower_back", 5, "pain", "id1", null, null],
@@ -153,5 +162,45 @@ describe("logLines", () => {
   });
   it("says since today on the day it started", () => {
     expect(logLines(log, [neck], new Date(2026, 11, 9, 12)).sub).toBe("Since today");
+  });
+});
+
+describe("an Unwell log", () => {
+  const unwell = draft({ kind: "unwell", severity: "coming_down", status: "ongoing" });
+
+  it("stores its severity and no spots or cause", () => {
+    const { log, pain } = bodyLogRows(unwell, ids());
+    expect([log.kind, log.severity, log.cause, pain]).toEqual(["unwell", "coming_down", null, []]);
+  });
+
+  it("drops a severity from every other kind", () => {
+    expect(bodyLogRows(draft({ severity: "sick" }), ids()).log.severity).toBeNull();
+  });
+
+  it("lists as Unwell with how bad, without spots", () => {
+    const { log } = bodyLogRows(unwell, ids());
+    expect(logLines(log, [], new Date(2026, 11, 10, 12))).toEqual({
+      icon: "unwell",
+      title: "Unwell · Coming down with something",
+      sub: "Since yesterday",
+    });
+    expect(logLines({ ...log, severity: null }, [], new Date(2026, 11, 10, 12)).title).toBe(
+      "Unwell"
+    );
+  });
+});
+
+describe("since", () => {
+  const today = new Date(2026, 11, 12, 9);
+  it("turns a chip into a day, keeping Earlier's picked day", () => {
+    expect(sinceDate("today", today, "x")).toBe("2026-12-12");
+    expect(sinceDate("yesterday", today, "x")).toBe("2026-12-11");
+    expect(sinceDate("two_days", today, "x")).toBe("2026-12-10");
+    expect(sinceDate("earlier", today, "2026-12-01")).toBe("2026-12-01");
+  });
+  it("turns a day back into its chip", () => {
+    expect(
+      ["2026-12-12", "2026-12-11", "2026-12-10", "2026-12-01"].map(d => sinceOf(d, today))
+    ).toEqual(["today", "yesterday", "two_days", "earlier"]);
   });
 });

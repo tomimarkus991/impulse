@@ -103,7 +103,12 @@ export default function ProgressScreen() {
               onReveal={y => scroll.current?.scrollTo({ y: daysY.current + y - 8, animated: true })}
             />
           </View>
-          <WeekVolumeCard sets={data.sets} exercises={data.exercises} now={now} />
+          <WeekVolumeCard
+            sets={data.sets}
+            exercises={data.exercises}
+            credits={data.credits}
+            now={now}
+          />
           <BalanceBar push={data.volume.push} pull={data.volume.pull} />
           <View onLayout={e => (listY.current = e.nativeEvent.layout.y)}>
             <ExerciseList

@@ -2,6 +2,7 @@ import type { ExerciseKind } from "../db/types";
 import { formatSeconds } from "./formatTarget";
 import type { SegmentDraft } from "./types";
 import { formatKm } from "./run";
+import { isActivity } from "./activityClock";
 
 /** `skipped`: skipped this once; it holds its row but counts as neither done nor planned */
 type FlowSet = { warmup: boolean; skipped?: boolean };
@@ -10,6 +11,9 @@ type FlowExercise = {
   status: string;
   plannedSets: number;
   sets: FlowSet[];
+  /** A duration or distance exercise logs one set when its clock ends (see activityClock) */
+  exercise?: { kind: string };
+  timed?: boolean;
 };
 
 /** One row on a card: a confirmed set, or a planned row showing ghost `ghostIndex`. */
@@ -42,9 +46,13 @@ export const exerciseRows = (sets: FlowSet[], ghostCount: number): CardRow[] => 
   });
 };
 
+/** The sets planned: an activity is one, whatever its routine says, even when added today */
+const plannedOf = (we: FlowExercise) =>
+  we.exercise && isActivity(we.exercise.kind, we.timed) ? 1 : we.plannedSets;
+
 /** Done once its confirmed work sets reach the plan. Exercises added in the session never auto-complete. */
 export const isDone = (we: FlowExercise) =>
-  we.status !== "skipped" && we.plannedSets > 0 && workSets(we) >= we.plannedSets;
+  we.status !== "skipped" && plannedOf(we) > 0 && workSets(we) >= plannedOf(we);
 
 export type CardState = "open" | "done" | "skipped";
 
@@ -113,7 +121,7 @@ export const workoutProgress = (exercises: FlowExercise[]) => {
     const skipped = we.sets.filter(s => s.skipped).length;
     const work = workSets(we) - skipped;
     done += work;
-    planned += Math.max(we.plannedSets - skipped, work);
+    planned += Math.max(plannedOf(we) - skipped, work);
   }
   return { done, planned, ratio: planned ? done / planned : 0 };
 };

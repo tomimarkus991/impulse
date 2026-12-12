@@ -2,12 +2,14 @@ import { and, asc, eq, inArray, min, ne, notInArray } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import type { BandUse } from "./types";
 import {
+  eventsTable,
   workoutExercisesTable,
   workoutSetSegmentsTable,
   workoutSetsTable,
   workoutsTable,
 } from "./schema";
 import type { ProgressSet } from "../workout/progress/types";
+import { TIMER_CREDITS, type TimerCredit } from "../workout/progress/timerCredits";
 import type { Outcome } from "../workout/progress/chart";
 import type { WorkoutSource } from "../workout/source";
 
@@ -115,6 +117,25 @@ export const loadFirstWorkoutAt = async (): Promise<string | null> => {
       )
     );
   return r?.at ?? null;
+};
+
+/**
+ * Finished timer runs of the routines in TIMER_CREDITS: they have no sets, so they count toward
+ * the weekly volume by their routine's credit instead.
+ */
+export const loadTimerCredits = async (): Promise<TimerCredit[]> => {
+  const rows = await db
+    .select({ title: eventsTable.title, at: workoutsTable.startedAt })
+    .from(workoutsTable)
+    .innerJoin(eventsTable, eq(eventsTable.id, workoutsTable.eventId))
+    .where(
+      and(
+        eq(workoutsTable.status, "finished"),
+        eq(workoutsTable.source, "timer"),
+        inArray(eventsTable.title, Object.keys(TIMER_CREDITS))
+      )
+    );
+  return rows.map(r => ({ startedAt: r.at, ...TIMER_CREDITS[r.title] }));
 };
 
 /**

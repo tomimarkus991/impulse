@@ -5,6 +5,7 @@ import {
   loadFirstWorkoutAt,
   loadIllness,
   loadProgressSets,
+  loadTimerCredits,
   loadWorkoutDays,
 } from "./progressHistory";
 
@@ -18,3 +19,4 @@ export const cachedEquipment = cachedUntilChange(loadEquipment);
 export const cachedIllness = cachedUntilChange(loadIllness);
 export const cachedFirstWorkoutAt = cachedUntilChange(loadFirstWorkoutAt);
 export const cachedWorkoutDays = cachedUntilChange(loadWorkoutDays);
+export const cachedTimerCredits = cachedUntilChange(loadTimerCredits);

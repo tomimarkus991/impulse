@@ -4,11 +4,14 @@ import {
   deleteBodyLog,
   loadBodyLogDates,
   loadBodyRows,
+  loadUnwellLogs,
+  loadUnwellOffer,
   loadDayLogs,
   loadOngoing,
   markGone,
   onBodyLogChange,
   saveBodyLog,
+  saveUnwell,
 } from "../bodyLog";
 import { loadDayPain, saveDayPain } from "../pain";
 import { painTable, presetsTable, workoutsTable } from "../schema";
@@ -208,5 +211,36 @@ describe("body log db", () => {
     const ids = (await loadBodyRows("2026-05-01")).map(r => r.logId);
     expect(ids).toContain(ongoing);
     expect(ids).not.toContain(gone);
+  });
+
+  it("updates the ongoing Unwell log instead of adding a second", async () => {
+    const now = new Date(2026, 6, 12, 9);
+    const first = saveUnwell({ date: "2026-07-11", severity: "a_bit_off", status: "ongoing" }, now);
+    const second = saveUnwell({ date: "2026-07-10", severity: "sick", status: "gone" }, now);
+    expect(second).toBe(first);
+    const logs = (await loadUnwellLogs()).filter(l => l.id === first);
+    expect(logs).toEqual([
+      { id: first, date: "2026-07-10", status: "gone", goneOn: "2026-07-12", severity: "sick" },
+    ]);
+    expect(painRowsOf(first)).toEqual([]);
+    // Gone now, so the next one is a new log
+    const third = saveUnwell({ date: "2026-07-12", severity: "sick", status: "ongoing" }, now);
+    expect(third).not.toBe(first);
+    deleteBodyLog(first);
+    deleteBodyLog(third);
+  });
+
+  it("leaves Unwell out of the calendar's plaster and hands", async () => {
+    const id = saveUnwell({ date: "2026-06-05", severity: "sick", status: "gone" });
+    const dates = await loadBodyLogDates("2026-06-01", "2026-06-30");
+    expect(dates.has("2026-06-05")).toBe(false);
+    deleteBodyLog(id);
+  });
+
+  it("offers a lighter workout from an ongoing Unwell log", async () => {
+    const now = new Date(2026, 5, 20, 9);
+    const id = saveUnwell({ date: "2026-06-19", severity: "a_bit_off", status: "ongoing" }, now);
+    expect((await loadUnwellOffer("w-now", now))?.offered[0]).toBe("minimum");
+    deleteBodyLog(id);
   });
 });

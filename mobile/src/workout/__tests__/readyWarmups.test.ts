@@ -7,8 +7,12 @@ import {
   pickWarmup,
   READY_WARMUPS,
   readyWarmup,
+  sheetStart,
+  suggestReason,
   warmupFor,
   warmupMinutes,
+  warmupsIn,
+  warmupsInLine,
   type WarmupMatchItem,
 } from "../readyWarmups";
 import { repsToSeconds } from "../timedRows";
@@ -174,4 +178,55 @@ describe("addedWarmup", () => {
 
 it("has the library names the drills were picked by", () => {
   expect(byName.get("Hip Bridge Hold")?.id).toBe(readyWarmup("legs").drills[5].exerciseId);
+});
+
+describe("warmupsIn", () => {
+  const ids = (key: Parameters<typeof readyWarmup>[0]) =>
+    readyWarmup(key).drills.map(d => d.exerciseId);
+
+  it("counts a warm-up once all its drills are in Warm-up", () => {
+    expect(warmupsIn(ids("pull"))).toEqual(["pull"]);
+    expect(warmupsIn(ids("pull").slice(1))).toEqual([]);
+  });
+
+  it("finds several, in the list's order, when two are in", () => {
+    expect(warmupsIn([...ids("legs"), ...ids("general")])).toEqual(["general", "legs"]);
+  });
+
+  it("ignores drills the phone doesn't have, but never counts an empty warm-up", () => {
+    const [deleted, ...rest] = ids("pull");
+    const library = new Set(READY_WARMUPS.flatMap(w => w.drills.map(d => d.exerciseId)));
+    library.delete(deleted);
+    expect(warmupsIn(rest, library)).toEqual(["pull"]);
+    expect(warmupsIn([], new Set())).toEqual([]);
+  });
+});
+
+describe("warmupsInLine", () => {
+  it("names one or several", () => {
+    expect(warmupsInLine(["pull"])).toBe("Pull warm-up is in");
+    expect(warmupsInLine(["pull", "legs"])).toBe("Pull + Legs warm-ups are in");
+  });
+});
+
+describe("suggestReason", () => {
+  it("says which group most of the routine is, with its exercises", () => {
+    expect(suggestReason(PULL, "pull")).toBe(
+      "Suggested: most of this routine is pulling (Reverse deadlift, Explosive pull-up and 1 more)"
+    );
+  });
+
+  it("calls General a mix", () => {
+    expect(suggestReason([item("Pull-up", "vertical_pull")], "general", "workout")).toBe(
+      "Suggested: this workout is a mix (Pull-up)"
+    );
+  });
+});
+
+describe("sheetStart", () => {
+  it("opens on the suggestion until it is in, then on the first one not in", () => {
+    expect(sheetStart("pull", [])).toBe("pull");
+    expect(sheetStart("pull", ["pull"])).toBe("general");
+    expect(sheetStart("general", ["general", "legs"])).toBe("push");
+  });
 });

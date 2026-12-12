@@ -59,6 +59,9 @@ import m0054 from './0054_body_log.sql';
 import m0055 from './0055_target_changed_at.sql';
 import m0056 from './0056_classy_wendell_rand.sql';
 import m0057 from './0057_body_log_massage.sql';
+import m0058 from './0058_body_log_unwell.sql';
+import m0059 from './0059_timer_mobility.sql';
+import m0060 from './0060_timer_dedupe.sql';
 
   export default {
     journal,
@@ -120,7 +123,10 @@ m0053,
 m0054,
 m0055,
 m0056,
-m0057
+m0057,
+m0058,
+m0059,
+m0060
     }
   }
   

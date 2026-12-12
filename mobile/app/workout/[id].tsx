@@ -51,19 +51,29 @@ import { EndWorkoutSheet } from "../../src/components/workout/EndWorkoutSheet";
 import { FinishDock, FINISH_DOCK_HEIGHT } from "../../src/components/workout/FinishDock";
 import { Toast, UNDO_MS, WorkoutToast } from "../../src/components/workout/WorkoutToast";
 import { Storage } from "expo-sqlite/kv-store";
-import { ReadyWarmupCard, WARMUP_ORANGE } from "../../src/components/warmups/ReadyWarmupCard";
+import {
+  ReadyWarmupCard,
+  ReadyWarmupInRow,
+  WARMUP_ORANGE,
+} from "../../src/components/warmups/ReadyWarmupCard";
 import { useWarmupTimer } from "../../src/components/warmupTimer/useWarmupTimer";
 import { WarmupBar } from "../../src/components/warmupTimer/WarmupBar";
 import { WarmupPlayer } from "../../src/components/warmupTimer/WarmupPlayer";
 import { buildSteps, rowSeconds, secondsLeft } from "../../src/workout/warmupTimer/queue";
 import { ReadyWarmupSheet } from "../../src/components/warmups/ReadyWarmupSheet";
+import { SpotWarmupCard, useSpotWarmupHidden } from "../../src/components/warmups/SpotWarmupCard";
+import { useBodyRows } from "../../src/hooks/useBodyRows";
+import { soreAgo, soreSpots } from "../../src/workout/spotWarmups";
 import {
   missingDrills,
   pickWarmup,
   readyWarmup,
+  sheetStart,
+  suggestReason,
   warmupFor,
   warmupMinutes,
-  type ReadyWarmupKey,
+  warmupsIn,
+  warmupsInLine,
   type WarmupDrill,
 } from "../../src/workout/readyWarmups";
 import { CHEERS, NEW_EXERCISE_CHEERS, cheerAt } from "../../src/workout/cheers";
@@ -164,10 +174,12 @@ import {
   versionStep,
   VERSIONS,
   workoutVersion,
-  type LightVersion,
   type WorkoutVersion,
 } from "../../src/workout/lightVersion";
 import { setWorkoutVersion } from "../../src/db/lightVersion";
+import { saveUnwell } from "../../src/db/bodyLog";
+import { mergeOffers } from "../../src/workout/unwellOffer";
+import { useUnwellOffer } from "../../src/components/workout/useUnwellOffer";
 import {
   LightVersionOffer,
   type LightOption,
@@ -212,6 +224,16 @@ import {
   workoutProgress,
 } from "../../src/workout/sessionFlow";
 import {
+  elapsedSec,
+  isActivity,
+  loggedSeconds,
+  pauseClock,
+  resumeClock,
+  startClock,
+  type ActivityClock,
+} from "../../src/workout/activityClock";
+import { runDraft } from "../../src/workout/run";
+import {
   cardAbove,
   joinCardAbove,
   moveCard,
@@ -219,11 +241,7 @@ import {
   takeOutOfSuperset,
   ungroup,
 } from "../../src/workout/templateLayout";
-import {
-  isStyleTag,
-  serializeSetTags,
-  tagsOnConfirm,
-} from "../../src/workout/setTags";
+import { isStyleTag, serializeSetTags, tagsOnConfirm } from "../../src/workout/setTags";
 import { lastWorkSets } from "../../src/workout/vsLast";
 import { exerciseRegions } from "../../src/workout/guardrails/regions";
 import type { HistoryEntry, SetDraft } from "../../src/workout/types";
@@ -559,10 +577,12 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         detail.exercises.map(we => {
           const bump = activeBumpByWe.get(we.id);
           // Rows changed in the set editor but not logged yet replace their ghosts
-          return [
-            we.id,
-            applyPlannedDrafts(bump ? bump.rows : startByWe.get(we.id)!.rows, we.plannedDrafts),
-          ];
+          const rows = applyPlannedDrafts(
+            bump ? bump.rows : startByWe.get(we.id)!.rows,
+            we.plannedDrafts
+          );
+          // An activity logs one set when its clock ends, so the rest timer sees one row
+          return [we.id, isActivity(we.exercise.kind, we.timed) ? rows.slice(0, 1) : rows];
         })
       ),
     [detail.exercises, startByWe, activeBumpByWe]
@@ -668,16 +688,25 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   );
   /** The readiness answer that offers a light version (Wrecked or Tired), until one is picked */
   const [lightOffer, setLightOffer] = useState<number | null>(null);
+  const unwell = useUnwellOffer(workout.id, isActive);
+  // Unwell and a rough readiness answer share one offer
+  const offerWords = useMemo(
+    () =>
+      mergeOffers(
+        unwell.offer,
+        lightOffer == null ? null : lightOffer <= 1 ? ["minimum", "lighter"] : ["lighter"]
+      ),
+    [unwell.offer, lightOffer]
+  );
   const lightOptions = useMemo((): LightOption[] => {
-    if (lightOffer == null) return [];
-    const offered: LightVersion[] = lightOffer <= 1 ? ["minimum", "lighter"] : ["lighter"];
-    return offered.map(v => ({
+    if (!offerWords) return [];
+    return offerWords.offered.map(v => ({
       version: v,
       title: VERSIONS.find(o => o.value === v)!.label,
       rule: VERSIONS.find(o => o.value === v)!.rule,
       example: versionExample(versionExercises, v),
     }));
-  }, [lightOffer, versionExercises]);
+  }, [offerWords, versionExercises]);
   /** Switches the sets still to do to `next`; the toast's Undo puts the version before back */
   const switchVersion = (next: WorkoutVersion, title?: string) => {
     const before = version;
@@ -962,6 +991,15 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   /** Each card's top inside the list (under the hero), by its first member's id */
   const cardTops = useRef(new Map<string, number>());
+  /** The light version offer's top inside the list, while it shows */
+  const offerTop = useRef<number | null>(null);
+  /** Set when Unwell is saved mid-workout and the offer isn't laid out yet: it scrolls once it is */
+  const scrollToOffer = useRef(false);
+  const scrollOfferIntoView = (top: number) =>
+    scrollRef.current?.scrollTo({
+      y: Math.max(0, heroHeight + top - insets.top - SLIM_BAR_HEIGHT - 12),
+      animated: true,
+    });
   /** After a move in the ••• menu: scroll so the moved card sits just under the slim bar */
   const scrollToCard = (exerciseId: string) =>
     // After the cards have glided to their new places (GLIDE is 450 ms)
@@ -1145,23 +1183,26 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
 
   /**
    * Logs a new set, or changes `setId`. `warmupRest` is set for a warm-up planned by the warm-up
-   * box: it rests that long, where a warm-up marked by hand rests not at all.
+   * box: it rests that long, where a warm-up marked by hand rests not at all. `noRest` is for an
+   * ended activity clock: climbing or a run needs no rest timer after it.
    */
   const save = async (
     we: SessionExercise,
     draft: SetDraft,
     setId?: string,
-    warmupRest?: number
+    warmupRest?: number,
+    noRest = false
   ) => {
     const loadStyle = we.exercise.loadStyle as LoadStyle;
+    let newId: string | undefined;
     if (setId) {
       updateSet(setId, draft, loadStyle, workout.bodyweightKg);
     } else {
       // Worked out before the confirm, from the sets as they were
-      const rest = restAfterLog(we, draft, warmupRest);
+      const rest = noRest ? null : restAfterLog(we, draft, warmupRest);
       // The rest timer that ran before this set, if it belongs to this exercise or its superset
       const restSec = restForSet(takeLastRest(), we.id, detail.exercises);
-      confirmSet(we.id, draft, loadStyle, workout.bodyweightKg, restSec);
+      newId = confirmSet(we.id, draft, loadStyle, workout.bodyweightKg, restSec);
       if (rest) {
         await startRestTimer(rest.seconds, we.id, rest.text);
         // Once per workout: a muted phone skips the beeps, so say so instead of failing quietly
@@ -1177,6 +1218,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     }
     setEditing(null);
     reload();
+    return newId;
   };
 
   const guard = (action: () => void) => {
@@ -1205,6 +1247,44 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     } catch {}
   };
   const [readySheet, setReadySheet] = useState(false);
+
+  /**
+   * The running activity clock (a duration or distance exercise), one per workout. Kept in storage
+   * as times, so it carries on while the app is closed.
+   */
+  const activityKey = `activityClock:workout:${workout.id}`;
+  const [storedClock, setStoredClock] = useState<ActivityClock | null>(() => {
+    try {
+      return JSON.parse(Storage.getItemSync(activityKey) ?? "null");
+    } catch {
+      return null;
+    }
+  });
+  const setActivityClock = (c: ActivityClock | null) => {
+    setStoredClock(c);
+    try {
+      if (c) Storage.setItemSync(activityKey, JSON.stringify(c));
+      else Storage.removeItemSync(activityKey);
+    } catch {}
+  };
+  // A clock whose exercise was removed or already logged is left behind
+  const activityWe = storedClock
+    ? detail.exercises.find(
+        e => e.id === storedClock.workoutExerciseId && !e.sets.some(s => !s.warmup && !s.skipped)
+      )
+    : undefined;
+  const activityClock = activityWe ? storedClock : null;
+  /** End: a duration logs its minutes; a run logs its time, then asks km and heart rate */
+  const endActivity = async (we: SessionExercise, clock: ActivityClock) => {
+    const seconds = loggedSeconds(we.exercise.kind, elapsedSec(clock, Date.now()));
+    setActivityClock(null);
+    const draft = runDraft(null, seconds, null);
+    const setId = await save(we, draft, undefined, undefined, true);
+    // The time is in already: closing the sheet keeps it
+    if (we.exercise.kind === "distance" && setId) setEditing({ we, setId, draft });
+  };
+  const body = useBodyRows();
+  const spotHidden = useSpotWarmupHidden(`spotWarmupHidden:workout:${workout.id}`);
   const exerciseById = useMemo(() => new Map(exercises.map(e => [e.id, e])), [exercises]);
   const readyItems = detail.exercises.flatMap(we => {
     const e = exerciseById.get(we.exerciseId);
@@ -1216,17 +1296,34 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     ready,
     detail.exercises.map(we => we.exerciseId)
   );
+  // Ready warm-ups already in today's Warm-up (from the routine or added here): once one is, the
+  // card gives way to a status row and the auto-pick's missing drills aren't offered again
+  const readyIn = warmupsIn(
+    detail.exercises.filter(we => we.section === "warmup").map(we => we.exerciseId),
+    exerciseById
+  );
   // Before any work set: a warm-up after the main work has started is too late to suggest
-  const showReady =
+  const beforeWork =
     editable &&
     workout.status !== "finished" &&
-    !readyHidden &&
-    readyMissing.length > 0 &&
     readyItems.some(i => i.section !== "warmup") &&
     !detail.exercises.some(
       we => we.section !== "warmup" && we.sets.some(s => !s.skipped && !s.warmup)
     );
-  const addReady = (key: ReadyWarmupKey, drills: WarmupDrill[]) =>
+  const canSuggest = beforeWork && !readyHidden;
+  // Gentle drills for spots sore lately, at most two cards; Not now hides one for this workout
+  const sore =
+    beforeWork && body
+      ? soreSpots(body.rows, body.now, {
+          library: exerciseById,
+          haveIds: detail.exercises.map(we => we.exerciseId),
+          hidden: spotHidden.isHidden,
+        }).slice(0, 2)
+      : [];
+  const showReady = canSuggest && !readyIn.length && readyMissing.length > 0;
+  const showReadyIn = canSuggest && readyIn.length > 0;
+  // For a ready warm-up ("Pull warm-up") and a sore spot's drills ("Traps / neck drills")
+  const addReady = (title: string, drills: WarmupDrill[]) =>
     guard(() => {
       if (!drills.length) return;
       const snapshot = snapshotSession(workout.id);
@@ -1238,7 +1335,6 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         }))
       );
       reload();
-      const title = readyWarmup(key).title;
       setToast({
         id: toastId.current++,
         title: `${title} added`,
@@ -1249,7 +1345,11 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           onPress: () => {
             restoreSession(snapshot);
             reload();
-            setToast({ id: toastId.current++, title: "Undone", detail: `${title} is out again` });
+            setToast({
+              id: toastId.current++,
+              title: "Undone",
+              detail: `${title} ${title.endsWith("drills") ? "are" : "is"} out again`,
+            });
           },
         },
       });
@@ -1296,6 +1396,32 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     );
 
   const handlers: CardHandlers = {
+    onActivityStart: we =>
+      guard(() => {
+        const start = () => setActivityClock(startClock(we.id, Date.now()));
+        if (!activityWe || !activityClock || activityWe.id === we.id) return start();
+        // One clock at a time: the running one ends first
+        const other = activityWe.exercise.name.toLowerCase();
+        Alert.alert(
+          `${activityWe.exercise.name} is still going`,
+          `End ${other} and start ${we.exercise.name.toLowerCase()}?`,
+          [
+            { text: "Cancel", style: "cancel" },
+            {
+              text: `End ${other}`,
+              onPress: async () => {
+                await endActivity(activityWe, activityClock);
+                start();
+              },
+            },
+          ]
+        );
+      }),
+    onActivityPause: () =>
+      guard(() => activityClock && setActivityClock(pauseClock(activityClock, Date.now()))),
+    onActivityResume: () =>
+      guard(() => activityClock && setActivityClock(resumeClock(activityClock, Date.now()))),
+    onActivityEnd: we => guard(() => activityClock && endActivity(we, activityClock)),
     // Read only, so no guard: it works on a finished or paused workout as is
     onInfo: we => setInfoFor(we.exercise),
     onConfirmGhost: (we, ghost) => guard(() => save(we, ghost)),
@@ -1623,14 +1749,32 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
               </View>
             )}
             {isActive && version === "full" && lightOptions.some(o => o.example) && (
-              <View className="mb-4">
+              <View
+                className="mb-4"
+                onLayout={e => {
+                  offerTop.current = e.nativeEvent.layout.y;
+                  // Saved Unwell from a skipped set: bring its offer into view
+                  if (!scrollToOffer.current) return;
+                  scrollToOffer.current = false;
+                  scrollOfferIntoView(e.nativeEvent.layout.y);
+                }}
+              >
                 <LightVersionOffer
                   options={lightOptions}
+                  title={offerWords?.title}
+                  sub={offerWords?.sub}
                   onUse={v => {
+                    // Answered: it doesn't come back on this workout. Left unanswered, it stays
+                    unwell.markShown();
                     setLightOffer(null);
+                    unwell.clear();
                     switchVersion(v, "Light version on");
                   }}
-                  onKeep={() => setLightOffer(null)}
+                  onKeep={() => {
+                    unwell.markShown();
+                    setLightOffer(null);
+                    unwell.clear();
+                  }}
                 />
               </View>
             )}
@@ -1639,7 +1783,10 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
               const state = states.get(id) ?? "open";
               const header = members[0].section !== lastSection ? members[0].section : null;
               // The ready warm-up closes the Warm-up section: right before the first other card
-              const readyHere = showReady && members[0].section !== "warmup" && !readyShown;
+              const readyHere =
+                (showReady || showReadyIn || sore.length > 0) &&
+                members[0].section !== "warmup" &&
+                !readyShown;
               const noWarmupSection = readyHere && lastSection === null;
               if (readyHere) readyShown = true;
               lastSection = members[0].section;
@@ -1656,20 +1803,40 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                           {SECTION_LABEL.warmup}
                         </P>
                       )}
-                      <ReadyWarmupCard
-                        warmup={ready}
-                        forText={warmupFor(readyItems, readyKey)}
-                        minutes={warmupMinutes(ready, eid => exerciseById.get(eid))}
-                        drills={readyMissing.length}
-                        addTitle="Add to today"
-                        onAdd={() => addReady(readyKey, readyMissing)}
-                        onSee={() => setReadySheet(true)}
-                        onHide={hideReady}
-                      />
+                      {sore.map(spot => (
+                        <View key={spot.warmup.key} className="pb-3">
+                          <SpotWarmupCard
+                            spot={spot}
+                            ago={soreAgo(spot, body!.now)}
+                            exerciseById={exerciseById}
+                            onAdd={() =>
+                              addReady(`${spot.warmup.label} drills`, spot.warmup.drills)
+                            }
+                            onHide={() => spotHidden.hide(spot.warmup.key)}
+                          />
+                        </View>
+                      ))}
+                      {showReady ? (
+                        <ReadyWarmupCard
+                          warmup={ready}
+                          forText={warmupFor(readyItems, readyKey)}
+                          minutes={warmupMinutes(ready, eid => exerciseById.get(eid))}
+                          drills={readyMissing.length}
+                          addTitle="Add to today"
+                          onAdd={() => addReady(ready.title, readyMissing)}
+                          onSee={() => setReadySheet(true)}
+                          onHide={hideReady}
+                        />
+                      ) : showReadyIn ? (
+                        <ReadyWarmupInRow
+                          line={warmupsInLine(readyIn)}
+                          onAddAnother={() => setReadySheet(true)}
+                        />
+                      ) : null}
                     </View>
                   )}
                   {header && (
-                    <View className="flex-row items-center justify-between pb-2 pl-9">
+                    <View className="flex-row flex-wrap items-center justify-between gap-y-2 pb-2 pl-9">
                       <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">
                         {SECTION_LABEL[header as keyof typeof SECTION_LABEL] ?? header}
                       </P>
@@ -1721,6 +1888,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                     handlers={handlers}
                     onToggle={() => toggle(id)}
                     freshId={freshId}
+                    activityClock={activityClock}
                     onCelebrated={() =>
                       setCelebrating(c => {
                         const next = new Set(c);
@@ -1955,12 +2123,14 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
 
       {readySheet && (
         <ReadyWarmupSheet
-          initial={readyKey}
+          initial={sheetStart(readyKey, readyIn)}
+          suggested={readyKey}
+          reason={suggestReason(readyItems, readyKey, "workout")}
           exercises={exercises}
           haveIds={detail.exercises.map(we => we.exerciseId)}
           onAdd={(key, drills) => {
             setReadySheet(false);
-            addReady(key, drills);
+            addReady(readyWarmup(key).title, drills);
           }}
           onClose={() => setReadySheet(false)}
         />
@@ -2067,6 +2237,16 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             setSkippedSetReason(skipWhy, skip);
             setSkipWhy(null);
             reload();
+          }}
+          onUnwell={u => {
+            // The set stays a plain skip; the feeling goes to the Body log
+            saveUnwell(u);
+            setSkipWhy(null);
+            unwell.saved(u);
+            // The offer sits above the cards: scroll to it now if it shows, else once it does
+            if (offerTop.current != null && lightOptions.some(o => o.example))
+              scrollOfferIntoView(offerTop.current);
+            else scrollToOffer.current = true;
           }}
         />
       )}

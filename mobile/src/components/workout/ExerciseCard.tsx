@@ -80,7 +80,9 @@ import { GuardrailLine } from "../guardrails/GuardrailLine";
 import { P } from "../P";
 import { Lip } from "../ui/Lip";
 import { cardLift, RealButton } from "../ui/RealButton";
+import { ActivityPanel, ACTIVITY_GREEN, GoingLabel } from "./ActivityPanel";
 import { BandChip } from "./BandChip";
+import { isActivity, type ActivityClock } from "../../workout/activityClock";
 import { Confetti } from "./Confetti";
 
 export type CardHandlers = {
@@ -129,6 +131,11 @@ export type CardHandlers = {
   onWarmupStep: (we: SessionExercise) => void;
   /** ✓ on a planned warm-up; `last` is the final one, before the first working set */
   onConfirmWarmup: (we: SessionExercise, draft: SetDraft, last: boolean) => void;
+  /** A duration or distance exercise's clock (see ActivityPanel) */
+  onActivityStart: (we: SessionExercise) => void;
+  onActivityPause: (we: SessionExercise) => void;
+  onActivityResume: (we: SessionExercise) => void;
+  onActivityEnd: (we: SessionExercise) => void;
 };
 
 const GREEN = "#30D158";
@@ -1033,11 +1040,17 @@ const MemberHeader = ({
   bump,
   guard,
   target,
+  activity = false,
+  going = false,
 }: {
   we: SessionExercise;
   tag?: string;
   editable: boolean;
   h: CardHandlers;
+  /** A duration or distance exercise: no sets or targets, just its clock */
+  activity?: boolean;
+  /** Its clock is running, or "paused" */
+  going?: boolean | "paused";
   /** The progression bump line, while it applies and wasn't undone */
   bump?: string;
   /** A guardrail fix's line ("60% · 2 sets, +12 kg"), while it applies and wasn't undone */
@@ -1094,27 +1107,30 @@ const MemberHeader = ({
         </Pressable>
       )}
     </View>
+    {going && <GoingLabel paused={going === "paused"} />}
     {/* Sets, target and rest only: each set row shows its own kg and bands. A goal range leads in blue */}
-    <P className="text-sm text-[#a1a1a6]">
-      {goalText(we.exercise.kind as ExerciseKind, we.targetMin, we.targetMax) ? (
-        <>
-          <P className="text-[15px]" fontFamily="Rubik-SemiBold" style={{ color: GOAL_BLUE }}>
-            {goalText(we.exercise.kind as ExerciseKind, we.targetMin, we.targetMax)}
-          </P>
-          {` · ${formatTarget(we.exercise.kind as ExerciseKind, we.plannedSets, null, null, we.restSec, undefined, we.timed && we.exercise.perSide)}`}
-        </>
-      ) : (
-        formatTarget(
-          we.exercise.kind as ExerciseKind,
-          we.plannedSets,
-          we.targetMin,
-          we.targetMax,
-          we.restSec,
-          undefined,
-          we.timed && we.exercise.perSide
-        )
-      )}
-    </P>
+    {!activity && (
+      <P className="text-sm text-[#a1a1a6]">
+        {goalText(we.exercise.kind as ExerciseKind, we.targetMin, we.targetMax) ? (
+          <>
+            <P className="text-[15px]" fontFamily="Rubik-SemiBold" style={{ color: GOAL_BLUE }}>
+              {goalText(we.exercise.kind as ExerciseKind, we.targetMin, we.targetMax)}
+            </P>
+            {` · ${formatTarget(we.exercise.kind as ExerciseKind, we.plannedSets, null, null, we.restSec, undefined, we.timed && we.exercise.perSide)}`}
+          </>
+        ) : (
+          formatTarget(
+            we.exercise.kind as ExerciseKind,
+            we.plannedSets,
+            we.targetMin,
+            we.targetMax,
+            we.restSec,
+            undefined,
+            we.timed && we.exercise.perSide
+          )
+        )}
+      </P>
+    )}
     {bump && (
       <View className="flex-row flex-wrap items-center gap-x-2">
         <P className="text-sm" style={{ color: GREEN }}>
@@ -1137,7 +1153,7 @@ const MemberHeader = ({
     {guard && (
       <GuardrailLine text={guard} onUndo={editable ? () => h.onUndoGuardrail(we) : undefined} />
     )}
-    {target?.kind === "hint" && we.status !== "skipped" && (
+    {target?.kind === "hint" && we.status !== "skipped" && !activity && (
       <TargetBox we={we} line={target} h={h} />
     )}
     {target?.kind === "used" && (
@@ -1257,14 +1273,15 @@ const TileButton = ({
   );
 };
 
-/** Room left at the end of a tile's name for its two buttons */
-const TILE_BUTTONS_ROOM = "\u2003".repeat(6);
 /** Room at the start of a tile's name for its tag badge */
 const TILE_TAG_ROOM = "\u2003\u2003\u2002";
+/** Width the − / + buttons take at the end of the name's last line: 2 × 30 + gap, inset, spacing */
+const TILE_BUTTONS_WIDTH = 72;
 
 /**
  * A superset's sets: a tile per exercise with its tag and name (up to two lines) and − / +
- * buttons at the end of the last line.
+ * buttons at the end of the last line. When that line has no room left for them, they get a row
+ * of their own under the name, so a long name never runs under them.
  */
 const SupersetSetTile = ({
   we,
@@ -1278,23 +1295,15 @@ const SupersetSetTile = ({
   removable: boolean;
   onAdd: () => void;
   onRemove: () => void;
-}) => (
-  <View
-    className="relative px-2.5 py-2 rounded-xl bg-[#2c2c2b] min-h-[68px]"
-    style={{ flexBasis: "47%", flexGrow: 1 }}
-  >
-    {/* The tag badge, as on the rows; the name leaves room for it at the start of its first line */}
-    <View className="absolute items-center justify-center px-1.5 h-6 rounded-md bg-[#3a3a39] left-2.5 top-[9px]">
-      <P className="text-[12px]" fontFamily="Rubik-SemiBold">
-        {tag}
-      </P>
-    </View>
-    <P className="text-[14px] leading-[26px]" numberOfLines={2}>
-      <P className="text-transparent">{TILE_TAG_ROOM}</P>
-      {we.exercise.name}
-      <P className="text-transparent">{TILE_BUTTONS_ROOM}</P>
-    </P>
-    <View className="absolute flex-row gap-1.5 right-1.5 bottom-1.5">
+}) => {
+  const [nameWidth, setNameWidth] = useState(0);
+  const [lastLine, setLastLine] = useState<{ width: number; count: number } | null>(null);
+  const ownRow =
+    !!lastLine &&
+    nameWidth > 0 &&
+    (lastLine.count > 2 || nameWidth - lastLine.width < TILE_BUTTONS_WIDTH);
+  const buttons = (
+    <>
       <TileButton
         icon="remove"
         rgb="255,105,97"
@@ -1308,9 +1317,40 @@ const SupersetSetTile = ({
         label={`Add a set of ${we.exercise.name}`}
         onPress={onAdd}
       />
+    </>
+  );
+  return (
+    <View
+      className="relative px-2.5 py-2 rounded-xl bg-[#2c2c2b] min-h-[68px]"
+      style={{ flexBasis: "47%", flexGrow: 1 }}
+    >
+      {/* The tag badge, as on the rows; the name leaves room for it at the start of its first line */}
+      <View className="absolute items-center justify-center px-1.5 h-6 rounded-md bg-[#3a3a39] left-2.5 top-[9px]">
+        <P className="text-[12px]" fontFamily="Rubik-SemiBold">
+          {tag}
+        </P>
+      </View>
+      <P
+        className="text-[14px] leading-[26px]"
+        numberOfLines={2}
+        onLayout={e => setNameWidth(e.nativeEvent.layout.width)}
+        onTextLayout={e => {
+          const lines = e.nativeEvent.lines;
+          const last = lines[Math.min(lines.length, 2) - 1];
+          if (last) setLastLine({ width: last.width, count: lines.length });
+        }}
+      >
+        <P className="text-transparent">{TILE_TAG_ROOM}</P>
+        {we.exercise.name}
+      </P>
+      {ownRow ? (
+        <View className="flex-row gap-1.5 self-end -mr-1 mt-1">{buttons}</View>
+      ) : (
+        <View className="absolute flex-row gap-1.5 right-1.5 bottom-1.5">{buttons}</View>
+      )}
     </View>
-  </View>
-);
+  );
+};
 
 /**
  * One timeline entry: an exercise, or a superset as one card with its rows in the order performed.
@@ -1385,6 +1425,7 @@ export const ExerciseCard = ({
   onCelebrated,
   freshId = null,
   warmupByExercise,
+  activityClock = null,
 }: {
   members: SessionExercise[];
   state: CardState;
@@ -1418,6 +1459,8 @@ export const ExerciseCard = ({
   onCelebrated: () => void;
   /** The workout_exercise that just got a row with + Set: its last row glows */
   freshId?: string | null;
+  /** The running activity clock, whichever card it belongs to */
+  activityClock?: ActivityClock | null;
 }) => {
   /** The row − Set is sliding out, as "memberId:rowIndex" */
   const [leaving, setLeaving] = useState<string | null>(null);
@@ -1427,6 +1470,10 @@ export const ExerciseCard = ({
   const group = members.length > 1 ? members[0].supersetGroup : null;
   // A member a guardrail skipped (spec 5), for the collapsed line's Undo
   const guardSkipped = members.find(m => routineCounts(m).guardrailSkip);
+  // A lone duration or distance exercise: a clock in place of set rows (a superset keeps its rows)
+  const activity =
+    !group && isActivity(members[0].exercise.kind, members[0].timed) ? members[0] : null;
+  const clock = activity && activityClock?.workoutExerciseId === activity.id ? activityClock : null;
   const tagOf = (we: SessionExercise) =>
     group ? `${group}${members.findIndex(m => m.id === we.id) + 1}` : undefined;
   const ghostsOf = (we: SessionExercise) => ghostsByExercise.get(we.id) ?? [];
@@ -1564,7 +1611,12 @@ export const ExerciseCard = ({
             layout={CARD_GLIDE}
             onLayout={e => (cardHeight.current = e.nativeEvent.layout.height)}
             className="gap-3 p-4 rounded-[18px] bg-[#222221]"
-            style={[cardLift, hold != null && { minHeight: hold }]}
+            style={[
+              cardLift,
+              hold != null && { minHeight: hold },
+              // A running activity's card is outlined in green
+              clock && { borderWidth: 2, borderColor: ACTIVITY_GREEN, padding: 14 },
+            ]}
           >
             {members.map((we, i) => {
               const box = editable && we.status !== "skipped" ? warmupByExercise.get(we.id) : null;
@@ -1579,108 +1631,124 @@ export const ExerciseCard = ({
                     guard={guardLineByExercise.get(we.id)}
                     target={editable ? targetLineByExercise.get(we.id) : undefined}
                     onCollapse={state !== "open" && i === 0 ? onToggle : undefined}
+                    activity={!!activity}
+                    going={!clock ? false : clock.pausedAt != null ? "paused" : true}
                   />
                   {box && <WarmupBoxView we={we} box={box} bandNames={bandNames} h={handlers} />}
                 </React.Fragment>
               );
             })}
+            {activity && activity.status !== "skipped" && (
+              <ActivityPanel
+                we={activity}
+                clock={clock}
+                editable={editable}
+                onStart={() => handlers.onActivityStart(activity)}
+                onPause={() => handlers.onActivityPause(activity)}
+                onResume={() => handlers.onActivityResume(activity)}
+                onEnd={() => handlers.onActivityEnd(activity)}
+                onEdit={(setId, draft) => handlers.onOpenRow(activity, { setId, draft })}
+              />
+            )}
             {/* Rows already there when the card opens or closes don't animate; added and removed ones do */}
-            <LayoutAnimationConfig skipEntering skipExiting>
-              <View className="gap-1.5">
-                {order
-                  ? roundGroups.map(({ round, rows }, i) => {
-                      const open = isRoundOpen(rounds, round);
-                      return (
-                        // Each round glides into place while one above opens or folds
-                        <Animated.View
-                          key={`round-${round}`}
-                          layout={CARD_GLIDE}
-                          className="gap-1.5"
-                        >
-                          {/* A round whose only row is leaving takes its heading along */}
-                          <RowMotion
-                            fresh={false}
-                            leaving={rows.every(o => leaving === keyOf(o.memberId, o.row))}
+            {!activity && (
+              <LayoutAnimationConfig skipEntering skipExiting>
+                <View className="gap-1.5">
+                  {order
+                    ? roundGroups.map(({ round, rows }, i) => {
+                        const open = isRoundOpen(rounds, round);
+                        return (
+                          // Each round glides into place while one above opens or folds
+                          <Animated.View
+                            key={`round-${round}`}
+                            layout={CARD_GLIDE}
+                            className="gap-1.5"
                           >
-                            <RoundHeader
-                              round={round + 1}
-                              first={i === 0}
-                              done={rows.every(o => {
-                                const m = members.find(x => x.id === o.memberId)!;
-                                return m.status === "skipped" || o.row < m.sets.length;
-                              })}
-                              current={round === currentRound}
-                              open={open}
-                              onToggle={() => setRoundsState(toggleRound(rounds, round))}
-                            />
-                          </RowMotion>
-                          {open && (
-                            <Animated.View
-                              entering={ROUND_IN}
-                              exiting={ROUND_OUT}
-                              className="gap-1.5"
+                            {/* A round whose only row is leaving takes its heading along */}
+                            <RowMotion
+                              fresh={false}
+                              leaving={rows.every(o => leaving === keyOf(o.memberId, o.row))}
                             >
-                              {rows.map(r => {
-                                const we = members.find(m => m.id === r.memberId)!;
-                                const row = rowsCache.get(we.id)![r.row];
-                                return (
-                                  <RowMotion
-                                    key={`${r.memberId}-${r.row}`}
-                                    fresh={isFresh(we, row)}
-                                    leaving={isLeaving(we, row)}
-                                  >
-                                    <SetRow
-                                      we={we}
-                                      row={row}
-                                      ghost={ghostFor(we, row)}
-                                      target={targetFor(we, row)}
-                                      lastWork={lastByExercise.get(we.id) ?? []}
-                                      lastRests={lastRestsByExercise.get(we.id) ?? []}
-                                      tag={r.tag}
-                                      name={we.exercise.name}
-                                      outlined={editable && next === r}
-                                      color={color}
-                                      bandNames={bandNames}
-                                      bandsById={bandsById}
-                                      exerciseNames={exerciseNames}
-                                      editable={editable && we.status !== "skipped"}
-                                      bumped={bumpedFor(we, row)}
-                                      h={handlers}
-                                    />
-                                  </RowMotion>
-                                );
-                              })}
-                            </Animated.View>
-                          )}
-                        </Animated.View>
-                      );
-                    })
-                  : rowsCache.get(members[0].id)!.map(row => (
-                      <RowMotion
-                        key={row.index}
-                        fresh={isFresh(members[0], row)}
-                        leaving={isLeaving(members[0], row)}
-                      >
-                        <SetRow
-                          we={members[0]}
-                          row={row}
-                          ghost={ghostFor(members[0], row)}
-                          target={targetFor(members[0], row)}
-                          lastWork={lastByExercise.get(members[0].id) ?? []}
-                          lastRests={lastRestsByExercise.get(members[0].id) ?? []}
-                          outlined={false}
-                          color={color}
-                          bandNames={bandNames}
-                          bandsById={bandsById}
-                          exerciseNames={exerciseNames}
-                          editable={editable && members[0].status !== "skipped"}
-                          bumped={bumpedFor(members[0], row)}
-                          h={handlers}
-                        />
-                      </RowMotion>
-                    ))}
-              </View>
-            </LayoutAnimationConfig>
+                              <RoundHeader
+                                round={round + 1}
+                                first={i === 0}
+                                done={rows.every(o => {
+                                  const m = members.find(x => x.id === o.memberId)!;
+                                  return m.status === "skipped" || o.row < m.sets.length;
+                                })}
+                                current={round === currentRound}
+                                open={open}
+                                onToggle={() => setRoundsState(toggleRound(rounds, round))}
+                              />
+                            </RowMotion>
+                            {open && (
+                              <Animated.View
+                                entering={ROUND_IN}
+                                exiting={ROUND_OUT}
+                                className="gap-1.5"
+                              >
+                                {rows.map(r => {
+                                  const we = members.find(m => m.id === r.memberId)!;
+                                  const row = rowsCache.get(we.id)![r.row];
+                                  return (
+                                    <RowMotion
+                                      key={`${r.memberId}-${r.row}`}
+                                      fresh={isFresh(we, row)}
+                                      leaving={isLeaving(we, row)}
+                                    >
+                                      <SetRow
+                                        we={we}
+                                        row={row}
+                                        ghost={ghostFor(we, row)}
+                                        target={targetFor(we, row)}
+                                        lastWork={lastByExercise.get(we.id) ?? []}
+                                        lastRests={lastRestsByExercise.get(we.id) ?? []}
+                                        tag={r.tag}
+                                        name={we.exercise.name}
+                                        outlined={editable && next === r}
+                                        color={color}
+                                        bandNames={bandNames}
+                                        bandsById={bandsById}
+                                        exerciseNames={exerciseNames}
+                                        editable={editable && we.status !== "skipped"}
+                                        bumped={bumpedFor(we, row)}
+                                        h={handlers}
+                                      />
+                                    </RowMotion>
+                                  );
+                                })}
+                              </Animated.View>
+                            )}
+                          </Animated.View>
+                        );
+                      })
+                    : rowsCache.get(members[0].id)!.map(row => (
+                        <RowMotion
+                          key={row.index}
+                          fresh={isFresh(members[0], row)}
+                          leaving={isLeaving(members[0], row)}
+                        >
+                          <SetRow
+                            we={members[0]}
+                            row={row}
+                            ghost={ghostFor(members[0], row)}
+                            target={targetFor(members[0], row)}
+                            lastWork={lastByExercise.get(members[0].id) ?? []}
+                            lastRests={lastRestsByExercise.get(members[0].id) ?? []}
+                            outlined={false}
+                            color={color}
+                            bandNames={bandNames}
+                            bandsById={bandsById}
+                            exerciseNames={exerciseNames}
+                            editable={editable && members[0].status !== "skipped"}
+                            bumped={bumpedFor(members[0], row)}
+                            h={handlers}
+                          />
+                        </RowMotion>
+                      ))}
+                </View>
+              </LayoutAnimationConfig>
+            )}
             {editable && group && (
               <View className="flex-row flex-wrap gap-1.5">
                 {members
@@ -1702,7 +1770,7 @@ export const ExerciseCard = ({
                   })}
               </View>
             )}
-            {editable && !group && (
+            {editable && !group && !activity && (
               <View className="flex-row gap-4">
                 {members
                   .filter(m => m.status !== "skipped")

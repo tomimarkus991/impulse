@@ -66,6 +66,7 @@ const CONTROLS = {
       <Rect x={18} y={7} width={5.5} height={18} rx={2.2} />
     </G>
   ),
+  stop: (c: string) => <Rect x={8.5} y={8.5} width={15} height={15} rx={3} fill={c} />,
   /** A filled circle with an ✕, for clearing a field */
   clear: (c: string) => (
     <G>
@@ -655,6 +656,34 @@ const OBJECTS = {
         <Path d="M9.2 6.3a3.8 3.8 0 0 1 7.6 0c-1.5-1.6-4.8-2-7.6 0z" fill={c} />
         <Path d="M6.5 19.5L7.8 13.5Q13 10.8 18.2 13.5L19.5 19.5z" fill={a} />
         <Path d="M8.8 13.8L11.8 20.5M17.2 13.8L14.2 20.5" stroke={b} strokeWidth={2.6} {...S} />
+      </G>
+    ),
+  },
+  unwell: {
+    // Blanket and tea: someone wrapped up with a mug, for feeling unwell rather than a hurt spot
+    tones: ["#64D2FF", "#f5c9a8", "#8E8E93", "#E5E5E7"],
+    draw: ({ a, b, c, ink }) => (
+      <G>
+        <Path d="M4 30L6 17Q13 11 20 17L22 30z" fill={a} />
+        <Path d="M7.5 15.5Q13 6 18.5 15.5" fill="none" stroke={a} strokeWidth={3} />
+        <Circle cx={13} cy={12} r={4.4} fill={b} />
+        <Path d="M8.6 12a4.4 4.4 0 0 1 8.8 0c-1.7-1.9-5.6-2.3-8.8 0z" fill={c} />
+        <Path
+          d="M9 21l4 3 4-3"
+          stroke="#b3e9ff"
+          strokeWidth={1.4}
+          fill="none"
+          strokeLinecap="round"
+        />
+        <Rect x={20} y={20} width={7.5} height={8} rx={1.8} fill={ink} />
+        <Path d="M27.5 22.2h1a1.8 1.8 0 0 1 0 3.6h-1" stroke={ink} strokeWidth={1.6} fill="none" />
+        <Path
+          d="M22 18q-1-1.5 0-3M25.3 18q-1-1.5 0-3"
+          stroke={c}
+          strokeWidth={1.4}
+          fill="none"
+          strokeLinecap="round"
+        />
       </G>
     ),
   },

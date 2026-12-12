@@ -1,7 +1,7 @@
 import { Icon } from "../ui/Icon";
 import React, { useState } from "react";
 import { Pressable, TextInput, useWindowDimensions, View } from "react-native";
-import { matchesQuery } from "../../workout/exerciseSearch";
+import { scoredMatches } from "../../workout/exerciseSearch";
 import { bestText, headlineBest, when } from "../../workout/progress/format";
 import type { Best } from "../../workout/progress/records";
 import type { ProgressExercise } from "../../workout/progress/types";
@@ -30,12 +30,18 @@ export const ExerciseList = ({
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
   const { height } = useWindowDimensions();
-  const rows = [...best.entries()]
-    .flatMap(([id, b]) => {
-      const exercise = exercises.get(id);
-      return exercise && matchesQuery(exercise.name, query) ? [{ exercise, b }] : [];
-    })
-    .sort((x, y) => y.b.lastTrained.localeCompare(x.b.lastTrained));
+  const trained = [...best.entries()].flatMap(([id, b]) => {
+    const exercise = exercises.get(id);
+    return exercise ? [{ name: exercise.name, exercise, b }] : [];
+  });
+  // While searching, the closest names first (as in the picker), then last trained
+  const rows = scoredMatches(trained, query)
+    .sort(
+      (x, y) =>
+        (query.trim() ? x.score - y.score : 0) ||
+        y.item.b.lastTrained.localeCompare(x.item.b.lastTrained)
+    )
+    .map(s => s.item);
 
   return (
     // While searching, the list keeps a screen of height, so few results don't pull the field down

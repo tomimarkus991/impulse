@@ -42,11 +42,11 @@ const label = (r: BodyRow) => cap(spotLabel(r as PainSpot));
  * Rows the user felt: pain from any source, and feels-off logs. Protect and a skipped
  * exercise's off are reasons to skip, not something felt (spec §1.6).
  */
-const felt = (r: BodyRow) =>
+export const felt = (r: BodyRow) =>
   r.reason == null || r.reason === "pain" || (r.reason === "off" && r.logId != null);
 
 const isOff = (r: BodyRow) => r.reason === "off";
-const isOngoing = (r: BodyRow) => r.logId != null && r.logStatus === "ongoing";
+export const isOngoing = (r: BodyRow) => r.logId != null && r.logStatus === "ongoing";
 
 const recent = (rows: BodyRow[], now: Date, { keepOngoing = false } = {}) => {
   const from = ymd(subDays(now, WEEKS_8));

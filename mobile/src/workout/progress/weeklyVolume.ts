@@ -1,6 +1,7 @@
 import { addWeeks, startOfWeek } from "date-fns";
 import { PATTERNS } from "../../db/types";
 import type { ProgressExercise, ProgressSet } from "./types";
+import type { TimerCredit } from "./timerCredits";
 
 const PUSH = ["vertical_push", "horizontal_push"];
 const PULL = ["vertical_pull", "horizontal_pull"];
@@ -16,22 +17,32 @@ export type PatternRow = { pattern: string; thisWeek: number; avg: number };
 export const weeklyVolume = (
   sets: ProgressSet[],
   exercises: Map<string, ProgressExercise>,
-  now: Date
+  now: Date,
+  credits: TimerCredit[] = []
 ) => {
   const thisStart = monday(now).getTime();
   const nextStart = addWeeks(monday(now), 1).getTime();
   const fourBack = addWeeks(monday(now), -4).getTime();
   const counts = new Map<string, { thisWeek: number; before: number }>();
+  const add = (pattern: string, t: number, weight: number) => {
+    const c = counts.get(pattern) ?? { thisWeek: 0, before: 0 };
+    if (t >= thisStart) c.thisWeek += weight;
+    else c.before += weight;
+    counts.set(pattern, c);
+  };
   for (const s of sets) {
     if (s.source === "log") continue;
     const pattern = exercises.get(s.exerciseId)?.pattern;
     if (!pattern) continue;
     const t = Date.parse(s.startedAt);
     if (t < fourBack || t >= nextStart) continue;
-    const c = counts.get(pattern) ?? { thisWeek: 0, before: 0 };
-    if (t >= thisStart) c.thisWeek++;
-    else c.before++;
-    counts.set(pattern, c);
+    add(pattern, t, 1);
+  }
+  // Timer runs with no sets, counted by their routine's credit (workout/progress/timerCredits)
+  for (const c of credits) {
+    const t = Date.parse(c.startedAt);
+    if (t < fourBack || t >= nextStart) continue;
+    add(c.pattern, t, c.weight);
   }
   const rows: PatternRow[] = PATTERNS.flatMap(p => {
     const c = counts.get(p);

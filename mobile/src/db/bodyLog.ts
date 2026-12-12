@@ -1,12 +1,21 @@
-import { and, asc, eq, gte, inArray, lt, lte, or } from "drizzle-orm";
+import { addDays } from "date-fns";
+import { and, asc, eq, gte, inArray, lt, lte, ne, or } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import { rescheduleBodyLogReminders } from "../notifications/bodyLogNotifications";
 import { markDataChanged } from "../sync/upload";
-import { bodyLogRows, goneUpdate, type BodyLogDraft, type Lasted } from "../workout/bodyLog";
+import {
+  bodyLogRows,
+  goneUpdate,
+  type BodyLogDraft,
+  type BodyLogStatus,
+  type Lasted,
+  type Severity,
+} from "../workout/bodyLog";
 import type { BodyRow } from "../workout/bodySpots";
 import { entryOfRow, type PainEntry } from "../workout/pain";
 import { newId } from "./ids";
-import { ymd } from "../workout/guardrails/history";
+import { fromYmd, ymd } from "../workout/guardrails/history";
+import { UNWELL_RECENT_DAYS, unwellOffer, type UnwellLog } from "../workout/unwellOffer";
 import { bodyLogTable, painTable, presetsTable, workoutsTable } from "./schema";
 import type { SelectBodyLog } from "./types";
 
@@ -45,6 +54,31 @@ export const saveBodyLog = (draft: BodyLogDraft, id?: string, now = new Date()) 
   });
   changed();
   return log.id;
+};
+
+export type UnwellInput = { date: string; severity: Severity; status: BodyLogStatus };
+
+/** Saves feeling unwell, into the ongoing Unwell log when there is one, so there is never a second */
+export const saveUnwell = (u: UnwellInput, now = new Date()) => {
+  const open = db
+    .select()
+    .from(bodyLogTable)
+    .where(and(eq(bodyLogTable.kind, "unwell"), eq(bodyLogTable.status, "ongoing")))
+    .get();
+  return saveBodyLog(
+    {
+      date: u.date,
+      kind: "unwell",
+      spots: [],
+      cause: null,
+      note: open?.note ?? "",
+      status: u.status,
+      lasted: null,
+      severity: u.severity,
+    },
+    open?.id,
+    now
+  );
 };
 
 /** Closes a log still ongoing; an old notification can't overwrite one already gone */
@@ -102,7 +136,7 @@ export const loadOngoing = async (date?: string) =>
 export const loadBodyLog = async (id: string) =>
   (await withSpots(await db.select().from(bodyLogTable).where(eq(bodyLogTable.id, id))))[0] ?? null;
 
-/** What the calendar marks on a day: a plaster for pain or feeling off, hands for a massage */
+/** What the calendar marks on a day: a plaster for pain or feeling off, hands for a massage; Unwell marks event pills instead (loadUnwellLogs) */
 export type BodyLogMark = { pain: boolean; massage: boolean };
 
 /** Days in [from, to] a log started on, with the marks the calendar shows for them */
@@ -114,11 +148,47 @@ export const loadBodyLogDates = async (from: string, to: string) => {
   const marks = new Map<string, BodyLogMark>();
   for (const r of rows) {
     const mark = marks.get(r.date) ?? { pain: false, massage: false };
+    if (r.kind === "unwell") continue;
     if (r.kind === "massage") mark.massage = true;
     else mark.pain = true;
     marks.set(r.date, mark);
   }
   return marks;
+};
+
+const unwellColumns = {
+  id: bodyLogTable.id,
+  date: bodyLogTable.date,
+  status: bodyLogTable.status,
+  goneOn: bodyLogTable.goneOn,
+  severity: bodyLogTable.severity,
+};
+
+/** Every Unwell log, for the calendar's marks and the lighter workout offer */
+export const loadUnwellLogs = async (): Promise<UnwellLog[]> =>
+  db.select(unwellColumns).from(bodyLogTable).where(eq(bodyLogTable.kind, "unwell"));
+
+/**
+ * The lighter workout offer due at the start of `workoutId`, from the Unwell logs, the days of
+ * the other workouts trained since the oldest of them, and the calendar's recent Sick days
+ */
+export const loadUnwellOffer = async (workoutId: string, now = new Date()) => {
+  const logs = await loadUnwellLogs();
+  const recent = ymd(addDays(now, -UNWELL_RECENT_DAYS));
+  const oldest = logs.reduce((min, l) => (l.date < min ? l.date : min), recent);
+  // startedAt is UTC: a day earlier keeps a workout started just after local midnight
+  const since = ymd(addDays(fromYmd(oldest), -1));
+  const rows = await db
+    .select({ status: workoutsTable.status, startedAt: workoutsTable.startedAt })
+    .from(workoutsTable)
+    .where(and(ne(workoutsTable.id, workoutId), gte(workoutsTable.startedAt, since)));
+  const day = (r: { startedAt: string }) => ymd(new Date(r.startedAt));
+  return unwellOffer({
+    logs,
+    sickDays: rows.filter(r => r.status === "sick").map(day),
+    workoutDays: rows.filter(r => r.status === "finished" || r.status === "active").map(day),
+    today: now,
+  });
 };
 
 /** Pain rows since `from` (and every row of a log still ongoing) with their log's state and their workout's title, for the Body section */

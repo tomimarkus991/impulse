@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { TextInput, View } from "react-native";
-import { deleteBodyLog, saveBodyLog, type LoggedBody } from "../../db/bodyLog";
+import { deleteBodyLog, saveBodyLog, saveUnwell, type LoggedBody } from "../../db/bodyLog";
 import {
   CAUSES,
   CAUSE_LABEL,
@@ -24,6 +24,7 @@ import { SlidingTabs } from "../ui/SlidingTabs";
 import { PainPicker } from "../workout/PainPicker";
 import { Chips } from "./Chips";
 import { MassageForm } from "./MassageForm";
+import { UNWELL_TEAL, UnwellForm, useUnwellDraft } from "./UnwellForm";
 
 const Label = ({ children }: { children: string }) => (
   <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">{children}</P>
@@ -31,8 +32,9 @@ const Label = ({ children }: { children: string }) => (
 
 /**
  * Pain or a "feels off" spot outside a workout: where, what caused it, and whether it is still
- * there; or a massage: where, its type and intensity. `editing` opens an existing log, with a
- * Delete under Save.
+ * there; a massage: where, its type and intensity; or feeling unwell: since when, how bad and
+ * whether it is still there, with no spot. `editing` opens an existing log, with a Delete under
+ * Save.
  */
 export const BodyLogSheet = ({
   date,
@@ -62,10 +64,21 @@ export const BodyLogSheet = ({
     (log?.massageType as MassageType | null) ?? null
   );
   const [intensity, setIntensity] = useState(log?.intensity ?? DEFAULT_INTENSITY);
+  const unwell = useUnwellDraft(log?.kind === "unwell" ? log : undefined);
   const off = kind === "off";
   const massage = kind === "massage";
+  const isUnwell = kind === "unwell";
 
   const save = () => {
+    if (isUnwell) {
+      if (!unwell.input) return;
+      // A new one goes into the Unwell log still ongoing, as from a skipped set
+      if (log) saveBodyLog({ ...unwell.input, kind, spots: [], cause: null, note, lasted }, log.id);
+      else saveUnwell(unwell.input);
+      onSaved?.();
+      onClose();
+      return;
+    }
     saveBodyLog(
       {
         date: log?.date ?? date,
@@ -94,6 +107,7 @@ export const BodyLogSheet = ({
           { value: "pain", label: "Pain", icon: "pain" },
           { value: "off", label: "Feels off", icon: "off" },
           { value: "massage", label: "Massage", icon: "massage" },
+          { value: "unwell", label: "Unwell", icon: "unwell" },
         ]}
         value={kind}
         onChange={k => {
@@ -102,7 +116,9 @@ export const BodyLogSheet = ({
         }}
       />
 
-      {massage ? (
+      {isUnwell ? (
+        <UnwellForm draft={unwell} />
+      ) : massage ? (
         <MassageForm
           spots={spots}
           onSpots={setSpots}
@@ -166,7 +182,9 @@ export const BodyLogSheet = ({
         </>
       )}
 
-      {massage ? (
+      {isUnwell ? (
+        <RealButton title="Save" color={UNWELL_TEAL} disabled={!unwell.input} onPress={save} />
+      ) : massage ? (
         <RealButton title="Save massage" disabled={spots.length === 0} onPress={save} />
       ) : (
         <RealButton variant="success" title="Save" disabled={spots.length === 0} onPress={save} />

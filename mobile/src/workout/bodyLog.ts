@@ -1,4 +1,4 @@
-import { differenceInCalendarDays, format } from "date-fns";
+import { addDays, differenceInCalendarDays, format } from "date-fns";
 import type { IconName } from "../components/ui/Icon";
 import type { SelectBodyLog, SelectPain } from "../db/types";
 import { fromYmd, ymd } from "./guardrails/history";
@@ -26,8 +26,42 @@ export const LASTED_LABEL: Record<Lasted, string> = {
   days: "Days",
 };
 
-export type BodyLogKind = "pain" | "off" | "massage";
+export type BodyLogKind = "pain" | "off" | "massage" | "unwell";
 export type BodyLogStatus = "ongoing" | "gone";
+
+/** How unwell: an Unwell log's only detail besides since when and whether it is still there */
+export const SEVERITIES = ["a_bit_off", "coming_down", "sick"] as const;
+export type Severity = (typeof SEVERITIES)[number];
+export const SEVERITY_LABEL: Record<Severity, string> = {
+  a_bit_off: "A bit off",
+  coming_down: "Coming down with something",
+  sick: "Sick",
+};
+
+/** "Since" as chips; Earlier picks a date */
+export const SINCE = ["today", "yesterday", "two_days", "earlier"] as const;
+export type Since = (typeof SINCE)[number];
+export const SINCE_LABEL: Record<Since, string> = {
+  today: "Today",
+  yesterday: "Yesterday",
+  two_days: "2 days ago",
+  earlier: "Earlier…",
+};
+const SINCE_DAYS: Record<Exclude<Since, "earlier">, number> = {
+  today: 0,
+  yesterday: 1,
+  two_days: 2,
+};
+
+/** The day a Since chip means; Earlier keeps the picked `date` */
+export const sinceDate = (since: Since, today: Date, date: string) =>
+  since === "earlier" ? date : ymd(addDays(today, -SINCE_DAYS[since]));
+
+/** The chip a start day shows as: Earlier for anything before 2 days ago */
+export const sinceOf = (date: string, today: Date): Since => {
+  const days = differenceInCalendarDays(today, fromYmd(date));
+  return days <= 0 ? "today" : days === 1 ? "yesterday" : days === 2 ? "two_days" : "earlier";
+};
 
 /** What the log sheet edits; spots of a feels-off log or a massage have score 0 */
 export type BodyLogDraft = {
@@ -42,11 +76,14 @@ export type BodyLogDraft = {
   massageType?: MassageType | null;
   /** A massage's 1–5; dropped for pain and feels off */
   intensity?: number | null;
+  /** An Unwell log's; dropped for every other kind */
+  severity?: Severity | null;
 };
 
 /**
  * The log row and its spots' pain rows; `id` keeps an edited log's id. A massage is done when
- * logged: it has no cause and is saved gone, so it never asks whether it is still there.
+ * logged: it has no cause and is saved gone, so it never asks whether it is still there. Unwell
+ * has no spots and no cause, only how bad.
  */
 export const bodyLogRows = (
   d: BodyLogDraft,
@@ -54,21 +91,26 @@ export const bodyLogRows = (
   id: string = newId()
 ): { log: SelectBodyLog; pain: SelectPain[] } => {
   const massage = d.kind === "massage";
+  const unwell = d.kind === "unwell";
   const status = massage ? "gone" : d.status;
   return {
     log: {
       id,
       date: d.date,
       kind: d.kind,
-      cause: massage ? null : d.cause,
+      cause: massage || unwell ? null : d.cause,
       note: d.note.trim() || null,
       status,
       lasted: status === "gone" && !massage ? d.lasted : null,
       goneOn: null,
       massageType: massage ? (d.massageType ?? null) : null,
       intensity: massage ? (d.intensity ?? null) : null,
+      severity: unwell ? (d.severity ?? null) : null,
     },
-    pain: painRows(d.spots, { date: d.date, logId: id, reason: d.kind }, newId),
+    pain:
+      d.kind === "unwell"
+        ? []
+        : painRows(d.spots, { date: d.date, logId: id, reason: d.kind }, newId),
   };
 };
 
@@ -101,13 +143,16 @@ const massageLines = (log: SelectBodyLog, spots: PainEntry[]): LogLines => {
 };
 
 /**
- * A list row: the kind's icon and "Neck 5 · Cracked a joint" over "Since yesterday" /
- * "Lasted hours · gone"
+ * A list row: the kind's icon and "Neck 5 · Cracked a joint" (or "Unwell · Sick") over "Since
+ * yesterday" / "Lasted hours · gone"
  */
 export const logLines = (log: SelectBodyLog, spots: PainEntry[], now: Date): LogLines => {
   if (log.kind === "massage") return massageLines(log, spots);
   const off = log.kind === "off";
-  const names = spots.map(s => cap(painSpotLabel(s)) + (off ? "" : ` ${s.score}`)).join(", ");
+  const unwell = log.kind === "unwell";
+  const names = unwell
+    ? ["Unwell", SEVERITY_LABEL[log.severity as Severity]].filter(Boolean).join(" · ")
+    : spots.map(s => cap(painSpotLabel(s)) + (off ? "" : ` ${s.score}`)).join(", ");
   const cause = log.cause ? ` · ${CAUSE_LABEL[log.cause as Cause] ?? log.cause}` : "";
   const days = differenceInCalendarDays(now, fromYmd(log.date));
   const since = days <= 0 ? "today" : days === 1 ? "yesterday" : format(fromYmd(log.date), "d MMM");
@@ -117,5 +162,5 @@ export const logLines = (log: SelectBodyLog, spots: PainEntry[], now: Date): Log
         ? `Lasted ${LASTED_LABEL[log.lasted as Lasted].toLowerCase()} · gone`
         : "Gone"
       : `Since ${since}`;
-  return { icon: off ? "off" : "pain", title: `${names}${cause}`, sub };
+  return { icon: unwell ? "unwell" : off ? "off" : "pain", title: `${names}${cause}`, sub };
 };

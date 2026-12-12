@@ -71,7 +71,7 @@ describe("createBackup / parseBackup", () => {
   it.each([
     ["not JSON", "{oops"],
     ["another app", JSON.stringify({ app: "other", version: 1, events: [], presets: [] })],
-    ["a newer version", JSON.stringify({ app: "impulse", version: 8, events: [], presets: [] })],
+    ["a newer version", JSON.stringify({ app: "impulse", version: 9, events: [], presets: [] })],
     ["missing events", JSON.stringify({ app: "impulse", version: 1, presets: [] })],
     [
       "an event with a bad date",
@@ -240,7 +240,7 @@ describe("backup v2", () => {
   it("round-trips all workout tables", () => {
     const backup = createBackup([event], [preset], now, workoutData);
 
-    expect(backup.version).toBe(7);
+    expect(backup.version).toBe(8);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -439,7 +439,7 @@ describe("backup v3", () => {
       ],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(7);
+    expect(backup.version).toBe(8);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -501,7 +501,7 @@ describe("backup v4", () => {
       goals: [goalRow, { ...goalRow, id: "g2", archivedAt: "2026-12-08T10:00:00.000Z" }],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(7);
+    expect(backup.version).toBe(8);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -606,7 +606,7 @@ describe("backup v5", () => {
       ],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(7);
+    expect(backup.version).toBe(8);
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed).toEqual(backup);
     expect(parsed.workoutExercises[0].guardrail).toBe('{"key":"k"}');
@@ -656,6 +656,7 @@ const logRow: SelectBodyLog = {
   goneOn: null,
   massageType: null,
   intensity: null,
+  severity: null,
 };
 const logPain = {
   id: "p1",
@@ -690,7 +691,7 @@ describe("backup v6", () => {
       pain: [logPain],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(7);
+    expect(backup.version).toBe(8);
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed).toEqual(backup);
     expect(parsed.pain[0].logId).toBe("bl1");
@@ -757,7 +758,7 @@ describe("backup v7", () => {
       bodyLogs: [logRow, massage],
       pain: [logPain, massaged],
     });
-    expect(backup.version).toBe(7);
+    expect(backup.version).toBe(8);
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed).toEqual(backup);
     expect(parsed.bodyLogs[1]).toMatchObject({ massageType: "deep_tissue", intensity: 4 });
@@ -785,6 +786,49 @@ describe("backup v7", () => {
     const backup = createBackup([event], [preset], now, {
       ...emptyWorkoutData(),
       bodyLogs: [{ ...massage, ...change } as SelectBodyLog],
+    });
+    expect(() => parseBackup(JSON.stringify(backup))).toThrow(BackupError);
+  });
+});
+
+describe("backup v8", () => {
+  const unwell: SelectBodyLog = {
+    ...logRow,
+    id: "bl4",
+    kind: "unwell",
+    cause: null,
+    severity: "coming_down",
+  };
+
+  it("round-trips an Unwell log with its severity and no spots", () => {
+    const backup = createBackup([event], [preset], now, {
+      ...emptyWorkoutData(),
+      bodyLogs: [logRow, unwell],
+      pain: [logPain],
+    });
+    expect(backup.version).toBe(8);
+    const parsed = parseBackup(JSON.stringify(backup));
+    expect(parsed).toEqual(backup);
+    expect(parsed.bodyLogs[1]).toMatchObject({ kind: "unwell", severity: "coming_down" });
+  });
+
+  it("reads a v7 body log without severity as null", () => {
+    const v7 = JSON.parse(
+      JSON.stringify({
+        ...createBackup([event], [preset], now, { ...emptyWorkoutData(), bodyLogs: [logRow] }),
+        version: 7,
+      })
+    );
+    delete v7.bodyLogs[0].severity;
+    const parsed = parseBackup(JSON.stringify(v7));
+    expect(parsed.bodyLogs[0]).toEqual(logRow);
+    expect(parsed.sourceVersion).toBe(7);
+  });
+
+  it("rejects an unknown severity", () => {
+    const backup = createBackup([event], [preset], now, {
+      ...emptyWorkoutData(),
+      bodyLogs: [{ ...unwell, severity: "dying" }],
     });
     expect(() => parseBackup(JSON.stringify(backup))).toThrow(BackupError);
   });

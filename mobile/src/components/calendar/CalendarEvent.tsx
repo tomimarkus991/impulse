@@ -6,6 +6,7 @@ import { Lip } from "../ui/Lip";
 import { useEvent } from "../../hooks/EventContext";
 import { isRestPreset } from "../../utils/presets";
 import { isMissed, outcomeIcon, outcomeTag } from "../../workout/eventOutcome";
+import { ymd } from "../../workout/guardrails/history";
 import { resolveEventPreset } from "../../workout/planWorkout";
 import { pillReadiness, withReadinessLabel } from "../../workout/readiness";
 import { pillRpe, rpeInfo, withRpeLabel } from "../../workout/rpe";
@@ -18,7 +19,7 @@ interface Props extends SelectEvent {
 
 export const CalendarEvent = ({ onPress, ...event }: Props) => {
   const { id, color, title } = event;
-  const { workoutStatus, workoutReadiness, workoutRpe, presets } = useEvent();
+  const { workoutStatus, workoutReadiness, workoutRpe, presets, isUnwellDay } = useEvent();
   const textColor = color === "#eab308" ? "#121212" : "#FFFFFF";
   const status = workoutStatus.get(id);
   // Trained days look like planned ones; only a plan that didn't happen is struck through
@@ -30,8 +31,10 @@ export const CalendarEvent = ({ onPress, ...event }: Props) => {
   const readiness = pillReadiness(icon, readinessValue);
   const rpeValue = workoutRpe.get(id);
   const rpe = pillRpe(icon, rpeValue);
+  // A day under an Unwell log shows the blanket; sick or injured wins over it
+  const unwell = !icon && isUnwellDay(ymd(new Date(event.start)));
   // A pill with marks grows a little, so they sit over space instead of over the title
-  const hasMarks = !!icon || !!readiness || rpe != null;
+  const hasMarks = !!icon || unwell || !!readiness || rpe != null;
   return (
     <Pressable
       onPress={onPress}
@@ -70,6 +73,7 @@ export const CalendarEvent = ({ onPress, ...event }: Props) => {
             accessible={false}
           >
             {icon && <Icon name={icon} size={14} />}
+            {unwell && <Icon name="unwell" size={14} accessibilityLabel="Unwell" />}
             {readiness && (
               // A dark backing so the battery reads on any pill colour; below 16px its fill vanishes
               <View style={{ backgroundColor: "#121212", borderRadius: 4, padding: 1.5 }}>
