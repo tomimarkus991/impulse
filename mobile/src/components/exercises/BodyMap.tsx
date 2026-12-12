@@ -1,6 +1,16 @@
 import React, { memo, useId } from "react";
 import { View } from "react-native";
-import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, Rect, Stop } from "react-native-svg";
+import Svg, {
+  Circle,
+  ClipPath,
+  Defs,
+  G,
+  Line,
+  LinearGradient,
+  Path,
+  Rect,
+  Stop,
+} from "react-native-svg";
 import type { Area, Muscle } from "../../db/types";
 import { AREA_LABEL, MUSCLE_LABEL } from "../../workout/labels";
 import { isPainLit, TAG_COLOR, type PainSide, type PainSpot } from "../../workout/setTags";
@@ -34,6 +44,12 @@ const MIRROR = `translate(${BODY_WIDTH} 0) scale(-1 1)`;
 const NECK = "trapezius_neck" as const;
 /** The source art only rings the neck on the back; picking pain rings the throat too */
 const FRONT_NECK = { area: NECK, x: 330.26, y: 172 };
+/**
+ * The back of the neck, between the hairline and the traps: the art draws no muscle there, so a
+ * picked neck fills this in place of a ring on the traps
+ */
+const BACK_NECK =
+  "M289.6,135.5 C294,138.5 297.5,141.5 300.8,140.8 C310,138 320,131.3 330.26,131.3 C340.5,131.3 350.5,138 359.7,140.8 C363,141.5 366.5,138.5 370.9,135.5 L371.6,175.2 C371.9,178.3 375,182 386.3,189.9 C368,187.5 350,188 335,188.3 L325.5,188.3 C310,188 292,187.5 274.2,189.9 C285.5,182 288.6,178.3 288.9,175.2 Z";
 /** The bare neck between the head and the traps, which has no muscle of its own to tap */
 const NECK_TAP = { x: 290, y: 132, width: 80, height: 50 };
 
@@ -112,7 +128,14 @@ export const Figure = memo(function Figure({
   const jointsTappable = pain ? pain.joints : !!onToggleJoint;
   const showAllJoints = pain ? pain.joints : allJoints;
   const pathSides = musclePathSides(view);
-  const joints = pain && view === FRONT ? [...view.joints, FRONT_NECK] : view.joints;
+  // Picking muscles, the back shows a picked neck as a lit neck (BACK_NECK), not a ring
+  const backNeckLit = !!pain && view === BACK && jointLit(NECK, null);
+  const joints =
+    pain && view === FRONT
+      ? [...view.joints, FRONT_NECK]
+      : backNeckLit && !pain.joints
+        ? view.joints.filter(j => j.area !== NECK)
+        : view.joints;
   // The extras are drawn on the figure's left thigh, then mirrored onto its right
   const extrasFor = (side: PainSide | null) =>
     THIGH_EXTRAS.map(({ muscle, d }) => (
@@ -148,6 +171,16 @@ export const Figure = memo(function Figure({
           <ClipPath id={`right${id}`}>
             <Rect x={BODY_WIDTH / 2} y={0} width={BODY_WIDTH / 2} height={BODY_HEIGHT} />
           </ClipPath>
+          {/* Picking, each half of a muscle drawn across the middle is its own spot: a seam goes
+              down the middle of it, kept inside the muscle */}
+          {pain &&
+            view.muscles.map(({ d }, i) =>
+              pathSides[i] === null ? (
+                <ClipPath key={i} id={`mid${i}${id}`}>
+                  <Path d={d} />
+                </ClipPath>
+              ) : null
+            )}
         </Defs>
         {rim &&
           view.outline.map((d, i) => (
@@ -186,6 +219,22 @@ export const Figure = memo(function Figure({
             />
           )
         )}
+        {pain &&
+          view.muscles.map((_, i) =>
+            pathSides[i] === null ? (
+              <Line
+                key={`m${i}`}
+                pointerEvents="none"
+                x1={BODY_WIDTH / 2}
+                y1={0}
+                x2={BODY_WIDTH / 2}
+                y2={BODY_HEIGHT}
+                stroke={SEAM}
+                strokeWidth={3.5}
+                clipPath={`url(#mid${i}${id})`}
+              />
+            ) : null
+          )}
         {view.hands.map((d, i) => {
           const side = handSide(view, d);
           return (
@@ -203,6 +252,7 @@ export const Figure = memo(function Figure({
             <G transform={MIRROR}>{extrasFor(sideAt(view, BODY_WIDTH))}</G>
           </>
         )}
+        {backNeckLit && <Path pointerEvents="none" d={BACK_NECK} fill={PAIN_COLOR} />}
         {/* Drawn over the muscles, so on Android its closed shapes (around the glutes) would catch
             taps meant for them, fill or not */}
         {view.outline.map((d, i) => (
