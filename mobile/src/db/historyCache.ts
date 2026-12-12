@@ -1,7 +1,12 @@
 import { cachedUntilChange } from "./dataVersion";
 import { loadEquipment } from "./equipment";
 import { loadExercises } from "./exercises";
-import { loadIllness, loadProgressSets } from "./progressHistory";
+import {
+  loadFirstWorkoutAt,
+  loadIllness,
+  loadProgressSets,
+  loadWorkoutDays,
+} from "./progressHistory";
 
 /**
  * The history the Progress tab's hooks (progress, guardrails, achievements) share: read once after
@@ -11,3 +16,5 @@ export const cachedProgressSets = cachedUntilChange(loadProgressSets);
 export const cachedExercises = cachedUntilChange(loadExercises);
 export const cachedEquipment = cachedUntilChange(loadEquipment);
 export const cachedIllness = cachedUntilChange(loadIllness);
+export const cachedFirstWorkoutAt = cachedUntilChange(loadFirstWorkoutAt);
+export const cachedWorkoutDays = cachedUntilChange(loadWorkoutDays);

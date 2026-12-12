@@ -1,12 +1,13 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
   cachedEquipment,
   cachedExercises,
+  cachedFirstWorkoutAt,
   cachedIllness,
   cachedProgressSets,
+  cachedWorkoutDays,
 } from "../db/historyCache";
-import { loadFirstWorkoutAt, loadWorkoutDays } from "../db/progressHistory";
 import type { ExerciseKind, LoadStyle } from "../db/types";
 import type { Outcome } from "../workout/progress/chart";
 import { records } from "../workout/progress/records";
@@ -24,10 +25,16 @@ type Raw = {
   workoutStarts: string[];
 };
 
-/** Loads history whenever the screen gains focus, and runs the progress functions over it. */
+/**
+ * Loads history whenever the screen gains focus, and runs the progress functions over it. The
+ * loads are cached until the data changes; a visit that gets the same results back keeps the last
+ * data, so nothing is recomputed or re-rendered.
+ */
 export const useProgress = () => {
   const [raw, setRaw] = useState<Raw | null>(null);
   const [tick, setTick] = useState(0);
+  // What the last visit loaded, to tell whether anything changed since
+  const last = useRef<unknown[]>([]);
 
   useFocusEffect(
     useCallback(() => {
@@ -37,10 +44,14 @@ export const useProgress = () => {
         cachedExercises(),
         cachedEquipment(),
         cachedIllness(),
-        loadFirstWorkoutAt(),
-        loadWorkoutDays(),
-      ]).then(([sets, exercises, equipment, illness, firstWorkoutAt, workoutStarts]) => {
+        cachedFirstWorkoutAt(),
+        cachedWorkoutDays(),
+      ]).then(loaded => {
         if (!live) return;
+        if (loaded.length === last.current.length && loaded.every((v, i) => v === last.current[i]))
+          return;
+        last.current = loaded;
+        const [sets, exercises, equipment, illness, firstWorkoutAt, workoutStarts] = loaded;
         setRaw({
           sets: fillBodyweight(sets),
           exercises: new Map(

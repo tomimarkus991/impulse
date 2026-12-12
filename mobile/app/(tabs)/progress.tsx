@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, type ScrollViewInstance, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { P } from "../../src/components/P";
@@ -18,6 +18,7 @@ import { RealButton } from "../../src/components/ui/RealButton";
 import { useBodyRows } from "../../src/hooks/useBodyRows";
 import { useGuardrails } from "../../src/hooks/useGuardrails";
 import { useProgress } from "../../src/hooks/useProgress";
+import { ymd } from "../../src/workout/guardrails/history";
 
 export default function ProgressScreen() {
   const { data, reload } = useProgress();
@@ -32,13 +33,94 @@ export default function ProgressScreen() {
   const daysY = useRef(0);
   const open = (exerciseId: string) =>
     router.push({ pathname: "/progress/[exerciseId]", params: { exerciseId } });
-  const now = new Date();
+  // A new `now` only when the data or the day changes, so the cards below can be reused as they are
+  const today = ymd(new Date());
+  const now = useMemo(() => new Date(), [data, today]);
+  // The cards below the first screen mount a frame after the rest, so the tab shows sooner
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!data || ready) return;
+    const id = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(id);
+  }, [data, ready]);
   const bodyCard = body && (
     <BodyCard
       rows={body.rows}
       now={body.now}
       onOpen={key => router.push({ pathname: "/progress/body/[spot]", params: { spot: key } })}
     />
+  );
+
+  // Built once per data change: a refocus that re-renders the screen (guardrails, body rows)
+  // hands React the same elements, so these cards don't render again
+  const records = useMemo(
+    () =>
+      data && (
+        <RecordCards
+          events={data.events}
+          exercises={data.exercises}
+          bandNames={data.bandNames}
+          onOpen={open}
+        />
+      ),
+    [data]
+  );
+  const latest = useMemo(
+    () =>
+      data && (
+        <>
+          <LatestFeed
+            events={data.events}
+            exercises={data.exercises}
+            bandNames={data.bandNames}
+            now={now}
+            onOpen={open}
+            limit={4}
+          />
+          <StreakCard
+            workoutStarts={data.workoutStarts}
+            illness={data.illness}
+            now={now}
+            onRecordPress={(from, to) => setHeatFocus({ from, to, at: Date.now() })}
+          />
+        </>
+      ),
+    [data, now]
+  );
+  const below = useMemo(
+    () =>
+      !data ? null : !ready ? (
+        <BelowPlaceholder />
+      ) : (
+        <>
+          <View onLayout={e => (daysY.current = e.nativeEvent.layout.y)}>
+            <TrainingDaysCard
+              focus={heatFocus}
+              sets={data.sets}
+              workoutStarts={data.workoutStarts}
+              illness={data.illness}
+              now={now}
+              onReveal={y => scroll.current?.scrollTo({ y: daysY.current + y - 8, animated: true })}
+            />
+          </View>
+          <WeekVolumeCard sets={data.sets} exercises={data.exercises} now={now} />
+          <BalanceBar push={data.volume.push} pull={data.volume.pull} />
+          <View onLayout={e => (listY.current = e.nativeEvent.layout.y)}>
+            <ExerciseList
+              best={data.best}
+              exercises={data.exercises}
+              bandNames={data.bandNames}
+              now={now}
+              onOpen={open}
+              // After the list's minHeight lands, so there is room to scroll that far
+              onSearchFocus={() =>
+                requestAnimationFrame(() => scroll.current?.scrollTo({ y: listY.current }))
+              }
+            />
+          </View>
+        </>
+      ),
+    [data, now, heatFocus, ready]
   );
 
   return (
@@ -67,57 +149,15 @@ export default function ProgressScreen() {
           contentContainerClassName="px-4 pb-24 gap-3"
           keyboardShouldPersistTaps="handled"
         >
-          <RecordCards
-            events={data.events}
-            exercises={data.exercises}
-            bandNames={data.bandNames}
-            onOpen={open}
-          />
+          {records}
           <WatchOutCard
             watched={guardrails.data?.watched ?? []}
             onOpen={key => router.push({ pathname: "/progress/warning/[key]", params: { key } })}
           />
           {bodyCard}
           <ProgressTabCard />
-          <LatestFeed
-            events={data.events}
-            exercises={data.exercises}
-            bandNames={data.bandNames}
-            now={now}
-            onOpen={open}
-            limit={4}
-          />
-          <StreakCard
-            workoutStarts={data.workoutStarts}
-            illness={data.illness}
-            now={now}
-            onRecordPress={(from, to) => setHeatFocus({ from, to, at: Date.now() })}
-          />
-          <View onLayout={e => (daysY.current = e.nativeEvent.layout.y)}>
-            <TrainingDaysCard
-              focus={heatFocus}
-              sets={data.sets}
-              workoutStarts={data.workoutStarts}
-              illness={data.illness}
-              now={now}
-              onReveal={y => scroll.current?.scrollTo({ y: daysY.current + y - 8, animated: true })}
-            />
-          </View>
-          <WeekVolumeCard sets={data.sets} exercises={data.exercises} now={now} />
-          <BalanceBar push={data.volume.push} pull={data.volume.pull} />
-          <View onLayout={e => (listY.current = e.nativeEvent.layout.y)}>
-            <ExerciseList
-              best={data.best}
-              exercises={data.exercises}
-              bandNames={data.bandNames}
-              now={now}
-              onOpen={open}
-              // After the list's minHeight lands, so there is room to scroll that far
-              onSearchFocus={() =>
-                requestAnimationFrame(() => scroll.current?.scrollTo({ y: listY.current }))
-              }
-            />
-          </View>
+          {latest}
+          {below}
         </ScrollView>
       ) : null}
       {logging && (
@@ -133,3 +173,15 @@ export default function ProgressScreen() {
     </SafeAreaView>
   );
 }
+
+/** Stands in for the training days, week volume, push/pull and exercise list for their first frame */
+const BelowPlaceholder = () => (
+  <View className="gap-3">
+    {PLACEHOLDER_HEIGHTS.map((h, i) => (
+      <View key={i} className="rounded-2xl bg-[#1c1c1e]" style={{ height: h }} />
+    ))}
+  </View>
+);
+
+// Measured on a phone: training days, week volume, push/pull, then a screenful of the list
+const PLACEHOLDER_HEIGHTS = [640, 332, 80, 600];
