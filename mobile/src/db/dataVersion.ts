@@ -18,7 +18,8 @@ export const cachedUntilChange = <T>(load: () => Promise<T>) => {
   return (): Promise<T> => {
     if (!pending || loadedAt !== version) {
       loadedAt = version;
-      const p = load();
+      // Promise.resolve runs a drizzle query builder once: awaiting the builder itself queries again
+      const p = Promise.resolve(load());
       pending = p;
       p.catch(() => {
         if (pending === p) pending = null;

@@ -29,4 +29,17 @@ describe("cachedUntilChange", () => {
     expect(await cached()).toBe(1);
     expect(load).toHaveBeenCalledTimes(2);
   });
+
+  it("runs a query builder once, though awaiting one runs it again each time", async () => {
+    // A drizzle select is a thenable that queries on every await
+    const run = jest.fn(async () => [{ id: "a" }]);
+    const builder = {
+      then: (ok: (v: unknown) => unknown, bad: (e: unknown) => unknown) => run().then(ok, bad),
+    };
+    const cached = cachedUntilChange(() => builder as unknown as Promise<{ id: string }[]>);
+
+    const a = await cached();
+    expect(await cached()).toBe(a);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
 });
