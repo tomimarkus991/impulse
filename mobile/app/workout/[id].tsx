@@ -1354,7 +1354,11 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         workout.id,
         drills.map(d => ({
           exerciseId: d.exerciseId,
-          target: drillSeconds(d.target, exerciseById.get(d.exerciseId)?.kind ?? "reps"),
+          target: drillSeconds(
+            d.target,
+            exerciseById.get(d.exerciseId)?.kind ?? "reps",
+            exerciseById.get(d.exerciseId)?.perSide
+          ),
         }))
       );
       reload();

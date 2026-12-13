@@ -481,6 +481,10 @@ export default function TemplateEditorScreen() {
     if (!drills.length) return;
     dismissUndo();
     const warmup = items.filter(i => i.section === "warmup");
+    const drillSecondsOf = (drill: WarmupDrill) => {
+      const exercise = byId.get(drill.exerciseId);
+      return drillSeconds(drill.target, exercise?.kind ?? "reps", exercise?.perSide);
+    };
     withUndo(`${title} added`, drills.length, idsOf(warmup), () => {
       updateTemplateItems(
         warmup.map(i => ({ id: i.id, changes: { position: i.position + drills.length } }))
@@ -493,8 +497,8 @@ export default function TemplateEditorScreen() {
           position: i,
           supersetGroup: null,
           sets: 1,
-          targetMin: drillSeconds(drill.target, byId.get(drill.exerciseId)?.kind ?? "reps"),
-          targetMax: drillSeconds(drill.target, byId.get(drill.exerciseId)?.kind ?? "reps"),
+          targetMin: drillSecondsOf(drill),
+          targetMax: drillSecondsOf(drill),
           restSec: null,
           note: null,
           loadKg: null,

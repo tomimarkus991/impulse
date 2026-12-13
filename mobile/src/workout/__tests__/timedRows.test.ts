@@ -51,6 +51,12 @@ describe("timed rows", () => {
     expect(drillSeconds(2, "duration")).toBe(120);
   });
 
+  it("a per-side drill's seconds cover both sides: 30 s each side is 60 s", () => {
+    expect(drillSeconds(30, "time", true)).toBe(60);
+    expect(drillSeconds(10, "reps", true)).toBe(60);
+    expect(drillSeconds(30, "time", false)).toBe(30);
+  });
+
   it("last time's reps-only sets give way to the target's row, keeping the count", () => {
     const blank: SetDraft = { warmup: false, segments: [seg({ seconds: 60 })] };
     const reps: SetDraft = { warmup: false, segments: [seg({ reps: 20 })] };

@@ -645,7 +645,8 @@ export const addSessionExercise = async (
 /**
  * A ready warm-up's drills at the start of today's Warm-up section, one set each with no rest,
  * before the routine's own warm-up exercises (the routine stays as it is; the finish page offers
- * to keep them). The rows are timed: each drill's `target` is seconds. Returns the new rows' ids.
+ * to keep them). The rows are timed: each drill's `target` is seconds, both sides together for a
+ * per-side drill. Returns the new rows' ids.
  */
 export const addSessionWarmup = (
   workoutId: string,

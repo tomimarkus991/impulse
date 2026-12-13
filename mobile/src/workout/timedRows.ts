@@ -3,8 +3,8 @@ import { MAX_TARGET } from "./formatTarget";
 import type { SetDraft } from "./types";
 
 /**
- * A timed row (warm-up timer) is time only: its targets are seconds per set, per side for a
- * per-side exercise, whatever its exercise's kind. See docs/superpowers/specs/2026-12-09-warmup-timer-design.md
+ * A timed row (warm-up timer) is time only: its targets are seconds per set, both sides together
+ * for a per-side exercise, whatever its exercise's kind. See docs/superpowers/specs/2026-12-09-warmup-timer-design.md
  */
 export const rowKind = (kind: string, timed: boolean): ExerciseKind =>
   timed ? "time" : (kind as ExerciseKind);
@@ -39,8 +39,12 @@ export const fromTimedTarget = (kind: string, min: number | null, max: number | 
   return { targetMin: back(min), targetMax: back(max) };
 };
 
-/** A ready warm-up drill's target (reps, seconds or minutes by its kind) in seconds */
-export const drillSeconds = (target: number, kind: string) => toSeconds(kind, target);
+/**
+ * A ready warm-up drill's target (reps, seconds or minutes by its kind) in seconds. A per-side
+ * drill's target is each side, and a timed row's seconds cover both: 30 s each side → 60 s.
+ */
+export const drillSeconds = (target: number, kind: string, perSide = false) =>
+  toSeconds(kind, target) * (perSide ? 2 : 1);
 
 /**
  * Last time's sets for a timed row's prefill. A set with no seconds was logged as reps before the
