@@ -77,6 +77,53 @@ const InfoPill = ({ label, color, filled }: { label: string; color: string; fill
 /** Glossary words in the how-to text: light blue, underlined (dotted where the platform can) */
 const TERM_COLOR = "#9FDFFF";
 
+const WATCH_OUT_COLOR = "#FF9F0A";
+
+/** Numbered steps or bullet points, with glossary words marked */
+const Bullets = ({
+  items,
+  numbered = false,
+  onTerm,
+}: {
+  items: TermPart[][];
+  numbered?: boolean;
+  onTerm: (term: string) => void;
+}) => (
+  <>
+    {items.map((parts, i) => (
+      <View key={i} className="flex-row gap-2">
+        <P className="w-4 text-[14px] text-[#8e8e93]" fontFamily="Rubik-Medium">
+          {numbered ? `${i + 1}.` : "•"}
+        </P>
+        <P className="flex-1 text-[14px] leading-5">
+          {parts.map((part, j) =>
+            part.term ? (
+              <P
+                key={j}
+                className="text-[14px] leading-5"
+                accessibilityRole="button"
+                accessibilityHint="Explains the word"
+                onPress={() => onTerm(part.term!)}
+                suppressHighlighting
+                style={{
+                  color: TERM_COLOR,
+                  textDecorationLine: "underline",
+                  textDecorationStyle: "dotted",
+                  textDecorationColor: TERM_COLOR,
+                }}
+              >
+                {part.text}
+              </P>
+            ) : (
+              part.text
+            )
+          )}
+        </P>
+      </View>
+    ))}
+  </>
+);
+
 /** A heading over numbered steps or bullet points; nothing when the list is empty */
 const InfoList = ({
   title,
@@ -93,37 +140,32 @@ const InfoList = ({
   items.length === 0 ? null : (
     <View className="gap-1.5">
       <InfoHeading>{title}</InfoHeading>
-      {items.map((parts, i) => (
-        <View key={i} className="flex-row gap-2">
-          <P className="w-4 text-[14px] text-[#8e8e93]" fontFamily="Rubik-Medium">
-            {numbered ? `${i + 1}.` : "•"}
-          </P>
-          <P className="flex-1 text-[14px] leading-5">
-            {parts.map((part, j) =>
-              part.term ? (
-                <P
-                  key={j}
-                  className="text-[14px] leading-5"
-                  accessibilityRole="button"
-                  accessibilityHint="Explains the word"
-                  onPress={() => onTerm(part.term!)}
-                  suppressHighlighting
-                  style={{
-                    color: TERM_COLOR,
-                    textDecorationLine: "underline",
-                    textDecorationStyle: "dotted",
-                    textDecorationColor: TERM_COLOR,
-                  }}
-                >
-                  {part.text}
-                </P>
-              ) : (
-                part.text
-              )
-            )}
-          </P>
-        </View>
-      ))}
+      <Bullets items={items} numbered={numbered} onTerm={onTerm} />
+    </View>
+  );
+
+/** The mistakes to avoid, in an orange box right under the name so they're read before scrolling */
+const WatchOut = ({
+  items,
+  onTerm,
+}: {
+  items: TermPart[][];
+  /** A glossary word was tapped */
+  onTerm: (term: string) => void;
+}) =>
+  items.length === 0 ? null : (
+    <View
+      className="gap-1.5 rounded-[14px] p-3.5"
+      style={{
+        backgroundColor: "rgba(255,159,10,0.12)",
+        borderWidth: 1,
+        borderColor: "rgba(255,159,10,0.45)",
+      }}
+    >
+      <P className="text-[15px]" fontFamily="Rubik-SemiBold" style={{ color: WATCH_OUT_COLOR }}>
+        ⚠ Watch out
+      </P>
+      <Bullets items={items} onTerm={onTerm} />
     </View>
   );
 
@@ -175,7 +217,7 @@ const TermSheet = ({
 };
 
 /**
- * An exercise's details: picture, muscles, how to, mistakes, benefits and progression. The library
+ * An exercise's details: picture, mistakes to watch out for, muscles, how to, benefits and progression. The library
  * shows them when a card is tapped, the workout when an exercise's name is tapped. Lay them out
  * in a column with a gap; they're a fragment so the caller's scroll view spaces them.
  */
@@ -200,9 +242,11 @@ export const ExerciseDetails = ({
   const lists = useMemo(() => {
     const seen = new Set<string>();
     const split = (lines: string[]) => lines.map(line => splitTerms(line, seen));
+    // Split in screen order: the mistakes now sit above the how-to
+    const mistakeParts = split(mistakes);
     return {
+      mistakes: mistakeParts,
       instructions: split(instructions),
-      mistakes: split(mistakes),
       benefits: split(benefits),
     };
   }, [instructions, mistakes, benefits]);
@@ -229,6 +273,7 @@ export const ExerciseDetails = ({
           <MetaBadge key={m} label={m} />
         ))}
       </View>
+      <WatchOut items={lists.mistakes} onTerm={setTerm} />
       {(muscles.primary.length > 0 || areas.length > 0) && (
         <BodyMap selected={muscles.primary} secondary={muscles.secondary} stressed={areas} />
       )}
@@ -263,7 +308,6 @@ export const ExerciseDetails = ({
         </View>
       )}
       <InfoList title="How to do it" items={lists.instructions} numbered onTerm={setTerm} />
-      <InfoList title="Mistakes to avoid" items={lists.mistakes} onTerm={setTerm} />
       <InfoList title="Benefits" items={lists.benefits} onTerm={setTerm} />
       <TermSheet
         term={term}
