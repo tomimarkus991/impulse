@@ -122,9 +122,9 @@ describe("planLightOffers", () => {
     expect(planLightOffers([today], presets, new Set(), [], local(2026, 12, 7, 15))).toEqual([]);
   });
 
-  it("finds an old event's routine by its title", () => {
-    const old = event(local(2026, 12, 8, 18), "Pull", null);
-    expect(planLightOffers([old], presets, new Set(), [], now)[0].preset.id).toBe(2);
+  it("passes over a typed event named like a routine", () => {
+    const typed = event(local(2026, 12, 8, 18), "Pull", null);
+    expect(planLightOffers([typed], presets, new Set(), [], now)).toEqual([]);
   });
 
   it("only looks a week ahead", () => {

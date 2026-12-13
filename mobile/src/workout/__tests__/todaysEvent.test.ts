@@ -43,8 +43,8 @@ describe("todaysOpenEvent", () => {
     expect(todaysOpenEvent(events, push, presets, new Set([5]), now)).toBeNull();
   });
 
-  it("matches an old event by its title", () => {
-    const old = event(8, at(4, 8), null);
-    expect(todaysOpenEvent([old], push, presets, new Set(), now)).toBe(old);
+  it("never takes a typed event named like the routine", () => {
+    const typed = event(8, at(4, 8), null);
+    expect(todaysOpenEvent([typed], push, presets, new Set(), now)).toBeNull();
   });
 });

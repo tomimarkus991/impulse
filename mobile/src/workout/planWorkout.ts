@@ -31,14 +31,25 @@ export const planFromTemplate = (
     guardrail: null,
   }));
 
-/** The event's preset: by id when stored, otherwise by title among non-archived presets (old events). */
+/**
+ * Events dated before this predate the preset link (migration 0010, 2 Dec 2026), so a null
+ * presetId there can mean a preset's event. Later, a null presetId is a typed event. Events carry
+ * no creation time, so the event's own date stands in for it (end of 2 Dec, Tallinn).
+ */
+export const PRESET_LINK_CUTOFF = Date.parse("2026-12-02T22:00:00.000Z");
+
+/**
+ * The event's preset: by id when stored. Only an event from before the preset link is matched by
+ * title, among non-archived presets; a typed event never resolves to a preset by its name.
+ */
 export const resolveEventPreset = (
-  event: { presetId: number | null; title: string },
+  event: { presetId: number | null; title: string; start: string },
   presets: SelectPreset[]
-): SelectPreset | null =>
-  event.presetId != null
-    ? (presets.find(p => p.id === event.presetId) ?? null)
-    : (presets.find(p => !p.archived && p.title === event.title) ?? null);
+): SelectPreset | null => {
+  if (event.presetId != null) return presets.find(p => p.id === event.presetId) ?? null;
+  if (!(Date.parse(event.start) < PRESET_LINK_CUTOFF)) return null;
+  return presets.find(p => !p.archived && p.title === event.title) ?? null;
+};
 
 export const emptySegment = (side: SegmentDraft["side"] = "both"): SegmentDraft => ({
   kind: "full",
