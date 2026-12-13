@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { buildSteps, relocate, rowSeconds, secondsLeft, stepKey } from "../queue";
+import { buildSteps, playMinutes, relocate, rowSeconds, secondsLeft, stepKey } from "../queue";
 
 const fysio = {
   id: "we-f",
@@ -51,6 +51,13 @@ describe("warm-up steps", () => {
     const steps = buildSteps([fysio, plank]);
     // On step 2 of 5 with 20 s left: 20 + 60 + 30 + 30 and three 5 s breaks
     expect(secondsLeft(steps, 1, 20, 5)).toBe(155);
+  });
+
+  it("the Play button's minutes: the whole section with its breaks, at least 1", () => {
+    // 3 × 60 + 30 + 30 = 240 s and four 5 s breaks = 260 s ≈ 4 min
+    expect(playMinutes(buildSteps([fysio, plank]), 5)).toBe(4);
+    expect(playMinutes(buildSteps([{ ...plank, seconds: 5 }]), 0)).toBe(1);
+    expect(playMinutes([], 5)).toBe(0);
   });
 
   it("finds the step again after the list changed, or the next one still there", () => {

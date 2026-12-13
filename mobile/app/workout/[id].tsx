@@ -56,10 +56,13 @@ import {
   ReadyWarmupInRow,
   WARMUP_ORANGE,
 } from "../../src/components/warmups/ReadyWarmupCard";
-import { useWarmupTimer } from "../../src/components/warmupTimer/useWarmupTimer";
+import {
+  useWarmupTimer,
+  type SectionSteps,
+} from "../../src/components/warmupTimer/useWarmupTimer";
 import { WarmupBar } from "../../src/components/warmupTimer/WarmupBar";
 import { WarmupPlayer } from "../../src/components/warmupTimer/WarmupPlayer";
-import { buildSteps, rowSeconds, secondsLeft } from "../../src/workout/warmupTimer/queue";
+import { buildSteps, playMinutes, rowSeconds } from "../../src/workout/warmupTimer/queue";
 import { ReadyWarmupSheet } from "../../src/components/warmups/ReadyWarmupSheet";
 import { SpotWarmupCard, useSpotWarmupHidden } from "../../src/components/warmups/SpotWarmupCard";
 import { useBodyRows } from "../../src/hooks/useBodyRows";
@@ -121,7 +124,13 @@ import { exerciseInfo } from "../../src/db/exerciseInfo";
 import { libraryLoadStep } from "../../src/db/seed/library";
 import { usesBar } from "../../src/workout/plates";
 import { loadStepFor, timeStepFor } from "../../src/workout/loadCard";
-import type { ExerciseKind, LoadStyle, SelectEquipment, SelectExercise } from "../../src/db/types";
+import type {
+  ExerciseKind,
+  LoadStyle,
+  Section,
+  SelectEquipment,
+  SelectExercise,
+} from "../../src/db/types";
 import { deleteWorkout } from "../../src/db/workouts";
 import {
   addSessionExercise,
@@ -588,11 +597,15 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     [detail.exercises, startByWe, activeBumpByWe]
   );
 
-  /** The Warm-up rows as the warm-up timer plays them, top to bottom (see warmupTimer/queue) */
-  const warmupRows = useMemo(
-    () =>
-      detail.exercises
-        .filter(we => we.section === "warmup" && we.status !== "skipped")
+  /**
+   * Each section's rows as its Play timer plays them, top to bottom (see warmupTimer/queue), and
+   * the steps: those not done yet, and all of them for "3 of 8"
+   */
+  const timerSections = useMemo(() => {
+    const out: Partial<Record<Section, SectionSteps>> = {};
+    for (const section of Object.keys(SECTION_LABEL) as Section[]) {
+      const rows = detail.exercises
+        .filter(we => we.section === section && we.status !== "skipped")
         .sort((a, b) => a.position - b.position)
         .map(we => ({
           id: we.id,
@@ -601,20 +614,19 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           // The card's own rows: max(plannedSets, last time's sets), at least 1
           rowCount: Math.max(1, ghostsByExercise.get(we.id)?.length ?? we.plannedSets),
           doneCount: we.sets.filter(s => !s.warmup).length,
-          // A row not timed yet counts as it will be once Start warm-up converts it, so the
-          // button's minutes and the first step are right before the reload
+          // A row not timed yet counts as it will be once Play converts it, so the button's
+          // minutes and the first step are right before the reload
           seconds: we.timed
             ? rowSeconds(we.targetMin, we.targetMax)
             : toTimedTarget(we.exercise.kind, we.targetMin, we.targetMax).targetMax,
-        })),
-    [detail.exercises, ghostsByExercise]
-  );
-  /** The warm-up timer's steps not done yet, and all of them for "3 of 8" */
-  const timerSteps = useMemo(() => buildSteps(warmupRows), [warmupRows]);
-  const allTimerSteps = useMemo(
-    () => buildSteps(warmupRows.map(r => ({ ...r, doneCount: 0 }))),
-    [warmupRows]
-  );
+        }));
+      out[section] = {
+        steps: buildSteps(rows),
+        allSteps: buildSteps(rows.map(r => ({ ...r, doneCount: 0 }))),
+      };
+    }
+    return out;
+  }, [detail.exercises, ghostsByExercise]);
 
   /** Per row, the bump's kind when the bump stepped that row up and it wasn't changed since */
   const bumpedByWe = useMemo(
@@ -1017,16 +1029,16 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     workoutId: workout.id,
     active: isActive && editable,
     historyReady,
-    steps: timerSteps,
-    allSteps: allTimerSteps,
+    sections: timerSections,
     loadStyleOf: weId =>
       (detail.exercises.find(e => e.id === weId)?.exercise.loadStyle ?? "bodyweight") as LoadStyle,
     bodyweightKg: workout.bodyweightKg,
     reload,
-    onDone: () => {
-      // `detail.exercises` isn't in card order; `cards` is
-      const main = cards.find(c => c[0].section === "main");
-      if (main) scrollToCard(main[0].id);
+    onDone: played => {
+      // To the next section's first card. `detail.exercises` isn't in card order; `cards` is
+      const from = cards.findIndex(c => c[0].section === played);
+      const next = cards.slice(from + 1).find(c => c[0].section !== played);
+      if (next) scrollToCard(next[0].id);
     },
   });
   /** The paused bar's height, so the list's top clears it */
@@ -1840,19 +1852,19 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                       <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">
                         {SECTION_LABEL[header as keyof typeof SECTION_LABEL] ?? header}
                       </P>
-                      {header === "warmup" &&
-                        editable &&
+                      {editable &&
                         isActive &&
                         // Last time's sets set the card's row count, so wait for them
                         historyReady &&
-                        timerSteps.length > 0 &&
+                        (timerSections[header as Section]?.steps.length ?? 0) > 0 &&
                         !warmupTimer.view && (
                           <RealButton
                             size="pillSm"
                             color={WARMUP_ORANGE}
                             icon="play"
-                            title={`Start warm-up · ${Math.max(1, Math.round(secondsLeft(timerSteps, 0, timerSteps[0].seconds, warmupTimer.breakSec) / 60))} min`}
-                            onPress={warmupTimer.startTimer}
+                            title={`Play · ${playMinutes(timerSections[header as Section]!.steps, warmupTimer.breakSec)} min`}
+                            accessibilityLabel={`Play ${SECTION_LABEL[header as Section] ?? header} as a timer`}
+                            onPress={() => warmupTimer.startTimer(header as Section)}
                           />
                         )}
                       {__DEV__ && header === "warmup" && isActive && (
@@ -1925,7 +1937,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           >
             <WarmupBar
               {...warmupTimer}
-              title={SECTION_LABEL.warmup}
+              title={SECTION_LABEL[warmupTimer.section]}
               exerciseOf={id => exerciseById.get(id)}
             />
           </Animated.View>
@@ -2709,7 +2721,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       {warmupTimer.view === "full" && (
         <WarmupPlayer
           {...warmupTimer}
-          title={SECTION_LABEL.warmup}
+          title={SECTION_LABEL[warmupTimer.section]}
           exerciseOf={id => exerciseById.get(id)}
         />
       )}

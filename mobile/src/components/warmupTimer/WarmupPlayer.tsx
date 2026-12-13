@@ -12,7 +12,7 @@ import { WARMUP_ORANGE } from "../warmups/ReadyWarmupCard";
 import type { useWarmupTimer } from "./useWarmupTimer";
 
 export type WarmupTimerProps = ReturnType<typeof useWarmupTimer> & {
-  /** The warm-up's title, e.g. "Warm-up" or "Legs warm-up" */
+  /** The section playing, e.g. "Warm-up" or "Main" */
   title: string;
   exerciseOf: (id: string) => SelectExercise | undefined;
 };
@@ -104,7 +104,7 @@ export const WarmupPlayer = ({
           )}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Stop warm-up"
+            accessibilityLabel="Stop timer"
             onPress={stop}
             className="items-center justify-center active:opacity-60"
             style={{ width: 44, height: 44 }}
@@ -130,7 +130,7 @@ export const WarmupPlayer = ({
         >
           <Icon name="check-circle" size={64} color={WARMUP_ORANGE} />
           <P className="text-center text-[28px] text-white" fontFamily="Rubik-Bold">
-            {`Warm-up done · ${clockText(finishedSec)}`}
+            {`${title} done · ${clockText(finishedSec)}`}
           </P>
         </Animated.View>
       ) : (
@@ -153,7 +153,7 @@ export const WarmupPlayer = ({
                   fontFamily="Rubik-Bold"
                   numberOfLines={2}
                 >
-                  {exercise?.name ?? "Warm-up"}
+                  {exercise?.name ?? title}
                 </P>
                 {side && (
                   <P

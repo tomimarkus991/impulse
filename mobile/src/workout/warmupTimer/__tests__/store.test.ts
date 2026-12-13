@@ -15,12 +15,18 @@ describe("the warm-up timer's saved state", () => {
     expect(Storage.getItemSync(BREAK_KEY)).not.toBeNull();
   });
 
-  it("the state is kept per workout, with when the warm-up started", () => {
+  it("the state is kept per workout, with its section and when it started", () => {
     const state = { key: "a:1:both", phase: "step" as const, phaseStart: 1, pausedAt: 2, length: 10, leftSeconds: null };
-    saveTimer("w", state, 1);
-    expect(loadTimer("w")).toEqual({ state, startedAt: 1 });
+    saveTimer("w", "main", state, 1);
+    expect(loadTimer("w")).toEqual({ section: "main", state, startedAt: 1 });
     expect(loadTimer("other")).toBeNull();
     clearTimer();
     expect(loadTimer("w")).toBeNull();
+  });
+
+  it("a state saved before sections were kept is the Warm-up's", () => {
+    const state = { key: "a:1:both", phase: "step" as const, phaseStart: 1, pausedAt: 2, length: 10, leftSeconds: null };
+    Storage.setItemSync("warmupTimer.state", JSON.stringify({ workoutId: "w", state, startedAt: 1 }));
+    expect(loadTimer("w")?.section).toBe("warmup");
   });
 });

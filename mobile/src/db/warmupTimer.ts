@@ -5,7 +5,7 @@ import { toTimedTarget } from "../workout/timedRows";
 import type { StepSide } from "../workout/warmupTimer/queue";
 import { confirmSet } from "./workoutSession";
 import { exercisesTable, templateItemsTable, workoutExercisesTable, workoutsTable } from "./schema";
-import type { LoadStyle } from "./types";
+import type { LoadStyle, Section } from "./types";
 
 const presetOf = (workoutId: string) =>
   db
@@ -15,10 +15,10 @@ const presetOf = (workoutId: string) =>
     .all()[0]?.presetId ?? null;
 
 /**
- * Start warm-up, the first time: every Warm-up row of the workout and of its routine that isn't
- * timed yet becomes timed, its target converted to seconds (spec 2.3).
+ * A section's Play, the first time: every row of that section in the workout and in its routine
+ * that isn't timed yet becomes timed, its target converted to seconds (spec 2.3).
  */
-export const makeWarmupTimed = (workoutId: string) => {
+export const makeSectionTimed = (workoutId: string, section: Section) => {
   const presetId = presetOf(workoutId);
   db.transaction(tx => {
     const today = tx
@@ -28,7 +28,7 @@ export const makeWarmupTimed = (workoutId: string) => {
       .where(
         and(
           eq(workoutExercisesTable.workoutId, workoutId),
-          eq(workoutExercisesTable.section, "warmup"),
+          eq(workoutExercisesTable.section, section),
           eq(workoutExercisesTable.timed, false)
         )
       )
@@ -46,7 +46,7 @@ export const makeWarmupTimed = (workoutId: string) => {
       .where(
         and(
           eq(templateItemsTable.presetId, presetId),
-          eq(templateItemsTable.section, "warmup"),
+          eq(templateItemsTable.section, section),
           eq(templateItemsTable.timed, false)
         )
       )
@@ -62,11 +62,11 @@ export const makeWarmupTimed = (workoutId: string) => {
 
 /**
  * − / + 5 s: the row's new seconds, today and in its routine. The routine row is matched by order:
- * the n-th Warm-up row with this exercise today is the routine's n-th one. Rows added today only
+ * the n-th row with this exercise in its section today is the routine's n-th one there. Rows added today only
  * (status "added": ready drills, + Exercise) aren't the routine's, so they don't count and save
  * to today only. A routine row not timed yet keeps its reps.
  */
-export const setWarmupSeconds = (workoutExerciseId: string, seconds: number) => {
+export const setTimedSeconds = (workoutExerciseId: string, seconds: number) => {
   db.transaction(tx => {
     const we = tx
       .select()
@@ -90,7 +90,7 @@ export const setWarmupSeconds = (workoutExerciseId: string, seconds: number) => 
       .where(
         and(
           eq(workoutExercisesTable.workoutId, we.workoutId),
-          eq(workoutExercisesTable.section, "warmup"),
+          eq(workoutExercisesTable.section, we.section),
           eq(workoutExercisesTable.exerciseId, we.exerciseId),
           ne(workoutExercisesTable.status, "added")
         )
@@ -104,7 +104,7 @@ export const setWarmupSeconds = (workoutExerciseId: string, seconds: number) => 
       .where(
         and(
           eq(templateItemsTable.presetId, presetId),
-          eq(templateItemsTable.section, "warmup"),
+          eq(templateItemsTable.section, we.section),
           eq(templateItemsTable.exerciseId, we.exerciseId)
         )
       )

@@ -58,6 +58,10 @@ export const secondsLeft = (steps: Step[], index: number, left: number, breakSec
   return left + later.reduce((sum, s) => sum + s.seconds, 0) + later.length * breakSec;
 };
 
+/** A section's Play button minutes: all of it with its breaks, at least 1 (0 with nothing left) */
+export const playMinutes = (steps: Step[], breakSec: number) =>
+  steps.length ? Math.max(1, Math.round(secondsLeft(steps, 0, steps[0].seconds, breakSec) / 60)) : 0;
+
 /**
  * The step to carry on with after the list was rebuilt: `key` itself when it's still there, else
  * the first later step (in the old order) that is. Null when none is left.

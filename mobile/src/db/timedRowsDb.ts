@@ -6,8 +6,9 @@ import { exercisesTable, templateItemsTable } from "./schema";
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /**
- * Routine rows among `ids` that are timed but no longer in Warm-up: their seconds go back to the
- * exercise's own unit and the flag clears (warm-up timer spec 2.2a).
+ * Routine rows among `ids` that are timed but not in Warm-up: their seconds go back to the
+ * exercise's own unit and the flag clears (warm-up timer spec 2.2a). Callers pass rows that just
+ * moved to another section, or were copied; a played Main row is timed in place.
  */
 export const untimeTemplateRows = (tx: Tx, ids: string[]) => {
   if (!ids.length) return;

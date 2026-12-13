@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { eq } from "drizzle-orm";
 import { db } from "../../../app/_layout";
 import { loadSession } from "../workoutSession";
-import { logTimedSet, makeWarmupTimed, setWarmupSeconds } from "../warmupTimer";
+import { logTimedSet, makeSectionTimed, setTimedSeconds } from "../warmupTimer";
+import { saveTemplateLayout } from "../templates";
 import {
   exercisesTable,
   presetsTable,
@@ -146,9 +147,9 @@ describe("the warm-up timer's writes", () => {
   const ti = (id: string) =>
     db.select().from(templateItemsTable).where(eq(templateItemsTable.id, id)).all()[0];
 
-  it("makeWarmupTimed converts today's and the routine's whole Warm-up, once", () => {
+  it("makeSectionTimed converts today's and the routine's whole Warm-up, once", () => {
     seed();
-    makeWarmupTimed("w");
+    makeSectionTimed("w", "warmup");
     expect(we("we-fysio")).toMatchObject({ timed: true, targetMin: 60, targetMax: 60 });
     expect(we("we-plank")).toMatchObject({ timed: true, targetMin: 30, targetMax: 30 });
     expect(we("we-squat")).toMatchObject({ timed: false, targetMin: 8 });
@@ -156,14 +157,14 @@ describe("the warm-up timer's writes", () => {
     // In the routine only, not in today's workout: still converted, minutes × 60
     expect(ti("t-bike")).toMatchObject({ timed: true, targetMin: 300, targetMax: 300 });
     expect(ti("t-squat")).toMatchObject({ timed: false });
-    makeWarmupTimed("w");
+    makeSectionTimed("w", "warmup");
     expect(we("we-fysio").targetMin).toBe(60);
   });
 
-  it("setWarmupSeconds saves to today and to the matching routine row", () => {
+  it("setTimedSeconds saves to today and to the matching routine row", () => {
     seed();
-    makeWarmupTimed("w");
-    setWarmupSeconds("we-fysio", 45);
+    makeSectionTimed("w", "warmup");
+    setTimedSeconds("we-fysio", 45);
     expect(we("we-fysio")).toMatchObject({ targetMin: 45, targetMax: 45 });
     expect(ti("t-fysio")).toMatchObject({ targetMin: 45, targetMax: 45 });
   });
@@ -183,11 +184,11 @@ describe("the warm-up timer's writes", () => {
         status: "added",
       })
       .run();
-    makeWarmupTimed("w");
-    setWarmupSeconds("we-fysio-added", 90);
+    makeSectionTimed("w", "warmup");
+    setTimedSeconds("we-fysio-added", 90);
     expect(we("we-fysio-added").targetMin).toBe(90);
     expect(ti("t-fysio").targetMin).toBe(60);
-    setWarmupSeconds("we-fysio", 45);
+    setTimedSeconds("we-fysio", 45);
     expect(ti("t-fysio").targetMin).toBe(45);
   });
 
@@ -197,17 +198,39 @@ describe("the warm-up timer's writes", () => {
       .set({ timed: true, targetMin: 60, targetMax: 60 })
       .where(eq(workoutExercisesTable.id, "we-fysio"))
       .run();
-    setWarmupSeconds("we-fysio", 45);
+    setTimedSeconds("we-fysio", 45);
     expect(ti("t-fysio")).toMatchObject({ timed: false, targetMin: 20 });
   });
 
   it("a workout without a routine saves to today only", () => {
     seed();
     db.update(workoutsTable).set({ presetId: null }).where(eq(workoutsTable.id, "w")).run();
-    makeWarmupTimed("w");
-    setWarmupSeconds("we-fysio", 45);
+    makeSectionTimed("w", "warmup");
+    setTimedSeconds("we-fysio", 45);
     expect(we("we-fysio").targetMin).toBe(45);
     expect(ti("t-fysio")).toMatchObject({ timed: false, targetMin: 20 });
+  });
+
+  it("any section plays: Main's rows become timed today and in the routine, Warm-up stays", () => {
+    seed();
+    makeSectionTimed("w", "main");
+    // 8–12 reps at 3 s a rep: 25–35 s
+    expect(we("we-squat")).toMatchObject({ timed: true, targetMin: 25, targetMax: 35 });
+    expect(ti("t-squat")).toMatchObject({ timed: true, targetMin: 25, targetMax: 35 });
+    expect(we("we-fysio")).toMatchObject({ timed: false, targetMin: 20 });
+    expect(ti("t-fysio")).toMatchObject({ timed: false });
+    setTimedSeconds("we-squat", 40);
+    expect(we("we-squat")).toMatchObject({ targetMin: 40, targetMax: 40 });
+    expect(ti("t-squat")).toMatchObject({ targetMin: 40, targetMax: 40 });
+  });
+
+  it("a timed Main row stays timed when the routine is reordered, and converts back when it moves", () => {
+    seed();
+    makeSectionTimed("w", "main");
+    saveTemplateLayout([{ id: "t-squat", position: 3, section: "main", supersetGroup: null }]);
+    expect(ti("t-squat")).toMatchObject({ timed: true, targetMin: 25 });
+    saveTemplateLayout([{ id: "t-squat", position: 0, section: "accessory", supersetGroup: null }]);
+    expect(ti("t-squat")).toMatchObject({ timed: false, targetMin: 8, targetMax: 12 });
   });
 
   it("logTimedSet logs seconds-only segments, one side or both", async () => {

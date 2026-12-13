@@ -2,8 +2,8 @@ import * as Haptics from "expo-haptics";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { skipSet } from "../../db/workoutSession";
-import { logTimedSet, makeWarmupTimed, setWarmupSeconds } from "../../db/warmupTimer";
-import type { LoadStyle } from "../../db/types";
+import { logTimedSet, makeSectionTimed, setTimedSeconds } from "../../db/warmupTimer";
+import type { LoadStyle, Section } from "../../db/types";
 import { playRestCountdown, startsCountdown } from "../../workout/restSound";
 import {
   adjust as adjustClock,
@@ -26,17 +26,26 @@ import {
 
 const KEEP_AWAKE_TAG = "warmup-timer";
 
+/** One section's steps, as the screen builds them on every reload */
+export type SectionSteps = {
+  /** The steps not done yet */
+  steps: Step[];
+  /** Every step, done ones too, for "3 of 8" */
+  allSteps: Step[];
+};
+
+const NO_STEPS: SectionSteps = { steps: [], allSteps: [] };
+
 /**
- * The warm-up timer on the workout screen. Steps come from the screen (rebuilt on every reload);
- * the clock lives here. `view` is "full" while it runs (and on the done screen), "bar" when paused,
- * null when off.
+ * The section timer on the workout screen (it started as the warm-up timer): it plays one
+ * section's rows. Steps come from the screen (rebuilt on every reload); the clock lives here.
+ * `view` is "full" while it runs (and on the done screen), "bar" when paused, null when off.
  */
 export const useWarmupTimer = ({
   workoutId,
   active,
   historyReady,
-  steps,
-  allSteps,
+  sections,
   loadStyleOf,
   bodyweightKg,
   reload,
@@ -47,15 +56,20 @@ export const useWarmupTimer = ({
   active: boolean;
   /** Last time's sets have loaded, so the steps have the card's full row counts */
   historyReady: boolean;
-  /** The steps not done yet */
-  steps: Step[];
-  /** Every step, done ones too, for "3 of 8" */
-  allSteps: Step[];
+  /** Each section's steps; the one playing is used */
+  sections: Partial<Record<Section, SectionSteps>>;
   loadStyleOf: (workoutExerciseId: string) => LoadStyle;
   bodyweightKg: number | null;
   reload: () => unknown;
-  onDone: () => void;
+  /** The done screen's Back to list: the section that was played */
+  onDone: (section: Section) => void;
 }) => {
+  const [section, setSection] = useState<Section>("warmup");
+  const sectionRef = useRef(section);
+  sectionRef.current = section;
+  const { steps, allSteps } = sections[section] ?? NO_STEPS;
+  const sectionsRef = useRef(sections);
+  sectionsRef.current = sections;
   const stepsRef = useRef(steps);
   stepsRef.current = steps;
   // Callbacks from the screen change on every render; held in refs so the interval and the done
@@ -94,7 +108,8 @@ export const useWarmupTimer = ({
     (next: ClockState | null) => {
       clockRef.current = next;
       setClock(next);
-      if (next && next.phase !== "done") saveTimer(workoutId, next, startedAt.current);
+      if (next && next.phase !== "done")
+        saveTimer(workoutId, sectionRef.current, next, startedAt.current);
       else clearTimer();
     },
     [workoutId]
@@ -113,10 +128,14 @@ export const useWarmupTimer = ({
       return;
     }
     startedAt.current = saved.startedAt;
+    sectionRef.current = saved.section;
+    setSection(saved.section);
+    const savedSteps = sectionsRef.current[saved.section]?.steps ?? [];
+    stepsRef.current = savedSteps;
     const now = Date.now();
-    const t = tick(saved.state, stepsRef.current, loadBreakSec(), saved.state.pausedAt ?? now);
+    const t = tick(saved.state, savedSteps, loadBreakSec(), saved.state.pausedAt ?? now);
     writeLogs(t.logs);
-    pausedSteps.current = stepsRef.current;
+    pausedSteps.current = savedSteps;
     setLeft(t.left);
     commit(t.state.phase === "done" ? null : pauseClock(t.state, now));
     // Only on opening the workout, once its history is in
@@ -159,14 +178,18 @@ export const useWarmupTimer = ({
     const id = setTimeout(() => {
       setFinished(null);
       commit(null);
-      onDoneRef.current();
+      onDoneRef.current(sectionRef.current);
     }, 2000);
     return () => clearTimeout(id);
   }, [finished, commit]);
 
-  const startTimer = () => {
-    makeWarmupTimed(workoutId);
+  /** A section's Play: its rows become timed the first time, then its first step runs */
+  const startTimer = (play: Section) => {
+    makeSectionTimed(workoutId, play);
     reloadRef.current();
+    sectionRef.current = play;
+    setSection(play);
+    stepsRef.current = sectionsRef.current[play]?.steps ?? [];
     startedAt.current = Date.now();
     prevLeft.current = null;
     const c = start(stepsRef.current, Date.now());
@@ -211,7 +234,7 @@ export const useWarmupTimer = ({
     if (next === c) return;
     const step = stepsRef.current.find(s => stepKey(s) === c.key);
     if (step) {
-      setWarmupSeconds(step.workoutExerciseId, next.length);
+      setTimedSeconds(step.workoutExerciseId, next.length);
       reloadRef.current();
     }
     commit(next);
@@ -260,6 +283,8 @@ export const useWarmupTimer = ({
           : clock.pausedAt != null
             ? ("bar" as const)
             : ("full" as const),
+    /** The section playing (or last played) */
+    section,
     phase: clock?.phase ?? null,
     /** Null when the saved step is gone (the bar then shows "Warm-up" and Resume finds the next) */
     step: index >= 0 ? steps[index] : null,

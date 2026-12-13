@@ -10,9 +10,10 @@ import { clockText, sideText, type WarmupTimerProps } from "./WarmupPlayer";
 /**
  * The paused warm-up timer, pinned over the workout list: the step's picture, name, "Left side ·
  * 3 of 8" and the frozen clock, then −5 s, Resume (▶), +5 s and Skip. When the saved step is gone it
- * shows "Warm-up · paused" and Resume finds the next step.
+ * shows "<Section> · paused" and Resume finds the next step.
  */
 export const WarmupBar = ({
+  title,
   exerciseOf,
   phase,
   step,
@@ -53,7 +54,7 @@ export const WarmupBar = ({
           </View>
           <View className="flex-1">
             <P className="text-[16px] text-white" fontFamily="Rubik-SemiBold" numberOfLines={1}>
-              {exercise?.name ?? "Warm-up"}
+              {exercise?.name ?? title}
             </P>
             <P className="text-[13px] text-[#a1a1a6]" numberOfLines={1}>
               {sub}
@@ -69,7 +70,7 @@ export const WarmupBar = ({
         </View>
       ) : (
         <P className="text-[16px] text-white" fontFamily="Rubik-SemiBold">
-          Warm-up · paused
+          {`${title} · paused`}
         </P>
       )}
       <View className="flex-row items-center gap-2">
