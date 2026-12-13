@@ -1,5 +1,5 @@
 import { addDays, format, startOfDay } from "date-fns";
-import { and, eq, gte, isNotNull, lt } from "drizzle-orm";
+import { and, eq, gte, isNotNull, lt, ne } from "drizzle-orm";
 import * as Notifications from "expo-notifications";
 import { db } from "../../app/_layout";
 import { loadEquipment } from "../db/equipment";
@@ -15,7 +15,7 @@ import { getNotificationSettings } from "../settings/notificationSettings";
 import { pickLastEntry } from "../workout/ghostValues";
 import { inWorkoutOrder } from "../workout/guardrails/storeHelpers";
 import { versionLines, versionStep } from "../workout/lightVersion";
-import { travelSuggestions, type TravelSuggestion } from "../workout/travelSuggestions";
+import { travelSuggestions } from "../workout/travelSuggestions";
 import type { BandInfo } from "../workout/progress/types";
 import { plannedStartRows } from "../workout/startRows";
 import { lastWorkSets } from "../workout/vsLast";
@@ -23,6 +23,7 @@ import {
   LIGHT_OFFER_DAYS,
   lightOfferContent,
   planLightOffers,
+  planTravelOffers,
   travelOfferContent,
 } from "./lightOffer";
 
@@ -104,7 +105,7 @@ const reschedule = async () => {
 
   const now = new Date();
   const from = startOfDay(now);
-  const [events, used, finished, presets, trips] = await Promise.all([
+  const [events, used, finished, presets, trips, logged] = await Promise.all([
     db
       .select()
       .from(eventsTable)
@@ -126,16 +127,35 @@ const reschedule = async () => {
       .where(and(eq(workoutsTable.status, "finished"), eq(workoutsTable.source, "app"))),
     loadPresets(),
     loadTripDays(),
+    // Any workout logged on a day of the coming week, planned or not
+    db
+      .select({ startedAt: workoutsTable.startedAt })
+      .from(workoutsTable)
+      .where(
+        and(
+          ne(workoutsTable.status, "cancelled"),
+          gte(workoutsTable.startedAt, from.toISOString()),
+          lt(workoutsTable.startedAt, addDays(from, LIGHT_OFFER_DAYS).toISOString())
+        )
+      ),
   ]);
+  const starts = finished.map(w => new Date(w.startedAt));
   const plans = planLightOffers(
     events,
     presets,
     new Set(used.map(u => u.eventId as number)),
-    finished.map(w => new Date(w.startedAt)),
+    starts,
     now,
     trips
   );
-  if (!plans.length) return;
+  const travelDays = planTravelOffers(
+    trips,
+    plans,
+    new Set(logged.map(w => format(new Date(w.startedAt), "yyyy-MM-dd"))),
+    starts,
+    now
+  );
+  if (!plans.length && !travelDays.length) return;
 
   const [exercises, equipment] = await Promise.all([loadExercises(), loadEquipment()]);
   const byId = new Map(exercises.map(e => [e.id, e]));
@@ -146,37 +166,9 @@ const reschedule = async () => {
     ])
   );
   const lines = new Map<number, string[]>();
-  let travel: TravelSuggestion[] | null = null;
   for (const plan of plans) {
-    if (plan.trip) {
-      travel ??= travelSuggestions(
-        presets,
-        await db
-          .select({
-            presetId: templateItemsTable.presetId,
-            exerciseId: templateItemsTable.exerciseId,
-          })
-          .from(templateItemsTable),
-        exercises
-      );
-      const preset = travel[0]?.kind === "preset" ? travel[0] : null;
-      await Notifications.scheduleNotificationAsync({
-        content: {
-          ...travelOfferContent(travel),
-          data: {
-            type: TRAVEL_OFFER_TYPE,
-            day: format(plan.date, "yyyy-MM-dd"),
-            ...(preset && { presetId: preset.id }),
-          },
-        },
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.DATE,
-          date: plan.date,
-          channelId: LIGHT_OFFER_CHANNEL_ID,
-        },
-      });
-      continue;
-    }
+    // A trip day gets the travel suggestion below instead
+    if (plan.trip) continue;
     if (!lines.has(plan.preset.id))
       lines.set(plan.preset.id, await routineLines(plan.preset.id, byId, bands));
     const content = lightOfferContent(
@@ -196,6 +188,31 @@ const reschedule = async () => {
       },
     });
   }
+
+  if (!travelDays.length) return;
+  const travel = travelSuggestions(
+    presets,
+    await db
+      .select({
+        presetId: templateItemsTable.presetId,
+        exerciseId: templateItemsTable.exerciseId,
+      })
+      .from(templateItemsTable),
+    exercises
+  );
+  const preset = travel[0]?.kind === "preset" ? travel[0] : null;
+  for (const { day, date } of travelDays)
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        ...travelOfferContent(travel),
+        data: { type: TRAVEL_OFFER_TYPE, day, ...(preset && { presetId: preset.id }) },
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date,
+        channelId: LIGHT_OFFER_CHANNEL_ID,
+      },
+    });
 };
 
 // Chain calls so overlapping reschedules never interleave cancel/schedule passes

@@ -5,6 +5,7 @@ import type { SelectEvent, SelectPreset } from "../../db/types";
 import {
   lightOfferContent,
   planLightOffers,
+  planTravelOffers,
   travelOfferContent,
   usualStartTime,
 } from "../lightOffer";
@@ -176,6 +177,42 @@ describe("lightOfferContent", () => {
   it("asks without lines when the routine has none", () => {
     expect(lightOfferContent("", []).title).toBe("Workout still waiting · try it lighter?");
     expect(lightOfferContent("Push", []).body).toBe("A lighter version beats skipping it.");
+  });
+});
+
+describe("planTravelOffers", () => {
+  const now = local(2026, 12, 7, 8, 0);
+
+  it("one a trip day with no logged workout: the lighter offer's time, else 14:00", () => {
+    const push = event(local(2026, 12, 7, 18), "Push day");
+    const trips = new Set(["2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-15"]);
+    const offers = planLightOffers([push], presets, new Set(), [], now, trips);
+    expect(planTravelOffers(trips, offers, new Set(["2026-12-09"]), [], now)).toEqual([
+      // Planned: when the lighter offer would have come
+      { day: "2026-12-07", date: local(2026, 12, 7, 20, 0) },
+      // Nothing planned: the offer's default time
+      { day: "2026-12-08", date: local(2026, 12, 8, 14, 0) },
+    ]);
+  });
+
+  it("a planned workout already started leaves its trip day out", () => {
+    const push = event(local(2026, 12, 8, 18), "Push");
+    const trips = new Set(["2026-12-08"]);
+    const offers = planLightOffers([push], presets, new Set([push.id]), [], now, trips);
+    expect(planTravelOffers(trips, offers, new Set(["2026-12-08"]), [], now)).toEqual([]);
+  });
+
+  it("an unplanned day comes two hours after the usual start, and not once it's gone", () => {
+    const starts = mondays([
+      [10, 0],
+      [10, 30],
+      [11, 0],
+    ]);
+    const trips = new Set(["2026-12-07"]);
+    expect(planTravelOffers(trips, [], new Set(), starts, now)).toEqual([
+      { day: "2026-12-07", date: local(2026, 12, 7, 12, 30) },
+    ]);
+    expect(planTravelOffers(trips, [], new Set(), [], local(2026, 12, 7, 15))).toEqual([]);
   });
 });
 

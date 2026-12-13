@@ -6,7 +6,7 @@ import type { TravelSuggestion } from "../workout/travelSuggestions";
 /**
  * "Push day still waiting · try it lighter?": on a day with a planned workout that hasn't been
  * started, one notification a while after the user usually starts, offering the Lighter version.
- * On a trip day it suggests a quick bodyweight workout instead.
+ * On a trip day it suggests a quick bodyweight workout instead, planned workout or not.
  */
 
 /** Without enough history, the offer itself comes at 14:00 */
@@ -43,6 +43,20 @@ export const usualStartTime = (starts: Date[], weekday: number) => {
   return { hour: Math.floor(m / 60), minute: m % 60 };
 };
 
+/**
+ * When a day's offer comes: the usual start on its weekday + 2 h (14:00 without history), not
+ * before `earliest`, and at 23:30 at the latest
+ */
+const offerTime = (day: Date, starts: Date[], earliest?: Date) => {
+  const usual = usualStartTime(starts, day.getDay());
+  const byHabit = usual
+    ? addMinutes(set(day, { hours: usual.hour, minutes: usual.minute }), OFFER_DELAY_MIN)
+    : set(day, { hours: FALLBACK_OFFER.hour, minutes: FALLBACK_OFFER.minute });
+  const at = earliest && isBefore(byHabit, earliest) ? earliest : byHabit;
+  const latest = set(day, { hours: LATEST.hour, minutes: LATEST.minute });
+  return isBefore(latest, at) ? latest : at;
+};
+
 export type LightOfferPlan = {
   event: SelectEvent;
   preset: SelectPreset;
@@ -76,19 +90,36 @@ export const planLightOffers = (
     if (byDay.has(key)) continue;
     const preset = resolveEventPreset(event, presets);
     if (!preset) continue;
-    const day = startOfDay(start);
-    const usual = usualStartTime(starts, day.getDay());
-    const byHabit = usual
-      ? addMinutes(set(day, { hours: usual.hour, minutes: usual.minute }), OFFER_DELAY_MIN)
-      : set(day, { hours: FALLBACK_OFFER.hour, minutes: FALLBACK_OFFER.minute });
-    const afterEvent = addMinutes(start, OFFER_DELAY_MIN);
-    const at = isBefore(byHabit, afterEvent) ? afterEvent : byHabit;
-    const latest = set(day, { hours: LATEST.hour, minutes: LATEST.minute });
-    const date = isBefore(latest, at) ? latest : at;
+    const date = offerTime(startOfDay(start), starts, addMinutes(start, OFFER_DELAY_MIN));
     if (!isBefore(now, date)) continue;
     byDay.set(key, { event, preset, date, trip: trips.has(key) });
   }
   return [...byDay.values()];
+};
+
+/**
+ * One "Travel day" suggestion on each trip day (yyyy-MM-dd in `trips`) in the next week with no
+ * workout logged yet (`loggedDays`), planned or not. A day with a lighter offer planned takes that
+ * offer's time; any other day the offer's own time without an event (usual start + 2 h, else
+ * 14:00). Times already gone are left out.
+ */
+export const planTravelOffers = (
+  trips: Set<string>,
+  offers: LightOfferPlan[],
+  loggedDays: Set<string>,
+  starts: Date[],
+  now: Date
+): { day: string; date: Date }[] => {
+  const offerAt = new Map(offers.map(o => [format(new Date(o.event.start), "yyyy-MM-dd"), o.date]));
+  const out: { day: string; date: Date }[] = [];
+  for (let i = 0; i < LIGHT_OFFER_DAYS; i++) {
+    const day = addDays(startOfDay(now), i);
+    const key = format(day, "yyyy-MM-dd");
+    if (!trips.has(key) || loggedDays.has(key)) continue;
+    const date = offerAt.get(key) ?? offerTime(day, starts);
+    if (isBefore(now, date)) out.push({ day: key, date });
+  }
+  return out;
 };
 
 /** The notification's text: the workout's name, and the Lighter version one exercise a line */
