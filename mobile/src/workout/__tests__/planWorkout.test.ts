@@ -136,12 +136,20 @@ describe("planFromTemplate timed", () => {
 
 describe("resolveEventPreset", () => {
   const presets = [preset(1, "Push"), preset(2, "Pull", true), preset(3, "Pull")];
+  // Events dated before migration 0010 (2 Dec 2026) predate the preset link
+  const old = "2026-11-20T16:00:00.000Z";
+  const recent = "2026-12-10T16:00:00.000Z";
   it("uses presetId, archived or not", () => {
-    expect(resolveEventPreset({ presetId: 2, title: "x" }, presets)?.id).toBe(2);
+    expect(resolveEventPreset({ presetId: 2, title: "x", start: recent }, presets)?.id).toBe(2);
   });
   it("falls back to a non-archived preset with the same title for old events", () => {
-    expect(resolveEventPreset({ presetId: null, title: "Pull" }, presets)?.id).toBe(3);
-    expect(resolveEventPreset({ presetId: null, title: "Nope" }, presets)).toBeNull();
+    expect(resolveEventPreset({ presetId: null, title: "Pull", start: old }, presets)?.id).toBe(3);
+    expect(resolveEventPreset({ presetId: null, title: "Nope", start: old }, presets)).toBeNull();
+  });
+  it("never matches a typed event to a preset by its title", () => {
+    expect(
+      resolveEventPreset({ presetId: null, title: "Pull", start: recent }, presets)
+    ).toBeNull();
   });
 });
 

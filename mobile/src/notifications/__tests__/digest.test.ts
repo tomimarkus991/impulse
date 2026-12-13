@@ -2,15 +2,16 @@ process.env.TZ = "Europe/Tallinn";
 
 import { describe, expect, it } from "@jest/globals";
 import type { SelectEvent } from "../../db/types";
+import { spanEnd } from "../../utils/eventSpan";
 import { buildDigests, DIGEST_WINDOW_DAYS, getDigestWindow } from "../digest";
 
 let nextId = 1;
-const event = (start: Date, title: string): SelectEvent => ({
+const event = (start: Date, title: string, days = 1): SelectEvent => ({
   id: nextId++,
   color: "#000000",
   locked: false,
   start: start.toISOString(),
-  end: new Date(start.getTime() + 2 * 60 * 60 * 1000).toISOString(),
+  end: spanEnd(start, days).toISOString(),
   title,
   presetId: null,
   trip: false,
@@ -115,5 +116,27 @@ describe("buildDigests", () => {
     });
 
     expect(digests).toEqual([]);
+  });
+
+  it("lists a multi-day event on every day it covers", () => {
+    const digests = buildDigests(
+      [event(local(2026, 10, 9, 9), "Suvespartakiaad", 3), event(local(2026, 10, 10, 18), "Push")],
+      now
+    );
+
+    expect(digests).toEqual([
+      { date: local(2026, 10, 9, 10), body: "Suvespartakiaad · Day 1 of 3" },
+      { date: local(2026, 10, 10, 10), body: "Suvespartakiaad · Day 2 of 3, Push" },
+      { date: local(2026, 10, 11, 10), body: "Suvespartakiaad · Day 3 of 3" },
+    ]);
+  });
+
+  it("lists a multi-day event that began before today", () => {
+    const digests = buildDigests([event(local(2026, 10, 6, 9), "Trip", 4)], now);
+
+    expect(digests).toEqual([
+      { date: local(2026, 10, 8, 10), body: "Trip · Day 3 of 4" },
+      { date: local(2026, 10, 9, 10), body: "Trip · Day 4 of 4" },
+    ]);
   });
 });

@@ -1,10 +1,12 @@
 import { addDays, addMinutes, format, isBefore, set, startOfDay } from "date-fns";
 import type { SelectEvent, SelectPreset } from "../db/types";
 import { resolveEventPreset } from "../workout/planWorkout";
+import type { TravelSuggestion } from "../workout/travelSuggestions";
 
 /**
  * "Push day still waiting · try it lighter?": on a day with a planned workout that hasn't been
  * started, one notification a while after the user usually starts, offering the Lighter version.
+ * On a trip day it suggests a quick bodyweight workout instead.
  */
 
 /** Without enough history, the offer itself comes at 14:00 */
@@ -41,20 +43,28 @@ export const usualStartTime = (starts: Date[], weekday: number) => {
   return { hour: Math.floor(m / 60), minute: m % 60 };
 };
 
-export type LightOfferPlan = { event: SelectEvent; preset: SelectPreset; date: Date };
+export type LightOfferPlan = {
+  event: SelectEvent;
+  preset: SelectPreset;
+  date: Date;
+  /** The day is on a trip: a quick workout is suggested instead of the Lighter version */
+  trip: boolean;
+};
 
 /**
  * One offer per planned day in the next week: the day's first event with a routine and no
  * workout yet (`usedEventIds`: events with any workout, started, done or skipped), at the usual
  * start on that weekday + 2 h (14:00 without history), and never before the event's own start
  * + 2 h, so it can't call a later workout "still waiting". Times already gone are left out.
+ * Days in `trips` (yyyy-MM-dd) are marked, for a quick-workout suggestion instead.
  */
 export const planLightOffers = (
   events: SelectEvent[],
   presets: SelectPreset[],
   usedEventIds: Set<number>,
   starts: Date[],
-  now: Date
+  now: Date,
+  trips: Set<string> = new Set()
 ): LightOfferPlan[] => {
   const from = startOfDay(now);
   const to = addDays(from, LIGHT_OFFER_DAYS);
@@ -76,7 +86,7 @@ export const planLightOffers = (
     const latest = set(day, { hours: LATEST.hour, minutes: LATEST.minute });
     const date = isBefore(latest, at) ? latest : at;
     if (!isBefore(now, date)) continue;
-    byDay.set(key, { event, preset, date });
+    byDay.set(key, { event, preset, date, trip: trips.has(key) });
   }
   return [...byDay.values()];
 };
@@ -86,3 +96,16 @@ export const lightOfferContent = (title: string, lines: string[]) => ({
   title: `${title.trim() || "Workout"} still waiting · try it lighter?`,
   body: lines.length ? lines.join("\n") : "A lighter version beats skipping it.",
 });
+
+/** A trip day's notification: the first bodyweight preset, else a few bodyweight exercises */
+export const travelOfferContent = (suggestions: TravelSuggestion[]) => {
+  const title = "Travel day";
+  const [first] = suggestions;
+  if (first?.kind === "preset") return { title, body: `Short on time? Try ${first.title}` };
+  if (first)
+    return {
+      title,
+      body: `Try a quick bodyweight set: ${suggestions.map(s => s.title).join(", ")}`,
+    };
+  return { title, body: "Short on time? A quick bodyweight set still counts." };
+};

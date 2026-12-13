@@ -1,5 +1,6 @@
 import { addDays, format, set, startOfDay } from "date-fns";
 import type { SelectEvent } from "../db/types";
+import { dayOfLabel, eventDays } from "../utils/eventSpan";
 
 export const DIGEST_HOUR = 10;
 export const DIGEST_MINUTE = 0;
@@ -28,11 +29,20 @@ export const buildDigests = (
   now: Date,
   time: DigestTime = { hour: DIGEST_HOUR, minute: DIGEST_MINUTE }
 ): Digest[] => {
-  const eventsByDay = new Map<string, SelectEvent[]>();
+  // A multi-day event is listed on every day it covers, as "Title · Day 2 of 3"
+  const linesByDay = new Map<string, string[]>();
 
   for (const event of [...events].sort((a, b) => a.start.localeCompare(b.start))) {
-    const dayKey = format(event.start, DAY_KEY);
-    eventsByDay.set(dayKey, [...(eventsByDay.get(dayKey) ?? []), event]);
+    for (let i = 0; i < eventDays(event); i++) {
+      const day = addDays(new Date(event.start), i);
+      const dayKey = format(day, DAY_KEY);
+      const label = dayOfLabel(event, day);
+      const title = event.title || "Event";
+      linesByDay.set(dayKey, [
+        ...(linesByDay.get(dayKey) ?? []),
+        label ? `${title} · ${label}` : title,
+      ]);
+    }
   }
 
   const { from } = getDigestWindow(now);
@@ -40,9 +50,9 @@ export const buildDigests = (
 
   for (let i = 0; i < DIGEST_WINDOW_DAYS; i++) {
     const day = addDays(from, i);
-    const dayEvents = eventsByDay.get(format(day, DAY_KEY));
+    const lines = linesByDay.get(format(day, DAY_KEY));
 
-    if (!dayEvents) continue;
+    if (!lines) continue;
 
     const date = set(day, {
       hours: time.hour,
@@ -55,7 +65,7 @@ export const buildDigests = (
 
     digests.push({
       date,
-      body: dayEvents.map(event => event.title || "Event").join(", "),
+      body: lines.join(", "),
     });
   }
 

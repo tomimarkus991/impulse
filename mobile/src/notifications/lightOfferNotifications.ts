@@ -1,11 +1,12 @@
-import { addDays, startOfDay } from "date-fns";
+import { addDays, format, startOfDay } from "date-fns";
 import { and, eq, gte, isNotNull, lt } from "drizzle-orm";
 import * as Notifications from "expo-notifications";
 import { db } from "../../app/_layout";
 import { loadEquipment } from "../db/equipment";
+import { loadTripDays } from "../db/events";
 import { loadExercises } from "../db/exercises";
 import { loadPresets } from "../db/presets";
-import { eventsTable, workoutsTable } from "../db/schema";
+import { eventsTable, templateItemsTable, workoutsTable } from "../db/schema";
 import { libraryLoadStep } from "../db/seed/library";
 import { loadTemplate } from "../db/templates";
 import type { ExerciseKind, SelectExercise } from "../db/types";
@@ -14,12 +15,20 @@ import { getNotificationSettings } from "../settings/notificationSettings";
 import { pickLastEntry } from "../workout/ghostValues";
 import { inWorkoutOrder } from "../workout/guardrails/storeHelpers";
 import { versionLines, versionStep } from "../workout/lightVersion";
+import { travelSuggestions, type TravelSuggestion } from "../workout/travelSuggestions";
 import type { BandInfo } from "../workout/progress/types";
 import { plannedStartRows } from "../workout/startRows";
 import { lastWorkSets } from "../workout/vsLast";
-import { LIGHT_OFFER_DAYS, lightOfferContent, planLightOffers } from "./lightOffer";
+import {
+  LIGHT_OFFER_DAYS,
+  lightOfferContent,
+  planLightOffers,
+  travelOfferContent,
+} from "./lightOffer";
 
 export const LIGHT_OFFER_TYPE = "light-offer";
+/** A trip day's quick-workout suggestion, sent in place of the light version offer */
+export const TRAVEL_OFFER_TYPE = "travel-offer";
 export const LIGHT_OFFER_CATEGORY = "light-offer";
 export const LIGHT_OFFER_CHANNEL_ID = "light-offer";
 export const START_LIGHTER = "start-lighter";
@@ -85,7 +94,9 @@ const reschedule = async () => {
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   await Promise.all(
     scheduled
-      .filter(r => r.content.data?.type === LIGHT_OFFER_TYPE)
+      .filter(
+        r => r.content.data?.type === LIGHT_OFFER_TYPE || r.content.data?.type === TRAVEL_OFFER_TYPE
+      )
       .map(r => Notifications.cancelScheduledNotificationAsync(r.identifier))
   );
   if (!getNotificationSettings().lightOffer) return;
@@ -93,7 +104,7 @@ const reschedule = async () => {
 
   const now = new Date();
   const from = startOfDay(now);
-  const [events, used, finished, presets] = await Promise.all([
+  const [events, used, finished, presets, trips] = await Promise.all([
     db
       .select()
       .from(eventsTable)
@@ -114,13 +125,15 @@ const reschedule = async () => {
       .from(workoutsTable)
       .where(and(eq(workoutsTable.status, "finished"), eq(workoutsTable.source, "app"))),
     loadPresets(),
+    loadTripDays(),
   ]);
   const plans = planLightOffers(
     events,
     presets,
     new Set(used.map(u => u.eventId as number)),
     finished.map(w => new Date(w.startedAt)),
-    now
+    now,
+    trips
   );
   if (!plans.length) return;
 
@@ -133,7 +146,37 @@ const reschedule = async () => {
     ])
   );
   const lines = new Map<number, string[]>();
+  let travel: TravelSuggestion[] | null = null;
   for (const plan of plans) {
+    if (plan.trip) {
+      travel ??= travelSuggestions(
+        presets,
+        await db
+          .select({
+            presetId: templateItemsTable.presetId,
+            exerciseId: templateItemsTable.exerciseId,
+          })
+          .from(templateItemsTable),
+        exercises
+      );
+      const preset = travel[0]?.kind === "preset" ? travel[0] : null;
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          ...travelOfferContent(travel),
+          data: {
+            type: TRAVEL_OFFER_TYPE,
+            day: format(plan.date, "yyyy-MM-dd"),
+            ...(preset && { presetId: preset.id }),
+          },
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          date: plan.date,
+          channelId: LIGHT_OFFER_CHANNEL_ID,
+        },
+      });
+      continue;
+    }
     if (!lines.has(plan.preset.id))
       lines.set(plan.preset.id, await routineLines(plan.preset.id, byId, bands));
     const content = lightOfferContent(
