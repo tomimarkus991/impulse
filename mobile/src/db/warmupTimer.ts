@@ -3,8 +3,14 @@ import { db } from "../../app/_layout";
 import { markDataChanged } from "../sync/upload";
 import { toTimedTarget } from "../workout/timedRows";
 import type { StepSide } from "../workout/warmupTimer/queue";
-import { confirmSet } from "./workoutSession";
-import { exercisesTable, templateItemsTable, workoutExercisesTable, workoutsTable } from "./schema";
+import { confirmSet, updateSet } from "./workoutSession";
+import {
+  exercisesTable,
+  templateItemsTable,
+  workoutExercisesTable,
+  workoutSetsTable,
+  workoutsTable,
+} from "./schema";
 import type { LoadStyle, Section } from "./types";
 
 const presetOf = (workoutId: string) =>
@@ -119,26 +125,44 @@ export const setTimedSeconds = (workoutExerciseId: string, seconds: number) => {
   markDataChanged();
 };
 
-/** A set the timer finished: seconds only, one segment per side */
+/**
+ * A set the timer finished: seconds only, one segment per side. `setNumber` is the card's row: a
+ * row already logged or skipped (a step played again with ⏮) has its set replaced, never doubled.
+ */
 export const logTimedSet = (
   workoutExerciseId: string,
+  setNumber: number,
   sides: { side: StepSide; seconds: number }[],
   loadStyle: LoadStyle,
   bodyweightKg: number | null
-) =>
-  confirmSet(
-    workoutExerciseId,
-    {
-      warmup: false,
-      segments: sides.map(s => ({
-        kind: "full",
-        side: s.side,
-        reps: null,
-        seconds: s.seconds,
-        loadKg: null,
-        bands: [],
-      })),
-    },
-    loadStyle,
-    bodyweightKg
-  );
+) => {
+  const draft = {
+    warmup: false,
+    segments: sides.map(s => ({
+      kind: "full" as const,
+      side: s.side,
+      reps: null,
+      seconds: s.seconds,
+      loadKg: null,
+      bands: [],
+    })),
+  };
+  const existing = db
+    .select({ id: workoutSetsTable.id })
+    .from(workoutSetsTable)
+    .where(
+      and(
+        eq(workoutSetsTable.workoutExerciseId, workoutExerciseId),
+        eq(workoutSetsTable.warmup, false)
+      )
+    )
+    .orderBy(asc(workoutSetsTable.position))
+    .all()[setNumber - 1];
+  if (!existing) return confirmSet(workoutExerciseId, draft, loadStyle, bodyweightKg);
+  db.update(workoutSetsTable)
+    .set({ skipped: false, completedAt: new Date().toISOString() })
+    .where(eq(workoutSetsTable.id, existing.id))
+    .run();
+  updateSet(existing.id, draft, loadStyle, bodyweightKg);
+  return existing.id;
+};

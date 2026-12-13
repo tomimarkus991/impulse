@@ -5,7 +5,8 @@ import { Picture } from "../exercises/ExercisePicture";
 import { P } from "../P";
 import { RealButton } from "../ui/RealButton";
 import { WARMUP_ORANGE } from "../warmups/ReadyWarmupCard";
-import { clockText, sideText, type WarmupTimerProps } from "./WarmupPlayer";
+import { clockText, sideText } from "./text";
+import type { WarmupTimerProps } from "./WarmupPlayer";
 
 /**
  * The paused warm-up timer, pinned over the workout list: the step's picture, name, "Left side ·

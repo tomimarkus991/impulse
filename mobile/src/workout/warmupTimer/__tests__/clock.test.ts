@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { buildSteps } from "../queue";
-import { adjust, partAt, pause, resume, skip, start, tick } from "../clock";
+import { adjust, back, partAt, pause, resume, skip, start, tick } from "../clock";
 
 const S = 1000;
 // Füsio 2 × 10 s, then a side plank of 20 s in all: 10 s left, 3 s switch, 10 s right
@@ -126,4 +126,25 @@ describe("the warm-up clock", () => {
   it("the end", () => {
     expect(tick(start(steps, 0), steps, 5, 1000 * S).state.phase).toBe("done");
   });
+
+  it("⏮ more than 3 s in restarts the step; in the first 3 s it goes to the step before", () => {
+    const second = tick(start(steps, 0), steps, 5, 15 * S).state;
+    expect(second).toMatchObject({ phase: "step", key: "a:2" });
+    expect(back(second, steps, 19 * S)).toMatchObject({ phase: "step", key: "a:2", phaseStart: 19 * S });
+    expect(back(second, steps, 17 * S)).toMatchObject({ phase: "step", key: "a:1", phaseStart: 17 * S });
+  });
+
+  it("⏮ in a break replays the step that just ended; on the first step it restarts", () => {
+    const inBreak = tick(start(steps, 0), steps, 5, 12 * S).state;
+    expect(back(inBreak, steps, 12 * S)).toMatchObject({ phase: "step", key: "a:1", length: 10 });
+    expect(back(start(steps, 0), steps, 1 * S)).toMatchObject({ key: "a:1", phaseStart: 1 * S });
+  });
+
+  it("⏮ while paused stays paused, at the start of its step", () => {
+    const p = pause(tick(start(steps, 0), steps, 5, 15 * S).state, 20 * S);
+    const b = back(p, steps, 30 * S);
+    expect(b).toMatchObject({ key: "a:2", pausedAt: 20 * S, phaseStart: 20 * S });
+    expect(tick(b, steps, 5, 30 * S).left).toBe(10);
+  });
 });
+

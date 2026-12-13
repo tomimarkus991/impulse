@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { eq } from "drizzle-orm";
 import { db } from "../../../app/_layout";
-import { loadSession } from "../workoutSession";
+import { loadSession, skipSet } from "../workoutSession";
 import { logTimedSet, makeSectionTimed, setTimedSeconds } from "../warmupTimer";
 import { saveTemplateLayout } from "../templates";
 import {
@@ -235,9 +235,10 @@ describe("the warm-up timer's writes", () => {
 
   it("logTimedSet logs seconds-only segments, one side or both", async () => {
     seed();
-    logTimedSet("we-fysio", [{ side: "both", seconds: 58 }], "bodyweight", 80);
+    logTimedSet("we-fysio", 1, [{ side: "both", seconds: 58 }], "bodyweight", 80);
     logTimedSet(
       "we-plank",
+      1,
       [
         { side: "left", seconds: 30 },
         { side: "right", seconds: 25 },
@@ -253,6 +254,21 @@ describe("the warm-up timer's writes", () => {
     expect(p.sets[0].segments.map(s => [s.side, s.seconds])).toEqual([
       ["left", 30],
       ["right", 25],
+    ]);
+  });
+
+  it("a replayed step replaces its set's log, a skipped one too, never a second set", async () => {
+    seed();
+    logTimedSet("we-fysio", 1, [{ side: "both", seconds: 60 }], "bodyweight", 80);
+    skipSet("we-fysio");
+    logTimedSet("we-fysio", 1, [{ side: "both", seconds: 45 }], "bodyweight", 80);
+    logTimedSet("we-fysio", 2, [{ side: "both", seconds: 50 }], "bodyweight", 80);
+    logTimedSet("we-fysio", 3, [{ side: "both", seconds: 55 }], "bodyweight", 80);
+    const f = (await loadSession("w"))!.exercises.find(e => e.id === "we-fysio")!;
+    expect(f.sets.map(x => [x.skipped, x.segments.map(g => g.seconds)])).toEqual([
+      [false, [45]],
+      [false, [50]],
+      [false, [55]],
     ]);
   });
 });

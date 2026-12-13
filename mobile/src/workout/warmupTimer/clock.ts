@@ -170,3 +170,20 @@ export const skip = (c: ClockState, steps: Step[], breakSec: number, now: number
     skipped: steps[i].workoutExerciseId,
   };
 };
+
+/** ⏮ restarts a step this far in; before that it goes to the step before */
+export const BACK_RESTART_SEC = 3;
+
+/**
+ * ⏮ over `all` (every step, logged ones too): more than 3 s into a step restarts it; in its first
+ * 3 s, or in a break, it goes to the step before (the first step restarts). A paused clock stays
+ * paused at the new step's start.
+ */
+export const back = (c: ClockState, all: Step[], now: number): ClockState => {
+  const i = indexOf(all, c.key);
+  if (c.phase === "done" || i < 0) return c;
+  const at = c.pausedAt ?? now;
+  const into = c.phase === "step" ? elapsedMs(c, now) / 1000 : 0;
+  const target = into > BACK_RESTART_SEC || i === 0 ? all[i] : all[i - 1];
+  return { ...stepState(target, at), pausedAt: c.pausedAt };
+};

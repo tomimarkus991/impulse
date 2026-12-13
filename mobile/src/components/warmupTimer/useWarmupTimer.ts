@@ -1,12 +1,13 @@
 import * as Haptics from "expo-haptics";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { skipSet } from "../../db/workoutSession";
 import { logTimedSet, makeSectionTimed, setTimedSeconds } from "../../db/warmupTimer";
 import type { LoadStyle, Section } from "../../db/types";
 import { playRestCountdown, startsCountdown } from "../../workout/restSound";
 import {
   adjust as adjustClock,
+  back as backClock,
   elapsedMs,
   partAt,
   pause as pauseClock,
@@ -77,11 +78,28 @@ export const useWarmupTimer = ({
   const [section, setSection] = useState<Section>("warmup");
   const sectionRef = useRef(section);
   sectionRef.current = section;
-  const { steps, allSteps, logged } = sections[section] ?? NO_STEPS;
+  const { steps: pending, allSteps, logged } = sections[section] ?? NO_STEPS;
   const sectionsRef = useRef(sections);
   sectionsRef.current = sections;
+  /** Logged steps played again with ⏮, until they're logged again */
+  const [replay, setReplay] = useState<ReadonlySet<string>>(new Set());
+  const pendingKeys = useMemo(() => new Set(pending.map(stepKey)), [pending]);
+  const pendingRef = useRef(pendingKeys);
+  pendingRef.current = pendingKeys;
+  /** What the clock plays: the steps not done yet, and any played again, in the card order */
+  const steps = useMemo(
+    () =>
+      replay.size
+        ? allSteps.filter(s => pendingKeys.has(stepKey(s)) || replay.has(stepKey(s)))
+        : pending,
+    [allSteps, pending, pendingKeys, replay]
+  );
   const stepsRef = useRef(steps);
   stepsRef.current = steps;
+  const allStepsRef = useRef(allSteps);
+  allStepsRef.current = allSteps;
+  /** Shrunk to the bar (⌄); a pause from ❚❚ or ⓘ stays full screen */
+  const [minimized, setMinimized] = useState(false);
   // Callbacks from the screen change on every render; held in refs so the interval and the done
   // timeout don't restart after each logged set
   const loadStyleRef = useRef(loadStyleOf);
@@ -118,11 +136,16 @@ export const useWarmupTimer = ({
       for (const log of logs)
         logTimedSet(
           log.workoutExerciseId,
+          log.setNumber,
           log.sides,
           loadStyleRef.current(log.workoutExerciseId),
           bodyweightKg
         );
-      if (logs.length) reloadRef.current();
+      if (logs.length) {
+        const keys = new Set(logs.map(stepKey));
+        setReplay(r => (r.size ? new Set([...r].filter(k => !keys.has(k))) : r));
+        reloadRef.current();
+      }
     },
     [bodyweightKg]
   );
@@ -162,6 +185,7 @@ export const useWarmupTimer = ({
     pausedSteps.current = savedSteps;
     setLeft(t.left);
     setElapsed(t.elapsed);
+    setMinimized(true);
     commit(t.state.phase === "done" ? null : pauseClock(t.state, now));
     // Only on opening the workout, once its history is in
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -226,15 +250,24 @@ export const useWarmupTimer = ({
     stepsRef.current = sectionsRef.current[play]?.steps ?? [];
     startedAt.current = Date.now();
     prevPart.current = null;
+    setReplay(new Set());
+    setMinimized(false);
     const c = start(stepsRef.current, Date.now());
     display(c);
     commit(c);
   };
+  /** ❚❚ (and ⓘ): the clock stops, the player stays full screen */
   const pause = () => {
     const c = clockRef.current;
     if (!c) return;
     pausedSteps.current = stepsRef.current;
     commit(pauseClock(c, Date.now()));
+    display(pauseClock(c, Date.now()));
+  };
+  /** ⌄: paused and shrunk to the bar over the workout list */
+  const minimize = () => {
+    pause();
+    setMinimized(true);
   };
   /**
    * The clock as it stands now. A paused clock's step may be gone (the workout changed while
@@ -258,8 +291,23 @@ export const useWarmupTimer = ({
   const resume = () => {
     if (clockRef.current?.pausedAt == null) return;
     const c = current();
+    setMinimized(false);
     if (!c) return commit(null);
     commit(resumeClock(c, Date.now()));
+  };
+  /**
+   * ⏮: restarts the step, or in its first 3 s goes to the step before. A logged step played again
+   * replaces its set when it ends (logTimedSet), so it isn't logged twice.
+   */
+  const back = () => {
+    const c = current();
+    if (!c) return commit(null);
+    const next = backClock(c, allStepsRef.current, Date.now());
+    if (next === c) return;
+    if (!pendingRef.current.has(next.key)) setReplay(r => new Set([...r, next.key]));
+    prevPart.current = null;
+    commit(next);
+    display(next);
   };
   const adjust = (delta: number) => {
     const c = current();
@@ -279,10 +327,12 @@ export const useWarmupTimer = ({
     const c = current();
     if (!c) return commit(null);
     const s = skipClock(c, stepsRef.current, breakSec, Date.now());
-    if (s.skipped) {
+    // A step played again with ⏮ is logged already: ⏭ only moves on
+    if (s.skipped && pendingRef.current.has(c.key)) {
       skipSet(s.skipped);
       reloadRef.current();
     }
+    if (replay.has(c.key)) setReplay(r => new Set([...r].filter(k => k !== c.key)));
     if (s.state.phase === "done") setFinished(Math.round((Date.now() - startedAt.current) / 1000));
     commit(s.state);
     display(s.state);
@@ -290,6 +340,8 @@ export const useWarmupTimer = ({
   const stop = () => {
     commit(null);
     display(null);
+    setReplay(new Set());
+    setMinimized(false);
   };
   const setBreakSec = (sec: number) => {
     saveBreakSec(sec);
@@ -312,9 +364,11 @@ export const useWarmupTimer = ({
         ? ("full" as const)
         : !clock || clock.phase === "done"
           ? null
-          : clock.pausedAt != null
+          : minimized
             ? ("bar" as const)
             : ("full" as const),
+    /** Paused in place (❚❚ or ⓘ), or in the bar */
+    paused: clock?.pausedAt != null,
     /** The section playing (or last played) */
     section,
     phase: clock?.phase ?? null,
@@ -336,7 +390,9 @@ export const useWarmupTimer = ({
     closeDone,
     backToList,
     pause,
+    minimize,
     resume,
+    back,
     adjust,
     skip,
     stop,

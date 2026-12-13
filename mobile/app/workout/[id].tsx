@@ -2733,6 +2733,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         <WarmupPlayer
           {...warmupTimer}
           title={SECTION_LABEL[warmupTimer.section]}
+          allExercises={exercises}
           onFinishWorkout={() => {
             warmupTimer.closeDone();
             setConfirmingEnd(true);
