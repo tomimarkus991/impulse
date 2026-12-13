@@ -30,7 +30,7 @@ import { AllPresetsView, PresetMenu } from "./AllPresetsView";
 
 type SheetView = "add" | "all";
 
-const DEFAULT_COLOR = colors.events.kollane;
+const DEFAULT_COLOR = colors.events.kuldne;
 const DAY_KEY = "dd-MM-yyyy";
 
 export const AddSheet = () => {

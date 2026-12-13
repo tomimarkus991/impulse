@@ -1,7 +1,7 @@
 import { Icon, type IconName } from "../../ui/Icon";
 import { format } from "date-fns";
 import React, { ReactNode, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { Keyboard, Pressable, TextInput, View } from "react-native";
 import { SelectPreset } from "../../../db/types";
 import { otherPresets, pinnedPresets } from "../../../utils/presets";
 import type { BodyLogKind } from "../../../workout/bodyLog";
@@ -203,7 +203,11 @@ export const AddView = ({
           />
           <Pressable
             accessibilityLabel="Custom colour"
-            onPress={() => setIsPickingColor(open => !open)}
+            onPress={() => {
+              // The keyboard would cover the swatches
+              Keyboard.dismiss();
+              setIsPickingColor(open => !open);
+            }}
             className="items-center justify-center w-[52px] h-[52px] rounded-[14px] bg-[#2c2c2b]"
           >
             <View className="rounded-full size-[26px]" style={{ backgroundColor: customColor }} />
