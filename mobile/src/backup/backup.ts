@@ -115,7 +115,7 @@ const requireFields = (
 const parseEvent = (value: unknown, index: number): SelectEvent => {
   if (!isRecord(value)) return fail(`Event ${index + 1} is not an object`);
 
-  const { id, color, locked, start, end, title, presetId } = value;
+  const { id, color, locked, start, end, title, presetId, trip } = value;
 
   if (typeof id !== "number") return fail(`Event ${index + 1} has no id`);
   if (typeof color !== "string") return fail(`Event ${index + 1} has no colour`);
@@ -123,7 +123,16 @@ const parseEvent = (value: unknown, index: number): SelectEvent => {
   if (!isDate(start)) return fail(`Event ${index + 1} has an invalid start`);
   if (!isDate(end)) return fail(`Event ${index + 1} has an invalid end`);
 
-  return { id, color, locked: locked === true, start, end, title, presetId: num(presetId) };
+  return {
+    id,
+    color,
+    locked: locked === true,
+    start,
+    end,
+    title,
+    presetId: num(presetId),
+    trip: trip === true,
+  };
 };
 
 const parsePreset = (value: unknown, index: number): SelectPreset => {

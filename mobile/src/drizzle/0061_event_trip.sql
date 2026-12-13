@@ -1,0 +1,1 @@
+ALTER TABLE `event` ADD `trip` integer DEFAULT false NOT NULL;

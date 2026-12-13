@@ -1,4 +1,4 @@
-import { add, addDays, format } from "date-fns";
+import { addDays, format } from "date-fns";
 import { router, useFocusEffect } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
@@ -26,11 +26,12 @@ import { AddView } from "./AddView";
 import { BodyLogSheet } from "../../bodyLog/BodyLogSheet";
 import type { BodyLogKind } from "../../../workout/bodyLog";
 import { ymd } from "../../../workout/guardrails/history";
+import { spanEnd } from "../../../utils/eventSpan";
 import { AllPresetsView, PresetMenu } from "./AllPresetsView";
 
 type SheetView = "add" | "all";
 
-const DEFAULT_COLOR = colors.events.kollane;
+const DEFAULT_COLOR = colors.events.kuldne;
 const DAY_KEY = "dd-MM-yyyy";
 
 export const AddSheet = () => {
@@ -44,6 +45,9 @@ export const AddSheet = () => {
   const [selectedPresetId, setSelectedPresetId] = useState<number | null>(null);
   const [customTitle, setCustomTitle] = useState("");
   const [customColor, setCustomColor] = useState(DEFAULT_COLOR);
+  // Days a typed event lasts; presets are always one day
+  const [spanDays, setSpanDays] = useState(1);
+  const [trip, setTrip] = useState(false);
   const [addedEvent, setAddedEvent] = useState<SelectEvent | null>(null);
   // A tile is being dragged in All presets: the sheet must not take the drag too
   const [sorting, setSorting] = useState(false);
@@ -72,6 +76,8 @@ export const AddSheet = () => {
     setSelectedPresetId(null);
     setCustomTitle("");
     setCustomColor(DEFAULT_COLOR);
+    setSpanDays(1);
+    setTrip(false);
   }, [visible]);
 
   const close = () => setIsCreateEventModalVisible(false);
@@ -97,6 +103,8 @@ export const AddSheet = () => {
       ? { title: customTitle.trim(), color: customColor, presetId: null }
       : null;
 
+  const days = target && !target.presetId ? spanDays : 1;
+
   const addEvent = async () => {
     if (!target) return;
 
@@ -105,7 +113,8 @@ export const AddSheet = () => {
       .values({
         ...target,
         start: date.toISOString(),
-        end: add(date, { hours: 2 }).toISOString(),
+        end: spanEnd(date, days).toISOString(),
+        trip: !target.presetId && trip,
       })
       .returning();
 
@@ -234,7 +243,17 @@ export const AddSheet = () => {
             }}
             customColor={customColor}
             onChangeCustomColor={setCustomColor}
-            addLabel={target ? `Add ${target.title} to ${format(date, "EEE d MMM")}` : null}
+            spanDays={spanDays}
+            onChangeSpanDays={setSpanDays}
+            trip={trip}
+            onChangeTrip={setTrip}
+            addLabel={
+              !target
+                ? null
+                : days > 1
+                  ? `Add ${days} days`
+                  : `Add ${target.title} to ${format(date, "EEE d MMM")}`
+            }
             addColor={target?.color ? target.color : null}
             onAdd={addEvent}
             onOpenAll={() => openAll("add")}

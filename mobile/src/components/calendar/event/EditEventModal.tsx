@@ -38,6 +38,9 @@ import { HeroBackdrop, HeroIconButton } from "../../presets/PresetHero";
 import { RealButton } from "../../ui/RealButton";
 import { ColorPicker } from "../ColorPicker";
 import { RoutinePreview } from "./RoutinePreview";
+import { EndsStepper } from "../EndsStepper";
+import { TripToggle } from "../TripToggle";
+import { eventDays, spanCaption, spanEnd } from "../../../utils/eventSpan";
 import { useEvent } from "../../../hooks/EventContext";
 import { onDataChanged } from "../../../data/onDataChanged";
 
@@ -155,6 +158,9 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
   const event = events.get(dayKey)?.find(e => e.id === id) ?? selectedEvent;
 
   const rest = isRestPreset(preset ?? event);
+  const days = eventDays(event);
+  // A typed event (no preset) can last several days; a day's outcome doesn't fit one that does
+  const multiDay = days > 1;
   // Not started yet: the routine is laid out open above Start, to skim before starting
   const startable = !workout && canStart && !rest;
   const day = format(new Date(event.start), "yyyy-MM-dd");
@@ -195,7 +201,23 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
     closeModal();
   };
 
-  const dateLabel = `${isToday(start) ? "Today · " : ""}${format(start, "EEE d MMM")}`;
+  const dateLabel = multiDay
+    ? spanCaption(new Date(start), days)
+    : `${isToday(start) ? "Today · " : ""}${format(start, "EEE d MMM")}`;
+
+  const changeDays = async (next: number) => {
+    const end = spanEnd(new Date(event.start), next).toISOString();
+    updateEvent({ end });
+    await db.update(eventsTable).set({ end }).where(eq(eventsTable.id, id));
+    onDataChanged();
+  };
+
+  const changeTrip = async (trip: boolean) => {
+    updateEvent({ trip });
+    await db.update(eventsTable).set({ trip }).where(eq(eventsTable.id, id));
+    onDataChanged();
+  };
+
   const subtitle = items.length
     ? `${items.length} ${items.length === 1 ? "exercise" : "exercises"}`
     : "No exercises";
@@ -262,7 +284,7 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
           numberOfLines={2}
           accessibilityRole="header"
         >
-          {event.title}
+          {event.trip ? `✈ ${event.title}` : event.title}
         </P>
         <P
           className="text-[14px]"
@@ -348,7 +370,13 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
             </Pressable>
           </View>
         )}
-        {!workout && rest && (
+        {!preset && !workout && (
+          <>
+            <EndsStepper start={new Date(event.start)} days={days} onChange={changeDays} />
+            <TripToggle value={event.trip} days={days} onChange={changeTrip} />
+          </>
+        )}
+        {!workout && rest && !multiDay && (
           // A rest day can't be "not trained": it went as planned, you trained anyway, or you were sick
           <View className="gap-2.5">
             <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">How did it go?</P>
@@ -385,6 +413,7 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
         )}
         {!workout &&
           !rest &&
+          !multiDay &&
           (cancelling ? (
             <View className="gap-2">
               <Field
@@ -518,7 +547,11 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
         // A logged workout is kept and only loses its link to the day (deleteEvent)
         <AskSheet
           title="Delete this event?"
-          body="It leaves the calendar. A workout you logged on it is kept."
+          body={
+            multiDay
+              ? `All ${days} days leave the calendar. Workouts on those days are kept.`
+              : "It leaves the calendar. A workout you logged on it is kept."
+          }
           onCancel={() => setAskDelete(false)}
         >
           <RealButton variant="danger" icon="trash" title="Delete" onPress={removeEvent} />

@@ -71,7 +71,7 @@ public class DataSeeder implements CommandLineRunner {
             SnapshotPresetDto preset = PRESETS.get(i % PRESETS.size());
             Instant start = today.minusDays(DAYS - 1 - i).atStartOfDay(ZONE).toInstant();
             Instant end = start.plus(2, ChronoUnit.HOURS);
-            events.add(new SnapshotEventDto(i + 1, preset.title(), preset.color(), start.toString(), end.toString(), false));
+            events.add(new SnapshotEventDto(i + 1, preset.title(), preset.color(), start.toString(), end.toString(), false, false));
         }
         return events;
     }

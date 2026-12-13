@@ -12,6 +12,7 @@ const event = (id: number, start: Date, title = "Push"): SelectEvent => ({
   end: start.toISOString(),
   title,
   presetId: null,
+  trip: false,
 });
 
 const local = (m: number, d: number, h = 12) => new Date(2026, m - 1, d, h);

@@ -4,6 +4,7 @@ import {
   cachedExercises,
   cachedIllness,
   cachedProgressSets,
+  cachedTripDays,
 } from "../db/historyCache";
 import { loadGoals } from "../db/goals";
 import { loadPresets } from "../db/presets";
@@ -14,8 +15,8 @@ import { plannedDays } from "./weeks";
 
 /** Loads every input and evaluates the badges. Sets, exercises and bands come back for the pages. */
 export const loadAchievements = async (now = new Date()) => {
-  const [sets, exercises, equipment, workouts, events, presets, illness, goals] = await Promise.all(
-    [
+  const [sets, exercises, equipment, workouts, events, presets, illness, goals, away] =
+    await Promise.all([
       cachedProgressSets(),
       cachedExercises(),
       cachedEquipment(),
@@ -24,8 +25,8 @@ export const loadAchievements = async (now = new Date()) => {
       loadPresets(),
       cachedIllness(),
       loadGoals(),
-    ]
-  );
+      cachedTripDays(),
+    ]);
   const bands = new Map(
     equipment.map(b => [
       b.id,
@@ -41,6 +42,7 @@ export const loadAchievements = async (now = new Date()) => {
     workouts,
     planned,
     illness: illness.filter(o => o.status === "sick" || o.status === "injured"),
+    away,
     now,
   });
   return { states, sets, exercises, bands };

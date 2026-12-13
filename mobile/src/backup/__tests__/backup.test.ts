@@ -25,6 +25,7 @@ const event: SelectEvent = {
   end: "2026-10-09T10:00:00.000Z",
   title: "Push",
   presetId: null,
+  trip: false,
 };
 
 const preset: SelectPreset = {
@@ -248,7 +249,7 @@ describe("backup v2", () => {
     const text = JSON.stringify({
       app: "impulse",
       version: 1,
-      events: [{ ...event, presetId: undefined }],
+      events: [{ ...event, presetId: undefined, trip: undefined }],
       presets: [{ ...preset, archived: undefined }],
     });
 
@@ -257,6 +258,8 @@ describe("backup v2", () => {
     expect(backup.sourceVersion).toBe(1);
     expect(backup.events[0].presetId).toBeNull();
     expect(backup.presets[0].archived).toBe(false);
+    // Files from before trips have no flag: the event isn't one
+    expect(backup.events[0].trip).toBe(false);
     expect({ ...backup, events: [], presets: [] }).toMatchObject(emptyWorkoutData());
   });
 

@@ -82,21 +82,33 @@ export const heatmap = (
 /** Mondays (week keys) of weeks with a day off sick or injured. */
 export const illWeeks = (outcomes: Outcome[]) => new Set([...illDays(outcomes).keys()].map(k => weekKey(new Date(`${k}T12:00:00`))));
 
+/** Mondays (yyyy-MM-dd) of the weeks that hold a trip day (yyyy-MM-dd). */
+export const awayWeeks = (away: ReadonlySet<string>) =>
+  new Set([...away].map(k => weekKey(new Date(`${k}T12:00:00`))));
+
 /**
  * Weekly streaks: weeks in a row with at least `min` workouts. A week with a day off sick or
  * injured pauses a streak instead of breaking it (it doesn't add to it either), so nobody has to
  * train hurt or fake a log to keep one. The current streak runs back from this week, or from last
- * week while this week hasn't reached `min` yet.
+ * week while this week hasn't reached `min` yet. A week with a trip day (`away`, yyyy-MM-dd) pauses
+ * a streak the same way.
  */
-export const weekStreaks = (workoutStarts: string[], now: Date, min = 2, illness: Outcome[] = []) => {
+export const weekStreaks = (
+  workoutStarts: string[],
+  now: Date,
+  min = 2,
+  illness: Outcome[] = [],
+  away: ReadonlySet<string> = new Set()
+) => {
   const perWeek = new Map<string, number>();
   for (const at of workoutStarts) {
     const k = weekKey(new Date(at));
     perWeek.set(k, (perWeek.get(k) ?? 0) + 1);
   }
   const ill = illWeeks(illness);
+  const trips = awayWeeks(away);
   const full = (d: Date) => (perWeek.get(weekKey(d)) ?? 0) >= min;
-  const paused = (d: Date) => ill.has(weekKey(d));
+  const paused = (d: Date) => ill.has(weekKey(d)) || trips.has(weekKey(d));
 
   let current = 0;
   let d = startOfWeek(now, { weekStartsOn: 1 });

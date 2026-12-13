@@ -1,5 +1,6 @@
 import { format } from "date-fns";
 import { eq } from "drizzle-orm";
+import { tripDays } from "../workout/trip";
 import { db } from "../../app/_layout";
 import { eventsTable, workoutsTable } from "./schema";
 
@@ -22,4 +23,13 @@ export const monthsWithEvents = (): Set<string> =>
       .from(eventsTable)
       .all()
       .map(e => format(new Date(e.start), "yyyy-MM"))
+  );
+
+/** The yyyy-MM-dd days covered by trip events, which don't count as missed. */
+export const loadTripDays = async (): Promise<Set<string>> =>
+  tripDays(
+    await db
+      .select({ start: eventsTable.start, end: eventsTable.end, trip: eventsTable.trip })
+      .from(eventsTable)
+      .where(eq(eventsTable.trip, true))
   );

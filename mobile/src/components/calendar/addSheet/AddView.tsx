@@ -1,7 +1,7 @@
 import { Icon, type IconName } from "../../ui/Icon";
 import { format } from "date-fns";
 import React, { ReactNode, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { Keyboard, Pressable, TextInput, View } from "react-native";
 import { SelectPreset } from "../../../db/types";
 import { otherPresets, pinnedPresets } from "../../../utils/presets";
 import type { BodyLogKind } from "../../../workout/bodyLog";
@@ -10,6 +10,8 @@ import { DayLogList } from "../../bodyLog/DayLogList";
 import { P } from "../../P";
 import { Lip } from "../../ui/Lip";
 import { RealButton } from "../../ui/RealButton";
+import { EndsStepper } from "../EndsStepper";
+import { TripToggle } from "../TripToggle";
 import { ColorSwatches, inputTextStyle } from "./ColorSwatches";
 import { PresetTile, textColorOn } from "./PresetTile";
 
@@ -23,6 +25,12 @@ interface Props {
   onChangeCustomTitle: (title: string) => void;
   customColor: string;
   onChangeCustomColor: (color: string) => void;
+  /** Days a typed event lasts, from `date`; 1 is one day */
+  spanDays: number;
+  onChangeSpanDays: (days: number) => void;
+  /** A typed event marked as a trip: its days don't count as missed */
+  trip: boolean;
+  onChangeTrip: (trip: boolean) => void;
   addLabel: string | null;
   addColor: string | null;
   onAdd: () => void;
@@ -97,6 +105,10 @@ export const AddView = ({
   onChangeCustomTitle,
   customColor,
   onChangeCustomColor,
+  spanDays,
+  onChangeSpanDays,
+  trip,
+  onChangeTrip,
   addLabel,
   addColor,
   onAdd,
@@ -204,7 +216,11 @@ export const AddView = ({
           />
           <Pressable
             accessibilityLabel="Custom colour"
-            onPress={() => setIsPickingColor(open => !open)}
+            onPress={() => {
+              // The keyboard would cover the swatches
+              Keyboard.dismiss();
+              setIsPickingColor(open => !open);
+            }}
             className="items-center justify-center w-[52px] h-[52px] rounded-[14px] bg-[#2c2c2b]"
           >
             <View className="rounded-full size-[26px]" style={{ backgroundColor: customColor }} />
@@ -218,6 +234,12 @@ export const AddView = ({
               setIsPickingColor(false);
             }}
           />
+        )}
+        {customTitle.trim() !== "" && (
+          <>
+            <EndsStepper start={date} days={spanDays} onChange={onChangeSpanDays} />
+            <TripToggle value={trip} days={spanDays} onChange={onChangeTrip} />
+          </>
         )}
       </View>
 

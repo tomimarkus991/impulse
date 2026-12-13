@@ -168,6 +168,7 @@ describe("restoreBackup", () => {
       end: now.toISOString(),
       title: "Push",
       presetId: null,
+      trip: false,
     };
     await restoreBackup(createBackup([event], [], now));
 

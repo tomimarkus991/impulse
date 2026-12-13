@@ -31,6 +31,8 @@ interface Props {
   distances: Map<number, number>;
   /** eventId → outcome note, e.g. why you didn't train */
   notes: Map<number, string>;
+  /** "Day 2 of 3" on each day of a multi-day event */
+  spanLabel?: string | null;
   onPress: () => void;
 }
 
@@ -42,6 +44,7 @@ export const WeekEventCard = ({
   durations,
   distances,
   notes,
+  spanLabel,
   onPress,
 }: Props) => {
   const { presets, workoutStatus, workoutReadiness, workoutRpe, isUnwellDay } = useEvent();
@@ -50,13 +53,19 @@ export const WeekEventCard = ({
   const status = workoutStatus.get(event.id);
   // Sick or injured wins over a day under an Unwell log
   const icon = outcomeIcon(status) ?? (isUnwellDay(ymd(new Date(event.start))) ? "unwell" : null);
-  const subline = eventSubline({
-    status,
-    minutes: durations.get(event.id) ?? null,
-    distanceM: distances.get(event.id) ?? null,
-    exerciseCount,
-    note: notes.get(event.id),
-  });
+  const subline =
+    [
+      spanLabel,
+      eventSubline({
+        status,
+        minutes: durations.get(event.id) ?? null,
+        distanceM: distances.get(event.id) ?? null,
+        exerciseCount,
+        note: notes.get(event.id),
+      }),
+    ]
+      .filter(Boolean)
+      .join(" · ") || null;
   const missed = isMissed(status, isRestPreset(preset ?? event));
   const readinessValue = workoutReadiness.get(event.id);
   const readiness = readinessLevel(readinessValue ?? null);
@@ -104,7 +113,7 @@ export const WeekEventCard = ({
               numberOfLines={1}
               style={{ color: onColor, textDecorationLine: missed ? "line-through" : "none" }}
             >
-              {event.title}
+              {event.trip ? `✈ ${event.title}` : event.title}
             </P>
             {subline && (
               <View className="flex-row items-center gap-1 mt-0.5">

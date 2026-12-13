@@ -88,6 +88,20 @@ describe("weekStreaks with illness", () => {
   });
 });
 
+describe("weekStreaks with a trip", () => {
+  const now = new Date("2026-12-09T10:00:00");
+  const starts = ["2026-11-09", "2026-11-11", "2026-11-30", "2026-12-02"].map(at);
+  it("pauses over the weeks a trip touches, without counting them", () => {
+    // Away Sat 21 – Mon 23 Nov: the weeks of 16 and 23 Nov have no workouts
+    const away = new Set(["2026-11-21", "2026-11-22", "2026-11-23"]);
+    const s = weekStreaks(starts, now, 2, [], away);
+    expect([s.current, s.longest, format(s.longestFrom!, "yyyy-MM-dd")]).toEqual([2, 2, "2026-11-09"]);
+  });
+  it("still breaks on an empty week the trip doesn't reach", () => {
+    expect(weekStreaks(starts, now, 2, [], new Set(["2026-11-21"])).current).toBe(1);
+  });
+});
+
 describe("illnessByYear", () => {
   it("adds up days per year, a long injury's whole span in the year it began", () => {
     expect(

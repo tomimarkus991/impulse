@@ -11,7 +11,8 @@ const isSameEvent = (a: SelectEvent, b: SelectEvent) =>
   a.color === b.color &&
   a.locked === b.locked &&
   a.start === b.start &&
-  a.end === b.end;
+  a.end === b.end &&
+  a.trip === b.trip;
 
 const isSameDay = (a: SelectEvent[], b: SelectEvent[]) =>
   a.length === b.length && a.every((event, i) => isSameEvent(event, b[i]));

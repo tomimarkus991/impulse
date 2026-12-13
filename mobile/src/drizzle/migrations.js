@@ -62,6 +62,7 @@ import m0057 from './0057_body_log_massage.sql';
 import m0058 from './0058_body_log_unwell.sql';
 import m0059 from './0059_timer_mobility.sql';
 import m0060 from './0060_timer_dedupe.sql';
+import m0061 from './0061_event_trip.sql';
 
   export default {
     journal,
@@ -126,7 +127,8 @@ m0056,
 m0057,
 m0058,
 m0059,
-m0060
+m0060,
+m0061
     }
   }
   

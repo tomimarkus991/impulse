@@ -22,6 +22,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -105,6 +107,20 @@ class SnapshotControllerTest extends IntegrationTest {
                 .andExpect(jsonPath("$.events[0].locked").isEmpty())
                 .andExpect(jsonPath("$.events[1].id").value(3))
                 .andExpect(jsonPath("$.presets[0].pinned").value(true));
+    }
+
+    @Test
+    void put_storesTheTripFlag_falseWhenAnOlderPhoneLeavesItOut() throws Exception {
+        AppUser user = newUser();
+        String trip = SNAPSHOT.replace("\"locked\": true }", "\"locked\": true, \"trip\": true }");
+        putSnapshot(tokenFor(user), trip).andExpect(status().isOk());
+
+        var events = eventRepository.findByUserIdOrderByLocalId(user.getId());
+        assertThat(events)
+                .extracting(Event::getLocalId, Event::isTrip)
+                .containsExactly(
+                        tuple(3, true),
+                        tuple(7, false));
     }
 
     @Test
