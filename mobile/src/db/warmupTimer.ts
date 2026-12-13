@@ -22,13 +22,18 @@ const presetOf = (workoutId: string) =>
 
 /**
  * A section's Play, the first time: every row of that section in the workout and in its routine
- * that isn't timed yet becomes timed, its target converted to seconds (spec 2.3).
+ * that isn't timed yet becomes timed, its target converted to seconds, both sides together for a
+ * per-side exercise (spec 2.3).
  */
 export const makeSectionTimed = (workoutId: string, section: Section) => {
   const presetId = presetOf(workoutId);
   db.transaction(tx => {
     const today = tx
-      .select({ row: workoutExercisesTable, kind: exercisesTable.kind })
+      .select({
+        row: workoutExercisesTable,
+        kind: exercisesTable.kind,
+        perSide: exercisesTable.perSide,
+      })
       .from(workoutExercisesTable)
       .innerJoin(exercisesTable, eq(exercisesTable.id, workoutExercisesTable.exerciseId))
       .where(
@@ -39,14 +44,18 @@ export const makeSectionTimed = (workoutId: string, section: Section) => {
         )
       )
       .all();
-    for (const { row, kind } of today)
+    for (const { row, kind, perSide } of today)
       tx.update(workoutExercisesTable)
-        .set({ timed: true, ...toTimedTarget(kind, row.targetMin, row.targetMax) })
+        .set({ timed: true, ...toTimedTarget(kind, row.targetMin, row.targetMax, perSide) })
         .where(eq(workoutExercisesTable.id, row.id))
         .run();
     if (presetId == null) return;
     const routine = tx
-      .select({ row: templateItemsTable, kind: exercisesTable.kind })
+      .select({
+        row: templateItemsTable,
+        kind: exercisesTable.kind,
+        perSide: exercisesTable.perSide,
+      })
       .from(templateItemsTable)
       .innerJoin(exercisesTable, eq(exercisesTable.id, templateItemsTable.exerciseId))
       .where(
@@ -57,9 +66,9 @@ export const makeSectionTimed = (workoutId: string, section: Section) => {
         )
       )
       .all();
-    for (const { row, kind } of routine)
+    for (const { row, kind, perSide } of routine)
       tx.update(templateItemsTable)
-        .set({ timed: true, ...toTimedTarget(kind, row.targetMin, row.targetMax) })
+        .set({ timed: true, ...toTimedTarget(kind, row.targetMin, row.targetMax, perSide) })
         .where(eq(templateItemsTable.id, row.id))
         .run();
   });

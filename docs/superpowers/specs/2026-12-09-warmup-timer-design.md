@@ -168,10 +168,7 @@ Editing a timed row's target in the routine editor or the workout edits seconds.
 - **Routine → workout** (`planFromTemplate`, `planWorkout.ts`): copied.
 - **Copies** (copy to another routine or section, Undo restore, `insertTemplateItems`, the finish page's add and warmup lines): copied with `timed` and the targets as they are, in any section. Nothing is converted twice. A timed row copied into a routine whose section isn't timed yet leaves that section mixed until its next Play; that is expected.
 - **Reordering inside a section** keeps `timed`. A played Main row stays timed.
-- **Moving a routine row out of Warm-up** to another section (`saveTemplateLayout`): `timed` is cleared and the target converted back:
-  - reps exercises: seconds ÷ 3, rounded, at least 1;
-  - `time`: kept;
-  - `duration`: seconds ÷ 60, rounded, at least 1.
+- **Moving a routine row** to another section (`saveTemplateLayout`): keeps `timed` and its seconds, the same as a copy. Any section plays, so nothing is converted back.
 - **Exercise change or swap** on a timed row: the row stays timed with its seconds.
 
 ### 2.3 Writes (`src/db/warmupTimer.ts`)
@@ -184,7 +181,7 @@ Editing a timed row's target in the routine editor or the workout edits seconds.
     - no target, or `MAX_TARGET` 999: 30 s;
     - then `timed = 1`;
   - every `template_item` of that section in the workout's routine that isn't timed, converted the same way. So the routine's whole section becomes timed in one go, rows not in today's workout too.
-  - A per-side row's converted seconds are its total for both sides; it isn't doubled.
+  - A per-side row's target is each side, so its converted seconds are doubled to cover both: 10 reps each side → 60 s (30 s a side), the same as a ready drill (`drillSeconds`). No target or `MAX_TARGET` stays 30 s. A row already timed keeps its seconds.
 - **`setTimedSeconds(workoutExerciseId, seconds)`**: sets `targetMin = targetMax = seconds` on the workout row and on its routine row. A workout row has no template id, so the routine row is found by order: the workout row is the n-th row with that exercise in its section, and it matches the routine's n-th row with that exercise there (by position). Rows added today only (status "added") save to today only. No match, no routine change.
 - **`logTimedSet(workoutExerciseId, setNumber, sides, loadStyle, bodyweightKg)`**: `sides` is `[{ side: "both" | "left" | "right", seconds }]`. With no set at `setNumber` yet, it calls `confirmSet` with a draft of those seconds-only segments (`reps` null). A set already there (logged or skipped) is replaced: it is marked done and its segments rewritten. Its skip reason and pain stay.
 
@@ -251,6 +248,6 @@ Follow the design-library skill for the UI. Warm-up orange is `WARMUP_ORANGE` (`
   - the ready warm-up add paths;
   - the backup round-trip and an old backup without `timed`.
 - **`rowKind` users:** `formatTarget`, `formatSet`, prefilled rows ignoring reps-only history, `bumpRows` skipping timed rows, no target hint between timed and untimed.
-- **Leaving Warm-up:** a move converts back and clears `timed`; a copy keeps it.
+- **Moving or copying a timed row:** to any section, it keeps `timed` and its seconds.
 - **`makeSectionTimed` edge cases:** duration × 60, max target → 30 s, a range.
 - **Phone (dev build):** a Legs workout through Play, full screen, pause to bar, resume, − / +, skip, the end, and the routine's saved times.

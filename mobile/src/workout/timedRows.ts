@@ -18,15 +18,33 @@ export const DEFAULT_TIMED_SEC = 30;
 const toSeconds = (kind: string, value: number) =>
   kind === "reps" ? repsToSeconds(value) : kind === "duration" ? value * 60 : value;
 
-/** A row's targets when it becomes timed; each end of a range converts by itself */
-export const toTimedTarget = (kind: string, min: number | null, max: number | null) => {
+/**
+ * A ready warm-up drill's target (reps, seconds or minutes by its kind) in seconds. A per-side
+ * drill's target is each side, and a timed row's seconds cover both: 30 s each side → 60 s.
+ */
+export const drillSeconds = (target: number, kind: string, perSide = false) =>
+  toSeconds(kind, target) * (perSide ? 2 : 1);
+
+/**
+ * A row's targets when it becomes timed; each end of a range converts by itself, the same as a
+ * ready drill (`drillSeconds`): a per-side row's target is each side, so 10 each side → 60 s
+ */
+export const toTimedTarget = (
+  kind: string,
+  min: number | null,
+  max: number | null,
+  perSide = false
+) => {
   const none = min == null && max == null;
   if (none || max === MAX_TARGET || (kind !== "reps" && kind !== "time" && kind !== "duration"))
     return { targetMin: DEFAULT_TIMED_SEC, targetMax: DEFAULT_TIMED_SEC };
-  return { targetMin: toSeconds(kind, (min ?? max)!), targetMax: toSeconds(kind, (max ?? min)!) };
+  return {
+    targetMin: drillSeconds((min ?? max)!, kind, perSide),
+    targetMax: drillSeconds((max ?? min)!, kind, perSide),
+  };
 };
 
-/** A timed row's targets back in its exercise's own unit, when it leaves Warm-up */
+/** A timed row's targets back in its exercise's own unit (the finish page's add line into Main) */
 export const fromTimedTarget = (kind: string, min: number | null, max: number | null) => {
   const back = (v: number | null) =>
     v == null
@@ -38,13 +56,6 @@ export const fromTimedTarget = (kind: string, min: number | null, max: number | 
           : v;
   return { targetMin: back(min), targetMax: back(max) };
 };
-
-/**
- * A ready warm-up drill's target (reps, seconds or minutes by its kind) in seconds. A per-side
- * drill's target is each side, and a timed row's seconds cover both: 30 s each side → 60 s.
- */
-export const drillSeconds = (target: number, kind: string, perSide = false) =>
-  toSeconds(kind, target) * (perSide ? 2 : 1);
 
 /**
  * Last time's sets for a timed row's prefill. A set with no seconds was logged as reps before the
