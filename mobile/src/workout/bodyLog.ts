@@ -65,10 +65,10 @@ export const sinceOf = (date: string, day: string): Since => {
 
 /**
  * The Since chips' labels for logging on `day`: Today / Yesterday / 2 days ago on today, the
- * dates themselves on a past day ("Tue 8 Dec" / "Mon 7" / "Sun 6")
+ * dates themselves on any other day, past or future ("Tue 8 Dec" / "Mon 7" / "Sun 6")
  */
 export const sinceLabels = (day: string, now: Date): Record<Since, string> => {
-  if (day >= ymd(now)) return SINCE_LABEL;
+  if (day === ymd(now)) return SINCE_LABEL;
   const back = (n: number, pattern: string) => format(addDays(fromYmd(day), -n), pattern);
   return {
     today: back(0, "EEE d MMM"),

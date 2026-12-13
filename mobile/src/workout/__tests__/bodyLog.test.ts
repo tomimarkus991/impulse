@@ -199,6 +199,14 @@ describe("since", () => {
     ).toEqual(["today", "yesterday", "two_days", "earlier"]);
     expect(sinceOf("2026-12-07", "2026-12-08")).toBe("yesterday");
   });
+  it("labels a future day's chips by date", () => {
+    expect(sinceLabels("2026-12-15", new Date(2026, 11, 12, 9))).toEqual({
+      today: "Tue 15 Dec",
+      yesterday: "Mon 14",
+      two_days: "Sun 13",
+      earlier: "Earlier…",
+    });
+  });
   it("labels the chips relative to today, or by date for a past day", () => {
     const now = new Date(2026, 11, 12, 9);
     expect(sinceLabels("2026-12-12", now)).toEqual({
