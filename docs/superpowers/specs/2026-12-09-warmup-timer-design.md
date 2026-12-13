@@ -10,45 +10,59 @@ Decided with the user (2026-12-09):
 - **Full screen** while it runs. **Pause shrinks it to a bar** over the workout list, so the list can be checked. Resume makes it full screen again.
 - A **`timed` flag per row** marks a time-only target. Other sections are untouched.
 
+Changed since (2026-12-13), and described below as built:
+
+- **Any section plays**, not only Warm-up. Each section header has its own Play button.
+- **A two-sided set is one step.** Its seconds are the total for both sides: 60 s is 30 s left, a 3 s switch, 30 s right.
+- **❚❚ pauses in place.** **⌄** shrinks the player to the bar. Back does nothing while it is full screen.
+- **A round picture in a progress ring**, the name centred, **ⓘ** for the exercise's info, **⏮ / ⏭** for the step before and the next one, and small − / + under the clock.
+- **"Get ready" 3 · 2 · 1 before every resume.**
+- **The done screen stays** until Finish workout or Back to list.
+
 ## 1. Behaviour
 
 ### Start
 
-- **Start warm-up** sits at the top of the Warm-up section of the workout screen. It shows when:
+- **Play** sits in each section's header on the workout screen: Warm-up, Main, Accessory. It shows when:
   - the workout isn't finished,
-  - it can be edited, and
-  - Warm-up has at least one set not yet done or skipped.
-- The button shows the time left, for example "Start warm-up · 7 min".
-- On the first start, every Warm-up row of the workout that isn't timed yet is converted and flagged timed. The same happens to its routine row (§2.3). After that the timer opens.
+  - it can be edited,
+  - last time's sets have loaded (they set the card's row count), and
+  - the section has at least one set not yet done or skipped.
+- It is hidden while a timer is open.
+- The button shows the section's time left with its breaks, for example "Play · 7 min".
+- On the first Play of a section, every row of that section in the workout that isn't timed yet is converted and flagged timed. The same happens to that section's rows in the routine (§2.3). After that the timer opens and plays only that section.
 
 ### Steps
 
-The timer plays a list of steps built from the workout's Warm-up rows, top to bottom:
+The timer plays a list of steps built from the section's rows, top to bottom:
 
 - A row gets as many steps as its card shows set rows (the card's own count, `max(plannedSets, last time's sets)`, at least 1; last time's sets count here even when they were reps-only, so the card and the timer agree), less the sets already done or skipped. Füsio 3 × 60 s is three 60 s steps in a row. A row with `plannedSets` 0 ("as many as last time") gets last time's count, at least 1.
-- A per-side exercise is one step per side, left then right, for each set.
-- Sets already done or skipped don't get steps. A per-side set whose left side is done but right isn't doesn't occur, because a set is logged once both sides are done.
-- A step's length is the row's `targetMax` (or `targetMin`) in seconds.
+- A per-side set is **one step**. Its seconds are the total for both sides: the left half, a 3 s "Switch sides" gap, then the right half. 60 s is 30 s left, 3 s switch, 30 s right. An odd second goes to the left.
+- Sets already done or skipped don't get steps.
+- A step's length is the row's `targetMax` (or `targetMin`) in seconds. A per-side step adds the 3 s switch on top.
 
 ### Full-screen player
 
 From top to bottom:
 
-- "<Warm-up title> · 3 of 8" and the time left for the whole warm-up, with a progress bar of all steps.
-- The exercise picture (`Picture`, the photo or the coloured letter).
-- The name.
-- The side ("LEFT SIDE" / "RIGHT SIDE") for per-side steps, and "Set 2 of 3" when the row has more than one set.
-- A big countdown (m:ss).
-- Controls: **−5 s**, **pause**, **+5 s**, and **Skip ›** under them.
-- A next-up strip: "Next: <name or Right side>" and "break 5 s".
-- A **✕** in the corner.
+- **⌄** on the left, "<SECTION> · 3 of 8", the time left for the whole section, and **✕** on the right. Under them a progress bar of all steps.
+- The exercise picture as a **240 px circle**, in an orange **progress ring** of the step's time. A per-side step's ring has two halves, left in orange and right in blue, with a tick where they meet. The switch gap doesn't fill the ring.
+- **ⓘ** at the picture's top right.
+- The name, **centred**.
+- The side in its colour: "Left side", "⇄ Switch sides" or "Right side". "Set 2 of 3" when the row has more than one set.
+- A big countdown (m:ss). During the switch it shows 3 · 2 · 1 in orange.
+- Small **− 5 s** and **+ 5 s** under the clock.
+- Big controls: **⏮**, **❚❚ / ▶**, **⏭**.
+- A Next card: the next exercise's picture, name and side or set, and "break 5 s".
 
-The countdown's last 3 seconds play the rest timer's countdown sound (`playRestCountdown`, the same `startsCountdown` timing) with a haptic tap. The screen stays on while the player runs or is in a break (`expo-keep-awake`).
+The last 3 seconds of a step, of a left side and of the switch play the rest timer's countdown sound (`playRestCountdown`, the same `startsCountdown` timing) with a haptic tap. The switch starts with a warning haptic. The screen stays on while the player runs or is in a break (`expo-keep-awake`).
+
+Back (the button or the gesture) does nothing while the player is full screen, so a stray swipe can't close it.
 
 ### Break
 
 - When a step ends, its set is logged (§1.6 Logging), and a break starts.
-- The break shows the next step's picture, name and side, with its own countdown.
+- The break says "Rest" with its own countdown. The Next card shows the step it leads to.
 - When the break ends, the next step starts by itself.
 - The break length defaults to 5 s. Tapping "break 5 s" on the strip shows − / + to change it by 5 s (0–60 s). It is kept in the key-value store as `warmupTimer.breakSec` for all warm-ups on this phone.
 - A 0 s break goes straight to the next step.
@@ -56,12 +70,23 @@ The countdown's last 3 seconds play the rest timer's countdown sound (`playRestC
 ### Controls
 
 - **− / + 5 s** changes the running step's remaining and total time. The step never goes below 5 s in total and never below 1 s left.
-  - The new total is saved as the row's time, in today's workout and in its routine row (`setWarmupSeconds`, §2.3).
+  - On a per-side step's left side, both halves change. Once the left side has ended, it stays as it ran and only the right half changes.
+  - The new total is saved as the row's time, in today's workout and in its routine row, in the same section (`setTimedSeconds`, §2.3).
   - Later sets of the same row use it too.
   - During a break, − / + is hidden.
-- **Pause** freezes the clock and shrinks the player into the bar (§1.5).
-- **Skip** ends the current step and skips its whole set (`skipSet`). On a per-side set, skipping either side skips both, and a left side that already ran is dropped. It goes to the break before the next step.
-- **✕** stops the timer. Logged sets stay. A per-side set whose left side ran but right didn't is dropped and stays undone. The rest stay undone for normal ✓ use. The saved timer state is cleared.
+- **❚❚** freezes the clock. The player stays full screen and ❚❚ becomes ▶.
+- **⌄** pauses and shrinks the player into the bar (§1.5).
+- **ⓘ** pauses and opens the exercise's info, with "Paused · 0:19 left" and Resume. Closing it any way resumes.
+- **⏮** restarts the step when it is more than 3 s in. In its first 3 s, or in a break, it goes to the step before. On the first step it restarts. A paused clock stays paused.
+  - A step played again that was logged already replaces its set when it ends. It is never logged twice.
+  - A step played again that was skipped is logged when it ends. Its skip reason and pain stay as they were; they aren't cleared.
+  - ⏭ on a step played again only moves on. The set stays as it was.
+- **⏭** ends the current step and skips its whole set (`skipSet`). It goes to the break before the next step. In a break, it starts the next step now.
+- **✕** stops the timer. Logged sets stay. A per-side step that didn't end isn't logged. The rest stay undone for normal ✓ use. The saved timer state is cleared.
+
+### Get ready
+
+Every resume starts with a big orange "Get ready" 3 · 2 · 1 over the player: after ❚❚, after closing ⓘ, and from the bar. Each number has a haptic tap and the countdown beeps. Then the clock runs on from where it was. Pausing, shrinking or stopping during it calls it off.
 
 ### Paused bar
 
@@ -70,22 +95,23 @@ The bar is pinned at the top of the workout list:
 - the picture, name, "Left side · 3 of 8" and the frozen clock;
 - below it, **−5 s**, **▶ resume**, **+5 s** and **Skip**.
 
-The workout list under it scrolls and works as usual. Resume opens the full screen and continues the clock.
+The workout list under it scrolls and works as usual. Resume opens the full screen, counts 3 · 2 · 1 and continues the clock.
 
 ### Logging
 
-- A finished one-side step logs a done set through `confirmSet`. The set has one segment with `seconds` = the seconds that actually ran, and no reps.
-- A per-side set is logged once its right side ends, with two segments: left seconds and right seconds.
+- A finished step logs a done set through `confirmSet`. The set has one segment with `seconds` = the seconds that actually ran, and no reps.
+- A per-side step is logged once, when its right side ends, with two segments: left seconds and right seconds.
+- A step played again with ⏮ replaces its set (`logTimedSet` by set number).
 - `warmup` stays false. The row is in the Warm-up section, so it already counts as warm-up.
 
 ### End
 
-After the last step:
+After the last step the done screen shows, and stays:
 
-- "Warm-up done · 7:40" shows for 2 s (eased fade, no spring);
-- the player closes;
-- the workout screen scrolls to the first Main card;
-- the saved timer state is cleared.
+- "<Section> done · 7:40" and "8 of 8 logged" (eased fade, no spring);
+- **Finish workout** opens the screen's own finish flow;
+- **Back to list** closes the player and scrolls to the next section's first card;
+- either one clears the saved timer state.
 
 ### Background and reopening
 
@@ -94,29 +120,30 @@ After the last step:
 - If one or more steps ended while the app was away, those steps' sets are logged with their full planned time, in order. The timer then continues at the right place.
 - The timer state is kept in the key-value store under `warmupTimer.state`:
   - workout id
-  - current step key (workout exercise id, set number, side)
+  - the section playing (a state saved before any section could play is Warm-up's)
+  - current step key (workout exercise id, set number)
   - phase (step or break)
   - phase start
   - paused at
   - step length
-  - the left side's seconds, while a per-side set's right side runs
+  - a per-side step's left half, once − / + fixed it
 
   Opening that workout again shows the bar, paused, at that step. It isn't resumed by itself.
 
 ### Edge cases
 
-- A Warm-up row with no target, or an "as many as you can" target (`MAX_TARGET` 999), gets 30 s when it is made timed.
+- A row with no target, or an "as many as you can" target (`MAX_TARGET` 999), gets 30 s when it is made timed.
 - An exercise of kind `time` already has seconds: flagged timed with no conversion. An exercise of kind `duration` has minutes: its targets × 60.
 - A range target (8–12 reps) converts `targetMin` and `targetMax` each.
 - Changes to the workout while paused (exercise removed, set ticked by hand, row added) rebuild the steps on resume. The current step is found again by its key. If it is gone, the timer moves to the next step that still exists.
 - A workout with no routine (`presetId` null): − / + saves to today's row only.
-- A finished workout has no Start warm-up button.
+- A finished workout has no Play button.
 
 ## 2. Data
 
 ### 2.1 Schema
 
-One migration adds `timed integer NOT NULL DEFAULT 0` (boolean) to `template_item` and `workout_exercise`. With `timed`, `targetMin` and `targetMax` are seconds per set (per side when the exercise is per side).
+One migration adds `timed integer NOT NULL DEFAULT 0` (boolean) to `template_item` and `workout_exercise`. With `timed`, `targetMin` and `targetMax` are seconds per set, both sides together when the exercise is per side.
 
 - Starting a workout from a routine copies `timed` with the targets. That code lives wherever template rows become workout rows (`planWorkout` / session start).
 - Backups and the server snapshot carry `timed`. `parseBackup` defaults it to false for older files. No backup version bump: a new column didn't bump it before (`warmupPlan`).
@@ -126,7 +153,7 @@ One migration adds `timed integer NOT NULL DEFAULT 0` (boolean) to `template_ite
 
 One rule: **a timed row's kind is `time`**, whatever its exercise's kind. A helper `rowKind(exerciseKind, timed)` returns it, and every place below uses it instead of the exercise's kind:
 
-- `formatTarget` and the set placeholders: "60 s", "3 × 40 s", "30 s each side". `formatTarget` gets a per-side argument for "each side"; its callers (`ExerciseCard.tsx`, `TemplateItemCard.tsx`, `RoutinePreview.tsx`) pass it.
+- `formatTarget` and the set placeholders: "60 s", "3 × 40 s", "1 × 60 s both sides". `formatTarget` gets a per-side argument for "both sides"; its callers (`ExerciseCard.tsx`, `TemplateItemCard.tsx`, `RoutinePreview.tsx`) pass it.
 - `formatSet`: a logged timer set shows its seconds, not "0".
 - Prefilled set rows (`startingRows` / `defaultDraft`, `app/workout/[id].tsx` and `ghostValues.ts`): last time's sets count only when they have seconds. Sets from before the row was timed (reps only) are ignored, so the rows prefill from the target.
 - The set editor's fields (`SetEditor.tsx`): seconds.
@@ -139,8 +166,9 @@ Editing a timed row's target in the routine editor or the workout edits seconds.
 ### 2.2a Where `timed` goes
 
 - **Routine → workout** (`planFromTemplate`, `planWorkout.ts`): copied.
-- **Copies inside Warm-up** (copy to another routine, Undo restore, `insertTemplateItems`, the finish page's add and warmup lines): copied with the targets as they are. Nothing is converted twice. A timed row copied into a routine whose Warm-up isn't timed yet leaves that routine mixed until its next Start warm-up; that is expected.
-- **Leaving Warm-up** (move to another section, copy into another section, the finish page adding it to another section): `timed` is cleared and the target converted back:
+- **Copies** (copy to another routine or section, Undo restore, `insertTemplateItems`, the finish page's add and warmup lines): copied with `timed` and the targets as they are, in any section. Nothing is converted twice. A timed row copied into a routine whose section isn't timed yet leaves that section mixed until its next Play; that is expected.
+- **Reordering inside a section** keeps `timed`. A played Main row stays timed.
+- **Moving a routine row out of Warm-up** to another section (`saveTemplateLayout`): `timed` is cleared and the target converted back:
   - reps exercises: seconds ÷ 3, rounded, at least 1;
   - `time`: kept;
   - `duration`: seconds ÷ 60, rounded, at least 1.
@@ -148,16 +176,17 @@ Editing a timed row's target in the routine editor or the workout edits seconds.
 
 ### 2.3 Writes (`src/db/warmupTimer.ts`)
 
-- **`makeWarmupTimed(workoutId)`**, one transaction:
-  - for every Warm-up `workout_exercise` of the workout that isn't timed:
+- **`makeSectionTimed(workoutId, section)`**, one transaction:
+  - for every `workout_exercise` of the workout in that section that isn't timed:
     - reps exercises: `targetMin` and `targetMax` each become `repsToSeconds(target)`;
     - `time` exercises: kept;
     - `duration` exercises (minutes): each × 60;
     - no target, or `MAX_TARGET` 999: 30 s;
     - then `timed = 1`;
-  - every Warm-up `template_item` of the workout's routine that isn't timed, converted the same way. So the routine's whole Warm-up becomes timed in one go, rows not in today's workout too.
-- **`setWarmupSeconds(workoutExerciseId, seconds)`**: sets `targetMin = targetMax = seconds` on the workout row and on its routine row. A workout row has no template id, so the routine row is found by order: the workout row is the n-th Warm-up row with that exercise, and it matches the routine's n-th Warm-up row with that exercise (by position). No match, no routine change.
-- **`logTimedSet(workoutExerciseId, sides, loadStyle, bodyweightKg)`**: `sides` is `[{ side: "both" | "left" | "right", seconds }]`. It calls `confirmSet` with a draft of those seconds-only segments (`reps` null).
+  - every `template_item` of that section in the workout's routine that isn't timed, converted the same way. So the routine's whole section becomes timed in one go, rows not in today's workout too.
+  - A per-side row's converted seconds are its total for both sides; it isn't doubled.
+- **`setTimedSeconds(workoutExerciseId, seconds)`**: sets `targetMin = targetMax = seconds` on the workout row and on its routine row. A workout row has no template id, so the routine row is found by order: the workout row is the n-th row with that exercise in its section, and it matches the routine's n-th row with that exercise there (by position). Rows added today only (status "added") save to today only. No match, no routine change.
+- **`logTimedSet(workoutExerciseId, setNumber, sides, loadStyle, bodyweightKg)`**: `sides` is `[{ side: "both" | "left" | "right", seconds }]`. With no set at `setNumber` yet, it calls `confirmSet` with a draft of those seconds-only segments (`reps` null). A set already there (logged or skipped) is replaced: it is marked done and its segments rewritten. Its skip reason and pain stay.
 
 ### 2.4 Ready warm-ups
 
@@ -167,26 +196,29 @@ Ready warm-up drills are added timed, everywhere:
 - on the workout screen (`addSessionWarmup`);
 - by the finish page's warmup line (`applyTemplateChanges`).
 
-A rep drill's target becomes `repsToSeconds(target)`. `warmupMinutes` uses `repsToSeconds` for rep drills, so the card's minutes match the timer. The finish page's warmup line copies the workout rows' targets and `timed` (§2.2a), it doesn't convert again.
+A rep drill's target becomes `repsToSeconds(target)`. The drills are written per side ("30 s each side", "10 each side"), and the list still shows them that way. A per-side drill's seconds are doubled when it is added, so the row holds both sides: "30 s each side" becomes 60 s (`drillSeconds`). `warmupMinutes` uses `repsToSeconds` for rep drills, so the card's minutes match the timer. The finish page's warmup line copies the workout rows' targets and `timed` (§2.2a), it doesn't convert again.
 
 ## 3. Code units
 
 | Unit | Kind | What it does |
 |---|---|---|
-| `src/workout/warmupTimer/queue.ts` | pure | `buildSteps(rows, sets)` → steps `{ workoutExerciseId, exerciseId, setNumber, setsTotal, side, seconds }`; `repsToSeconds(reps)` = 3 × reps rounded to the nearest 5, at least 5; `secondsLeft(steps, from, breakSec)` |
-| `src/workout/warmupTimer/clock.ts` | pure | State machine over a time source: `start`, `tick(now)` → phase, seconds left and the steps finished since the last tick; `pause(now)`, `resume(now)`, `adjust(±5, now)`, `skip(now)` |
+| `src/workout/warmupTimer/queue.ts` | pure | `buildSteps(rows)` → steps `{ workoutExerciseId, exerciseId, setNumber, setsTotal, perSide, seconds }`; `SWITCH_SEC` 3; `secondsLeft`; `playMinutes` |
+| `src/workout/timedRows.ts` | pure | `rowKind`, `repsToSeconds` (3 × reps rounded to the nearest 5, at least 5), `toTimedTarget`, `fromTimedTarget`, `drillSeconds` |
+| `src/workout/warmupTimer/clock.ts` | pure | State machine over a time source: `start`, `tick(now)` → phase, seconds left and the sets finished since the last tick; `partAt` (left, switch, right, the ring); `pause`, `resume`, `adjust(±5)`, `skip`, `back`; `getReadyLeft` |
 | `src/db/warmupTimer.ts` | db | §2.3 |
-| `src/components/warmupTimer/useWarmupTimer.ts` | hook | Ties the clock to an interval tick, sound, haptics, keep-awake, logging, saved state |
-| `src/components/warmupTimer/WarmupPlayer.tsx` | UI | Full screen (§1.3), eased entrances, custom `Icon`s, `RealButton` |
+| `src/components/warmupTimer/useWarmupTimer.ts` | hook | Ties the clock to an interval tick, sound, haptics, keep-awake, Get ready, logging, saved state |
+| `src/components/warmupTimer/WarmupPlayer.tsx` | UI | Full screen (§1.3) and the done screen, eased entrances, custom `Icon`s, `RealButton` |
+| `src/components/warmupTimer/ProgressRing.tsx` | UI | The ring round the picture, two halves for a per-side step |
+| `src/components/warmupTimer/TimerInfoSheet.tsx` | UI | ⓘ's info over the paused timer |
 | `src/components/warmupTimer/WarmupBar.tsx` | UI | Paused bar (§1.5) |
-| `app/workout/[id].tsx` | screen | Start warm-up button in the Warm-up header; player and bar on top; scroll to Main at the end |
+| `app/workout/[id].tsx` | screen | Play in each section header; player and bar on top; Finish workout and Back to list from the done screen |
 
 Follow the design-library skill for the UI. Warm-up orange is `WARMUP_ORANGE` (`#FF9F0A`).
 
 ## 4. Left alone
 
 - The rest timer and its notifications.
-- Main and Accessory.
+- Main and Accessory, until their own Play is pressed.
 - Per-exercise warm-up sets inside Main exercises (`warmupPlan`, the "Warm-up · 1 set" box).
 - The "Warm-up" preset routine.
 - The finish page, except the warmup line adding timed rows (§2.4).
@@ -204,13 +236,14 @@ Follow the design-library skill for the UI. Warm-up orange is `WARMUP_ORANGE` (`
   - a 0 s break;
   - pause and resume;
   - catching up across several steps after a long gap;
-  - a per-side set: skip on the right side drops the left; restore from saved state keeps the left seconds;
+  - a per-side step: left, switch, right, logged once; − / + before and after the left side ended;
   - − / + with its floors;
-  - skip;
+  - skip and ⏮ (restart, step before);
+  - Get ready 3 · 2 · 1;
   - the end.
 - **`warmupTimerDb.test.ts`** (in-memory database):
-  - `makeWarmupTimed` on the workout and the routine (reps, time, no target);
-  - `setWarmupSeconds` on both;
+  - `makeSectionTimed` on the workout and the routine (reps, time, no target);
+  - `setTimedSeconds` on both;
   - `logTimedSet` one side and per side;
   - a workout without a routine.
 - **Flag copying:**
@@ -218,6 +251,6 @@ Follow the design-library skill for the UI. Warm-up orange is `WARMUP_ORANGE` (`
   - the ready warm-up add paths;
   - the backup round-trip and an old backup without `timed`.
 - **`rowKind` users:** `formatTarget`, `formatSet`, prefilled rows ignoring reps-only history, `bumpRows` skipping timed rows, no target hint between timed and untimed.
-- **Leaving Warm-up:** move and copy convert back and clear `timed`.
-- **`makeWarmupTimed` edge cases:** duration × 60, max target → 30 s, a range.
-- **Phone (dev build):** a Legs workout through Start warm-up, full screen, pause to bar, resume, − / +, skip, the end, and the routine's saved times.
+- **Leaving Warm-up:** a move converts back and clears `timed`; a copy keeps it.
+- **`makeSectionTimed` edge cases:** duration × 60, max target → 30 s, a range.
+- **Phone (dev build):** a Legs workout through Play, full screen, pause to bar, resume, − / +, skip, the end, and the routine's saved times.
