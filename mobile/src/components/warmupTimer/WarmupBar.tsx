@@ -21,6 +21,7 @@ export const WarmupBar = ({
   position,
   total,
   left,
+  part,
   resume,
   adjust,
   skip,
@@ -29,7 +30,7 @@ export const WarmupBar = ({
   // In a break `step` is the one the break leads to
   const shown = step;
   const exercise = shown ? exerciseOf(shown.exerciseId) : undefined;
-  const side = shown ? sideText(shown) : null;
+  const side = shown && !inBreak ? sideText(shown, part?.part) : null;
   const sub = [inBreak ? "Break" : null, side, `${position} of ${total}`]
     .filter(Boolean)
     .join(" · ");
@@ -65,7 +66,7 @@ export const WarmupBar = ({
             fontFamily="Rubik-ExtraBold"
             style={{ fontVariant: ["tabular-nums"] }}
           >
-            {clockText(left)}
+            {clockText(part?.left ?? left)}
           </P>
         </View>
       ) : (

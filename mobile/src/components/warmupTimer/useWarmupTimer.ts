@@ -7,6 +7,8 @@ import type { LoadStyle, Section } from "../../db/types";
 import { playRestCountdown, startsCountdown } from "../../workout/restSound";
 import {
   adjust as adjustClock,
+  elapsedMs,
+  partAt,
   pause as pauseClock,
   resume as resumeClock,
   skip as skipClock,
@@ -15,7 +17,13 @@ import {
   type ClockLog,
   type ClockState,
 } from "../../workout/warmupTimer/clock";
-import { relocate, secondsLeft, stepKey, type Step } from "../../workout/warmupTimer/queue";
+import {
+  relocate,
+  secondsLeft,
+  stepKey,
+  stepSeconds,
+  type Step,
+} from "../../workout/warmupTimer/queue";
 import {
   clearTimer,
   loadBreakSec,
@@ -85,9 +93,23 @@ export const useWarmupTimer = ({
   const clockRef = useRef<ClockState | null>(null);
   const startedAt = useRef<number>(Date.now());
   const pausedSteps = useRef<Step[]>(steps);
-  const prevLeft = useRef<number | null>(null);
+  /** Last tick's part and its seconds left, for the 3·2·1 beeps */
+  const prevPart = useRef<{ part: string; left: number } | null>(null);
   const [clock, setClock] = useState<ClockState | null>(null);
   const [left, setLeft] = useState(0);
+  /** Seconds into the running phase, for the ring and a per-side step's part */
+  const [elapsed, setElapsed] = useState(0);
+  /** What a (paused) clock shows; a running one follows on each tick */
+  const display = (c: ClockState | null) => {
+    if (!c || c.phase === "done") {
+      setLeft(0);
+      setElapsed(0);
+      return;
+    }
+    const e = elapsedMs(c, Date.now()) / 1000;
+    setElapsed(e);
+    setLeft(Math.max(0, Math.ceil(c.length + (c.gap ?? 0) - e)));
+  };
   const [breakSec, setBreakSecState] = useState(loadBreakSec);
   const [finished, setFinished] = useState<number | null>(null);
 
@@ -139,6 +161,7 @@ export const useWarmupTimer = ({
     writeLogs(t.logs);
     pausedSteps.current = savedSteps;
     setLeft(t.left);
+    setElapsed(t.elapsed);
     commit(t.state.phase === "done" ? null : pauseClock(t.state, now));
     // Only on opening the workout, once its history is in
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -149,12 +172,21 @@ export const useWarmupTimer = ({
     if (!c || c.phase === "done" || c.pausedAt != null) return;
     const t = tick(c, stepsRef.current, breakSec, Date.now());
     writeLogs(t.logs);
-    if (t.state.phase === "step" && startsCountdown(prevLeft.current, t.left)) {
+    // The 3·2·1 ends a step, and a per-side step's switch; the left side's end is the switch
+    const part = partAt(t.state, t.elapsed);
+    const prev = prevPart.current?.part === part.part ? prevPart.current.left : null;
+    if (part.part === "switch" && prevPart.current?.part === "left")
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+    if (
+      (part.part === "both" || part.part === "right" || part.part === "switch") &&
+      startsCountdown(prev, part.left)
+    ) {
       playRestCountdown();
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     }
-    prevLeft.current = t.left;
+    prevPart.current = { part: part.part, left: part.left };
     setLeft(t.left);
+    setElapsed(t.elapsed);
     if (t.state.phase === "done") {
       commit(t.state);
       setFinished(Math.round((Date.now() - startedAt.current) / 1000));
@@ -193,9 +225,9 @@ export const useWarmupTimer = ({
     setSection(play);
     stepsRef.current = sectionsRef.current[play]?.steps ?? [];
     startedAt.current = Date.now();
-    prevLeft.current = null;
+    prevPart.current = null;
     const c = start(stepsRef.current, Date.now());
-    setLeft(c.length);
+    display(c);
     commit(c);
   };
   const pause = () => {
@@ -241,9 +273,7 @@ export const useWarmupTimer = ({
     }
     commit(next);
     // A paused clock doesn't tick, so its shown time follows here
-    setLeft(
-      Math.max(1, Math.ceil(next.length - ((next.pausedAt ?? Date.now()) - next.phaseStart) / 1000))
-    );
+    display(next);
   };
   const skip = () => {
     const c = current();
@@ -255,11 +285,11 @@ export const useWarmupTimer = ({
     }
     if (s.state.phase === "done") setFinished(Math.round((Date.now() - startedAt.current) / 1000));
     commit(s.state);
-    if (s.state.phase !== "done") setLeft(s.state.length);
+    display(s.state);
   };
   const stop = () => {
     commit(null);
-    setLeft(0);
+    display(null);
   };
   const setBreakSec = (sec: number) => {
     saveBreakSec(sec);
@@ -272,7 +302,7 @@ export const useWarmupTimer = ({
   const totalLeft =
     index < 0
       ? 0
-      : secondsLeft(steps, index, inBreak ? steps[index].seconds : left, breakSec) +
+      : secondsLeft(steps, index, inBreak ? stepSeconds(steps[index]) : left, breakSec) +
         (inBreak ? left : 0);
 
   return {
@@ -295,6 +325,9 @@ export const useWarmupTimer = ({
     position: clock ? allSteps.findIndex(s => stepKey(s) === clock.key) + 1 : 0,
     total: allSteps.length,
     left,
+    /** Where the step is: its part (a per-side step's left, switch, right), that part's seconds
+     * left, and the ring's fill and split */
+    part: clock ? partAt(clock, elapsed) : null,
     totalLeft,
     breakSec,
     finishedSec: finished,

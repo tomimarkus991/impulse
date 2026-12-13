@@ -1,4 +1,4 @@
-import { stepKey, type Step, type StepSide } from "./queue";
+import { stepKey, SWITCH_SEC, type Step, type StepSide } from "./queue";
 
 export type ClockState = {
   /** The step running, or the one a break leads to */
@@ -7,24 +7,34 @@ export type ClockState = {
   /** ms; moves forward by the pause when resumed */
   phaseStart: number;
   pausedAt: number | null;
-  /** This phase's seconds: the step's (after − / +), or the break's */
+  /** This phase's seconds: the step's (after − / +), or the break's. A per-side step's total. */
   length: number;
-  /** A per-side set's left seconds while its right side runs */
+  /**
+   * A per-side step's left half once it is fixed: − / + after the left side ended keeps it as it
+   * ran. Null: the left half is `length` / 2 (the extra second of an odd total on the left).
+   */
   leftSeconds: number | null;
+  /** The switch between a per-side step's halves (3 s); 0 for other steps and breaks */
+  gap?: number;
 };
 
 /** A set to log: one side, or left and right of a per-side set */
-export type ClockLog = { workoutExerciseId: string; sides: { side: StepSide; seconds: number }[] };
+export type ClockLog = {
+  workoutExerciseId: string;
+  setNumber: number;
+  sides: { side: StepSide; seconds: number }[];
+};
 
 const indexOf = (steps: Step[], key: string) => steps.findIndex(s => stepKey(s) === key);
 
-const stepState = (step: Step, at: number, leftSeconds: number | null): ClockState => ({
+export const stepState = (step: Step, at: number): ClockState => ({
   key: stepKey(step),
   phase: "step",
   phaseStart: at,
   pausedAt: null,
   length: step.seconds,
-  leftSeconds,
+  leftSeconds: null,
+  gap: step.perSide ? SWITCH_SEC : 0,
 });
 
 const done = (at: number): ClockState => ({
@@ -34,30 +44,62 @@ const done = (at: number): ClockState => ({
   pausedAt: null,
   length: 0,
   leftSeconds: null,
+  gap: 0,
 });
 
+/** The whole phase's seconds: a per-side step's switch included */
+const phaseSec = (c: ClockState) => c.length + (c.gap ?? 0);
+
+/** A per-side step's left half: fixed, or half the total with an odd second on the left */
+const leftHalf = (c: ClockState) => c.leftSeconds ?? Math.ceil(c.length / 2);
+
 /** After a step (or a skip) ends at `at`: the break before `next`, `next` itself, or the end */
-const toNext = (next: Step | undefined, at: number, breakSec: number, leftSeconds: number | null) =>
+const toNext = (next: Step | undefined, at: number, breakSec: number): ClockState =>
   !next
     ? done(at)
     : breakSec > 0
-      ? { ...stepState(next, at, leftSeconds), phase: "break" as const, length: breakSec }
-      : stepState(next, at, leftSeconds);
+      ? { ...stepState(next, at), phase: "break", length: breakSec, gap: 0 }
+      : stepState(next, at);
 
 export const start = (steps: Step[], now: number): ClockState =>
-  steps.length ? stepState(steps[0], now, null) : done(now);
+  steps.length ? stepState(steps[0], now) : done(now);
 
-const elapsedMs = (c: ClockState, now: number) => (c.pausedAt ?? now) - c.phaseStart;
+export const elapsedMs = (c: ClockState, now: number) => (c.pausedAt ?? now) - c.phaseStart;
+
+/**
+ * Where a step is `elapsed` seconds in: its part ("both", or a per-side step's "left", "switch",
+ * "right"), that part's whole seconds left, and for the ring how much of the step's own time ran
+ * (0–1, the switch not counted) and where the halves meet (null when it isn't per side).
+ */
+export const partAt = (c: ClockState, elapsed: number) => {
+  const left = (end: number) => Math.max(0, Math.ceil(end - elapsed));
+  if (c.phase !== "step") return { part: "rest" as const, left: left(c.length), ring: 0, split: null };
+  const ring = (ran: number) => (c.length ? Math.min(1, Math.max(0, ran / c.length)) : 0);
+  if (!c.gap) return { part: "both" as const, left: left(c.length), ring: ring(elapsed), split: null };
+  const half = leftHalf(c);
+  const split = half / c.length;
+  if (elapsed < half) return { part: "left" as const, left: left(half), ring: ring(elapsed), split };
+  if (elapsed < half + c.gap)
+    return { part: "switch" as const, left: left(half + c.gap), ring: split, split };
+  return {
+    part: "right" as const,
+    left: left(phaseSec(c)),
+    ring: ring(elapsed - c.gap),
+    split,
+  };
+};
+export type StepPart = ReturnType<typeof partAt>["part"];
 
 /**
  * Moves the clock to `now`: every phase that ended since is closed in order (a step logs its set),
- * so a phone back from the background catches up. `left` is the running phase's whole seconds left.
+ * so a phone back from the background catches up. `left` is the running phase's whole seconds
+ * left, `elapsed` its seconds in.
  */
 export const tick = (state: ClockState, steps: Step[], breakSec: number, now: number) => {
   let c = state;
   const logs: ClockLog[] = [];
-  while (c.phase !== "done" && elapsedMs(c, now) >= c.length * 1000) {
-    const at = c.phaseStart + c.length * 1000;
+  while (c.phase !== "done" && elapsedMs(c, now) >= phaseSec(c) * 1000) {
+    const at = c.phaseStart + phaseSec(c) * 1000;
     const i = indexOf(steps, c.key);
     if (i < 0) {
       c = done(at);
@@ -65,24 +107,26 @@ export const tick = (state: ClockState, steps: Step[], breakSec: number, now: nu
     }
     const step = steps[i];
     if (c.phase === "break") {
-      c = { ...stepState(step, at, c.leftSeconds), pausedAt: c.pausedAt };
+      c = { ...stepState(step, at), pausedAt: c.pausedAt };
       continue;
     }
-    let leftSeconds: number | null = null;
-    if (step.side === "left") leftSeconds = c.length;
-    else if (step.side === "right")
-      logs.push({
-        workoutExerciseId: step.workoutExerciseId,
-        sides: [
-          { side: "left", seconds: c.leftSeconds ?? step.seconds },
-          { side: "right", seconds: c.length },
-        ],
-      });
-    else logs.push({ workoutExerciseId: step.workoutExerciseId, sides: [{ side: "both", seconds: c.length }] });
-    c = { ...toNext(steps[i + 1], at, breakSec, leftSeconds), pausedAt: c.pausedAt };
+    const base = { workoutExerciseId: step.workoutExerciseId, setNumber: step.setNumber };
+    logs.push(
+      c.gap
+        ? {
+            ...base,
+            sides: [
+              { side: "left", seconds: leftHalf(c) },
+              { side: "right", seconds: c.length - leftHalf(c) },
+            ],
+          }
+        : { ...base, sides: [{ side: "both", seconds: c.length }] }
+    );
+    c = { ...toNext(steps[i + 1], at, breakSec), pausedAt: c.pausedAt };
   }
-  const left = c.phase === "done" ? 0 : Math.max(0, Math.ceil(c.length - elapsedMs(c, now) / 1000));
-  return { state: c, logs, left };
+  const elapsed = c.phase === "done" ? 0 : elapsedMs(c, now) / 1000;
+  const left = c.phase === "done" ? 0 : Math.max(0, Math.ceil(phaseSec(c) - elapsed));
+  return { state: c, logs, left, elapsed };
 };
 
 export const pause = (c: ClockState, now: number): ClockState =>
@@ -91,23 +135,38 @@ export const pause = (c: ClockState, now: number): ClockState =>
 export const resume = (c: ClockState, now: number): ClockState =>
   c.pausedAt == null ? c : { ...c, phaseStart: c.phaseStart + (now - c.pausedAt), pausedAt: null };
 
-/** − / + 5 s on the running step: at least 5 s in all and 1 s left. A break doesn't change. */
+/**
+ * − / + 5 s on the running step: at least 5 s in all and 1 s left. A break doesn't change. On a
+ * per-side step's left side both halves move (and the left keeps a second); once the left side has
+ * ended it stays as it ran and only the right half changes.
+ */
 export const adjust = (c: ClockState, delta: number, now: number): ClockState => {
   if (c.phase !== "step") return c;
-  const ran = Math.ceil(elapsedMs(c, now) / 1000);
-  return { ...c, length: Math.max(5, ran + 1, c.length + delta) };
+  const elapsed = elapsedMs(c, now) / 1000;
+  const ran = Math.ceil(elapsed);
+  if (!c.gap) return { ...c, length: Math.max(5, ran + 1, c.length + delta) };
+  const half = leftHalf(c);
+  if (elapsed < half && c.leftSeconds == null)
+    return { ...c, length: Math.max(5, 2 * ran + 1, c.length + delta) };
+  return {
+    ...c,
+    leftSeconds: half,
+    length: Math.max(5, half + 1, ran - c.gap + 1, c.length + delta),
+  };
 };
 
 /**
- * Skip: in a step, its whole set is skipped (`skipped` is its row; a per-side set's other side goes
- * too) and the break before the next set starts. In a break, the next step starts now.
+ * Skip: in a step, its whole set is skipped (`skipped` is its row) and the break before the next
+ * set starts. In a break, the next step starts now.
  */
 export const skip = (c: ClockState, steps: Step[], breakSec: number, now: number) => {
   const at = c.pausedAt ?? now;
   const i = indexOf(steps, c.key);
   if (c.phase === "done" || i < 0) return { state: done(at), skipped: null };
-  if (c.phase === "break") return { state: { ...stepState(steps[i], at, c.leftSeconds), pausedAt: c.pausedAt }, skipped: null };
-  const step = steps[i];
-  const next = steps[step.side === "left" ? i + 2 : i + 1];
-  return { state: { ...toNext(next, at, breakSec, null), pausedAt: c.pausedAt }, skipped: step.workoutExerciseId };
+  if (c.phase === "break")
+    return { state: { ...stepState(steps[i], at), pausedAt: c.pausedAt }, skipped: null };
+  return {
+    state: { ...toNext(steps[i + 1], at, breakSec), pausedAt: c.pausedAt },
+    skipped: steps[i].workoutExerciseId,
+  };
 };

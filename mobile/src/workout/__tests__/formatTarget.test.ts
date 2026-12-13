@@ -111,8 +111,8 @@ describe("formatTarget with bands", () => {
     ).toBe("3 × 5");
   });
 
-  it("a timed per-side row reads each side", () => {
-    expect(formatTarget("time", 1, 30, 30, null, undefined, true)).toBe("1 × 30 s each side");
+  it("a timed per-side row reads both sides: its seconds are the total", () => {
+    expect(formatTarget("time", 1, 60, 60, null, undefined, true)).toBe("1 × 1 min both sides");
     expect(formatTarget("time", 3, 40, 40, null, undefined, false)).toBe("3 × 40 s");
   });
 });

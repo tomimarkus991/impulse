@@ -3,6 +3,7 @@ import { BackHandler, Pressable, View } from "react-native";
 import Animated, { Easing, FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { SelectExercise } from "../../db/types";
+import type { StepPart } from "../../workout/warmupTimer/clock";
 import type { Step } from "../../workout/warmupTimer/queue";
 import { Picture } from "../exercises/ExercisePicture";
 import { P } from "../P";
@@ -22,8 +23,20 @@ export type WarmupTimerProps = ReturnType<typeof useWarmupTimer> & {
 /** Seconds as m:ss ("7:40"); `formatClock` takes milliseconds, so it isn't used here */
 export const clockText = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-export const sideText = (step: Step) =>
-  step.side === "left" ? "Left side" : step.side === "right" ? "Right side" : null;
+/** A per-side step's side colours: left in warm-up orange, right in the app's blue */
+export const RIGHT_BLUE = "#0A84FF";
+
+/** The side label for the running part of a step, or "Both sides" for one coming up */
+export const sideText = (step: Step, part?: StepPart | null) =>
+  part === "left"
+    ? "Left side"
+    : part === "right"
+      ? "Right side"
+      : part === "switch"
+        ? "Switch sides"
+        : !part && step.perSide
+          ? "Both sides"
+          : null;
 
 const ease = Easing.out(Easing.cubic);
 
@@ -43,6 +56,7 @@ export const WarmupPlayer = ({
   position,
   total,
   left,
+  part,
   totalLeft,
   breakSec,
   finishedSec,
@@ -62,7 +76,9 @@ export const WarmupPlayer = ({
   // In a break `step` is the one the break leads to; otherwise the card shows the step after this one
   const shown = step;
   const exercise = !inBreak && shown ? exerciseOf(shown.exerciseId) : undefined;
-  const side = !inBreak && shown ? sideText(shown) : null;
+  const side = !inBreak && shown ? sideText(shown, part?.part) : null;
+  const switching = part?.part === "switch";
+  const sideColor = part?.part === "right" ? RIGHT_BLUE : WARMUP_ORANGE;
   const upNext = inBreak ? step : next;
   const upExercise = upNext ? exerciseOf(upNext.exerciseId) : undefined;
   const upDetail = upNext
@@ -178,9 +194,9 @@ export const WarmupPlayer = ({
                   <P
                     className="text-[15px] uppercase tracking-wider"
                     fontFamily="Rubik-Bold"
-                    style={{ color: WARMUP_ORANGE }}
+                    style={{ color: sideColor }}
                   >
-                    {side}
+                    {switching ? "⇄ Switch sides" : side}
                   </P>
                 )}
                 {shown && shown.setsTotal > 1 && (
@@ -196,7 +212,7 @@ export const WarmupPlayer = ({
               numberOfLines={1}
               accessibilityLiveRegion="polite"
             >
-              {clockText(left)}
+              {switching ? String(part!.left) : clockText(part?.left ?? left)}
             </P>
 
             {/* − / + hide in a break; their columns stay so the pause button doesn't move */}
