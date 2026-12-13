@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { BackHandler, Pressable, View } from "react-native";
 import Animated, { Easing, FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,6 +15,8 @@ export type WarmupTimerProps = ReturnType<typeof useWarmupTimer> & {
   /** The section playing, e.g. "Warm-up" or "Main" */
   title: string;
   exerciseOf: (id: string) => SelectExercise | undefined;
+  /** The done screen's Finish workout: the screen's own finish flow */
+  onFinishWorkout?: () => void;
 };
 
 /** Seconds as m:ss ("7:40"); `formatClock` takes milliseconds, so it isn't used here */
@@ -29,7 +31,8 @@ const ease = Easing.out(Easing.cubic);
  * The full-screen warm-up timer: the step's picture, name and side, a big countdown, −5 s / pause
  * / +5 s, and a Next card with the upcoming exercise's picture and full name, then the break length
  * and Skip. On a break the middle says Rest, and the card shows the step the break leads to.
- * Hardware back pauses it into the bar.
+ * Hardware back does nothing, so a stray swipe can't throw the user out: ⌄ shrinks it to the bar,
+ * ✕ stops it. The done screen stays until Finish workout or Back to list.
  */
 export const WarmupPlayer = ({
   title,
@@ -43,6 +46,9 @@ export const WarmupPlayer = ({
   totalLeft,
   breakSec,
   finishedSec,
+  logged,
+  backToList,
+  onFinishWorkout,
   pause,
   adjust,
   skip,
@@ -65,15 +71,9 @@ export const WarmupPlayer = ({
         .join(" · ")
     : "";
 
-  // The hook's callbacks change on every tick; a ref keeps the listener from re-subscribing
-  const onBack = useRef(() => {});
-  // The done screen closes by itself
-  onBack.current = done ? () => {} : pause;
+  // Back (button or gesture) is swallowed while the player is full screen
   useEffect(() => {
-    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      onBack.current();
-      return true;
-    });
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => true);
     return () => sub.remove();
   }, []);
 
@@ -87,9 +87,23 @@ export const WarmupPlayer = ({
       style={{ zIndex: 20, paddingTop: insets.top, paddingBottom: insets.bottom }}
       accessibilityViewIsModal
     >
-      {/* Header: where it is, the whole warm-up's time left, ✕ and every step's progress */}
+      {/* Header: ⌄, where it is, the whole section's time left, ✕ and every step's progress */}
       <View className="gap-2 px-4 pt-2">
         <View className="flex-row items-center gap-2">
+          {done ? (
+            <View style={{ width: 44, height: 44 }} />
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Shrink to the bar"
+              accessibilityHint="Pauses the timer and shows the workout list"
+              onPress={pause}
+              className="items-center justify-center active:opacity-60"
+              style={{ width: 44, height: 44 }}
+            >
+              <Icon name="chevron-down" size={22} color="#a1a1a6" />
+            </Pressable>
+          )}
           <P
             className="flex-1 text-[13px] uppercase tracking-wider text-[#a1a1a6]"
             fontFamily="Rubik-Medium"
@@ -132,6 +146,11 @@ export const WarmupPlayer = ({
           <P className="text-center text-[28px] text-white" fontFamily="Rubik-Bold">
             {`${title} done · ${clockText(finishedSec)}`}
           </P>
+          <P className="text-center text-[17px] text-[#a1a1a6]">{`${logged} of ${total} logged`}</P>
+          <View className="w-full gap-3 pt-6">
+            {onFinishWorkout && <RealButton title="Finish workout" onPress={onFinishWorkout} />}
+            <RealButton variant="neutral" title="Back to list" onPress={backToList} />
+          </View>
         </Animated.View>
       ) : (
         <>

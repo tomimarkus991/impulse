@@ -32,9 +32,11 @@ export type SectionSteps = {
   steps: Step[];
   /** Every step, done ones too, for "3 of 8" */
   allSteps: Step[];
+  /** Sets logged (not skipped) among `allSteps`, for the done screen's "8 of 8 logged" */
+  logged: number;
 };
 
-const NO_STEPS: SectionSteps = { steps: [], allSteps: [] };
+const NO_STEPS: SectionSteps = { steps: [], allSteps: [], logged: 0 };
 
 /**
  * The section timer on the workout screen (it started as the warm-up timer): it plays one
@@ -67,7 +69,7 @@ export const useWarmupTimer = ({
   const [section, setSection] = useState<Section>("warmup");
   const sectionRef = useRef(section);
   sectionRef.current = section;
-  const { steps, allSteps } = sections[section] ?? NO_STEPS;
+  const { steps, allSteps, logged } = sections[section] ?? NO_STEPS;
   const sectionsRef = useRef(sections);
   sectionsRef.current = sections;
   const stepsRef = useRef(steps);
@@ -172,16 +174,16 @@ export const useWarmupTimer = ({
     };
   }, [running, runTick]);
 
-  // "Warm-up done · 7:40" for 2 s, then close and go to Main
-  useEffect(() => {
-    if (finished == null) return;
-    const id = setTimeout(() => {
-      setFinished(null);
-      commit(null);
-      onDoneRef.current(sectionRef.current);
-    }, 2000);
-    return () => clearTimeout(id);
-  }, [finished, commit]);
+  /** Closes the done screen ("Warm-up done · 7:40"), which stays until a button closes it */
+  const closeDone = () => {
+    setFinished(null);
+    commit(null);
+  };
+  /** The done screen's Back to list: closes it and goes to the next section */
+  const backToList = () => {
+    closeDone();
+    onDoneRef.current(sectionRef.current);
+  };
 
   /** A section's Play: its rows become timed the first time, then its first step runs */
   const startTimer = (play: Section) => {
@@ -296,7 +298,10 @@ export const useWarmupTimer = ({
     totalLeft,
     breakSec,
     finishedSec: finished,
+    logged,
     startTimer,
+    closeDone,
+    backToList,
     pause,
     resume,
     adjust,

@@ -623,6 +623,17 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       out[section] = {
         steps: buildSteps(rows),
         allSteps: buildSteps(rows.map(r => ({ ...r, doneCount: 0 }))),
+        logged: detail.exercises
+          .filter(we => rows.some(r => r.id === we.id))
+          .reduce(
+            (sum, we) =>
+              sum +
+              Math.min(
+                rows.find(r => r.id === we.id)!.rowCount,
+                we.sets.filter(x => !x.warmup && !x.skipped).length
+              ),
+            0
+          ),
       };
     }
     return out;
@@ -2722,6 +2733,10 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         <WarmupPlayer
           {...warmupTimer}
           title={SECTION_LABEL[warmupTimer.section]}
+          onFinishWorkout={() => {
+            warmupTimer.closeDone();
+            setConfirmingEnd(true);
+          }}
           exerciseOf={id => exerciseById.get(id)}
         />
       )}
