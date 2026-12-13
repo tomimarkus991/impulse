@@ -8,6 +8,7 @@ import { useSelect } from "../../hooks/SelectContext";
 import { P } from "../P";
 import { Icon } from "../ui/Icon";
 import { CalendarEvent } from "./CalendarEvent";
+import { barsHeight } from "./SpanBars";
 
 interface Props {
   eventsForDay: SelectEvent[];
@@ -16,10 +17,12 @@ interface Props {
   isCurrentMonth: boolean;
   /** The body logs started this day: a plaster for pain, hands for a massage */
   bodyLog?: BodyLogMark;
+  /** Rows of multi-day bars laid over the week under the dates; the day leaves room for them */
+  barLanes?: number;
 }
 
 export const CalendarDay = React.memo(
-  ({ day, eventsForDay, setSelectedEvent, isCurrentMonth, bodyLog }: Props) => {
+  ({ day, eventsForDay, setSelectedEvent, isCurrentMonth, bodyLog, barLanes = 0 }: Props) => {
     const { setIsEditEventModalVisible, setIsCreateEventModalVisible } = useModal();
     const { setSelectedDate } = useSelect();
 
@@ -36,10 +39,14 @@ export const CalendarDay = React.memo(
           fontFamily="Rubik-SemiBold"
           style={{
             color: isToday(day) ? "#0A84FF" : isCurrentMonth ? "#E5E5E7" : "#575757",
+            // A fixed height, so the week's bars (SpanBars) line up under the dates
+            height: 20,
+            lineHeight: 20,
           }}
         >
           {formatDate(day, "dd")}
         </P>
+        {barLanes > 0 && <View style={{ height: barsHeight(barLanes) }} />}
         {bodyLog && (
           <View className="flex-row justify-center mb-1">
             {bodyLog.pain && <Icon name="pain" size={24} accessibilityLabel="Pain logged" />}

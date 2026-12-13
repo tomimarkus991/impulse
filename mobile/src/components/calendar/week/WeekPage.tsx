@@ -7,6 +7,7 @@ import { useEvent } from "../../../hooks/EventContext";
 import { useModal } from "../../../hooks/ModalContext";
 import { useSelect } from "../../../hooks/SelectContext";
 import { useBodyLogDays } from "../../../hooks/useBodyLogDays";
+import { dayOfLabel, eventDays, spreadOverDays } from "../../../utils/eventSpan";
 import { weekDays } from "../../../utils/week";
 import { ymd } from "../../../workout/guardrails/history";
 import { P } from "../../P";
@@ -41,7 +42,12 @@ export const WeekPage = React.memo(
     distances,
     notes,
   }: Props) => {
-    const { events } = useEvent();
+    const { events: byStart } = useEvent();
+    // A multi-day event shows on each of its days, above that day's other events
+    const events = useMemo(
+      () => spreadOverDays(byStart, day => format(day, "dd-MM-yyyy")),
+      [byStart]
+    );
     const { setIsEditEventModalVisible, setIsCreateEventModalVisible } = useModal();
     const { setSelectedDate } = useSelect();
 
@@ -92,7 +98,9 @@ export const WeekPage = React.memo(
       >
         {days.map(day => {
           const today = isToday(day);
-          const eventsForDay = events.get(format(day, "dd-MM-yyyy")) ?? [];
+          const eventsForDay = [...(events.get(format(day, "dd-MM-yyyy")) ?? [])].sort(
+            (a, b) => Number(eventDays(b) > 1) - Number(eventDays(a) > 1)
+          );
 
           return (
             <Pressable
@@ -150,6 +158,7 @@ export const WeekPage = React.memo(
                       durations={durations}
                       distances={distances}
                       notes={notes}
+                      spanLabel={dayOfLabel(event, day)}
                       onPress={() => {
                         setSelectedEvent(event);
                         setIsEditEventModalVisible(true);

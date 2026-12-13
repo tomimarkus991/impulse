@@ -11,6 +11,7 @@ import { ScrollView } from "react-native-gesture-handler";
 import { SelectEvent } from "../../db/types";
 import { useEvent } from "../../hooks/EventContext";
 import { useBodyLogDays } from "../../hooks/useBodyLogDays";
+import { eventDays } from "../../utils/eventSpan";
 import { CalendarWeek } from "./CalendarWeek";
 import { onCalendarScroll } from "./calendarScroll";
 
@@ -33,6 +34,7 @@ export const MonthPage = React.memo(({ anchorMonth, monthIndex, setSelectedEvent
       }),
     [month]
   );
+  const spans = useMemo(() => [...events.values()].flat().filter(e => eventDays(e) > 1), [events]);
   const logDays = useBodyLogDays(
     weekStartDates[0],
     endOfWeek(weekStartDates[weekStartDates.length - 1])
@@ -54,6 +56,7 @@ export const MonthPage = React.memo(({ anchorMonth, monthIndex, setSelectedEvent
           weekStartDate={weekStartDate}
           month={month}
           logDays={logDays}
+          spans={spans}
         />
       ))}
     </ScrollView>

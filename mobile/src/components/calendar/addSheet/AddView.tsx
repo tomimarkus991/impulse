@@ -10,6 +10,7 @@ import { DayLogList } from "../../bodyLog/DayLogList";
 import { P } from "../../P";
 import { Lip } from "../../ui/Lip";
 import { RealButton } from "../../ui/RealButton";
+import { EndsStepper } from "../EndsStepper";
 import { ColorSwatches, inputTextStyle } from "./ColorSwatches";
 import { PresetTile, textColorOn } from "./PresetTile";
 
@@ -23,6 +24,9 @@ interface Props {
   onChangeCustomTitle: (title: string) => void;
   customColor: string;
   onChangeCustomColor: (color: string) => void;
+  /** Days a typed event lasts, from `date`; 1 is one day */
+  spanDays: number;
+  onChangeSpanDays: (days: number) => void;
   addLabel: string | null;
   addColor: string | null;
   onAdd: () => void;
@@ -96,6 +100,8 @@ export const AddView = ({
   onChangeCustomTitle,
   customColor,
   onChangeCustomColor,
+  spanDays,
+  onChangeSpanDays,
   addLabel,
   addColor,
   onAdd,
@@ -221,6 +227,9 @@ export const AddView = ({
               setIsPickingColor(false);
             }}
           />
+        )}
+        {customTitle.trim() !== "" && (
+          <EndsStepper start={date} days={spanDays} onChange={onChangeSpanDays} />
         )}
       </View>
 
