@@ -428,6 +428,13 @@
       "when": 1797513355077,
       "tag": "0060_timer_dedupe",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "6",
+      "when": 1797513355078,
+      "tag": "0061_event_trip",
+      "breakpoints": true
     }
   ]
 }

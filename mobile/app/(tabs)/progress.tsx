@@ -80,6 +80,7 @@ export default function ProgressScreen() {
           <StreakCard
             workoutStarts={data.workoutStarts}
             illness={data.illness}
+            away={data.away}
             now={now}
             onRecordPress={(from, to) => setHeatFocus({ from, to, at: Date.now() })}
           />

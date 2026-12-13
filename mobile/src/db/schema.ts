@@ -9,6 +9,8 @@ export const eventsTable = sqliteTable("event", {
   title: text().notNull(),
   // Set when the event was created from a preset. Null for older events (title fallback)
   presetId: int(),
+  // Away on a trip: its days don't count as missed or break a streak (workout/trip.ts)
+  trip: int({ mode: "boolean" }).notNull().default(false),
 });
 
 export const presetsTable = sqliteTable("preset", {

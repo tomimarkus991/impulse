@@ -61,7 +61,7 @@ export const CalendarEvent = ({ onPress, ...event }: Props) => {
             fontFamily="Rubik-Medium"
             style={{ color: textColor, textDecorationLine: missed ? "line-through" : "none" }}
           >
-            {title}
+            {event.trip ? `✈ ${title}` : title}
           </P>
         </Lip>
         {/* One top-right group, read like the week chip: battery, then effort. A sick or injured

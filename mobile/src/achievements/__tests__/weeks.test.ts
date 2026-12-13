@@ -65,6 +65,16 @@ describe("noGapWeeks", () => {
     );
     expect(weeks.map(w => w.ok)).toEqual([true, true]);
   });
+  it("excuses a planned day without a workout on a trip day", () => {
+    const planned = [
+      day(2026, 1, 5, "finished"),
+      day(2026, 1, 13, null),
+      day(2026, 1, 14, "cancelled"),
+    ];
+    expect(noGapWeeks(planned, [], now).map(w => w.ok)).toEqual([true, false]);
+    const away = new Set(["2026-01-13", "2026-01-14"]);
+    expect(noGapWeeks(planned, [], now, new Set(), away).map(w => w.ok)).toEqual([true, true]);
+  });
   it("ignores rest days whatever their outcome", () => {
     const weeks = noGapWeeks(
       [day(2026, 1, 5, "finished"), day(2026, 1, 6, "didnt_rest", true)],

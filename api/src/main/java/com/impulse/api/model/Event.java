@@ -39,4 +39,8 @@ public class Event {
 
     @Column(nullable = false)
     private boolean locked;
+
+    // A trip: the phone doesn't count its days as missed
+    @Column(nullable = false)
+    private boolean trip;
 }

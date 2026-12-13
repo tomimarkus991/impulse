@@ -20,7 +20,7 @@ import {
 } from "react-native-reanimated";
 import { addDays, format as fmt, startOfWeek, subWeeks } from "date-fns";
 import type { Outcome } from "../../workout/progress/chart";
-import { illWeeks, weekCounts, weekStreaks } from "../../workout/progress/overview";
+import { awayWeeks, illWeeks, weekCounts, weekStreaks } from "../../workout/progress/overview";
 import { P } from "../P";
 
 /** Workouts a week that keep a streak going */
@@ -103,23 +103,36 @@ const weeksText = (n: number) => `${n} ${n === 1 ? "week" : "weeks"}`;
 export const StreakCard = ({
   workoutStarts,
   illness,
+  away,
   now,
   onRecordPress,
 }: {
   workoutStarts: string[];
   /** Sick and injured days pause the streak */
   illness: Outcome[];
+  /** yyyy-MM-dd trip days, which pause the streak too */
+  away?: ReadonlySet<string>;
   now: Date;
   /** The record run's first and last Mondays, to show it in the heatmap */
   onRecordPress?: (from: Date, to: Date) => void;
 }) => {
   const [width, setWidth] = useState(0);
   const reduceMotion = useReducedMotion();
-  const { current, longest, longestFrom, longestTo } = weekStreaks(workoutStarts, now, STREAK_MIN, illness);
+  const { current, longest, longestFrom, longestTo } = weekStreaks(
+    workoutStarts,
+    now,
+    STREAK_MIN,
+    illness,
+    away
+  );
   const counts = weekCounts(workoutStarts, now, WEEKS);
   const ill = illWeeks(illness);
+  const trips = away ? awayWeeks(away) : new Set<string>();
   const firstWeek = subWeeks(startOfWeek(now, { weekStartsOn: 1 }), WEEKS - 1);
-  const paused = counts.map((_, i) => ill.has(fmt(addDays(firstWeek, i * 7), "yyyy-MM-dd")));
+  const paused = counts.map((_, i) => {
+    const week = fmt(addDays(firstWeek, i * 7), "yyyy-MM-dd");
+    return ill.has(week) || trips.has(week);
+  });
   const thisWeek = counts[counts.length - 1];
   const record = current > 0 && current >= longest;
 

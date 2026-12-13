@@ -42,7 +42,9 @@ describe("eventDays", () => {
 
   it("is 1 for an event that is a few hours long", () => {
     const start = at("2026-08-14T10:00:00");
-    expect(eventDays({ start: start.toISOString(), end: addHours(start, 5).toISOString() })).toBe(1);
+    expect(eventDays({ start: start.toISOString(), end: addHours(start, 5).toISOString() })).toBe(
+      1
+    );
   });
 });
 
@@ -94,7 +96,9 @@ describe("weekSegments", () => {
   });
 
   it("leaves out one-day events and events outside the row", () => {
-    expect(weekSegments([ev("2026-08-10T09:00:00"), ev("2026-08-01T09:00:00", 3)], row1)).toEqual([]);
+    expect(weekSegments([ev("2026-08-10T09:00:00"), ev("2026-08-01T09:00:00", 3)], row1)).toEqual(
+      []
+    );
   });
 
   it("covers the whole row for an event longer than it", () => {

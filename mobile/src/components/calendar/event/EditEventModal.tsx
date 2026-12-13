@@ -38,6 +38,7 @@ import { RealButton } from "../../ui/RealButton";
 import { ColorPicker } from "../ColorPicker";
 import { RoutinePreview } from "./RoutinePreview";
 import { EndsStepper } from "../EndsStepper";
+import { TripToggle } from "../TripToggle";
 import { eventDays, spanCaption, spanEnd } from "../../../utils/eventSpan";
 import { useEvent } from "../../../hooks/EventContext";
 import { onDataChanged } from "../../../data/onDataChanged";
@@ -198,6 +199,13 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
     await db.update(eventsTable).set({ end }).where(eq(eventsTable.id, id));
     onDataChanged();
   };
+
+  const changeTrip = async (trip: boolean) => {
+    updateEvent({ trip });
+    await db.update(eventsTable).set({ trip }).where(eq(eventsTable.id, id));
+    onDataChanged();
+  };
+
   const subtitle = items.length
     ? `${items.length} ${items.length === 1 ? "exercise" : "exercises"}`
     : "No exercises";
@@ -264,7 +272,7 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
           numberOfLines={2}
           accessibilityRole="header"
         >
-          {event.title}
+          {event.trip ? `✈ ${event.title}` : event.title}
         </P>
         <P
           className="text-[14px]"
@@ -351,7 +359,10 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
           </View>
         )}
         {!preset && !workout && (
-          <EndsStepper start={new Date(event.start)} days={days} onChange={changeDays} />
+          <>
+            <EndsStepper start={new Date(event.start)} days={days} onChange={changeDays} />
+            <TripToggle value={event.trip} days={days} onChange={changeTrip} />
+          </>
         )}
         {!workout && rest && !multiDay && (
           // A rest day can't be "not trained": it went as planned, you trained anyway, or you were sick

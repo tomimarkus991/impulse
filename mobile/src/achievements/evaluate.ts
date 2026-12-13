@@ -20,6 +20,8 @@ export type EvaluateInput = {
   planned: PlannedDay[];
   /** Sick and injured outcomes */
   illness: Outcome[];
+  /** yyyy-MM-dd trip days, where a planned day without a workout isn't missed */
+  away?: ReadonlySet<string>;
   now: Date;
 };
 
@@ -100,7 +102,7 @@ const weekRun = (
 
 /** Spec 4: one state per badge, in the badges' order. Pure. */
 export const evaluate = (input: EvaluateInput): BadgeState[] => {
-  const { badges, sets, bands, exercises, workouts, planned, illness, now } = input;
+  const { badges, sets, bands, exercises, workouts, planned, illness, away, now } = input;
   const byExercise = new Map<string, ProgressSet[]>();
   for (const s of sets) {
     const list = byExercise.get(s.exerciseId);
@@ -185,7 +187,8 @@ export const evaluate = (input: EvaluateInput): BadgeState[] => {
           planned,
           illness,
           now,
-          new Set(counted.map(w => dayKey(new Date(w.startedAt))))
+          new Set(counted.map(w => dayKey(new Date(w.startedAt)))),
+          away
         );
         return weekRun(badge, noGap, src.value, counted);
       case "balanced":

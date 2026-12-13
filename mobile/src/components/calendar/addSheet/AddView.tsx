@@ -11,6 +11,7 @@ import { P } from "../../P";
 import { Lip } from "../../ui/Lip";
 import { RealButton } from "../../ui/RealButton";
 import { EndsStepper } from "../EndsStepper";
+import { TripToggle } from "../TripToggle";
 import { ColorSwatches, inputTextStyle } from "./ColorSwatches";
 import { PresetTile, textColorOn } from "./PresetTile";
 
@@ -27,6 +28,9 @@ interface Props {
   /** Days a typed event lasts, from `date`; 1 is one day */
   spanDays: number;
   onChangeSpanDays: (days: number) => void;
+  /** A typed event marked as a trip: its days don't count as missed */
+  trip: boolean;
+  onChangeTrip: (trip: boolean) => void;
   addLabel: string | null;
   addColor: string | null;
   onAdd: () => void;
@@ -102,6 +106,8 @@ export const AddView = ({
   onChangeCustomColor,
   spanDays,
   onChangeSpanDays,
+  trip,
+  onChangeTrip,
   addLabel,
   addColor,
   onAdd,
@@ -229,7 +235,10 @@ export const AddView = ({
           />
         )}
         {customTitle.trim() !== "" && (
-          <EndsStepper start={date} days={spanDays} onChange={onChangeSpanDays} />
+          <>
+            <EndsStepper start={date} days={spanDays} onChange={onChangeSpanDays} />
+            <TripToggle value={trip} days={spanDays} onChange={onChangeTrip} />
+          </>
         )}
       </View>
 

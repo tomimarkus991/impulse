@@ -70,6 +70,7 @@ const event = (start: Date, title: string, presetId: number | null = 1): SelectE
   end: new Date(start.getTime() + 2 * 60 * 60 * 1000).toISOString(),
   title,
   presetId,
+  trip: false,
 });
 const preset = (id: number, title: string) => ({ id, title, archived: false }) as SelectPreset;
 const presets = [preset(1, "Push"), preset(2, "Pull")];

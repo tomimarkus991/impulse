@@ -71,7 +71,7 @@ export const SpanBars = ({
               numberOfLines={1}
               style={{ color: textColorOn(event.color) }}
             >
-              {event.title}
+              {event.trip ? `✈ ${event.title}` : event.title}
             </P>
           </View>
         </Pressable>

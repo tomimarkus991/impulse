@@ -113,7 +113,7 @@ export const WeekEventCard = ({
               numberOfLines={1}
               style={{ color: onColor, textDecorationLine: missed ? "line-through" : "none" }}
             >
-              {event.title}
+              {event.trip ? `✈ ${event.title}` : event.title}
             </P>
             {subline && (
               <View className="flex-row items-center gap-1 mt-0.5">

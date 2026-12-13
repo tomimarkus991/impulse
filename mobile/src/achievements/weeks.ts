@@ -36,13 +36,15 @@ export type JudgedWeek = { weekStart: Date; weekEnd: Date; ok: boolean };
 
 /**
  * Spec 3.3: ended Monday–Sunday weeks that have planned training days, oldest first. A week is
- * ok when every training day finished, or was sick or injured. Rest days don't count either way.
+ * ok when every training day finished, or was sick or injured, or fell on a trip (`away`,
+ * yyyy-MM-dd). Rest days don't count either way.
  */
 export const noGapWeeks = (
   planned: PlannedDay[],
   illness: Outcome[],
   now: Date,
-  trainedDays: ReadonlySet<string> = new Set()
+  trainedDays: ReadonlySet<string> = new Set(),
+  away: ReadonlySet<string> = new Set()
 ): JudgedWeek[] => {
   const ill = illDays(illness);
   const weeks = new Map<number, boolean>();
@@ -56,7 +58,8 @@ export const noGapWeeks = (
       p.status === "sick" ||
       p.status === "injured" ||
       ill.has(dayKey(d)) ||
-      trainedDays.has(dayKey(d));
+      trainedDays.has(dayKey(d)) ||
+      away.has(dayKey(d));
     weeks.set(start, (weeks.get(start) ?? true) && excused);
   }
   return [...weeks.entries()]

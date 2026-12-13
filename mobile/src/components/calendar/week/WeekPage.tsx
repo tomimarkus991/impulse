@@ -13,6 +13,8 @@ import { ymd } from "../../../workout/guardrails/history";
 import { P } from "../../P";
 import { Icon } from "../../ui/Icon";
 import { WeekEventCard } from "./WeekEventCard";
+import { TravelDayHint } from "./TravelDayHint";
+import { useTravelSuggestions } from "../../../hooks/useTravelSuggestions";
 import { onCalendarScroll, resetCalendarScroll } from "../calendarScroll";
 
 const PRIMARY = "#0A84FF";
@@ -53,6 +55,12 @@ export const WeekPage = React.memo(
 
     const days = useMemo(() => weekDays(addWeeks(anchorWeek, weekIndex)), [anchorWeek, weekIndex]);
     const logDays = useBodyLogDays(days[0], days[6]);
+    // A trip day with nothing else on it suggests something short that needs no gear
+    const isTravelDay = (dayEvents: SelectEvent[]) =>
+      dayEvents.length > 0 && dayEvents.every(e => e.trip);
+    const suggestions = useTravelSuggestions(
+      days.some(d => isTravelDay(events.get(format(d, "dd-MM-yyyy")) ?? []))
+    );
 
     // Today's row sits in the middle of the screen. Rows above it grow as events load, so keep
     // re-centring on layout changes until the person scrolls the list themselves.
@@ -170,6 +178,7 @@ export const WeekPage = React.memo(
                     <View style={{ height: 1, backgroundColor: "#262625" }} />
                   </View>
                 )}
+                {isTravelDay(eventsForDay) && <TravelDayHint suggestions={suggestions} />}
               </View>
             </Pressable>
           );

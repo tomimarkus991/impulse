@@ -13,6 +13,7 @@ const event = (start: Date, title: string): SelectEvent => ({
   end: new Date(start.getTime() + 2 * 60 * 60 * 1000).toISOString(),
   title,
   presetId: null,
+  trip: false,
 });
 
 // Local-time constructor (months are 1-based here for readability)

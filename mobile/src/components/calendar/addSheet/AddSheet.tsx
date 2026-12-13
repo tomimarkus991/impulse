@@ -47,6 +47,7 @@ export const AddSheet = () => {
   const [customColor, setCustomColor] = useState(DEFAULT_COLOR);
   // Days a typed event lasts; presets are always one day
   const [spanDays, setSpanDays] = useState(1);
+  const [trip, setTrip] = useState(false);
   const [addedEvent, setAddedEvent] = useState<SelectEvent | null>(null);
   // A tile is being dragged in All presets: the sheet must not take the drag too
   const [sorting, setSorting] = useState(false);
@@ -76,6 +77,7 @@ export const AddSheet = () => {
     setCustomTitle("");
     setCustomColor(DEFAULT_COLOR);
     setSpanDays(1);
+    setTrip(false);
   }, [visible]);
 
   const close = () => setIsCreateEventModalVisible(false);
@@ -112,6 +114,7 @@ export const AddSheet = () => {
         ...target,
         start: date.toISOString(),
         end: spanEnd(date, days).toISOString(),
+        trip: !target.presetId && trip,
       })
       .returning();
 
@@ -242,6 +245,8 @@ export const AddSheet = () => {
             onChangeCustomColor={setCustomColor}
             spanDays={spanDays}
             onChangeSpanDays={setSpanDays}
+            trip={trip}
+            onChangeTrip={setTrip}
             addLabel={
               !target
                 ? null

@@ -1,4 +1,11 @@
-import { addDays, addHours, differenceInCalendarDays, format, isSameMonth, isSameYear } from "date-fns";
+import {
+  addDays,
+  addHours,
+  differenceInCalendarDays,
+  format,
+  isSameMonth,
+  isSameYear,
+} from "date-fns";
 
 /**
  * Calendar events that last several days. An event is stored with a start and an end: a one-day
@@ -41,7 +48,8 @@ export const dayOfLabel = (event: Timed, day: Date) => {
 export const spanRange = (start: Date, days: number) => {
   const end = addDays(start, Math.max(1, days) - 1);
   if (days <= 1) return format(start, "d MMM");
-  if (!isSameYear(start, end)) return `${format(start, "d MMM yyyy")} – ${format(end, "d MMM yyyy")}`;
+  if (!isSameYear(start, end))
+    return `${format(start, "d MMM yyyy")} – ${format(end, "d MMM yyyy")}`;
   if (!isSameMonth(start, end)) return `${format(start, "d MMM")} – ${format(end, "d MMM")}`;
   return `${format(start, "d")}–${format(end, "d MMM")}`;
 };
@@ -80,7 +88,9 @@ export const weekSegments = <E extends Timed>(events: E[], weekStart: Date): Wee
       const end = Math.min(6, last);
       return [{ event, col, length: end - col + 1, starts: first >= 0, ends: last <= 6 }];
     })
-    .sort((a, b) => a.col - b.col || b.length - a.length || a.event.start.localeCompare(b.event.start));
+    .sort(
+      (a, b) => a.col - b.col || b.length - a.length || a.event.start.localeCompare(b.event.start)
+    );
 
   const lanes: number[] = []; // lane → the first free column
   return pieces.map(p => {
