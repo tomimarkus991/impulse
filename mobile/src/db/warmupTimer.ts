@@ -3,9 +3,15 @@ import { db } from "../../app/_layout";
 import { markDataChanged } from "../sync/upload";
 import { toTimedTarget } from "../workout/timedRows";
 import type { StepSide } from "../workout/warmupTimer/queue";
-import { confirmSet } from "./workoutSession";
-import { exercisesTable, templateItemsTable, workoutExercisesTable, workoutsTable } from "./schema";
-import type { LoadStyle } from "./types";
+import { confirmSet, updateSet } from "./workoutSession";
+import {
+  exercisesTable,
+  templateItemsTable,
+  workoutExercisesTable,
+  workoutSetsTable,
+  workoutsTable,
+} from "./schema";
+import type { LoadStyle, Section } from "./types";
 
 const presetOf = (workoutId: string) =>
   db
@@ -15,10 +21,10 @@ const presetOf = (workoutId: string) =>
     .all()[0]?.presetId ?? null;
 
 /**
- * Start warm-up, the first time: every Warm-up row of the workout and of its routine that isn't
- * timed yet becomes timed, its target converted to seconds (spec 2.3).
+ * A section's Play, the first time: every row of that section in the workout and in its routine
+ * that isn't timed yet becomes timed, its target converted to seconds (spec 2.3).
  */
-export const makeWarmupTimed = (workoutId: string) => {
+export const makeSectionTimed = (workoutId: string, section: Section) => {
   const presetId = presetOf(workoutId);
   db.transaction(tx => {
     const today = tx
@@ -28,7 +34,7 @@ export const makeWarmupTimed = (workoutId: string) => {
       .where(
         and(
           eq(workoutExercisesTable.workoutId, workoutId),
-          eq(workoutExercisesTable.section, "warmup"),
+          eq(workoutExercisesTable.section, section),
           eq(workoutExercisesTable.timed, false)
         )
       )
@@ -46,7 +52,7 @@ export const makeWarmupTimed = (workoutId: string) => {
       .where(
         and(
           eq(templateItemsTable.presetId, presetId),
-          eq(templateItemsTable.section, "warmup"),
+          eq(templateItemsTable.section, section),
           eq(templateItemsTable.timed, false)
         )
       )
@@ -62,11 +68,11 @@ export const makeWarmupTimed = (workoutId: string) => {
 
 /**
  * − / + 5 s: the row's new seconds, today and in its routine. The routine row is matched by order:
- * the n-th Warm-up row with this exercise today is the routine's n-th one. Rows added today only
+ * the n-th row with this exercise in its section today is the routine's n-th one there. Rows added today only
  * (status "added": ready drills, + Exercise) aren't the routine's, so they don't count and save
  * to today only. A routine row not timed yet keeps its reps.
  */
-export const setWarmupSeconds = (workoutExerciseId: string, seconds: number) => {
+export const setTimedSeconds = (workoutExerciseId: string, seconds: number) => {
   db.transaction(tx => {
     const we = tx
       .select()
@@ -90,7 +96,7 @@ export const setWarmupSeconds = (workoutExerciseId: string, seconds: number) => 
       .where(
         and(
           eq(workoutExercisesTable.workoutId, we.workoutId),
-          eq(workoutExercisesTable.section, "warmup"),
+          eq(workoutExercisesTable.section, we.section),
           eq(workoutExercisesTable.exerciseId, we.exerciseId),
           ne(workoutExercisesTable.status, "added")
         )
@@ -104,7 +110,7 @@ export const setWarmupSeconds = (workoutExerciseId: string, seconds: number) => 
       .where(
         and(
           eq(templateItemsTable.presetId, presetId),
-          eq(templateItemsTable.section, "warmup"),
+          eq(templateItemsTable.section, we.section),
           eq(templateItemsTable.exerciseId, we.exerciseId)
         )
       )
@@ -119,26 +125,44 @@ export const setWarmupSeconds = (workoutExerciseId: string, seconds: number) => 
   markDataChanged();
 };
 
-/** A set the timer finished: seconds only, one segment per side */
+/**
+ * A set the timer finished: seconds only, one segment per side. `setNumber` is the card's row: a
+ * row already logged or skipped (a step played again with ⏮) has its set replaced, never doubled.
+ */
 export const logTimedSet = (
   workoutExerciseId: string,
+  setNumber: number,
   sides: { side: StepSide; seconds: number }[],
   loadStyle: LoadStyle,
   bodyweightKg: number | null
-) =>
-  confirmSet(
-    workoutExerciseId,
-    {
-      warmup: false,
-      segments: sides.map(s => ({
-        kind: "full",
-        side: s.side,
-        reps: null,
-        seconds: s.seconds,
-        loadKg: null,
-        bands: [],
-      })),
-    },
-    loadStyle,
-    bodyweightKg
-  );
+) => {
+  const draft = {
+    warmup: false,
+    segments: sides.map(s => ({
+      kind: "full" as const,
+      side: s.side,
+      reps: null,
+      seconds: s.seconds,
+      loadKg: null,
+      bands: [],
+    })),
+  };
+  const existing = db
+    .select({ id: workoutSetsTable.id })
+    .from(workoutSetsTable)
+    .where(
+      and(
+        eq(workoutSetsTable.workoutExerciseId, workoutExerciseId),
+        eq(workoutSetsTable.warmup, false)
+      )
+    )
+    .orderBy(asc(workoutSetsTable.position))
+    .all()[setNumber - 1];
+  if (!existing) return confirmSet(workoutExerciseId, draft, loadStyle, bodyweightKg);
+  db.update(workoutSetsTable)
+    .set({ skipped: false, completedAt: new Date().toISOString() })
+    .where(eq(workoutSetsTable.id, existing.id))
+    .run();
+  updateSet(existing.id, draft, loadStyle, bodyweightKg);
+  return existing.id;
+};

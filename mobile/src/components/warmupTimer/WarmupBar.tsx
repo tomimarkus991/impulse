@@ -5,14 +5,16 @@ import { Picture } from "../exercises/ExercisePicture";
 import { P } from "../P";
 import { RealButton } from "../ui/RealButton";
 import { WARMUP_ORANGE } from "../warmups/ReadyWarmupCard";
-import { clockText, sideText, type WarmupTimerProps } from "./WarmupPlayer";
+import { clockText, sideText } from "./text";
+import type { WarmupTimerProps } from "./WarmupPlayer";
 
 /**
  * The paused warm-up timer, pinned over the workout list: the step's picture, name, "Left side ·
  * 3 of 8" and the frozen clock, then −5 s, Resume (▶), +5 s and Skip. When the saved step is gone it
- * shows "Warm-up · paused" and Resume finds the next step.
+ * shows "<Section> · paused" and Resume finds the next step.
  */
 export const WarmupBar = ({
+  title,
   exerciseOf,
   phase,
   step,
@@ -20,6 +22,7 @@ export const WarmupBar = ({
   position,
   total,
   left,
+  part,
   resume,
   adjust,
   skip,
@@ -28,7 +31,7 @@ export const WarmupBar = ({
   // In a break `step` is the one the break leads to
   const shown = step;
   const exercise = shown ? exerciseOf(shown.exerciseId) : undefined;
-  const side = shown ? sideText(shown) : null;
+  const side = shown && !inBreak ? sideText(shown, part?.part) : null;
   const sub = [inBreak ? "Break" : null, side, `${position} of ${total}`]
     .filter(Boolean)
     .join(" · ");
@@ -53,7 +56,7 @@ export const WarmupBar = ({
           </View>
           <View className="flex-1">
             <P className="text-[16px] text-white" fontFamily="Rubik-SemiBold" numberOfLines={1}>
-              {exercise?.name ?? "Warm-up"}
+              {exercise?.name ?? title}
             </P>
             <P className="text-[13px] text-[#a1a1a6]" numberOfLines={1}>
               {sub}
@@ -64,12 +67,12 @@ export const WarmupBar = ({
             fontFamily="Rubik-ExtraBold"
             style={{ fontVariant: ["tabular-nums"] }}
           >
-            {clockText(left)}
+            {clockText(part?.left ?? left)}
           </P>
         </View>
       ) : (
         <P className="text-[16px] text-white" fontFamily="Rubik-SemiBold">
-          Warm-up · paused
+          {`${title} · paused`}
         </P>
       )}
       <View className="flex-row items-center gap-2">

@@ -61,12 +61,27 @@ export const saveTemplateLayout = (
   }[]
 ) => {
   db.transaction(tx => {
+    // Only a row that changes section goes back to its own unit: a played (timed) Main row stays
+    // timed while it's reordered inside Main
+    const before = new Map(
+      tx
+        .select({ id: templateItemsTable.id, section: templateItemsTable.section })
+        .from(templateItemsTable)
+        .where(
+          inArray(
+            templateItemsTable.id,
+            changes.map(c => c.id)
+          )
+        )
+        .all()
+        .map(r => [r.id, r.section])
+    );
     for (const { id, ...rest } of changes) {
       tx.update(templateItemsTable).set(rest).where(eq(templateItemsTable.id, id)).run();
     }
     untimeTemplateRows(
       tx,
-      changes.map(c => c.id)
+      changes.filter(c => before.get(c.id) !== c.section).map(c => c.id)
     );
   });
   markDataChanged();
