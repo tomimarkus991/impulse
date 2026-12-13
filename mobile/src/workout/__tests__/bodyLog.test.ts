@@ -1,11 +1,11 @@
 import { describe, expect, it } from "@jest/globals";
 import {
   bodyLogRows,
+  bodyLogTitle,
   goneUpdate,
   logLines,
   sinceDate,
   sinceOf,
-  switchKind,
   type BodyLogDraft,
 } from "../bodyLog";
 import { groupSpots } from "../massage";
@@ -92,17 +92,6 @@ describe("bodyLogRows for a massage", () => {
   it("drops type and intensity from a pain log", () => {
     const { log } = bodyLogRows(draft({ massageType: "sports", intensity: 2 }), ids());
     expect([log.massageType, log.intensity]).toEqual([null, null]);
-  });
-});
-
-describe("switchKind", () => {
-  it("drops scores to 0 for a massage", () => {
-    expect(switchKind([neck], "massage")).toEqual([{ ...neck, score: 0 }]);
-  });
-  it("keeps spots, drops scores to 0 for off and gives 3 back for pain", () => {
-    const off = switchKind([neck], "off");
-    expect(off).toEqual([{ ...neck, score: 0 }]);
-    expect(switchKind(off, "pain")).toEqual([{ ...neck, score: 3 }]);
   });
 });
 
@@ -202,5 +191,15 @@ describe("since", () => {
     expect(
       ["2026-12-12", "2026-12-11", "2026-12-10", "2026-12-01"].map(d => sinceOf(d, today))
     ).toEqual(["today", "yesterday", "two_days", "earlier"]);
+  });
+});
+
+describe("bodyLogTitle", () => {
+  const now = new Date(2026, 11, 10, 9);
+  it("names the kind and the day, Today and Yesterday for those", () => {
+    expect(bodyLogTitle("pain", "2026-12-10", now)).toBe("Pain · Today");
+    expect(bodyLogTitle("off", "2026-12-09", now)).toBe("Feels off · Yesterday");
+    expect(bodyLogTitle("unwell", "2026-12-08", now)).toBe("Unwell · Tue 8 Dec");
+    expect(bodyLogTitle("massage", "2026-12-11", now)).toBe("Massage · Fri 11 Dec");
   });
 });

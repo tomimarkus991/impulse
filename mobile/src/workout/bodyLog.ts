@@ -114,11 +114,22 @@ export const bodyLogRows = (
   };
 };
 
-/**
- * Switching kind keeps the spots; feels off and massage have no score, pain starts again at 3
- */
-export const switchKind = (spots: PainEntry[], kind: BodyLogKind): PainEntry[] =>
-  spots.map(s => ({ ...s, score: kind === "pain" ? 3 : 0 }));
+export const BODY_LOG_KIND_LABEL: Record<BodyLogKind, string> = {
+  pain: "Pain",
+  off: "Feels off",
+  massage: "Massage",
+  unwell: "Unwell",
+};
+
+/** "Today", "Yesterday", else "Tue 8 Dec" */
+export const dayLabel = (date: string, now: Date) => {
+  const days = differenceInCalendarDays(now, fromYmd(date));
+  return days === 0 ? "Today" : days === 1 ? "Yesterday" : format(fromYmd(date), "EEE d MMM");
+};
+
+/** The body log sheet's title: what and when, "Unwell · Tue 8 Dec" or "Pain · Today" */
+export const bodyLogTitle = (kind: BodyLogKind, date: string, now: Date) =>
+  `${BODY_LOG_KIND_LABEL[kind]} · ${dayLabel(date, now)}`;
 
 export const goneUpdate = (lasted: Lasted | null, now: Date) => ({
   status: "gone" as const,

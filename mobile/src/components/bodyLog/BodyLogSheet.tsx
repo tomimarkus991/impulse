@@ -6,7 +6,7 @@ import {
   CAUSE_LABEL,
   LASTED,
   LASTED_LABEL,
-  switchKind,
+  bodyLogTitle,
   type BodyLogKind,
   type BodyLogStatus,
   type Cause,
@@ -45,13 +45,13 @@ export const BodyLogSheet = ({
 }: {
   date: string;
   editing?: LoggedBody;
-  /** The tab a new log opens on */
+  /** What a new log is; an edited log keeps its own kind */
   initialKind?: BodyLogKind;
   onClose: () => void;
   onSaved?: () => void;
 }) => {
   const log = editing?.log;
-  const [kind, setKind] = useState<BodyLogKind>((log?.kind as BodyLogKind) ?? initialKind);
+  const kind = (log?.kind as BodyLogKind | undefined) ?? initialKind;
   const [spots, setSpots] = useState<PainEntry[]>(editing?.spots ?? []);
   const [cause, setCause] = useState<Cause | null>((log?.cause as Cause | null) ?? null);
   const [note, setNote] = useState(log?.note ?? "");
@@ -99,22 +99,9 @@ export const BodyLogSheet = ({
 
   return (
     <Sheet visible onClose={onClose}>
-      <P className="text-xl" fontFamily="Rubik-SemiBold">
-        {massage ? "How was the massage?" : "What did you feel?"}
+      <P className="text-xl" fontFamily="Rubik-SemiBold" accessibilityRole="header">
+        {bodyLogTitle(kind, log?.date ?? date, new Date())}
       </P>
-      <SlidingTabs
-        options={[
-          { value: "pain", label: "Pain", icon: "pain" },
-          { value: "off", label: "Feels off", icon: "off" },
-          { value: "massage", label: "Massage", icon: "massage" },
-          { value: "unwell", label: "Unwell", icon: "unwell" },
-        ]}
-        value={kind}
-        onChange={k => {
-          setKind(k);
-          setSpots(s => switchKind(s, k));
-        }}
-      />
 
       {isUnwell ? (
         <UnwellForm draft={unwell} />
