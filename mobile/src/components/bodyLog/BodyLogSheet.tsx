@@ -64,7 +64,8 @@ export const BodyLogSheet = ({
     (log?.massageType as MassageType | null) ?? null
   );
   const [intensity, setIntensity] = useState(log?.intensity ?? DEFAULT_INTENSITY);
-  const unwell = useUnwellDraft(log?.kind === "unwell" ? log : undefined);
+  // A new log counts Since back from the picked day; an edited one from today, as before
+  const unwell = useUnwellDraft(log?.kind === "unwell" ? log : undefined, log ? undefined : date);
   const off = kind === "off";
   const massage = kind === "massage";
   const isUnwell = kind === "unwell";

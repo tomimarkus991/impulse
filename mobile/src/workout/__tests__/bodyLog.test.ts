@@ -5,6 +5,7 @@ import {
   goneUpdate,
   logLines,
   sinceDate,
+  sinceLabels,
   sinceOf,
   type BodyLogDraft,
 } from "../bodyLog";
@@ -180,17 +181,38 @@ describe("an Unwell log", () => {
 });
 
 describe("since", () => {
-  const today = new Date(2026, 11, 12, 9);
+  const today = "2026-12-12";
   it("turns a chip into a day, keeping Earlier's picked day", () => {
     expect(sinceDate("today", today, "x")).toBe("2026-12-12");
     expect(sinceDate("yesterday", today, "x")).toBe("2026-12-11");
     expect(sinceDate("two_days", today, "x")).toBe("2026-12-10");
     expect(sinceDate("earlier", today, "2026-12-01")).toBe("2026-12-01");
   });
+  it("counts from a past day picked on the calendar", () => {
+    expect(sinceDate("today", "2026-12-08", "x")).toBe("2026-12-08");
+    expect(sinceDate("yesterday", "2026-12-08", "x")).toBe("2026-12-07");
+    expect(sinceDate("two_days", "2026-12-08", "x")).toBe("2026-12-06");
+  });
   it("turns a day back into its chip", () => {
     expect(
       ["2026-12-12", "2026-12-11", "2026-12-10", "2026-12-01"].map(d => sinceOf(d, today))
     ).toEqual(["today", "yesterday", "two_days", "earlier"]);
+    expect(sinceOf("2026-12-07", "2026-12-08")).toBe("yesterday");
+  });
+  it("labels the chips relative to today, or by date for a past day", () => {
+    const now = new Date(2026, 11, 12, 9);
+    expect(sinceLabels("2026-12-12", now)).toEqual({
+      today: "Today",
+      yesterday: "Yesterday",
+      two_days: "2 days ago",
+      earlier: "Earlier…",
+    });
+    expect(sinceLabels("2026-12-08", now)).toEqual({
+      today: "Tue 8 Dec",
+      yesterday: "Mon 7",
+      two_days: "Sun 6",
+      earlier: "Earlier…",
+    });
   });
 });
 

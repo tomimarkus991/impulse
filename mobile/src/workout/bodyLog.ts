@@ -53,14 +53,29 @@ const SINCE_DAYS: Record<Exclude<Since, "earlier">, number> = {
   two_days: 2,
 };
 
-/** The day a Since chip means; Earlier keeps the picked `date` */
-export const sinceDate = (since: Since, today: Date, date: string) =>
-  since === "earlier" ? date : ymd(addDays(today, -SINCE_DAYS[since]));
+/** The day a Since chip means, counted back from `day` (ymd); Earlier keeps the picked `date` */
+export const sinceDate = (since: Since, day: string, date: string) =>
+  since === "earlier" ? date : ymd(addDays(fromYmd(day), -SINCE_DAYS[since]));
 
-/** The chip a start day shows as: Earlier for anything before 2 days ago */
-export const sinceOf = (date: string, today: Date): Since => {
-  const days = differenceInCalendarDays(today, fromYmd(date));
+/** The chip a start day shows as, counted back from `day` (ymd): Earlier for before 2 days */
+export const sinceOf = (date: string, day: string): Since => {
+  const days = differenceInCalendarDays(fromYmd(day), fromYmd(date));
   return days <= 0 ? "today" : days === 1 ? "yesterday" : days === 2 ? "two_days" : "earlier";
+};
+
+/**
+ * The Since chips' labels for logging on `day`: Today / Yesterday / 2 days ago on today, the
+ * dates themselves on a past day ("Tue 8 Dec" / "Mon 7" / "Sun 6")
+ */
+export const sinceLabels = (day: string, now: Date): Record<Since, string> => {
+  if (day >= ymd(now)) return SINCE_LABEL;
+  const back = (n: number, pattern: string) => format(addDays(fromYmd(day), -n), pattern);
+  return {
+    today: back(0, "EEE d MMM"),
+    yesterday: back(1, "EEE d"),
+    two_days: back(2, "EEE d"),
+    earlier: SINCE_LABEL.earlier,
+  };
 };
 
 /** What the log sheet edits; spots of a feels-off log or a massage have score 0 */

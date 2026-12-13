@@ -10,6 +10,7 @@ import {
   SINCE,
   SINCE_LABEL,
   sinceDate,
+  sinceLabels,
   sinceOf,
   type BodyLogStatus,
   type Severity,
@@ -33,27 +34,44 @@ const Label = ({ children }: { children: string }) => (
 /**
  * The three Unwell questions and what they make: since when, how bad and whether it is still
  * there. `input` is null until all three are answered. `log` fills them from an existing log.
+ * `day` (ymd) is the day being logged, today unless a past calendar day was picked: Since counts
+ * back from it.
  */
-export const useUnwellDraft = (log?: Pick<SelectBodyLog, "date" | "severity" | "status">) => {
-  const today = new Date();
-  const [since, setSince] = useState<Since | null>(log ? sinceOf(log.date, today) : "today");
-  // The day Earlier picked; 3 days ago until one is picked
-  const [earlier, setEarlier] = useState(log?.date ?? ymd(addDays(today, -3)));
+export const useUnwellDraft = (
+  log?: Pick<SelectBodyLog, "date" | "severity" | "status">,
+  day: string = ymd(new Date())
+) => {
+  const past = day < ymd(new Date());
+  const [since, setSince] = useState<Since | null>(log ? sinceOf(log.date, day) : "today");
+  // The day Earlier picked; 3 days before `day` until one is picked
+  const [earlier, setEarlier] = useState(log?.date ?? ymd(addDays(fromYmd(day), -3)));
   const [severity, setSeverity] = useState<Severity | null>(
     (log?.severity as Severity | null) ?? null
   );
+  // Unwell on a past day has usually passed, as a past day's pain defaults to gone
   const [still, setStill] = useState<Still | null>(
-    log ? (log.status === "gone" ? "mostly_gone" : "yes") : "yes"
+    log ? (log.status === "gone" ? "mostly_gone" : "yes") : past ? "mostly_gone" : "yes"
   );
   const input: UnwellInput | null =
     since && severity && still
       ? {
-          date: sinceDate(since, today, earlier),
+          date: sinceDate(since, day, earlier),
           severity,
           status: (still === "yes" ? "ongoing" : "gone") satisfies BodyLogStatus,
         }
       : null;
-  return { since, setSince, earlier, setEarlier, severity, setSeverity, still, setStill, input };
+  return {
+    day,
+    since,
+    setSince,
+    earlier,
+    setEarlier,
+    severity,
+    setSeverity,
+    still,
+    setStill,
+    input,
+  };
 };
 
 export type UnwellDraft = ReturnType<typeof useUnwellDraft>;
@@ -68,7 +86,7 @@ export const UnwellForm = ({ draft }: { draft: UnwellDraft }) => {
         <Chips
           options={SINCE}
           labels={{
-            ...SINCE_LABEL,
+            ...sinceLabels(draft.day, new Date()),
             earlier:
               draft.since === "earlier"
                 ? fromYmd(draft.earlier).toLocaleDateString(undefined, {
@@ -88,7 +106,7 @@ export const UnwellForm = ({ draft }: { draft: UnwellDraft }) => {
           <DateTimePicker
             value={fromYmd(draft.earlier)}
             mode="date"
-            maximumDate={new Date()}
+            maximumDate={fromYmd(draft.day)}
             display={Platform.OS === "ios" ? "spinner" : "default"}
             themeVariant="dark"
             onChange={(event, picked) => {
