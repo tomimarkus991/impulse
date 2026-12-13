@@ -95,12 +95,11 @@ const reschedule = async () => {
   const now = new Date();
   const { from, to } = getDigestWindow(now);
 
+  // Multi-day events that began before today still cover it
   const events = await db
     .select()
     .from(eventsTable)
-    .where(
-      and(gte(eventsTable.start, from.toISOString()), lt(eventsTable.start, to.toISOString()))
-    );
+    .where(and(gte(eventsTable.end, from.toISOString()), lt(eventsTable.start, to.toISOString())));
 
   for (const digest of buildDigests(events, now, settings)) {
     await Notifications.scheduleNotificationAsync({
