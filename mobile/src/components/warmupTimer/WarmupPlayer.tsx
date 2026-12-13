@@ -63,7 +63,8 @@ const BigControl = ({
  * The full-screen section timer: ⌄ (to the bar), "MAIN · 3 of 15", the time left and ✕; the
  * exercise's round picture in a ring of the step's time (two halves for a per-side step), ⓘ for
  * its info; the centred name and side; a big countdown with small −5 s / +5 s; ⏮ ❚❚ ⏭; and a Next
- * card with the break length. On a break the middle says Rest. Hardware back does nothing, so a
+ * card with the break length. On a break the middle says Rest. Every resume starts with a
+ * "Get ready" 3 · 2 · 1. Hardware back does nothing, so a
  * stray swipe can't throw the user out. The done screen stays until Finish workout or Back to list.
  */
 export const WarmupPlayer = ({
@@ -78,6 +79,7 @@ export const WarmupPlayer = ({
   left,
   part,
   paused,
+  getReady,
   totalLeft,
   breakSec,
   finishedSec,
@@ -392,6 +394,33 @@ export const WarmupPlayer = ({
             </View>
           </View>
         </>
+      )}
+      {/* Get ready: 3 · 2 · 1 over the player before every resume */}
+      {getReady != null && !done && (
+        <Animated.View
+          entering={FadeIn.duration(150)}
+          exiting={FadeOut.duration(150)}
+          pointerEvents="none"
+          className="absolute inset-0 items-center justify-center"
+          style={{ backgroundColor: "rgba(0,0,0,0.72)" }}
+          accessibilityLiveRegion="assertive"
+        >
+          <P
+            className="text-[22px] uppercase tracking-wider text-white"
+            fontFamily="Rubik-Bold"
+          >
+            Get ready
+          </P>
+          <Animated.View key={getReady} entering={FadeIn.duration(200).easing(ease)}>
+            <P
+              className="text-[160px] leading-[180px]"
+              fontFamily="Rubik-ExtraBold"
+              style={{ color: WARMUP_ORANGE, fontVariant: ["tabular-nums"] }}
+            >
+              {String(getReady)}
+            </P>
+          </Animated.View>
+        </Animated.View>
       )}
       {info && exercise && (
         <TimerInfoSheet

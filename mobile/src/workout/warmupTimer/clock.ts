@@ -187,3 +187,10 @@ export const back = (c: ClockState, all: Step[], now: number): ClockState => {
   const target = into > BACK_RESTART_SEC || i === 0 ? all[i] : all[i - 1];
   return { ...stepState(target, at), pausedAt: c.pausedAt };
 };
+
+/** The "Get ready" 3 · 2 · 1 before every resume */
+export const GET_READY_SEC = 3;
+
+/** The number the Get ready countdown shows `now`, since it started at `since` (ms); 0: play */
+export const getReadyLeft = (since: number, now: number) =>
+  Math.max(0, GET_READY_SEC - Math.floor((now - since) / 1000));

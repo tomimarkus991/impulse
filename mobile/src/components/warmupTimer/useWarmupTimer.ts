@@ -4,11 +4,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { skipSet } from "../../db/workoutSession";
 import { logTimedSet, makeSectionTimed, setTimedSeconds } from "../../db/warmupTimer";
 import type { LoadStyle, Section } from "../../db/types";
-import { playRestCountdown, startsCountdown } from "../../workout/restSound";
+import {
+  COUNTDOWN_LEAD_SEC,
+  playRestCountdown,
+  startsCountdown,
+} from "../../workout/restSound";
 import {
   adjust as adjustClock,
   back as backClock,
   elapsedMs,
+  getReadyLeft,
+  GET_READY_SEC,
   partAt,
   pause as pauseClock,
   resume as resumeClock,
@@ -100,6 +106,9 @@ export const useWarmupTimer = ({
   allStepsRef.current = allSteps;
   /** Shrunk to the bar (⌄); a pause from ❚❚ or ⓘ stays full screen */
   const [minimized, setMinimized] = useState(false);
+  /** When the "Get ready" 3 · 2 · 1 before a resume started (ms), and the number it shows */
+  const [readyFrom, setReadyFrom] = useState<number | null>(null);
+  const [getReady, setGetReady] = useState<number | null>(null);
   // Callbacks from the screen change on every render; held in refs so the interval and the done
   // timeout don't restart after each logged set
   const loadStyleRef = useRef(loadStyleOf);
@@ -256,8 +265,9 @@ export const useWarmupTimer = ({
     display(c);
     commit(c);
   };
-  /** ❚❚ (and ⓘ): the clock stops, the player stays full screen */
+  /** ❚❚ (and ⓘ): the clock stops, the player stays full screen. It also calls off a Get ready. */
   const pause = () => {
+    setReadyFrom(null);
     const c = clockRef.current;
     if (!c) return;
     pausedSteps.current = stepsRef.current;
@@ -288,13 +298,42 @@ export const useWarmupTimer = ({
           pausedAt: c.pausedAt,
         };
   };
+  /** Resume (❚❚'s ▶, ⓘ closed, the bar's ▶): full screen, "Get ready" 3 · 2 · 1, then it plays */
   const resume = () => {
     if (clockRef.current?.pausedAt == null) return;
-    const c = current();
     setMinimized(false);
-    if (!c) return commit(null);
-    commit(resumeClock(c, Date.now()));
+    setReadyFrom(Date.now());
   };
+  // The Get ready countdown: a tap and its number each second, the beeps landing on 2 · 1 · go
+  // (playRestCountdown's lead), then the clock runs from where it was
+  useEffect(() => {
+    if (readyFrom == null) {
+      setGetReady(null);
+      return;
+    }
+    let shown: number | null = null;
+    const step = () => {
+      const n = getReadyLeft(readyFrom, Date.now());
+      if (n === shown) return;
+      shown = n;
+      if (n === GET_READY_SEC - COUNTDOWN_LEAD_SEC + 1) playRestCountdown();
+      if (n > 0) {
+        setGetReady(n);
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        return;
+      }
+      setReadyFrom(null);
+      const c = current();
+      if (!c) return commit(null);
+      prevPart.current = null;
+      commit(resumeClock(c, Date.now()));
+    };
+    step();
+    const id = setInterval(step, 100);
+    return () => clearInterval(id);
+    // `current` and `commit` read refs; the countdown restarts only for a new resume
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readyFrom]);
   /**
    * ⏮: restarts the step, or in its first 3 s goes to the step before. A logged step played again
    * replaces its set when it ends (logTimedSet), so it isn't logged twice.
@@ -338,6 +377,7 @@ export const useWarmupTimer = ({
     display(s.state);
   };
   const stop = () => {
+    setReadyFrom(null);
     commit(null);
     display(null);
     setReplay(new Set());
@@ -367,8 +407,10 @@ export const useWarmupTimer = ({
           : minimized
             ? ("bar" as const)
             : ("full" as const),
-    /** Paused in place (❚❚ or ⓘ), or in the bar */
-    paused: clock?.pausedAt != null,
+    /** Paused in place (❚❚ or ⓘ), or in the bar; not while Get ready counts down */
+    paused: clock?.pausedAt != null && getReady == null,
+    /** The Get ready 3 · 2 · 1 before a resume, or null */
+    getReady,
     /** The section playing (or last played) */
     section,
     phase: clock?.phase ?? null,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { buildSteps } from "../queue";
-import { adjust, back, partAt, pause, resume, skip, start, tick } from "../clock";
+import { adjust, back, getReadyLeft, partAt, pause, resume, skip, start, tick } from "../clock";
 
 const S = 1000;
 // Füsio 2 × 10 s, then a side plank of 20 s in all: 10 s left, 3 s switch, 10 s right
@@ -145,6 +145,15 @@ describe("the warm-up clock", () => {
     const b = back(p, steps, 30 * S);
     expect(b).toMatchObject({ key: "a:2", pausedAt: 20 * S, phaseStart: 20 * S });
     expect(tick(b, steps, 5, 30 * S).left).toBe(10);
+  });
+
+  it("the 3 · 2 · 1 before a resume: 3 at once, then 2 and 1, then 0 when it plays", () => {
+    expect(getReadyLeft(1000, 1000)).toBe(3);
+    expect(getReadyLeft(1000, 1999)).toBe(3);
+    expect(getReadyLeft(1000, 2000)).toBe(2);
+    expect(getReadyLeft(1000, 3500)).toBe(1);
+    expect(getReadyLeft(1000, 4000)).toBe(0);
+    expect(getReadyLeft(1000, 9000)).toBe(0);
   });
 });
 
