@@ -18,10 +18,8 @@ import { OverlayWorkoutBubble } from "../src/components/workout/OverlayWorkoutBu
 import { WorkoutBubble } from "../src/components/workout/WorkoutBubble";
 import { ModalProvider } from "../src/hooks/ModalContext";
 import { ensureRestPreset } from "../src/db/presets";
-import { presetsTable, templateItemsTable } from "../src/db/schema";
-import { newId } from "../src/db/ids";
+import { presetsTable } from "../src/db/schema";
 import { REST_COLOR, REST_TITLE } from "../src/utils/presets";
-import { WARMUP_COLOR, WARMUP_TITLE, warmupTemplateRows } from "../src/workout/warmupRoutine";
 import { seedExercises } from "../src/db/seed/seedExercises";
 import { EventProvider, useEvent } from "../src/hooks/EventContext";
 import { SelectProvider } from "../src/hooks/SelectContext";
@@ -65,16 +63,15 @@ export default function RootLayout() {
     (async () => {
       const existing = await db.select().from(presetsTable).limit(1);
 
+      // A fresh install gets no Warm-up preset: the ready warm-up cards and timer replace it.
+      // Phones that already had presets keep the one migration 0025 added
       if (existing.length === 0) {
         await db.insert(presetsTable).values([
           { id: 1, title: "Push", color: "#312E81", pinned: true, position: 1 },
           { id: 2, title: "Pull", color: "#BE6404", pinned: true, position: 2 },
           { id: 3, title: "Legs", color: "#1e3a8a", pinned: true, position: 3 },
           { id: 4, title: REST_TITLE, color: REST_COLOR, pinned: true, position: 4 },
-          // Ready-made, in the presets list; phones that had presets got it from migration 0025
-          { id: 5, title: WARMUP_TITLE, color: WARMUP_COLOR },
         ]);
-        await db.insert(templateItemsTable).values(warmupTemplateRows(5, newId));
       }
       await ensureRestPreset();
       await seedExercises();
