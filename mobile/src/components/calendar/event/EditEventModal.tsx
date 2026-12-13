@@ -23,6 +23,7 @@ import { saveDayPain } from "../../../db/pain";
 import { DayPainSheet } from "../DayPainSheet";
 import { BodyLogSheet } from "../../bodyLog/BodyLogSheet";
 import { DayLogList } from "../../bodyLog/DayLogList";
+import type { BodyLogKind } from "../../../workout/bodyLog";
 import { resolveEventPreset } from "../../../workout/planWorkout";
 import { sortLayout } from "../../../workout/templateLayout";
 import { Field } from "../../ui/Field";
@@ -52,7 +53,8 @@ const ActionChip = ({
   icon: IconName;
   /** The icon tile's background */
   tile: string;
-  iconColor: string;
+  /** Left out for the body-log kinds, whose icons are multi-tone */
+  iconColor?: string;
   onPress: () => void;
 }) => (
   <Pressable
@@ -96,6 +98,14 @@ const ActionChip = ({
   </Pressable>
 );
 
+/** The body-log kinds, one chip each, as on the add sheet's tiles */
+const BODY_CHIPS: { kind: BodyLogKind; label: string; tile: string }[] = [
+  { kind: "pain", label: "Pain", tile: "#ff5a5a33" },
+  { kind: "off", label: "Feels off", tile: "#ff9f0a33" },
+  { kind: "massage", label: "Massage", tile: "#bf5af233" },
+  { kind: "unwell", label: "Unwell", tile: "#64d2ff33" },
+];
+
 interface Props {
   selectedEvent: SelectEvent | null;
 }
@@ -111,6 +121,8 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
   const [items, setItems] = useState<SelectTemplateItem[]>([]);
   const [exercises, setExercises] = useState<SelectExercise[]>([]);
   const [painFor, setPainFor] = useState<"injured" | "log" | "body" | null>(null);
+  // The kind a "Log your body" chip opens the body log on
+  const [bodyKind, setBodyKind] = useState<BodyLogKind>("pain");
   const [menuOpen, setMenuOpen] = useState(false);
   const [askDelete, setAskDelete] = useState(false);
 
@@ -446,14 +458,30 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
             }}
           />
         )}
-        <ActionChip
-          label="Log pain"
-          icon="medkit"
-          tile="#ff5a5a33"
-          iconColor="#ff7a7a"
-          // An injured day keeps editing the injury's spots; other days get a body log
-          onPress={() => setPainFor(workout?.status === "injured" ? "log" : "body")}
-        />
+      </View>
+      <View className="gap-2">
+        <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">Log your body</P>
+        {[BODY_CHIPS.slice(0, 2), BODY_CHIPS.slice(2)].map((row, i) => (
+          <View key={i} className="flex-row gap-2">
+            {row.map(chip => (
+              <ActionChip
+                key={chip.kind}
+                label={chip.label}
+                icon={chip.kind}
+                tile={chip.tile}
+                onPress={() => {
+                  // An injured day keeps editing the injury's spots; other days get a body log
+                  if (chip.kind === "pain" && workout?.status === "injured") {
+                    setPainFor("log");
+                    return;
+                  }
+                  setBodyKind(chip.kind);
+                  setPainFor("body");
+                }}
+              />
+            ))}
+          </View>
+        ))}
       </View>
       <DayLogList date={day} />
       {painFor === "injured" && (
@@ -483,7 +511,9 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
           }}
         />
       )}
-      {painFor === "body" && <BodyLogSheet date={day} onClose={() => setPainFor(null)} />}
+      {painFor === "body" && (
+        <BodyLogSheet date={day} initialKind={bodyKind} onClose={() => setPainFor(null)} />
+      )}
       {askDelete && (
         // A logged workout is kept and only loses its link to the day (deleteEvent)
         <AskSheet
