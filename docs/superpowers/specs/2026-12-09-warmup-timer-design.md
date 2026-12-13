@@ -218,7 +218,7 @@ Follow the design-library skill for the UI. Warm-up orange is `WARMUP_ORANGE` (`
 - Main and Accessory, until their own Play is pressed.
 - Per-exercise warm-up sets inside Main exercises (`warmupPlan`, the "Warm-up · 1 set" box).
 - The "Warm-up" preset routine.
-- The finish page, except the warmup line adding timed rows (§2.4).
+- The finish page, except that its add and warmup lines copy timed rows as they are (§2.2a, §2.4).
 
 ## 5. Tests
 

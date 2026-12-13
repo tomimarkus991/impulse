@@ -134,7 +134,7 @@ describe("a ready warm-up added to today's workout", () => {
     ]);
   });
 
-  it("a timed Warm-up row added to the routine from the finish page converts back", async () => {
+  it("a timed Warm-up row added to the routine from the finish page stays timed", async () => {
     db.update(workoutExercisesTable)
       .set({ timed: true, targetMin: 60, targetMax: 60 })
       .where(eq(workoutExercisesTable.id, "we-warm"))
@@ -149,6 +149,6 @@ describe("a ready warm-up added to today's workout", () => {
       .where(eq(templateItemsTable.presetId, PRESET))
       .all()
       .filter(t => t.section === "main" && t.exerciseId === "fysio");
-    expect(main.map(t => [t.timed, t.targetMin, t.targetMax])).toEqual([[false, 20, 20]]);
+    expect(main.map(t => [t.timed, t.targetMin, t.targetMax])).toEqual([[true, 60, 60]]);
   });
 });
