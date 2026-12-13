@@ -2,7 +2,12 @@ process.env.TZ = "Europe/Tallinn";
 
 import { describe, expect, it } from "@jest/globals";
 import type { SelectEvent, SelectPreset } from "../../db/types";
-import { lightOfferContent, planLightOffers, usualStartTime } from "../lightOffer";
+import {
+  lightOfferContent,
+  planLightOffers,
+  travelOfferContent,
+  usualStartTime,
+} from "../lightOffer";
 
 // Local-time constructor (months are 1-based here for readability)
 const local = (y: number, m: number, d: number, h = 0, min = 0) => new Date(y, m - 1, d, h, min);
@@ -127,6 +132,25 @@ describe("planLightOffers", () => {
     expect(planLightOffers([far], presets, new Set(), [], now)).toEqual([]);
   });
 
+  it("marks trip days, at the time the lighter offer would have come", () => {
+    const push = event(local(2026, 12, 7, 18), "Push day");
+    const pull = event(local(2026, 12, 8, 9), "Pull", 2);
+    const legs = event(local(2026, 12, 9, 9), "Push");
+    const offers = planLightOffers(
+      [push, pull, legs],
+      presets,
+      new Set(),
+      [],
+      now,
+      new Set(["2026-12-07", "2026-12-08"])
+    );
+    expect(offers.map(o => [o.event.id, o.trip, o.date])).toEqual([
+      [push.id, true, local(2026, 12, 7, 20, 0)],
+      [pull.id, true, local(2026, 12, 8, 14, 0)],
+      [legs.id, false, local(2026, 12, 9, 14, 0)],
+    ]);
+  });
+
   it("stays on the day when the usual start is late", () => {
     const starts = mondays([
       [22, 30],
@@ -152,5 +176,32 @@ describe("lightOfferContent", () => {
   it("asks without lines when the routine has none", () => {
     expect(lightOfferContent("", []).title).toBe("Workout still waiting · try it lighter?");
     expect(lightOfferContent("Push", []).body).toBe("A lighter version beats skipping it.");
+  });
+});
+
+describe("travelOfferContent", () => {
+  it("names the first bodyweight preset", () => {
+    expect(
+      travelOfferContent([
+        { kind: "preset", id: 4, title: "Hotel circuit", color: "#fff" },
+        { kind: "preset", id: 5, title: "Core", color: "#fff" },
+      ])
+    ).toEqual({ title: "Travel day", body: "Short on time? Try Hotel circuit" });
+  });
+
+  it("lists bodyweight exercises when no preset fits", () => {
+    expect(
+      travelOfferContent([
+        { kind: "exercise", id: "squat", title: "Air squat" },
+        { kind: "exercise", id: "push-up", title: "Push-up" },
+      ])
+    ).toEqual({ title: "Travel day", body: "Try a quick bodyweight set: Air squat, Push-up" });
+  });
+
+  it("still nudges with nothing to suggest", () => {
+    expect(travelOfferContent([])).toEqual({
+      title: "Travel day",
+      body: "Short on time? A quick bodyweight set still counts.",
+    });
   });
 });

@@ -1,3 +1,4 @@
+import { parseISO } from "date-fns";
 import { eq } from "drizzle-orm";
 import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
@@ -7,7 +8,11 @@ import { loadPresets } from "../../db/presets";
 import { eventsTable, workoutsTable } from "../../db/schema";
 import { startWorkout } from "../../db/workoutSession";
 import { useEvent } from "../../hooks/EventContext";
-import { LIGHT_OFFER_TYPE, NOT_TODAY } from "../../notifications/lightOfferNotifications";
+import {
+  LIGHT_OFFER_TYPE,
+  NOT_TODAY,
+  TRAVEL_OFFER_TYPE,
+} from "../../notifications/lightOfferNotifications";
 import { resolveEventPreset } from "../../workout/planWorkout";
 import { ensureNoActiveWorkout } from "./useStartWorkout";
 
@@ -66,6 +71,34 @@ export const LightOfferNotificationOpener = () => {
       startLighter(data.eventId, data.presetId, () => reload.current()).catch(e =>
         console.warn("Failed to open the light version", e)
       );
+    };
+    open(Notifications.getLastNotificationResponse());
+    const subscription = Notifications.addNotificationResponseReceivedListener(open);
+    return () => subscription.remove();
+  }, []);
+  return null;
+};
+
+/**
+ * Handles a tap on a trip day's quick-workout suggestion, also when it launched the app: it opens
+ * the suggested preset, or else the calendar on that day.
+ */
+export const TravelOfferNotificationOpener = ({
+  onOpenDay,
+}: {
+  onOpenDay: (day: Date) => void;
+}) => {
+  // The latest callback, so the listener isn't re-added on every render
+  const openDay = useRef(onOpenDay);
+  openDay.current = onOpenDay;
+  useEffect(() => {
+    const open = (response: Notifications.NotificationResponse | null) => {
+      const data = response?.notification.request.content.data;
+      if (data?.type !== TRAVEL_OFFER_TYPE) return;
+      // Handled once: a later launch must not open it again
+      Notifications.clearLastNotificationResponse();
+      if (typeof data.presetId === "number") router.push(`/presets/${data.presetId}`);
+      else if (typeof data.day === "string") openDay.current(parseISO(data.day));
     };
     open(Notifications.getLastNotificationResponse());
     const subscription = Notifications.addNotificationResponseReceivedListener(open);

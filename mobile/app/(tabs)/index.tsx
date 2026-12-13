@@ -22,6 +22,7 @@ import { SelectEvent } from "../../src/db/types";
 import { useModal } from "../../src/hooks/ModalContext";
 import { useSelect } from "../../src/hooks/SelectContext";
 import { useMonthEvents } from "../../src/hooks/useMonthEvents";
+import { TravelOfferNotificationOpener } from "../../src/components/workout/LightOfferOpener";
 import { BodyLogNotificationOpener } from "../../src/notifications/bodyLogNotifications";
 import { monthOfWeek, weekForMonth, weekStartOf, weekTitle } from "../../src/utils/week";
 
@@ -134,6 +135,14 @@ export default function TabOneScreen() {
           onOpenDay={() => {
             setSelectedDate(new Date());
             setIsCreateEventModalVisible(true);
+          }}
+        />
+        <TravelOfferNotificationOpener
+          onOpenDay={day => {
+            router.navigate("/");
+            setTab("week");
+            setView("week");
+            setWeekIndex(differenceInCalendarWeeks(day, anchorWeek, WEEK));
           }}
         />
       </SafeAreaView>
