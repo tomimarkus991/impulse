@@ -9,7 +9,7 @@ jest.mock("../../../app/_layout", () => ({ db: require("../testing/memoryDb").me
 jest.mock("../../sync/upload", () => ({ markDataChanged: () => {} }));
 jest.mock("expo-crypto", () => ({ randomUUID: () => require("crypto").randomUUID() }));
 
-describe("a timed routine row leaving Warm-up", () => {
+describe("a timed routine row moved or copied", () => {
   beforeEach(() => {
     for (const t of [templateItemsTable, presetsTable, exercisesTable]) db.delete(t).run();
     db.insert(exercisesTable)
@@ -49,13 +49,13 @@ describe("a timed routine row leaving Warm-up", () => {
   const row = (id: string) =>
     db.select().from(templateItemsTable).where(eq(templateItemsTable.id, id)).all()[0];
 
-  it("moved to Main: back to reps and minutes, not timed", () => {
+  it("moved to Main: stays timed with its seconds, the same as a copy", () => {
     saveTemplateLayout([
       { id: "a", position: 0, section: "main", supersetGroup: null },
       { id: "b", position: 1, section: "main", supersetGroup: null },
     ]);
-    expect(row("a")).toMatchObject({ timed: false, targetMin: 20, targetMax: 20 });
-    expect(row("b")).toMatchObject({ timed: false, targetMin: 5, targetMax: 5 });
+    expect(row("a")).toMatchObject({ timed: true, targetMin: 60, targetMax: 60 });
+    expect(row("b")).toMatchObject({ timed: true, targetMin: 300, targetMax: 300 });
   });
 
   it("moved within Warm-up: stays timed", () => {

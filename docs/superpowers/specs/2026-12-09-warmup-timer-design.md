@@ -168,10 +168,7 @@ Editing a timed row's target in the routine editor or the workout edits seconds.
 - **Routine → workout** (`planFromTemplate`, `planWorkout.ts`): copied.
 - **Copies** (copy to another routine or section, Undo restore, `insertTemplateItems`, the finish page's add and warmup lines): copied with `timed` and the targets as they are, in any section. Nothing is converted twice. A timed row copied into a routine whose section isn't timed yet leaves that section mixed until its next Play; that is expected.
 - **Reordering inside a section** keeps `timed`. A played Main row stays timed.
-- **Moving a routine row out of Warm-up** to another section (`saveTemplateLayout`): `timed` is cleared and the target converted back:
-  - reps exercises: seconds ÷ 3, rounded, at least 1;
-  - `time`: kept;
-  - `duration`: seconds ÷ 60, rounded, at least 1.
+- **Moving a routine row** to another section (`saveTemplateLayout`): keeps `timed` and its seconds, the same as a copy. Any section plays, so nothing is converted back.
 - **Exercise change or swap** on a timed row: the row stays timed with its seconds.
 
 ### 2.3 Writes (`src/db/warmupTimer.ts`)
@@ -251,6 +248,6 @@ Follow the design-library skill for the UI. Warm-up orange is `WARMUP_ORANGE` (`
   - the ready warm-up add paths;
   - the backup round-trip and an old backup without `timed`.
 - **`rowKind` users:** `formatTarget`, `formatSet`, prefilled rows ignoring reps-only history, `bumpRows` skipping timed rows, no target hint between timed and untimed.
-- **Leaving Warm-up:** a move converts back and clears `timed`; a copy keeps it.
+- **Moving or copying a timed row:** to any section, it keeps `timed` and its seconds.
 - **`makeSectionTimed` edge cases:** duration × 60, max target → 30 s, a range.
 - **Phone (dev build):** a Legs workout through Play, full screen, pause to bar, resume, − / +, skip, the end, and the routine's saved times.

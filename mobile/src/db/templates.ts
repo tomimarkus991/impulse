@@ -3,7 +3,6 @@ import { db } from "../../app/_layout";
 import { endLoneSupersets } from "./supersets";
 import { markDataChanged } from "../sync/upload";
 import { newId } from "./ids";
-import { untimeTemplateRows } from "./timedRowsDb";
 import { presetsTable, templateItemsTable, workoutsTable } from "./schema";
 import type { RoutineSetup } from "../workout/addSetup";
 import type { SelectTemplateItem } from "./types";
@@ -61,28 +60,11 @@ export const saveTemplateLayout = (
   }[]
 ) => {
   db.transaction(tx => {
-    // Only a row that changes section goes back to its own unit: a played (timed) Main row stays
-    // timed while it's reordered inside Main
-    const before = new Map(
-      tx
-        .select({ id: templateItemsTable.id, section: templateItemsTable.section })
-        .from(templateItemsTable)
-        .where(
-          inArray(
-            templateItemsTable.id,
-            changes.map(c => c.id)
-          )
-        )
-        .all()
-        .map(r => [r.id, r.section])
-    );
+    // A timed row keeps `timed` and its seconds in any section, the same as a copy: any section
+    // plays (warm-up timer spec 2.2a)
     for (const { id, ...rest } of changes) {
       tx.update(templateItemsTable).set(rest).where(eq(templateItemsTable.id, id)).run();
     }
-    untimeTemplateRows(
-      tx,
-      changes.filter(c => before.get(c.id) !== c.section).map(c => c.id)
-    );
   });
   markDataChanged();
 };

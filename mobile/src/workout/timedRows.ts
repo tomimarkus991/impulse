@@ -44,7 +44,7 @@ export const toTimedTarget = (
   };
 };
 
-/** A timed row's targets back in its exercise's own unit, when it leaves Warm-up */
+/** A timed row's targets back in its exercise's own unit (the finish page's add line into Main) */
 export const fromTimedTarget = (kind: string, min: number | null, max: number | null) => {
   const back = (v: number | null) =>
     v == null

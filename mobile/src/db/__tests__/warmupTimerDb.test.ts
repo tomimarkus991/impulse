@@ -225,13 +225,13 @@ describe("the warm-up timer's writes", () => {
     expect(ti("t-squat")).toMatchObject({ targetMin: 40, targetMax: 40 });
   });
 
-  it("a timed Main row stays timed when the routine is reordered, and converts back when it moves", () => {
+  it("a timed Main row stays timed when the routine is reordered, and when it moves", () => {
     seed();
     makeSectionTimed("w", "main");
     saveTemplateLayout([{ id: "t-squat", position: 3, section: "main", supersetGroup: null }]);
     expect(ti("t-squat")).toMatchObject({ timed: true, targetMin: 25 });
     saveTemplateLayout([{ id: "t-squat", position: 0, section: "accessory", supersetGroup: null }]);
-    expect(ti("t-squat")).toMatchObject({ timed: false, targetMin: 8, targetMax: 12 });
+    expect(ti("t-squat")).toMatchObject({ timed: true, targetMin: 25, targetMax: 35 });
   });
 
   it("logTimedSet logs seconds-only segments, one side or both", async () => {
