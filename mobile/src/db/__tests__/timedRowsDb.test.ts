@@ -63,13 +63,13 @@ describe("a timed routine row leaving Warm-up", () => {
     expect(row("a")).toMatchObject({ timed: true, targetMin: 60 });
   });
 
-  it("copied into Main: the copy converts, a copy into Warm-up doesn't", () => {
+  it("a copy stays timed with its seconds, in Main as in Warm-up", () => {
     const { id: _id, ...a } = row("a");
     const [toMain, toWarmup] = insertTemplateItems([
       { ...a, section: "main", position: 5 },
       { ...a, section: "warmup", position: 6 },
     ]);
-    expect(row(toMain)).toMatchObject({ timed: false, targetMin: 20 });
-    expect(row(toWarmup)).toMatchObject({ timed: true, targetMin: 60 });
+    expect(row(toMain)).toMatchObject({ timed: true, targetMin: 60, targetMax: 60 });
+    expect(row(toWarmup)).toMatchObject({ timed: true, targetMin: 60, targetMax: 60 });
   });
 });

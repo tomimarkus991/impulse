@@ -101,7 +101,7 @@ export const updateTemplateItems = (
   markDataChanged();
 };
 
-/** Adds many rows at once (a copy); returns their new ids. */
+/** Adds many rows at once (a copy); returns their new ids. A timed row's copy stays timed. */
 export const insertTemplateItems = (rows: TemplateItemInput[]) => {
   if (!rows.length) return [];
   const ids = rows.map(() => newId());
@@ -112,7 +112,6 @@ export const insertTemplateItems = (rows: TemplateItemInput[]) => {
         .values({ ...row, id: ids[i] })
         .run()
     );
-    untimeTemplateRows(tx, ids);
   });
   markDataChanged();
   return ids;

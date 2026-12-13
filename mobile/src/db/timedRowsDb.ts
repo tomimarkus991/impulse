@@ -8,7 +8,7 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 /**
  * Routine rows among `ids` that are timed but not in Warm-up: their seconds go back to the
  * exercise's own unit and the flag clears (warm-up timer spec 2.2a). Callers pass rows that just
- * moved to another section, or were copied; a played Main row is timed in place.
+ * moved to another section; a played Main row is timed in place, and a copy keeps its timing.
  */
 export const untimeTemplateRows = (tx: Tx, ids: string[]) => {
   if (!ids.length) return;
