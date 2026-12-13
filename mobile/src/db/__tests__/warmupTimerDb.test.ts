@@ -151,7 +151,8 @@ describe("the warm-up timer's writes", () => {
     seed();
     makeSectionTimed("w", "warmup");
     expect(we("we-fysio")).toMatchObject({ timed: true, targetMin: 60, targetMax: 60 });
-    expect(we("we-plank")).toMatchObject({ timed: true, targetMin: 30, targetMax: 30 });
+    // Side plank 30 s each side: 60 s for both
+    expect(we("we-plank")).toMatchObject({ timed: true, targetMin: 60, targetMax: 60 });
     expect(we("we-squat")).toMatchObject({ timed: false, targetMin: 8 });
     expect(ti("t-fysio")).toMatchObject({ timed: true, targetMin: 60 });
     // In the routine only, not in today's workout: still converted, minutes × 60

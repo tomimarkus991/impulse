@@ -37,6 +37,15 @@ describe("timed rows", () => {
     expect(toTimedTarget("reps", null, 10)).toEqual({ targetMin: 30, targetMax: 30 });
   });
 
+  it("a per-side row's target is each side, so its seconds cover both: 10 each side → 60 s", () => {
+    expect(toTimedTarget("reps", 10, 10, true)).toEqual({ targetMin: 60, targetMax: 60 });
+    expect(toTimedTarget("reps", 8, 12, true)).toEqual({ targetMin: 50, targetMax: 70 });
+    expect(toTimedTarget("time", 30, 30, true)).toEqual({ targetMin: 60, targetMax: 60 });
+    expect(toTimedTarget("reps", 10, 10, false)).toEqual({ targetMin: 30, targetMax: 30 });
+    // Each end agrees with a ready drill's
+    expect(toTimedTarget("reps", 10, 10, true).targetMax).toBe(drillSeconds(10, "reps", true));
+  });
+
   it("converts back when the row leaves Warm-up", () => {
     expect(fromTimedTarget("reps", 25, 35)).toEqual({ targetMin: 8, targetMax: 12 });
     expect(fromTimedTarget("reps", 1, 1)).toEqual({ targetMin: 1, targetMax: 1 });

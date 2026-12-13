@@ -618,7 +618,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           // minutes and the first step are right before the reload
           seconds: we.timed
             ? rowSeconds(we.targetMin, we.targetMax)
-            : toTimedTarget(we.exercise.kind, we.targetMin, we.targetMax).targetMax,
+            : toTimedTarget(we.exercise.kind, we.targetMin, we.targetMax, we.exercise.perSide)
+                .targetMax,
         }));
       out[section] = {
         steps: buildSteps(rows),
