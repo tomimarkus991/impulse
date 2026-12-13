@@ -28,7 +28,7 @@ interface Props {
   onAdd: () => void;
   onOpenAll: () => void;
   onOpenEdit: () => void;
-  /** Opens the body log on its pain, feels-off or massage tab */
+  /** Opens the body log for pain, feels off, massage or unwell */
   onLogBody: (kind: BodyLogKind) => void;
 }
 
@@ -36,6 +36,7 @@ const BODY_TILES: { kind: BodyLogKind; icon: IconName; label: string }[] = [
   { kind: "pain", icon: "pain", label: "Pain" },
   { kind: "off", icon: "off", label: "Feels off" },
   { kind: "massage", icon: "massage", label: "Massage" },
+  { kind: "unwell", icon: "unwell", label: "Unwell" },
 ];
 
 /** A lipped tile: the kind's icon over its name */
@@ -250,11 +251,11 @@ export const AddView = ({
         <P className="text-[17px]" fontFamily="Rubik-SemiBold">
           Log how your body feels
         </P>
-        <View className="flex-row gap-2">
+        <TileGrid>
           {BODY_TILES.map(t => (
             <BodyTile key={t.kind} {...t} onPress={() => onLogBody(t.kind)} />
           ))}
-        </View>
+        </TileGrid>
       </View>
       <DayLogList date={ymd(date)} />
     </View>
