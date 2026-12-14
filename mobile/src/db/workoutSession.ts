@@ -10,11 +10,7 @@ import { DEFAULT_REST_SEC } from "../workout/restInput";
 import { resumeChanges } from "../workout/pause";
 import { readinessByEvent } from "../workout/readiness";
 import { rpeByEvent } from "../workout/rpe";
-import {
-  parsePlannedDrafts,
-  plannedStylesText,
-  withPlannedDraft,
-} from "../workout/plannedDrafts";
+import { parsePlannedDrafts, plannedStylesText, withPlannedDraft } from "../workout/plannedDrafts";
 import { setBandsText } from "../workout/setBands";
 import { planFromTemplate } from "../workout/planWorkout";
 import { splitForStep } from "../workout/changeStep";
@@ -32,6 +28,7 @@ import {
 import { DiffLine, toSkip } from "../workout/templateDiff";
 import { totalKg } from "../workout/totalKg";
 import { endLoneSupersets } from "./supersets";
+import { insertWarmupRowsTx } from "./warmupRows";
 import { applyGuardrailFixes } from "./guardrails";
 import { routineCounts } from "../workout/guardrails/storeHelpers";
 import type { HistoryEntry, SetDraft } from "../workout/types";
@@ -652,40 +649,9 @@ export const addSessionWarmup = (
   drills: { exerciseId: string; target: number }[]
 ) => {
   if (!drills.length) return [];
-  const rows = drills.map((drill, i) => ({
-    id: newId(),
-    workoutId,
-    exerciseId: drill.exerciseId,
-    position: i,
-    section: "warmup",
-    supersetGroup: null,
-    plannedSets: 1,
-    targetMin: drill.target,
-    targetMax: drill.target,
-    restSec: null,
-    status: "added",
-    timed: true,
-  }));
-  db.transaction(tx => {
-    const warmup = tx
-      .select({ id: workoutExercisesTable.id, position: workoutExercisesTable.position })
-      .from(workoutExercisesTable)
-      .where(
-        and(
-          eq(workoutExercisesTable.workoutId, workoutId),
-          eq(workoutExercisesTable.section, "warmup")
-        )
-      )
-      .all();
-    for (const we of warmup)
-      tx.update(workoutExercisesTable)
-        .set({ position: we.position + rows.length })
-        .where(eq(workoutExercisesTable.id, we.id))
-        .run();
-    tx.insert(workoutExercisesTable).values(rows).run();
-  });
+  const ids = db.transaction(tx => insertWarmupRowsTx(tx, workoutId, drills));
   markDataChanged();
-  return rows.map(r => r.id);
+  return ids;
 };
 
 /** "Remove from workout": deletes the exercise and its sets from this session; the template stays. */

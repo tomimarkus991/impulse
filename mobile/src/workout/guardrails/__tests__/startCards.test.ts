@@ -388,6 +388,24 @@ describe("exerciseLine", () => {
     expect(exerciseLine(g({ noBump: true }), byId(l), 3, null)).toBe("Lighter · 3 sets");
   });
 
+  it("marks a required spot drill with 🛡, and one skipped with its warm-up", () => {
+    const ease = action({
+      id: "a",
+      fix: {
+        kind: "easeSpot",
+        exerciseIds: ["x"],
+        spot: { kind: "muscle", part: "traps", side: null },
+        step: 2,
+      },
+    });
+    const drill = g({ drill: true, added: true, addedBy: "a" });
+    expect(exerciseLine(drill, byId(ease), 1, null)).toBe("🛡 Warm-up for easing traps back in");
+    expect(exerciseLine({ ...drill, skipped: true }, byId(ease), 1, null)).toBe(
+      "🛡 Skipped · traps warm-up"
+    );
+    expect(exerciseLine(drill, byId(), 1, null)).toBe("🛡 Warm-up first");
+  });
+
   it("falls back to the set count when the actions aren't loaded", () => {
     expect(exerciseLine(g({}), byId(), 2, null)).toBe("Fewer sets · 2 sets");
   });
@@ -459,6 +477,14 @@ describe("undoLosses and undoConfirm", () => {
     expect(undoLosses(eased, { actionId: "ease" })).toEqual([]);
     expect(undoLosses(eased, { actionId: "add" })).toEqual([{ name: "Dips", sets: 2 }]);
     expect(undoLosses(eased, { weId: "1" })).toEqual([{ name: "Dips", sets: 2 }]);
+  });
+
+  it("keeps a spot drill out of the workout-wide losses: a drill with sets stays", () => {
+    const drill = [
+      { id: "d", name: "Neck circles", guardrail: g({ drill: true, added: true }), sets: 1 },
+    ];
+    expect(undoLosses(drill, { actionId: "a" })).toEqual([]);
+    expect(undoLosses(drill, { weId: "d" })).toEqual([{ name: "Neck circles", sets: 1 }]);
   });
 
   it("asks like Remove exercise does", () => {

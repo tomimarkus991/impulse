@@ -207,7 +207,8 @@ export const replanWorkout = (
   writes: FixWrites;
 } => {
   const resets = exercises.flatMap(e =>
-    e.guardrail && !e.guardrail.undone && e.status !== "skipped"
+    // A required drill isn't a set-count fix: replaying the fixes keeps it as it is
+    e.guardrail && !e.guardrail.undone && !e.guardrail.drill && e.status !== "skipped"
       ? [
           {
             weId: e.id,

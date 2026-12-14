@@ -63,7 +63,9 @@ import { buildSteps, playMinutes, rowSeconds } from "../../src/workout/warmupTim
 import { ReadyWarmupSheet } from "../../src/components/warmups/ReadyWarmupSheet";
 import { SpotWarmupCard, useSpotWarmupHidden } from "../../src/components/warmups/SpotWarmupCard";
 import { useBodyRows } from "../../src/hooks/useBodyRows";
-import { soreAgo, soreSpots } from "../../src/workout/spotWarmups";
+import { soreAgo, soreSpots, spotWarmupFor } from "../../src/workout/spotWarmups";
+import { skipSpotWarmup } from "../../src/db/spotLock";
+import { spotLocks, type SpotLock } from "../../src/workout/guardrails/spotLock";
 import {
   missingDrills,
   pickWarmup,
@@ -805,6 +807,27 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       ),
     [detail.exercises, startByWe, actionsById, isActive]
   );
+  /** Eased exercises locked until their ease back in's spot drills are done (spec 2.5) */
+  const locks = useMemo(
+    () =>
+      isActive && guardrails.data
+        ? spotLocks(
+            detail.exercises.map(we => ({
+              id: we.id,
+              status: we.status,
+              plannedSets: we.plannedSets,
+              sets: we.sets,
+              guardrail: startByWe.get(we.id)!.g,
+            })),
+            guardrails.data.actions
+          )
+        : new Map<string, SpotLock>(),
+    [detail.exercises, startByWe, guardrails.data, isActive]
+  );
+  const lockLineByWe = useMemo(
+    () => new Map([...locks].map(([id, l]) => [id, `🔒 Finish the ${l.spot} warm-up first`])),
+    [locks]
+  );
   /**
    * Another routine's newer target for this routine's exercises (workout/targetHint), while the
    * workout is on. Read again with every reload, so Keep and Use take it away.
@@ -1347,13 +1370,25 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       we => we.section !== "warmup" && we.sets.some(s => !s.skipped && !s.warmup)
     );
   const canSuggest = beforeWork && !readyHidden;
+  // Spots whose drills an ease back in requires here: no optional card for them (spec 2.5)
+  const requiredSpots = new Set(
+    (guardrails.data?.actions ?? []).flatMap(a => {
+      if (a.fix?.kind !== "easeSpot") return [];
+      const required = detail.exercises.some(we => {
+        const g = startByWe.get(we.id)!.g;
+        return g?.drill && !g.undone && g.actionIds.includes(a.id);
+      });
+      const key = spotWarmupFor(a.fix.spot)?.key;
+      return required && key ? [key] : [];
+    })
+  );
   // Gentle drills for spots sore lately, at most two cards; Not now hides one for this workout
   const sore =
     beforeWork && body
       ? soreSpots(body.rows, body.now, {
           library: exerciseById,
           haveIds: detail.exercises.map(we => we.exerciseId),
-          hidden: spotHidden.isHidden,
+          hidden: key => spotHidden.isHidden(key) || requiredSpots.has(key),
         }).slice(0, 2)
       : [];
   const showReady = canSuggest && !readyIn.length && readyMissing.length > 0;
@@ -1435,8 +1470,37 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       })
     );
 
+  /** A locked exercise tapped or logged: skip its spot warm-up, which opens it (spec 2.5) */
+  const askSkipWarmup = (we: SessionExercise) => {
+    const lock = locks.get(we.id);
+    if (!lock) return;
+    Alert.alert(
+      "Skip the warm-up?",
+      `${we.exercise.name} is easing your ${lock.spot} back in after pain. The drills get it ` +
+        "ready; skipping marks the ones left as skipped and opens the exercise.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Skip warm-up",
+          style: "destructive",
+          onPress: () =>
+            guard(() => {
+              skipSpotWarmup(workout.id, lock.actionId);
+              reload();
+            }),
+        },
+      ]
+    );
+  };
+  /** A handler that logs a set, asking first while the exercise is locked */
+  const whenOpen =
+    <A extends unknown[]>(run: (we: SessionExercise, ...args: A) => void) =>
+    (we: SessionExercise, ...args: A) =>
+      locks.has(we.id) ? askSkipWarmup(we) : run(we, ...args);
+
   const handlers: CardHandlers = {
-    onActivityStart: we =>
+    onLocked: askSkipWarmup,
+    onActivityStart: whenOpen(we =>
       guard(() => {
         const start = () => setActivityClock(startClock(we.id, Date.now()));
         if (!activityWe || !activityClock || activityWe.id === we.id) return start();
@@ -1456,7 +1520,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
             },
           ]
         );
-      }),
+      })
+    ),
     onActivityPause: () =>
       guard(() => activityClock && setActivityClock(pauseClock(activityClock, Date.now()))),
     onActivityResume: () =>
@@ -1464,7 +1529,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     onActivityEnd: we => guard(() => activityClock && endActivity(we, activityClock)),
     // Read only, so no guard: it works on a finished or paused workout as is
     onInfo: we => setInfoFor(we.exercise),
-    onConfirmGhost: (we, ghost) => guard(() => save(we, ghost)),
+    onConfirmGhost: whenOpen((we, ghost: SetDraft) => guard(() => save(we, ghost))),
     onAddWarmups: (we, sets) =>
       guard(() => {
         setWarmupPlan(we.id, sets);
@@ -1477,7 +1542,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         reload();
       }),
     onWarmupStep: we => guard(() => setWarmupStepFor(we)),
-    onConfirmWarmup: (we, draft, last) =>
+    onConfirmWarmup: whenOpen((we, draft: SetDraft, last: boolean) =>
       guard(() =>
         save(
           we,
@@ -1485,17 +1550,21 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           undefined,
           last ? LAST_WARMUP_REST_SEC : WARMUP_REST_SEC
         )
-      ),
+      )
+    ),
     onOpenRow: (we, row) =>
-      guard(() =>
-        setEditing({
-          we,
-          setId: row.setId,
-          ghostIndex: row.ghostIndex,
-          // A blank planned row starts at the routine's kg; logged and ghost rows keep their own
-          draft: row.draft ?? draftWithLoad(null, we.exercise.perSide, we.targetLoadKg),
-        })
-      ),
+      // A logged row opens as ever; a planned one would log a set
+      !row.setId && locks.has(we.id)
+        ? askSkipWarmup(we)
+        : guard(() =>
+            setEditing({
+              we,
+              setId: row.setId,
+              ghostIndex: row.ghostIndex,
+              // A blank planned row starts at the routine's kg; logged and ghost rows keep theirs
+              draft: row.draft ?? draftWithLoad(null, we.exercise.perSide, we.targetLoadKg),
+            })
+          ),
     onAddSet: we =>
       guard(async () => {
         // One more planned row under the card's rows (logged or not); ✓ logs it like any other
@@ -1522,11 +1591,12 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         deleteSet(setId);
         reload();
       }),
-    onSkipSet: we =>
+    onSkipSet: whenOpen(we =>
       guard(() => {
         setSkipWhy(skipSet(we.id));
         reload();
-      }),
+      })
+    ),
     onUndoSet: (we, setId) =>
       guard(async () => {
         deleteSet(setId);
@@ -1922,6 +1992,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                     bumpByExercise={bumpByWe}
                     bumpedByExercise={bumpedByWe}
                     guardLineByExercise={guardLineByWe}
+                    lockLineByExercise={lockLineByWe}
                     targetLineByExercise={targetLineByWe}
                     lastByExercise={lastToCompare}
                     lastRestsByExercise={lastRestsByWe}

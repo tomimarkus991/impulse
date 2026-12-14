@@ -121,7 +121,7 @@ export type WeGuardrail = {
   /** Added kg share for ease in; null keeps the load */
   loadPct: number | null;
   noBump: boolean;
-  /** Added by an add-back fix: Undo removes the exercise */
+  /** Added by an add-back fix, or a drill added by an ease back in: Undo removes the exercise */
   added: boolean;
   /**
    * The add-back action that added it. Other fixes written into it later add their ids to
@@ -129,7 +129,10 @@ export type WeGuardrail = {
    * `actionIds[0]` (addedByOf).
    */
   addedBy?: string;
-  /** Skipped by a pain fix: Undo unskips it */
+  /**
+   * Skipped by a guardrail (the reason `guardrail`): by a pain fix, or a required drill left
+   * when its warm-up was skipped. Undo unskips it.
+   */
   skipped: boolean;
   /** The status before a pain fix skipped it (planned, or added by hand); Undo gives it back */
   statusBefore?: string;
@@ -144,4 +147,11 @@ export type WeGuardrail = {
   easeStep?: number;
   /** Swapped for its easier step by easeSpot: the exercise Undo gives back */
   swappedFrom?: string;
+  /**
+   * A Warm-up drill an ease back in requires before its exercises (spec 2.5, spotLock.ts):
+   * `added` when the fix put it in, else a drill the user had added already
+   */
+  drill?: boolean;
+  /** Eased exercise only: the user skipped the spot's warm-up, so it is open this workout */
+  drillsSkipped?: boolean;
 };

@@ -366,6 +366,18 @@ describe("replanWorkout", () => {
     ]);
   });
 
+  it("leaves an ease back in's required drills as they are", () => {
+    const exercises = [
+      we("d", {
+        section: "warmup",
+        plannedSets: 1,
+        guardrail: g({ actionIds: ["s"], plannedSetsBefore: 1, drill: true, added: true }),
+      }),
+    ];
+    const actions = [act("new", { fix: { kind: "easeIn", step: 0 } })];
+    expect(replanWorkout(exercises, actions, "w1", "new", none, NOW).resets).toEqual([]);
+  });
+
   it("keeps an ease-in written here at its step, and leaves user-undone and skipped exercises", () => {
     const exercises = [
       we("a", { plannedSets: 3, guardrail: g({ actionIds: ["e"], loadPct: 0.6, noBump: true }) }),

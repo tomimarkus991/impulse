@@ -4,7 +4,7 @@ import { markDataChanged } from "../sync/upload";
 import { parseWeGuardrail } from "../workout/guardrails/actionJson";
 import type { Watched } from "../workout/guardrails/index";
 import { supersededEaseIns, undoStep } from "../workout/guardrails/storeHelpers";
-import type { Warning } from "../workout/guardrails/types";
+import type { Warning, WeGuardrail } from "../workout/guardrails/types";
 import {
   actionsSync,
   applyGuardrailFixes,
@@ -103,9 +103,29 @@ const doneWorkSets = (weId: string) =>
     .all().length > 0;
 
 /**
+ * A spot drill on its ease back in's workout-wide Undo (spec 2.5): one the fix added goes, unless
+ * it has a set done; the rest stay, no longer required, and a skipped one comes back
+ */
+const undoSpotDrill = (weId: string, g: WeGuardrail) => {
+  const done = db
+    .select({ id: workoutSetsTable.id })
+    .from(workoutSetsTable)
+    .where(and(eq(workoutSetsTable.workoutExerciseId, weId), eq(workoutSetsTable.skipped, false)))
+    .limit(1)
+    .all().length;
+  if (g.added && !done) return removeSessionExercise(weId);
+  if (g.skipped) unskipSessionExercise(weId, g.statusBefore ?? (g.added ? "added" : "planned"));
+  db.update(workoutExercisesTable)
+    .set({ guardrail: JSON.stringify({ ...g, skipped: false, undone: true }) })
+    .where(eq(workoutExercisesTable.id, weId))
+    .run();
+};
+
+/**
  * Undo on the workout-wide line: every exercise the action touched, then the action itself. The
  * exercises it restored get this workout's other per-exercise fixes back (reapplyFixesTx). An ease
- * back in isn't ended: only this workout's step goes, so the next workout gets it again (spec 2.5).
+ * back in isn't ended: only this workout's step goes, so the next workout gets it again, and its
+ * spot drills stop being required (spec 2.5).
  */
 export const undoGuardrailOnWorkout = (workoutId: string, actionId: string) => {
   const action = actionsSync(db).find(a => a.id === actionId);
@@ -114,10 +134,11 @@ export const undoGuardrailOnWorkout = (workoutId: string, actionId: string) => {
     .from(workoutExercisesTable)
     .where(eq(workoutExercisesTable.workoutId, workoutId))
     .all();
-  const restored = wes.filter(
-    we =>
-      parseWeGuardrail(we.guardrail)?.actionIds.includes(actionId) &&
-      undoGuardrailOnExercise(we.id, actionId)
+  const mine = wes.filter(we => parseWeGuardrail(we.guardrail)?.actionIds.includes(actionId));
+  const drills = mine.filter(we => parseWeGuardrail(we.guardrail)?.drill);
+  for (const we of drills) undoSpotDrill(we.id, parseWeGuardrail(we.guardrail)!);
+  const restored = mine.filter(
+    we => !drills.includes(we) && undoGuardrailOnExercise(we.id, actionId)
   );
   if (action?.fix?.kind === "easeSpot" && action.appliedWorkoutId === workoutId)
     db.transaction(tx => stepBackTx(tx, action, workoutId));

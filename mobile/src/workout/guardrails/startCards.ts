@@ -173,6 +173,7 @@ export const exerciseLine = (
   names?: Map<string, string>
 ): string | null => {
   if (!g || g.undone) return null;
+  if (g.drill) return drillLine(g, actionsById);
   if (g.swappedFrom) {
     const name = names?.get(g.swappedFrom);
     return name ? `Easier step for ${name}` : "Easier step";
@@ -182,6 +183,14 @@ export const exerciseLine = (
   if (g.added && !others.length) return "Added back";
   const rest = fixLine(g, others, actionsById, plannedSets, load);
   return g.added ? `Added back · ${rest}` : rest;
+};
+
+/** A spot drill an ease back in requires before its exercises (spec 2.5) */
+const drillLine = (g: WeGuardrail, actionsById: Map<string, GuardrailAction>) => {
+  const fix = g.actionIds.map(id => actionsById.get(id)?.fix).find(f => f?.kind === "easeSpot");
+  if (fix?.kind !== "easeSpot") return "🛡 Warm-up first";
+  const spot = spotLabel({ ...fix.spot, side: null } as PainSpot);
+  return g.skipped ? `🛡 Skipped · ${spot} warm-up` : `🛡 Warm-up for easing ${spot} back in`;
 };
 
 const fixLine = (
@@ -249,8 +258,11 @@ export const undoLosses = (
 ): UndoLoss[] =>
   exercises
     .filter(e =>
-      // The workout-wide Undo removes only the exercises its own add-back added
-      "weId" in scope ? e.id === scope.weId : addedByOf(e.guardrail) === scope.actionId
+      // The workout-wide Undo removes only the exercises its own add-back added; a spot drill
+      // with sets stays (guardrailUndo)
+      "weId" in scope
+        ? e.id === scope.weId
+        : addedByOf(e.guardrail) === scope.actionId && !e.guardrail?.drill
     )
     .filter(e => e.guardrail?.added && !e.guardrail.undone && e.sets > 0)
     .map(e => ({ name: e.name, sets: e.sets }));

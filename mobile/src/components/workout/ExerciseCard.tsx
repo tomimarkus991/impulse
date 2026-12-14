@@ -115,6 +115,8 @@ export type CardHandlers = {
   onUndoBump: (we: SessionExercise) => void;
   /** Undo on a guardrail fix's line: this exercise's part of the fixes goes (spec 2.2) */
   onUndoGuardrail: (we: SessionExercise) => void;
+  /** Tap the 🔒 line of an exercise locked behind a spot warm-up: asks to skip the warm-up */
+  onLocked: (we: SessionExercise) => void;
   /** "Use 20" on the target box: today and the routine take the other routine's target */
   onUseTarget: (we: SessionExercise) => void;
   /** "Keep 6" on the target box: hides it until the other routine changes again */
@@ -1039,6 +1041,7 @@ const MemberHeader = ({
   onCollapse,
   bump,
   guard,
+  lock,
   target,
   activity = false,
   going = false,
@@ -1055,6 +1058,8 @@ const MemberHeader = ({
   bump?: string;
   /** A guardrail fix's line ("60% · 2 sets, +12 kg"), while it applies and wasn't undone */
   guard?: string;
+  /** "🔒 Finish the traps warm-up first", while a spot warm-up locks it (spec 2.5) */
+  lock?: string;
   /** Another routine's newer target: the box, or the line after "Use" */
   target?: TargetLine;
   /** Shown on a done or skipped card that was opened, left of the actions button */
@@ -1152,6 +1157,17 @@ const MemberHeader = ({
     )}
     {guard && (
       <GuardrailLine text={guard} onUndo={editable ? () => h.onUndoGuardrail(we) : undefined} />
+    )}
+    {lock && (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${lock}. Tap to skip the warm-up`}
+        onPress={() => h.onLocked(we)}
+        disabled={!editable}
+        hitSlop={8}
+      >
+        <P className="text-sm text-[#a1a1a6]">{lock}</P>
+      </Pressable>
     )}
     {target?.kind === "hint" && we.status !== "skipped" && !activity && (
       <TargetBox we={we} line={target} h={h} />
@@ -1413,6 +1429,7 @@ export const ExerciseCard = ({
   bumpByExercise,
   bumpedByExercise,
   guardLineByExercise,
+  lockLineByExercise,
   targetLineByExercise,
   lastByExercise,
   lastRestsByExercise,
@@ -1441,6 +1458,8 @@ export const ExerciseCard = ({
   bumpedByExercise: Map<string, (BumpKind | null)[]>;
   /** A guardrail fix's line per workout_exercise id, while it applies */
   guardLineByExercise: Map<string, string>;
+  /** The 🔒 line per workout_exercise id locked behind a spot warm-up (spec 2.5) */
+  lockLineByExercise?: Map<string, string>;
   /** Another routine's newer target per workout_exercise id: the box, or the line after "Use" */
   targetLineByExercise: Map<string, TargetLine>;
   /** Last time's work sets (each with its style tags) and the rest before each, per workout_exercise id */
@@ -1629,6 +1648,7 @@ export const ExerciseCard = ({
                     h={handlers}
                     bump={bumpByExercise.get(we.id)}
                     guard={guardLineByExercise.get(we.id)}
+                    lock={lockLineByExercise?.get(we.id)}
                     target={editable ? targetLineByExercise.get(we.id) : undefined}
                     onCollapse={state !== "open" && i === 0 ? onToggle : undefined}
                     activity={!!activity}

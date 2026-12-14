@@ -33,7 +33,11 @@ import type {
   Warning,
   WeGuardrail,
 } from "../workout/guardrails/types";
+import { planSpotDrills } from "../workout/guardrails/spotLock";
+import { spotWarmupFor } from "../workout/spotWarmups";
+import { drillSeconds } from "../workout/timedRows";
 import { newId } from "./ids";
+import { insertWarmupRowsTx } from "./warmupRows";
 import type { PainEntry } from "../workout/pain";
 import { replaceSkipPain } from "./pain";
 import {
@@ -460,6 +464,69 @@ const writeSwaps = (tx: Tx, swaps: FixWrites["swaps"]) => {
       .run();
 };
 
+/**
+ * An ease back in's spot drills, required before its exercises (spec 2.5): first in Warm-up,
+ * added with the action's id so Undo finds them. Drills the user has in Warm-up already become
+ * the required ones; drills the phone's library lacks are left out. Writing again adds nothing.
+ */
+const writeSpotDrills = (tx: Tx, workoutId: string, actionId: string, fix: Fix) => {
+  if (fix.kind !== "easeSpot") return;
+  const drills = spotWarmupFor(fix.spot)?.drills ?? [];
+  if (!drills.length) return;
+  const library = new Map(
+    tx
+      .select({ id: exercisesTable.id, kind: exercisesTable.kind, perSide: exercisesTable.perSide })
+      .from(exercisesTable)
+      .where(
+        inArray(
+          exercisesTable.id,
+          drills.map(d => d.exerciseId)
+        )
+      )
+      .all()
+      .map(e => [e.id, e])
+  );
+  const rows = tx
+    .select({
+      id: workoutExercisesTable.id,
+      exerciseId: workoutExercisesTable.exerciseId,
+      section: workoutExercisesTable.section,
+      plannedSets: workoutExercisesTable.plannedSets,
+      guardrail: workoutExercisesTable.guardrail,
+    })
+    .from(workoutExercisesTable)
+    .where(eq(workoutExercisesTable.workoutId, workoutId))
+    .all()
+    .map(r => ({ ...r, guardrail: parseWeGuardrail(r.guardrail) }));
+  const ids = drills.map(d => d.exerciseId).filter(id => library.has(id));
+  const { marks, inserts } = planSpotDrills(rows, ids, actionId);
+  for (const m of marks)
+    tx.update(workoutExercisesTable)
+      .set({ guardrail: json(m.guardrail) })
+      .where(eq(workoutExercisesTable.id, m.weId))
+      .run();
+  const target = new Map(drills.map(d => [d.exerciseId, d.target]));
+  insertWarmupRowsTx(
+    tx,
+    workoutId,
+    inserts.map(id => {
+      const e = library.get(id)!;
+      return { exerciseId: id, target: drillSeconds(target.get(id)!, e.kind, e.perSide) };
+    }),
+    json({
+      actionIds: [actionId],
+      plannedSetsBefore: 1,
+      loadPct: null,
+      noBump: false,
+      added: true,
+      addedBy: actionId,
+      skipped: false,
+      undone: false,
+      drill: true,
+    })
+  );
+};
+
 /** Writes a plan into the workout and moves its actions on */
 const writeFixes = (
   tx: Tx,
@@ -530,6 +597,9 @@ const writeFixes = (
       );
     }
   }
+
+  // An ease back in that eased exercises here brings its spot's drills (spec 2.5)
+  for (const a of writes.applied) writeSpotDrills(tx, workoutId, a.id, a.fix);
 
   const byId = new Map(actions.map(a => [a.id, a]));
   for (const a of writes.applied)

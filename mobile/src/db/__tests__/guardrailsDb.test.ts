@@ -3,6 +3,8 @@ import { eq } from "drizzle-orm";
 import { db } from "../../../app/_layout";
 import { applyGuardrailFixes, loadGuardrailPain } from "../guardrails";
 import { undoGuardrailOnExercise, undoGuardrailOnWorkout } from "../guardrailUndo";
+import { skipSpotWarmup } from "../spotLock";
+import { spotWarmupFor } from "../../workout/spotWarmups";
 import { deleteWorkout } from "../workouts";
 import {
   bodyLogTable,
@@ -414,6 +416,112 @@ describe("easing a spot back in", () => {
     expect(guard("we1")?.undone).toBe(true);
     expect(guard("we2")?.undone).toBe(true);
     expect(act("s")).toMatchObject({ undoneAt: null, appliedWorkoutId: "w-prev", fix: ease(2) });
+  });
+});
+
+describe("an ease back in's required spot warm-up", () => {
+  const knee = { kind: "joint" as const, part: "knee", side: null };
+  const [toWall, kicks, swings] = spotWarmupFor(knee)!.drills.map(d => d.exerciseId);
+  const ease = (step: number): Fix => ({
+    kind: "easeSpot",
+    exerciseIds: ["squat", "lunge"],
+    spot: knee,
+    step,
+  });
+  const warmups = () =>
+    db
+      .select()
+      .from(workoutExercisesTable)
+      .where(eq(workoutExercisesTable.section, "warmup"))
+      .all()
+      .sort((a, b) => a.position - b.position);
+  const drillRow = (exerciseId: string) => warmups().find(r => r.exerciseId === exerciseId)!;
+  const set = (id: string, workoutExerciseId: string, skipped = false) =>
+    db
+      .insert(workoutSetsTable)
+      .values({ id, workoutExerciseId, position: 0, skipped, completedAt: "2026-12-08T10:05" })
+      .run();
+
+  beforeEach(() => {
+    for (const id of [toWall, kicks, swings]) exercise(id, "mobility");
+  });
+
+  it("puts the spot's drills first in Warm-up, added by the fix", () => {
+    action("s", ease(1));
+    apply();
+    expect(warmups().map(r => r.exerciseId)).toEqual([toWall, kicks, swings, "warm"]);
+    const g = parseWeGuardrail(drillRow(kicks).guardrail);
+    expect(g).toMatchObject({ actionIds: ["s"], drill: true, added: true, addedBy: "s" });
+    expect(drillRow(kicks)).toMatchObject({ status: "added", plannedSets: 1, timed: true });
+  });
+
+  it("makes a drill already in Warm-up a required one instead of adding it twice", () => {
+    we("we9", toWall, 1, { section: "warmup", status: "added" });
+    action("s", ease(1));
+    apply();
+    expect(warmups().filter(r => r.exerciseId === toWall)).toHaveLength(1);
+    expect(guard("we9")).toMatchObject({ actionIds: ["s"], drill: true, added: false });
+    expect(warmups().map(r => r.exerciseId)).toEqual([kicks, swings, "warm", toWall]);
+  });
+
+  it("adds only the drills the library has", () => {
+    db.delete(exercisesTable).where(eq(exercisesTable.id, swings)).run();
+    action("s", ease(1));
+    apply();
+    expect(warmups().map(r => r.exerciseId)).toEqual([toWall, kicks, "warm"]);
+  });
+
+  it("adds nothing once the climb is over", () => {
+    action("s", ease(3));
+    apply();
+    expect(warmups().map(r => r.exerciseId)).toEqual(["warm"]);
+  });
+
+  it("takes out its added drills on Undo of the workout, keeping done ones and the user's", () => {
+    we("we9", toWall, 1, { section: "warmup", status: "added" });
+    action("s", ease(1));
+    apply();
+    set("x1", drillRow(kicks).id);
+    undoGuardrailOnWorkout(W, "s");
+    expect(warmups().map(r => r.exerciseId)).toEqual([kicks, "warm", toWall]);
+    expect(guard(drillRow(kicks).id)?.undone).toBe(true);
+    expect(guard("we9")?.undone).toBe(true);
+    expect(guard("we1")?.undone).toBe(true);
+  });
+
+  it("skips the drills left on Skip warm-up and opens the eased exercises", () => {
+    action("s", ease(1));
+    apply();
+    set("x1", drillRow(toWall).id);
+    const half = drillRow(kicks).id;
+    db.update(workoutExercisesTable)
+      .set({ plannedSets: 2 })
+      .where(eq(workoutExercisesTable.id, half))
+      .run();
+    set("x2", half);
+    skipSpotWarmup(W, "s");
+    expect(drillRow(toWall).status).toBe("added");
+    expect(drillRow(swings).status).toBe("skipped");
+    expect(guard(drillRow(swings).id)).toMatchObject({ skipped: true, statusBefore: "added" });
+    const halfSets = db
+      .select()
+      .from(workoutSetsTable)
+      .where(eq(workoutSetsTable.workoutExerciseId, half))
+      .all();
+    expect(halfSets.map(s => s.skipped).sort()).toEqual([false, true]);
+    expect(guard("we1")?.drillsSkipped).toBe(true);
+    expect(guard("we2")?.drillsSkipped).toBe(true);
+  });
+
+  it("gives a skipped drill of the user's back on Undo of the workout", () => {
+    we("we9", toWall, 1, { section: "warmup", status: "added" });
+    action("s", ease(1));
+    apply();
+    skipSpotWarmup(W, "s");
+    expect(row("we9").status).toBe("skipped");
+    undoGuardrailOnWorkout(W, "s");
+    expect(row("we9").status).toBe("added");
+    expect(guard("we9")).toMatchObject({ undone: true, skipped: false });
   });
 });
 
