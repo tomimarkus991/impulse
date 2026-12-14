@@ -1,4 +1,4 @@
-import React, { memo, useId } from "react";
+import React, { memo, type ReactNode, useId } from "react";
 import { View } from "react-native";
 import Svg, {
   Circle,
@@ -74,6 +74,8 @@ export const Figure = memo(function Figure({
   onToggleJoint,
   rim,
   pain,
+  viewBox = [0, 0, BODY_WIDTH, BODY_HEIGHT],
+  overlay,
 }: {
   view: BodyView;
   label?: string;
@@ -92,6 +94,10 @@ export const Figure = memo(function Figure({
   rim?: string;
   /** Picking where it hurt. With `joints` the rings and hands take the taps, else the muscles */
   pain?: { spots: PainSpot[]; joints: boolean; onPick: (spot: PainSpot) => void };
+  /** The part of the body to show, [x, y, width, height] in the paths' coordinates */
+  viewBox?: [number, number, number, number];
+  /** Drawn last, inside the Svg, in the same coordinates */
+  overlay?: ReactNode;
 }) {
   // useId gives ":r1:"; colons don't survive url(#…)
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
@@ -152,11 +158,8 @@ export const Figure = memo(function Figure({
 
   return (
     <View className="items-center gap-1">
-      <Svg
-        width={(height * BODY_WIDTH) / BODY_HEIGHT}
-        height={height}
-        viewBox={`0 0 ${BODY_WIDTH} ${BODY_HEIGHT}`}
-      >
+      {/* As wide as the shown part's own shape, so a zoomed-in part fills its frame */}
+      <Svg width={(height * viewBox[2]) / viewBox[3]} height={height} viewBox={viewBox.join(" ")}>
         <Defs>
           <LinearGradient id={heat} x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor={MAIN_START} />
@@ -297,6 +300,7 @@ export const Figure = memo(function Figure({
             onPress={() => pain.onPick(jointSpot(NECK, null))}
           />
         )}
+        {overlay}
       </Svg>
       {label != null && <P className="text-[11px] text-[#8e8e93]">{label}</P>}
     </View>

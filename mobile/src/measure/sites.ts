@@ -25,24 +25,98 @@ export type Site = {
   wrong: Band[];
 };
 
-/** Provisional zoom box (about 260x230) centred on a dot; Task 11 sets the real ones by eye */
-const zoomAround = (p: Point): [number, number, number, number] => [p.x - 130, p.y - 115, 260, 230];
-/** Provisional horizontal tape across a dot */
-const flat = (p: Point, rx = 60): Band => ({ cx: p.x, cy: p.y, rx, ry: 12, angle: 0 });
+type Drawing = Pick<Site, "dot" | "zoom" | "tape" | "wrong">;
 
-const dotOf = {
-  neck: { x: 330, y: 180 },
-  shoulders: { x: 205, y: 262 },
-  chest: { x: 385, y: 300 },
-  upperArmFlexed: { x: 486, y: 330 },
-  // On the other arm from upperArmFlexed so the two dots don't cover each other
-  upperArmRelaxed: { x: 172, y: 330 },
-  forearm: { x: 585, y: 470 },
-  waist: { x: 330, y: 445 },
-  hips: { x: 330, y: 560 },
-  thigh: { x: 400, y: 760 },
-  calf: { x: 430, y: 990 },
-} satisfies Record<SiteKey, Point>;
+/**
+ * Set by eye on the front figure. A tape spans the body part's full width at its spot, tilted
+ * square to the limb (the arm runs at about 56 degrees, the shin at 85). Sided sites draw on the
+ * figure's left arm and leg; the relaxed upper arm takes the other arm so its dot doesn't cover
+ * the flexed one. Each zoom box keeps the same 9:8 shape, so the step screen's frame never jumps.
+ */
+const DRAWING: Record<SiteKey, Drawing> = {
+  neck: {
+    dot: { x: 330, y: 194 },
+    zoom: [214, 66, 260, 231],
+    tape: { cx: 330, cy: 194, rx: 44, ry: 8, angle: 0 },
+    wrong: [
+      { cx: 330, cy: 170, rx: 44, ry: 8, angle: 0 }, // over the larynx
+    ],
+  },
+  shoulders: {
+    dot: { x: 200, y: 255 },
+    zoom: [62, 22, 668, 594],
+    tape: { cx: 330, cy: 290, rx: 184, ry: 29, angle: 0 },
+    wrong: [
+      { cx: 330, cy: 345, rx: 126, ry: 20, angle: 0 }, // under the armpits
+    ],
+  },
+  chest: {
+    dot: { x: 390, y: 300 },
+    zoom: [82, 78, 564, 502],
+    tape: { cx: 330, cy: 300, rx: 131, ry: 21, angle: 0 },
+    wrong: [
+      { cx: 330, cy: 338, rx: 126, ry: 20, angle: -6 }, // under the armpits, tilted
+    ],
+  },
+  upperArmFlexed: {
+    dot: { x: 503, y: 351 },
+    zoom: [384, 208, 280, 249],
+    tape: { cx: 502.8, cy: 351.4, rx: 39, ry: 8, angle: -33.6 },
+    wrong: [
+      { cx: 476.8, cy: 298.6, rx: 34, ry: 8, angle: -33.6 }, // in the armpit
+      { cx: 526.3, cy: 390.6, rx: 34, ry: 8, angle: -33.6 }, // near the elbow
+    ],
+  },
+  upperArmRelaxed: {
+    dot: { x: 176, y: 320 },
+    zoom: [24, 214, 260, 231],
+    tape: { cx: 176, cy: 319.7, rx: 38, ry: 8, angle: 33.6 },
+    wrong: [
+      { cx: 157.7, cy: 351.4, rx: 39, ry: 8, angle: 33.6 }, // the biggest point when flexed
+    ],
+  },
+  forearm: {
+    dot: { x: 558, y: 436 },
+    zoom: [462, 350, 260, 231],
+    tape: { cx: 557.6, cy: 436.3, rx: 38, ry: 8, angle: -33 },
+    wrong: [
+      { cx: 611.7, cy: 518.4, rx: 22, ry: 8, angle: -33 }, // at the wrist
+    ],
+  },
+  waist: {
+    dot: { x: 330, y: 500 },
+    zoom: [110, 275, 486, 432],
+    tape: { cx: 330, cy: 500, rx: 104, ry: 17, angle: 0 },
+    wrong: [
+      { cx: 330, cy: 430, rx: 108, ry: 17, angle: 0 }, // at the lowest ribs
+      { cx: 330, cy: 552, rx: 111, ry: 18, angle: 0 }, // on the hip bones
+    ],
+  },
+  hips: {
+    dot: { x: 226, y: 630 },
+    zoom: [102, 357, 530, 471],
+    tape: { cx: 330, cy: 635, rx: 127, ry: 20, angle: 0 },
+    wrong: [
+      { cx: 330, cy: 552, rx: 111, ry: 18, angle: 0 }, // on the hip bones
+    ],
+  },
+  thigh: {
+    dot: { x: 402, y: 720 },
+    zoom: [302, 649, 260, 231],
+    tape: { cx: 402, cy: 720.3, rx: 62, ry: 10, angle: -5 },
+    wrong: [
+      { cx: 408.2, cy: 817.7, rx: 45, ry: 8, angle: -5 }, // just above the knee
+    ],
+  },
+  calf: {
+    dot: { x: 427, y: 960 },
+    zoom: [317, 895, 288, 256],
+    tape: { cx: 427, cy: 959.8, rx: 44, ry: 8, angle: -5 },
+    wrong: [
+      { cx: 435.5, cy: 1094.1, rx: 25, ry: 8, angle: -5 }, // at the ankle
+    ],
+  },
+};
 
 const site = (
   key: SiteKey,
@@ -50,42 +124,19 @@ const site = (
   sided: boolean,
   state: Site["state"],
   defaultOn: boolean,
-  instruction: string,
-  extra: { tape?: Band; wrong?: Band[] } = {}
-): Site => ({
-  key,
-  label,
-  sided,
-  state,
-  defaultOn,
-  instruction,
-  dot: dotOf[key],
-  zoom: zoomAround(dotOf[key]),
-  tape: extra.tape ?? flat(dotOf[key]),
-  wrong: extra.wrong ?? [],
-});
+  instruction: string
+): Site => ({ key, label, sided, state, defaultOn, instruction, ...DRAWING[key] });
 
 export const SITES: Site[] = [
   site("neck", "Neck", false, "relaxed", false, "Relax, and put the tape just below the larynx, level all round."),
   site("shoulders", "Shoulders", false, "relaxed", false, "Let the arms hang, and take the tape around the widest point of the shoulders."),
   site("chest", "Chest", false, "relaxed", true, "Breathe out normally, and put the tape at nipple level, level all round."),
   site("upperArmFlexed", "Upper arm (flexed)", true, "flexed", true,
-    "Bend the elbow and tense. Tape around the biggest point of the biceps, level all round.", {
-      tape: { cx: 482, cy: 338, rx: 64, ry: 12, angle: -33.6 },
-      wrong: [
-        { cx: 452, cy: 282, rx: 50, ry: 12, angle: -33.6 }, // armpit
-        { cx: 528, cy: 392, rx: 50, ry: 12, angle: -33.6 }, // near the elbow
-      ],
-    }),
+    "Bend the elbow and tense. Tape around the biggest point of the biceps, level all round."),
   site("upperArmRelaxed", "Upper arm (relaxed)", true, "relaxed", false,
-    "Let the arm hang, and put the tape halfway between the shoulder tip and the elbow.", {
-      // Mirror of the flexed tape, halfway shoulder to elbow
-      tape: { cx: 172, cy: 338, rx: 64, ry: 12, angle: 33.6 },
-    }),
+    "Let the arm hang, and put the tape halfway between the shoulder tip and the elbow."),
   site("forearm", "Forearm", true, "relaxed", true,
-    "Rest the hand open, palm up, and put the tape at the biggest point below the elbow.", {
-      wrong: [{ cx: 618, cy: 531, rx: 40, ry: 10, angle: 0 }], // wrist
-    }),
+    "Rest the hand open, palm up, and put the tape at the biggest point below the elbow."),
   site("waist", "Waist", false, "relaxed", true, "Breathe out normally, and put the tape at the navel."),
   site("hips", "Hips", false, "relaxed", false, "Stand with the feet together, and put the tape at the widest point of the buttocks."),
   site("thigh", "Thigh", true, "relaxed", false, "Stand on both legs, and put the tape halfway between the hip crease and the knee."),
