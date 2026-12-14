@@ -77,6 +77,7 @@ const event = (start: Date, title: string, presetId: number | null = 1): SelectE
   title,
   presetId,
   trip: false,
+  busy: false,
 });
 const preset = (id: number, title: string) => ({ id, title, archived: false }) as SelectPreset;
 const presets = [preset(1, "Push"), preset(2, "Pull")];
@@ -150,6 +151,21 @@ describe("planLightOffers", () => {
       [pull.id, true, local(2026, 12, 8, 14, 0)],
       [legs.id, false, local(2026, 12, 9, 14, 0)],
     ]);
+  });
+
+  it("offers nothing on a busy day", () => {
+    const push = event(local(2026, 12, 7, 18), "Push day");
+    const legs = event(local(2026, 12, 9, 9), "Push");
+    const offers = planLightOffers(
+      [push, legs],
+      presets,
+      new Set(),
+      [],
+      now,
+      new Set(),
+      new Set(["2026-12-07"])
+    );
+    expect(offers.map(o => o.event.id)).toEqual([legs.id]);
   });
 
   it("stays on the day when the usual start is late", () => {

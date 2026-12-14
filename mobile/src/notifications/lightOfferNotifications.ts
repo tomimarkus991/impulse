@@ -3,7 +3,7 @@ import { and, eq, gte, isNotNull, lt, ne } from "drizzle-orm";
 import * as Notifications from "expo-notifications";
 import { db } from "../../app/_layout";
 import { loadEquipment } from "../db/equipment";
-import { loadTripDays } from "../db/events";
+import { loadBusyDays, loadTripDays } from "../db/events";
 import { loadExercises } from "../db/exercises";
 import { loadPresets } from "../db/presets";
 import { eventsTable, templateItemsTable, workoutsTable } from "../db/schema";
@@ -105,7 +105,7 @@ const reschedule = async () => {
 
   const now = new Date();
   const from = startOfDay(now);
-  const [events, used, finished, presets, trips, logged] = await Promise.all([
+  const [events, used, finished, presets, trips, busy, withItems, logged] = await Promise.all([
     db
       .select()
       .from(eventsTable)
@@ -127,6 +127,8 @@ const reschedule = async () => {
       .where(and(eq(workoutsTable.status, "finished"), eq(workoutsTable.source, "app"))),
     loadPresets(),
     loadTripDays(),
+    loadBusyDays(),
+    db.selectDistinct({ presetId: templateItemsTable.presetId }).from(templateItemsTable),
     // Any workout logged on a day of the coming week, planned or not
     db
       .select({ startedAt: workoutsTable.startedAt })
@@ -140,13 +142,16 @@ const reschedule = async () => {
       ),
   ]);
   const starts = finished.map(w => new Date(w.startedAt));
+  // A routine with no exercises (Rest) has nothing to offer lighter, nor a day to fill on a trip
+  const hasExercises = new Set(withItems.map(r => r.presetId));
   const plans = planLightOffers(
     events,
-    presets,
+    presets.filter(p => hasExercises.has(p.id)),
     new Set(used.map(u => u.eventId as number)),
     starts,
     now,
-    trips
+    trips,
+    busy
   );
   const travelDays = planTravelOffers(
     trips,

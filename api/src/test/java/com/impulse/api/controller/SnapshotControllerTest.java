@@ -124,6 +124,20 @@ class SnapshotControllerTest extends IntegrationTest {
     }
 
     @Test
+    void put_storesTheBusyFlag_falseWhenAnOlderPhoneLeavesItOut() throws Exception {
+        AppUser user = newUser();
+        String busy = SNAPSHOT.replace("\"locked\": true }", "\"locked\": true, \"busy\": true }");
+        putSnapshot(tokenFor(user), busy).andExpect(status().isOk());
+
+        var events = eventRepository.findByUserIdOrderByLocalId(user.getId());
+        assertThat(events)
+                .extracting(Event::getLocalId, Event::isBusy)
+                .containsExactly(
+                        tuple(3, true),
+                        tuple(7, false));
+    }
+
+    @Test
     void get_returnsEmptyArraysForANewAccount() throws Exception {
         mockMvc.perform(get(PATH).header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())

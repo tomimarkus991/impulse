@@ -24,8 +24,10 @@ import { Sheet } from "../../ui/Sheet";
 import { AddedToast } from "./AddedToast";
 import { AddView } from "./AddView";
 import { BodyLogSheet } from "../../bodyLog/BodyLogSheet";
+import { useEndPick } from "../../../hooks/EndPickContext";
 import type { BodyLogKind } from "../../../workout/bodyLog";
 import { ymd } from "../../../workout/guardrails/history";
+import { dayOffFlags, type DayOff } from "../../../workout/trip";
 import { spanEnd } from "../../../utils/eventSpan";
 import { AllPresetsView, PresetMenu } from "./AllPresetsView";
 
@@ -36,6 +38,7 @@ const DAY_KEY = "dd-MM-yyyy";
 
 export const AddSheet = () => {
   const { isCreateEventModalVisible: visible, setIsCreateEventModalVisible } = useModal();
+  const endPick = useEndPick();
   const { presets, setPresets, setEvents, reloadEvents } = useEvent();
   const { selectedDate, setSelectedDate } = useSelect();
 
@@ -47,7 +50,7 @@ export const AddSheet = () => {
   const [customColor, setCustomColor] = useState(DEFAULT_COLOR);
   // Days a typed event lasts; presets are always one day
   const [spanDays, setSpanDays] = useState(1);
-  const [trip, setTrip] = useState(false);
+  const [dayOff, setDayOff] = useState<DayOff>(null);
   const [addedEvent, setAddedEvent] = useState<SelectEvent | null>(null);
   // A tile is being dragged in All presets: the sheet must not take the drag too
   const [sorting, setSorting] = useState(false);
@@ -77,7 +80,7 @@ export const AddSheet = () => {
     setCustomTitle("");
     setCustomColor(DEFAULT_COLOR);
     setSpanDays(1);
-    setTrip(false);
+    setDayOff(null);
   }, [visible]);
 
   const close = () => setIsCreateEventModalVisible(false);
@@ -114,7 +117,7 @@ export const AddSheet = () => {
         ...target,
         start: date.toISOString(),
         end: spanEnd(date, days).toISOString(),
-        trip: !target.presetId && trip,
+        ...dayOffFlags(target.presetId ? null : dayOff),
       })
       .returning();
 
@@ -190,7 +193,8 @@ export const AddSheet = () => {
     <>
       {/* All presets has its own scrolling list, so the sheet fills instead of scrolling */}
       <Sheet
-        visible={visible}
+        // Steps aside while the last day is tapped on the month; its state stays
+        visible={visible && !endPick?.pick}
         onClose={close}
         onBack={menuPreset ? () => setMenuId(null) : goBack}
         locked={sorting}
@@ -245,8 +249,8 @@ export const AddSheet = () => {
             onChangeCustomColor={setCustomColor}
             spanDays={spanDays}
             onChangeSpanDays={setSpanDays}
-            trip={trip}
-            onChangeTrip={setTrip}
+            dayOff={dayOff}
+            onChangeDayOff={setDayOff}
             addLabel={
               !target
                 ? null

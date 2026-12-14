@@ -22,6 +22,7 @@ const event = (id: number, start: string, presetId: number | null = 1): SelectEv
   end: start,
   presetId,
   trip: false,
+  busy: false,
 });
 const now = new Date(2026, 11, 4, 15, 20);
 const at = (day: number, hour: number) => new Date(2026, 11, day, hour).toISOString();

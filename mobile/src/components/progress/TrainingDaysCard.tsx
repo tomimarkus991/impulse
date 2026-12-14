@@ -29,6 +29,8 @@ const CELL = 12;
 const GAP = 3;
 const STEP = CELL + GAP;
 const MONTH_GAP = 6;
+/** Room around the grid for the rings on today and the tapped day, drawn past their cell */
+const PAD = 3;
 const LABELS_H = 16;
 /** Room for a 10 px month name; Android clips an absolute label squeezed to the space left */
 const LABEL_W = 30;
@@ -175,14 +177,14 @@ const YearDays = ({
   const gridW = Math.max(width - GAP, 0);
   // A month with one week so far (December's first days) has a name wider than its column
   const last = labels[labels.length - 1];
-  const contentW = Math.max(gridW, last ? last.x + LABEL_W : 0);
+  const contentW = Math.max(gridW, last ? last.x + LABEL_W : 0) + 2 * PAD;
 
   // The focused weeks inside this year, as an x range
   const inFocus = focus
     ? columns.filter(c => c.monday >= startOfDay(focus.from) && c.monday <= endOfDay(focus.to))
     : [];
   const span = inFocus.length
-    ? { x: inFocus[0].x, w: inFocus[inFocus.length - 1].x + CELL - inFocus[0].x }
+    ? { x: inFocus[0].x + PAD, w: inFocus[inFocus.length - 1].x + CELL - inFocus[0].x }
     : null;
 
   const scrollTo = (x: number, animated: boolean) =>
@@ -200,7 +202,8 @@ const YearDays = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus?.at]);
 
-  const onPress = (lx: number, ly: number) => {
+  const onPress = (x: number, y: number) => {
+    const [lx, ly] = [x - PAD, y - PAD];
     const col = columns.find(c => lx >= c.x - GAP / 2 && lx < c.x + STEP - GAP / 2);
     const row = Math.floor((ly + GAP / 2) / STEP);
     const day = col?.cells[row];
@@ -210,7 +213,7 @@ const YearDays = ({
   return (
     <Animated.View entering={FadeIn.duration(250)} className="mt-2.5">
       <View className="flex-row">
-        <View style={{ width: DAY_W }}>
+        <View style={{ width: DAY_W, paddingTop: PAD }}>
           {DAYS.map((d, i) => (
             <P
               key={i}
@@ -237,14 +240,14 @@ const YearDays = ({
               onPress={e => onPress(e.nativeEvent.locationX, e.nativeEvent.locationY)}
               accessibilityLabel={`${year}, day by day. Tap a day to see it`}
             >
-              <Canvas style={{ width: gridW, height: 7 * STEP - GAP }}>
+              <Canvas style={{ width: gridW + 2 * PAD, height: 7 * STEP - GAP + 2 * PAD }}>
                 {columns.map(c =>
                   c.cells.map((d, row) =>
                     d ? (
                       <RoundedRect
                         key={`${c.x}-${row}`}
-                        x={c.x}
-                        y={row * STEP}
+                        x={c.x + PAD}
+                        y={row * STEP + PAD}
                         width={CELL}
                         height={CELL}
                         r={3}
@@ -258,8 +261,8 @@ const YearDays = ({
                     d && (isSameDay(d.date, now) || (picked && isSameDay(d.date, picked.date))) ? (
                       <RoundedRect
                         key={`ring-${c.x}-${row}`}
-                        x={c.x - 1.5}
-                        y={row * STEP - 1.5}
+                        x={c.x + PAD - 1.5}
+                        y={row * STEP + PAD - 1.5}
                         width={CELL + 3}
                         height={CELL + 3}
                         r={4}
@@ -277,7 +280,7 @@ const YearDays = ({
                 <P
                   key={l.x}
                   className="absolute text-[10px] text-[#8e8e93]"
-                  style={{ left: l.x, top: 3, width: LABEL_W }}
+                  style={{ left: l.x + PAD, top: 3, width: LABEL_W }}
                   numberOfLines={1}
                 >
                   {l.text}
@@ -291,7 +294,7 @@ const YearDays = ({
                   glowStyle,
                   {
                     position: "absolute",
-                    top: -4,
+                    top: PAD - 4,
                     left: span.x - 4,
                     width: span.w + 8,
                     height: 7 * STEP - GAP + 8,

@@ -43,4 +43,8 @@ public class Event {
     // A trip: the phone doesn't count its days as missed
     @Column(nullable = false)
     private boolean trip;
+
+    // Busy, no training (a move): the phone doesn't count its days as missed or nudge on them
+    @Column(nullable = false)
+    private boolean busy;
 }

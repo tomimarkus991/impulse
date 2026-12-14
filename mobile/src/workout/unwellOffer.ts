@@ -150,6 +150,18 @@ export const unwellSpan = (log: UnwellLog, today: Date) => {
   return { from: log.date, to: to < log.date ? log.date : to };
 };
 
+/** The yyyy-MM-dd days in [from, to] that the logs cover (unwellSpan) */
+export const unwellDays = (logs: UnwellLog[], from: string, to: string, today: Date) => {
+  const days = new Set<string>();
+  for (const log of logs) {
+    const span = unwellSpan(log, today);
+    const first = span.from < from ? from : span.from;
+    const last = span.to > to ? to : span.to;
+    for (let d = fromYmd(first); ymd(d) <= last; d = addDays(d, 1)) days.add(ymd(d));
+  }
+  return days;
+};
+
 /** Whether `day` falls in any of the spans */
 export const inSpans = (spans: { from: string; to: string }[], day: string) =>
   spans.some(s => s.from <= day && day <= s.to);

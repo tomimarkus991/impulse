@@ -11,6 +11,9 @@ export const eventsTable = sqliteTable("event", {
   presetId: int(),
   // Away on a trip: its days don't count as missed or break a streak (workout/trip.ts)
   trip: int({ mode: "boolean" }).notNull().default(false),
+  // Busy, no training (a move): its days don't count as missed or break a streak, and get no
+  // workout nudges (workout/trip.ts)
+  busy: int({ mode: "boolean" }).notNull().default(false),
 });
 
 export const presetsTable = sqliteTable("preset", {

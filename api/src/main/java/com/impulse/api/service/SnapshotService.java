@@ -128,7 +128,7 @@ public class SnapshotService {
         List<SnapshotEventDto> events = eventRepository.findByUserIdOrderByLocalId(userId).stream()
                 .map(event -> new SnapshotEventDto(event.getLocalId(), event.getTitle(), event.getColor(),
                         JS_ISO.format(event.getStartAt()), JS_ISO.format(event.getEndAt()), event.isLocked(),
-                        event.isTrip()))
+                        event.isTrip(), event.isBusy()))
                 .toList();
         List<SnapshotPresetDto> presets = presetRepository.findByUserIdOrderByLocalId(userId).stream()
                 .map(preset -> new SnapshotPresetDto(preset.getLocalId(), preset.getTitle(), preset.getColor(),
@@ -169,6 +169,7 @@ public class SnapshotService {
                     .endAt(parseInstant(event.end(), "events[" + index + "].end"))
                     .locked(Boolean.TRUE.equals(event.locked()))
                     .trip(Boolean.TRUE.equals(event.trip()))
+                    .busy(Boolean.TRUE.equals(event.busy()))
                     .build());
         });
         return result;

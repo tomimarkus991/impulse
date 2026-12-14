@@ -110,7 +110,7 @@ export const StreakCard = ({
   workoutStarts: string[];
   /** Sick and injured days pause the streak */
   illness: Outcome[];
-  /** yyyy-MM-dd trip days, which pause the streak too */
+  /** yyyy-MM-dd trip and busy days, which pause the streak too */
   away?: ReadonlySet<string>;
   now: Date;
   /** The record run's first and last Mondays, to show it in the heatmap */

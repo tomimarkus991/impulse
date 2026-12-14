@@ -1,4 +1,5 @@
 import { addWeeks, format, isToday } from "date-fns";
+import type { SessionTime } from "../../../db/workouts";
 import React, { useEffect, useMemo, useRef } from "react";
 import { LayoutChangeEvent, Pressable, ScrollViewInstance, View } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
@@ -26,7 +27,7 @@ interface Props {
   active: boolean;
   setSelectedEvent: (event: SelectEvent) => void;
   templateCounts: Map<number, number>;
-  durations: Map<number, number>;
+  durations: Map<number, SessionTime>;
   /** eventId → metres of a finished session's runs and rides */
   distances: Map<number, number>;
   notes: Map<number, string>;
@@ -144,6 +145,9 @@ export const WeekPage = React.memo(
                     )}
                     {logDays.get(ymd(day))!.massage && (
                       <Icon name="massage" size={18} accessibilityLabel="Massage logged" />
+                    )}
+                    {logDays.get(ymd(day))!.unwell && (
+                      <Icon name="unwell" size={18} accessibilityLabel="Unwell logged" />
                     )}
                   </View>
                 )}

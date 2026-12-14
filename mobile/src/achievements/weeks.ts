@@ -36,7 +36,7 @@ export type JudgedWeek = { weekStart: Date; weekEnd: Date; ok: boolean };
 
 /**
  * Spec 3.3: ended Monday–Sunday weeks that have planned training days, oldest first. A week is
- * ok when every training day finished, or was sick or injured, or fell on a trip (`away`,
+ * ok when every training day finished, or was sick or injured, or fell on a trip or busy day (`away`,
  * yyyy-MM-dd). Rest days don't count either way.
  */
 export const noGapWeeks = (

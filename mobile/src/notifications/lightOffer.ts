@@ -70,7 +70,8 @@ export type LightOfferPlan = {
  * workout yet (`usedEventIds`: events with any workout, started, done or skipped), at the usual
  * start on that weekday + 2 h (14:00 without history), and never before the event's own start
  * + 2 h, so it can't call a later workout "still waiting". Times already gone are left out.
- * Days in `trips` (yyyy-MM-dd) are marked, for a quick-workout suggestion instead.
+ * Days in `trips` (yyyy-MM-dd) are marked, for a quick-workout suggestion instead. Days in
+ * `busy` (yyyy-MM-dd) get no offer at all.
  */
 export const planLightOffers = (
   events: SelectEvent[],
@@ -78,7 +79,8 @@ export const planLightOffers = (
   usedEventIds: Set<number>,
   starts: Date[],
   now: Date,
-  trips: Set<string> = new Set()
+  trips: Set<string> = new Set(),
+  busy: Set<string> = new Set()
 ): LightOfferPlan[] => {
   const from = startOfDay(now);
   const to = addDays(from, LIGHT_OFFER_DAYS);
@@ -87,7 +89,7 @@ export const planLightOffers = (
     const start = new Date(event.start);
     if (isBefore(start, from) || !isBefore(start, to) || usedEventIds.has(event.id)) continue;
     const key = format(start, "yyyy-MM-dd");
-    if (byDay.has(key)) continue;
+    if (byDay.has(key) || busy.has(key)) continue;
     const preset = resolveEventPreset(event, presets);
     if (!preset) continue;
     const date = offerTime(startOfDay(start), starts, addMinutes(start, OFFER_DELAY_MIN));

@@ -24,22 +24,45 @@ export const hasWorkoutsForPreset = async (presetId: number) =>
       .limit(1)
   ).length > 0;
 
-/** eventId → minutes each finished session took, for the week view's "✓ Done · 52 min". */
-export const loadFinishedDurations = async () => {
+/**
+ * A session's minutes once finished (null while it runs), and its start when it was logged live
+ * in the app
+ */
+export type SessionTime = { minutes: number | null; startedAt: string | null };
+
+/**
+ * eventId → how long each finished session took and, for one logged live in the app, when it
+ * started (a typed-in one's times aren't real), for the week view's "✓ Done · 18:30 · 52 min".
+ * A running session has only its start: "In progress · since 18:30".
+ */
+export const loadSessionTimes = async () => {
   const rows = await db
     .select({
       eventId: workoutsTable.eventId,
       startedAt: workoutsTable.startedAt,
       finishedAt: workoutsTable.finishedAt,
       pausedMs: workoutsTable.pausedMs,
+      source: workoutsTable.source,
+      status: workoutsTable.status,
     })
     .from(workoutsTable)
-    .where(and(eq(workoutsTable.status, "finished"), isNotNull(workoutsTable.eventId)));
+    .where(
+      and(inArray(workoutsTable.status, ["finished", "active"]), isNotNull(workoutsTable.eventId))
+    );
 
-  const result = new Map<number, number>();
+  const result = new Map<number, SessionTime>();
   for (const r of rows) {
+    if (r.status === "active") {
+      if (r.source === "app")
+        result.set(r.eventId as number, { minutes: null, startedAt: r.startedAt });
+      continue;
+    }
     const minutes = workoutMinutes(r.startedAt, r.finishedAt, r.pausedMs);
-    if (minutes != null) result.set(r.eventId as number, minutes);
+    if (minutes != null)
+      result.set(r.eventId as number, {
+        minutes,
+        startedAt: r.source === "app" ? r.startedAt : null,
+      });
   }
   return result;
 };

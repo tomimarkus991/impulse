@@ -13,6 +13,7 @@ const event = (id: number, start: Date, title = "Push"): SelectEvent => ({
   title,
   presetId: null,
   trip: false,
+  busy: false,
 });
 
 const local = (m: number, d: number, h = 12) => new Date(2026, m - 1, d, h);

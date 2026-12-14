@@ -11,7 +11,9 @@ import { ScrollView } from "react-native-gesture-handler";
 import { SelectEvent } from "../../db/types";
 import { useEvent } from "../../hooks/EventContext";
 import { useBodyLogDays } from "../../hooks/useBodyLogDays";
+import { useEndPick } from "../../hooks/EndPickContext";
 import { eventDays } from "../../utils/eventSpan";
+import { pickPreview } from "./endPickPreview";
 import { CalendarWeek } from "./CalendarWeek";
 import { onCalendarScroll } from "./calendarScroll";
 
@@ -34,10 +36,19 @@ export const MonthPage = React.memo(({ anchorMonth, monthIndex, setSelectedEvent
       }),
     [month]
   );
-  const spans = useMemo(() => [...events.values()].flat().filter(e => eventDays(e) > 1), [events]);
-  const logDays = useBodyLogDays(
+  const loadedSpans = useMemo(
+    () => [...events.values()].flat().filter(e => eventDays(e) > 1),
+    [events]
+  );
+  const loadedLogDays = useBodyLogDays(
     weekStartDates[0],
     endOfWeek(weekStartDates[weekStartDates.length - 1])
+  );
+  // While a period's last day is picked, it shows as it would be saved
+  const pick = useEndPick()?.pick ?? null;
+  const { spans, logDays } = useMemo(
+    () => pickPreview(pick, loadedSpans, loadedLogDays),
+    [pick, loadedSpans, loadedLogDays]
   );
 
   return (
@@ -47,6 +58,8 @@ export const MonthPage = React.memo(({ anchorMonth, monthIndex, setSelectedEvent
       // Tells the "added" toast whether the month is scrolled to its last week
       onScroll={onCalendarScroll}
       scrollEventThrottle={100}
+      // Room for the picking bar over the last week
+      contentContainerStyle={pick ? { paddingBottom: 110 } : undefined}
     >
       {weekStartDates.map((weekStartDate, i) => (
         <CalendarWeek

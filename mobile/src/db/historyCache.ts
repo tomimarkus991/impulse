@@ -1,7 +1,7 @@
 import { cachedUntilChange } from "./dataVersion";
 import { loadEquipment } from "./equipment";
 import { loadExercises } from "./exercises";
-import { loadTripDays } from "./events";
+import { loadPausedDays } from "./events";
 import {
   loadFirstWorkoutAt,
   loadIllness,
@@ -21,4 +21,4 @@ export const cachedIllness = cachedUntilChange(loadIllness);
 export const cachedFirstWorkoutAt = cachedUntilChange(loadFirstWorkoutAt);
 export const cachedWorkoutDays = cachedUntilChange(loadWorkoutDays);
 export const cachedTimerCredits = cachedUntilChange(loadTimerCredits);
-export const cachedTripDays = cachedUntilChange(loadTripDays);
+export const cachedPausedDays = cachedUntilChange(loadPausedDays);

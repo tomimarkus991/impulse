@@ -15,7 +15,8 @@ import { loadTemplateCounts } from "../../../db/templates";
 import { SelectEvent } from "../../../db/types";
 import {
   loadFinishedDistances,
-  loadFinishedDurations,
+  loadSessionTimes,
+  type SessionTime,
   loadOutcomeNotes,
 } from "../../../db/workouts";
 import { useEvent } from "../../../hooks/EventContext";
@@ -73,7 +74,7 @@ export const WeekPager = ({
   const index = useSharedValue(weekIndex);
   const offset = useSharedValue(-weekIndex * width);
   const [templateCounts, setTemplateCounts] = useState<Map<number, number>>(new Map());
-  const [durations, setDurations] = useState<Map<number, number>>(new Map());
+  const [durations, setDurations] = useState<Map<number, SessionTime>>(new Map());
   const [distances, setDistances] = useState<Map<number, number>>(new Map());
   const [notes, setNotes] = useState<Map<number, string>>(new Map());
 
@@ -81,7 +82,7 @@ export const WeekPager = ({
   useFocusEffect(
     useCallback(() => {
       loadTemplateCounts().then(setTemplateCounts);
-      loadFinishedDurations().then(setDurations);
+      loadSessionTimes().then(setDurations);
       loadFinishedDistances().then(setDistances);
       loadOutcomeNotes().then(setNotes);
     }, [workoutStatus, dataVersion])

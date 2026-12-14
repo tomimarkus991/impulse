@@ -20,7 +20,7 @@ export type EvaluateInput = {
   planned: PlannedDay[];
   /** Sick and injured outcomes */
   illness: Outcome[];
-  /** yyyy-MM-dd trip days, where a planned day without a workout isn't missed */
+  /** yyyy-MM-dd trip and busy days, where a planned day without a workout isn't missed */
   away?: ReadonlySet<string>;
   now: Date;
 };

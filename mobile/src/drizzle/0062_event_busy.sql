@@ -1,0 +1,1 @@
+ALTER TABLE `event` ADD `busy` integer DEFAULT false NOT NULL;

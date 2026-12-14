@@ -169,6 +169,7 @@ describe("restoreBackup", () => {
       title: "Push",
       presetId: null,
       trip: false,
+      busy: false,
     };
     await restoreBackup(createBackup([event], [], now));
 

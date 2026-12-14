@@ -26,6 +26,7 @@ const event: SelectEvent = {
   title: "Push",
   presetId: null,
   trip: false,
+  busy: false,
 };
 
 const preset: SelectPreset = {

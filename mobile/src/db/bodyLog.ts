@@ -15,7 +15,12 @@ import type { BodyRow } from "../workout/bodySpots";
 import { entryOfRow, type PainEntry } from "../workout/pain";
 import { newId } from "./ids";
 import { fromYmd, ymd } from "../workout/guardrails/history";
-import { UNWELL_RECENT_DAYS, unwellOffer, type UnwellLog } from "../workout/unwellOffer";
+import {
+  UNWELL_RECENT_DAYS,
+  unwellDays,
+  unwellOffer,
+  type UnwellLog,
+} from "../workout/unwellOffer";
 import { bodyLogTable, painTable, presetsTable, workoutsTable } from "./schema";
 import type { SelectBodyLog } from "./types";
 
@@ -42,10 +47,13 @@ export const saveBodyLog = (draft: BodyLogDraft, id?: string, now = new Date()) 
   const { log, pain } = bodyLogRows(draft, newId, id);
   db.transaction(tx => {
     if (id) {
-      // Editing keeps goneOn when the log stays gone; an ongoing log edited to gone went today
+      // Editing keeps goneOn when the log stays gone; an ongoing log edited to gone went today.
+      // An Unwell log's picked Ended day wins over both
       const old = tx.select().from(bodyLogTable).where(eq(bodyLogTable.id, id)).get();
-      if (old?.status === "gone" && log.status === "gone") log.goneOn = old.goneOn;
-      if (old?.status === "ongoing" && log.status === "gone") log.goneOn = ymd(now);
+      if (log.goneOn == null) {
+        if (old?.status === "gone" && log.status === "gone") log.goneOn = old.goneOn;
+        if (old?.status === "ongoing" && log.status === "gone") log.goneOn = ymd(now);
+      }
       tx.delete(painTable).where(eq(painTable.logId, id)).run();
       tx.delete(bodyLogTable).where(eq(bodyLogTable.id, id)).run();
     }
@@ -56,7 +64,13 @@ export const saveBodyLog = (draft: BodyLogDraft, id?: string, now = new Date()) 
   return log.id;
 };
 
-export type UnwellInput = { date: string; severity: Severity; status: BodyLogStatus };
+export type UnwellInput = {
+  date: string;
+  severity: Severity;
+  status: BodyLogStatus;
+  /** The day it went (yyyy-MM-dd) when gone and picked; else as saveBodyLog decides */
+  goneOn?: string | null;
+};
 
 /** Saves feeling unwell, into the ongoing Unwell log when there is one, so there is never a second */
 export const saveUnwell = (u: UnwellInput, now = new Date()) => {
@@ -75,6 +89,7 @@ export const saveUnwell = (u: UnwellInput, now = new Date()) => {
       status: u.status,
       lasted: null,
       severity: u.severity,
+      goneOn: u.goneOn,
     },
     open?.id,
     now
@@ -136,23 +151,38 @@ export const loadOngoing = async (date?: string) =>
 export const loadBodyLog = async (id: string) =>
   (await withSpots(await db.select().from(bodyLogTable).where(eq(bodyLogTable.id, id))))[0] ?? null;
 
-/** What the calendar marks on a day: a plaster for pain or feeling off, hands for a massage; Unwell marks event pills instead (loadUnwellLogs) */
-export type BodyLogMark = { pain: boolean; massage: boolean };
+/** What the calendar marks on a day: a plaster for pain or feeling off, hands for a massage, a blanket for Unwell */
+export type BodyLogMark = { pain: boolean; massage: boolean; unwell: boolean };
 
-/** Days in [from, to] a log started on, with the marks the calendar shows for them */
-export const loadBodyLogDates = async (from: string, to: string) => {
-  const rows = await db
-    .selectDistinct({ date: bodyLogTable.date, kind: bodyLogTable.kind })
-    .from(bodyLogTable)
-    .where(and(gte(bodyLogTable.date, from), lte(bodyLogTable.date, to)));
+/**
+ * Days in [from, to] with a mark: the day a pain or massage log started on, and every day an
+ * Unwell log covers (until it went, or today while it is still there)
+ */
+export const loadBodyLogDates = async (from: string, to: string, now = new Date()) => {
+  const [rows, unwell] = await Promise.all([
+    db
+      .selectDistinct({ date: bodyLogTable.date, kind: bodyLogTable.kind })
+      .from(bodyLogTable)
+      .where(
+        and(
+          gte(bodyLogTable.date, from),
+          lte(bodyLogTable.date, to),
+          ne(bodyLogTable.kind, "unwell")
+        )
+      ),
+    loadUnwellLogs(),
+  ]);
   const marks = new Map<string, BodyLogMark>();
+  const markOf = (day: string) => {
+    const mark = marks.get(day) ?? { pain: false, massage: false, unwell: false };
+    marks.set(day, mark);
+    return mark;
+  };
   for (const r of rows) {
-    const mark = marks.get(r.date) ?? { pain: false, massage: false };
-    if (r.kind === "unwell") continue;
-    if (r.kind === "massage") mark.massage = true;
-    else mark.pain = true;
-    marks.set(r.date, mark);
+    if (r.kind === "massage") markOf(r.date).massage = true;
+    else markOf(r.date).pain = true;
   }
+  for (const day of unwellDays(unwell, from, to, now)) markOf(day).unwell = true;
   return marks;
 };
 

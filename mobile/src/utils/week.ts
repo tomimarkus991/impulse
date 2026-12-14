@@ -88,23 +88,34 @@ export const eventSubline = ({
   exerciseCount,
   note = null,
   distanceM = null,
+  startedAt = null,
 }: {
   status: string | undefined;
   minutes: number | null;
   /** Metres run or ridden, shown before the time: "✓ Done · 5.2 km · 26 min" */
   distanceM?: number | null;
   exerciseCount: number | null;
+  /**
+   * When a workout logged live in the app started, shown first: "✓ Done · 18:30 · 52 min", or
+   * "In progress · since 18:30" while it runs
+   */
+  startedAt?: string | null;
   /** The outcome's note, e.g. why you didn't train */
   note?: string | null;
 }) => {
   if (status === "finished") {
     const parts = [
       "✓ Done",
+      startedAt ? format(new Date(startedAt), "HH:mm") : null,
       distanceM ? `${formatKm(distanceM)} km` : null,
       minutes != null ? `${minutes} min` : null,
     ];
     return parts.filter(Boolean).join(" · ");
   }
+  if (status === "active")
+    return startedAt
+      ? `In progress · since ${format(new Date(startedAt), "HH:mm")}`
+      : "In progress";
   // The card draws a sick or injured icon before this (outcomeIcon)
   if (isOutcome(status)) return outcomeText(status, note);
   if (!exerciseCount) return null;

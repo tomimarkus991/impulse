@@ -15,6 +15,7 @@ const event = (start: Date, title: string, days = 1): SelectEvent => ({
   title,
   presetId: null,
   trip: false,
+  busy: false,
 });
 
 // Local-time constructor (months are 1-based here for readability)

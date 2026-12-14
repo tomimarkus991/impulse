@@ -1,3 +1,4 @@
+import type { SessionTime } from "../../../db/workouts";
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import { SelectEvent } from "../../../db/types";
@@ -5,7 +6,6 @@ import { useEvent } from "../../../hooks/EventContext";
 import { isRestPreset } from "../../../utils/presets";
 import { eventSubline } from "../../../utils/week";
 import { isMissed, outcomeIcon } from "../../../workout/eventOutcome";
-import { ymd } from "../../../workout/guardrails/history";
 import { resolveEventPreset } from "../../../workout/planWorkout";
 import { readinessLevel, withReadinessLabel } from "../../../workout/readiness";
 import { rpeInfo, withRpeLabel } from "../../../workout/rpe";
@@ -26,7 +26,7 @@ interface Props {
   event: SelectEvent;
   isToday: boolean;
   templateCounts: Map<number, number>;
-  durations: Map<number, number>;
+  durations: Map<number, SessionTime>;
   /** eventId → metres of a finished session's runs and rides */
   distances: Map<number, number>;
   /** eventId → outcome note, e.g. why you didn't train */
@@ -47,18 +47,18 @@ export const WeekEventCard = ({
   spanLabel,
   onPress,
 }: Props) => {
-  const { presets, workoutStatus, workoutReadiness, workoutRpe, isUnwellDay } = useEvent();
+  const { presets, workoutStatus, workoutReadiness, workoutRpe } = useEvent();
   const preset = resolveEventPreset(event, presets);
   const exerciseCount = preset ? (templateCounts.get(preset.id) ?? 0) : null;
   const status = workoutStatus.get(event.id);
-  // Sick or injured wins over a day under an Unwell log
-  const icon = outcomeIcon(status) ?? (isUnwellDay(ymd(new Date(event.start))) ? "unwell" : null);
+  const icon = outcomeIcon(status);
   const subline =
     [
       spanLabel,
       eventSubline({
         status,
-        minutes: durations.get(event.id) ?? null,
+        minutes: durations.get(event.id)?.minutes ?? null,
+        startedAt: durations.get(event.id)?.startedAt ?? null,
         distanceM: distances.get(event.id) ?? null,
         exerciseCount,
         note: notes.get(event.id),

@@ -140,8 +140,11 @@ describe("year rows", () => {
     // 29 Dec - 4 Jan: only Jan 1-4 in 2026
     expect(columns[0].cells.map(c => c && c.date.getDate())).toEqual([null, null, null, 1, 2, 3, 4]);
     expect(labels).toEqual([{ x: 0, text: "Jan" }, { x: 54, text: "Feb" }]);
-    // Week of 26 Jan holds 1 Feb but belongs to January (its first day in the year)
-    expect(columns.map(c => c.x)).toEqual([0, 10, 20, 30, 40, 54]);
+    // The week of 26 Jan splits: 26-31 Jan stay under January, Sunday 1 Feb moves past the gap
+    expect(columns.map(c => c.x)).toEqual([0, 10, 20, 30, 40, 54, 64]);
+    expect(columns[4].cells.map(c => c && c.date.getDate())).toEqual([26, 27, 28, 29, 30, 31, null]);
+    expect(columns[5].cells.map(c => c && c.date.getDate())).toEqual([null, null, null, null, null, null, 1]);
+    expect(columns[5].monday).toEqual(columns[4].monday);
   });
 });
 

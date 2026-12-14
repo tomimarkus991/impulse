@@ -7,7 +7,8 @@ import {
   startOfMonth,
 } from "date-fns";
 import { router } from "expo-router";
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { BackHandler } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { AddSheet } from "../../src/components/calendar/addSheet/AddSheet";
 import { EditEventModal } from "../../src/components/calendar/event/EditEventModal";
@@ -18,6 +19,14 @@ import { MonthPager } from "../../src/components/calendar/MonthPager";
 import { DynamicHeader } from "../../src/components/ScrollHeader";
 import { SlidingTabs } from "../../src/components/ui/SlidingTabs";
 import { GoneSheet } from "../../src/components/bodyLog/GoneSheet";
+import { EndPickBar } from "../../src/components/calendar/EndPickBar";
+import {
+  canPick,
+  EndPickContext,
+  type EndPick,
+  type EndPickState,
+} from "../../src/hooks/EndPickContext";
+import { fromYmd } from "../../src/workout/guardrails/history";
 import { SelectEvent } from "../../src/db/types";
 import { useModal } from "../../src/hooks/ModalContext";
 import { useSelect } from "../../src/hooks/SelectContext";
@@ -49,6 +58,9 @@ export default function TabOneScreen() {
   const [tab, setTab] = useState<CalendarView>("week");
   // The log a reminder's "It's gone" button closes
   const [goneId, setGoneId] = useState<string | null>(null);
+  // A period's last day being tapped on the month; the view to go back to after
+  const [pick, setPick] = useState<EndPick | null>(null);
+  const pickedFrom = useRef<CalendarView>("week");
   const { setIsCreateEventModalVisible } = useModal();
   const { setSelectedDate } = useSelect();
 
@@ -63,7 +75,8 @@ export default function TabOneScreen() {
   // The pill moves first; the pager swap (which mounts three weeks or months) waits a frame, so
   // the pill doesn't sit still until the new pages are built
   const changeView = (next: CalendarView) => {
-    if (next === tab) return;
+    // While a last day is picked the calendar stays on the month
+    if (next === tab || pick) return;
     setTab(next);
     requestAnimationFrame(() => {
       if (next === "month") {
@@ -78,74 +91,119 @@ export default function TabOneScreen() {
     });
   };
 
+  // The sheets step aside and the month opens on the period's last day
+  const startPick = (next: EndPick) => {
+    pickedFrom.current = view;
+    const target = differenceInCalendarMonths(fromYmd(next.end), anchorMonth);
+    if (view === "month") monthPager.current?.goTo(target);
+    else {
+      // The month pager mounts on its index, so set it before switching
+      setMonthIndex(target);
+      setTab("month");
+      setView("month");
+    }
+    setPick(next);
+  };
+  const endPick = (done: boolean) => {
+    if (!pick) return;
+    if (done) pick.onDone(pick.end);
+    setPick(null);
+    if (pickedFrom.current === "week") {
+      setTab("week");
+      setView("week");
+    }
+  };
+  const endPickState = useMemo<EndPickState>(
+    () => ({
+      pick,
+      startPick,
+      choose: day => setPick(p => (p && canPick(p, day) ? { ...p, end: day } : p)),
+    }),
+    // startPick reads the current view; it changes with it
+    [pick, view, anchorMonth]
+  );
+
+  // Back leaves the picking without changing the day
+  useEffect(() => {
+    if (!pick) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      endPick(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [pick]);
+
   return (
-    <SafeAreaProvider>
-      <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
-        <DynamicHeader
-          month={currentMonth}
-          title={view === "week" ? weekTitle(currentWeek) : undefined}
-          showWeekdays={view === "month"}
-          onPrev={view === "week" ? () => weekPager.current?.goTo(weekIndex - 1) : undefined}
-          onNext={view === "week" ? () => weekPager.current?.goTo(weekIndex + 1) : undefined}
-          onToday={() =>
-            view === "week"
-              ? weekPager.current?.goTo(differenceInCalendarWeeks(new Date(), anchorWeek, WEEK))
-              : monthPager.current?.goTo(differenceInCalendarMonths(new Date(), anchorMonth))
-          }
-          step={view === "week" ? weekIndex : monthIndex}
-          stripMonth={view === "week" ? monthOfWeek(currentWeek, new Date()) : currentMonth}
-          onPickMonth={m =>
-            view === "week"
-              ? weekPager.current?.goTo(
-                  differenceInCalendarWeeks(weekForMonth(m, new Date()), anchorWeek, WEEK)
-                )
-              : monthPager.current?.goTo(differenceInCalendarMonths(m, anchorMonth))
-          }
-          accessory={
-            <SlidingTabs tone="primary" options={VIEWS} value={tab} onChange={changeView} />
-          }
-        />
-        {view === "week" ? (
-          <WeekPager
-            controlRef={weekPager}
-            anchorWeek={anchorWeek}
-            weekIndex={weekIndex}
-            setWeekIndex={setWeekIndex}
-            setSelectedEvent={setSelectedEvent}
+    <EndPickContext.Provider value={endPickState}>
+      <SafeAreaProvider>
+        <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
+          <DynamicHeader
+            month={currentMonth}
+            title={view === "week" ? weekTitle(currentWeek) : undefined}
+            showWeekdays={view === "month"}
+            onPrev={view === "week" ? () => weekPager.current?.goTo(weekIndex - 1) : undefined}
+            onNext={view === "week" ? () => weekPager.current?.goTo(weekIndex + 1) : undefined}
+            onToday={() =>
+              view === "week"
+                ? weekPager.current?.goTo(differenceInCalendarWeeks(new Date(), anchorWeek, WEEK))
+                : monthPager.current?.goTo(differenceInCalendarMonths(new Date(), anchorMonth))
+            }
+            step={view === "week" ? weekIndex : monthIndex}
+            stripMonth={view === "week" ? monthOfWeek(currentWeek, new Date()) : currentMonth}
+            onPickMonth={m =>
+              view === "week"
+                ? weekPager.current?.goTo(
+                    differenceInCalendarWeeks(weekForMonth(m, new Date()), anchorWeek, WEEK)
+                  )
+                : monthPager.current?.goTo(differenceInCalendarMonths(m, anchorMonth))
+            }
+            accessory={
+              <SlidingTabs tone="primary" options={VIEWS} value={tab} onChange={changeView} />
+            }
           />
-        ) : (
-          <MonthPager
-            controlRef={monthPager}
-            anchorMonth={anchorMonth}
-            monthIndex={monthIndex}
-            setMonthIndex={setMonthIndex}
-            setSelectedEvent={setSelectedEvent}
+          {view === "week" ? (
+            <WeekPager
+              controlRef={weekPager}
+              anchorWeek={anchorWeek}
+              weekIndex={weekIndex}
+              setWeekIndex={setWeekIndex}
+              setSelectedEvent={setSelectedEvent}
+            />
+          ) : (
+            <MonthPager
+              controlRef={monthPager}
+              anchorMonth={anchorMonth}
+              monthIndex={monthIndex}
+              setMonthIndex={setMonthIndex}
+              setSelectedEvent={setSelectedEvent}
+            />
+          )}
+          <EditEventModal selectedEvent={selectedEvent} />
+          <AddSheet />
+          <RestModal />
+          {goneId && <GoneSheet logId={goneId} onClose={() => setGoneId(null)} />}
+          <BodyLogNotificationOpener
+            onGone={id => {
+              router.navigate("/");
+              setGoneId(id);
+            }}
+            // The + Add sheet is a day's sheet and lists its ongoing logs
+            onOpenDay={() => {
+              setSelectedDate(new Date());
+              setIsCreateEventModalVisible(true);
+            }}
           />
-        )}
-        <EditEventModal selectedEvent={selectedEvent} />
-        <AddSheet />
-        <RestModal />
-        {goneId && <GoneSheet logId={goneId} onClose={() => setGoneId(null)} />}
-        <BodyLogNotificationOpener
-          onGone={id => {
-            router.navigate("/");
-            setGoneId(id);
-          }}
-          // The + Add sheet is a day's sheet and lists its ongoing logs
-          onOpenDay={() => {
-            setSelectedDate(new Date());
-            setIsCreateEventModalVisible(true);
-          }}
-        />
-        <TravelOfferNotificationOpener
-          onOpenDay={day => {
-            router.navigate("/");
-            setTab("week");
-            setView("week");
-            setWeekIndex(differenceInCalendarWeeks(day, anchorWeek, WEEK));
-          }}
-        />
-      </SafeAreaView>
-    </SafeAreaProvider>
+          <TravelOfferNotificationOpener
+            onOpenDay={day => {
+              router.navigate("/");
+              setTab("week");
+              setView("week");
+              setWeekIndex(differenceInCalendarWeeks(day, anchorWeek, WEEK));
+            }}
+          />
+          {pick && <EndPickBar pick={pick} onDone={() => endPick(true)} />}
+        </SafeAreaView>
+      </SafeAreaProvider>
+    </EndPickContext.Provider>
   );
 }

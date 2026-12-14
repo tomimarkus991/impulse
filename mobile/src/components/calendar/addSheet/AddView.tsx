@@ -10,8 +10,9 @@ import { DayLogList } from "../../bodyLog/DayLogList";
 import { P } from "../../P";
 import { Lip } from "../../ui/Lip";
 import { RealButton } from "../../ui/RealButton";
-import { EndsStepper } from "../EndsStepper";
-import { TripToggle } from "../TripToggle";
+import { EndsRow } from "../EndsRow";
+import { DayOffToggles } from "../DayOffToggles";
+import type { DayOff } from "../../../workout/trip";
 import { ColorSwatches, inputTextStyle } from "./ColorSwatches";
 import { PresetTile, textColorOn } from "./PresetTile";
 
@@ -28,9 +29,9 @@ interface Props {
   /** Days a typed event lasts, from `date`; 1 is one day */
   spanDays: number;
   onChangeSpanDays: (days: number) => void;
-  /** A typed event marked as a trip: its days don't count as missed */
-  trip: boolean;
-  onChangeTrip: (trip: boolean) => void;
+  /** A typed event marked as a trip or busy: its days don't count as missed */
+  dayOff: DayOff;
+  onChangeDayOff: (dayOff: DayOff) => void;
   addLabel: string | null;
   addColor: string | null;
   onAdd: () => void;
@@ -107,8 +108,8 @@ export const AddView = ({
   onChangeCustomColor,
   spanDays,
   onChangeSpanDays,
-  trip,
-  onChangeTrip,
+  dayOff,
+  onChangeDayOff,
   addLabel,
   addColor,
   onAdd,
@@ -237,8 +238,13 @@ export const AddView = ({
         )}
         {customTitle.trim() !== "" && (
           <>
-            <EndsStepper start={date} days={spanDays} onChange={onChangeSpanDays} />
-            <TripToggle value={trip} days={spanDays} onChange={onChangeTrip} />
+            <EndsRow
+              start={date}
+              days={spanDays}
+              onChange={onChangeSpanDays}
+              mark={{ kind: "bar", title: customTitle.trim(), color: customColor }}
+            />
+            <DayOffToggles value={dayOff} days={spanDays} onChange={onChangeDayOff} />
           </>
         )}
       </View>

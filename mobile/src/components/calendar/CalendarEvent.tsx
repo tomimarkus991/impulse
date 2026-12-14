@@ -6,20 +6,22 @@ import { Lip } from "../ui/Lip";
 import { useEvent } from "../../hooks/EventContext";
 import { isRestPreset } from "../../utils/presets";
 import { isMissed, outcomeIcon, outcomeTag } from "../../workout/eventOutcome";
-import { ymd } from "../../workout/guardrails/history";
 import { resolveEventPreset } from "../../workout/planWorkout";
 import { pillReadiness, withReadinessLabel } from "../../workout/readiness";
 import { pillRpe, rpeInfo, withRpeLabel } from "../../workout/rpe";
 import { Battery } from "../workout/Battery";
 import { P } from "../P";
+import { PillTitle } from "./PillTitle";
 
 interface Props extends SelectEvent {
   onPress: ((event: GestureResponderEvent) => void) | undefined;
+  /** In the week's last column, where marks hanging past the pill's right edge leave the screen */
+  atEdge?: boolean;
 }
 
-export const CalendarEvent = ({ onPress, ...event }: Props) => {
+export const CalendarEvent = ({ onPress, atEdge = false, ...event }: Props) => {
   const { id, color, title } = event;
-  const { workoutStatus, workoutReadiness, workoutRpe, presets, isUnwellDay } = useEvent();
+  const { workoutStatus, workoutReadiness, workoutRpe, presets } = useEvent();
   const textColor = color === "#eab308" ? "#121212" : "#FFFFFF";
   const status = workoutStatus.get(id);
   // Trained days look like planned ones; only a plan that didn't happen is struck through
@@ -31,10 +33,8 @@ export const CalendarEvent = ({ onPress, ...event }: Props) => {
   const readiness = pillReadiness(icon, readinessValue);
   const rpeValue = workoutRpe.get(id);
   const rpe = pillRpe(icon, rpeValue);
-  // A day under an Unwell log shows the blanket; sick or injured wins over it
-  const unwell = !icon && isUnwellDay(ymd(new Date(event.start)));
   // A pill with marks grows a little, so they sit over space instead of over the title
-  const hasMarks = !!icon || unwell || !!readiness || rpe != null;
+  const hasMarks = !!icon || !!readiness || rpe != null;
   return (
     <Pressable
       onPress={onPress}
@@ -56,24 +56,23 @@ export const CalendarEvent = ({ onPress, ...event }: Props) => {
             hasMarks && "pt-2 pb-1"
           )}
         >
-          <P
-            className="text-sm"
-            fontFamily="Rubik-Medium"
+          <PillTitle
+            text={event.trip ? `✈ ${title}` : title}
             style={{ color: textColor, textDecorationLine: missed ? "line-through" : "none" }}
-          >
-            {event.trip ? `✈ ${title}` : title}
-          </P>
+          />
         </Lip>
         {/* One top-right group, read like the week chip: battery, then effort. A sick or injured
             icon takes the same corner, and those days have neither. */}
         {hasMarks && (
           <View
-            className="absolute -top-1.5 -right-1 flex-row items-center"
+            className={clsx(
+              "absolute -top-1.5 flex-row items-center",
+              atEdge ? "right-0" : "-right-1"
+            )}
             style={{ gap: 2 }}
             accessible={false}
           >
             {icon && <Icon name={icon} size={16} />}
-            {unwell && <Icon name="unwell" size={16} accessibilityLabel="Unwell" />}
             {readiness && (
               // A dark backing so the battery reads on any pill colour; below 16px its fill vanishes
               <View style={{ backgroundColor: "#121212", borderRadius: 4, padding: 1.5 }}>

@@ -87,6 +87,13 @@ describe("workoutMinutes", () => {
 });
 
 describe("eventSubline", () => {
+  it("puts an app workout's start time first", () => {
+    const startedAt = new Date(2026, 11, 13, 18, 30).toISOString();
+    expect(eventSubline({ status: "finished", minutes: 52, exerciseCount: 6, startedAt })).toBe(
+      "✓ Done · 18:30 · 52 min"
+    );
+  });
+
   it("shows done with the duration", () => {
     expect(eventSubline({ status: "finished", minutes: 52, exerciseCount: 6 })).toBe(
       "✓ Done · 52 min"
@@ -129,7 +136,18 @@ describe("eventSubline", () => {
     expect(eventSubline({ status: undefined, minutes: null, exerciseCount: 6 })).toBe(
       "6 exercises"
     );
-    expect(eventSubline({ status: "active", minutes: null, exerciseCount: 1 })).toBe("1 exercise");
+  });
+
+  it("says a running workout is in progress, since when for an app workout", () => {
+    expect(
+      eventSubline({
+        status: "active",
+        minutes: null,
+        exerciseCount: 1,
+        startedAt: "2026-12-14T18:30:00",
+      })
+    ).toBe("In progress · since 18:30");
+    expect(eventSubline({ status: "active", minutes: null, exerciseCount: 1 })).toBe("In progress");
   });
 
   it("shows nothing without a template", () => {

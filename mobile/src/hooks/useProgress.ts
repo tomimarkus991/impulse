@@ -7,7 +7,7 @@ import {
   cachedIllness,
   cachedProgressSets,
   cachedTimerCredits,
-  cachedTripDays,
+  cachedPausedDays,
   cachedWorkoutDays,
 } from "../db/historyCache";
 import type { ExerciseKind, LoadStyle } from "../db/types";
@@ -25,7 +25,7 @@ type Raw = {
   exercises: Map<string, ProgressExercise>;
   bands: Map<string, BandInfo>;
   illness: Outcome[];
-  /** yyyy-MM-dd days on a trip, which pause the streak */
+  /** yyyy-MM-dd days on a trip or busy, which pause the streak */
   away: ReadonlySet<string>;
   firstWorkoutAt: string | null;
   /** Every finished workout's start but log results, for the overview */
@@ -54,7 +54,7 @@ export const useProgress = () => {
         cachedFirstWorkoutAt(),
         cachedWorkoutDays(),
         cachedTimerCredits(),
-        cachedTripDays(),
+        cachedPausedDays(),
       ]).then(loaded => {
         if (!live) return;
         if (loaded.length === last.current.length && loaded.every((v, i) => v === last.current[i]))

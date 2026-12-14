@@ -14,7 +14,8 @@ import {
   saveUnwell,
 } from "../bodyLog";
 import { loadDayPain, saveDayPain } from "../pain";
-import { painTable, presetsTable, workoutsTable } from "../schema";
+import { eq } from "drizzle-orm";
+import { bodyLogTable, painTable, presetsTable, workoutsTable } from "../schema";
 import type { BodyLogDraft } from "../../workout/bodyLog";
 
 // The app's database, swapped for an in-memory one with every migration run
@@ -146,7 +147,7 @@ describe("body log db", () => {
   it("lists the dates with a log", async () => {
     saveBodyLog(draft({ date: "2026-08-15" }));
     const dates = await loadBodyLogDates("2026-08-01", "2026-08-31");
-    expect(dates.get("2026-08-15")).toEqual({ pain: true, massage: false });
+    expect(dates.get("2026-08-15")).toEqual({ pain: true, massage: false, unwell: false });
     expect(dates.has("2026-09-09")).toBe(false);
   });
 
@@ -155,8 +156,8 @@ describe("body log db", () => {
     saveBodyLog(draft({ date: "2026-08-21", kind: "massage", status: "gone", cause: null }));
     saveBodyLog(draft({ date: "2026-08-21" }));
     const dates = await loadBodyLogDates("2026-08-01", "2026-08-31");
-    expect(dates.get("2026-08-20")).toEqual({ pain: false, massage: true });
-    expect(dates.get("2026-08-21")).toEqual({ pain: true, massage: true });
+    expect(dates.get("2026-08-20")).toEqual({ pain: false, massage: true, unwell: false });
+    expect(dates.get("2026-08-21")).toEqual({ pain: true, massage: true, unwell: false });
   });
 
   it("tells listeners after save, gone and delete", () => {
@@ -230,10 +231,36 @@ describe("body log db", () => {
     deleteBodyLog(third);
   });
 
-  it("leaves Unwell out of the calendar's plaster and hands", async () => {
+  it("marks every day of an Unwell period with the blanket, until the picked end", async () => {
+    const id = saveUnwell({
+      date: "2026-08-03",
+      severity: "sick",
+      status: "gone",
+      goneOn: "2026-08-06",
+    });
+    const dates = await loadBodyLogDates("2026-08-01", "2026-08-31");
+    expect([...dates].filter(([, m]) => m.unwell).map(([d]) => d)).toEqual([
+      "2026-08-03",
+      "2026-08-04",
+      "2026-08-05",
+      "2026-08-06",
+    ]);
+    deleteBodyLog(id);
+  });
+
+  it("ends an ongoing Unwell log on the picked day, not today", () => {
+    const now = new Date(2026, 11, 13, 9);
+    const id = saveUnwell({ date: "2026-08-03", severity: "sick", status: "ongoing" }, now);
+    saveUnwell({ date: "2026-08-03", severity: "sick", status: "gone", goneOn: "2026-08-06" }, now);
+    const [log] = db.select().from(bodyLogTable).where(eq(bodyLogTable.id, id)).all();
+    expect(log.goneOn).toBe("2026-08-06");
+    deleteBodyLog(id);
+  });
+
+  it("marks the day an Unwell log starts with the blanket only", async () => {
     const id = saveUnwell({ date: "2026-06-05", severity: "sick", status: "gone" });
     const dates = await loadBodyLogDates("2026-06-01", "2026-06-30");
-    expect(dates.has("2026-06-05")).toBe(false);
+    expect(dates.get("2026-06-05")).toEqual({ pain: false, massage: false, unwell: true });
     deleteBodyLog(id);
   });
 

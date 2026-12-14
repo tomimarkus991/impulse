@@ -20,6 +20,7 @@ import { inputTextStyle } from "../calendar/addSheet/ColorSwatches";
 import { P } from "../P";
 import { RealButton } from "../ui/RealButton";
 import { Sheet } from "../ui/Sheet";
+import { useEndPick } from "../../hooks/EndPickContext";
 import { SlidingTabs } from "../ui/SlidingTabs";
 import { PainPicker } from "../workout/PainPicker";
 import { Chips } from "./Chips";
@@ -51,6 +52,7 @@ export const BodyLogSheet = ({
   onSaved?: () => void;
 }) => {
   const log = editing?.log;
+  const endPick = useEndPick();
   const kind = (log?.kind as BodyLogKind | undefined) ?? initialKind;
   const [spots, setSpots] = useState<PainEntry[]>(editing?.spots ?? []);
   const [cause, setCause] = useState<Cause | null>((log?.cause as Cause | null) ?? null);
@@ -99,7 +101,8 @@ export const BodyLogSheet = ({
   };
 
   return (
-    <Sheet visible onClose={onClose}>
+    // Steps aside while Ended's day is tapped on the month
+    <Sheet visible={!endPick?.pick} onClose={onClose}>
       <P className="text-xl" fontFamily="Rubik-SemiBold" accessibilityRole="header">
         {bodyLogTitle(kind, log?.date ?? date, new Date())}
       </P>

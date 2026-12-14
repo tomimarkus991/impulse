@@ -12,7 +12,8 @@ const isSameEvent = (a: SelectEvent, b: SelectEvent) =>
   a.locked === b.locked &&
   a.start === b.start &&
   a.end === b.end &&
-  a.trip === b.trip;
+  a.trip === b.trip &&
+  a.busy === b.busy;
 
 const isSameDay = (a: SelectEvent[], b: SelectEvent[]) =>
   a.length === b.length && a.every((event, i) => isSameEvent(event, b[i]));

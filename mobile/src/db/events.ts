@@ -1,6 +1,6 @@
 import { format } from "date-fns";
-import { eq } from "drizzle-orm";
-import { tripDays } from "../workout/trip";
+import { eq, or } from "drizzle-orm";
+import { busyDays, pausedDays, tripDays } from "../workout/trip";
 import { db } from "../../app/_layout";
 import { eventsTable, workoutsTable } from "./schema";
 
@@ -33,3 +33,20 @@ export const loadTripDays = async (): Promise<Set<string>> =>
       .from(eventsTable)
       .where(eq(eventsTable.trip, true))
   );
+
+const flaggedEvents = () =>
+  db
+    .select({
+      start: eventsTable.start,
+      end: eventsTable.end,
+      trip: eventsTable.trip,
+      busy: eventsTable.busy,
+    })
+    .from(eventsTable)
+    .where(or(eq(eventsTable.trip, true), eq(eventsTable.busy, true)));
+
+/** The yyyy-MM-dd days covered by busy events, which get no workout nudges. */
+export const loadBusyDays = async (): Promise<Set<string>> => busyDays(await flaggedEvents());
+
+/** The yyyy-MM-dd days on a trip or busy, which don't count as missed or break a streak. */
+export const loadPausedDays = async (): Promise<Set<string>> => pausedDays(await flaggedEvents());

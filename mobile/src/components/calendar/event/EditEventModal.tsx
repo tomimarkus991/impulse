@@ -38,8 +38,10 @@ import { HeroBackdrop, HeroIconButton } from "../../presets/PresetHero";
 import { RealButton } from "../../ui/RealButton";
 import { ColorPicker } from "../ColorPicker";
 import { RoutinePreview } from "./RoutinePreview";
-import { EndsStepper } from "../EndsStepper";
-import { TripToggle } from "../TripToggle";
+import { EndsRow } from "../EndsRow";
+import { useEndPick } from "../../../hooks/EndPickContext";
+import { DayOffToggles } from "../DayOffToggles";
+import { dayOffFlags, dayOffOf, type DayOff } from "../../../workout/trip";
 import { eventDays, spanCaption, spanEnd } from "../../../utils/eventSpan";
 import { useEvent } from "../../../hooks/EventContext";
 import { onDataChanged } from "../../../data/onDataChanged";
@@ -116,6 +118,7 @@ interface Props {
 export const EditEventModal = ({ selectedEvent }: Props) => {
   const { isEditEventModalVisible, setIsEditEventModalVisible, setIsColorPickerModalVisible } =
     useModal();
+  const endPick = useEndPick();
   const { events, setEvents, presets, workoutStatus, reloadWorkoutStatus } = useEvent();
   const [workout, setWorkout] = useState<SelectWorkout | null>(null);
   const [canStart, setCanStart] = useState(false);
@@ -201,9 +204,17 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
     closeModal();
   };
 
+  // A workout logged live in the app has real times: "Today · Sun 13 Dec · 18:30–19:22"
+  const done =
+    workout?.status === "finished" &&
+    workout.source === "app" &&
+    workout.startedAt &&
+    workout.finishedAt
+      ? ` · ${format(new Date(workout.startedAt), "HH:mm")}–${format(new Date(workout.finishedAt), "HH:mm")}`
+      : "";
   const dateLabel = multiDay
     ? spanCaption(new Date(start), days)
-    : `${isToday(start) ? "Today · " : ""}${format(start, "EEE d MMM")}`;
+    : `${isToday(start) ? "Today · " : ""}${format(start, "EEE d MMM")}${done}`;
 
   const changeDays = async (next: number) => {
     const end = spanEnd(new Date(event.start), next).toISOString();
@@ -212,9 +223,10 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
     onDataChanged();
   };
 
-  const changeTrip = async (trip: boolean) => {
-    updateEvent({ trip });
-    await db.update(eventsTable).set({ trip }).where(eq(eventsTable.id, id));
+  const changeDayOff = async (dayOff: DayOff) => {
+    const flags = dayOffFlags(dayOff);
+    updateEvent(flags);
+    await db.update(eventsTable).set(flags).where(eq(eventsTable.id, id));
     onDataChanged();
   };
 
@@ -226,7 +238,8 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
 
   return (
     <Sheet
-      visible={isEditEventModalVisible}
+      // Steps aside while the last day is tapped on the month
+      visible={isEditEventModalVisible && !endPick?.pick}
       onClose={closeModal}
       // Only mounted while open: an empty overlay would still swallow taps on the sheet
       overlay={
@@ -372,8 +385,13 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
         )}
         {!preset && !workout && (
           <>
-            <EndsStepper start={new Date(event.start)} days={days} onChange={changeDays} />
-            <TripToggle value={event.trip} days={days} onChange={changeTrip} />
+            <EndsRow
+              start={new Date(event.start)}
+              days={days}
+              onChange={changeDays}
+              mark={{ kind: "bar", title: event.title, color: event.color, eventId: id }}
+            />
+            <DayOffToggles value={dayOffOf(event)} days={days} onChange={changeDayOff} />
           </>
         )}
         {!workout && rest && !multiDay && (

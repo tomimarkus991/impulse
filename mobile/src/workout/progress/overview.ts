@@ -82,7 +82,7 @@ export const heatmap = (
 /** Mondays (week keys) of weeks with a day off sick or injured. */
 export const illWeeks = (outcomes: Outcome[]) => new Set([...illDays(outcomes).keys()].map(k => weekKey(new Date(`${k}T12:00:00`))));
 
-/** Mondays (yyyy-MM-dd) of the weeks that hold a trip day (yyyy-MM-dd). */
+/** Mondays (yyyy-MM-dd) of the weeks that hold a trip or busy day (yyyy-MM-dd). */
 export const awayWeeks = (away: ReadonlySet<string>) =>
   new Set([...away].map(k => weekKey(new Date(`${k}T12:00:00`))));
 
@@ -90,7 +90,7 @@ export const awayWeeks = (away: ReadonlySet<string>) =>
  * Weekly streaks: weeks in a row with at least `min` workouts. A week with a day off sick or
  * injured pauses a streak instead of breaking it (it doesn't add to it either), so nobody has to
  * train hurt or fake a log to keep one. The current streak runs back from this week, or from last
- * week while this week hasn't reached `min` yet. A week with a trip day (`away`, yyyy-MM-dd) pauses
+ * week while this week hasn't reached `min` yet. A week with a trip or busy day (`away`, yyyy-MM-dd) pauses
  * a streak the same way.
  */
 export const weekStreaks = (
@@ -213,7 +213,8 @@ export type YearColumn = {
 
 /**
  * One year's days as week columns, Monday on top, with a gap before each new month and the
- * month's name under it ("months apart"). A column belongs to the month of its first day in the year.
+ * month's name under it ("months apart"). A week that crosses into a new month splits in two:
+ * each part sits under its own month, and every day keeps its weekday row.
  */
 export const yearLayout = (days: HeatDay[], year: number, step: number, monthGap: number) => {
   const byDay = new Map(days.filter(d => d.date.getFullYear() === year).map(d => [dayKey(d.date), d]));
@@ -223,17 +224,18 @@ export const yearLayout = (days: HeatDay[], year: number, step: number, monthGap
   let month = -1;
   const last = new Date(year, 11, 31, 12);
   for (let monday = startOfWeek(new Date(year, 0, 1, 12), { weekStartsOn: 1 }); monday <= last; monday = addDays(monday, 7)) {
-    const cells = Array.from({ length: 7 }, (_, i) => byDay.get(dayKey(addDays(monday, i))) ?? null);
-    const first = cells.find(c => c != null);
-    if (!first) continue;
-    const m = first.date.getMonth();
-    if (m !== month) {
-      if (month !== -1) x += monthGap;
-      labels.push({ x, text: format(first.date, "MMM") });
-      month = m;
+    const week = Array.from({ length: 7 }, (_, i) => byDay.get(dayKey(addDays(monday, i))) ?? null);
+    const months = [...new Set(week.flatMap(c => (c ? [c.date.getMonth()] : [])))];
+    for (const m of months) {
+      const cells = week.map(c => (c && c.date.getMonth() === m ? c : null));
+      if (m !== month) {
+        if (month !== -1) x += monthGap;
+        labels.push({ x, text: format(cells.find(c => c != null)!.date, "MMM") });
+        month = m;
+      }
+      columns.push({ x, monday, cells });
+      x += step;
     }
-    columns.push({ x, monday, cells });
-    x += step;
   }
   /** `width` runs to the end of the last column's step, gap included */
   return { columns, labels, width: x };

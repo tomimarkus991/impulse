@@ -89,6 +89,8 @@ export type BodyLogDraft = {
   lasted: Lasted | null;
   /** A massage's; dropped for pain and feels off */
   massageType?: MassageType | null;
+  /** The day a gone Unwell log went (yyyy-MM-dd), when it was picked; dropped for other kinds */
+  goneOn?: string | null;
   /** A massage's 1–5; dropped for pain and feels off */
   intensity?: number | null;
   /** An Unwell log's; dropped for every other kind */
@@ -117,7 +119,7 @@ export const bodyLogRows = (
       note: d.note.trim() || null,
       status,
       lasted: status === "gone" && !massage ? d.lasted : null,
-      goneOn: null,
+      goneOn: unwell && status === "gone" ? (d.goneOn ?? null) : null,
       massageType: massage ? (d.massageType ?? null) : null,
       intensity: massage ? (d.intensity ?? null) : null,
       severity: unwell ? (d.severity ?? null) : null,

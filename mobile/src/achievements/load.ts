@@ -4,7 +4,7 @@ import {
   cachedExercises,
   cachedIllness,
   cachedProgressSets,
-  cachedTripDays,
+  cachedPausedDays,
 } from "../db/historyCache";
 import { loadGoals } from "../db/goals";
 import { loadPresets } from "../db/presets";
@@ -25,7 +25,7 @@ export const loadAchievements = async (now = new Date()) => {
       loadPresets(),
       cachedIllness(),
       loadGoals(),
-      cachedTripDays(),
+      cachedPausedDays(),
     ]);
   const bands = new Map(
     equipment.map(b => [

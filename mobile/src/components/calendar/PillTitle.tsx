@@ -1,0 +1,53 @@
+import React, { useState } from "react";
+import { Text, View, type TextStyle } from "react-native";
+import { P } from "../P";
+
+const SIZE = 14;
+const LINE = 20;
+/** A word up to this much wider than the pill shrinks to fit instead of breaking */
+const SHRINK_UP_TO = 1.15;
+
+/** How a title whose widest word is `widest` px sits in `room` px: its scale and hyphens. */
+export const fitTitle = (widest: number, room: number) => {
+  if (widest <= room) return { scale: 1, hyphens: false };
+  if (widest <= room * SHRINK_UP_TO) return { scale: room / widest, hyphens: false };
+  return { scale: 1, hyphens: true };
+};
+
+/**
+ * A month pill's title. It wraps between words; a word a letter or so too wide for the pill
+ * shrinks the title to fit, and a longer one breaks with a hyphen ("swim-ming", Android only).
+ */
+export const PillTitle = ({ text, style }: { text: string; style: TextStyle }) => {
+  const [room, setRoom] = useState(0);
+  const [widest, setWidest] = useState(0);
+  const { scale, hyphens } = fitTitle(widest, room || Infinity);
+
+  return (
+    <View className="flex-1" onLayout={e => setRoom(e.nativeEvent.layout.width)}>
+      {/* Every word on its own unwrapped line, to read the widest word's width */}
+      <Text
+        accessible={false}
+        importantForAccessibility="no-hide-descendants"
+        pointerEvents="none"
+        onTextLayout={e => setWidest(Math.max(0, ...e.nativeEvent.lines.map(l => l.width)))}
+        style={{
+          position: "absolute",
+          opacity: 0,
+          width: 2000,
+          fontFamily: "Rubik-Medium",
+          fontSize: SIZE,
+        }}
+      >
+        {text.split(/\s+/).join("\n")}
+      </Text>
+      <P
+        fontFamily="Rubik-Medium"
+        android_hyphenationFrequency={hyphens ? "normal" : "none"}
+        style={[style, { fontSize: SIZE * scale, lineHeight: LINE * scale, textAlign: "center" }]}
+      >
+        {text}
+      </P>
+    </View>
+  );
+};

@@ -4,6 +4,7 @@ import {
   mergeOffers,
   unwellLines,
   unwellOffer,
+  unwellDays,
   unwellSpan,
   type UnwellLog,
 } from "../unwellOffer";
@@ -150,5 +151,21 @@ describe("unwellSpan", () => {
     const spans = [{ from: "2026-12-01", to: "2026-12-03" }];
     expect(inSpans(spans, "2026-12-02")).toBe(true);
     expect(inSpans(spans, "2026-12-04")).toBe(false);
+  });
+});
+
+describe("unwellDays", () => {
+  it("lists the covered days inside the range only", () => {
+    const logs = [
+      log({ date: "2026-11-29", status: "gone", goneOn: "2026-12-02" }),
+      log({ date: "2026-12-10", status: "ongoing" }),
+    ];
+    expect([...unwellDays(logs, "2026-12-01", "2026-12-31", today)]).toEqual([
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-10",
+      "2026-12-11",
+      "2026-12-12",
+    ]);
   });
 });

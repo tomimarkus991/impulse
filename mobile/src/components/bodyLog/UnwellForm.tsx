@@ -1,5 +1,5 @@
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { addDays } from "date-fns";
+import { addDays, differenceInCalendarDays } from "date-fns";
 import React, { useState } from "react";
 import { Platform, View } from "react-native";
 import type { UnwellInput } from "../../db/bodyLog";
@@ -17,6 +17,8 @@ import {
   type Since,
 } from "../../workout/bodyLog";
 import { fromYmd, ymd } from "../../workout/guardrails/history";
+import { useEndPick } from "../../hooks/EndPickContext";
+import { EndsRow } from "../calendar/EndsRow";
 import { P } from "../P";
 import { Chips } from "./Chips";
 
@@ -33,12 +35,13 @@ const Label = ({ children }: { children: string }) => (
 
 /**
  * The three Unwell questions and what they make: since when, how bad and whether it is still
- * there. `input` is null until all three are answered. `log` fills them from an existing log.
+ * there, and when it went once gone. `input` is null until all three are answered. `log` fills
+ * them from an existing log.
  * `day` (ymd) is the day being logged, today unless a past calendar day was picked: Since counts
  * back from it.
  */
 export const useUnwellDraft = (
-  log?: Pick<SelectBodyLog, "date" | "severity" | "status">,
+  log?: Pick<SelectBodyLog, "date" | "severity" | "status" | "goneOn">,
   day: string = ymd(new Date())
 ) => {
   const past = day < ymd(new Date());
@@ -52,12 +55,22 @@ export const useUnwellDraft = (
   const [still, setStill] = useState<Still | null>(
     log ? (log.status === "gone" ? "mostly_gone" : "yes") : past ? "mostly_gone" : "yes"
   );
+  // The Ended day tapped on the month; until then a gone log's own, today for one still there,
+  // else its first day
+  const [endedPick, setEnded] = useState<string | null>(null);
+  const today = ymd(new Date());
+  const date = since ? sinceDate(since, day, earlier) : day;
+  const fallback = log ? (log.status === "gone" ? (log.goneOn ?? log.date) : today) : date;
+  const picked = endedPick ?? fallback;
+  // Never before it started, nor after today
+  const ended = picked < date ? date : picked > today ? today : picked;
   const input: UnwellInput | null =
     since && severity && still
       ? {
-          date: sinceDate(since, day, earlier),
+          date,
           severity,
           status: (still === "yes" ? "ongoing" : "gone") satisfies BodyLogStatus,
+          ...(still === "mostly_gone" && { goneOn: ended }),
         }
       : null;
   return {
@@ -70,6 +83,9 @@ export const useUnwellDraft = (
     setSeverity,
     still,
     setStill,
+    date,
+    ended,
+    setEnded,
     input,
   };
 };
@@ -79,6 +95,8 @@ export type UnwellDraft = ReturnType<typeof useUnwellDraft>;
 /** Since / How bad / Still feel it?, as teal chips; no body spot */
 export const UnwellForm = ({ draft }: { draft: UnwellDraft }) => {
   const [picking, setPicking] = useState(false);
+  // Ended is tapped on the month calendar, so it shows only where there is one
+  const endPick = useEndPick();
   return (
     <>
       <View className="gap-2">
@@ -136,6 +154,17 @@ export const UnwellForm = ({ draft }: { draft: UnwellDraft }) => {
           onChange={draft.setStill}
         />
       </View>
+      {draft.still === "mostly_gone" && endPick && (
+        <EndsRow
+          label="Ended"
+          start={fromYmd(draft.date)}
+          days={differenceInCalendarDays(fromYmd(draft.ended), fromYmd(draft.date)) + 1}
+          onChange={days => draft.setEnded(ymd(addDays(fromYmd(draft.date), days - 1)))}
+          mark={{ kind: "blanket" }}
+          maxDays={Infinity}
+          maxDate={new Date()}
+        />
+      )}
     </>
   );
 };
