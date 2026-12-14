@@ -230,7 +230,7 @@ const Bubble = ({
             // Lighter than the ring and a little apart from the clock below
             style={{ color: lighten(ringColor), maxWidth: SIZE - 30, marginBottom: 3 }}
           >
-            {resting ? "Rest" : paused ? (pausedLabel ?? "Paused") : title}
+            {resting ? "Rest" : paused ? "Paused" : title}
           </P>
           <P
             className="text-[15px] leading-[18px] text-white"
@@ -244,7 +244,12 @@ const Bubble = ({
             numberOfLines={1}
             style={{ maxWidth: SIZE - 28 }}
           >
-            {resting ? restNext : paused ? "tap to resume" : "still going"}
+            {resting
+              ? restNext
+              : paused
+                ? // "for 1 h 20 min" fits where "Paused 1 h 20 min" up top didn't
+                  (pausedLabel?.replace("Paused", "for") ?? "tap to resume")
+                : "still going"}
           </P>
           {resting && restSet ? (
             <P className="text-[10px] leading-[12px] text-white" fontFamily="Rubik-SemiBold">

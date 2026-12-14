@@ -129,8 +129,8 @@ export const SectionTimesCard = ({
               style={{ borderTopWidth: 1, borderTopColor: "#353534" }}
             >
               <View className="size-2.5 rounded-[3px]" style={{ backgroundColor: "#3a3a39" }} />
-              <P className="flex-1 text-[15px]" style={{ color: DIM }}>
-                {`Paused ${formatPause(p.ms)} · ${format(new Date(p.start), "HH:mm")} – ${format(new Date(p.end), "HH:mm")}`}
+              <P className="flex-1 text-[15px]" style={{ color: DIM }} numberOfLines={1}>
+                {`${formatPause(p.ms)} · ${format(new Date(p.start), "HH:mm")} – ${format(new Date(p.end), "HH:mm")}`}
               </P>
               {rewarmed && i === pauses.length - 1 && (
                 <P className="text-[13px]" fontFamily="Rubik-SemiBold" style={{ color: "#0A84FF" }}>

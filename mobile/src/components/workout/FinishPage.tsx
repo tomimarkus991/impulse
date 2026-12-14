@@ -322,7 +322,10 @@ export const FinishPage = ({
     <View className="relative gap-2" style={{ paddingLeft: 22 }}>
       <View className="absolute bg-[#3a3a39]" style={{ left: 5, top: 16, bottom: 16, width: 2 }} />
       {sortLayout(detail.exercises).map(we => {
-        const skipped = countById.get(we.id)?.status === "skipped";
+        // A re-warm drill never done is left as added, not skipped: it reads as skipped here
+        const skipped =
+          countById.get(we.id)?.status === "skipped" ||
+          (we.rewarm && !we.sets.some(s => !s.skipped));
         const kind = we.exercise.kind as ExerciseKind;
         const today = we.sets.filter(s => !s.skipped).map(toDraft);
         const vs = skipped ? null : vsLastTime(today, lastByWe.get(we.id), kind);

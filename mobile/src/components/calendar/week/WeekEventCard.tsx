@@ -132,66 +132,71 @@ export const WeekEventCard = ({
               </View>
             )}
           </View>
-          {/* One chip holds both: how ready you were, then how hard it was */}
           {(readiness || rpe != null || split) && (
-            <View
-              className="flex-row items-center"
-              style={{
-                backgroundColor: "rgba(0,0,0,0.35)",
-                borderRadius: 8,
-                paddingHorizontal: 6,
-                paddingVertical: 4,
-                gap: 4,
-              }}
-              accessible={false}
-            >
-              {readiness && (
-                <>
-                  <Battery level={readiness} width={20} />
-                  <P className="text-[11px] text-white" fontFamily="Rubik-SemiBold">
-                    {readiness.label}
-                  </P>
-                </>
-              )}
-              {readiness && rpe != null && (
+            // Stacked, so the Split chip takes no width from the subline
+            <View className="items-end" style={{ gap: 4 }}>
+              {/* One chip holds both: how ready you were, then how hard it was */}
+              {(readiness || rpe != null) && (
                 <View
+                  className="flex-row items-center"
                   style={{
-                    width: 1,
-                    height: 12,
-                    marginHorizontal: 3,
-                    backgroundColor: "rgba(255,255,255,0.35)",
+                    backgroundColor: "rgba(0,0,0,0.35)",
+                    borderRadius: 8,
+                    paddingHorizontal: 6,
+                    paddingVertical: 4,
+                    gap: 4,
                   }}
-                />
-              )}
-              {rpe != null && (
-                <>
-                  <P
-                    className="text-[11px]"
-                    fontFamily="Rubik-Bold"
-                    style={{ color: rpeInfo(rpe).color }}
-                  >
-                    {rpe}
-                  </P>
-                  <P className="text-[11px] text-white" fontFamily="Rubik-SemiBold">
-                    {rpeInfo(rpe).word}
-                  </P>
-                </>
-              )}
-              {(readiness || rpe != null) && split && (
-                <View
-                  style={{
-                    width: 1,
-                    height: 12,
-                    marginHorizontal: 3,
-                    backgroundColor: "rgba(255,255,255,0.35)",
-                  }}
-                />
+                  accessible={false}
+                >
+                  {readiness && (
+                    <>
+                      <Battery level={readiness} width={20} />
+                      <P className="text-[11px] text-white" fontFamily="Rubik-SemiBold">
+                        {readiness.label}
+                      </P>
+                    </>
+                  )}
+                  {readiness && rpe != null && (
+                    <View
+                      style={{
+                        width: 1,
+                        height: 12,
+                        marginHorizontal: 3,
+                        backgroundColor: "rgba(255,255,255,0.35)",
+                      }}
+                    />
+                  )}
+                  {rpe != null && (
+                    <>
+                      <P
+                        className="text-[11px]"
+                        fontFamily="Rubik-Bold"
+                        style={{ color: rpeInfo(rpe).color }}
+                      >
+                        {rpe}
+                      </P>
+                      <P className="text-[11px] text-white" fontFamily="Rubik-SemiBold">
+                        {rpeInfo(rpe).word}
+                      </P>
+                    </>
+                  )}
+                </View>
               )}
               {split && (
                 // Paused an hour or more: started in the morning, finished later
-                <P className="text-[11px] text-[#c7c7cc]" fontFamily="Rubik-SemiBold">
-                  Split
-                </P>
+                <View
+                  style={{
+                    backgroundColor: "rgba(0,0,0,0.35)",
+                    borderRadius: 8,
+                    paddingHorizontal: 6,
+                    paddingVertical: 4,
+                  }}
+                  accessible={false}
+                >
+                  <P className="text-[11px] text-[#c7c7cc]" fontFamily="Rubik-SemiBold">
+                    Split
+                  </P>
+                </View>
               )}
             </View>
           )}
