@@ -256,6 +256,28 @@ class SnapshotControllerTest extends IntegrationTest {
                 .andExpect(jsonPath("$.bodyLogs[0].severity").value("coming_down"));
     }
 
+    private static final String V8_LISTS = "\"pain\": [], \"goals\": [], \"guardrailActions\": [], \"bodyLogs\": []";
+
+    @Test
+    void putV9_isAcceptedWithMeasurements() throws Exception {
+        putSnapshot(token, SNAPSHOT_V2.replace("\"version\": 2", "\"version\": 9, " + V8_LISTS
+                + ", \"weighIns\": [{\"id\": \"w1\", \"at\": \"2026-12-14T07:12:00.000Z\", \"kg\": 78.2, \"source\": \"quick\"}]"
+                + ", \"measurementSessions\": [], \"measurements\": []"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get(PATH).header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.version").value(9))
+                .andExpect(jsonPath("$.weighIns[0].kg").value(78.2));
+    }
+
+    @Test
+    void put_rejectsAV9BodyWithoutMeasurements() throws Exception {
+        putSnapshot(token, SNAPSHOT_V2.replace("\"version\": 2", "\"version\": 9, " + V8_LISTS
+                + ", \"weighIns\": [], \"measurementSessions\": []"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("measurements must be an array"));
+    }
+
     @Test
     void put_rejectsAV6BodyWithoutBodyLogs() throws Exception {
         putSnapshot(token, SNAPSHOT_V2.replace("\"version\": 2", "\"version\": 6, \"pain\": [], \"goals\": [], \"guardrailActions\": []"))
@@ -312,9 +334,9 @@ class SnapshotControllerTest extends IntegrationTest {
 
     @Test
     void put_rejectsAWrongVersion() throws Exception {
-        putSnapshot(token, SNAPSHOT.replace("\"version\": 1", "\"version\": 9"))
+        putSnapshot(token, SNAPSHOT.replace("\"version\": 1", "\"version\": 10"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("version must be 1, 2, 3, 4, 5, 6, 7 or 8"));
+                .andExpect(jsonPath("$.error").value("version must be 1, 2, 3, 4, 5, 6, 7, 8 or 9"));
     }
 
     @Test

@@ -109,6 +109,13 @@ public class SnapshotService {
         if (snapshot.version() >= 6 && !body.path("bodyLogs").isArray()) {
             throw new SnapshotValidationException("bodyLogs must be an array");
         }
+        if (snapshot.version() >= 9) {
+            for (String list : List.of("weighIns", "measurementSessions", "measurements")) {
+                if (!body.path(list).isArray()) {
+                    throw new SnapshotValidationException(list + " must be an array");
+                }
+            }
+        }
         return snapshot;
     }
 
