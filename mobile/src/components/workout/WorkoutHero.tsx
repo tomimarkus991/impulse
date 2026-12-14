@@ -15,6 +15,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatClock } from "../../workout/formatClock";
+import { formatPause } from "../../workout/pauseSummary";
 import { activeMs, isPaused, WorkoutTiming } from "../../workout/pause";
 import { endRestTimer, extendRestTimer } from "../../workout/restTimerStore";
 import { useRestTimer } from "../../workout/useRestTimer";
@@ -37,6 +38,25 @@ export const useWorkoutClock = (timing: WorkoutTiming) => {
   return formatClock(activeMs(timing, now));
 };
 
+/**
+ * How long the workout has been paused, re-read once a minute (the clock above stands still
+ * while paused); null while running.
+ */
+export const usePausedFor = (pausedAt: string | null) => {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!pausedAt) return;
+    setNow(Date.now());
+    const tick = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(tick);
+  }, [pausedAt]);
+  return pausedAt ? Math.max(0, now - Date.parse(pausedAt)) : null;
+};
+
+/** "Paused 1 h 20 min" once a pause passes a minute; null before that or while running */
+export const pausedForText = (pausedFor: number | null) =>
+  pausedFor != null && pausedFor >= 60_000 ? `Paused ${formatPause(pausedFor)}` : null;
+
 type ClockSource = WorkoutTiming & { status: string };
 
 /**
@@ -45,8 +65,12 @@ type ClockSource = WorkoutTiming & { status: string };
  */
 const useClockText = (workout: ClockSource) => {
   const elapsed = useWorkoutClock(workout);
+  const pausedFor = usePausedFor(workout.status === "active" ? workout.pausedAt : null);
   const isActive = workout.status === "active";
-  if (isActive && isPaused(workout)) return `${elapsed} · Paused`;
+  if (isActive && isPaused(workout)) {
+    const long = pausedForText(pausedFor);
+    return long ? long.replace("Paused ", "Paused · ") : `${elapsed} · Paused`;
+  }
   return isActive || workout.finishedAt ? elapsed : "";
 };
 

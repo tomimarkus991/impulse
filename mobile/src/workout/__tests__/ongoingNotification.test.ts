@@ -1,3 +1,4 @@
+import { format } from "date-fns";
 import { describe, expect, it } from "@jest/globals";
 import { ongoingFor } from "../ongoingNotification";
 
@@ -50,7 +51,7 @@ describe("ongoingFor", () => {
     expect(ongoingFor(paused, "Pull", timer, url, start + 50 * 60_000)).toEqual({
       kind: "paused",
       title: "Pull",
-      text: "Paused · 23:41",
+      text: `Paused since ${format(new Date(paused.pausedAt), "HH:mm")} · 23:41 trained`,
       startedAtMs: start,
       url,
     });

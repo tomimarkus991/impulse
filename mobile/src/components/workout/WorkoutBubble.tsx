@@ -32,7 +32,7 @@ import { isUnfinished } from "../../workout/unfinished";
 import { useRestTimer } from "../../workout/useRestTimer";
 import { P } from "../P";
 import { GlowRing } from "./GlowRing";
-import { useWorkoutClock } from "./WorkoutHero";
+import { pausedForText, usePausedFor, useWorkoutClock } from "./WorkoutHero";
 
 // Roomy enough that the four rest lines inside keep clear of the ring
 const SIZE = 100;
@@ -173,6 +173,7 @@ const Bubble = ({
 
   // Pausing clears the rest timer, so a paused bubble never shows a rest
   const paused = isPaused(workout);
+  const pausedLabel = pausedForText(usePausedFor(paused ? workout.pausedAt : null));
   const resting = !!timer && !paused;
   // Re-checked on every clock tick; past six hours the workout is probably forgotten
   const stale = isUnfinished(workout.startedAt, new Date());
@@ -190,7 +191,7 @@ const Bubble = ({
           resting
             ? `Rest ${formatClock(secondsLeft * 1000)} left, open workout`
             : paused
-              ? `Workout paused at ${clock}, open to resume`
+              ? `Workout ${pausedLabel?.toLowerCase() ?? `paused at ${clock}`}, open to resume`
               : `Workout ${clock}${stale ? ", still running after 6 hours" : ""}, open`
         }
         accessibilityActions={[{ name: "activate" }]}
@@ -229,7 +230,7 @@ const Bubble = ({
             // Lighter than the ring and a little apart from the clock below
             style={{ color: lighten(ringColor), maxWidth: SIZE - 30, marginBottom: 3 }}
           >
-            {resting ? "Rest" : paused ? "Paused" : title}
+            {resting ? "Rest" : paused ? (pausedLabel ?? "Paused") : title}
           </P>
           <P
             className="text-[15px] leading-[18px] text-white"

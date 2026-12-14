@@ -1,3 +1,4 @@
+import { format } from "date-fns";
 import { formatClock } from "./formatClock";
 import { activeMs, clockStartMs, WorkoutTiming } from "./pause";
 
@@ -31,7 +32,10 @@ export const ongoingFor = (
   if (!active) return { kind: "hide" };
   const startedAtMs = clockStartMs(active);
   if (active.pausedAt) {
-    const text = `Paused · ${formatClock(activeMs({ ...active, finishedAt: null }, now))}`;
+    // Set once on pause, so it names when the pause began rather than counting it
+    const since = format(new Date(active.pausedAt), "HH:mm");
+    const trained = formatClock(activeMs({ ...active, finishedAt: null }, now));
+    const text = `Paused since ${since} · ${trained} trained`;
     return { kind: "paused", title, text, startedAtMs, url };
   }
   const endsAtMs = timer ? Date.parse(timer.endsAt) : 0;
