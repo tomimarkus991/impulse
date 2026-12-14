@@ -1471,13 +1471,15 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     );
 
   /** A locked exercise tapped or logged: skip its spot warm-up, which opens it (spec 2.5) */
-  const askSkipWarmup = (we: SessionExercise) => {
-    const lock = locks.get(we.id);
+  const askSkipWarmup = (we: SessionExercise, lock = locks.get(we.id)) => {
     if (!lock) return;
+    const what = lock.drills.includes(we.id)
+      ? `This drill warms up your ${lock.spot}, which is easing back in after pain.`
+      : `${we.exercise.name} is easing your ${lock.spot} back in after pain.`;
     Alert.alert(
       "Skip the warm-up?",
-      `${we.exercise.name} is easing your ${lock.spot} back in after pain. The drills get it ` +
-        "ready; skipping marks the ones left as skipped and opens the exercise.",
+      `${what} The drills get it ready; skipping marks the ones left as skipped and opens the ` +
+        "eased exercises.",
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -1611,13 +1613,20 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         setBumpUndone(we.id);
         reload();
       }),
-    onUndoGuardrail: we =>
-      guard(() =>
+    onUndoGuardrail: we => {
+      // A required drill's Undo would open the lock without asking: it asks to skip instead
+      const g = startByWe.get(we.id)?.g;
+      const lock = g?.drill
+        ? [...locks.values()].find(l => g.actionIds.includes(l.actionId))
+        : undefined;
+      if (lock) return askSkipWarmup(we, lock);
+      return guard(() =>
         confirmUndo(undoScope({ weId: we.id }), () => {
           undoGuardrailOnExercise(we.id);
           reloadGuardrails();
         })
-      ),
+      );
+    },
     onUseTarget: we =>
       guard(() => {
         const t = targetHintOf(we);
