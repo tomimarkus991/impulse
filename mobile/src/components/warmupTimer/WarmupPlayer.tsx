@@ -1,6 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { BackHandler, Pressable, View } from "react-native";
-import Animated, { Easing, FadeIn, FadeOut } from "react-native-reanimated";
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeOut,
+  useAnimatedStyle,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { SelectExercise } from "../../db/types";
 import { Picture } from "../exercises/ExercisePicture";
@@ -11,6 +17,7 @@ import { WARMUP_ORANGE } from "../warmups/ReadyWarmupCard";
 import { ProgressRing } from "./ProgressRing";
 import { clockText, RIGHT_BLUE, sideText } from "./text";
 import { TimerInfoSheet } from "./TimerInfoSheet";
+import { useLiveProgress } from "./useLiveProgress";
 import type { useWarmupTimer } from "./useWarmupTimer";
 
 export { clockText, sideText } from "./text";
@@ -26,9 +33,37 @@ export type WarmupTimerProps = ReturnType<typeof useWarmupTimer> & {
 };
 
 const ease = Easing.out(Easing.cubic);
-const PICTURE = 240;
+
+/** Get ready's number: settles in from a little bigger, fading up (eased, no bounce) */
+const numberIn = () => {
+  "worklet";
+  return {
+    initialValues: { opacity: 0, transform: [{ scale: 1.3 }] },
+    animations: {
+      opacity: withTiming(1, { duration: 220, easing: ease }),
+      transform: [{ scale: withTiming(1, { duration: 320, easing: ease }) }],
+    },
+  };
+};
+/** ...while the one before it shrinks away under it, so the two cross instead of blinking */
+const numberOut = () => {
+  "worklet";
+  return {
+    initialValues: { opacity: 1, transform: [{ scale: 1 }] },
+    animations: {
+      opacity: withTiming(0, { duration: 200, easing: ease }),
+      transform: [{ scale: withTiming(0.7, { duration: 200, easing: ease }) }],
+    },
+  };
+};
 const RING_STROKE = 8;
-const RING = PICTURE + 2 * (RING_STROKE + 6);
+/** The ring's room around the picture */
+const RING_PAD = 2 * (RING_STROKE + 6);
+/** The ring's size where there's room; a short screen shrinks it to fit, down to RING_MIN */
+const RING_MAX = 240 + RING_PAD;
+const RING_MIN = 160;
+/** The gap between the ring and the rest of the middle column (gap-3) */
+const MIDDLE_GAP = 12;
 
 /** A big lipped control with a bigger icon than RealButton's own (⏮ ❚❚ ⏭) */
 const BigControl = ({
@@ -60,7 +95,7 @@ const BigControl = ({
 );
 
 /**
- * The full-screen section timer: ⌄ (to the bar), "MAIN · 3 of 15", the time left and ✕; the
+ * The full-screen section timer: "MAIN · 3 of 15", the time left and ⌄ (to the bar, paused); the
  * exercise's round picture in a ring of the step's time (two halves for a per-side step), ⓘ for
  * its info; the centred name and side; a big countdown with small −5 s / +5 s; ⏮ ❚❚ ⏭; and a Next
  * card with the break length. On a break the middle says Rest. Every resume starts with a
@@ -81,7 +116,8 @@ export const WarmupPlayer = ({
   paused,
   getReady,
   totalLeft,
-  breakSec,
+  sectionProgress,
+  motion,
   finishedSec,
   logged,
   backToList,
@@ -92,11 +128,8 @@ export const WarmupPlayer = ({
   back,
   adjust,
   skip,
-  stop,
-  setBreakSec,
 }: WarmupTimerProps) => {
   const insets = useSafeAreaInsets();
-  const [editBreak, setEditBreak] = useState(false);
   const [info, setInfo] = useState(false);
   const done = finishedSec != null;
   const inBreak = phase === "break";
@@ -109,7 +142,10 @@ export const WarmupPlayer = ({
   const upNext = inBreak ? step : next;
   const upExercise = upNext ? exerciseOf(upNext.exerciseId) : undefined;
   const upDetail = upNext
-    ? [sideText(upNext), upNext.setsTotal > 1 ? `Set ${upNext.setNumber} of ${upNext.setsTotal}` : null]
+    ? [
+        sideText(upNext),
+        upNext.setsTotal > 1 ? `Set ${upNext.setNumber} of ${upNext.setsTotal}` : null,
+      ]
         .filter(Boolean)
         .join(" · ")
     : "";
@@ -121,7 +157,26 @@ export const WarmupPlayer = ({
     return () => sub.remove();
   }, []);
 
-  const progress = done ? 1 : total ? Math.max(0, position - 1) / total : 0;
+  const progress = useLiveProgress({
+    value: done ? 1 : sectionProgress,
+    at: motion.at,
+    rate: done ? 0 : motion.sectionRate,
+  });
+  // A full-width fill scaled from the left: a transform moves by fractions of a pixel, where an
+  // animated width snapped to whole pixels and crept in visible hops
+  const barStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: progress.value }] }));
+
+  // The ring takes what the middle column has left after the name, clock and controls. It only
+  // shrinks during a session, so a longer name or a "Set 2 of 3" line can't make it jump back up.
+  const [middleH, setMiddleH] = useState(0);
+  const [restH, setRestH] = useState(0);
+  const [ring, setRing] = useState(RING_MAX);
+  useEffect(() => {
+    if (!middleH || !restH) return;
+    const fit = Math.max(RING_MIN, Math.min(RING_MAX, Math.floor(middleH - restH - MIDDLE_GAP)));
+    setRing(r => Math.min(r, fit));
+  }, [middleH, restH]);
+  const picture = ring - RING_PAD;
 
   return (
     <Animated.View
@@ -131,23 +186,10 @@ export const WarmupPlayer = ({
       style={{ zIndex: 20, paddingTop: insets.top, paddingBottom: insets.bottom }}
       accessibilityViewIsModal
     >
-      {/* Header: ⌄, where it is, the whole section's time left, ✕ and every step's progress */}
+      {/* Header: where it is, the whole section's time left, ⌄ on the right, and the section's
+          progress. No ✕: leaving always pauses (⌄), and the paused bar stops */}
       <View className="gap-2 px-4 pt-2">
-        <View className="flex-row items-center gap-2">
-          {done ? (
-            <View style={{ width: 44, height: 44 }} />
-          ) : (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Shrink to the bar"
-              accessibilityHint="Pauses the timer and shows the workout list"
-              onPress={minimize}
-              className="items-center justify-center active:opacity-60"
-              style={{ width: 44, height: 44 }}
-            >
-              <Icon name="chevron-down" size={22} color="#a1a1a6" />
-            </Pressable>
-          )}
+        <View className="flex-row items-center gap-2" style={{ minHeight: 44 }}>
           <P
             className="flex-1 text-[13px] uppercase tracking-wider text-[#a1a1a6]"
             fontFamily="Rubik-Medium"
@@ -160,22 +202,28 @@ export const WarmupPlayer = ({
               {clockText(totalLeft)}
             </P>
           )}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Stop timer"
-            onPress={stop}
-            className="items-center justify-center active:opacity-60"
-            style={{ width: 44, height: 44 }}
-          >
-            <Icon name="close" size={20} color="#a1a1a6" />
-          </Pressable>
+          {!done && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Shrink to the bar"
+              accessibilityHint="Pauses the timer and shows the workout list"
+              onPress={minimize}
+              className="items-center justify-center active:opacity-60"
+              style={{ width: 44, height: 44 }}
+            >
+              <Icon name="chevron-down" size={22} color="#a1a1a6" />
+            </Pressable>
+          )}
         </View>
         <View
           className="overflow-hidden rounded-full"
           style={{ height: 4, backgroundColor: "#2c2c2e" }}
         >
-          <View
-            style={{ height: 4, width: `${progress * 100}%`, backgroundColor: WARMUP_ORANGE }}
+          <Animated.View
+            style={[
+              { height: 4, backgroundColor: WARMUP_ORANGE, transformOrigin: "left" },
+              barStyle,
+            ]}
           />
         </View>
       </View>
@@ -198,16 +246,22 @@ export const WarmupPlayer = ({
         </Animated.View>
       ) : (
         <>
-          <View className="flex-1 justify-center gap-3 px-5">
-            {/* The round picture in its ring; ⓘ in the corner, under ✕ */}
+          <View
+            className="flex-1 justify-center gap-3 px-5"
+            onLayout={e => setMiddleH(e.nativeEvent.layout.height)}
+          >
+            {/* The round picture in its ring; ⓘ in the corner, under ⌄ */}
             <View className="items-center">
-              <View style={{ width: RING, height: RING }} className="items-center justify-center">
+              <View style={{ width: ring, height: ring }} className="items-center justify-center">
                 {!inBreak && (
                   <View className="absolute inset-0">
                     <ProgressRing
-                      size={RING}
+                      size={ring}
                       stroke={RING_STROKE}
                       progress={part?.ring ?? 0}
+                      at={motion.at}
+                      rate={motion.ringRate}
+                      cap={motion.ringCap}
                       split={part?.split ?? null}
                       color={WARMUP_ORANGE}
                       rightColor={RIGHT_BLUE}
@@ -217,9 +271,9 @@ export const WarmupPlayer = ({
                 <View
                   className="overflow-hidden"
                   style={{
-                    width: PICTURE,
-                    height: PICTURE,
-                    borderRadius: PICTURE / 2,
+                    width: picture,
+                    height: picture,
+                    borderRadius: picture / 2,
                     backgroundColor: "#2c2c2b",
                   }}
                 >
@@ -245,89 +299,91 @@ export const WarmupPlayer = ({
               )}
             </View>
 
-            {inBreak ? (
-              <P className="text-center text-[34px] text-white" fontFamily="Rubik-ExtraBold">
-                Rest
-              </P>
-            ) : (
-              <View className="items-center gap-1">
-                <P
-                  className="text-center text-[28px] leading-[34px] text-white"
-                  fontFamily="Rubik-Bold"
-                  numberOfLines={2}
-                >
-                  {exercise?.name ?? title}
+            {/* Everything under the ring, measured so the ring can fit what's left */}
+            <View className="gap-3" onLayout={e => setRestH(e.nativeEvent.layout.height)}>
+              {inBreak ? (
+                <P className="text-center text-[34px] text-white" fontFamily="Rubik-ExtraBold">
+                  Rest
                 </P>
-                {side && (
+              ) : (
+                <View className="items-center gap-1">
                   <P
-                    className="text-center text-[15px] uppercase tracking-wider"
+                    className="text-center text-[28px] leading-[34px] text-white"
                     fontFamily="Rubik-Bold"
-                    style={{ color: sideColor }}
+                    numberOfLines={2}
                   >
-                    {switching ? "⇄ Switch sides" : side}
+                    {exercise?.name ?? title}
                   </P>
-                )}
-                {shown && shown.setsTotal > 1 && (
-                  <P className="text-center text-[15px] text-[#a1a1a6]">{`Set ${shown.setNumber} of ${shown.setsTotal}`}</P>
+                  {side && (
+                    <P
+                      className="text-center text-[15px] uppercase tracking-wider"
+                      fontFamily="Rubik-Bold"
+                      style={{ color: sideColor }}
+                    >
+                      {switching ? "⇄ Switch sides" : side}
+                    </P>
+                  )}
+                  {shown && shown.setsTotal > 1 && (
+                    <P className="text-center text-[15px] text-[#a1a1a6]">{`Set ${shown.setNumber} of ${shown.setsTotal}`}</P>
+                  )}
+                </View>
+              )}
+
+              <P
+                className="text-center text-[88px] leading-[100px] text-white"
+                fontFamily="Rubik-ExtraBold"
+                style={{ fontVariant: ["tabular-nums"], color: switching ? WARMUP_ORANGE : "#fff" }}
+                numberOfLines={1}
+                accessibilityLiveRegion="polite"
+              >
+                {switching ? String(shownLeft) : clockText(shownLeft)}
+              </P>
+
+              {/* Small − / + under the clock; hidden in a break, their row stays so nothing jumps */}
+              <View className="flex-row justify-center gap-3" style={{ minHeight: 36 }}>
+                {!inBreak && (
+                  <>
+                    <RealButton
+                      variant="neutral"
+                      size="pillSm"
+                      icon="remove"
+                      title="5 s"
+                      accessibilityLabel="5 seconds less"
+                      onPress={() => adjust(-5)}
+                    />
+                    <RealButton
+                      variant="neutral"
+                      size="pillSm"
+                      icon="add"
+                      title="5 s"
+                      accessibilityLabel="5 seconds more"
+                      onPress={() => adjust(5)}
+                    />
+                  </>
                 )}
               </View>
-            )}
 
-            <P
-              className="text-center text-[88px] leading-[100px] text-white"
-              fontFamily="Rubik-ExtraBold"
-              style={{ fontVariant: ["tabular-nums"], color: switching ? WARMUP_ORANGE : "#fff" }}
-              numberOfLines={1}
-              accessibilityLiveRegion="polite"
-            >
-              {switching ? String(shownLeft) : clockText(shownLeft)}
-            </P>
-
-            {/* Small − / + under the clock; hidden in a break, their row stays so nothing jumps */}
-            <View className="flex-row justify-center gap-3" style={{ minHeight: 36 }}>
-              {!inBreak && (
-                <>
-                  <RealButton
-                    variant="neutral"
-                    size="pillSm"
-                    icon="remove"
-                    title="5 s"
-                    accessibilityLabel="5 seconds less"
-                    onPress={() => adjust(-5)}
-                  />
-                  <RealButton
-                    variant="neutral"
-                    size="pillSm"
-                    icon="add"
-                    title="5 s"
-                    accessibilityLabel="5 seconds more"
-                    onPress={() => adjust(5)}
-                  />
-                </>
-              )}
-            </View>
-
-            <View className="flex-row items-center justify-center gap-5 pt-2">
-              <BigControl
-                icon="skip"
-                flip
-                label="Back: restart this step, or the step before"
-                onPress={back}
-              />
-              <BigControl
-                icon={paused ? "play" : "pause"}
-                main
-                label={paused ? "Resume" : "Pause"}
-                onPress={paused ? resume : pause}
-              />
-              <BigControl icon="skip" label="Skip to the next step" onPress={skip} />
+              <View className="flex-row items-center justify-center gap-5 pt-2">
+                <BigControl
+                  icon="skip"
+                  flip
+                  label="Back: restart this step, or the step before"
+                  onPress={back}
+                />
+                <BigControl
+                  icon={paused ? "play" : "pause"}
+                  main
+                  label={paused ? "Resume" : "Pause"}
+                  onPress={paused ? resume : pause}
+                />
+                <BigControl icon="skip" label="Skip to the next step" onPress={skip} />
+              </View>
             </View>
           </View>
 
-          {/* Next card: the upcoming exercise with its picture and full name, then the break
-              length (opens − / +) */}
-          <View className="mx-4 mb-3 gap-3 rounded-2xl p-3" style={{ backgroundColor: "#2c2c2b" }}>
-            {upNext && (
+          {/* Next card: the upcoming exercise with its picture and full name */}
+          {upNext && (
+            <View className="mx-4 mb-3 rounded-2xl p-3" style={{ backgroundColor: "#2c2c2b" }}>
               <View className="flex-row items-center gap-4">
                 {upExercise && (
                   <View className="overflow-hidden rounded-2xl" style={{ width: 72, height: 72 }}>
@@ -347,79 +403,40 @@ export const WarmupPlayer = ({
                   {upDetail !== "" && <P className="text-[14px] text-[#a1a1a6]">{upDetail}</P>}
                 </View>
               </View>
-            )}
-            <View className="flex-row items-center gap-3">
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Break ${breakSec} seconds`}
-                accessibilityHint="Changes the break between steps"
-                onPress={() => setEditBreak(e => !e)}
-                hitSlop={8}
-                className="active:opacity-60"
-              >
-                <P
-                  className="text-[15px]"
-                  fontFamily="Rubik-Medium"
-                  style={{
-                    color: editBreak ? WARMUP_ORANGE : "#a1a1a6",
-                    fontVariant: ["tabular-nums"],
-                  }}
-                >
-                  {`break ${breakSec} s`}
-                </P>
-              </Pressable>
-              {editBreak && (
-                <Animated.View
-                  entering={FadeIn.duration(200).easing(ease)}
-                  className="flex-row gap-2"
-                >
-                  <RealButton
-                    variant="neutral"
-                    size="pillSm"
-                    icon="remove"
-                    accessibilityLabel="Shorter break"
-                    disabled={breakSec <= 0}
-                    onPress={() => setBreakSec(breakSec - 5)}
-                  />
-                  <RealButton
-                    variant="neutral"
-                    size="pillSm"
-                    icon="add"
-                    accessibilityLabel="Longer break"
-                    disabled={breakSec >= 60}
-                    onPress={() => setBreakSec(breakSec + 5)}
-                  />
-                </Animated.View>
-              )}
             </View>
-          </View>
+          )}
         </>
       )}
       {/* Get ready: 3 · 2 · 1 over the player before every resume */}
       {getReady != null && !done && (
         <Animated.View
-          entering={FadeIn.duration(150)}
-          exiting={FadeOut.duration(150)}
+          entering={FadeIn.duration(200).easing(ease)}
+          exiting={FadeOut.duration(200).easing(ease)}
           pointerEvents="none"
           className="absolute inset-0 items-center justify-center"
           style={{ backgroundColor: "rgba(0,0,0,0.72)" }}
           accessibilityLiveRegion="assertive"
         >
-          <P
-            className="text-[22px] uppercase tracking-wider text-white"
-            fontFamily="Rubik-Bold"
-          >
+          <P className="text-[22px] uppercase tracking-wider text-white" fontFamily="Rubik-Bold">
             Get ready
           </P>
-          <Animated.View key={getReady} entering={FadeIn.duration(200).easing(ease)}>
-            <P
-              className="text-[160px] leading-[180px]"
-              fontFamily="Rubik-ExtraBold"
-              style={{ color: WARMUP_ORANGE, fontVariant: ["tabular-nums"] }}
+          {/* The numbers sit on top of each other, so the old one fades out as the next comes in */}
+          <View style={{ height: 180, alignSelf: "stretch" }}>
+            <Animated.View
+              key={getReady}
+              entering={numberIn}
+              exiting={numberOut}
+              className="absolute inset-0 items-center justify-center"
             >
-              {String(getReady)}
-            </P>
-          </Animated.View>
+              <P
+                className="text-[160px] leading-[180px]"
+                fontFamily="Rubik-ExtraBold"
+                style={{ color: WARMUP_ORANGE, fontVariant: ["tabular-nums"] }}
+              >
+                {String(getReady)}
+              </P>
+            </Animated.View>
+          </View>
         </Animated.View>
       )}
       {info && exercise && (

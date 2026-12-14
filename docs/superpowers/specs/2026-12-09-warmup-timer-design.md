@@ -45,8 +45,8 @@ The timer plays a list of steps built from the section's rows, top to bottom:
 
 From top to bottom:
 
-- **⌄** on the left, "<SECTION> · 3 of 8", the time left for the whole section, and **✕** on the right. Under them a progress bar of all steps.
-- The exercise picture as a **240 px circle**, in an orange **progress ring** of the step's time. A per-side step's ring has two halves, left in orange and right in blue, with a tick where they meet. The switch gap doesn't fill the ring.
+- "<SECTION> · 3 of 8", the time left for the whole section, and **⌄** on the right. There is no ✕: leaving the player always pauses, and the paused bar's ✕ stops. Under them a progress bar of the whole section by time, breaks included, gliding between ticks (a scaled fill, so it moves by fractions of a pixel).
+- The exercise picture as a **240 px circle** (smaller on a short screen, down to a 160 px ring, so nothing runs off the bottom), in an orange **progress ring** of the step's time that glides between ticks. A per-side step's ring has two halves, left in orange and right in blue, with a tick where they meet. The switch gap doesn't fill the ring.
 - **ⓘ** at the picture's top right.
 - The name, **centred**.
 - The side in its colour: "Left side", "⇄ Switch sides" or "Right side". "Set 2 of 3" when the row has more than one set.
@@ -82,7 +82,7 @@ Back (the button or the gesture) does nothing while the player is full screen, s
   - A step played again that was skipped is logged when it ends. Its skip reason and pain stay as they were; they aren't cleared.
   - ⏭ on a step played again only moves on. The set stays as it was.
 - **⏭** ends the current step and skips its whole set (`skipSet`). It goes to the break before the next step. In a break, it starts the next step now.
-- **✕** stops the timer. Logged sets stay. A per-side step that didn't end isn't logged. The rest stay undone for normal ✓ use. The saved timer state is cleared.
+- **✕** on the paused bar stops the timer, after a "Stop the warm-up timer?" confirm. Logged sets stay. A per-side step that didn't end isn't logged. The rest stay undone for normal ✓ use. The saved timer state is cleared.
 
 ### Get ready
 
@@ -92,8 +92,8 @@ Every resume starts with a big orange "Get ready" 3 · 2 · 1 over the player: a
 
 The bar is pinned at the top of the workout list:
 
-- the picture, name, "Left side · 3 of 8" and the frozen clock;
-- below it, **−5 s**, **▶ resume**, **+5 s** and **Skip**.
+- the picture, name, "Left side · 3 of 8", the frozen clock and **✕** (stop, asks first);
+- below it, **−5 s**, **▶ resume** (filling the row), **+5 s** and **Skip**.
 
 The workout list under it scrolls and works as usual. Resume opens the full screen, counts 3 · 2 · 1 and continues the clock.
 

@@ -4,7 +4,7 @@ import { format, set } from "date-fns";
 import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { Alert, Linking, Platform, Pressable, ScrollView, Switch } from "react-native";
+import { Alert, Linking, Platform, Pressable, ScrollView, Switch, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Backup, BackupError } from "../src/backup/backup";
 import {
@@ -46,6 +46,7 @@ import {
 import { Divider, Row, Section } from "../src/settings/SettingsRows";
 import { markRestoredFromServer } from "../src/sync/upload";
 import { startRestTimer } from "../src/workout/restTimerStore";
+import { loadBreakSec, saveBreakSec } from "../src/workout/warmupTimer/store";
 import { syncUnfinishedReminder } from "../src/workout/unfinishedReminder";
 
 export default function SettingsScreen() {
@@ -61,6 +62,11 @@ export default function SettingsScreen() {
     backup: Backup;
     source: "file" | "server";
   } | null>(null);
+  const [breakSec, setBreakSec] = useState(loadBreakSec);
+  const changeBreak = (sec: number) => {
+    saveBreakSec(sec);
+    setBreakSec(loadBreakSec());
+  };
   const overlayPref = useOverlayPref();
   const overlayAllowed = useOverlayAllowed();
 
@@ -286,6 +292,40 @@ export default function SettingsScreen() {
             title="Equipment"
             subtitle="Your bands"
             onPress={() => router.push("/equipment")}
+          />
+          <Divider />
+          <Row
+            icon="timer"
+            title="Warm-up break"
+            subtitle="Rest between warm-up steps"
+            right={
+              <View className="flex-row items-center gap-2">
+                <RealButton
+                  variant="neutral"
+                  size="pillSm"
+                  icon="remove"
+                  accessibilityLabel="Shorter break"
+                  disabled={breakSec <= 0}
+                  onPress={() => changeBreak(breakSec - 5)}
+                />
+                <P
+                  className="min-w-[40px] text-center text-[17px] text-primary"
+                  fontFamily="Rubik-Medium"
+                  style={{ fontVariant: ["tabular-nums"] }}
+                  accessibilityLabel={`Break ${breakSec} seconds`}
+                >
+                  {`${breakSec} s`}
+                </P>
+                <RealButton
+                  variant="neutral"
+                  size="pillSm"
+                  icon="add"
+                  accessibilityLabel="Longer break"
+                  disabled={breakSec >= 60}
+                  onPress={() => changeBreak(breakSec + 5)}
+                />
+              </View>
+            }
           />
           {hasOverlayBubble && (
             <>

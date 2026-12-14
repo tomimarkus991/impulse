@@ -4,11 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { skipSet } from "../../db/workoutSession";
 import { logTimedSet, makeSectionTimed, setTimedSeconds } from "../../db/warmupTimer";
 import type { LoadStyle, Section } from "../../db/types";
-import {
-  COUNTDOWN_LEAD_SEC,
-  playRestCountdown,
-  startsCountdown,
-} from "../../workout/restSound";
+import { COUNTDOWN_LEAD_SEC, playRestCountdown, startsCountdown } from "../../workout/restSound";
 import {
   adjust as adjustClock,
   back as backClock,
@@ -396,6 +392,24 @@ export const useWarmupTimer = ({
       ? 0
       : secondsLeft(steps, index, inBreak ? stepSeconds(steps[index]) : left, breakSec) +
         (inBreak ? left : 0);
+  // The same to the fraction of a second, for the header bar to fill smoothly
+  const phaseLeft =
+    clock && clock.phase !== "done" ? Math.max(0, clock.length + (clock.gap ?? 0) - elapsed) : 0;
+  const exactLeft =
+    index < 0
+      ? 0
+      : secondsLeft(steps, index, inBreak ? stepSeconds(steps[index]) : phaseLeft, breakSec) +
+        (inBreak ? phaseLeft : 0);
+  const sectionSec = allSteps.length
+    ? secondsLeft(allSteps, 0, stepSeconds(allSteps[0]), breakSec)
+    : 0;
+  const part = clock ? partAt(clock, elapsed) : null;
+  // How the ring and the header bar move on from this tick, per second of running clock, so the
+  // UI thread can move them without waiting for the next tick (logging a set can hold JS up)
+  const ringRate =
+    running && clock && clock.length && part && part.part !== "switch" && part.part !== "rest"
+      ? 1 / clock.length
+      : 0;
 
   return {
     view: !active
@@ -423,8 +437,19 @@ export const useWarmupTimer = ({
     left,
     /** Where the step is: its part (a per-side step's left, switch, right), that part's seconds
      * left, and the ring's fill and split */
-    part: clock ? partAt(clock, elapsed) : null,
+    part,
     totalLeft,
+    /** How much of the whole section has run, 0–1, by time (breaks included) */
+    sectionProgress: sectionSec ? Math.min(1, Math.max(0, 1 - exactLeft / sectionSec)) : 0,
+    /** When `part` and `sectionProgress` were read (ms since epoch), and how fast each moves on
+     * from there while the clock runs: the ring's fill per second (0 in the switch) up to `ringCap`
+     * (a per-side step's left half stops at the split), and the section's per second */
+    motion: {
+      at: clock ? clock.phaseStart + elapsed * 1000 : 0,
+      ringRate,
+      ringCap: part?.part === "left" && part.split != null ? part.split : 1,
+      sectionRate: running && sectionSec ? 1 / sectionSec : 0,
+    },
     breakSec,
     finishedSec: finished,
     logged,

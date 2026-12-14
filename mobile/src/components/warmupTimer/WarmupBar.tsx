@@ -1,8 +1,9 @@
 import React from "react";
-import { View } from "react-native";
+import { Alert, Pressable, View } from "react-native";
 import Animated, { Easing, FadeIn, FadeOut } from "react-native-reanimated";
 import { Picture } from "../exercises/ExercisePicture";
 import { P } from "../P";
+import { Icon } from "../ui/Icon";
 import { RealButton } from "../ui/RealButton";
 import { WARMUP_ORANGE } from "../warmups/ReadyWarmupCard";
 import { clockText, sideText } from "./text";
@@ -10,8 +11,9 @@ import type { WarmupTimerProps } from "./WarmupPlayer";
 
 /**
  * The paused warm-up timer, pinned over the workout list: the step's picture, name, "Left side ·
- * 3 of 8" and the frozen clock, then −5 s, Resume (▶), +5 s and Skip. When the saved step is gone it
- * shows "<Section> · paused" and Resume finds the next step.
+ * 3 of 8", the frozen clock and ✕, then −5 s, Resume (▶), +5 s and Skip. ✕ is the only way to stop
+ * the timer (the player only pauses) and asks first. When the saved step is gone it shows
+ * "<Section> · paused" and Resume finds the next step.
  */
 export const WarmupBar = ({
   title,
@@ -26,6 +28,7 @@ export const WarmupBar = ({
   resume,
   adjust,
   skip,
+  stop,
 }: WarmupTimerProps) => {
   const inBreak = phase === "break";
   // In a break `step` is the one the break leads to
@@ -35,6 +38,24 @@ export const WarmupBar = ({
   const sub = [inBreak ? "Break" : null, side, `${position} of ${total}`]
     .filter(Boolean)
     .join(" · ");
+  const confirmStop = () =>
+    Alert.alert(`Stop the ${title.toLowerCase()} timer?`, "Sets you've done stay logged.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Stop", style: "destructive", onPress: stop },
+    ]);
+  const close = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Stop timer"
+      accessibilityHint="Asks first"
+      onPress={confirmStop}
+      hitSlop={8}
+      className="items-center justify-center active:opacity-60"
+      style={{ width: 32, height: 32 }}
+    >
+      <Icon name="close" size={20} color="#a1a1a6" />
+    </Pressable>
+  );
 
   return (
     <Animated.View
@@ -69,11 +90,15 @@ export const WarmupBar = ({
           >
             {clockText(part?.left ?? left)}
           </P>
+          {close}
         </View>
       ) : (
-        <P className="text-[16px] text-white" fontFamily="Rubik-SemiBold">
-          {`${title} · paused`}
-        </P>
+        <View className="flex-row items-center gap-3">
+          <P className="flex-1 text-[16px] text-white" fontFamily="Rubik-SemiBold">
+            {`${title} · paused`}
+          </P>
+          {close}
+        </View>
       )}
       <View className="flex-row items-center gap-2">
         {/* − / + hide in a break, as on the player; Resume takes their room */}
@@ -92,10 +117,12 @@ export const WarmupBar = ({
           className="flex-1"
           size="pillSm"
           color={WARMUP_ORANGE}
-          icon="play"
           accessibilityLabel="Resume"
           onPress={resume}
-        />
+        >
+          {/* As a child, not `icon`: an icon-only RealButton is a fixed square and wouldn't stretch */}
+          <Icon name="play" size={18} color="#fff" />
+        </RealButton>
         {!inBreak && step && (
           <RealButton
             variant="neutral"
