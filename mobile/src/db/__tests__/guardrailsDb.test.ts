@@ -322,6 +322,101 @@ describe("deleting a workout", () => {
   });
 });
 
+describe("easing a spot back in", () => {
+  const knee = { kind: "joint" as const, part: "knee", side: null };
+  const ease = (step: number): Fix => ({
+    kind: "easeSpot",
+    exerciseIds: ["squat", "lunge"],
+    spot: knee,
+    step,
+  });
+  const pain = (id: string, date: string, score: number, extra = {}) =>
+    db
+      .insert(painTable)
+      .values({ id, date, kind: "joint", part: "knee", side: "left", score, ...extra })
+      .run();
+  /** A workout before today's that got step 1 */
+  const eased = () => {
+    workout("w-prev", "finished", "2026-12-05T10:00:00.000Z");
+    db.insert(workoutExercisesTable)
+      .values({
+        id: "prev1",
+        workoutId: "w-prev",
+        exerciseId: "squat",
+        position: 0,
+        plannedSets: 3,
+        status: "planned",
+        guardrail: JSON.stringify({ actionIds: ["s"], plannedSetsBefore: 3, easeStep: 1 }),
+      })
+      .run();
+    action("s", ease(2), { appliedWorkoutId: "w-prev" });
+  };
+
+  beforeEach(() => {
+    // Split squat is the step below squat; lunge has no ladder
+    db.insert(exercisesTable)
+      .values({
+        id: "split",
+        name: "Split squat",
+        kind: "reps",
+        pattern: "squat",
+        progressions: JSON.stringify([{ of: "squat", step: 1 }]),
+      })
+      .run();
+  });
+
+  it("swaps to the easier step on step 1, else 60%, and moves on a step", () => {
+    action("s", ease(1));
+    apply();
+    expect(row("we1")).toMatchObject({ exerciseId: "split", plannedSets: 3 });
+    expect(guard("we1")).toMatchObject({ swappedFrom: "squat", easeStep: 1, loadPct: null });
+    expect(row("we2")).toMatchObject({ exerciseId: "lunge", plannedSets: 4 });
+    expect(guard("we2")).toMatchObject({ easeStep: 1, loadPct: 0.6, noBump: true });
+    expect(act("s")).toMatchObject({ appliedWorkoutId: W, fix: ease(2) });
+  });
+
+  it("keeps the exercise at 80% on step 2", () => {
+    eased();
+    apply();
+    expect(row("we1").exerciseId).toBe("squat");
+    expect(guard("we1")).toMatchObject({ easeStep: 2, loadPct: 0.8 });
+    expect(act("s").fix).toEqual(ease(3));
+  });
+
+  it("moves one step back after pain on the spot since the last eased workout", () => {
+    eased();
+    pain("p1", "2026-12-05", 2, { workoutId: "w-prev" });
+    apply();
+    expect(row("we1").exerciseId).toBe("split");
+    expect(act("s").fix).toEqual(ease(2));
+  });
+
+  it("ends the climb on a 6 or more, leaving the workout as planned", () => {
+    eased();
+    pain("p1", "2026-12-06", 6);
+    apply();
+    expect(guard("we1")).toBeNull();
+    expect(act("s")).toMatchObject({ appliedWorkoutId: "w-prev", fix: ease(3) });
+  });
+
+  it("swaps the original back on Undo of an exercise", () => {
+    action("s", ease(1));
+    apply();
+    undoGuardrailOnExercise("we1");
+    expect(row("we1")).toMatchObject({ exerciseId: "squat", plannedSets: 3 });
+    expect(guard("we1")?.undone).toBe(true);
+  });
+
+  it("undoes only this workout's step on Undo of the workout", () => {
+    eased();
+    apply();
+    undoGuardrailOnWorkout(W, "s");
+    expect(guard("we1")?.undone).toBe(true);
+    expect(guard("we2")?.undone).toBe(true);
+    expect(act("s")).toMatchObject({ undoneAt: null, appliedWorkoutId: "w-prev", fix: ease(2) });
+  });
+});
+
 describe("loadGuardrailPain", () => {
   it("returns log spots with their cause, gone ones marked gone", () => {
     db.insert(bodyLogTable)

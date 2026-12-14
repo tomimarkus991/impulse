@@ -1,9 +1,13 @@
+import { format } from "date-fns";
 import type { Pattern } from "../../db/types";
+import { CAUSE_LABEL, type Cause } from "../bodyLog";
 import { PATTERN_LABEL } from "../labels";
 import type { Watched } from "./index";
 import type { PastTimes } from "./pastTimes";
 import type { PainSpot } from "../setTags";
 import { spotLabel } from "./pain";
+import { easeSpotPct } from "./easeSpot";
+import { fromYmd } from "./history";
 import { onDay } from "./planDays";
 import { firstSentence } from "./startCards";
 import type { Rule } from "./types";
@@ -71,6 +75,10 @@ const WHY: Record<Rule, string> = {
 const HIGH_PAIN =
   "A score of 6 or more means the spot hurts more than training should. Skipping what loads it for a few sessions lets it settle.";
 
+/** A high score from days ago with nothing still there: eased back in, not skipped (spec 2.5) */
+const EASE_PAIN =
+  "A score of 6 or more means the spot hurts more than training should. Easier versions of what loads it, back to full over 3 workouts, let it get strong again without flaring up.";
+
 /** An amber pain warning: a spot still sore, or one that hurt in the last months */
 const SORE_PAIN =
   "A spot that is still sore heals slower under heavy load. Go lighter on what loads it, or skip it today.";
@@ -81,7 +89,8 @@ const OLD_PAIN =
 export const why = (w: Watched): string => {
   if (w.rule !== "pain") return WHY[w.rule];
   if (w.severity === "amber") return w.startOnly ? OLD_PAIN : SORE_PAIN;
-  return w.title.endsWith("rising") ? WHY.pain : HIGH_PAIN;
+  if (w.title.endsWith("rising")) return WHY.pain;
+  return w.painFix === "easeSpot" ? EASE_PAIN : HIGH_PAIN;
 };
 
 const sets = (n: number) => `${n} ${n === 1 ? "set" : "sets"}`;
@@ -134,6 +143,8 @@ export const fixLabel = (
       return `Skip ${spotLabel({ ...fix.spot, side: null } as PainSpot)} exercises ${at}`;
     case "easeIn":
       return `Ease in ${at}`;
+    case "easeSpot":
+      return `Ease ${spotLabel({ ...fix.spot, side: null } as PainSpot)} exercises back in ${at}`;
     case "addBack": {
       const name = names.get(fix.exerciseId);
       const to = on ?? `to ${when} workout`;
@@ -163,7 +174,48 @@ const INSTEAD: Record<Rule, string> = {
 };
 
 /** The override sheet's blue button (spec 1.5) */
-export const insteadLabel = (w: Watched): string => INSTEAD[w.rule];
+export const insteadLabel = (w: Watched): string =>
+  w.fix?.kind === "easeSpot" ? "Ease back in instead" : INSTEAD[w.rule];
+
+/** A pain skip card's second grey button, above Keep (spec 2.5) */
+export const EASE_INSTEAD = "Ease them back in instead";
+
+/**
+ * Under a pain card's title, where its score came from (spec 1.3): the exercises it hurt on
+ * ("on Shoulder shrug, Dip"), or the body log still there ("Slept wrong · still there since
+ * 12 Dec"); null when neither is known
+ */
+export const painSource = (w: Watched, names: Map<string, string>): string | null => {
+  const log = w.source?.log;
+  if (log) {
+    const since = `still there since ${format(fromYmd(log.since), "d MMM")}`;
+    if (!log.cause) return `${since[0].toUpperCase()}${since.slice(1)}`;
+    return `${CAUSE_LABEL[log.cause as Cause] ?? log.cause} · ${since}`;
+  }
+  const list = (w.source?.exerciseIds ?? []).flatMap(id => names.get(id) ?? []);
+  return list.length ? `on ${list.join(", ")}` : null;
+};
+
+/**
+ * A start card's chips: every exercise of this workout its fix touches (`here`, startCards), all
+ * of them. A skip names them; an ease back in says what each becomes on its first step: "Dip →
+ * Bench dip" with an easier step (`easier`, easierSteps), else "Shoulder shrug · 60%".
+ */
+export const fixChips = (
+  w: Watched,
+  names: Map<string, string>,
+  easier: Map<string, string>
+): string[] =>
+  (w.here ?? []).flatMap(id => {
+    const name = names.get(id);
+    if (!name) return [];
+    if (w.fix?.kind !== "easeSpot") return [name];
+    const step = easier.get(id);
+    const stepName = step ? names.get(step) : null;
+    return [stepName ? `${name} → ${stepName}` : `${name} · ${pct(easeSpotPct(1))}`];
+  });
+
+const pct = (p: number) => `${Math.round(p * 100)}%`;
 
 /** The override sheet's red-text button */
 export const anywayLabel = (w: Watched): string =>
@@ -214,5 +266,6 @@ export const stateLabel = (w: Watched): string | null => {
   if (w.state === "queued") return "Queued";
   if (w.state !== "active") return null;
   const kind = w.action?.fix?.kind;
+  if (kind === "easeSpot") return "Easing back in";
   return kind === "easeIn" ? "Easing in" : kind === "deload" ? "Deload" : "Lighter";
 };

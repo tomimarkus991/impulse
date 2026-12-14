@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import { markDataChanged } from "../sync/upload";
 import { parseWeGuardrail } from "../workout/guardrails/actionJson";
@@ -11,10 +11,15 @@ import {
   queueFix,
   reapplyFixesTx,
   replanGuardrailFixes,
+  stepBackTx,
   undoAction,
 } from "./guardrails";
-import { workoutExercisesTable } from "./schema";
-import { removeSessionExercise, unskipSessionExercise } from "./workoutSession";
+import { workoutExercisesTable, workoutSetsTable } from "./schema";
+import {
+  changeSessionExercise,
+  removeSessionExercise,
+  unskipSessionExercise,
+} from "./workoutSession";
 
 /**
  * A fix tapped on a workout-start card (spec 1.3): queued, then written into the open workout.
@@ -39,8 +44,9 @@ export const applyFixNow = (workoutId: string, warning: Warning | Watched) => {
 
 /**
  * Undo on one exercise (spec 2.2): an added one goes; a skipped one comes back with its sets
- * before; else its sets before come back. With `actionId` (the workout-wide Undo), an exercise
- * another add-back added stays and only loses that action's part.
+ * before; else its sets before come back, and an easier step an ease back in swapped in goes
+ * back to the exercise it stood in for (spec 2.5). With `actionId` (the workout-wide Undo), an
+ * exercise another add-back added stays and only loses that action's part.
  */
 export const undoGuardrailOnExercise = (weId: string, actionId?: string): boolean => {
   const [we] = db
@@ -65,19 +71,44 @@ export const undoGuardrailOnExercise = (weId: string, actionId?: string): boolea
   }
   if (step.kind === "unskip") unskipSessionExercise(weId, step.status);
   const guardrail = step.kind === "unskip" ? step.guardrail : { ...g, undone: true };
+  const back = step.kind === "restore" ? step.exerciseId : undefined;
+  if (back && doneWorkSets(weId)) {
+    // Done sets stay on the easier step; the rest go on in a card of the original (Change step)
+    changeSessionExercise(weId, back);
+    db.update(workoutExercisesTable)
+      .set({ guardrail: JSON.stringify(guardrail) })
+      .where(eq(workoutExercisesTable.id, weId))
+      .run();
+    return true;
+  }
   db.update(workoutExercisesTable)
-    .set({ plannedSets: step.plannedSets, guardrail: JSON.stringify(guardrail) })
+    .set({
+      plannedSets: step.plannedSets,
+      guardrail: JSON.stringify(guardrail),
+      ...(back ? { exerciseId: back } : {}),
+    })
     .where(eq(workoutExercisesTable.id, weId))
     .run();
   markDataChanged();
   return true;
 };
 
+/** Whether the card has a work set logged (confirmed or skipped) */
+const doneWorkSets = (weId: string) =>
+  db
+    .select({ id: workoutSetsTable.id })
+    .from(workoutSetsTable)
+    .where(and(eq(workoutSetsTable.workoutExerciseId, weId), eq(workoutSetsTable.warmup, false)))
+    .limit(1)
+    .all().length > 0;
+
 /**
  * Undo on the workout-wide line: every exercise the action touched, then the action itself. The
- * exercises it restored get this workout's other per-exercise fixes back (reapplyFixesTx).
+ * exercises it restored get this workout's other per-exercise fixes back (reapplyFixesTx). An ease
+ * back in isn't ended: only this workout's step goes, so the next workout gets it again (spec 2.5).
  */
 export const undoGuardrailOnWorkout = (workoutId: string, actionId: string) => {
+  const action = actionsSync(db).find(a => a.id === actionId);
   const wes = db
     .select({ id: workoutExercisesTable.id, guardrail: workoutExercisesTable.guardrail })
     .from(workoutExercisesTable)
@@ -88,7 +119,9 @@ export const undoGuardrailOnWorkout = (workoutId: string, actionId: string) => {
       parseWeGuardrail(we.guardrail)?.actionIds.includes(actionId) &&
       undoGuardrailOnExercise(we.id, actionId)
   );
-  undoAction(actionId);
+  if (action?.fix?.kind === "easeSpot" && action.appliedWorkoutId === workoutId)
+    db.transaction(tx => stepBackTx(tx, action, workoutId));
+  else undoAction(actionId);
   if (!restored.length) return;
   db.transaction(tx =>
     reapplyFixesTx(

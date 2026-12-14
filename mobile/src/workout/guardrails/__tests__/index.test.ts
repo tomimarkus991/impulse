@@ -82,6 +82,22 @@ describe("isLive", () => {
     expect(isLive(ease(1), NOW)).toBe(true);
     expect(isLive(ease(2), NOW)).toBe(false);
   });
+  it("an ease back in is live until its third step, queued for 14 days", () => {
+    const ease = (step: number, extra = {}) =>
+      action("k", {
+        fix: {
+          kind: "easeSpot",
+          exerciseIds: ["dip"],
+          spot: { kind: "joint", part: "elbow", side: null },
+          step,
+        },
+        ...extra,
+      });
+    expect(isLive(ease(1, { createdAt: days(-13) }), NOW)).toBe(true);
+    expect(isLive(ease(1, { createdAt: days(-15) }), NOW)).toBe(false);
+    expect(isLive(ease(2, { appliedWorkoutId: "w", createdAt: days(-30) }), NOW)).toBe(true);
+    expect(isLive(ease(3, { appliedWorkoutId: "w" }), NOW)).toBe(false);
+  });
   it("an applied deload is live until its end; an applied lighter day isn't", () => {
     const deload = (until: string) =>
       action("k", { fix: { kind: "deload", until }, appliedWorkoutId: "w" });

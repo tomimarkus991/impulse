@@ -1,6 +1,7 @@
 import { addDays } from "date-fns";
 import type { BandInfo } from "../progress/types";
 import type { SetDraft } from "../types";
+import { easeSpotPct } from "./easeSpot";
 import { EASE_STEPS, type Fix, type GuardrailAction, type WeGuardrail } from "./types";
 
 /** A workout_exercise row of the just-started workout, as the planner needs it */
@@ -20,6 +21,8 @@ export type FixWrites = {
   updates: { weId: string; plannedSets: number; guardrail: WeGuardrail }[];
   adds: { exerciseId: string; plannedSets: number; guardrail: WeGuardrail }[];
   skips: { weId: string; spot: SkipSpot; guardrail: WeGuardrail }[];
+  /** Exercises an ease back in swaps for their easier step, as "Change step" does */
+  swaps: { weId: string; exerciseId: string }[];
   /** Actions written into this workout, with their new fix JSON (easeIn's step moved on) */
   applied: { id: string; fix: Fix }[];
 };
@@ -65,7 +68,8 @@ const SETS_PCT = { deload: 0.5, lighter: 0.7 } as const;
  * the workout. `exercises` must be in workout order: a cap trims from the pattern's last one.
  * `now` starts a deload's 7 days at its first workout. With `home`, an add-back goes only into a
  * workout of a preset its exercise had working sets in (`presets`, null for no preset); in any
- * other workout it stays queued.
+ * other workout it stays queued. `easier` is each exercise's easier step (easierSteps), which an
+ * ease back in swaps to on its first step.
  *
  * Skips run first, whatever the order of `live`, so a skipped exercise takes no other fix.
  * Warm-up section and skipped exercises are left alone. A cap or skip with no matching exercise,
@@ -76,7 +80,8 @@ export const planFixWrites = (
   live: GuardrailAction[],
   lastSets: Map<string, number>,
   now: Date,
-  home?: { presetId: number | null; presets: Map<string, Set<number | null>> }
+  home?: { presetId: number | null; presets: Map<string, Set<number | null>> },
+  easier: Map<string, string> = new Map()
 ): FixWrites => {
   const work = exercises.filter(e => e.section !== "warmup" && e.status !== "skipped");
   // Effective sets; 0 when plannedSets is 0 and there is no last time: the count can't be scaled
@@ -98,7 +103,7 @@ export const planFixWrites = (
     const n = sets.get(e.id)!;
     if (n > 1) sets.set(e.id, Math.min(n - 1, Math.ceil(n * p)));
   };
-  const out: FixWrites = { updates: [], adds: [], skips: [], applied: [] };
+  const out: FixWrites = { updates: [], adds: [], skips: [], swaps: [], applied: [] };
 
   // Stable: the other fixes keep their order
   const skipsFirst = [...live].sort(
@@ -177,6 +182,24 @@ export const planFixWrites = (
         out.applied.push({ id: a.id, fix });
         break;
       }
+      case "easeSpot": {
+        const hit = kept().filter(e => fix.exerciseIds.includes(e.exerciseId));
+        if (!hit.length) break; // stays queued for a workout with one of its exercises
+        for (const e of hit) {
+          const cur = Object.assign(touch(e, a.id), { noBump: true, easeStep: fix.step });
+          const step = fix.step <= 1 ? easier.get(e.exerciseId) : undefined;
+          if (step) {
+            // The easier step at its own full load, with the same sets (spec 2.5)
+            out.swaps.push({ weId: e.id, exerciseId: step });
+            cur.swappedFrom = e.exerciseId;
+          } else {
+            // An ease in on the same exercise keeps the lower %
+            cur.loadPct = Math.min(cur.loadPct ?? 1, easeSpotPct(fix.step));
+          }
+        }
+        out.applied.push({ id: a.id, fix: { ...fix, step: fix.step + 1 } });
+        break;
+      }
       case "skip": {
         const hit = kept().filter(e => fix.exerciseIds.includes(e.exerciseId));
         if (!hit.length) break; // stays queued
@@ -199,13 +222,24 @@ export const planFixWrites = (
   return out;
 };
 
+/** Reps at the % (1 at least), or a hold's seconds at the % on 5 s steps (5 s at least) */
+const fewerReps = <S extends { reps: number | null; seconds: number | null }>(
+  s: S,
+  p: number
+): S => {
+  if (s.seconds != null)
+    return { ...s, seconds: Math.min(s.seconds, Math.max(5, Math.round((s.seconds * p) / 5) * 5)) };
+  return s.reps != null ? { ...s, reps: Math.max(1, Math.round(s.reps * p)) } : s;
+};
+
 /** Rounds away float error (12.000000000000002) before a floor */
 const clean = (x: number) => Math.round(x * 1e6) / 1e6;
 
 /**
  * Rows after a guardrail's load % (spec 2.2, read at render): added kg × pct rounded down to the
  * plate step (an external load keeps one step at least); a banded row gets the weakest rated band that helps more than today's, as the banded
- * warm-ups pick (warmup.ts). Rows are returned as they are when the guardrail is undone or has no
+ * warm-ups pick (warmup.ts). A spot eased back in (easeStep) also takes a row with no kg or bands
+ * down to the % of its reps or hold time (spec 2.5); an ease in keeps those. Rows are returned as they are when the guardrail is undone or has no
  * load %; warm-up rows are left alone.
  */
 export const guardrailRows = (
@@ -238,7 +272,7 @@ export const guardrailRows = (
                   loadKg: external && kg <= 0 ? Math.min(s.loadKg!, loadStepKg) : kg,
                 };
               }
-              if (!s.bands.length) return s;
+              if (!s.bands.length) return g.easeStep != null ? fewerReps(s, p) : s;
               // A band without a rating: its help is unknown, so keep it (as warmup.ts does)
               if (s.bands.some(u => bands.get(u.equipmentId)?.assistKg == null)) return s;
               // Today's help, a double wrap counting twice (as warmup.ts counts it)

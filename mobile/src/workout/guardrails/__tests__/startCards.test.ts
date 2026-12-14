@@ -2,6 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import type { SetDraft } from "../../types";
 import type { Watched } from "../index";
 import {
+  easeInstead,
   easedLoadText,
   exerciseLine,
   firstSentence,
@@ -133,6 +134,48 @@ describe("startCards", () => {
     );
   });
 
+  it("eases back in when the warning says so, naming this workout's exercises", () => {
+    const traps = { kind: "muscle" as const, part: "traps", side: null };
+    const work = [
+      ex("hs", "vertical_push", { regions: ["traps"] }),
+      ex("hs", "vertical_push", { regions: ["traps"] }),
+      ex("shrug", "arms", { regions: [] }),
+      ex("curl", "arms", { regions: ["biceps"] }),
+    ];
+    const old = watched({ rule: "pain", key: "pain:traps", spot: traps, painFix: "easeSpot" });
+    expect(startCards([old], [], work, STARTED)).toMatchObject([
+      { fix: { kind: "easeSpot", exerciseIds: ["hs"], spot: traps, step: 1 }, here: ["hs"] },
+    ]);
+    const red = watched({
+      rule: "pain",
+      key: "pain:traps",
+      severity: "red",
+      spot: traps,
+      painFix: "easeSpot",
+      fix: { kind: "easeSpot", exerciseIds: ["shrug", "dip"], spot: traps, step: 1 },
+    });
+    expect(startCards([red], [], work, STARTED)).toMatchObject([
+      {
+        fix: { kind: "easeSpot", exerciseIds: ["shrug", "dip", "hs"], step: 1 },
+        here: ["hs", "shrug"],
+      },
+    ]);
+  });
+
+  it("names this workout's exercises a skip card skips", () => {
+    const traps = { kind: "muscle" as const, part: "traps", side: null };
+    const red = watched({
+      rule: "pain",
+      key: "pain:traps",
+      spot: traps,
+      fix: { kind: "skip", exerciseIds: ["dip"], spot: traps },
+    });
+    const work = [ex("hs", "vertical_push", { regions: ["traps"] })];
+    expect(startCards([red], [], work, STARTED)).toMatchObject([
+      { fix: { kind: "skip", exerciseIds: ["dip", "hs"] }, here: ["hs"] },
+    ]);
+  });
+
   it("matches a joint warning to an exercise's muscle of the same place", () => {
     const neck = watched({
       rule: "pain",
@@ -201,6 +244,34 @@ describe("startCards", () => {
   });
 });
 
+describe("easeInstead", () => {
+  const traps = { kind: "muscle" as const, part: "traps", side: null };
+  it("turns a pain skip card into easing the same exercises back in", () => {
+    const w = watched({
+      rule: "pain",
+      fix: { kind: "skip", exerciseIds: ["dip", "hs"], spot: traps },
+    });
+    expect(easeInstead(w)?.fix).toEqual({
+      kind: "easeSpot",
+      exerciseIds: ["dip", "hs"],
+      spot: traps,
+      step: 1,
+    });
+  });
+  it("is null for an ease card and a massage skip", () => {
+    const ease = watched({
+      rule: "pain",
+      fix: { kind: "easeSpot", exerciseIds: ["dip"], spot: traps, step: 1 },
+    });
+    const massage = watched({
+      rule: "massage",
+      fix: { kind: "skip", exerciseIds: ["dip"], spot: traps },
+    });
+    expect(easeInstead(ease)).toBeNull();
+    expect(easeInstead(massage)).toBeNull();
+  });
+});
+
 describe("firstSentence", () => {
   it("cuts at the first full stop", () => {
     expect(firstSentence("One thing. Another thing.")).toBe("One thing.");
@@ -222,6 +293,18 @@ describe("workoutLines", () => {
   it("falls back to the action's step without a load %", () => {
     const a = action({ id: "a", fix: { kind: "easeIn", step: 1 } });
     expect(workoutLines([a], [g({ noBump: true })])[0].text).toBe("Easing in · day 1 of 3 · 60%");
+  });
+
+  it("shows the step of easing a spot back in from the exercises", () => {
+    const spot = { kind: "muscle" as const, part: "traps", side: "right" as const };
+    const a = action({
+      id: "s",
+      fix: { kind: "easeSpot", exerciseIds: ["x"], spot, step: 3 },
+      appliedWorkoutId: "w",
+    });
+    expect(workoutLines([a], [g({ actionIds: ["s"], easeStep: 2, loadPct: 0.8 })])).toEqual([
+      { actionId: "s", text: "Easing traps back in · step 2 of 3", hero: null },
+    ]);
   });
 
   it("shows a deload and a lighter day", () => {
@@ -284,6 +367,13 @@ describe("exerciseLine", () => {
       },
     });
     expect(exerciseLine(g({ skipped: true }), byId(skip), 3, null)).toMatch(/^Skipped · .*elbow/i);
+  });
+
+  it("names the exercise an easier step stands in for", () => {
+    const names = new Map([["dip", "Dip"]]);
+    const swapped = g({ swappedFrom: "dip", easeStep: 1, noBump: true });
+    expect(exerciseLine(swapped, byId(), 3, null, names)).toBe("Easier step for Dip");
+    expect(exerciseLine(swapped, byId(), 3, null)).toBe("Easier step");
   });
 
   it("names a cap, a deload and a lighter day", () => {

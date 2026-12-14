@@ -131,6 +131,7 @@ describe("planFixWrites", () => {
       updates: [],
       adds: [],
       skips: [],
+      swaps: [],
       applied: [],
     });
   });
@@ -318,6 +319,75 @@ describe("planFixWrites", () => {
   });
 });
 
+describe("planFixWrites: easing a spot back in", () => {
+  const spot = { kind: "muscle" as const, part: "traps", side: null };
+  const ease = (step: number, ids = ["ex-a", "ex-b"]): Fix => ({
+    kind: "easeSpot",
+    exerciseIds: ids,
+    spot,
+    step,
+  });
+  const easier = new Map([["ex-a", "ex-a-easy"]]);
+
+  it("step 1 swaps an exercise with a ladder for the step below, keeping its sets", () => {
+    const out = planFixWrites(
+      [we("a"), we("b"), we("c")],
+      [act("s", ease(1))],
+      none,
+      NOW,
+      undefined,
+      easier
+    );
+    expect(out.swaps).toEqual([{ weId: "a", exerciseId: "ex-a-easy" }]);
+    expect(out.updates).toEqual([
+      {
+        weId: "a",
+        plannedSets: 4,
+        guardrail: g({ actionIds: ["s"], noBump: true, easeStep: 1, swappedFrom: "ex-a" }),
+      },
+      {
+        weId: "b",
+        plannedSets: 4,
+        guardrail: g({ actionIds: ["s"], loadPct: 0.6, noBump: true, easeStep: 1 }),
+      },
+    ]);
+    expect(out.applied).toEqual([{ id: "s", fix: ease(2) }]);
+  });
+  it("step 2 keeps the exercise itself at 80%", () => {
+    const out = planFixWrites([we("a")], [act("s", ease(2))], none, NOW, undefined, easier);
+    expect(out.swaps).toEqual([]);
+    expect(out.updates[0].guardrail).toEqual(
+      g({ actionIds: ["s"], loadPct: 0.8, noBump: true, easeStep: 2 })
+    );
+    expect(out.applied).toEqual([{ id: "s", fix: ease(3) }]);
+  });
+  it("stays queued for a workout with none of its exercises", () => {
+    const out = planFixWrites([we("c")], [act("s", ease(1))], none, NOW, undefined, easier);
+    expect(out).toMatchObject({ updates: [], swaps: [], applied: [] });
+  });
+  it("keeps the lower load % when an ease in touches the exercise too", () => {
+    const out = planFixWrites(
+      [we("b")],
+      [act("s", ease(2)), act("e", { kind: "easeIn", step: 0 })],
+      none,
+      NOW
+    );
+    expect(out.updates[0].guardrail).toMatchObject({ loadPct: 0.6, easeStep: 2 });
+  });
+  it("leaves an exercise a pain skip took out", () => {
+    const out = planFixWrites(
+      [we("a"), we("b")],
+      [act("s", ease(1)), act("p", { kind: "skip", exerciseIds: ["ex-a"], spot })],
+      none,
+      NOW,
+      undefined,
+      easier
+    );
+    expect(out.swaps).toEqual([]);
+    expect(out.updates.map(u => u.weId)).toEqual(["b"]);
+  });
+});
+
 const seg = (extra: Partial<SegmentDraft>): SegmentDraft =>
   ({
     kind: "full",
@@ -377,6 +447,14 @@ describe("guardrailRows", () => {
   it("counts a double wrap twice when picking more help", () => {
     const [r] = guardrailRows([row({ bands: [{ equipmentId: "b10", wraps: 2 }] })], ease, 1, bands);
     expect(r!.segments[0].bands).toEqual([{ equipmentId: "b30", wraps: 1 }]);
+  });
+  it("eases reps and hold time of a row with no kg or bands only for a spot", () => {
+    const spotEase = g({ loadPct: 0.6, easeStep: 1 });
+    expect(guardrailRows([row({ reps: 10 })], spotEase, 1, bands)[0]!.segments[0].reps).toBe(6);
+    expect(guardrailRows([row({ reps: 1 })], spotEase, 1, bands)[0]!.segments[0].reps).toBe(1);
+    const [held] = guardrailRows([row({ reps: null, seconds: 30 })], spotEase, 1, bands);
+    expect(held!.segments[0].seconds).toBe(20);
+    expect(guardrailRows([row({ reps: 10 })], ease, 1, bands)[0]!.segments[0].reps).toBe(10);
   });
   it("just scales the kg without a usable plate step", () => {
     expect(guardrailRows([row({ loadKg: 20 })], ease, 0, bands)[0]!.segments[0].loadKg).toBe(12);

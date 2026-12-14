@@ -6,7 +6,13 @@ import type { Watched } from "./index";
 import { spotLabel } from "./pain";
 import { regionOf } from "./regions";
 import { addedByOf } from "./storeHelpers";
-import { EASE_STEPS, type GuardrailAction, type WeGuardrail } from "./types";
+import {
+  EASE_STEPS,
+  type Fix,
+  type FixSpot,
+  type GuardrailAction,
+  type WeGuardrail,
+} from "./types";
 
 /** An exercise of the open workout, as the start cards need it; `regions` from exerciseRegions */
 type CardExercise = {
@@ -63,23 +69,39 @@ export const startCards = (
 };
 
 /**
- * A pain or massage warning on this workout's exercises it would skip or that load its regions
- * (a massage's, else the pain spot's one), if any
+ * A pain or massage warning on this workout's exercises it would skip or ease, or that load its
+ * regions (a massage's, else the pain spot's one), if any. A pain warning skips or eases back in
+ * as its rule says (spec 2.5; older saved warnings skip); a massage skips. `here` lists this
+ * workout's exercises the fix touches, for the card's chips.
  */
 const painCard = (w: Watched, work: CardExercise[]): Watched[] => {
-  const skip = w.fix?.kind === "skip" ? w.fix : null;
+  const listed = w.fix?.kind === "skip" || w.fix?.kind === "easeSpot" ? w.fix : null;
   // A warning saved in an older action has no spot of its own, only its skip's
-  const spot = w.spot ?? skip?.spot;
+  const spot = w.spot ?? listed?.spot;
   const regions = w.regions ?? (spot ? [regionOf(spot)] : []);
   const here = work
     .filter(
-      e => skip?.exerciseIds.includes(e.exerciseId) || e.regions?.some(r => regions.includes(r))
+      e => listed?.exerciseIds.includes(e.exerciseId) || e.regions?.some(r => regions.includes(r))
     )
     .map(e => e.exerciseId);
   if (!here.length || !spot) return [];
-  const exerciseIds = [...new Set([...(skip?.exerciseIds ?? []), ...here])];
-  return [{ ...w, fix: { kind: "skip", exerciseIds, spot: skip?.spot ?? spot } }];
+  const exerciseIds = [...new Set([...(listed?.exerciseIds ?? []), ...here])];
+  const fixSpot = (listed?.spot ?? spot) as FixSpot;
+  const ease = w.rule === "pain" && (w.painFix ?? listed?.kind) === "easeSpot";
+  const fix: Fix = ease
+    ? { kind: "easeSpot", exerciseIds, spot: fixSpot, step: 1 }
+    : { kind: "skip", exerciseIds, spot: fixSpot };
+  return [{ ...w, fix, here: [...new Set(here)] }];
 };
+
+/**
+ * A pain skip card's "Ease them back in instead" (spec 2.5): the same exercises eased back in;
+ * null on any other card
+ */
+export const easeInstead = (w: Watched): Watched | null =>
+  w.rule === "pain" && w.fix?.kind === "skip"
+    ? { ...w, fix: { kind: "easeSpot", exerciseIds: w.fix.exerciseIds, spot: w.fix.spot, step: 1 } }
+    : null;
 
 /** The text up to its first full stop: a card's short explanation */
 export const firstSentence = (text: string) => {
@@ -123,6 +145,12 @@ export const workoutLines = (
         return [{ actionId: a.id, text: "Deload week · half the sets", hero: null }];
       case "lighter":
         return [{ actionId: a.id, text: "Lighter day · 70% of sets", hero: null }];
+      case "easeSpot": {
+        // The exercises say which step this workout got, whatever the action moved on to
+        const step = mine.find(g => g.easeStep != null)?.easeStep ?? Math.max(1, a.fix.step - 1);
+        const spot = spotLabel({ ...a.fix.spot, side: null } as PainSpot);
+        return [{ actionId: a.id, text: `Easing ${spot} back in · step ${step} of 3`, hero: null }];
+      }
       default:
         return [];
     }
@@ -134,15 +162,21 @@ const setsText = (n: number) => `${n} ${n === 1 ? "set" : "sets"}`;
 /**
  * The green line under an exercise's header for its part of the fixes (spec 1.4); null when it
  * has none or it was undone. `load` is the eased first row's kg (easedLoadText). An added-back
- * exercise another fix changed too reads "Added back · 60% · 2 sets".
+ * exercise another fix changed too reads "Added back · 60% · 2 sets". An easier step a spot's
+ * ease back in swapped in names the exercise it stands in for, from `names`.
  */
 export const exerciseLine = (
   g: WeGuardrail | null,
   actionsById: Map<string, GuardrailAction>,
   plannedSets: number,
-  load: string | null
+  load: string | null,
+  names?: Map<string, string>
 ): string | null => {
   if (!g || g.undone) return null;
+  if (g.swappedFrom) {
+    const name = names?.get(g.swappedFrom);
+    return name ? `Easier step for ${name}` : "Easier step";
+  }
   const by = addedByOf(g);
   const others = g.actionIds.filter(id => id !== by);
   if (g.added && !others.length) return "Added back";

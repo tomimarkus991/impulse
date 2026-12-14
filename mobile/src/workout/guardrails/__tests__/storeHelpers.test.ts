@@ -254,6 +254,13 @@ describe("undoStep", () => {
     });
     expect(undoStep(g({ added: true, actionIds: ["add", "ease"] }), "ease")?.kind).toBe("strip");
   });
+  it("gives back the exercise an easier step stood in for", () => {
+    expect(undoStep(g({ swappedFrom: "dip", easeStep: 1 }))).toEqual({
+      kind: "restore",
+      plannedSets: 4,
+      exerciseId: "dip",
+    });
+  });
   it("does nothing when none or already undone", () => {
     expect(undoStep(null)).toBeNull();
     expect(undoStep(g({ undone: true }))).toBeNull();
@@ -386,6 +393,47 @@ describe("replanWorkout", () => {
     expect(writes.skips).toEqual([]);
     expect(writes.applied).toEqual([
       { id: "e", fix: { kind: "easeIn", step: 1 } },
+      { id: "l", fix: { kind: "lighter" } },
+    ]);
+  });
+});
+
+describe("replanWorkout with a spot eased back in", () => {
+  const spot = { kind: "muscle" as const, part: "traps", side: null };
+  it("swaps the easier step back for the replan and runs the step this workout got again", () => {
+    const exercises: PlanExercise[] = [
+      {
+        id: "a",
+        exerciseId: "bench_dip",
+        pattern: "vertical_push",
+        plannedSets: 3,
+        section: "main",
+        status: "planned",
+        guardrail: g({
+          actionIds: ["s"],
+          plannedSetsBefore: 3,
+          noBump: true,
+          easeStep: 1,
+          swappedFrom: "dip",
+        }),
+      },
+    ];
+    const actions = [
+      act("s", {
+        fix: { kind: "easeSpot", exerciseIds: ["dip"], spot, step: 2 },
+        appliedWorkoutId: "w1",
+      }),
+      act("l", { fix: { kind: "lighter" } }),
+    ];
+    const easier = new Map([["dip", "bench_dip"]]);
+    const { resets, writes } = replanWorkout(exercises, actions, "w1", "l", new Map(), NOW, easier);
+    expect(resets).toMatchObject([{ weId: "a", plannedSets: 3, exerciseId: "dip" }]);
+    expect(writes.swaps).toEqual([{ weId: "a", exerciseId: "bench_dip" }]);
+    expect(writes.updates).toMatchObject([
+      { weId: "a", plannedSets: 2, guardrail: { swappedFrom: "dip", easeStep: 1 } },
+    ]);
+    expect(writes.applied).toEqual([
+      { id: "s", fix: { kind: "easeSpot", exerciseIds: ["dip"], spot, step: 2 } },
       { id: "l", fix: { kind: "lighter" } },
     ]);
   });

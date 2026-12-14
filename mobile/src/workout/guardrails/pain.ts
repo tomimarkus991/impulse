@@ -4,7 +4,7 @@ import { painSpotLabel, type PainSpot } from "../setTags";
 import { CAUSE_LABEL, type Cause } from "../bodyLog";
 import { fromYmd, painSessions, ymd, type PainSession } from "./history";
 import { regionOf, regionSpot } from "./regions";
-import type { GuardrailInput, PainRow, Warning } from "./types";
+import type { Fix, FixSpot, GuardrailInput, PainRow, Warning } from "./types";
 
 export const HIGH = 6;
 /** How far back pain felt still asks to take it slow on what loads the spot */
@@ -29,6 +29,9 @@ const causeText = (cause: string | null | undefined) =>
  *   a score of 6 or more in the last 7 days, a body log still there counting as today (spec 2.1)
  * - amber: a pain body log still there, at any score, however old
  * - amber, start card only: pain felt in the last 120 days, a gone log's too
+ *
+ * Each skips the exercises while the pain is still there or rising, else eases them back in
+ * (spec 2.5): an easier version first, back to full over 3 workouts.
  */
 export const painWarnings = (input: GuardrailInput, { carryOngoing = true } = {}): Warning[] => {
   const today = ymd(input.now);
@@ -55,6 +58,17 @@ export const painWarnings = (input: GuardrailInput, { carryOngoing = true } = {}
 
 const byDate = (a: PainRow, b: PainRow) => a.date.localeCompare(b.date);
 
+/** The pain fix for the exercises it hurt on; null when none is known (a start card adds them) */
+const painFixOf = (kind: "skip" | "easeSpot", exerciseIds: string[], spot: FixSpot): Fix | null =>
+  !exerciseIds.length
+    ? null
+    : kind === "skip"
+      ? { kind, exerciseIds, spot }
+      : { kind, exerciseIds, spot, step: 1 };
+
+/** The exercises the rows hurt on, each once */
+const hurtOn = (rows: PainRow[]) => [...new Set(rows.flatMap(r => r.exerciseId ?? []))];
+
 /** "Right traps sore since 4 Nov · take it slow": a pain log still there under 6 */
 const soreWarning = (region: string, ongoing: PainRow[]): Warning => {
   const rows = [...ongoing].sort(byDate);
@@ -72,25 +86,30 @@ const soreWarning = (region: string, ongoing: PainRow[]): Warning => {
     level,
     fix: null,
     spot,
+    painFix: "skip",
+    source: { exerciseIds: [], log: { cause: first.cause ?? null, since: first.date } },
   };
 };
 
-/** "You had right traps pain on 2 Oct · take it slow": the latest pain of the last 120 days */
+/** "You had right traps pain on 2 Oct · ease back in": the latest pain of the last 120 days */
 const oldWarning = (region: string, old: PainRow[]): Warning => {
   const rows = [...old].sort(byDate);
   const last = rows[rows.length - 1];
-  const spot = regionSpot(rows);
+  const spot = regionSpot(rows) as FixSpot;
+  const exerciseIds = hurtOn(rows);
   return {
     rule: "pain",
     key: `pain:${region}`,
     severity: "amber",
     subject: cap(spotLabel(spot as PainSpot)),
-    title: `You had ${spotLabel(spot as PainSpot)} pain on ${day(last.date)} · take it slow`,
+    title: `You had ${spotLabel(spot as PainSpot)} pain on ${day(last.date)} · ease back in`,
     reason: `Scored ${last.score}`,
     level: last.score,
-    fix: null,
+    fix: painFixOf("easeSpot", exerciseIds, spot),
     spot,
     startOnly: true,
+    painFix: "easeSpot",
+    source: { exerciseIds, log: null },
   };
 };
 
@@ -126,14 +145,17 @@ const redWarning = (
   ];
   const level = Math.max(sessions.at(-1)!.score, peak);
   const top = recent.find(s => s.score === high);
+  // Still there or rising: skip; a high score from days ago with nothing still there eases back in
+  const painFix = rising || ongoing.some(r => r.score > 0) ? "skip" : "easeSpot";
   // The log that set `carried`: the earliest one at that score
   const setter = ongoing
     .filter(r => r.score === carried)
     .reduce<PainRow | undefined>((a, r) => (!a || r.date < a.date ? r : a), undefined);
+  const fromLog = carried >= high ? setter : undefined;
   // A function: `top` is undefined when only the rising branch fired with nothing in the last 7 days
   const highReason = () =>
-    carried >= high && setter
-      ? `Still there since ${day(setter.date)}${causeText(setter.cause)}`
+    fromLog
+      ? `Still there since ${day(fromLog.date)}${causeText(fromLog.cause)}`
       : `Scored ${high} on ${day(top!.date)}`;
   return {
     rule: "pain",
@@ -145,7 +167,12 @@ const redWarning = (
       ? `${last3.map(s => s.score).join(" → ")} over your last 3 ${last3.every(s => s.workoutId) ? "workouts" : "sessions"}`
       : highReason(),
     level,
-    fix: exerciseIds.length ? { kind: "skip", exerciseIds, spot } : null,
+    fix: painFixOf(painFix, exerciseIds, spot as FixSpot),
     spot,
+    painFix,
+    source:
+      !rising && fromLog
+        ? { exerciseIds: [], log: { cause: fromLog.cause ?? null, since: fromLog.date } }
+        : { exerciseIds, log: null },
   };
 };

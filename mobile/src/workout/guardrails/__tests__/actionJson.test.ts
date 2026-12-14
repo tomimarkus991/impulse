@@ -42,6 +42,16 @@ describe("serializeFix / parseAction", () => {
     expect(a.warning).toEqual(warning);
   });
 
+  it("round-trips easing a spot back in", () => {
+    const fix: Fix = {
+      kind: "easeSpot",
+      exerciseIds: ["dip"],
+      spot: { kind: "joint", part: "elbow", side: "left" },
+      step: 2,
+    };
+    expect(parseAction(row({ fix: serializeFix(fix, warning) })).fix).toEqual(fix);
+  });
+
   it("stores no state from a watched warning", () => {
     const w: Watched = { ...warning, state: "active", action: null };
     const json = JSON.parse(serializeFix({ kind: "lighter" }, w));

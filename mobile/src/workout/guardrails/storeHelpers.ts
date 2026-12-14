@@ -95,7 +95,8 @@ export const addedByOf = (g: WeGuardrail | null): string | null =>
 export type UndoStep =
   | { kind: "remove" }
   | { kind: "unskip"; plannedSets: number; status: string; guardrail: WeGuardrail }
-  | { kind: "restore"; plannedSets: number }
+  /** `exerciseId`: the exercise an easier step stood in for, swapped back */
+  | { kind: "restore"; plannedSets: number; exerciseId?: string }
   /** Only `actionId`'s part goes from an added exercise, which stays with its add-back */
   | { kind: "strip"; plannedSets: number; guardrail: WeGuardrail };
 
@@ -132,7 +133,11 @@ export const undoStep = (g: WeGuardrail | null, actionId?: string): UndoStep | n
       },
     };
   if (g.added) return { kind: "remove" };
-  return { kind: "restore", plannedSets: g.plannedSetsBefore };
+  return {
+    kind: "restore",
+    plannedSets: g.plannedSetsBefore,
+    ...(g.swappedFrom ? { exerciseId: g.swappedFrom } : {}),
+  };
 };
 
 /**
@@ -162,8 +167,23 @@ export const actionsToApply = (
       (onlyActionId == null || a.id === onlyActionId)
   );
 
-/** Fixes that only change set counts, so they can be written again over restored counts */
-const REPLAYABLE = new Set(["cap", "deload", "lighter", "easeIn"]);
+/**
+ * Fixes that only change set counts and loads, so they can be written again over restored counts.
+ * An ease back in swaps its easier step back first (the reset's `exerciseId`) and swaps again.
+ */
+const REPLAYABLE = new Set(["cap", "deload", "lighter", "easeIn", "easeSpot"]);
+
+/**
+ * An action written into this workout as it was for this workout: an ease in or ease back in
+ * already moved its step on, so it replays the step this workout got
+ */
+const asWritten = (a: GuardrailAction): GuardrailAction => {
+  if (a.fix?.kind === "easeIn")
+    return { ...a, fix: { kind: "easeIn", step: Math.max(0, a.fix.step - 1) } };
+  if (a.fix?.kind === "easeSpot")
+    return { ...a, fix: { ...a.fix, step: Math.max(1, a.fix.step - 1) } };
+  return a;
+};
 
 /**
  * A new ease-in tapped on a start card when an old one was already written into this workout
@@ -171,7 +191,8 @@ const REPLAYABLE = new Set(["cap", "deload", "lighter", "easeIn"]);
  * sets before any fix (`resets`), then the set-count fixes written here run again with the new
  * one (`writes`), so only the old ease-in's part goes. An ease-in written here replays its own
  * step. Exercises the user undid stay as they are; skips and add-backs are not run again, so an
- * exercise the user removed or unskipped stays that way.
+ * exercise the user removed or unskipped stays that way. An easier step goes back to the
+ * exercise it stood in for (`exerciseId`) and is swapped again from `easier`.
  */
 export const replanWorkout = (
   exercises: PlanExercise[],
@@ -179,9 +200,10 @@ export const replanWorkout = (
   workoutId: string,
   newActionId: string,
   lastSets: Map<string, number>,
-  now: Date
+  now: Date,
+  easier: Map<string, string> = new Map()
 ): {
-  resets: { weId: string; plannedSets: number; guardrail: WeGuardrail }[];
+  resets: { weId: string; plannedSets: number; guardrail: WeGuardrail; exerciseId?: string }[];
   writes: FixWrites;
 } => {
   const resets = exercises.flatMap(e =>
@@ -191,6 +213,7 @@ export const replanWorkout = (
             weId: e.id,
             plannedSets: e.guardrail.plannedSetsBefore,
             guardrail: { ...e.guardrail, actionIds: [...e.guardrail.actionIds], undone: true },
+            ...(e.guardrail.swappedFrom ? { exerciseId: e.guardrail.swappedFrom } : {}),
           },
         ]
       : []
@@ -200,18 +223,23 @@ export const replanWorkout = (
     .filter(e => !e.guardrail?.undone)
     .map(e => {
       const r = reset.get(e.id);
-      return r ? { ...e, plannedSets: r.plannedSets, guardrail: r.guardrail } : e;
+      return r
+        ? {
+            ...e,
+            exerciseId: r.exerciseId ?? e.exerciseId,
+            plannedSets: r.plannedSets,
+            guardrail: r.guardrail,
+          }
+        : e;
     });
   const redo = actions.flatMap((a): GuardrailAction[] => {
     if (a.kind !== "fix" || !a.fix || a.undoneAt) return [];
     if (a.id === newActionId) return [a];
     if (a.appliedWorkoutId !== workoutId || !REPLAYABLE.has(a.fix.kind)) return [];
     // Written here already moved its step on; replay the step this workout got
-    return a.fix.kind === "easeIn"
-      ? [{ ...a, fix: { kind: "easeIn", step: Math.max(0, a.fix.step - 1) } }]
-      : [a];
+    return [asWritten(a)];
   });
-  return { resets, writes: planFixWrites(plan, redo, lastSets, now) };
+  return { resets, writes: planFixWrites(plan, redo, lastSets, now, undefined, easier) };
 };
 
 /**
@@ -234,13 +262,14 @@ export const routineCounts = (we: {
 };
 
 /** Fixes that scale each exercise on its own, so they can run again on some exercises only */
-const PER_EXERCISE = new Set(["deload", "lighter", "easeIn"]);
+const PER_EXERCISE = new Set(["deload", "lighter", "easeIn", "easeSpot"]);
 
 /**
  * After Undo on one fix's workout-wide line: the exercises it restored (`weIds`) get the other
  * set-count fixes written here back, so undoing a lighter day keeps the ease-in. A cap isn't run
  * again: it shares its sets across the pattern's exercises. An ease-in replays the step this
- * workout got. Only `updates` is meant to be written: the actions already moved on.
+ * workout got, an ease back in too, swapping to the easier step again (`swaps`, from `easier`).
+ * Only `updates` and `swaps` are meant to be written: the actions already moved on.
  */
 export const reapplyAfterUndo = (
   exercises: PlanExercise[],
@@ -248,16 +277,17 @@ export const reapplyAfterUndo = (
   workoutId: string,
   weIds: string[],
   lastSets: Map<string, number>,
-  now: Date
+  now: Date,
+  easier: Map<string, string> = new Map()
 ) => {
   const redo = actions.flatMap((a): GuardrailAction[] => {
     if (a.kind !== "fix" || !a.fix || a.undoneAt || a.appliedWorkoutId !== workoutId) return [];
     if (!PER_EXERCISE.has(a.fix.kind)) return [];
-    return a.fix.kind === "easeIn"
-      ? [{ ...a, fix: { kind: "easeIn", step: Math.max(0, a.fix.step - 1) } }]
-      : [a];
+    return [asWritten(a)];
   });
   const ids = new Set(weIds);
   const plan = exercises.filter(e => ids.has(e.id));
-  return redo.length && plan.length ? planFixWrites(plan, redo, lastSets, now).updates : [];
+  if (!redo.length || !plan.length) return { updates: [], swaps: [] };
+  const { updates, swaps } = planFixWrites(plan, redo, lastSets, now, undefined, easier);
+  return { updates, swaps };
 };

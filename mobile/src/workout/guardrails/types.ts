@@ -45,6 +45,9 @@ export type GuardrailInput = {
   inTemplates?: Set<string>;
 };
 
+/** A pain spot as the pain table keys it */
+export type FixSpot = { kind: "muscle" | "joint"; part: string; side: "left" | "right" | null };
+
 export type Fix =
   | { kind: "cap"; pattern: string; maxSets: number; weekEnd: string }
   | { kind: "easeIn"; step: number } // applied steps so far; EASE_STEPS[step] is the next %
@@ -52,10 +55,15 @@ export type Fix =
   | {
       kind: "skip";
       exerciseIds: string[];
-      spot: { kind: "muscle" | "joint"; part: string; side: "left" | "right" | null };
+      spot: FixSpot;
     }
   | { kind: "deload"; until: string }
-  | { kind: "lighter" };
+  | { kind: "lighter" }
+  /**
+   * Ease a spot back in after pain (spec 2.5): `step` is the one the next workout with any of
+   * the exercises gets (1 an easier step or 60%, 2 at 80%); at 3 the climb is over
+   */
+  | { kind: "easeSpot"; exerciseIds: string[]; spot: FixSpot; step: number };
 
 export const EASE_STEPS = [0.6, 0.8] as const; // the third workout is back at 100%
 
@@ -76,6 +84,18 @@ export type Warning = {
   startOnly?: true;
   /** Massage only: the regions (regionOf) it massaged; a start card matches exercises to them */
   regions?: string[];
+  /**
+   * Pain only: skip while it is still there or rising, else ease the spot back in (spec 2.5).
+   * Also set when there is no `fix` (no exercise known yet), for the start card's own fix.
+   */
+  painFix?: "skip" | "easeSpot";
+  /**
+   * Pain only, for the start card (spec 1.3): the exercises the score was felt on, or the body
+   * log still there that set it (its cause and yyyy-MM-dd date)
+   */
+  source?: { exerciseIds: string[]; log: { cause: string | null; since: string } | null };
+  /** Start card only (startCards): the exercises of this workout its fix touches */
+  here?: string[];
 };
 
 /** A guardrail_action row, parsed */
@@ -120,4 +140,8 @@ export type WeGuardrail = {
    * fix lines and Undo pass over it.
    */
   version?: { kind: "lighter" | "minimum"; plannedSetsBefore: number };
+  /** Eased back in after pain (easeSpot): the step this workout got, 1 or 2 */
+  easeStep?: number;
+  /** Swapped for its easier step by easeSpot: the exercise Undo gives back */
+  swappedFrom?: string;
 };

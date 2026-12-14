@@ -3,6 +3,8 @@ import { set } from "../../../test/guardrailSets";
 import {
   anywayLabel,
   cardWhy,
+  EASE_INSTEAD,
+  fixChips,
   fixLabel,
   headline,
   illBreak,
@@ -10,6 +12,7 @@ import {
   keepLabel,
   noPastLine,
   numbers,
+  painSource,
   pastLine,
   stateLabel,
   why,
@@ -393,5 +396,84 @@ describe("massage copy", () => {
     expect(noPastLine(massage)).toBe(
       "You have no workouts right after a hard massage of your own yet to compare with."
     );
+  });
+});
+
+describe("easing a spot back in", () => {
+  const traps = { kind: "muscle" as const, part: "traps", side: "right" as const };
+  const ease = watched({
+    rule: "pain",
+    key: "pain:traps",
+    severity: "red",
+    subject: "Right traps",
+    title: "Right traps pain at 6",
+    reason: "Scored 6 on 3 Dec",
+    level: 6,
+    spot: traps,
+    painFix: "easeSpot",
+    fix: { kind: "easeSpot", exerciseIds: ["dip", "shrug", "row"], spot: traps, step: 1 },
+    here: ["dip", "shrug"],
+    source: { exerciseIds: ["shrug", "dip"], log: null },
+  });
+  const names = new Map([
+    ["dip", "Dip"],
+    ["bench_dip", "Bench dip"],
+    ["shrug", "Shoulder shrug"],
+  ]);
+
+  it("names the fix and the sheet's button", () => {
+    expect(fixLabel(ease, names, true)).toBe("Ease traps exercises back in this workout");
+    expect(fixLabel(ease, names)).toBe("Ease traps exercises back in next workout");
+    expect(insteadLabel(ease)).toBe("Ease back in instead");
+    expect(EASE_INSTEAD).toBe("Ease them back in instead");
+  });
+
+  it("explains easing back in, not skipping, for a high score", () => {
+    expect(why(ease)).toMatch(/^A score of 6 or more/);
+    expect(why(ease)).not.toMatch(/Skipping/);
+    expect(cardWhy(ease, names)).toBe(
+      "A score of 6 or more means the spot hurts more than training should."
+    );
+  });
+
+  it("names every exercise the fix touches here, with what it becomes", () => {
+    expect(fixChips(ease, names, new Map([["dip", "bench_dip"]]))).toEqual([
+      "Dip → Bench dip",
+      "Shoulder shrug · 60%",
+    ]);
+    const skip = { ...ease, fix: { kind: "skip", exerciseIds: ["dip"], spot: traps } } as Watched;
+    expect(fixChips(skip, names, new Map())).toEqual(["Dip", "Shoulder shrug"]);
+    expect(fixChips({ ...ease, here: undefined }, names, new Map())).toEqual([]);
+  });
+
+  it("says where the score came from", () => {
+    expect(painSource(ease, names)).toBe("on Shoulder shrug, Dip");
+    const log = {
+      ...ease,
+      source: { exerciseIds: [], log: { cause: "slept", since: "2025-12-12" } },
+    };
+    expect(painSource(log, names)).toBe("Slept wrong · still there since 12 Dec");
+    const noCause = {
+      ...ease,
+      source: { exerciseIds: [], log: { cause: null, since: "2025-12-12" } },
+    };
+    expect(painSource(noCause, names)).toBe("Still there since 12 Dec");
+    expect(painSource({ ...ease, source: { exerciseIds: ["gone"], log: null } }, names)).toBeNull();
+    expect(painSource({ ...ease, source: undefined }, names)).toBeNull();
+  });
+
+  it("names the running climb on the Watch out row", () => {
+    const action: GuardrailAction = {
+      id: "a",
+      key: "pain:traps",
+      kind: "fix",
+      fix: ease.fix,
+      level: 6,
+      createdAt: "",
+      until: null,
+      appliedWorkoutId: "w",
+      undoneAt: null,
+    };
+    expect(stateLabel({ ...ease, state: "active", action })).toBe("Easing back in");
   });
 });

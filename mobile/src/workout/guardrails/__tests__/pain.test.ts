@@ -54,6 +54,8 @@ describe("painWarnings", () => {
       level: 6,
       fix: { kind: "skip", exerciseIds: ["pull", "row"], spot: SPOT },
       spot: SPOT,
+      painFix: "skip",
+      source: { exerciseIds: ["pull", "row"], log: null },
     });
   });
 
@@ -104,13 +106,15 @@ describe("painWarnings", () => {
     ).toEqual([]);
   });
 
-  it("fires on a single 6 in the last 7 days", () => {
+  it("eases back in after a single 6 in the last 7 days with nothing still there", () => {
     const [w] = painWarnings(inp([row("2025-12-05", 6, "w1", "pull")]));
     expect(w).toMatchObject({
       title: "Left elbow pain at 6",
       reason: "Scored 6 on 5 Dec",
       level: 6,
-      fix: { kind: "skip", exerciseIds: ["pull"], spot: SPOT },
+      fix: { kind: "easeSpot", exerciseIds: ["pull"], spot: SPOT, step: 1 },
+      painFix: "easeSpot",
+      source: { exerciseIds: ["pull"], log: null },
     });
   });
 
@@ -150,6 +154,7 @@ describe("painWarnings", () => {
       subject: "Biceps",
       title: "Biceps pain at 7",
       fix: null,
+      painFix: "easeSpot",
     });
   });
 });
@@ -165,6 +170,21 @@ describe("ongoing body logs", () => {
       "Still there since 25 Nov · lifting",
       6,
     ]);
+  });
+  it("skips while the log is still there, naming the log as the source", () => {
+    const [w] = painWarnings(inp([log("2025-11-25", 6), row("2025-12-01", 3, "w1", "pull")]));
+    expect(w).toMatchObject({
+      painFix: "skip",
+      fix: { kind: "skip", exerciseIds: ["pull"] },
+      source: { exerciseIds: [], log: { cause: "lifting", since: "2025-11-25" } },
+    });
+  });
+  it("skips when a log is still there though a workout scored higher", () => {
+    const [w] = painWarnings(inp([log("2025-11-25", 3), row("2025-12-08", 7, "w3", "pull")]));
+    expect(w).toMatchObject({
+      painFix: "skip",
+      source: { exerciseIds: ["pull"], log: null },
+    });
   });
   it("leaves the cause out when there is none", () => {
     expect(painWarnings(inp([log("2025-11-25", 6, null)]))[0].reason).toBe(
@@ -260,6 +280,8 @@ describe("sore and old pain", () => {
       level: 3,
       fix: null,
       spot: traps,
+      painFix: "skip",
+      source: { exerciseIds: [], log: { cause: "slept", since: "2025-11-04" } },
     });
   });
 
@@ -281,7 +303,7 @@ describe("sore and old pain", () => {
   it("only counts a log still there with carryOngoing", () => {
     expect(
       painWarnings(inp([log("2025-11-04", 3)]), { carryOngoing: false }).map(w => w.title)
-    ).toEqual(["You had right traps pain on 4 Nov · take it slow"]);
+    ).toEqual(["You had right traps pain on 4 Nov · ease back in"]);
   });
 
   it("asks gently about pain in the last 120 days, even a gone log", () => {
@@ -297,12 +319,14 @@ describe("sore and old pain", () => {
       key: "pain:traps",
       severity: "amber",
       subject: "Right traps",
-      title: "You had right traps pain on 2 Oct · take it slow",
+      title: "You had right traps pain on 2 Oct · ease back in",
       reason: "Scored 4",
       level: 4,
-      fix: null,
+      fix: { kind: "easeSpot", exerciseIds: ["shrug"], spot: traps, step: 1 },
       spot: traps,
       startOnly: true,
+      painFix: "easeSpot",
+      source: { exerciseIds: ["shrug"], log: null },
     });
   });
 
