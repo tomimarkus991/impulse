@@ -114,7 +114,8 @@ export const flowReducer = (s: FlowState, a: FlowAction): FlowState => {
       return { ...s, step: "summary", pass2: anyCm2 };
     }
     case "setWeight":
-      return { ...s, weighInKg: a.kg, dirty: true };
+      // Skipping clears the weight but types nothing, so leaving still needs no question
+      return { ...s, weighInKg: a.kg, dirty: s.dirty || a.kg != null };
     case "setValue": {
       const at = siteStep(s);
       if (!at) return s;

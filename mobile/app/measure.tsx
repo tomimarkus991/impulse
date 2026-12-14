@@ -106,7 +106,12 @@ export default function MeasureScreen() {
 
   const weightChange =
     state.weighInKg != null && start.lastCalmKg != null ? state.weighInKg - start.lastCalmKg : null;
-  const waistChange = rows.find(r => r.site === "waist")?.change ?? null;
+  // Only paired with the weight when both compare against the same last calm session
+  const waistBase = lastCalm(start.entries, "waist", "none");
+  const waistChange =
+    waistBase && waistBase.at === start.lastCalmSession?.at
+      ? (rows.find(r => r.site === "waist")?.change ?? null)
+      : null;
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>

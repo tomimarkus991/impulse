@@ -116,6 +116,12 @@ describe("flowReducer: readings", () => {
     expect(s.dirty).toBe(false);
   });
 
+  it("isn't dirty from skipping a prefilled weight", () => {
+    const s = run(initialFlow(["chest"], 78.2), next, next, { type: "setWeight", kg: null });
+    expect(s.weighInKg).toBeNull();
+    expect(s.dirty).toBe(false);
+  });
+
   it("measureAgain runs the sites on pass 2 and writes cm2", () => {
     const one = run(
       atSites(),

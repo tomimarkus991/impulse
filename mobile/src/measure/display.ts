@@ -152,9 +152,15 @@ export const historyChanges = (
   if (calm.length < 2) return { weight: null, waist: null };
   const [prevAt, lastAt] = calm.slice(-2);
   const [prevKg, lastKg] = [kgAt(weighIns, prevAt), kgAt(weighIns, lastAt)];
+  // Waist from the same two sessions, so both numbers cover the same stretch of time
+  const waistAt = (at: string) => {
+    const e = entries.find(x => x.site === "waist" && x.side === "none" && x.at === at);
+    return e ? measuredCm(e) : null;
+  };
+  const [prevWaist, lastWaist] = [waistAt(prevAt), waistAt(lastAt)];
   return {
     weight: prevKg != null && lastKg != null ? round1(lastKg - prevKg) : null,
-    waist: changeSinceLast(entries, "waist", "none")?.change ?? null,
+    waist: prevWaist != null && lastWaist != null ? round1(lastWaist - prevWaist) : null,
   };
 };
 

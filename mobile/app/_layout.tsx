@@ -146,7 +146,8 @@ const UnfinishedNotificationOpener = () => {
       const data = response?.notification.request.content.data;
       if (data?.type === MEASURE_TYPE) {
         Notifications.clearLastNotificationResponse();
-        router.push("/measure");
+        // navigate, not push: a tap while already measuring keeps the open flow instead of stacking one
+        router.navigate("/measure");
         return;
       }
       // "Paused 2 h" opens it too: the workout screen resumes it and welcomes the user back

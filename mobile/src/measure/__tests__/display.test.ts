@@ -190,6 +190,11 @@ describe("historyChanges", () => {
     expect(
       historyChanges(weighIns.slice(0, 2), sessions, [entry(1, 84), entry(10, 82)]).weight
     ).toBeNull());
+
+  it("no waist change when one of the two sessions skipped waist", () => {
+    const three = [{ at: local(12), pumped: false }, ...sessions.slice(1)];
+    expect(historyChanges(weighIns, three, [entry(1, 84), entry(10, 82)]).waist).toBeNull();
+  });
 });
 
 describe("siteHistory", () => {
