@@ -55,6 +55,8 @@ Severity: pain red; volume jump, ramp-up, deload and running on empty amber; dro
 
 At the top of a new workout, above the readiness card, one card per active warning that touches this workout (its exercises, its patterns, or every workout for ramp-up, deload and running on empty). Same left border, title and a short explanation, a blue fix button and a grey keep button ("Train as planned", "Keep"). A fix already queued from the warning page arrives applied, with the card replaced by the applied line (1.4).
 
+A pain card (2.5) also shows, under the title, the score as a coloured badge ("6/10") and where it came from: the exercises it hurt on ("on Shoulder shrug, Dip") or, for a body log, its cause and "still there since 12 Dec". Under the explanation, chips name every exercise of this workout the fix touches, all of them however many: a skip card shows the exercises; an ease-back-in card shows its spot's warm-up drills ("Warm-up first") and then each exercise with what it becomes ("Dip → Bench dip", "Shoulder shrug · 60%").
+
 ### 1.4 After a fix
 
 Like Progress's bump: changed values are green, and each changed exercise gets one line under its header, for example "60% · 2 sets, +12 kg", with Undo on the right. A workout-wide fix also gets one line at the top ("Easing in · day 1 of 3 · 60%", Undo) and the hero subtitle says it ("easing in 60%"). Skipped exercises show as skipped with 🛡 and the spot. Undo on an exercise restores its prefill without the fix; Undo on the top line undoes the fix for the whole workout.
@@ -96,7 +98,7 @@ A **pain session** is one workout, or one day for pain logged with no `workoutId
 | Volume jump | A pattern's working sets this week are more than 30% above its average over the 4 full weeks before, this week has at least 6, that average is at least 4 sets, and this week is at least 4 sets above it. Mobility and cardio never warn | % over average | Cap: that pattern's sets in the next workout that has it, this week, at `ceil(avg × 1.1) − sets already this week`. When that is less than the number of the pattern's exercises in the workout, each keeps 1 set. A cap not used by Sunday expires |
 | Ramp-up | 7 or more days since the last training workout, or a sick or injured day since it | days off | Ease in: sets and added kg at 60%, then 80%, then 100% over the next 3 training workouts |
 | Dropped out | An exercise with working sets in at least 4 sessions in the 8 weeks before has none for the last 21 days. Also per pattern on the same terms. An exercise whose pattern also dropped out shows only as the pattern. Mobility and cardio never warn, as a pattern or an exercise. When 3 or more exercises reach their day 21 in one Monday–Sunday week (a program switch), none of them shows as an exercise, and a dropped pattern whose day 21 falls in that week doesn't show either. That week comes from each drop's last-done date, counting drops still ahead and ones already come back from, so it doesn't change from day to day. When training paused for 21+ days right after the last time (a break), the 21 days count from the first workout after the break. Sets in a warm-up section count as done (an exercise moved to the warm-up hasn't dropped out) | days since | Add back: the exercise at the end of the main section, prefilled with last time's sets (for a pattern: its most-trained exercise), only in a workout of a preset it had working sets in (else it stays queued). No add-back when the exercise is still in a preset's template |
-| Pain trend | A spot and side (`kind`, `part`, `side`) whose last 3 pain sessions each scored higher than the one before, the latest within 14 days; or a score of 6 or more in the last 7 days. Only `reason` pain (or null) counts | latest score | Skip: the exercises the spot hurt on in the last 28 days go in as skipped with 🛡 and the spot |
+| Pain trend | A spot and side (`kind`, `part`, `side`) whose last 3 pain sessions each scored higher than the one before, the latest within 14 days; or a score of 6 or more in the last 7 days. Only `reason` pain (or null) counts | latest score | Skip while the pain is still there or rising, else ease back in (2.5) |
 | Deload | The 5 most recent full weeks each have working sets, and none of them is a lighter week. A **lighter week** has total working sets below 70% of the average of the 4 full weeks before it | weeks since the last lighter week | Deload: for 7 days every workout has half the sets (rounded up, at least one fewer), same load, no bump |
 | Running on empty | 3 finished workouts in a row with readiness ≤ 2 or RPE ≥ 9 (either counts per workout). Workouts with neither recorded break the run | workouts in the run | Lighter day: the next workout has 70% of sets (rounded up, at least one fewer), same load, no bump |
 
@@ -147,6 +149,24 @@ The other rules use the same shape:
 Overrides the user taps are stored (section 3) and count as past times from then on.
 
 `comebacks` and a `deloads(input)` helper (the lighter weeks, as defined in 2.1) are exported for the paused achievements spec ("Deload taken", "Came back steady").
+
+### 2.5 Pain: skip or ease back in
+
+Added 2026-12-14. Skipping every exercise of a spot for weeks leaves it weaker; after pain, the spot needs easier work to get strong again. So a pain warning skips only while it still hurts, and otherwise eases the spot back in.
+
+**Which fix.** A pain warning (red, sore or old, `pain.ts`) offers:
+
+- **Skip**, as before, when the pain is still there or rising: a body log of the spot that is still there (`ongoing`), or the last 3 sessions rising (the red rule's `rising`). A skip card also offers "Ease them back in instead" as a second grey button, above Keep. Its spot drills are suggested, not required, since the spot isn't trained that day.
+- **Ease back in** otherwise: a 6+ from days ago with nothing still there, and the old-pain card (120 days). The card's title ends "· ease back in" instead of "· take it slow".
+
+**Ease back in** (fix kind `easeSpot`, with the spot, the exercise ids and the step) covers the exercises of the workout that load the spot's region (`startCards.ts` `painCard`), plus the ones it hurt on:
+
+- **Easier version.** Step 1: an exercise with a progression ladder (`progressions.ts` `laddersFor`) is swapped for the step just below it, as "Change step" swaps (`changeStep.ts`), keeping its set count; one without a ladder step below keeps the exercise at 60% load (the ease-in load %: added kg × 0.6, more band help, `guardrailRows`), and an exercise with no kg or bands does 60% of its reps or hold time. Step 2: the exercise itself at 80%. Step 3: back to full, and the fix ends.
+- **Climb.** The steps run over the next workouts that have any of those exercises, one step per workout, as ease in does (2.2). Only workouts change; the saved routine stays as it is.
+- **Pain on the way.** A pain score on the spot during the climb (any score above 0) moves the next workout one step back (80% → 60% / easier step; at step 1 it stays). A score of 6 or more, or a body log still there, switches the warning to the skip card.
+- **Spot warm-up, required.** Each workout of the climb puts the spot's drills (`spotWarmups.ts` `spotWarmupFor`, the same 2–3 drills the sore-spot card offers) first in the Warm-up section, with 🛡. The eased exercises are locked until every drill is done: their header shows "🔒 Finish the traps warm-up first". Tapping a locked exercise asks "Skip the warm-up?"; confirming opens it and records the skip (the drills go in as skipped with the reason `guardrail`). After the climb the drills go back to being the optional sore-spot card.
+
+**Undo.** Undo on an eased exercise swaps the original back and drops its load %; Undo on the workout line undoes the step for the whole workout, removes the drills it added and unlocks the exercises. The action's step does not move on for an undone workout.
 
 ## 3. Data
 
