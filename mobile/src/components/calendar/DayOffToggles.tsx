@@ -36,8 +36,8 @@ const Row = ({
 );
 
 /**
- * "✈ Away, training is different" and "Busy, no training": a typed event's days off, which don't
- * count as missed. At most one is on; turning one on turns the other off.
+ * "✈ Away, training is different" and "Busy, quick workouts only": a typed event's days off,
+ * which don't count as missed. At most one is on; turning one on turns the other off.
  */
 export const DayOffToggles = ({
   value,
@@ -56,7 +56,7 @@ export const DayOffToggles = ({
       onChange={on => onChange(on ? "trip" : null)}
     />
     <Row
-      label="Busy, no training"
+      label="Busy, quick workouts only"
       lead={<Icon name="pause" size={18} />}
       value={value === "busy"}
       onChange={on => onChange(on ? "busy" : null)}
