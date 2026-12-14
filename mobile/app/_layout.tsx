@@ -3,7 +3,7 @@ import { drizzle } from "drizzle-orm/expo-sqlite";
 import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
 import { useFonts } from "expo-font";
 import * as Notifications from "expo-notifications";
-import { DarkTheme, type Href, router, Stack, ThemeProvider } from "expo-router";
+import { DarkTheme, router, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import * as SQLite from "expo-sqlite";
 import React, { useEffect, useState } from "react";
@@ -146,8 +146,7 @@ const UnfinishedNotificationOpener = () => {
       const data = response?.notification.request.content.data;
       if (data?.type === MEASURE_TYPE) {
         Notifications.clearLastNotificationResponse();
-        // The route comes with the measurement flow; drop the cast once app/measure.tsx exists
-        router.push("/measure" as Href);
+        router.push("/measure");
         return;
       }
       // "Paused 2 h" opens it too: the workout screen resumes it and welcomes the user back
@@ -205,6 +204,7 @@ function RootLayoutNav() {
                   <Stack>
                     <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
                     <Stack.Screen name="settings" options={{ headerShown: false }} />
+                    <Stack.Screen name="measure" options={{ headerShown: false }} />
                     <Stack.Screen name="equipment" options={{ headerShown: false }} />
                     <Stack.Screen name="exercises" options={{ headerShown: false }} />
                     <Stack.Screen name="presets/[id]" options={{ headerShown: false }} />

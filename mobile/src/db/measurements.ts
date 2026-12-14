@@ -1,11 +1,11 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import type { Side, SiteKey } from "../measure/sites";
 import { sessionWeighIn, type SiteEntry } from "../measure/rules";
 import { ymd } from "../workout/guardrails/history";
 import { markDataChanged } from "../sync/upload";
 import { newId } from "./ids";
-import { measurementSessionTable, measurementTable, weighInTable } from "./schema";
+import { measurementSessionTable, measurementTable, weighInTable, workoutsTable } from "./schema";
 import type { SelectMeasurementSession, SelectWeighIn } from "./types";
 
 const listeners = new Set<() => void>();
@@ -42,7 +42,9 @@ export const loadTodayWeighIn = (now = new Date()): SelectWeighIn | null =>
 
 export const saveWeighIn = (kg: number, at = new Date()) => {
   const id = newId();
-  db.insert(weighInTable).values({ id, at: at.toISOString(), kg, source: "quick", measurementSessionId: null }).run();
+  db.insert(weighInTable)
+    .values({ id, at: at.toISOString(), kg, source: "quick", measurementSessionId: null })
+    .run();
   changed();
   return id;
 };
@@ -113,3 +115,13 @@ export const loadSiteEntries = (): (SiteEntry & { sessionId: string })[] =>
     .innerJoin(measurementSessionTable, eq(measurementTable.sessionId, measurementSessionTable.id))
     .orderBy(measurementSessionTable.at)
     .all() as (SiteEntry & { sessionId: string })[];
+
+/** When the latest finished workout ended, for the pump check (spec 8 §3.3 step 2) */
+export const loadLastFinishedAt = (): string | null =>
+  db
+    .select({ finishedAt: workoutsTable.finishedAt })
+    .from(workoutsTable)
+    .where(and(eq(workoutsTable.status, "finished"), isNotNull(workoutsTable.finishedAt)))
+    .orderBy(desc(workoutsTable.finishedAt))
+    .limit(1)
+    .get()?.finishedAt ?? null;

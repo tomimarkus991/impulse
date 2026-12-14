@@ -1,0 +1,183 @@
+import { router, useNavigation, usePreventRemove } from "expo-router";
+import React, { useEffect, useMemo, useReducer, useState } from "react";
+import { Alert, BackHandler, KeyboardAvoidingView } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { PickStep } from "../src/components/measure/PickStep";
+import { PumpStep } from "../src/components/measure/PumpStep";
+import { SiteStep } from "../src/components/measure/SiteStep";
+import { StepHeader } from "../src/components/measure/StepHeader";
+import { SummaryStep } from "../src/components/measure/SummaryStep";
+import { WeightStep } from "../src/components/measure/WeightStep";
+import {
+  loadLastFinishedAt,
+  loadSessions,
+  loadSiteEntries,
+  loadTodayWeighIn,
+  loadWeighIns,
+  saveSession,
+} from "../src/db/measurements";
+import {
+  draftValues,
+  flowReducer,
+  initialFlow,
+  lastCalm,
+  STEP_COUNT,
+  stepNumber,
+  summaryRows,
+  weightAndWaist,
+} from "../src/measure/flow";
+import { pumpStatus, round1 } from "../src/measure/rules";
+import { siteOf, sidesOf } from "../src/measure/sites";
+import { getSelectedSites } from "../src/settings/measureSettings";
+
+/** "Upper arm (flexed)" → "Upper arm · flexed", the site step's title */
+const titleOf = (label: string) => label.replace(/ \((.+)\)$/, " · $1");
+
+/** What the flow compares against, read once when it opens: nothing changes them mid-flow */
+const useStartData = () =>
+  useMemo(() => {
+    const now = new Date();
+    const lastCalmSession = loadSessions().find(s => !s.pumped) ?? null;
+    return {
+      now,
+      today: loadTodayWeighIn(now),
+      pump: pumpStatus(loadLastFinishedAt(), now),
+      entries: loadSiteEntries(),
+      lastCalmSession,
+      // The bodyweight at that session: its own weigh-in, else the latest before it
+      lastCalmKg: lastCalmSession
+        ? (loadWeighIns().find(w => w.at <= lastCalmSession.at)?.kg ?? null)
+        : null,
+    };
+  }, []);
+
+/**
+ * The measurement session (spec 8 §3.3): pick spots, pump check, bodyweight, one step per spot,
+ * summary. Nothing is written before Save, so leaving with anything typed asks first.
+ */
+export default function MeasureScreen() {
+  const start = useStartData();
+  const [state, dispatch] = useReducer(flowReducer, undefined, () =>
+    initialFlow(getSelectedSites(), start.today?.kg ?? null)
+  );
+  // Set when the flow ends on purpose (Save, a reminder), so leaving doesn't ask
+  const [closing, setClosing] = useState(false);
+  const navigation = useNavigation();
+
+  usePreventRemove(state.dirty && !closing, ({ data }) => {
+    Alert.alert("Discard this measurement?", "Nothing has been saved yet.", [
+      { text: "Keep measuring", style: "cancel" },
+      { text: "Discard", style: "destructive", onPress: () => navigation.dispatch(data.action) },
+    ]);
+  });
+
+  useEffect(() => {
+    if (closing) router.back();
+  }, [closing]);
+
+  // Android's back steps back inside the flow; on the first step it leaves (and asks, if dirty)
+  useEffect(() => {
+    if (state.step === "pick") return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      dispatch({ type: "back" });
+      return true;
+    });
+    return () => sub.remove();
+  }, [state.step]);
+
+  const { step } = state;
+  const values = useMemo(() => draftValues(state), [state]);
+  const rows = useMemo(() => summaryRows(values, start.entries), [values, start.entries]);
+  const site = typeof step === "object" ? state.picked[step.site] : null;
+
+  const onBack = () => (step === "pick" ? router.back() : dispatch({ type: "back" }));
+
+  const save = () => {
+    saveSession({
+      at: new Date(),
+      pumped: state.pumped,
+      hoursSinceWorkout: start.pump.hours == null ? null : round1(start.pump.hours),
+      weighInKg: state.weighInKg,
+      todayKg: start.today?.kg ?? null,
+      values,
+    });
+    setClosing(true);
+  };
+
+  const weightChange =
+    state.weighInKg != null && start.lastCalmKg != null ? state.weighInKg - start.lastCalmKg : null;
+  const waistChange = rows.find(r => r.site === "waist")?.change ?? null;
+
+  return (
+    <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
+      <KeyboardAvoidingView behavior="padding" className="flex-1">
+        <StepHeader
+          title={site ? titleOf(siteOf(site).label) : "Measure"}
+          step={stepNumber(step)}
+          count={STEP_COUNT}
+          onBack={onBack}
+        />
+        {step === "pick" && (
+          <PickStep
+            picked={state.picked}
+            onToggle={k => dispatch({ type: "toggle", site: k })}
+            onNext={() => dispatch({ type: "next" })}
+          />
+        )}
+        {step === "pump" && (
+          <PumpStep
+            pump={start.pump}
+            onNext={() => dispatch({ type: "next" })}
+            onMeasureAnyway={() => dispatch({ type: "measureAnyway" })}
+            onClose={() => setClosing(true)}
+          />
+        )}
+        {step === "weight" && (
+          <WeightStep
+            kg={state.weighInKg}
+            today={start.today}
+            onChange={kg => dispatch({ type: "setWeight", kg })}
+            onSkip={() => {
+              if (state.weighInKg != null) dispatch({ type: "setWeight", kg: null });
+              dispatch({ type: "next" });
+            }}
+            onNext={() => dispatch({ type: "next" })}
+          />
+        )}
+        {typeof step === "object" && site && (
+          <SiteStep
+            // A fresh step per site and pass, so its fields start from that pass's readings
+            key={`${site}.${step.pass}.${state.redo ?? ""}`}
+            site={site}
+            initial={Object.fromEntries(
+              sidesOf(site).map(side => {
+                const r = state.values[`${site}.${side}`];
+                return [side, (step.pass === 1 ? r?.cm : r?.cm2) ?? null];
+              })
+            )}
+            last={Object.fromEntries(
+              sidesOf(site).map(side => [side, lastCalm(start.entries, site, side)?.cm ?? null])
+            )}
+            onChange={(side, cm) => dispatch({ type: "setValue", site, side, cm })}
+            onSkip={() => dispatch({ type: "skipSite" })}
+            onNext={() => dispatch({ type: "next" })}
+          />
+        )}
+        {step === "summary" && (
+          <SummaryStep
+            now={start.now}
+            rows={rows}
+            sinceAt={start.lastCalmSession?.at ?? null}
+            pumped={state.pumped}
+            weightWaist={weightAndWaist(weightChange, waistChange)}
+            canSave={values.length > 0}
+            canMeasureAgain={!state.pass2}
+            onRedo={k => dispatch({ type: "redo", site: k })}
+            onSave={save}
+            onMeasureAgain={() => dispatch({ type: "measureAgain" })}
+          />
+        )}
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}

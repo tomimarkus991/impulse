@@ -36,9 +36,7 @@ const SPARK_W = 96;
 const SPARK_H = 34;
 const SPARK_PAD = 3;
 
-// The measurement routes come with the measurement flow; drop the casts once app/measure.tsx and
-// app/measurements.tsx exist
-const MEASURE = "/measure" as Href;
+// The history route comes with its own task; drop the cast once app/measurements.tsx exists
 const history = (site?: string) => (site ? `/measurements?site=${site}` : "/measurements") as Href;
 
 type Data = {
@@ -172,7 +170,7 @@ export const MeasureCard = () => {
             size="pill"
             variant="neutral"
             title="Measure"
-            onPress={() => router.push(MEASURE)}
+            onPress={() => router.push("/measure")}
           />
         </View>
         {rows.length === 0 ? (
@@ -210,7 +208,7 @@ export const MeasureCard = () => {
         {due && lastCalm ? (
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.push(MEASURE)}
+            onPress={() => router.push("/measure")}
             className="mt-3 active:opacity-60"
           >
             <P className="text-[13px]" style={{ color: BLUE }} fontFamily="Rubik-Medium">
