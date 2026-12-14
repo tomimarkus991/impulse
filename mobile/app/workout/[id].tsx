@@ -158,6 +158,7 @@ import {
   updateSetNote,
   updateWorkout,
   updateWorkoutBodyweight,
+  addRewarmDrills,
   endWorkout,
   pauseWorkout,
   setSessionExerciseLoad,
@@ -202,6 +203,16 @@ import { samePattern } from "../../src/workout/exerciseSuggestions";
 import { laddersFor } from "../../src/workout/progressions";
 import { applyPlannedDrafts, parsePlannedDrafts } from "../../src/workout/plannedDrafts";
 import { isPaused } from "../../src/workout/pause";
+import { WelcomeBackSheet } from "../../src/components/workout/WelcomeBackSheet";
+import { rewarmSpotDrills } from "../../src/db/guardrails";
+import {
+  LONG_PAUSE_MS,
+  leftToDo,
+  rewarmDrills,
+  rewarmPick,
+  type RewarmSize,
+} from "../../src/workout/rewarm";
+import { drillTarget } from "../../src/components/warmups/ReadyWarmupSheet";
 import { showReadiness } from "../../src/workout/readiness";
 import { dismissReadiness, isReadinessDismissed } from "../../src/settings/readinessDismissed";
 import { afterConfirm, manualRest, restForSet } from "../../src/workout/restTimer";
@@ -285,7 +296,20 @@ const toCards = (sorted: SessionExercise[]) => {
   return cards;
 };
 
-const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promise<void> }) => {
+/** A long pause the focus effect just closed: the screen shows the welcome-back sheet for it */
+type ComeBack = { ms: number; at: number };
+
+const Loaded = ({
+  detail,
+  reload,
+  comeBack,
+  onComeBackSeen,
+}: {
+  detail: SessionDetail;
+  reload: () => Promise<void>;
+  comeBack: ComeBack | null;
+  onComeBackSeen: () => void;
+}) => {
   const { presets, reloadWorkoutStatus } = useEvent();
   const insets = useSafeAreaInsets();
   const { workout } = detail;
@@ -1054,6 +1078,8 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const offerTop = useRef<number | null>(null);
   /** Set when Unwell is saved mid-workout and the offer isn't laid out yet: it scrolls once it is */
   const scrollToOffer = useRef(false);
+  /** The welcome-back sheet after a long pause: its length and the spots whose drills went in again */
+  const [welcomeBack, setWelcomeBack] = useState<{ pauseMs: number; spots: string[] } | null>(null);
   const scrollOfferIntoView = (top: number) =>
     scrollRef.current?.scrollTo({
       y: Math.max(0, heroHeight + top - insets.top - SLIM_BAR_HEIGHT - 12),
@@ -1294,11 +1320,21 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   const guard = (action: () => void) => {
     // A new change ends the chance to undo the last one: its snapshot doesn't hold this change
     setToast(t => (t?.action ? null : t));
-    // Touching a set of a paused workout resumes it, so no set is saved on a stopped clock
-    if (paused) resume();
-    if (workout.status !== "finished" || unlocked) return action();
-    // A function in state must be wrapped, or React calls it as an updater
-    setAskChange(() => action);
+    const run = () => {
+      if (workout.status !== "finished" || unlocked) return action();
+      // A function in state must be wrapped, or React calls it as an updater
+      setAskChange(() => action);
+    };
+    // Touching a set of a paused workout resumes it, so no set is saved on a stopped clock. After
+    // a long pause the welcome-back sheet comes first: the touch is dropped, so a set on an eased
+    // exercise can't be logged before its spot drills lock it again
+    if (paused) {
+      resume().then(opened => {
+        if (!opened) run();
+      });
+      return;
+    }
+    run();
   };
 
   // The ready warm-up for today's exercises (roadmap 13); ✕ hides it for this workout
@@ -1717,12 +1753,31 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
     reload();
   };
 
-  const resume = async () => {
-    if ((await resumeWorkout(workout)) != null) {
-      reloadWorkoutStatus();
-      reload();
-    }
+  /** After a long pause: the spot drills go in again first, then the welcome-back sheet */
+  const comeBackFrom = (pauseMs: number) => {
+    const spots = rewarmSpotDrills(workout.id);
+    setWelcomeBack({ pauseMs, spots });
   };
+
+  /** True when it opened the welcome-back sheet */
+  const resume = async () => {
+    const closed = await resumeWorkout(workout);
+    if (closed == null) return false;
+    const long = closed >= LONG_PAUSE_MS;
+    if (long) comeBackFrom(closed);
+    reloadWorkoutStatus();
+    reload();
+    return long;
+  };
+
+  // Opening a paused workout resumed it in the focus effect: show the sheet for that pause here
+  useEffect(() => {
+    if (!comeBack) return;
+    comeBackFrom(comeBack.ms);
+    onComeBackSeen();
+    reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [comeBack?.at]);
 
   const discard = async () => {
     setConfirmingDiscard(false);
@@ -2271,6 +2326,90 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           onClose={() => setReadySheet(false)}
         />
       )}
+      {welcomeBack &&
+        (() => {
+          const rows = detail.exercises.map(we => ({
+            id: we.id,
+            name: we.exercise.name,
+            pattern: we.exercise.pattern,
+            section: we.section,
+            status: we.status,
+            plannedSets: we.plannedSets,
+            sets: we.sets,
+            guardrail: null,
+          }));
+          const left = leftToDo(rows);
+          const key = pickWarmup(left);
+          const drillsFor = (size: RewarmSize) =>
+            rewarmDrills(key, size, exerciseById).map(d => ({
+              exerciseId: d.exerciseId,
+              name: exerciseById.get(d.exerciseId)?.name ?? "",
+              target: drillTarget(d, exerciseById.get(d.exerciseId)),
+            }));
+          const close = () => setWelcomeBack(null);
+          return (
+            <WelcomeBackSheet
+              pauseMs={welcomeBack.pauseMs}
+              left={left}
+              pick={rewarmPick(welcomeBack.pauseMs, left)}
+              drillsFor={drillsFor}
+              spots={welcomeBack.spots}
+              readiness={workout.resumeReadiness}
+              onReadiness={value => {
+                // Wrecked or Tired: the light version for what is left, scrolled into view
+                if (value <= 2 && version === "full") {
+                  setLightOffer(value);
+                  scrollToOffer.current = true;
+                }
+                updateWorkout(workout.id, { resumeReadiness: value }).then(() => {
+                  reload();
+                  reloadWorkoutStatus();
+                });
+              }}
+              onAdd={size => {
+                close();
+                const drills = rewarmDrills(key, size, exerciseById);
+                if (!drills.length) return;
+                const snapshot = snapshotSession(workout.id);
+                addRewarmDrills(
+                  workout.id,
+                  drills.map(d => ({
+                    exerciseId: d.exerciseId,
+                    target: drillSeconds(
+                      d.target,
+                      exerciseById.get(d.exerciseId)?.kind ?? "reps",
+                      exerciseById.get(d.exerciseId)?.perSide
+                    ),
+                  }))
+                );
+                reload();
+                setToast({
+                  id: toastId.current++,
+                  title: "Re-warm added",
+                  detail: "Tap Undo to take it out",
+                  ms: UNDO_MS,
+                  action: {
+                    label: "Undo",
+                    onPress: () => {
+                      restoreSession(snapshot);
+                      reload();
+                      setToast({
+                        id: toastId.current++,
+                        title: "Undone",
+                        detail: "Re-warm is out",
+                      });
+                    },
+                  },
+                });
+              }}
+              onFinish={() => {
+                close();
+                setConfirmingEnd(true);
+              }}
+              onClose={close}
+            />
+          );
+        })()}
       {askChange && (
         <AskSheet
           title="This workout is finished"
@@ -2862,6 +3001,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
 export default function WorkoutScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [detail, setDetail] = useState<SessionDetail | null>(null);
+  const [comeBack, setComeBack] = useState<ComeBack | null>(null);
 
   const { reloadWorkoutStatus } = useEvent();
   // The context hands out a new function on each render; the focus effect shouldn't re-run for it
@@ -2877,18 +3017,25 @@ export default function WorkoutScreen() {
     useCallback(() => {
       (async () => {
         const session = await loadSession(id);
-        if (
-          session &&
-          session.workout.status === "active" &&
-          (await resumeWorkout(session.workout)) != null
-        ) {
+        const closed =
+          session?.workout.status === "active" ? await resumeWorkout(session.workout) : null;
+        if (closed != null) {
           setDetail(await loadSession(id));
           reloadStatus.current();
+          // After a long pause the screen shows the welcome-back sheet
+          if (closed >= LONG_PAUSE_MS) setComeBack({ ms: closed, at: Date.now() });
         } else setDetail(session);
       })();
     }, [id])
   );
 
   if (!detail) return <View className="flex-1 bg-background" />;
-  return <Loaded detail={detail} reload={reload} />;
+  return (
+    <Loaded
+      detail={detail}
+      reload={reload}
+      comeBack={comeBack}
+      onComeBackSeen={() => setComeBack(null)}
+    />
+  );
 }

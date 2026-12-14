@@ -1083,7 +1083,9 @@ export const restoreSessionPlannedRows = (weId: string, plannedDrafts: string | 
 
 export const updateWorkout = async (
   id: string,
-  changes: Partial<Pick<SelectWorkout, "note" | "programLabel" | "rpe" | "readiness">>
+  changes: Partial<
+    Pick<SelectWorkout, "note" | "programLabel" | "rpe" | "readiness" | "resumeReadiness">
+  >
 ) => {
   await db.update(workoutsTable).set(changes).where(eq(workoutsTable.id, id));
   markDataChanged();
