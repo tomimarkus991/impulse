@@ -51,7 +51,9 @@ export const useUnwellDraft = (
   const [severity, setSeverity] = useState<Severity | null>(
     (log?.severity as Severity | null) ?? null
   );
-  // Unwell on a past day has usually passed, as a past day's pain defaults to gone
+  // Unwell on a past day has usually passed, as a past day's pain defaults to gone. A new log
+  // there isn't asked at all: it is gone, with its Ended day. Editing a log still asks
+  const askStill = !past || !!log;
   const [still, setStill] = useState<Still | null>(
     log ? (log.status === "gone" ? "mostly_gone" : "yes") : past ? "mostly_gone" : "yes"
   );
@@ -83,6 +85,7 @@ export const useUnwellDraft = (
     setSeverity,
     still,
     setStill,
+    askStill,
     date,
     ended,
     setEnded,
@@ -92,7 +95,9 @@ export const useUnwellDraft = (
 
 export type UnwellDraft = ReturnType<typeof useUnwellDraft>;
 
-/** Since / How bad / Still feel it?, as teal chips; no body spot */
+/**
+ * Since / How bad / Still feel it? (not for a new log on a past day), as teal chips; no body spot
+ */
 export const UnwellForm = ({ draft }: { draft: UnwellDraft }) => {
   const [picking, setPicking] = useState(false);
   // Ended is tapped on the month calendar, so it shows only where there is one
@@ -144,16 +149,18 @@ export const UnwellForm = ({ draft }: { draft: UnwellDraft }) => {
           onChange={draft.setSeverity}
         />
       </View>
-      <View className="gap-2">
-        <Label>Still feel it?</Label>
-        <Chips
-          options={STILL}
-          labels={STILL_LABEL}
-          value={draft.still}
-          color={UNWELL_TEAL}
-          onChange={draft.setStill}
-        />
-      </View>
+      {draft.askStill && (
+        <View className="gap-2">
+          <Label>Still feel it?</Label>
+          <Chips
+            options={STILL}
+            labels={STILL_LABEL}
+            value={draft.still}
+            color={UNWELL_TEAL}
+            onChange={draft.setStill}
+          />
+        </View>
+      )}
       {draft.still === "mostly_gone" && endPick && (
         <EndsRow
           label="Ended"
