@@ -83,7 +83,7 @@ A pure function `rewarmPick(pauseMs, left)` → `"none" | "short" | "full" | "fi
 
 ### Pause summary
 
-A pure function `pauseSummary(workout)` → `{ count, totalMs, longest, pauses }` built from `pauses` (`parsePauses`, `src/workout/sectionTimes.ts`). For a workout from before `pauses` was recorded, it has `pausedMs` > 0 but an empty list: `count` is null and `pauses` is empty, so only the total shows.
+A pure function `pauseSummary(workout)` → `{ count, totalMs, pauses }` built from `pauses` (`parsePauses`, `src/workout/sectionTimes.ts`). For a workout from before `pauses` was recorded, it has `pausedMs` > 0 but an empty list: `count` is null and `pauses` is empty, so only the total shows.
 
 ### Finish page
 
@@ -100,7 +100,7 @@ A pure function `pauseSummary(workout)` → `{ count, totalMs, longest, pauses }
 ### Split session badge
 
 - `isSplitSession(workout)`: some pause in `pauses` is ≥ 60 min. Old workouts with only `pausedMs` are never split.
-- A small "Split session" tag on the finish page, on the workout's history/progress entries, and on the calendar event card next to the readiness battery.
+- A small "Split session" tag on the finish page, and on the week calendar's event card next to the readiness battery (the calendar is the app's workout history; the month pill has no room).
 
 ## 4. Data
 

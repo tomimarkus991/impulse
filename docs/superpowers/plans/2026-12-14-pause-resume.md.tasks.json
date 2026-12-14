@@ -1,0 +1,119 @@
+{
+  "planPath": "docs/superpowers/plans/2026-12-14-pause-resume.md",
+  "tasks": [
+    {
+      "id": 1,
+      "subject": "Task 1: Migration and columns",
+      "status": "pending"
+    },
+    {
+      "id": 2,
+      "subject": "Task 2: Pause summary",
+      "status": "pending",
+      "blockedBy": [
+        1
+      ]
+    },
+    {
+      "id": 3,
+      "subject": "Task 3: Re-warm logic",
+      "status": "pending",
+      "blockedBy": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": 4,
+      "subject": "Task 4: resumeWorkout returns the closed pause",
+      "status": "pending"
+    },
+    {
+      "id": 5,
+      "subject": "Task 5: Writing re-warm rows",
+      "status": "pending",
+      "blockedBy": [
+        1,
+        3
+      ]
+    },
+    {
+      "id": 6,
+      "subject": "Task 6: Lower readiness for the guardrails",
+      "status": "pending",
+      "blockedBy": [
+        1
+      ]
+    },
+    {
+      "id": 7,
+      "subject": "Task 7: Welcome-back sheet component",
+      "status": "pending",
+      "blockedBy": [
+        2,
+        3
+      ]
+    },
+    {
+      "id": 8,
+      "subject": "Task 8: Open the sheet on resume",
+      "status": "pending",
+      "blockedBy": [
+        4,
+        5,
+        7
+      ]
+    },
+    {
+      "id": 9,
+      "subject": "Task 9: While paused \u2014 texts",
+      "status": "pending",
+      "blockedBy": [
+        2
+      ]
+    },
+    {
+      "id": 10,
+      "subject": "Task 10: The 2 h paused reminder",
+      "status": "pending"
+    },
+    {
+      "id": 11,
+      "subject": "Task 11: Finish page",
+      "status": "pending",
+      "blockedBy": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": 12,
+      "subject": "Task 12: Split badge on the calendar",
+      "status": "pending",
+      "blockedBy": [
+        2
+      ]
+    },
+    {
+      "id": 13,
+      "subject": "Final: review and phone check",
+      "status": "pending",
+      "blockedBy": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ]
+    }
+  ],
+  "lastUpdated": "2026-12-14T18:45:59.942363"
+}
