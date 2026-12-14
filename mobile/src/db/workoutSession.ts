@@ -16,6 +16,7 @@ import { setBandsText } from "../workout/setBands";
 import { planFromTemplate } from "../workout/planWorkout";
 import { splitForStep } from "../workout/changeStep";
 import { planSwap, type Swap } from "../workout/swapExercise";
+import { startBodyweight } from "../measure/rules";
 import { startTarget } from "../workout/startTarget";
 import { todaysOpenEvent } from "../workout/todaysEvent";
 import {
@@ -51,6 +52,7 @@ import {
   exercisesTable,
   painTable,
   templateItemsTable,
+  weighInTable,
   workoutExercisesTable,
   workoutSetSegmentsTable,
   workoutSetsTable,
@@ -313,7 +315,8 @@ export const lastEntry = async (exerciseId: string, presetId: number) =>
 
 /**
  * Creates the workout and copies the template into workout_exercise rows. Returns the workout id.
- * Bodyweight starts as the last finished session's (any preset); it can be changed in the workout.
+ * Bodyweight starts as the latest weigh-in, else the last finished session's (any preset); it can be
+ * changed in the workout.
  */
 export const startWorkout = (input: { eventId: number | null; presetId: number }) => {
   const id = newId();
@@ -326,12 +329,13 @@ export const startWorkout = (input: { eventId: number | null; presetId: number }
       .orderBy(desc(workoutsTable.startedAt))
       .limit(1)
       .all();
+    const weigh = tx.select().from(weighInTable).orderBy(desc(weighInTable.at)).limit(1).get();
 
     tx.insert(workoutsTable)
       .values({
         id,
         ...input,
-        bodyweightKg: last?.bodyweightKg ?? null,
+        bodyweightKg: startBodyweight(weigh?.kg ?? null, last?.bodyweightKg ?? null),
         status: "active",
         startedAt: new Date().toISOString(),
       })
