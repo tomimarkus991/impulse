@@ -12,6 +12,7 @@ import {
 import { UNFINISHED_CHANNEL_ID } from "../workout/unfinishedReminder";
 import { BODY_LOG_CHANNEL_ID, setupBodyLogCategory } from "./bodyLogNotifications";
 import { LIGHT_OFFER_CHANNEL_ID, setupLightOfferCategory } from "./lightOfferNotifications";
+import { MEASURE_CHANNEL_ID } from "./measureReminder";
 import { buildDigests, getDigestWindow } from "./digest";
 
 const ANDROID_CHANNEL_ID = "daily-digest";
@@ -57,6 +58,10 @@ export const setupNotifications = async () => {
     });
     await Notifications.setNotificationChannelAsync(LIGHT_OFFER_CHANNEL_ID, {
       name: "Light version offers",
+      importance: Notifications.AndroidImportance.DEFAULT,
+    });
+    await Notifications.setNotificationChannelAsync(MEASURE_CHANNEL_ID, {
+      name: "Reminders",
       importance: Notifications.AndroidImportance.DEFAULT,
     });
   }

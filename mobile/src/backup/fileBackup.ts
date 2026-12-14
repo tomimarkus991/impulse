@@ -24,6 +24,7 @@ import {
 import { notifyBodyLogChange } from "../db/bodyLog";
 import { bumpDataVersion } from "../db/dataVersion";
 import { seedExercises } from "../db/seed/seedExercises";
+import { cancelMeasureReminder } from "../notifications/measureReminder";
 import { buildLocalSnapshot } from "../sync/localSnapshot";
 import { clearRestTimer } from "../workout/restTimerStore";
 import { newId } from "../db/ids";
@@ -147,6 +148,8 @@ export const restoreBackup = async (original: Backup) => {
   bumpDataVersion();
   // Restored logs need their reminders, and open lists and the calendar need a reload
   notifyBodyLogChange();
+  // A "measure tomorrow" reminder was set for the replaced data's workouts
+  await cancelMeasureReminder();
 
   // A v1 file has no exercises, so the library would be empty
   if (backup.sourceVersion === 1) await seedExercises({ force: true });

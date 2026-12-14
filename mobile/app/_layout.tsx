@@ -3,7 +3,7 @@ import { drizzle } from "drizzle-orm/expo-sqlite";
 import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
 import { useFonts } from "expo-font";
 import * as Notifications from "expo-notifications";
-import { DarkTheme, router, Stack, ThemeProvider } from "expo-router";
+import { DarkTheme, type Href, router, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import * as SQLite from "expo-sqlite";
 import React, { useEffect, useState } from "react";
@@ -27,6 +27,7 @@ import { ReportRoot } from "../src/devReport/ReportOverlay";
 import { rescheduleDailyDigest, setupNotifications } from "../src/notifications/dailyDigest";
 import { rescheduleBodyLogReminders } from "../src/notifications/bodyLogNotifications";
 import { rescheduleLightOffers } from "../src/notifications/lightOfferNotifications";
+import { MEASURE_TYPE } from "../src/notifications/measureReminder";
 import { LightOfferNotificationOpener } from "../src/components/workout/LightOfferOpener";
 import { uploadSnapshot } from "../src/sync/upload";
 import {
@@ -135,11 +136,20 @@ const RestTimerWatcher = () => {
   return null;
 };
 
-/** Tapping the "still running" notification opens that workout, also when it launched the app. */
+/**
+ * Tapping the "still running" notification opens that workout, and "measure tomorrow" opens the
+ * measurement flow, also when it launched the app.
+ */
 const UnfinishedNotificationOpener = () => {
   useEffect(() => {
     const open = (response: Notifications.NotificationResponse | null) => {
       const data = response?.notification.request.content.data;
+      if (data?.type === MEASURE_TYPE) {
+        Notifications.clearLastNotificationResponse();
+        // The route comes with the measurement flow; drop the cast once app/measure.tsx exists
+        router.push("/measure" as Href);
+        return;
+      }
       // "Paused 2 h" opens it too: the workout screen resumes it and welcomes the user back
       const ours =
         data?.type === UNFINISHED_NOTIFICATION_TYPE || data?.type === PAUSED_NOTIFICATION_TYPE;
