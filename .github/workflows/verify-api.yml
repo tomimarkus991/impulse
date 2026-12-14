@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'api/**'
+  # Run by hand, e.g. on main after pushing API changes without a PR
+  workflow_dispatch:
 
 jobs:
   build:
