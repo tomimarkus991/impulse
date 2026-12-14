@@ -71,7 +71,7 @@ export type LightOfferPlan = {
  * start on that weekday + 2 h (14:00 without history), and never before the event's own start
  * + 2 h, so it can't call a later workout "still waiting". Times already gone are left out.
  * Days in `trips` (yyyy-MM-dd) are marked, for a quick-workout suggestion instead. Days in
- * `busy` (yyyy-MM-dd) get no offer at all.
+ * `busy` (yyyy-MM-dd) get no lighter offer: `planTravelOffers` suggests a quick workout there.
  */
 export const planLightOffers = (
   events: SelectEvent[],
@@ -100,8 +100,9 @@ export const planLightOffers = (
 };
 
 /**
- * One "Travel day" suggestion on each trip day (yyyy-MM-dd in `trips`) in the next week with no
- * workout logged yet (`loggedDays`), planned or not. A day with a lighter offer planned takes that
+ * One quick-workout suggestion on each trip or busy day (yyyy-MM-dd in `trips`, `busy`) in the
+ * next week with no workout logged yet (`loggedDays`), planned or not. A busy day that isn't also
+ * a trip is marked `busy`, for its own title. A day with a lighter offer planned takes that
  * offer's time; any other day the offer's own time without an event (usual start + 2 h, else
  * 14:00). Times already gone are left out.
  */
@@ -110,16 +111,18 @@ export const planTravelOffers = (
   offers: LightOfferPlan[],
   loggedDays: Set<string>,
   starts: Date[],
-  now: Date
-): { day: string; date: Date }[] => {
+  now: Date,
+  busy: Set<string> = new Set()
+): { day: string; date: Date; busy?: true }[] => {
   const offerAt = new Map(offers.map(o => [format(new Date(o.event.start), "yyyy-MM-dd"), o.date]));
-  const out: { day: string; date: Date }[] = [];
+  const out: { day: string; date: Date; busy?: true }[] = [];
   for (let i = 0; i < LIGHT_OFFER_DAYS; i++) {
     const day = addDays(startOfDay(now), i);
     const key = format(day, "yyyy-MM-dd");
-    if (!trips.has(key) || loggedDays.has(key)) continue;
+    const trip = trips.has(key);
+    if ((!trip && !busy.has(key)) || loggedDays.has(key)) continue;
     const date = offerAt.get(key) ?? offerTime(day, starts);
-    if (isBefore(now, date)) out.push({ day: key, date });
+    if (isBefore(now, date)) out.push({ day: key, date, ...(!trip && { busy: true as const }) });
   }
   return out;
 };
@@ -130,9 +133,11 @@ export const lightOfferContent = (title: string, lines: string[]) => ({
   body: lines.length ? lines.join("\n") : "A lighter version beats skipping it.",
 });
 
-/** A trip day's notification: the first bodyweight preset, else a few bodyweight exercises */
-export const travelOfferContent = (suggestions: TravelSuggestion[]) => {
-  const title = "Travel day";
+/**
+ * A trip or busy day's notification: the first bodyweight preset, else a few bodyweight exercises
+ */
+export const travelOfferContent = (suggestions: TravelSuggestion[], busy = false) => {
+  const title = busy ? "Busy day" : "Travel day";
   const [first] = suggestions;
   if (first?.kind === "preset") return { title, body: `Short on time? Try ${first.title}` };
   if (first)

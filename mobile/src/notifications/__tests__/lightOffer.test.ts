@@ -230,6 +230,19 @@ describe("planTravelOffers", () => {
     ]);
     expect(planTravelOffers(trips, [], new Set(), [], local(2026, 12, 7, 15))).toEqual([]);
   });
+
+  it("a busy day gets one too, at the offer's own time even with a workout planned", () => {
+    const push = event(local(2026, 12, 8, 18), "Push");
+    const busy = new Set(["2026-12-08", "2026-12-09", "2026-12-10"]);
+    const offers = planLightOffers([push], presets, new Set(), [], now, new Set(), busy);
+    expect(
+      planTravelOffers(new Set(["2026-12-10"]), offers, new Set(["2026-12-09"]), [], now, busy)
+    ).toEqual([
+      { day: "2026-12-08", date: local(2026, 12, 8, 14, 0), busy: true },
+      // On a trip as well: the trip's
+      { day: "2026-12-10", date: local(2026, 12, 10, 14, 0) },
+    ]);
+  });
 });
 
 describe("travelOfferContent", () => {
@@ -249,6 +262,13 @@ describe("travelOfferContent", () => {
         { kind: "exercise", id: "push-up", title: "Push-up" },
       ])
     ).toEqual({ title: "Travel day", body: "Try a quick bodyweight set: Air squat, Push-up" });
+  });
+
+  it("calls a busy day a busy day", () => {
+    expect(travelOfferContent([], true)).toEqual({
+      title: "Busy day",
+      body: "Short on time? A quick bodyweight set still counts.",
+    });
   });
 
   it("still nudges with nothing to suggest", () => {

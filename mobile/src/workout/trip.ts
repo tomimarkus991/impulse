@@ -4,8 +4,8 @@ import { eventDays } from "../utils/eventSpan";
 /**
  * Trips: an event marked "Away, training is different". Busy: one marked "Busy, no training" (a
  * move). Neither's days count as missed: a planned training day on one is excused, and a week with
- * one pauses the weekly streak instead of breaking it (as a sick week does). A trip day still
- * suggests a quick workout; a busy day suggests nothing.
+ * one pauses the weekly streak instead of breaking it (as a sick week does). Both still suggest a
+ * quick workout, in place of a lighter version of the planned one.
  */
 
 type SpanEvent = { start: string; end: string };

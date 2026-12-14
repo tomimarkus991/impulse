@@ -158,7 +158,8 @@ const reschedule = async () => {
     plans,
     new Set(logged.map(w => format(new Date(w.startedAt), "yyyy-MM-dd"))),
     starts,
-    now
+    now,
+    busy
   );
   if (!plans.length && !travelDays.length) return;
 
@@ -206,10 +207,10 @@ const reschedule = async () => {
     exercises
   );
   const preset = travel[0]?.kind === "preset" ? travel[0] : null;
-  for (const { day, date } of travelDays)
+  for (const { day, date, busy: isBusy } of travelDays)
     await Notifications.scheduleNotificationAsync({
       content: {
-        ...travelOfferContent(travel),
+        ...travelOfferContent(travel, isBusy),
         data: { type: TRAVEL_OFFER_TYPE, day, ...(preset && { presetId: preset.id }) },
       },
       trigger: {
