@@ -655,6 +655,17 @@ export const addSessionWarmup = (
   return ids;
 };
 
+/** The welcome-back sheet's drills: first in Warm-up, marked so the finish page leaves them out */
+export const addRewarmDrills = (
+  workoutId: string,
+  drills: { exerciseId: string; target: number }[]
+) => {
+  if (!drills.length) return [];
+  const ids = db.transaction(tx => insertWarmupRowsTx(tx, workoutId, drills, null, true));
+  markDataChanged();
+  return ids;
+};
+
 /** "Remove from workout": deletes the exercise and its sets from this session; the template stays. */
 /** This workout's exercises, sets and segments as stored, for Undo after a menu change. */
 export type SessionSnapshot = {

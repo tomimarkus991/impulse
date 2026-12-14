@@ -34,6 +34,10 @@ import type {
   WeGuardrail,
 } from "../workout/guardrails/types";
 import { planSpotDrills } from "../workout/guardrails/spotLock";
+import { spotLabel } from "../workout/guardrails/pain";
+import type { PainSpot } from "../workout/setTags";
+import { spotsToRewarm } from "../workout/rewarm";
+import { lockRowsTx } from "./spotLock";
 import { spotWarmupFor } from "../workout/spotWarmups";
 import { drillSeconds } from "../workout/timedRows";
 import { newId } from "./ids";
@@ -464,6 +468,31 @@ const writeSwaps = (tx: Tx, swaps: FixWrites["swaps"]) => {
       .run();
 };
 
+/** The phone's library entries for a spot's drills: id → kind and per side */
+const spotDrillLibrary = (tx: Tx, ids: string[]) =>
+  new Map(
+    tx
+      .select({ id: exercisesTable.id, kind: exercisesTable.kind, perSide: exercisesTable.perSide })
+      .from(exercisesTable)
+      .where(inArray(exercisesTable.id, ids))
+      .all()
+      .map(e => [e.id, e])
+  );
+
+/** The guardrail JSON of a spot drill an ease back in added and requires */
+const spotDrillJson = (actionId: string) =>
+  json({
+    actionIds: [actionId],
+    plannedSetsBefore: 1,
+    loadPct: null,
+    noBump: false,
+    added: true,
+    addedBy: actionId,
+    skipped: false,
+    undone: false,
+    drill: true,
+  });
+
 /**
  * An ease back in's spot drills, required before its exercises (spec 2.5): first in Warm-up,
  * added with the action's id so Undo finds them. Drills the user has in Warm-up already become
@@ -473,18 +502,9 @@ const writeSpotDrills = (tx: Tx, workoutId: string, actionId: string, fix: Fix) 
   if (fix.kind !== "easeSpot") return;
   const drills = spotWarmupFor(fix.spot)?.drills ?? [];
   if (!drills.length) return;
-  const library = new Map(
-    tx
-      .select({ id: exercisesTable.id, kind: exercisesTable.kind, perSide: exercisesTable.perSide })
-      .from(exercisesTable)
-      .where(
-        inArray(
-          exercisesTable.id,
-          drills.map(d => d.exerciseId)
-        )
-      )
-      .all()
-      .map(e => [e.id, e])
+  const library = spotDrillLibrary(
+    tx,
+    drills.map(d => d.exerciseId)
   );
   const rows = tx
     .select({
@@ -513,18 +533,46 @@ const writeSpotDrills = (tx: Tx, workoutId: string, actionId: string, fix: Fix) 
       const e = library.get(id)!;
       return { exerciseId: id, target: drillSeconds(target.get(id)!, e.kind, e.perSide) };
     }),
-    json({
-      actionIds: [actionId],
-      plannedSetsBefore: 1,
-      loadPct: null,
-      noBump: false,
-      added: true,
-      addedBy: actionId,
-      skipped: false,
-      undone: false,
-      drill: true,
-    })
+    spotDrillJson(actionId)
   );
+};
+
+/**
+ * After a long pause: each live ease back in with an eased exercise left gets its spot drills
+ * again, as new required rows, so its exercises lock until they are done or skipped (pause-resume
+ * spec §1). Not writeSpotDrills: that one counts the morning's drills and adds nothing. Every
+ * action goes in, as spotLocks takes them: spotsToRewarm ties each to this workout's rows.
+ * Returns the spots' labels, for the sheet's "Knee: spot warm-up added again".
+ */
+export const rewarmSpotDrills = (workoutId: string): string[] => {
+  const labels = db.transaction(tx => {
+    const rows = lockRowsTx(tx, workoutId);
+    const out: string[] = [];
+    for (const a of spotsToRewarm(rows, actionsSync(tx))) {
+      if (a.fix?.kind !== "easeSpot") continue;
+      const drills = spotWarmupFor(a.fix.spot)?.drills ?? [];
+      const library = spotDrillLibrary(
+        tx,
+        drills.map(d => d.exerciseId)
+      );
+      const kept = drills.filter(d => library.has(d.exerciseId));
+      if (!kept.length) continue;
+      insertWarmupRowsTx(
+        tx,
+        workoutId,
+        kept.map(d => {
+          const e = library.get(d.exerciseId)!;
+          return { exerciseId: d.exerciseId, target: drillSeconds(d.target, e.kind, e.perSide) };
+        }),
+        spotDrillJson(a.id),
+        true
+      );
+      out.push(spotLabel({ ...a.fix.spot, side: null } as PainSpot));
+    }
+    return out;
+  });
+  if (labels.length) markDataChanged();
+  return labels;
 };
 
 /** Writes a plan into the workout and moves its actions on */

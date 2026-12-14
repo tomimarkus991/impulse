@@ -1,9 +1,15 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { eq } from "drizzle-orm";
 import { db } from "../../../app/_layout";
-import { applyGuardrailFixes, loadGuardrailPain } from "../guardrails";
+import {
+  actionsSync,
+  applyGuardrailFixes,
+  loadGuardrailPain,
+  rewarmSpotDrills,
+} from "../guardrails";
 import { undoGuardrailOnExercise, undoGuardrailOnWorkout } from "../guardrailUndo";
-import { skipSpotWarmup } from "../spotLock";
+import { lockRowsTx, skipSpotWarmup } from "../spotLock";
+import { spotLocks } from "../../workout/guardrails/spotLock";
 import { spotWarmupFor } from "../../workout/spotWarmups";
 import { deleteWorkout } from "../workouts";
 import {
@@ -487,6 +493,60 @@ describe("an ease back in's required spot warm-up", () => {
     expect(guard(drillRow(kicks).id)?.undone).toBe(true);
     expect(guard("we9")?.undone).toBe(true);
     expect(guard("we1")?.undone).toBe(true);
+  });
+
+  describe("after a long pause", () => {
+    const locked = () =>
+      db.transaction(tx => [...spotLocks(lockRowsTx(tx, W), actionsSync(tx)).keys()].sort());
+    const doDrills = () =>
+      [toWall, kicks, swings].forEach((id, i) => set(`d${i}`, drillRow(id).id));
+
+    it("adds the drills again as required re-warm rows, locking the eased exercises", () => {
+      action("s", ease(1));
+      apply();
+      doDrills();
+      set("q1", "we1");
+      expect(locked()).toEqual([]);
+      expect(rewarmSpotDrills(W)).toEqual(["knee"]);
+      const again = warmups().filter(r => r.rewarm);
+      expect(again.map(r => r.exerciseId)).toEqual([toWall, kicks, swings]);
+      expect(parseWeGuardrail(again[0].guardrail)).toMatchObject({
+        actionIds: ["s"],
+        drill: true,
+        added: true,
+      });
+      expect(locked()).toEqual(["we1", "we2"]);
+      skipSpotWarmup(W, "s");
+      expect(locked()).toEqual([]);
+    });
+
+    it("adds nothing when the eased exercises are all done", () => {
+      action("s", ease(1));
+      apply();
+      doDrills();
+      for (let i = 0; i < 3; i++) set(`q${i}`, "we1");
+      for (let i = 0; i < 4; i++) set(`l${i}`, "we2");
+      expect(rewarmSpotDrills(W)).toEqual([]);
+      expect(warmups().filter(r => r.rewarm)).toHaveLength(0);
+    });
+
+    it("doesn't count ramp-up sets as done", () => {
+      action("s", ease(1));
+      apply();
+      doDrills();
+      for (let i = 0; i < 4; i++) set(`l${i}`, "we2");
+      for (let i = 0; i < 3; i++)
+        db.insert(workoutSetsTable)
+          .values({
+            id: `r${i}`,
+            workoutExerciseId: "we1",
+            position: i,
+            warmup: true,
+            completedAt: "2026-12-08T10:01",
+          })
+          .run();
+      expect(rewarmSpotDrills(W)).toEqual(["knee"]);
+    });
   });
 
   it("skips the drills left on Skip warm-up and opens the eased exercises", () => {

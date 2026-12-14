@@ -6,6 +6,44 @@ import { warmupSkipPlan } from "../workout/guardrails/spotLock";
 import { newId } from "./ids";
 import { workoutExercisesTable, workoutSetsTable } from "./schema";
 
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** A workout's rows as the spot lock reads them: each with its sets and parsed guardrail */
+export const lockRowsTx = (tx: Tx, workoutId: string) => {
+  const wes = tx
+    .select({
+      id: workoutExercisesTable.id,
+      status: workoutExercisesTable.status,
+      section: workoutExercisesTable.section,
+      plannedSets: workoutExercisesTable.plannedSets,
+      guardrail: workoutExercisesTable.guardrail,
+    })
+    .from(workoutExercisesTable)
+    .where(eq(workoutExercisesTable.workoutId, workoutId))
+    .all();
+  const sets = wes.length
+    ? tx
+        .select({
+          workoutExerciseId: workoutSetsTable.workoutExerciseId,
+          skipped: workoutSetsTable.skipped,
+          warmup: workoutSetsTable.warmup,
+        })
+        .from(workoutSetsTable)
+        .where(
+          inArray(
+            workoutSetsTable.workoutExerciseId,
+            wes.map(w => w.id)
+          )
+        )
+        .all()
+    : [];
+  return wes.map(w => ({
+    ...w,
+    guardrail: parseWeGuardrail(w.guardrail),
+    sets: sets.filter(s => s.workoutExerciseId === w.id),
+  }));
+};
+
 /**
  * "Skip warm-up" on an exercise an ease back in locked (spec 2.5): the drills not done go in as
  * skipped by the guardrail (a started one keeps its sets and skips the rest, as Skip set does),
@@ -13,36 +51,7 @@ import { workoutExercisesTable, workoutSetsTable } from "./schema";
  */
 export const skipSpotWarmup = (workoutId: string, actionId: string) => {
   db.transaction(tx => {
-    const wes = tx
-      .select({
-        id: workoutExercisesTable.id,
-        status: workoutExercisesTable.status,
-        plannedSets: workoutExercisesTable.plannedSets,
-        guardrail: workoutExercisesTable.guardrail,
-      })
-      .from(workoutExercisesTable)
-      .where(eq(workoutExercisesTable.workoutId, workoutId))
-      .all();
-    const sets = wes.length
-      ? tx
-          .select({
-            workoutExerciseId: workoutSetsTable.workoutExerciseId,
-            skipped: workoutSetsTable.skipped,
-          })
-          .from(workoutSetsTable)
-          .where(
-            inArray(
-              workoutSetsTable.workoutExerciseId,
-              wes.map(w => w.id)
-            )
-          )
-          .all()
-      : [];
-    const rows = wes.map(w => ({
-      ...w,
-      guardrail: parseWeGuardrail(w.guardrail),
-      sets: sets.filter(s => s.workoutExerciseId === w.id),
-    }));
+    const rows = lockRowsTx(tx, workoutId);
     const { skipExercises, skipSets, open } = warmupSkipPlan(rows, actionId);
     for (const s of skipExercises)
       tx.update(workoutExercisesTable)
