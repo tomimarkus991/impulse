@@ -109,8 +109,8 @@ The workout list under it scrolls and works as usual. Resume opens the full scre
 After the last step the done screen shows, and stays:
 
 - "<Section> done · 7:40" and "8 of 8 logged" (eased fade, no spring);
-- **Finish workout** opens the screen's own finish flow;
-- **Back to list** closes the player and scrolls to the next section's first card;
+- while another section still has open exercises, one blue **On to <Section>** (the first open section after this one, else any open one) closes the player and scrolls to the next section's first card, and Finish workout isn't offered;
+- once every exercise is done or skipped, **Finish workout** opens the screen's own finish flow and **Back to list** closes the player and scrolls to the next section's first card;
 - either one clears the saved timer state.
 
 ### Background and reopening

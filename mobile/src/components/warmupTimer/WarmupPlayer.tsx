@@ -30,6 +30,11 @@ export type WarmupTimerProps = ReturnType<typeof useWarmupTimer> & {
   allExercises?: SelectExercise[];
   /** The done screen's Finish workout: the screen's own finish flow */
   onFinishWorkout?: () => void;
+  /**
+   * The section with exercises still open, e.g. "Main": the done screen then offers "On to Main"
+   * (Back to list) instead of Finish workout. Null when every exercise is done or skipped.
+   */
+  nextSection?: string | null;
 };
 
 const ease = Easing.out(Easing.cubic);
@@ -122,6 +127,7 @@ export const WarmupPlayer = ({
   logged,
   backToList,
   onFinishWorkout,
+  nextSection,
   pause,
   minimize,
   resume,
@@ -240,8 +246,14 @@ export const WarmupPlayer = ({
           </P>
           <P className="text-center text-[17px] text-[#a1a1a6]">{`${logged} of ${total} logged`}</P>
           <View className="w-full gap-3 pt-6">
-            {onFinishWorkout && <RealButton title="Finish workout" onPress={onFinishWorkout} />}
-            <RealButton variant="neutral" title="Back to list" onPress={backToList} />
+            {nextSection ? (
+              <RealButton title={`On to ${nextSection}`} onPress={backToList} />
+            ) : (
+              <>
+                {onFinishWorkout && <RealButton title="Finish workout" onPress={onFinishWorkout} />}
+                <RealButton variant="neutral" title="Back to list" onPress={backToList} />
+              </>
+            )}
           </View>
         </Animated.View>
       ) : (

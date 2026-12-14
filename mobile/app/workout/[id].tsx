@@ -197,7 +197,7 @@ import {
 import { SlidingTabs } from "../../src/components/ui/SlidingTabs";
 import { drillSeconds, toTimedTarget, untimedHistory } from "../../src/workout/timedRows";
 import { discardCopy } from "../../src/workout/discardCopy";
-import { SECTION_LABEL } from "../../src/workout/labels";
+import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
 import { samePattern } from "../../src/workout/exerciseSuggestions";
 import { laddersFor } from "../../src/workout/progressions";
 import { applyPlannedDrafts, parsePlannedDrafts } from "../../src/workout/plannedDrafts";
@@ -1088,6 +1088,17 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       if (next) scrollToCard(next[0].id);
     },
   });
+  // The timer's done screen leads on to the next section still to do, not to Finish workout:
+  // the first open one after the section played, else any open one
+  const timerNext = useMemo(() => {
+    if (allDone) return null;
+    const played = SECTIONS.indexOf(warmupTimer.section);
+    const open = SECTIONS.filter(sec =>
+      cards.some(c => c[0].section === sec && states.get(c[0].id) === "open")
+    );
+    const next = open.find(sec => SECTIONS.indexOf(sec) > played) ?? open[0];
+    return next ? SECTION_LABEL[next] : null;
+  }, [warmupTimer.section, allDone, cards, states]);
   /** The paused bar's height, so the list's top clears it */
   const [warmupBarHeight, setWarmupBarHeight] = useState(0);
   const onScroll = useAnimatedScrollHandler(e => {
@@ -2835,6 +2846,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
         <WarmupPlayer
           {...warmupTimer}
           title={SECTION_LABEL[warmupTimer.section]}
+          nextSection={timerNext}
           allExercises={exercises}
           onFinishWorkout={() => {
             warmupTimer.closeDone();
