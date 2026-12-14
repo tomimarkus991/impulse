@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, min, ne, notInArray } from "drizzle-orm";
+import { and, asc, eq, inArray, min, ne, notInArray, sql } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import type { BandUse } from "./types";
 import {
@@ -27,7 +27,10 @@ export const loadProgressSets = async (): Promise<ProgressSet[]> => {
       completedAt: workoutSetsTable.completedAt,
       source: workoutsTable.source,
       bodyweightKg: workoutsTable.bodyweightKg,
-      readiness: workoutsTable.readiness,
+      // The lower of the start and the welcome-back answers: running on empty reads the worse one
+      readiness: sql<
+        number | null
+      >`min(coalesce(${workoutsTable.readiness}, ${workoutsTable.resumeReadiness}), coalesce(${workoutsTable.resumeReadiness}, ${workoutsTable.readiness}))`,
       rpe: workoutsTable.rpe,
       tags: workoutSetsTable.tags,
       restSec: workoutSetsTable.restSec,
