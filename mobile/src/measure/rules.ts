@@ -26,7 +26,12 @@ export const readingsApart = (cm: number, cm2: number | null) => {
 };
 
 export type SiteEntry = {
-  at: string; site: SiteKey; side: Side; cm: number; cm2: number | null; pumped: boolean;
+  at: string;
+  site: SiteKey;
+  side: Side;
+  cm: number;
+  cm2: number | null;
+  pumped: boolean;
 };
 
 /** The latest non-pumped value and its change since the one before (null if fewer than two) */
@@ -36,7 +41,11 @@ export const changeSinceLast = (entries: SiteEntry[], site: SiteKey, side: Side)
     .sort((a, b) => a.at.localeCompare(b.at));
   if (list.length < 2) return null;
   const [prev, last] = list.slice(-2);
-  return { value: measuredCm(last), change: round1(measuredCm(last) - measuredCm(prev)), since: prev.at };
+  return {
+    value: measuredCm(last),
+    change: round1(measuredCm(last) - measuredCm(prev)),
+    since: prev.at,
+  };
 };
 
 export const TREND_DAYS = 7;
@@ -57,7 +66,10 @@ const windowAverage = (list: Weigh[]) => {
 };
 
 const inDays = (list: Weigh[], from: Date, to: Date) =>
-  list.filter(x => { const t = new Date(x.at); return t >= from && t < to; });
+  list.filter(x => {
+    const t = new Date(x.at);
+    return t >= from && t < to;
+  });
 
 /** 7-day average and its change against the 7 days before (spec §3.4) */
 export const weightTrend = (list: Weigh[], now: Date) => {
@@ -76,7 +88,11 @@ export const trendLine = (list: Weigh[], now: Date, days = 30) =>
 
 /** The last non-pumped session is 28 days old or more (spec §3.3, due reminder) */
 export const measureDue = (sessions: { at: string; pumped: boolean }[], now: Date) => {
-  const last = sessions.filter(s => !s.pumped).map(s => s.at).sort().at(-1);
+  const last = sessions
+    .filter(s => !s.pumped)
+    .map(s => s.at)
+    .sort()
+    .at(-1);
   return last != null && differenceInCalendarDays(now, new Date(last)) >= MEASURE_EVERY_DAYS;
 };
 

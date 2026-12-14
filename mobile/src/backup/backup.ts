@@ -615,9 +615,7 @@ export const parseBackup = (text: string): Backup => {
           // Absent before version 9
           weighIns: data.version >= 9 ? listOf(data, "weighIns", parseWeighIn) : [],
           measurementSessions:
-            data.version >= 9
-              ? listOf(data, "measurementSessions", parseMeasurementSession)
-              : [],
+            data.version >= 9 ? listOf(data, "measurementSessions", parseMeasurementSession) : [],
           measurements: data.version >= 9 ? listOf(data, "measurements", parseMeasurement) : [],
         };
 

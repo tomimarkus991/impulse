@@ -6,7 +6,8 @@ const w = (d: number, kg: number, h = 8) => ({ at: local(d, h), kg });
 const now = new Date(2026, 11, 14, 20, 0);
 
 describe("isAfternoon", () => {
-  it("11:59 is morning", () => expect(isAfternoon(new Date(2026, 11, 14, 11, 59).toISOString())).toBe(false));
+  it("11:59 is morning", () =>
+    expect(isAfternoon(new Date(2026, 11, 14, 11, 59).toISOString())).toBe(false));
   it("12:00 is afternoon", () => expect(isAfternoon(local(14, 12))).toBe(true));
 });
 
@@ -36,10 +37,21 @@ describe("measureDue", () => {
   const s = (d: number, pumped = false) => ({ at: local(d), pumped });
   const dec14 = new Date(2026, 11, 14, 9, 0);
   it("is not due with no session", () => expect(measureDue([], dec14)).toBe(false));
-  it("is not due at 27 days", () => expect(measureDue([{ at: new Date(2026, 10, 17, 8).toISOString(), pumped: false }], dec14)).toBe(false));
-  it("is due at 28 days", () => expect(measureDue([{ at: new Date(2026, 10, 16, 8).toISOString(), pumped: false }], dec14)).toBe(true));
+  it("is not due at 27 days", () =>
+    expect(
+      measureDue([{ at: new Date(2026, 10, 17, 8).toISOString(), pumped: false }], dec14)
+    ).toBe(false));
+  it("is due at 28 days", () =>
+    expect(
+      measureDue([{ at: new Date(2026, 10, 16, 8).toISOString(), pumped: false }], dec14)
+    ).toBe(true));
   it("ignores pumped sessions", () => {
-    expect(measureDue([{ at: new Date(2026, 10, 1, 8).toISOString(), pumped: false }, s(10, true)], dec14)).toBe(true);
+    expect(
+      measureDue(
+        [{ at: new Date(2026, 10, 1, 8).toISOString(), pumped: false }, s(10, true)],
+        dec14
+      )
+    ).toBe(true);
   });
 });
 

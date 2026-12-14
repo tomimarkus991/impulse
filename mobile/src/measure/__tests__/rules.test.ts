@@ -6,7 +6,10 @@ const at = (iso: string) => new Date(iso);
 describe("pumpStatus", () => {
   const now = at("2026-12-14T12:00:00.000Z");
   it("is pumped at 23 h 59 m", () => {
-    expect(pumpStatus("2026-12-13T12:01:00.000Z", now)).toEqual({ pumped: true, hours: 23 + 59 / 60 });
+    expect(pumpStatus("2026-12-13T12:01:00.000Z", now)).toEqual({
+      pumped: true,
+      hours: 23 + 59 / 60,
+    });
   });
   it("is not pumped at 24 h", () => {
     expect(pumpStatus("2026-12-13T12:00:00.000Z", now).pumped).toBe(false);
@@ -18,7 +21,8 @@ describe("pumpStatus", () => {
 
 describe("measuredCm", () => {
   it("is the first reading alone", () => expect(measuredCm({ cm: 36.5, cm2: null })).toBe(36.5));
-  it("is the mean of two, one decimal", () => expect(measuredCm({ cm: 36.5, cm2: 36.8 })).toBe(36.7));
+  it("is the mean of two, one decimal", () =>
+    expect(measuredCm({ cm: 36.5, cm2: 36.8 })).toBe(36.7));
 });
 
 describe("readingsApart", () => {
@@ -29,14 +33,28 @@ describe("readingsApart", () => {
 
 describe("changeSinceLast", () => {
   const e = (at: string, cm: number, over: Partial<SiteEntry> = {}): SiteEntry => ({
-    at, site: "upperArmFlexed", side: "left", cm, cm2: null, pumped: false, ...over,
+    at,
+    site: "upperArmFlexed",
+    side: "left",
+    cm,
+    cm2: null,
+    pumped: false,
+    ...over,
   });
   it("is null for a first entry", () => {
     expect(changeSinceLast([e("2026-12-14", 36.5)], "upperArmFlexed", "left")).toBeNull();
   });
   it("skips pumped sessions on both ends", () => {
-    const list = [e("2026-11-16", 36.0), e("2026-12-02", 37.2, { pumped: true }), e("2026-12-14", 36.5)];
-    expect(changeSinceLast(list, "upperArmFlexed", "left")).toEqual({ value: 36.5, change: 0.5, since: "2026-11-16" });
+    const list = [
+      e("2026-11-16", 36.0),
+      e("2026-12-02", 37.2, { pumped: true }),
+      e("2026-12-14", 36.5),
+    ];
+    expect(changeSinceLast(list, "upperArmFlexed", "left")).toEqual({
+      value: 36.5,
+      change: 0.5,
+      since: "2026-11-16",
+    });
   });
   it("keeps left and right apart", () => {
     const list = [e("2026-11-16", 36.0), e("2026-12-14", 36.6, { side: "right" })];

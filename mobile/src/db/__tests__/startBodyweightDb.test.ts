@@ -17,7 +17,13 @@ describe("a new workout's bodyweight", () => {
   it("starts at the latest weigh-in, else the last finished workout's", () => {
     db.insert(presetsTable).values({ id: 7, title: "Push", color: "#fff" }).run();
     db.insert(workoutsTable)
-      .values({ id: "w-old", status: "finished", startedAt: "2026-12-01T10:00:00Z", presetId: 7, bodyweightKg: 80 })
+      .values({
+        id: "w-old",
+        status: "finished",
+        startedAt: "2026-12-01T10:00:00Z",
+        presetId: 7,
+        bodyweightKg: 80,
+      })
       .run();
     expect(kgOf(startWorkout({ eventId: null, presetId: 7 }))).toBe(80);
 

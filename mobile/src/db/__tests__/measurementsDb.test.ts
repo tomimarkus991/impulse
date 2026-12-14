@@ -38,13 +38,26 @@ describe("measurements db", () => {
 
   it("writes no weigh-in when the session's matches today's", () => {
     const before = loadWeighIns().length;
-    saveSession({ at: new Date(), pumped: false, hoursSinceWorkout: null, weighInKg: 78.2, todayKg: 78.2, values: [] });
+    saveSession({
+      at: new Date(),
+      pumped: false,
+      hoursSinceWorkout: null,
+      weighInKg: 78.2,
+      todayKg: 78.2,
+      values: [],
+    });
     expect(loadWeighIns()).toHaveLength(before);
   });
 
   it("deleting a session deletes its measurements and keeps its weigh-in unlinked", () => {
-    const id = saveSession({ at: new Date(), pumped: true, hoursSinceWorkout: 3, weighInKg: 79, todayKg: null,
-      values: [{ site: "chest", side: "none", cm: 101, cm2: null }] });
+    const id = saveSession({
+      at: new Date(),
+      pumped: true,
+      hoursSinceWorkout: 3,
+      weighInKg: 79,
+      todayKg: null,
+      values: [{ site: "chest", side: "none", cm: 101, cm2: null }],
+    });
     deleteSession(id);
     expect(loadSiteEntries().some(e => e.sessionId === id)).toBe(false);
     expect(loadWeighIns().find(w => w.kg === 79)?.measurementSessionId).toBeNull();

@@ -1,7 +1,15 @@
 /** Body measurement sites (spec 8 §2). Drawing data is in the Figure's coordinates (bodyPaths.ts) */
 export const SITE_KEYS = [
-  "neck", "shoulders", "chest", "upperArmFlexed", "upperArmRelaxed",
-  "forearm", "waist", "hips", "thigh", "calf",
+  "neck",
+  "shoulders",
+  "chest",
+  "upperArmFlexed",
+  "upperArmRelaxed",
+  "forearm",
+  "waist",
+  "hips",
+  "thigh",
+  "calf",
 ] as const; // top to bottom: this is the flow's order
 export type SiteKey = (typeof SITE_KEYS)[number];
 export type Side = "left" | "right" | "none";
@@ -128,19 +136,86 @@ const site = (
 ): Site => ({ key, label, sided, state, defaultOn, instruction, ...DRAWING[key] });
 
 export const SITES: Site[] = [
-  site("neck", "Neck", false, "relaxed", false, "Relax, and put the tape just below the larynx, level all round."),
-  site("shoulders", "Shoulders", false, "relaxed", false, "Let the arms hang, and take the tape around the widest point of the shoulders."),
-  site("chest", "Chest", false, "relaxed", true, "Breathe out normally, and put the tape at nipple level, level all round."),
-  site("upperArmFlexed", "Upper arm (flexed)", true, "flexed", true,
-    "Bend the elbow and tense. Tape around the biggest point of the biceps, level all round."),
-  site("upperArmRelaxed", "Upper arm (relaxed)", true, "relaxed", false,
-    "Let the arm hang, and put the tape halfway between the shoulder tip and the elbow."),
-  site("forearm", "Forearm", true, "relaxed", true,
-    "Rest the hand open, palm up, and put the tape at the biggest point below the elbow."),
-  site("waist", "Waist", false, "relaxed", true, "Breathe out normally, and put the tape at the navel."),
-  site("hips", "Hips", false, "relaxed", false, "Stand with the feet together, and put the tape at the widest point of the buttocks."),
-  site("thigh", "Thigh", true, "relaxed", false, "Stand on both legs, and put the tape halfway between the hip crease and the knee."),
-  site("calf", "Calf", true, "relaxed", false, "Stand on both legs, and put the tape at the biggest point of the calf."),
+  site(
+    "neck",
+    "Neck",
+    false,
+    "relaxed",
+    false,
+    "Relax, and put the tape just below the larynx, level all round."
+  ),
+  site(
+    "shoulders",
+    "Shoulders",
+    false,
+    "relaxed",
+    false,
+    "Let the arms hang, and take the tape around the widest point of the shoulders."
+  ),
+  site(
+    "chest",
+    "Chest",
+    false,
+    "relaxed",
+    true,
+    "Breathe out normally, and put the tape at nipple level, level all round."
+  ),
+  site(
+    "upperArmFlexed",
+    "Upper arm (flexed)",
+    true,
+    "flexed",
+    true,
+    "Bend the elbow and tense. Tape around the biggest point of the biceps, level all round."
+  ),
+  site(
+    "upperArmRelaxed",
+    "Upper arm (relaxed)",
+    true,
+    "relaxed",
+    false,
+    "Let the arm hang, and put the tape halfway between the shoulder tip and the elbow."
+  ),
+  site(
+    "forearm",
+    "Forearm",
+    true,
+    "relaxed",
+    true,
+    "Rest the hand open, palm up, and put the tape at the biggest point below the elbow."
+  ),
+  site(
+    "waist",
+    "Waist",
+    false,
+    "relaxed",
+    true,
+    "Breathe out normally, and put the tape at the navel."
+  ),
+  site(
+    "hips",
+    "Hips",
+    false,
+    "relaxed",
+    false,
+    "Stand with the feet together, and put the tape at the widest point of the buttocks."
+  ),
+  site(
+    "thigh",
+    "Thigh",
+    true,
+    "relaxed",
+    false,
+    "Stand on both legs, and put the tape halfway between the hip crease and the knee."
+  ),
+  site(
+    "calf",
+    "Calf",
+    true,
+    "relaxed",
+    false,
+    "Stand on both legs, and put the tape at the biggest point of the calf."
+  ),
 ];
 
 export const DEFAULT_SITES = SITES.filter(s => s.defaultOn).map(s => s.key);

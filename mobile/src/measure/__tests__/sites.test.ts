@@ -5,7 +5,11 @@ import { type Band, DEFAULT_SITES, orderSites, SITES } from "../sites";
 describe("orderSites", () => {
   it("orders any picked keys top to bottom", () => {
     expect(orderSites(["calf", "waist", "chest", "neck", "upperArmFlexed"])).toEqual([
-      "neck", "chest", "upperArmFlexed", "waist", "calf",
+      "neck",
+      "chest",
+      "upperArmFlexed",
+      "waist",
+      "calf",
     ]);
   });
   it("drops unknown keys and duplicates", () => {
@@ -19,9 +23,11 @@ describe("SITES", () => {
     expect(DEFAULT_SITES).toEqual(["chest", "upperArmFlexed", "forearm", "waist"]);
   });
   it("measures arms, forearms, thighs and calves per side", () => {
-    expect(SITES.filter(s => s.sided).map(s => s.key).sort()).toEqual(
-      ["calf", "forearm", "thigh", "upperArmFlexed", "upperArmRelaxed"].sort()
-    );
+    expect(
+      SITES.filter(s => s.sided)
+        .map(s => s.key)
+        .sort()
+    ).toEqual(["calf", "forearm", "thigh", "upperArmFlexed", "upperArmRelaxed"].sort());
   });
 });
 
@@ -31,16 +37,21 @@ describe("site drawings", () => {
   /** Both ends of a band, along its long axis */
   const ends = (b: Band) => {
     const a = (b.angle * Math.PI) / 180;
-    return [1, -1].map(s => [b.cx + s * b.rx * Math.cos(a), b.cy + s * b.rx * Math.sin(a)] as const);
+    return [1, -1].map(
+      s => [b.cx + s * b.rx * Math.cos(a), b.cy + s * b.rx * Math.sin(a)] as const
+    );
   };
 
-  it.each(SITES.map(s => [s.key, s] as const))("%s: tape and wrong spots fit its zoom box", (_, s) => {
-    for (const b of [s.tape, ...s.wrong]) {
-      expect(inBox(s.zoom, b.cx, b.cy)).toBe(true);
-      for (const [x, y] of ends(b)) expect(inBox(s.zoom, x, y)).toBe(true);
+  it.each(SITES.map(s => [s.key, s] as const))(
+    "%s: tape and wrong spots fit its zoom box",
+    (_, s) => {
+      for (const b of [s.tape, ...s.wrong]) {
+        expect(inBox(s.zoom, b.cx, b.cy)).toBe(true);
+        for (const [x, y] of ends(b)) expect(inBox(s.zoom, x, y)).toBe(true);
+      }
+      expect(s.wrong.length).toBeLessThanOrEqual(2);
     }
-    expect(s.wrong.length).toBeLessThanOrEqual(2);
-  });
+  );
 
   it("keeps every dot on the figure and every zoom box the same shape", () => {
     for (const s of SITES) {

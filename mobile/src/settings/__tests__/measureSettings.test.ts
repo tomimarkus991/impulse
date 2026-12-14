@@ -16,7 +16,7 @@ describe("measureSettings", () => {
   });
 
   it("gives the default sites when the stored JSON is broken", () => {
-    Storage.setItemSync("measure.selectedSites", "[\"chest\"");
+    Storage.setItemSync("measure.selectedSites", '["chest"');
     expect(getSelectedSites()).toEqual(DEFAULT_SITES);
   });
 
