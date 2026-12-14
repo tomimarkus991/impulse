@@ -65,7 +65,7 @@ const confirmed = (r: LockRow) => r.sets.filter(s => !s.skipped).length;
 export const drillDone = (r: LockRow) => confirmed(r) >= Math.max(1, r.plannedSets);
 
 /** An exercise the action eased that is still on: not undone, skipped or opened by a skip */
-const easedBy = (r: LockRow, actionId: string) =>
+export const easedBy = (r: LockRow, actionId: string) =>
   !!r.guardrail &&
   !r.guardrail.undone &&
   r.guardrail.easeStep != null &&
