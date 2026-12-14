@@ -1,4 +1,4 @@
-import { int, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { int, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const eventsTable = sqliteTable("event", {
   id: int().primaryKey({ autoIncrement: true }),
@@ -279,3 +279,38 @@ export const guardrailActionTable = sqliteTable("guardrail_action", {
   appliedWorkoutId: text(),
   undoneAt: text(),
 });
+
+/** A bodyweight reading (spec 8 §1). Workout bodyweight is separate: it is taken clothed */
+export const weighInTable = sqliteTable("weigh_in", {
+  id: text().primaryKey(),
+  at: text().notNull(),
+  kg: real().notNull(),
+  source: text().notNull(), // quick | session
+  /** Set when source = session; deleting the session sets it to null and keeps the weigh-in */
+  measurementSessionId: text(),
+});
+
+export const measurementSessionTable = sqliteTable("measurement_session", {
+  id: text().primaryKey(),
+  at: text().notNull(),
+  /** Measured inside 24 h of a workout after "Measure anyway" */
+  pumped: int({ mode: "boolean" }).notNull().default(false),
+  hoursSinceWorkout: real(),
+  note: text(),
+});
+
+/** One girth. No foreign keys: deleting a session deletes these in the same transaction */
+export const measurementTable = sqliteTable(
+  "measurement",
+  {
+    id: text().primaryKey(),
+    sessionId: text().notNull(),
+    site: text().notNull(), // a SiteKey from measure/sites
+    side: text().notNull(), // left | right | none
+    /** First reading */
+    cm: real().notNull(),
+    /** Second reading from "Measure once more"; the value used is their mean */
+    cm2: real(),
+  },
+  t => [uniqueIndex("measurement_session_site_side").on(t.sessionId, t.site, t.side)]
+);

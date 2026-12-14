@@ -5,9 +5,12 @@ import {
   exercisesTable,
   goalTable,
   guardrailActionTable,
+  measurementSessionTable,
+  measurementTable,
   painTable,
   presetsTable,
   templateItemsTable,
+  weighInTable,
   workoutExercisesTable,
   workoutSetSegmentsTable,
   workoutSetsTable,
@@ -25,6 +28,9 @@ export type SelectExercise = typeof exercisesTable.$inferSelect;
 export type SelectTemplateItem = typeof templateItemsTable.$inferSelect;
 export type SelectPain = typeof painTable.$inferSelect;
 export type SelectBodyLog = typeof bodyLogTable.$inferSelect;
+export type SelectWeighIn = typeof weighInTable.$inferSelect;
+export type SelectMeasurementSession = typeof measurementSessionTable.$inferSelect;
+export type SelectMeasurement = typeof measurementTable.$inferSelect;
 export type SelectGoal = typeof goalTable.$inferSelect;
 export type CreateGoal = typeof goalTable.$inferInsert;
 export type SelectGuardrailAction = typeof guardrailActionTable.$inferSelect;
