@@ -58,3 +58,14 @@ export const spotsToRewarm = (rows: Row[], actions: GuardrailAction[]) =>
       a.fix?.kind === "easeSpot" &&
       rows.some(r => easedBy(r, a.id) && isLeft(r))
   );
+
+/** The finish page's checklist leaves out rows the re-warm added: they were for today only */
+export const withoutRewarm = <L extends { type: string; workoutExerciseId?: string }>(
+  lines: L[],
+  rows: { id: string; rewarm: boolean }[]
+) => {
+  const rewarm = new Set(rows.filter(r => r.rewarm).map(r => r.id));
+  return lines.filter(
+    l => !(l.type === "add" && l.workoutExerciseId && rewarm.has(l.workoutExerciseId))
+  );
+};

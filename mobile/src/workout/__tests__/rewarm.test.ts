@@ -1,6 +1,13 @@
 import { describe, expect, it } from "@jest/globals";
 import { readyWarmup } from "../readyWarmups";
-import { isLeft, leftToDo, rewarmDrills, rewarmPick, spotsToRewarm } from "../rewarm";
+import {
+  isLeft,
+  leftToDo,
+  rewarmDrills,
+  rewarmPick,
+  spotsToRewarm,
+  withoutRewarm,
+} from "../rewarm";
 
 const min = (m: number) => m * 60_000;
 const row = (id: string, section: string, sets: number, planned = 3, extra = {}) => ({
@@ -104,5 +111,20 @@ describe("spotsToRewarm", () => {
 
   it("skips an undone action", () => {
     expect(spotsToRewarm([eased(1)], [{ ...action, undoneAt: "x" }] as never)).toEqual([]);
+  });
+});
+
+describe("withoutRewarm", () => {
+  const rows = [
+    { id: "we1", rewarm: true },
+    { id: "we2", rewarm: false },
+  ];
+  it("drops an add line for a re-warm row only", () => {
+    const lines = [
+      { type: "add", workoutExerciseId: "we1" },
+      { type: "add", workoutExerciseId: "we2" },
+      { type: "order" },
+    ];
+    expect(withoutRewarm(lines, rows)).toEqual([lines[1], lines[2]]);
   });
 });

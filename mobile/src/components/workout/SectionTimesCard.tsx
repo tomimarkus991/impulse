@@ -10,6 +10,8 @@ import {
   UsualTimes,
   versusUsual,
 } from "../../workout/sectionTimes";
+import { format } from "date-fns";
+import { formatPause, type PauseSpan } from "../../workout/pauseSummary";
 import { P } from "../P";
 
 export const SECTION_COLOR: Record<Section, string> = {
@@ -70,9 +72,15 @@ const Row = ({
 export const SectionTimesCard = ({
   times,
   usual,
+  pauses = [],
+  rewarmed = false,
 }: {
   times: SectionTimes;
   usual: UsualTimes | null;
+  /** The long pauses, listed under the sections */
+  pauses?: PauseSpan[];
+  /** A re-warm was done after the last pause */
+  rewarmed?: boolean;
 }) => {
   const parts = [
     ...SECTIONS.flatMap(s =>
@@ -106,6 +114,33 @@ export const SectionTimesCard = ({
         ) : null
       )}
       {times.afterMs > 0 && <Row color={AFTER} label="After the last set" ms={times.afterMs} dim />}
+      {pauses.length > 0 && (
+        <View className="mt-2 gap-1">
+          <P
+            className="text-[12px] uppercase tracking-wider text-[#8e8e93]"
+            fontFamily="Rubik-Bold"
+          >
+            Pauses
+          </P>
+          {pauses.map((p, i) => (
+            <View
+              key={p.start}
+              className="flex-row items-center gap-2 py-1.5"
+              style={{ borderTopWidth: 1, borderTopColor: "#353534" }}
+            >
+              <View className="size-2.5 rounded-[3px]" style={{ backgroundColor: "#3a3a39" }} />
+              <P className="flex-1 text-[15px]" style={{ color: DIM }}>
+                {`Paused ${formatPause(p.ms)} · ${format(new Date(p.start), "HH:mm")} – ${format(new Date(p.end), "HH:mm")}`}
+              </P>
+              {rewarmed && i === pauses.length - 1 && (
+                <P className="text-[13px]" fontFamily="Rubik-SemiBold" style={{ color: "#0A84FF" }}>
+                  ↺ re-warmed
+                </P>
+              )}
+            </View>
+          ))}
+        </View>
+      )}
       {times.capped && (
         <P className="mt-1 text-[12px] text-[#8e8e93]">
           {`Gaps over ${minutes(GAP_CAP_MS)} min without a pause count as ${minutes(GAP_CAP_MS)} min.`}

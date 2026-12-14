@@ -40,3 +40,23 @@ export const formatPause = (ms: number) => {
   if (!h) return `${m} min`;
   return m ? `${h} h ${m} min` : `${h} h`;
 };
+
+/**
+ * The finish page's bar: trained and paused stretches in order from the start to the finish,
+ * each with its length. Empty without recorded pauses.
+ */
+export const timeline = (w: Paused & { startedAt: string; finishedAt: string | null }) => {
+  const pauses = spans(w);
+  if (!pauses.length || !w.finishedAt) return [];
+  const out: { kind: "trained" | "paused"; ms: number }[] = [];
+  let at = Date.parse(w.startedAt);
+  for (const p of pauses) {
+    const start = Date.parse(p.start);
+    if (start > at) out.push({ kind: "trained", ms: start - at });
+    out.push({ kind: "paused", ms: p.ms });
+    at = Math.max(at, Date.parse(p.end));
+  }
+  const end = Date.parse(w.finishedAt);
+  if (end > at) out.push({ kind: "trained", ms: end - at });
+  return out;
+};

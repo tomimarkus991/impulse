@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { formatPause, isSplitSession, longPauses, pauseSummary } from "../pauseSummary";
+import { formatPause, isSplitSession, longPauses, pauseSummary, timeline } from "../pauseSummary";
 
 const T0 = "2026-12-14T08:00:00.000Z";
 const at = (min: number) => new Date(Date.parse(T0) + min * 60_000).toISOString();
@@ -55,5 +55,20 @@ describe("formatPause", () => {
     expect(formatPause(ms(45))).toBe("45 min");
     expect(formatPause(ms(60))).toBe("1 h");
     expect(formatPause(ms(252))).toBe("4 h 12 min");
+  });
+});
+
+describe("timeline", () => {
+  it("alternates trained and paused from the start to the finish", () => {
+    const t = timeline({ ...w([[at(20), at(260)]], ms(240)), startedAt: T0, finishedAt: at(290) });
+    expect(t).toEqual([
+      { kind: "trained", ms: ms(20) },
+      { kind: "paused", ms: ms(240) },
+      { kind: "trained", ms: ms(30) },
+    ]);
+  });
+
+  it("is empty without recorded pauses", () => {
+    expect(timeline({ ...w([], ms(40)), startedAt: T0, finishedAt: at(90) })).toEqual([]);
   });
 });

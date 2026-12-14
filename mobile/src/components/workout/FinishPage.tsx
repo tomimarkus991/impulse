@@ -45,6 +45,15 @@ import { Confetti } from "./Confetti";
 import { RpePicker } from "./RpePicker";
 import { SectionTimesCard } from "./SectionTimesCard";
 import { useWorkoutClock } from "./WorkoutHero";
+import {
+  formatPause,
+  isSplitSession,
+  longPauses,
+  pauseSummary,
+  timeline as pauseTimeline,
+} from "../../workout/pauseSummary";
+import { withoutRewarm } from "../../workout/rewarm";
+import { readinessLevel } from "../../workout/readiness";
 
 const GREEN = "#30D158";
 const RED = "#FF6961";
@@ -177,6 +186,13 @@ export const FinishPage = ({
   const { unlocks, context } = useWorkoutUnlocks(workout.id, savedRpe);
   const [usual, setUsual] = useState<UsualTimes | null>(null);
   const { reloadWorkoutStatus } = useEvent();
+  const paused = pauseSummary(workout);
+  const pauseBar = pauseTimeline(workout);
+  const split = isSplitSession(workout);
+  // A re-warm counts once one of its drills was done
+  const rewarmed = detail.exercises.some(e => e.rewarm && e.sets.length > 0);
+  const startLevel = readinessLevel(workout.readiness);
+  const resumeLevel = readinessLevel(workout.resumeReadiness);
 
   // Final statuses (already written when the workout ended)
   const counts = finalCounts(detail);
@@ -217,7 +233,7 @@ export const FinishPage = ({
           // A whole ready warm-up added today is one line, ticked: it was picked on purpose
           const warm = addedWarmup(
             detail.exercises
-              .filter(e => e.status === "added")
+              .filter(e => e.status === "added" && !e.rewarm)
               .map(e => ({
                 workoutExerciseId: e.id,
                 exerciseId: e.exerciseId,
@@ -228,7 +244,7 @@ export const FinishPage = ({
           );
           const diff: DiffLine[] = [
             ...(warm ? [{ type: "warmup" as const, ...warm, checked: true }] : []),
-            ...templateDiff(template, counts).filter(
+            ...withoutRewarm(templateDiff(template, counts), detail.exercises).filter(
               l =>
                 !(warm && l.type === "add" && warm.workoutExerciseIds.includes(l.workoutExerciseId))
             ),
@@ -436,17 +452,53 @@ export const FinishPage = ({
     {
       key: "stats",
       body: (
-        <View className="flex-row gap-2">
-          <Tile value={clock} label="time" />
-          <Tile value={`${done}/${planned}`} label="sets" />
-          <Tile value={formatVolume(volume)} label="volume" />
+        <View className="gap-2">
+          <View className="flex-row gap-2">
+            <Tile value={clock} label="time" />
+            <Tile value={`${done}/${planned}`} label="sets" />
+            <Tile value={formatVolume(volume)} label="volume" />
+          </View>
+          {paused.totalMs >= 60_000 && (
+            <P className="text-[14px] text-[#8e8e93]">
+              {`Paused ${formatPause(paused.totalMs)}` +
+                (paused.count != null
+                  ? ` · ${paused.count} ${paused.count === 1 ? "pause" : "pauses"}`
+                  : "")}
+            </P>
+          )}
+          {pauseBar.length > 0 && (
+            // Trained and paused stretches from the start to the finish
+            <View
+              className="flex-row h-2.5 overflow-hidden rounded-[5px]"
+              style={{ gap: 2 }}
+              accessible
+              accessibilityLabel={`Trained and paused over the workout, ${formatPause(paused.totalMs)} paused`}
+            >
+              {pauseBar.map((p, i) => (
+                <View
+                  key={i}
+                  style={{
+                    flex: p.ms,
+                    backgroundColor: p.kind === "trained" ? "#30D158" : "#3a3a39",
+                  }}
+                />
+              ))}
+            </View>
+          )}
         </View>
       ),
     },
     {
       key: "sectionTimes",
       title: "Time by section",
-      body: times ? <SectionTimesCard times={times} usual={usual} /> : null,
+      body: times ? (
+        <SectionTimesCard
+          times={times}
+          usual={usual}
+          pauses={longPauses(workout)}
+          rewarmed={rewarmed}
+        />
+      ) : null,
     },
     { key: "exercises", title: "vs last time", body: timeline },
     { key: "template", title: `Update ${title}?`, body: lines.length ? checklist : null },
@@ -516,6 +568,21 @@ export const FinishPage = ({
                       textClassName="text-[15px] text-white"
                       fontFamily="Rubik-Medium"
                     />
+                  </View>
+                )}
+                {startLevel && resumeLevel && (
+                  <P className="text-[15px] text-white/90" fontFamily="Rubik-Medium">
+                    {`Ready ${startLevel.label} → ${resumeLevel.label}`}
+                  </P>
+                )}
+                {split && (
+                  <View
+                    className="justify-center px-3 h-7 rounded-full"
+                    style={{ backgroundColor: "rgba(0,0,0,0.25)" }}
+                  >
+                    <P className="text-[13px] text-white/85" fontFamily="Rubik-SemiBold">
+                      Split session
+                    </P>
                   </View>
                 )}
               </View>
