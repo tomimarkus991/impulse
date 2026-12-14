@@ -1,0 +1,21 @@
+{
+  "planPath": "docs/superpowers/plans/2026-12-14-body-measurements.md",
+  "tasks": [
+    {"id": 1, "subject": "Task 1: Tables, migration and types", "status": "pending"},
+    {"id": 2, "subject": "Task 2: Sites and their order", "status": "pending", "blockedBy": [1]},
+    {"id": 3, "subject": "Task 3: Measurement rules (pump, change, two readings)", "status": "pending", "blockedBy": [2]},
+    {"id": 4, "subject": "Task 4: Weight rules (trend, afternoon, due, start bodyweight, session weigh-in)", "status": "pending", "blockedBy": [3]},
+    {"id": 5, "subject": "Task 5: Db module", "status": "pending", "blockedBy": [1, 4]},
+    {"id": 6, "subject": "Task 6: A workout starts with the latest weigh-in", "status": "pending", "blockedBy": [5]},
+    {"id": 7, "subject": "Task 7: Backup and local snapshot v9", "status": "pending", "blockedBy": [1, 2]},
+    {"id": 8, "subject": "Task 8: API accepts snapshot v9", "status": "pending"},
+    {"id": 9, "subject": "Task 9: Settings keys and the measure tomorrow reminder", "status": "pending", "blockedBy": [2, 7]},
+    {"id": 10, "subject": "Task 10: Side gap guardrail", "status": "pending", "blockedBy": [3, 5]},
+    {"id": 11, "subject": "Task 11: MeasureFigure", "status": "pending", "blockedBy": [2]},
+    {"id": 12, "subject": "Task 12: Kg field, weigh-in sheet and the Progress card", "status": "pending", "blockedBy": [4, 5]},
+    {"id": 13, "subject": "Task 13: The measure flow, steps 1-5", "status": "pending", "blockedBy": [9, 11, 12]},
+    {"id": 14, "subject": "Task 14: History", "status": "pending", "blockedBy": [12]},
+    {"id": 15, "subject": "Task 15: Glossary, roadmap and final checks", "status": "pending", "blockedBy": [6, 8, 10, 13, 14]}
+  ],
+  "lastUpdated": "2026-12-14T18:45:00Z"
+}
