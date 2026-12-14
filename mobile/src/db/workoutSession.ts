@@ -1,3 +1,4 @@
+import { isSplitSession } from "../workout/pauseSummary";
 import type { Outcome } from "../workout/eventOutcome";
 import { add, format } from "date-fns";
 import { and, asc, desc, eq, inArray, isNotNull, ne, or } from "drizzle-orm";
@@ -137,6 +138,8 @@ export const loadWorkoutStatuses = async () => {
         status: workoutsTable.status,
         readiness: workoutsTable.readiness,
         rpe: workoutsTable.rpe,
+        pauses: workoutsTable.pauses,
+        pausedMs: workoutsTable.pausedMs,
       })
       .from(workoutsTable)
       .where(isNotNull(workoutsTable.eventId))
@@ -145,6 +148,7 @@ export const loadWorkoutStatuses = async () => {
     status: new Map(rows.map(r => [r.eventId, r.status])),
     readiness: readinessByEvent(rows),
     rpe: rpeByEvent(rows),
+    split: new Set(rows.filter(isSplitSession).map(r => r.eventId)),
   };
 };
 

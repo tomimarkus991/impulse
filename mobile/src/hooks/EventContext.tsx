@@ -18,6 +18,8 @@ type ContextType = {
   workoutReadiness: Map<number, number>;
   /** eventId → effort (RPE) 1–10, only where one was picked; reloaded with the statuses */
   workoutRpe: Map<number, number>;
+  /** eventIds whose workout had a pause of an hour or more; reloaded with the statuses */
+  workoutSplit: Set<number>;
   reloadWorkoutStatus: () => Promise<void>;
 };
 
@@ -30,13 +32,15 @@ export const EventProvider = ({ children }: { children: ReactNode }) => {
   const [workoutStatus, setWorkoutStatus] = useState<Map<number, string>>(new Map());
   const [workoutReadiness, setWorkoutReadiness] = useState<Map<number, number>>(new Map());
   const [workoutRpe, setWorkoutRpe] = useState<Map<number, number>>(new Map());
+  const [workoutSplit, setWorkoutSplit] = useState<Set<number>>(new Set());
   // Every start, finish and discard reloads the statuses, so the 6-hour reminder follows here too,
   // and a planned day's light version offer goes once its workout is started (or comes back)
   const reloadWorkoutStatus = async () => {
-    const { status, readiness, rpe } = await loadWorkoutStatuses();
+    const { status, readiness, rpe, split } = await loadWorkoutStatuses();
     setWorkoutStatus(status);
     setWorkoutReadiness(readiness);
     setWorkoutRpe(rpe);
+    setWorkoutSplit(split);
     syncUnfinishedReminder();
     rescheduleLightOffers();
   };
@@ -59,6 +63,7 @@ export const EventProvider = ({ children }: { children: ReactNode }) => {
         workoutStatus,
         workoutReadiness,
         workoutRpe,
+        workoutSplit,
         reloadWorkoutStatus,
       }}
     >

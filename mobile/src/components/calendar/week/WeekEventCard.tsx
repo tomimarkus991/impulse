@@ -47,7 +47,7 @@ export const WeekEventCard = ({
   spanLabel,
   onPress,
 }: Props) => {
-  const { presets, workoutStatus, workoutReadiness, workoutRpe } = useEvent();
+  const { presets, workoutStatus, workoutReadiness, workoutRpe, workoutSplit } = useEvent();
   const preset = resolveEventPreset(event, presets);
   const exerciseCount = preset ? (templateCounts.get(preset.id) ?? 0) : null;
   const status = workoutStatus.get(event.id);
@@ -70,6 +70,7 @@ export const WeekEventCard = ({
   const readinessValue = workoutReadiness.get(event.id);
   const readiness = readinessLevel(readinessValue ?? null);
   const rpe = workoutRpe.get(event.id);
+  const split = workoutSplit.has(event.id);
   // Start needs a template to copy; Resume only needs the running session
   const showStart = isToday && preset != null && (status === "active" || !!exerciseCount);
 
@@ -83,10 +84,12 @@ export const WeekEventCard = ({
     // rendered without background on Android. Today is marked by the blue weekday only.
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={withRpeLabel(
-        withReadinessLabel(subline ? `${event.title}, ${subline}` : event.title, readinessValue),
-        rpe
-      )}
+      accessibilityLabel={
+        withRpeLabel(
+          withReadinessLabel(subline ? `${event.title}, ${subline}` : event.title, readinessValue),
+          rpe
+        ) + (split ? ", split session" : "")
+      }
       onPress={onPress}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
@@ -130,7 +133,7 @@ export const WeekEventCard = ({
             )}
           </View>
           {/* One chip holds both: how ready you were, then how hard it was */}
-          {(readiness || rpe != null) && (
+          {(readiness || rpe != null || split) && (
             <View
               className="flex-row items-center"
               style={{
@@ -173,6 +176,22 @@ export const WeekEventCard = ({
                     {rpeInfo(rpe).word}
                   </P>
                 </>
+              )}
+              {(readiness || rpe != null) && split && (
+                <View
+                  style={{
+                    width: 1,
+                    height: 12,
+                    marginHorizontal: 3,
+                    backgroundColor: "rgba(255,255,255,0.35)",
+                  }}
+                />
+              )}
+              {split && (
+                // Paused an hour or more: started in the morning, finished later
+                <P className="text-[11px] text-[#c7c7cc]" fontFamily="Rubik-SemiBold">
+                  Split
+                </P>
               )}
             </View>
           )}
