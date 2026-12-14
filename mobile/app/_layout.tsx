@@ -30,6 +30,7 @@ import { rescheduleLightOffers } from "../src/notifications/lightOfferNotificati
 import { LightOfferNotificationOpener } from "../src/components/workout/LightOfferOpener";
 import { uploadSnapshot } from "../src/sync/upload";
 import {
+  PAUSED_NOTIFICATION_TYPE,
   syncUnfinishedReminder,
   UNFINISHED_NOTIFICATION_TYPE,
 } from "../src/workout/unfinishedReminder";
@@ -139,7 +140,10 @@ const UnfinishedNotificationOpener = () => {
   useEffect(() => {
     const open = (response: Notifications.NotificationResponse | null) => {
       const data = response?.notification.request.content.data;
-      if (data?.type !== UNFINISHED_NOTIFICATION_TYPE || typeof data.workoutId !== "string") return;
+      // "Paused 2 h" opens it too: the workout screen resumes it and welcomes the user back
+      const ours =
+        data?.type === UNFINISHED_NOTIFICATION_TYPE || data?.type === PAUSED_NOTIFICATION_TYPE;
+      if (!ours || typeof data.workoutId !== "string") return;
       // Handled once: a later launch must not open it again
       Notifications.clearLastNotificationResponse();
       router.push(`/workout/${data.workoutId}`);

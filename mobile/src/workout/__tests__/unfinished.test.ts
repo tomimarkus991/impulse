@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { isUnfinished, reminderPlan, unfinishedAt } from "../unfinished";
+import { isUnfinished, pausedReminderPlan, reminderPlan, unfinishedAt } from "../unfinished";
 
 const start = "2026-12-02T08:00:00.000Z";
 
@@ -48,5 +48,49 @@ describe("reminderPlan", () => {
   });
   it("does nothing without a workout or a reminder", () => {
     expect(reminderPlan(null, null)).toEqual({ cancel: false, schedule: false });
+  });
+});
+
+describe("pausedReminderPlan", () => {
+  const p1 = "2026-12-14T10:00:00.000Z";
+  const p2 = "2026-12-14T15:00:00.000Z";
+  const stored = { workoutId: "w1", pausedAt: p1, notificationId: "n1" };
+
+  it("schedules one for a new pause", () => {
+    expect(pausedReminderPlan(null, { id: "w1", pausedAt: p1 })).toEqual({
+      cancel: false,
+      schedule: true,
+    });
+  });
+
+  it("leaves the one for the same pause", () => {
+    expect(pausedReminderPlan(stored, { id: "w1", pausedAt: p1 })).toEqual({
+      cancel: false,
+      schedule: false,
+    });
+  });
+
+  it("cancels it on resume", () => {
+    expect(pausedReminderPlan(stored, { id: "w1", pausedAt: null })).toEqual({
+      cancel: true,
+      schedule: false,
+    });
+  });
+
+  it("replaces it for the next pause", () => {
+    expect(pausedReminderPlan(stored, { id: "w1", pausedAt: p2 })).toEqual({
+      cancel: true,
+      schedule: true,
+    });
+  });
+
+  it("cancels it once the workout is finished", () => {
+    expect(pausedReminderPlan(stored, null)).toEqual({ cancel: true, schedule: false });
+  });
+
+  it("retries one that couldn't be scheduled", () => {
+    expect(
+      pausedReminderPlan({ ...stored, notificationId: null }, { id: "w1", pausedAt: p1 })
+    ).toEqual({ cancel: false, schedule: true });
   });
 });
