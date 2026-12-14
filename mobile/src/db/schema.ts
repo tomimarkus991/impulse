@@ -127,6 +127,8 @@ export const workoutsTable = sqliteTable("workout", {
   rpe: int(),
   /** How ready the user felt at the start, 1–5 (Wrecked → Great); null when not asked or skipped */
   readiness: int(),
+  /** How ready the user felt on coming back from a long pause, 1–5; null when not asked or skipped */
+  resumeReadiness: int(),
 });
 
 export const workoutExercisesTable = sqliteTable("workout_exercise", {
@@ -159,6 +161,8 @@ export const workoutExercisesTable = sqliteTable("workout_exercise", {
   // Time only: targetMin/targetMax are seconds per set (per side), whatever the exercise's kind.
   // Set by the warm-up timer on Warm-up rows; see workout/timedRows
   timed: int({ mode: "boolean" }).notNull().default(false),
+  // Added by the welcome-back sheet after a long pause (workout/rewarm): not offered to the routine
+  rewarm: int({ mode: "boolean" }).notNull().default(false),
 });
 
 export const workoutSetsTable = sqliteTable("workout_set", {

@@ -37,6 +37,7 @@ export const planSwap = (
     // A timed Warm-up row stays timed with its seconds (warm-up timer spec 2.2a)
     ...(we.timed ? { targetMin: we.targetMin, targetMax: we.targetMax } : startTarget(swap.kind)),
     timed: we.timed,
+    rewarm: we.rewarm,
     restSec: DEFAULT_REST_SEC,
     targetLoadKg: null,
     targetSetLoadsKg: null,
@@ -63,6 +64,7 @@ export const planSwap = (
     targetMax: we.targetMax,
     restSec: we.restSec,
     timed: we.timed,
+    rewarm: we.rewarm,
     ...rowsFrom(we, done + swap.sets, later),
     status,
     note: null,

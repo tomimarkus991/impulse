@@ -78,6 +78,7 @@ export const splitForStep = (
       targetMax: we.targetMax,
       restSec: we.restSec,
       timed: we.timed,
+      rewarm: we.rewarm,
       ...rows,
       status: "added",
       note: null,

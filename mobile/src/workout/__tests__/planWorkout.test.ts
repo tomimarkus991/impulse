@@ -81,6 +81,7 @@ describe("planFromTemplate", () => {
         warmupPlan: null,
         guardrail: null,
         timed: false,
+        rewarm: false,
       },
       {
         id: "id2",
@@ -103,6 +104,7 @@ describe("planFromTemplate", () => {
         warmupPlan: null,
         guardrail: null,
         timed: false,
+        rewarm: false,
       },
     ]);
   });

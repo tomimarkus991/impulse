@@ -276,6 +276,8 @@ const parseWorkout = (value: unknown, i: number): SelectWorkout => {
     // Absent in backups made before check-ins
     rpe: num(r.rpe),
     readiness: num(r.readiness),
+    // Absent in backups made before long pauses asked again
+    resumeReadiness: num(r.resumeReadiness),
   };
 };
 
@@ -311,6 +313,8 @@ const parseWorkoutExercise = (value: unknown, i: number): SelectWorkoutExercise 
     guardrail: str(r.guardrail),
     // Absent in backups made before the warm-up timer
     timed: bool(r.timed),
+    // Absent in backups made before re-warm rows
+    rewarm: bool(r.rewarm),
   };
 };
 

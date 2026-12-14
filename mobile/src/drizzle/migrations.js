@@ -64,6 +64,7 @@ import m0059 from './0059_timer_mobility.sql';
 import m0060 from './0060_timer_dedupe.sql';
 import m0061 from './0061_event_trip.sql';
 import m0062 from './0062_event_busy.sql';
+import m0063 from './0063_pause_resume.sql';
 
   export default {
     journal,
@@ -130,7 +131,8 @@ m0058,
 m0059,
 m0060,
 m0061,
-m0062
+m0062,
+m0063
     }
   }
   

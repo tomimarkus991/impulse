@@ -23,6 +23,7 @@ export const planFromTemplate = (
     targetSetLoadsKg: t.setLoadsKg,
     targetBands: t.bands,
     timed: t.timed,
+    rewarm: false,
     status: "planned",
     note: lastNotes.get(t.exerciseId) ?? t.note,
     plannedDrafts: null,

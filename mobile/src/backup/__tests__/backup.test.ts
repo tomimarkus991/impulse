@@ -114,6 +114,7 @@ const workoutRow = {
   source: "app",
   rpe: null,
   readiness: null,
+  resumeReadiness: null,
 } satisfies SelectWorkout;
 
 const workoutData = {
@@ -200,6 +201,7 @@ const workoutData = {
       warmupPlan: null,
       guardrail: null,
       timed: false,
+      rewarm: false,
     } satisfies SelectWorkoutExercise,
   ],
   workoutSets: [
@@ -378,6 +380,28 @@ describe("backup v2", () => {
 
     expect(parsed.templateItems.map(r => r.timed)).toEqual([false, true]);
     expect(parsed.workoutExercises.map(r => r.timed)).toEqual([false, true]);
+  });
+
+  it("reads rows from before long pauses without resumeReadiness or rewarm", () => {
+    const { resumeReadiness: _r, ...workout } = workoutRow as Record<string, unknown>;
+    const { rewarm: _w, ...exercise } = workoutData.workoutExercises[0] as Record<string, unknown>;
+    const text = JSON.stringify(
+      createBackup([event], [preset], now, {
+        ...workoutData,
+        workouts: [
+          workout,
+          { ...workout, id: "w2", resumeReadiness: 2 },
+        ] as unknown as typeof workoutData.workouts,
+        workoutExercises: [
+          exercise,
+          { ...exercise, id: "we2", rewarm: true },
+        ] as unknown as typeof workoutData.workoutExercises,
+      })
+    );
+    const parsed = parseBackup(text);
+
+    expect(parsed.workouts.map(w => w.resumeReadiness)).toEqual([null, 2]);
+    expect(parsed.workoutExercises.map(r => r.rewarm)).toEqual([false, true]);
   });
 
   it("defaults a workout exercise's bumpUndone to false and keeps true", () => {
