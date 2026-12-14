@@ -115,16 +115,16 @@ describe("spotsToRewarm", () => {
 });
 
 describe("withoutRewarm", () => {
-  const rows = [
-    { id: "we1", rewarm: true },
-    { id: "we2", rewarm: false },
-  ];
-  it("drops an add line for a re-warm row only", () => {
-    const lines = [
-      { type: "add", workoutExerciseId: "we1" },
-      { type: "add", workoutExerciseId: "we2" },
-      { type: "order" },
+  it("drops the re-warm rows and keeps the rest", () => {
+    const rows = [
+      { id: "we1", rewarm: true },
+      { id: "we2", rewarm: false },
     ];
-    expect(withoutRewarm(lines, rows)).toEqual([lines[1], lines[2]]);
+    const counts = [
+      { id: "we1", workSets: 1 },
+      { id: "we2", workSets: 3 },
+    ];
+    expect(withoutRewarm(counts, rows)).toEqual([counts[1]]);
+    expect(withoutRewarm(rows, rows)).toEqual([rows[1]]);
   });
 });

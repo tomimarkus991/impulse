@@ -120,7 +120,14 @@ export const resumeWorkout = async (workout: SelectWorkout) => {
   const now = Date.now();
   const changes = resumeChanges(workout, now);
   if (!changes) return null;
-  await db.update(workoutsTable).set(changes).where(eq(workoutsTable.id, workout.id));
+  // Only while still paused as read: a second resume from the same stale row (a double tap)
+  // closes nothing, so the welcome-back sheet and its spot drills come once
+  const closed = await db
+    .update(workoutsTable)
+    .set(changes)
+    .where(and(eq(workoutsTable.id, workout.id), eq(workoutsTable.pausedAt, workout.pausedAt!)))
+    .returning({ id: workoutsTable.id });
+  if (!closed.length) return null;
   markDataChanged();
   return closedPauseMs(workout, now);
 };

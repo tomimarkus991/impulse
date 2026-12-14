@@ -190,7 +190,7 @@ export const FinishPage = ({
   const pauseBar = pauseTimeline(workout);
   const split = isSplitSession(workout);
   // A re-warm counts once one of its drills was done
-  const rewarmed = detail.exercises.some(e => e.rewarm && e.sets.length > 0);
+  const rewarmed = detail.exercises.some(e => e.rewarm && e.sets.some(s => !s.skipped));
   const startLevel = readinessLevel(workout.readiness);
   const resumeLevel = readinessLevel(workout.resumeReadiness);
 
@@ -228,12 +228,14 @@ export const FinishPage = ({
         try {
           const template = await loadTemplateRefs(workout.presetId);
           // Moved during the workout: offer to keep the order, unticked like every suggestion
-          const order = routineOrder(template, detail.exercises);
-          const supersets = routineSupersets(template, detail.exercises);
+          // Re-warm rows were for today only: they change nothing in the routine
+          const today = withoutRewarm(detail.exercises, detail.exercises);
+          const order = routineOrder(template, today);
+          const supersets = routineSupersets(template, today);
           // A whole ready warm-up added today is one line, ticked: it was picked on purpose
           const warm = addedWarmup(
-            detail.exercises
-              .filter(e => e.status === "added" && !e.rewarm)
+            today
+              .filter(e => e.status === "added")
               .map(e => ({
                 workoutExerciseId: e.id,
                 exerciseId: e.exerciseId,
@@ -244,7 +246,7 @@ export const FinishPage = ({
           );
           const diff: DiffLine[] = [
             ...(warm ? [{ type: "warmup" as const, ...warm, checked: true }] : []),
-            ...withoutRewarm(templateDiff(template, counts), detail.exercises).filter(
+            ...templateDiff(template, withoutRewarm(counts, detail.exercises)).filter(
               l =>
                 !(warm && l.type === "add" && warm.workoutExerciseIds.includes(l.workoutExerciseId))
             ),
