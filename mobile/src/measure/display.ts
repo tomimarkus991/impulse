@@ -131,3 +131,57 @@ export const parseKg = (text: string, min = KG_MIN, max = KG_MAX) => {
 /** One − / + tap: 0.1 kg from the value (or the fallback), kept in range */
 export const stepKg = (value: number | null, delta: number, min = KG_MIN, max = KG_MAX) =>
   Math.min(max, Math.max(min, round1((value ?? KG_FALLBACK) + delta)));
+
+/** The latest weigh-in at or before a time; `weighIns` newest first */
+const kgAt = (weighIns: { at: string; kg: number }[], at: string) =>
+  weighIns.find(w => w.at <= at)?.kg ?? null;
+
+/**
+ * History's weight and waist change (spec 8 §3.7): between the last two non-pumped sessions, the
+ * weight being the weigh-in at or before each. `weighIns` newest first.
+ */
+export const historyChanges = (
+  weighIns: { at: string; kg: number }[],
+  sessions: { at: string; pumped: boolean }[],
+  entries: SiteEntry[]
+) => {
+  const calm = sessions
+    .filter(s => !s.pumped)
+    .map(s => s.at)
+    .sort();
+  if (calm.length < 2) return { weight: null, waist: null };
+  const [prevAt, lastAt] = calm.slice(-2);
+  const [prevKg, lastKg] = [kgAt(weighIns, prevAt), kgAt(weighIns, lastAt)];
+  return {
+    weight: prevKg != null && lastKg != null ? round1(lastKg - prevKg) : null,
+    waist: changeSinceLast(entries, "waist", "none")?.change ?? null,
+  };
+};
+
+export type SiteHistoryRow = { sessionId: string; at: string; pumped: boolean; value: string };
+
+/** Every session that measured a site, newest first: "36.5 / 36.6" (left / right) or "101.0" */
+export const siteHistory = (
+  entries: (SiteEntry & { sessionId: string })[],
+  site: SiteKey
+): SiteHistoryRow[] => {
+  const sided = SITES.find(s => s.key === site)?.sided ?? false;
+  const bySession = new Map<string, (SiteEntry & { sessionId: string })[]>();
+  for (const e of entries.filter(x => x.site === site)) {
+    bySession.set(e.sessionId, [...(bySession.get(e.sessionId) ?? []), e]);
+  }
+  return [...bySession.entries()]
+    .map(([sessionId, list]) => {
+      const cm = (side: Side) => {
+        const e = list.find(x => x.side === side);
+        return e ? measuredCm(e) : null;
+      };
+      return {
+        sessionId,
+        at: list[0].at,
+        pumped: list[0].pumped,
+        value: sided ? sidedValue(cm("left"), cm("right")) : (cm("none")?.toFixed(1) ?? "–"),
+      };
+    })
+    .sort((a, b) => b.at.localeCompare(a.at));
+};

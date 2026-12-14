@@ -5,11 +5,13 @@ import {
   changeSince,
   dayAndTime,
   dueLabel,
+  historyChanges,
   lastMeasured,
   parseKg,
   relativeDay,
   sidedValue,
   signed,
+  siteHistory,
   sparkPoints,
   stepKg,
   trendSummary,
@@ -150,4 +152,76 @@ describe("parseKg and stepKg", () => {
     expect(stepKg(300, 0.1)).toBe(300);
     expect(stepKg(20, -0.1)).toBe(20);
   });
+});
+
+describe("historyChanges", () => {
+  const entry = (d: number, cm: number, pumped = false): SiteEntry => ({
+    at: local(d),
+    site: "waist",
+    side: "none",
+    cm,
+    cm2: null,
+    pumped,
+  });
+  const sessions = [
+    { at: local(14), pumped: true },
+    { at: local(10), pumped: false },
+    { at: local(1), pumped: false },
+  ];
+  // Newest first, as loadWeighIns returns them
+  const weighIns = [
+    { at: local(12), kg: 77 },
+    { at: local(10), kg: 78.0 },
+    { at: local(1), kg: 79.2 },
+  ];
+
+  it("weight and waist between the last two non-pumped sessions", () =>
+    expect(
+      historyChanges(weighIns, sessions, [entry(1, 84), entry(10, 82), entry(14, 85, true)])
+    ).toEqual({ weight: -1.2, waist: -2 }));
+
+  it("nulls with fewer than two non-pumped sessions", () =>
+    expect(historyChanges(weighIns, sessions.slice(0, 2), [entry(10, 82)])).toEqual({
+      weight: null,
+      waist: null,
+    }));
+
+  it("no weight change when a session has no weigh-in at or before it", () =>
+    expect(
+      historyChanges(weighIns.slice(0, 2), sessions, [entry(1, 84), entry(10, 82)]).weight
+    ).toBeNull());
+});
+
+describe("siteHistory", () => {
+  const e = (
+    d: number,
+    side: SiteEntry["side"],
+    cm: number,
+    pumped = false,
+    cm2: number | null = null
+  ) => ({
+    sessionId: `s${d}`,
+    at: local(d),
+    site: "upperArmFlexed" as const,
+    side,
+    cm,
+    cm2,
+    pumped,
+  });
+
+  it("one row per session, newest first, with left / right", () =>
+    expect(
+      siteHistory(
+        [e(1, "left", 36, false, 36.4), e(1, "right", 36.1), e(5, "left", 37, true)],
+        "upperArmFlexed"
+      )
+    ).toEqual([
+      { sessionId: "s5", at: local(5), pumped: true, value: "37.0 / –" },
+      { sessionId: "s1", at: local(1), pumped: false, value: "36.2 / 36.1" },
+    ]));
+
+  it("an unsided site shows one value and skips other sites", () =>
+    expect(
+      siteHistory([{ ...e(2, "none", 101), site: "chest" as const }, e(3, "left", 36)], "chest")
+    ).toEqual([{ sessionId: "s2", at: local(2), pumped: false, value: "101.0" }]));
 });

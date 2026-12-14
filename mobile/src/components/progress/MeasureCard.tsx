@@ -1,14 +1,9 @@
-import { router, useFocusEffect, type Href } from "expo-router";
-import React, { useCallback, useState } from "react";
+import { router } from "expo-router";
+import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import Svg, { Circle, Polyline } from "react-native-svg";
-import {
-  loadSessions,
-  loadSiteEntries,
-  loadWeighIns,
-  onMeasureChange,
-} from "../../db/measurements";
-import type { SelectMeasurementSession, SelectWeighIn } from "../../db/types";
+import type { SelectWeighIn } from "../../db/types";
+import { useMeasureData } from "../../hooks/useMeasureData";
 import {
   cardRows,
   changeColor,
@@ -19,13 +14,7 @@ import {
   sparkPoints,
   trendSummary,
 } from "../../measure/display";
-import {
-  isAfternoon,
-  measureDue,
-  trendLine,
-  weightTrend,
-  type SiteEntry,
-} from "../../measure/rules";
+import { isAfternoon, measureDue, trendLine, weightTrend } from "../../measure/rules";
 import { WeighInSheet } from "../measure/WeighInSheet";
 import { P } from "../P";
 import { RealButton } from "../ui/RealButton";
@@ -36,37 +25,8 @@ const SPARK_W = 96;
 const SPARK_H = 34;
 const SPARK_PAD = 3;
 
-// The history route comes with its own task; drop the cast once app/measurements.tsx exists
-const history = (site?: string) => (site ? `/measurements?site=${site}` : "/measurements") as Href;
-
-type Data = {
-  weighIns: SelectWeighIn[];
-  sessions: SelectMeasurementSession[];
-  entries: SiteEntry[];
-  now: Date;
-};
-
-/** Weigh-ins, sessions and readings, reloaded on focus and whenever one is saved or deleted */
-const useMeasureData = () => {
-  const [data, setData] = useState<Data | null>(null);
-  useFocusEffect(
-    useCallback(() => {
-      const load = () =>
-        setData({
-          weighIns: loadWeighIns(),
-          sessions: loadSessions(),
-          entries: loadSiteEntries(),
-          now: new Date(),
-        });
-      load();
-      const off = onMeasureChange(load);
-      return () => {
-        off();
-      };
-    }, [])
-  );
-  return data;
-};
+const history = (site?: string) =>
+  ({ pathname: "/measurements", params: site ? { site } : {} }) as const;
 
 /** The 7-day average over the last 30 days, with a dot on today's end */
 const Spark = ({ weighIns, now }: { weighIns: SelectWeighIn[]; now: Date }) => {
