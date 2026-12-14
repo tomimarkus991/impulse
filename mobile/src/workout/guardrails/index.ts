@@ -6,6 +6,7 @@ import { daysBetween } from "./history";
 import { massageWarnings } from "./massage";
 import { painWarnings } from "./pain";
 import { rampUpWarnings } from "./rampUp";
+import { sideGapWarnings } from "./sideGap";
 import { EASE_STEPS, type GuardrailAction, type GuardrailInput, type Warning } from "./types";
 import { volumeWarnings } from "./volume";
 
@@ -23,6 +24,7 @@ export const allWarnings = (input: GuardrailInput): Warning[] =>
     emptyWarnings,
     deloadWarnings,
     droppedOutWarnings,
+    sideGapWarnings,
   ]
     .flatMap(f => f(input))
     .sort(bySeverity);

@@ -1,7 +1,9 @@
+import type { SiteEntry } from "../../measure/rules";
 import type { Outcome } from "../progress/chart";
 import type { ProgressExercise, ProgressSet } from "../progress/types";
 
-export type Rule = "volume" | "rampUp" | "droppedOut" | "pain" | "deload" | "empty" | "massage";
+export type Rule =
+  "volume" | "rampUp" | "droppedOut" | "pain" | "deload" | "empty" | "massage" | "sideGap";
 export type Severity = "red" | "amber" | "blue";
 
 /** One pain row with the exercise it hurt on (from its set or its skipped exercise), when known */
@@ -43,6 +45,8 @@ export type GuardrailInput = {
   warmupLast?: Map<string, number>;
   /** loadTemplateExerciseIds(): exercises in a preset's template, whose add-back would add nothing */
   inTemplates?: Set<string>;
+  /** loadSiteEntries(): body measurement rows with their session's time and pump (side gap rule) */
+  measurements?: SiteEntry[];
 };
 
 /** A pain spot as the pain table keys it */

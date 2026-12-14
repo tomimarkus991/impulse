@@ -6,7 +6,7 @@ export const PUMP_HOURS = 24;
 /** Two readings further apart than this get "check the tape spot" (a guess, unverified) */
 export const READINGS_APART_CM = 1.0;
 
-const round1 = (n: number) => Math.round(n * 10) / 10;
+export const round1 = (n: number) => Math.round(n * 10) / 10;
 
 /** Whether the latest finished workout is recent enough to swell muscles (spec §3.3 step 2) */
 export const pumpStatus = (lastFinishedAt: string | null, now: Date) => {

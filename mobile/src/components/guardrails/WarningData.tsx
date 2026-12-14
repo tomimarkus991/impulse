@@ -389,5 +389,8 @@ export const WarningData = (props: Props) => {
     case "massage":
       // A start card only: its title already says which areas and when
       return null;
+    case "sideGap":
+      // The title already holds the gap; the measurement history lives on its own screen
+      return null;
   }
 };

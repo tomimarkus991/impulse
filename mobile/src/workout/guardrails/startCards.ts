@@ -63,6 +63,8 @@ export const startCards = (
       case "massage":
         return painCard(w, work);
       case "droppedOut":
+      // A side gap matches no exercises and has nothing to fix ahead of a workout (spec 8 §3.6)
+      case "sideGap":
         return [];
     }
   });

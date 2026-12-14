@@ -12,6 +12,7 @@ import {
   cachedIllness,
   cachedProgressSets,
 } from "../db/historyCache";
+import { loadSiteEntries } from "../db/measurements";
 import type { ExerciseKind, LoadStyle } from "../db/types";
 import { allWarnings, watchList } from "../workout/guardrails/index";
 import type { GuardrailAction, GuardrailInput } from "../workout/guardrails/types";
@@ -71,6 +72,8 @@ export const useGuardrails = ({ enabled = true }: { enabled?: boolean } = {}) =>
             now: new Date(),
             warmupLast,
             inTemplates,
+            // Sync, and small: one row per site and side per session
+            measurements: loadSiteEntries(),
           },
           actions,
           bandNames: new Map(equipment.map(b => [b.id, b.name])),

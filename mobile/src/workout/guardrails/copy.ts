@@ -41,6 +41,7 @@ export const headline = (w: Watched): string => {
     case "empty":
       return w.reason.includes(" over ") ? lead(w.reason) : `${w.level} low workouts in a row`;
     case "massage":
+    case "sideGap":
       return w.title;
   }
 };
@@ -69,6 +70,9 @@ const WHY: Record<Rule, string> = {
     "Three hard or flat workouts in a row is a sign recovery is behind. A lighter day helps it catch up.",
   massage:
     "A deep or hard massage leaves muscles tender for a day, much like a hard workout. Loading them again right away makes a strain more likely.",
+  // Spec 8 §3.6: no claim of an injury risk
+  sideGap:
+    "One reading can be off from where the tape sat. The same gap in two sessions is more likely to be real.",
 };
 
 /** A pain warning from one high score rather than a climb */
@@ -171,6 +175,8 @@ const INSTEAD: Record<Rule, string> = {
   deload: "Deload instead",
   empty: "Go lighter instead",
   massage: "Skip them instead",
+  // No fix, so the override sheet never opens for it
+  sideGap: "Dismiss instead",
 };
 
 /** The override sheet's blue button (spec 1.5) */
@@ -230,6 +236,8 @@ const DID: Record<Rule, string> = {
   empty: "trained at full volume after 3 low workouts",
   droppedOut: "kept an exercise out",
   massage: "trained right after a hard massage",
+  // No past times: pastTimes gives none for it
+  sideGap: "measured a side gap",
 };
 
 /** "You have no <comebacks> of your own yet" */
@@ -241,6 +249,7 @@ const NONE: Record<Rule, string> = {
   empty: "runs of low workouts",
   droppedOut: "dropped exercises",
   massage: "workouts right after a hard massage",
+  sideGap: "side gaps",
 };
 
 /** Sheet C's count sentence: "You've … 2 times. Both went wrong:" */
