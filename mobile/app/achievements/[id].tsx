@@ -14,12 +14,32 @@ import { laddersFor } from "../../src/workout/progressions";
 
 const day = (iso: string) => format(new Date(iso), "d MMM yyyy");
 
-const StepRow = ({ name, date }: { name: string; date: string | null }) => (
+type Step = { name: string; date: string | null; via?: string };
+
+const StepRow = ({ name, date, via }: Step) => (
   <View className="flex-row items-center justify-between py-2.5 border-b border-[#2c2c2b]">
-    <P className="text-[15px]">{`${date ? "✓" : "○"}  ${name}`}</P>
-    <P className="text-[13px] text-[#8e8e93]">{date ? day(date) : "not yet"}</P>
+    <P className="text-[15px]">{`${date || via ? "✓" : "○"}  ${name}`}</P>
+    <P className="text-[13px] text-[#8e8e93]">
+      {date ? day(date) : via ? `via ${via}` : "not yet"}
+    </P>
   </View>
 );
+
+/** Steps come easiest first: one not logged itself is done via the hardest step logged above it. */
+const withVia = (steps: Step[]): Step[] => {
+  let harder: string | undefined;
+  return steps
+    .slice()
+    .reverse()
+    .map(s => {
+      if (s.date) {
+        harder ??= s.name;
+        return s;
+      }
+      return { ...s, via: harder };
+    })
+    .reverse();
+};
 
 export default function BadgeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -35,10 +55,10 @@ export default function BadgeScreen() {
   const exercise = exerciseId ? data.exercises.find(e => e.id === exerciseId) : null;
   const firstSet = (exId: string) => data.sets.find(s => s.exerciseId === exId)?.startedAt ?? null;
 
-  let steps: { name: string; date: string | null }[] = [];
+  let steps: Step[] = [];
   if (src.type === "skill" && exercise) {
     const ladder = laddersFor(exercise, data.exercises).find(l => l.goal.id === exercise.id);
-    steps = (ladder?.steps ?? []).map(e => ({ name: e.name, date: firstSet(e.id) }));
+    steps = withVia((ladder?.steps ?? []).map(e => ({ name: e.name, date: firstSet(e.id) })));
   } else if (badge.group) {
     steps = data.states
       .filter(s => s.badge.group === badge.group)
