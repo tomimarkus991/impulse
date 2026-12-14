@@ -1718,7 +1718,7 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
   };
 
   const resume = async () => {
-    if (await resumeWorkout(workout)) {
+    if ((await resumeWorkout(workout)) != null) {
       reloadWorkoutStatus();
       reload();
     }
@@ -2880,7 +2880,7 @@ export default function WorkoutScreen() {
         if (
           session &&
           session.workout.status === "active" &&
-          (await resumeWorkout(session.workout))
+          (await resumeWorkout(session.workout)) != null
         ) {
           setDetail(await loadSession(id));
           reloadStatus.current();

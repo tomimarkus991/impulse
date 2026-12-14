@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { activeMs, clockStartMs, isPaused, resumeChanges } from "../pause";
+import { activeMs, closedPauseMs, clockStartMs, isPaused, resumeChanges } from "../pause";
 
 const T0 = "2026-12-04T10:00:00.000Z";
 const at = (min: number) => new Date(Date.parse(T0) + min * 60_000).toISOString();
@@ -66,5 +66,15 @@ describe("resumeChanges", () => {
 describe("clockStartMs", () => {
   it("moves the start later by the paused time", () => {
     expect(clockStartMs({ startedAt: T0, pausedMs: ms(3) })).toBe(Date.parse(at(3)));
+  });
+});
+
+describe("closedPauseMs", () => {
+  it("is the pause's length on resume", () => {
+    expect(closedPauseMs({ pausedAt: at(20) }, Date.parse(at(95)))).toBe(ms(75));
+  });
+
+  it("is null for a running workout", () => {
+    expect(closedPauseMs({ pausedAt: null }, Date.parse(at(95)))).toBeNull();
   });
 });

@@ -7,7 +7,7 @@ import { bumpDataVersion } from "./dataVersion";
 import { markDataChanged } from "../sync/upload";
 import { pickLastEntry } from "../workout/ghostValues";
 import { DEFAULT_REST_SEC } from "../workout/restInput";
-import { resumeChanges } from "../workout/pause";
+import { closedPauseMs, resumeChanges } from "../workout/pause";
 import { readinessByEvent } from "../workout/readiness";
 import { rpeByEvent } from "../workout/rpe";
 import { parsePlannedDrafts, plannedStylesText, withPlannedDraft } from "../workout/plannedDrafts";
@@ -114,13 +114,14 @@ export const pauseWorkout = async (id: string) => {
   markDataChanged();
 };
 
-/** Starts a paused workout's clock again where it stopped; true when it was paused. */
+/** Starts a paused workout's clock again where it stopped; the pause's length, or null when it wasn't paused. */
 export const resumeWorkout = async (workout: SelectWorkout) => {
-  const changes = resumeChanges(workout, Date.now());
-  if (!changes) return false;
+  const now = Date.now();
+  const changes = resumeChanges(workout, now);
+  if (!changes) return null;
   await db.update(workoutsTable).set(changes).where(eq(workoutsTable.id, workout.id));
   markDataChanged();
-  return true;
+  return closedPauseMs(workout, now);
 };
 
 export const getWorkoutForEvent = async (eventId: number) =>

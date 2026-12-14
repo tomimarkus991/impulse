@@ -26,6 +26,10 @@ export const activeMs = (w: WorkoutTiming, now: number) => {
 export const clockStartMs = (w: Pick<WorkoutTiming, "startedAt" | "pausedMs">) =>
   Date.parse(w.startedAt) + w.pausedMs;
 
+/** How long the pause that a resume at `now` closes lasted; null when the workout isn't paused */
+export const closedPauseMs = (w: Pick<WorkoutTiming, "pausedAt">, now: number) =>
+  w.pausedAt ? Math.max(0, now - Date.parse(w.pausedAt)) : null;
+
 /**
  * The row changes that resume a paused workout at `now`, recording the pause in `pauses`;
  * nothing for a running one.
