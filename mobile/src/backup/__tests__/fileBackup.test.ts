@@ -37,6 +37,7 @@ import {
   goalTable,
   guardrailActionTable,
   presetsTable,
+  weighInTable,
   workoutSetSegmentsTable,
   painTable,
 } from "../../db/schema";
@@ -151,12 +152,13 @@ describe("restoreBackup", () => {
     await restoreBackup(createBackup([], [], now));
 
     const deletes = calls.filter(c => c.op === "delete").map(c => c.table);
-    expect(deletes).toHaveLength(13);
-    expect(deletes[0]).toBe(guardrailActionTable);
-    expect(deletes[1]).toBe(goalTable);
-    expect(deletes[2]).toBe(painTable);
-    expect(deletes[3]).toBe(bodyLogTable);
-    expect(deletes[12]).toBe(presetsTable);
+    expect(deletes).toHaveLength(16);
+    expect(deletes[0]).toBe(weighInTable);
+    expect(deletes[3]).toBe(guardrailActionTable);
+    expect(deletes[4]).toBe(goalTable);
+    expect(deletes[5]).toBe(painTable);
+    expect(deletes[6]).toBe(bodyLogTable);
+    expect(deletes[15]).toBe(presetsTable);
   });
 
   it("inserts backup rows", async () => {

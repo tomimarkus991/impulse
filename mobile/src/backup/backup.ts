@@ -5,20 +5,24 @@ import type {
   SelectExercise,
   SelectGoal,
   SelectGuardrailAction,
+  SelectMeasurement,
+  SelectMeasurementSession,
   SelectPain,
   SelectPreset,
   SelectTemplateItem,
+  SelectWeighIn,
   SelectWorkout,
   SelectWorkoutExercise,
   SelectWorkoutSet,
   SelectWorkoutSetSegment,
 } from "../db/types";
+import { SITE_KEYS } from "../measure/sites";
 import { SEVERITIES } from "../workout/bodyLog";
 import { MASSAGE_TYPES } from "../workout/massage";
 import { sourceByDate } from "../workout/source";
 
 export const BACKUP_APP = "impulse";
-export const BACKUP_VERSION = 8;
+export const BACKUP_VERSION = 9;
 
 export type WorkoutData = {
   equipment: SelectEquipment[];
@@ -32,13 +36,16 @@ export type WorkoutData = {
   goals: SelectGoal[];
   guardrailActions: SelectGuardrailAction[];
   bodyLogs: SelectBodyLog[];
+  weighIns: SelectWeighIn[];
+  measurementSessions: SelectMeasurementSession[];
+  measurements: SelectMeasurement[];
 };
 
 export type Backup = WorkoutData & {
   app: typeof BACKUP_APP;
   version: typeof BACKUP_VERSION;
   /** Version of the parsed file. Restore reseeds exercises after a v1 file. Not serialised meaningfully. */
-  sourceVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+  sourceVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
   exportedAt: string;
   events: SelectEvent[];
   presets: SelectPreset[];
@@ -56,6 +63,9 @@ export const emptyWorkoutData = (): WorkoutData => ({
   goals: [],
   guardrailActions: [],
   bodyLogs: [],
+  weighIns: [],
+  measurementSessions: [],
+  measurements: [],
 });
 
 export class BackupError extends Error {}
@@ -484,6 +494,66 @@ const parseBodyLog = (value: unknown, i: number): SelectBodyLog => {
   };
 };
 
+const WEIGH_IN_SOURCES = ["quick", "session"];
+const SIDES = ["left", "right", "none"];
+
+const parseWeighIn = (value: unknown, i: number): SelectWeighIn => {
+  const r = requireFields("Weigh-in", value, i, {
+    id: "string",
+    at: "date",
+    kg: "number",
+    source: "string",
+  });
+  if (!WEIGH_IN_SOURCES.includes(r.source as string))
+    return fail(`Weigh-in ${i + 1} has an unknown source`);
+  if (!((r.kg as number) >= 20 && (r.kg as number) <= 300))
+    return fail(`Weigh-in ${i + 1} has a kg outside 20-300`);
+  return {
+    id: r.id as string,
+    at: r.at as string,
+    kg: r.kg as number,
+    source: r.source as string,
+    measurementSessionId: str(r.measurementSessionId),
+  };
+};
+
+const parseMeasurementSession = (value: unknown, i: number): SelectMeasurementSession => {
+  const r = requireFields("Measurement session", value, i, { id: "string", at: "date" });
+  return {
+    id: r.id as string,
+    at: r.at as string,
+    pumped: bool(r.pumped),
+    hoursSinceWorkout: num(r.hoursSinceWorkout),
+    note: str(r.note),
+  };
+};
+
+const inCmRange = (cm: number) => cm >= 5 && cm <= 250;
+
+const parseMeasurement = (value: unknown, i: number): SelectMeasurement => {
+  const r = requireFields("Measurement", value, i, {
+    id: "string",
+    sessionId: "string",
+    site: "string",
+    side: "string",
+    cm: "number",
+  });
+  if (!(SITE_KEYS as readonly string[]).includes(r.site as string))
+    return fail(`Measurement ${i + 1} has an unknown site`);
+  if (!SIDES.includes(r.side as string)) return fail(`Measurement ${i + 1} has an unknown side`);
+  const cm2 = num(r.cm2);
+  if (!inCmRange(r.cm as number) || (cm2 != null && !inCmRange(cm2)))
+    return fail(`Measurement ${i + 1} has a cm outside 5-250`);
+  return {
+    id: r.id as string,
+    sessionId: r.sessionId as string,
+    site: r.site as string,
+    side: r.side as string,
+    cm: r.cm as number,
+    cm2,
+  };
+};
+
 const listOf = <T>(
   data: Record<string, unknown>,
   key: string,
@@ -513,7 +583,8 @@ export const parseBackup = (text: string): Backup => {
     data.version !== 5 &&
     data.version !== 6 &&
     data.version !== 7 &&
-    data.version !== 8
+    data.version !== 8 &&
+    data.version !== 9
   ) {
     return fail(`Unsupported backup version ${data.version}`);
   }
@@ -541,6 +612,13 @@ export const parseBackup = (text: string): Backup => {
             data.version >= 5 ? listOf(data, "guardrailActions", parseGuardrailAction) : [],
           // Absent before version 6
           bodyLogs: data.version >= 6 ? listOf(data, "bodyLogs", parseBodyLog) : [],
+          // Absent before version 9
+          weighIns: data.version >= 9 ? listOf(data, "weighIns", parseWeighIn) : [],
+          measurementSessions:
+            data.version >= 9
+              ? listOf(data, "measurementSessions", parseMeasurementSession)
+              : [],
+          measurements: data.version >= 9 ? listOf(data, "measurements", parseMeasurement) : [],
         };
 
   return {

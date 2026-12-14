@@ -6,9 +6,12 @@ import type {
   SelectExercise,
   SelectGoal,
   SelectGuardrailAction,
+  SelectMeasurement,
+  SelectMeasurementSession,
   SelectPain,
   SelectPreset,
   SelectTemplateItem,
+  SelectWeighIn,
   SelectWorkout,
   SelectWorkoutExercise,
   SelectWorkoutSet,
@@ -73,7 +76,7 @@ describe("createBackup / parseBackup", () => {
   it.each([
     ["not JSON", "{oops"],
     ["another app", JSON.stringify({ app: "other", version: 1, events: [], presets: [] })],
-    ["a newer version", JSON.stringify({ app: "impulse", version: 9, events: [], presets: [] })],
+    ["a newer version", JSON.stringify({ app: "impulse", version: 10, events: [], presets: [] })],
     ["missing events", JSON.stringify({ app: "impulse", version: 1, presets: [] })],
     [
       "an event with a bad date",
@@ -238,13 +241,16 @@ const workoutData = {
   goals: [] as SelectGoal[],
   guardrailActions: [] as SelectGuardrailAction[],
   bodyLogs: [] as SelectBodyLog[],
+  weighIns: [] as SelectWeighIn[],
+  measurementSessions: [] as SelectMeasurementSession[],
+  measurements: [] as SelectMeasurement[],
 };
 
 describe("backup v2", () => {
   it("round-trips all workout tables", () => {
     const backup = createBackup([event], [preset], now, workoutData);
 
-    expect(backup.version).toBe(8);
+    expect(backup.version).toBe(9);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -467,7 +473,7 @@ describe("backup v3", () => {
       ],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(8);
+    expect(backup.version).toBe(9);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -529,7 +535,7 @@ describe("backup v4", () => {
       goals: [goalRow, { ...goalRow, id: "g2", archivedAt: "2026-12-08T10:00:00.000Z" }],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(8);
+    expect(backup.version).toBe(9);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -634,7 +640,7 @@ describe("backup v5", () => {
       ],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(8);
+    expect(backup.version).toBe(9);
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed).toEqual(backup);
     expect(parsed.workoutExercises[0].guardrail).toBe('{"key":"k"}');
@@ -719,7 +725,7 @@ describe("backup v6", () => {
       pain: [logPain],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(8);
+    expect(backup.version).toBe(9);
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed).toEqual(backup);
     expect(parsed.pain[0].logId).toBe("bl1");
@@ -786,7 +792,7 @@ describe("backup v7", () => {
       bodyLogs: [logRow, massage],
       pain: [logPain, massaged],
     });
-    expect(backup.version).toBe(8);
+    expect(backup.version).toBe(9);
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed).toEqual(backup);
     expect(parsed.bodyLogs[1]).toMatchObject({ massageType: "deep_tissue", intensity: 4 });
@@ -834,7 +840,7 @@ describe("backup v8", () => {
       bodyLogs: [logRow, unwell],
       pain: [logPain],
     });
-    expect(backup.version).toBe(8);
+    expect(backup.version).toBe(9);
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed).toEqual(backup);
     expect(parsed.bodyLogs[1]).toMatchObject({ kind: "unwell", severity: "coming_down" });
@@ -859,5 +865,76 @@ describe("backup v8", () => {
       bodyLogs: [{ ...unwell, severity: "dying" }],
     });
     expect(() => parseBackup(JSON.stringify(backup))).toThrow(BackupError);
+  });
+});
+
+describe("backup v9", () => {
+  const weighIn: SelectWeighIn = {
+    id: "w1",
+    at: "2026-12-14T07:12:00.000Z",
+    kg: 78.2,
+    source: "session",
+    measurementSessionId: "ms1",
+  };
+  const session: SelectMeasurementSession = {
+    id: "ms1",
+    at: "2026-12-14T07:10:00.000Z",
+    pumped: true,
+    hoursSinceWorkout: 5.5,
+    note: null,
+  };
+  const girth: SelectMeasurement = {
+    id: "m1",
+    sessionId: "ms1",
+    site: "upperArmFlexed",
+    side: "left",
+    cm: 38.5,
+    cm2: 38.9,
+  };
+  const withData = (data: Partial<ReturnType<typeof emptyWorkoutData>>) =>
+    createBackup([event], [preset], now, { ...emptyWorkoutData(), ...data });
+
+  it("round-trips weigh-ins, measurement sessions and measurements", () => {
+    const backup = withData({
+      weighIns: [weighIn],
+      measurementSessions: [session],
+      measurements: [girth],
+    });
+    expect(backup.version).toBe(9);
+    expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
+  });
+
+  it("reads a v8 file with the measurement lists empty", () => {
+    const v8 = JSON.parse(JSON.stringify({ ...withData({}), version: 8 }));
+    delete v8.weighIns;
+    delete v8.measurementSessions;
+    delete v8.measurements;
+    const parsed = parseBackup(JSON.stringify(v8));
+    expect(parsed.weighIns).toEqual([]);
+    expect(parsed.measurementSessions).toEqual([]);
+    expect(parsed.measurements).toEqual([]);
+    expect(parsed.sourceVersion).toBe(8);
+  });
+
+  it.each(["weighIns", "measurementSessions", "measurements"])(
+    "rejects a v9 backup without %s",
+    key => {
+      const backup = withData({}) as Record<string, unknown>;
+      delete backup[key];
+      expect(() => parseBackup(JSON.stringify(backup))).toThrow(`The backup is missing ${key}`);
+    }
+  );
+
+  it.each([
+    ["a bad source", { weighIns: [{ ...weighIn, source: "scale" }] }],
+    ["kg under 20", { weighIns: [{ ...weighIn, kg: 19.9 }] }],
+    ["kg over 300", { weighIns: [{ ...weighIn, kg: 300.1 }] }],
+    ["an unknown site", { measurements: [{ ...girth, site: "ear" }] }],
+    ["an unknown side", { measurements: [{ ...girth, side: "both" }] }],
+    ["cm under 5", { measurements: [{ ...girth, cm: 4.9 }] }],
+    ["cm over 250", { measurements: [{ ...girth, cm: 250.1 }] }],
+    ["cm2 over 250", { measurements: [{ ...girth, cm2: 251 }] }],
+  ])("rejects a row with %s", (_, data) => {
+    expect(() => parseBackup(JSON.stringify(withData(data)))).toThrow(BackupError);
   });
 });
