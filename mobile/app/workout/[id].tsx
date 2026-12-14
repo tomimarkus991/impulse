@@ -56,10 +56,7 @@ import {
   ReadyWarmupInRow,
   WARMUP_ORANGE,
 } from "../../src/components/warmups/ReadyWarmupCard";
-import {
-  useWarmupTimer,
-  type SectionSteps,
-} from "../../src/components/warmupTimer/useWarmupTimer";
+import { useWarmupTimer, type SectionSteps } from "../../src/components/warmupTimer/useWarmupTimer";
 import { WarmupBar } from "../../src/components/warmupTimer/WarmupBar";
 import { WarmupPlayer } from "../../src/components/warmupTimer/WarmupPlayer";
 import { buildSteps, playMinutes, rowSeconds } from "../../src/workout/warmupTimer/queue";
@@ -102,6 +99,7 @@ import { pastTimes } from "../../src/workout/guardrails/pastTimes";
 import {
   easedLoadText,
   exerciseLine,
+  easeInstead,
   guardrailRowKinds,
   startCards,
   undoConfirm,
@@ -109,6 +107,7 @@ import {
   workoutLines,
   type UndoLoss,
 } from "../../src/workout/guardrails/startCards";
+import { easierSteps } from "../../src/workout/guardrails/easeSpot";
 import { RpePicker } from "../../src/components/workout/RpePicker";
 import { isMediaMuted } from "../../modules/workout-notification";
 import { ExerciseInfoSheet } from "../../src/components/workout/ExerciseInfoSheet";
@@ -798,7 +797,9 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
           const s = startByWe.get(we.id)!;
           const load =
             s.g?.loadPct != null ? easedLoadText(s.rows, we.exercise.loadStyle as LoadStyle) : null;
-          const line = isActive ? exerciseLine(s.g, actionsById, we.plannedSets, load) : null;
+          const line = isActive
+            ? exerciseLine(s.g, actionsById, we.plannedSets, load, guardrails.data?.names)
+            : null;
           return line ? [[we.id, line] as const] : [];
         })
       ),
@@ -875,6 +876,17 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
       workout
     );
   }, [guardrails.data, detail.exercises, isActive, workout]);
+  // Each start card exercise's easier ladder step, for an ease back in's chips (spec 2.5)
+  const easier = useMemo(
+    () =>
+      guardrails.data
+        ? easierSteps(
+            startWarnings.flatMap(w => w.here ?? []),
+            [...guardrails.data.input.exercises.values()]
+          )
+        : new Map<string, string>(),
+    [guardrails.data, startWarnings]
+  );
   // The warning whose keep button opened the override sheet
   const [overriding, setOverriding] = useState<Watched | null>(null);
   const overridePast = useMemo(
@@ -1744,7 +1756,12 @@ const Loaded = ({ detail, reload }: { detail: SessionDetail; reload: () => Promi
                     key={w.key}
                     warning={w}
                     names={guardrails.data!.names}
+                    easier={easier}
                     onFix={() => fixNow(w)}
+                    onEase={(() => {
+                      const ease = easeInstead(w);
+                      return ease ? () => fixNow(ease) : undefined;
+                    })()}
                     onKeep={() => setOverriding(w)}
                   />
                 ))}
