@@ -64,7 +64,17 @@ const Tape = ({ band, width }: { band: Band; width: number }) => {
 
 type Props =
   | { mode: "pick"; height: number; picked: SiteKey[]; onToggle: (k: SiteKey) => void }
-  | { mode: "site"; height: number; site: SiteKey };
+  | { mode: "site"; height: number; width: number; site: SiteKey };
+
+/** A zoom box widened (or narrowed) around its centre to a frame's shape, so the body fills the frame */
+export const fitZoom = (
+  [x, y, w, h]: [number, number, number, number],
+  frameWidth: number,
+  frameHeight: number
+): [number, number, number, number] => {
+  const fitted = (h * frameWidth) / frameHeight;
+  return [x + (w - fitted) / 2, y, fitted, h];
+};
 
 /**
  * The front figure with the measuring spots. `pick` shows the whole body with a dot per site to
@@ -121,7 +131,7 @@ export const MeasureFigure = (props: Props) => {
     <View className="overflow-hidden">
       <Figure
         {...shared}
-        viewBox={site.zoom}
+        viewBox={fitZoom(site.zoom, props.width, props.height)}
         overlay={
           <>
             {site.wrong.map((b, i) => {

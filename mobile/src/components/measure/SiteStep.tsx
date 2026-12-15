@@ -83,6 +83,8 @@ export const SiteStep = ({
 }) => {
   const site = siteOf(key);
   const sides = sidesOf(key);
+  // The figure fills the frame, so its zoom is widened to the frame's shape once it is measured
+  const [frameWidth, setFrameWidth] = useState(0);
   const [texts, setTexts] = useState<Partial<Record<Side, string>>>(() =>
     Object.fromEntries(sides.map(s => [s, initial[s]?.toFixed(1) ?? ""]))
   );
@@ -111,8 +113,11 @@ export const SiteStep = ({
         </View>
       }
     >
-      <View className="h-[220px] rounded-[18px] bg-[#1c1c1b] items-center justify-center overflow-hidden">
-        <MeasureFigure mode="site" height={220} site={key} />
+      <View
+        className="h-[220px] rounded-[18px] bg-[#1c1c1b] items-center justify-center overflow-hidden"
+        onLayout={e => setFrameWidth(e.nativeEvent.layout.width)}
+      >
+        {frameWidth > 0 && <MeasureFigure mode="site" height={220} width={frameWidth} site={key} />}
       </View>
       <View className="flex-row">
         <View
