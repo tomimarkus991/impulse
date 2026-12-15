@@ -1,4 +1,4 @@
-import { router, useNavigation, usePreventRemove } from "expo-router";
+import { router, usePreventRemove } from "expo-router";
 import React, { useEffect, useMemo, useReducer, useState } from "react";
 import { Alert, BackHandler, KeyboardAvoidingView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -62,12 +62,21 @@ export default function MeasureScreen() {
   );
   // Set when the flow ends on purpose (Save, a reminder), so leaving doesn't ask
   const [closing, setClosing] = useState(false);
-  const navigation = useNavigation();
+  // Set when the user confirms Discard, so the blocked back can go through
+  const [discarded, setDiscarded] = useState(false);
 
-  usePreventRemove(state.dirty && !closing, ({ data }) => {
+  // Expo Router's own usePreventRemove: re-dispatching data.action is blocked again, repeat() lets it through
+  usePreventRemove(state.dirty && !closing && !discarded, ({ repeat }) => {
     Alert.alert("Discard this measurement?", "Nothing has been saved yet.", [
       { text: "Keep measuring", style: "cancel" },
-      { text: "Discard", style: "destructive", onPress: () => navigation.dispatch(data.action) },
+      {
+        text: "Discard",
+        style: "destructive",
+        onPress: () => {
+          setDiscarded(true);
+          repeat();
+        },
+      },
     ]);
   });
 
