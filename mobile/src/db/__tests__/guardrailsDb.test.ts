@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { eq } from "drizzle-orm";
 import { db } from "../../../app/_layout";
 import {
@@ -28,6 +28,33 @@ import type { Fix } from "../../workout/guardrails/types";
 jest.mock("../../../app/_layout", () => ({ db: require("../testing/memoryDb").memoryDb() }));
 jest.mock("../../sync/upload", () => ({ markDataChanged: () => {} }));
 jest.mock("expo-crypto", () => ({ randomUUID: () => require("crypto").randomUUID() }));
+
+// The fixtures are dated around the 8 Dec 2026 workout, and the code reads the clock to tell
+// which fixes are still live, so the clock is pinned to that day (only Date, not the timers)
+beforeAll(() => {
+  jest.useFakeTimers({
+    now: new Date("2026-12-08T12:00:00.000Z"),
+    doNotFake: [
+      "hrtime",
+      "nextTick",
+      "performance",
+      "queueMicrotask",
+      "requestAnimationFrame",
+      "cancelAnimationFrame",
+      "requestIdleCallback",
+      "cancelIdleCallback",
+      "setImmediate",
+      "clearImmediate",
+      "setInterval",
+      "clearInterval",
+      "setTimeout",
+      "clearTimeout",
+    ],
+  });
+});
+afterAll(() => {
+  jest.useRealTimers();
+});
 
 const W = "w-today";
 const PRESET = 7;
