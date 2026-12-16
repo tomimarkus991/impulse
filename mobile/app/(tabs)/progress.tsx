@@ -6,7 +6,6 @@ import { P } from "../../src/components/P";
 import { WatchOutCard } from "../../src/components/guardrails/WatchOutCard";
 import { ProgressTabCard } from "../../src/components/achievements/ProgressTabCard";
 import { BalanceBar } from "../../src/components/progress/BalanceBar";
-import { BodyCard } from "../../src/components/progress/BodyCard";
 import { ExerciseList } from "../../src/components/progress/ExerciseList";
 import { LatestFeed } from "../../src/components/progress/LatestFeed";
 import { BodyweightRow } from "../../src/components/progress/BodyweightRow";
@@ -44,11 +43,20 @@ export default function ProgressScreen() {
     const id = requestAnimationFrame(() => setReady(true));
     return () => cancelAnimationFrame(id);
   }, [data, ready]);
-  const bodyCard = body && (
-    <BodyCard
-      rows={body.rows}
-      now={body.now}
-      onOpen={key => router.push({ pathname: "/progress/body/[spot]", params: { spot: key } })}
+  const watchOut = (
+    <WatchOutCard
+      watched={guardrails.data?.watched ?? []}
+      onOpen={key => router.push({ pathname: "/progress/warning/[key]", params: { key } })}
+      body={
+        body
+          ? {
+              rows: body.rows,
+              now: body.now,
+              onOpen: key =>
+                router.push({ pathname: "/progress/body/[spot]", params: { spot: key } }),
+            }
+          : undefined
+      }
     />
   );
 
@@ -149,7 +157,7 @@ export default function ProgressScreen() {
         <View className="px-4 gap-3">
           <BodyweightRow />
           <P className="text-[#a1a1a6]">Log a workout to see your progress here</P>
-          {bodyCard}
+          {watchOut}
         </View>
       ) : data ? (
         <ScrollView
@@ -159,11 +167,7 @@ export default function ProgressScreen() {
         >
           <BodyweightRow />
           {records}
-          <WatchOutCard
-            watched={guardrails.data?.watched ?? []}
-            onOpen={key => router.push({ pathname: "/progress/warning/[key]", params: { key } })}
-          />
-          {bodyCard}
+          {watchOut}
           <ProgressTabCard />
           {latest}
           {below}
