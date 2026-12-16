@@ -7,9 +7,12 @@ import {
   painRows,
   reasonOf,
   skipLabel,
+  severePain,
   skipsFromRows,
+  STOP_PAIN,
   withScore,
   type PainEntry,
+  type SkipPain,
 } from "../pain";
 
 const elbow: PainEntry = { kind: "joint", part: "elbow", side: "left", score: 6 };
@@ -244,4 +247,40 @@ it("links rows to a body log", () => {
       () => "x"
     )[0].logId
   ).toBeNull();
+});
+
+describe("severePain", () => {
+  const set = (id: string, pain: PainEntry[], skipPain: SkipPain | null = null) => ({
+    id,
+    pain,
+    skipPain,
+  });
+  const ex = (id: string, sets: ReturnType<typeof set>[], skipPain: SkipPain | null = null) => ({
+    id,
+    sets,
+    skipPain,
+  });
+  const lats: PainEntry = { kind: "muscle", part: "lats", side: "right", score: 8 };
+
+  it("stops at 7 and up", () => {
+    expect(STOP_PAIN).toBe(7);
+  });
+
+  it("finds pain of 7 or more on a set, a skipped set and a skipped exercise, each with its own key", () => {
+    const found = severePain([
+      ex("we1", [set("s1", [elbow, lats]), set("s2", [], { reason: "pain", spots: [lats] })]),
+      ex("we2", [], { reason: "pain", spots: [{ ...traps, score: 9 }] }),
+    ]);
+    expect(found.map(f => f.entry.score)).toEqual([8, 8, 9]);
+    expect(new Set(found.map(f => f.key)).size).toBe(3);
+  });
+
+  it("leaves out pain under 7 and protect or feels-off spots", () => {
+    expect(
+      severePain([
+        ex("we1", [set("s1", [elbow])], { reason: "protect", spots: [{ ...lats, score: 0 }] }),
+        ex("we2", [set("s2", [], { reason: "off", spots: [lats] })]),
+      ])
+    ).toEqual([]);
+  });
 });

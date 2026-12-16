@@ -47,6 +47,8 @@ import { WarmupMenuSheet } from "../../src/components/workout/WarmupMenuSheet";
 import { WarmupStepSheet } from "../../src/components/workout/WarmupStepSheet";
 import { SwapSetsSheet } from "../../src/components/workout/SwapSetsSheet";
 import { DiscardWorkoutSheet } from "../../src/components/workout/DiscardWorkoutSheet";
+import { StopTrainingSheet } from "../../src/components/workout/StopTrainingSheet";
+import { severePain, type PainEntry } from "../../src/workout/pain";
 import { EndWorkoutSheet } from "../../src/components/workout/EndWorkoutSheet";
 import { FinishDock, FINISH_DOCK_HEIGHT } from "../../src/components/workout/FinishDock";
 import { Toast, UNDO_MS, WorkoutToast } from "../../src/components/workout/WorkoutToast";
@@ -349,6 +351,37 @@ const Loaded = ({
     results === "1" && canReopenResults ? "reopened" : null
   );
   const [confirmingEnd, setConfirmingEnd] = useState(false);
+  /** Ends the workout and shows how it went: from the End sheet and the stop-training sheet */
+  const endNow = async () => {
+    try {
+      endWorkout(detail);
+    } catch (e) {
+      // The transaction rolled back, so the workout still runs; say why
+      Alert.alert("Couldn't end the workout", e instanceof Error ? e.message : String(e));
+      return;
+    }
+    // Ended: the clock stops. Clear the rest without waiting, since cancelling its
+    // notification can hang, then show how it went over the finished workout.
+    clearRestTimer();
+    reloadWorkoutStatus();
+    await reload();
+    setFinishing("ended");
+  };
+  /**
+   * Pain of 7 or more logged during the workout opens the stop-training sheet. Pain already there
+   * when the screen opens was answered before, so only a newly logged one opens it.
+   */
+  const [stopPain, setStopPain] = useState<PainEntry | null>(null);
+  const seenSevere = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const found = severePain(detail.exercises);
+    const seen = seenSevere.current;
+    seenSevere.current = new Set([...(seen ?? []), ...found.map(f => f.key)]);
+    if (!seen || !isActive) return;
+    const fresh = found.filter(f => !seen.has(f.key));
+    if (fresh.length)
+      setStopPain(fresh.reduce((a, b) => (b.entry.score > a.entry.score ? b : a)).entry);
+  }, [detail, isActive]);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuFor, setMenuFor] = useState<SessionExercise | null>(null);
@@ -2939,22 +2972,21 @@ const Loaded = ({
         <EndWorkoutSheet
           detail={detail}
           onCancel={() => setConfirmingEnd(false)}
-          onEnd={async () => {
+          onEnd={() => {
             setConfirmingEnd(false);
-            try {
-              endWorkout(detail);
-            } catch (e) {
-              // The transaction rolled back, so the workout still runs; say why
-              Alert.alert("Couldn't end the workout", e instanceof Error ? e.message : String(e));
-              return;
-            }
-            // Ended: the clock stops. Clear the rest without waiting, since cancelling its
-            // notification can hang, then show how it went over the finished workout.
-            clearRestTimer();
-            reloadWorkoutStatus();
-            await reload();
-            setFinishing("ended");
+            endNow();
           }}
+        />
+      )}
+
+      {stopPain && isActive && (
+        <StopTrainingSheet
+          pain={stopPain}
+          onEnd={() => {
+            setStopPain(null);
+            endNow();
+          }}
+          onKeepGoing={() => setStopPain(null)}
         />
       )}
 

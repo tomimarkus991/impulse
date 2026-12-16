@@ -172,3 +172,28 @@ export const skipLabel = (skip: SkipPain | null | undefined): SkipLabel | null =
     text: `${REASON_WORD[skip.reason]}: ${spots.join(", ")}`,
   };
 };
+
+/** Pain this strong stops the workout: training through it can make it worse */
+export const STOP_PAIN = 7;
+
+type PainHolder = { pain?: PainEntry[]; skipPain: SkipPain | null };
+
+/**
+ * Every pain of STOP_PAIN or more in a workout: on a set, a skipped set or a skipped exercise.
+ * Each has a key that stays the same across reloads, so only a newly logged one stops the workout.
+ */
+export const severePain = (
+  exercises: (PainHolder & { id: string; sets: (PainHolder & { id: string })[] })[]
+) => {
+  const spotKey = (e: PainEntry) => `${e.kind}:${e.part}:${e.side ?? ""}`;
+  const found = (id: string, h: PainHolder) => [
+    ...(h.pain ?? []).map(entry => ({ key: `${id}:${spotKey(entry)}`, entry })),
+    ...(h.skipPain?.reason === "pain" ? h.skipPain.spots : []).map(entry => ({
+      key: `${id}:skip:${spotKey(entry)}`,
+      entry,
+    })),
+  ];
+  return exercises
+    .flatMap(we => [...found(we.id, we), ...we.sets.flatMap(s => found(s.id, s))])
+    .filter(f => f.entry.score >= STOP_PAIN);
+};
