@@ -5,7 +5,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { P } from "../../src/components/P";
 import { WatchOutCard } from "../../src/components/guardrails/WatchOutCard";
 import { ProgressTabCard } from "../../src/components/achievements/ProgressTabCard";
-import { BalanceBar } from "../../src/components/progress/BalanceBar";
 import { ExerciseList } from "../../src/components/progress/ExerciseList";
 import { LatestFeed } from "../../src/components/progress/LatestFeed";
 import { BodyweightRow } from "../../src/components/progress/BodyweightRow";
@@ -119,7 +118,6 @@ export default function ProgressScreen() {
             credits={data.credits}
             now={now}
           />
-          <BalanceBar push={data.volume.push} pull={data.volume.pull} />
           <View onLayout={e => (listY.current = e.nativeEvent.layout.y)}>
             <ExerciseList
               best={data.best}
