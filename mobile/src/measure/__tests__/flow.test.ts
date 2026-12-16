@@ -4,6 +4,7 @@ import {
   flowReducer,
   initialFlow,
   keyPhrase,
+  jumpLimit,
   lastCalm,
   stepNumber,
   summaryRows,
@@ -223,6 +224,8 @@ describe("draftValues", () => {
   });
 });
 
+const NOW = new Date("2026-12-16T08:00:00Z");
+
 const entry = (at: string, cm: number, over: Partial<SiteEntry> = {}): SiteEntry => ({
   at,
   site: "upperArmFlexed",
@@ -258,10 +261,20 @@ describe("summaryRows", () => {
         { site: "upperArmFlexed", side: "left", cm: 36, cm2: 37.4 },
         { site: "chest", side: "none", cm: 100, cm2: null },
       ],
-      [entry("2026-11-16T08:00:00Z", 36.2)]
+      [entry("2026-11-16T08:00:00Z", 36.2)],
+      NOW,
+      false
     );
     expect(rows).toEqual([
-      { site: "chest", side: "none", label: "Chest", cm: 100, change: null, apart: null },
+      {
+        site: "chest",
+        side: "none",
+        label: "Chest",
+        cm: 100,
+        change: null,
+        apart: null,
+        jumpSince: null,
+      },
       {
         site: "upperArmFlexed",
         side: "left",
@@ -269,8 +282,44 @@ describe("summaryRows", () => {
         cm: 36.7,
         change: 0.5,
         apart: 1.4,
+        jumpSince: null,
       },
     ]);
+  });
+
+  const arm = (cm: number) => [
+    { site: "upperArmFlexed" as const, side: "left" as const, cm, cm2: null },
+  ];
+
+  it("flags a change past the limit with the last value's time", () => {
+    const [row] = summaryRows(arm(38), [entry("2026-11-16T08:00:00Z", 36)], NOW, false);
+    expect(row.jumpSince).toBe("2026-11-16T08:00:00Z");
+  });
+
+  it("lets the same change through after half a year", () => {
+    const [row] = summaryRows(arm(38), [entry("2026-06-16T08:00:00Z", 36)], NOW, false);
+    expect(row.jumpSince).toBeNull();
+  });
+
+  it("never flags a pumped session", () => {
+    const [row] = summaryRows(arm(38), [entry("2026-11-16T08:00:00Z", 36)], NOW, true);
+    expect(row.jumpSince).toBeNull();
+  });
+});
+
+describe("jumpLimit", () => {
+  it("is 5% within 4 weeks", () => {
+    expect(jumpLimit(36, "2026-11-20T08:00:00Z", NOW)).toBeCloseTo(1.8);
+  });
+  it("grows 1.5% a month after that", () => {
+    // 6 months back: 182 days, 154 past 4 weeks, about 5.06 months
+    expect(jumpLimit(100, "2026-06-16T08:00:00Z", NOW)).toBeCloseTo(12.6, 1);
+  });
+  it("stops at 15%", () => {
+    expect(jumpLimit(100, "2025-06-16T08:00:00Z", NOW)).toBeCloseTo(15);
+  });
+  it("is never under 1 cm", () => {
+    expect(jumpLimit(10, "2026-12-01T08:00:00Z", NOW)).toBe(1);
   });
 });
 

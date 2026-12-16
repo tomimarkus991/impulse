@@ -172,6 +172,21 @@ export const lastCalm = (entries: SiteEntry[], site: SiteKey, side: Side) => {
   return last ? { cm: measuredCm(last), at: last.at } : null;
 };
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MONTH_DAYS = 30.44;
+
+/**
+ * How far a spot may move since its last calm value before the summary asks to measure again:
+ * 5% up to 4 weeks, 1.5% more for each month after, at most 15%, and never under 1 cm. A long gap
+ * leaves room for real change; a typo or a wrong tape spot still stands out.
+ */
+export const jumpLimit = (lastCm: number, lastAt: string, now: Date) => {
+  const days = (now.getTime() - new Date(lastAt).getTime()) / DAY_MS;
+  const extraMonths = Math.max(0, days - 28) / MONTH_DAYS;
+  const pct = Math.min(0.15, 0.05 + 0.015 * extraMonths);
+  return Math.max(1, lastCm * pct);
+};
+
 export type SummaryRow = {
   site: SiteKey;
   side: Side;
@@ -181,12 +196,20 @@ export type SummaryRow = {
   change: number | null;
   /** The two readings' gap when it is over 1.0 cm */
   apart: number | null;
+  /** When the change is past jumpLimit: the last calm value's time, for "since 16 Sep" */
+  jumpSince: string | null;
 };
 
 const SIDE_ORDER: Side[] = ["none", "left", "right"];
 const SIDE_TAG: Record<Side, string> = { none: "", left: " L", right: " R" };
 
-export const summaryRows = (values: DraftValue[], entries: SiteEntry[]): SummaryRow[] =>
+/** `pumped`: this session is within a day of training, so no jump warning (it is left out of change) */
+export const summaryRows = (
+  values: DraftValue[],
+  entries: SiteEntry[],
+  now: Date,
+  pumped: boolean
+): SummaryRow[] =>
   [...values]
     .sort(
       (a, b) =>
@@ -196,13 +219,20 @@ export const summaryRows = (values: DraftValue[], entries: SiteEntry[]): Summary
     .map(v => {
       const cm = measuredCm(v);
       const prev = lastCalm(entries, v.site, v.side);
+      const change = prev ? round1(cm - prev.cm) : null;
+      const jumped =
+        prev != null &&
+        change != null &&
+        !pumped &&
+        Math.abs(change) >= jumpLimit(prev.cm, prev.at, now);
       return {
         site: v.site,
         side: v.side,
         label: siteOf(v.site).label + SIDE_TAG[v.side],
         cm,
-        change: prev ? round1(cm - prev.cm) : null,
+        change,
         apart: readingsApart(v.cm, v.cm2),
+        jumpSince: jumped ? prev.at : null,
       };
     });
 

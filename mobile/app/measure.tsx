@@ -96,7 +96,10 @@ export default function MeasureScreen() {
 
   const { step } = state;
   const values = useMemo(() => draftValues(state), [state]);
-  const rows = useMemo(() => summaryRows(values, start.entries), [values, start.entries]);
+  const rows = useMemo(
+    () => summaryRows(values, start.entries, start.now, state.pumped),
+    [values, start.entries, start.now, state.pumped]
+  );
   const site = typeof step === "object" ? state.picked[step.site] : null;
 
   const onBack = () => (step === "pick" ? router.back() : dispatch({ type: "back" }));

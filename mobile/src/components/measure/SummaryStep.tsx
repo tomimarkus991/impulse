@@ -52,6 +52,14 @@ const Row = ({
         <RealChip label="Redo" onPress={() => onRedo(row.site)} />
       </View>
     )}
+    {row.jumpSince != null && row.change != null && (
+      <View className="flex-row items-center gap-3">
+        <P className="flex-1 text-[13px]" style={{ color: AMBER }}>
+          {`${signed(row.change)} cm since ${format(new Date(row.jumpSince), "d MMM")}, measure again to be sure`}
+        </P>
+        {row.apart == null && <RealChip label="Redo" onPress={() => onRedo(row.site)} />}
+      </View>
+    )}
   </View>
 );
 
