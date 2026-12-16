@@ -226,6 +226,16 @@ const OBJECTS = {
       </G>
     ),
   },
+  /** Axes with a rising line: opens a chart */
+  graph: {
+    tones: [GREY[0], BLUE[0]],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M7 6v19.5h19.5" stroke={a} strokeWidth={3.2} {...S} />
+        <Path d="M11.5 19.5l4.5-5 4 3 6-7.5" stroke={b} strokeWidth={3.2} {...S} />
+      </G>
+    ),
+  },
   /** Stairs: a progression step */
   step: {
     tones: [...GREEN],

@@ -9,7 +9,7 @@ import { BalanceBar } from "../../src/components/progress/BalanceBar";
 import { BodyCard } from "../../src/components/progress/BodyCard";
 import { ExerciseList } from "../../src/components/progress/ExerciseList";
 import { LatestFeed } from "../../src/components/progress/LatestFeed";
-import { MeasureCard } from "../../src/components/progress/MeasureCard";
+import { BodyweightRow } from "../../src/components/progress/BodyweightRow";
 import { LogResultSheet } from "../../src/components/progress/LogResultSheet";
 import { StreakCard } from "../../src/components/progress/StreakCard";
 import { type HeatFocus, TrainingDaysCard } from "../../src/components/progress/TrainingDaysCard";
@@ -147,7 +147,7 @@ export default function ProgressScreen() {
       {data && data.sets.length === 0 ? (
         // Weigh-ins and body logs need no workout, so their sections show here too
         <View className="px-4 gap-3">
-          <MeasureCard />
+          <BodyweightRow />
           <P className="text-[#a1a1a6]">Log a workout to see your progress here</P>
           {bodyCard}
         </View>
@@ -157,7 +157,7 @@ export default function ProgressScreen() {
           contentContainerClassName="px-4 pb-24 gap-3"
           keyboardShouldPersistTaps="handled"
         >
-          <MeasureCard />
+          <BodyweightRow />
           {records}
           <WatchOutCard
             watched={guardrails.data?.watched ?? []}
