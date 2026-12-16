@@ -1,11 +1,13 @@
 import { describe, expect, it } from "@jest/globals";
 import {
+  biggestChange,
   draftValues,
   flowReducer,
   initialFlow,
   keyPhrase,
   jumpLimit,
   lastCalm,
+  nextCheck,
   stepNumber,
   summaryRows,
   trainedAgo,
@@ -364,5 +366,36 @@ describe("keyPhrase", () => {
   });
   it("finds a phrase in every site's instruction", () => {
     for (const s of SITES) expect(keyPhrase(s.instruction)[1]).not.toBe("");
+  });
+});
+
+describe("biggestChange", () => {
+  const entries = [
+    entry("2026-11-16T08:00:00Z", 36),
+    entry("2026-11-16T08:00:00Z", 86, { site: "waist", side: "none" }),
+  ];
+  const values = [
+    { site: "upperArmFlexed" as const, side: "left" as const, cm: 36.4, cm2: null },
+    { site: "waist" as const, side: "none" as const, cm: 84, cm2: null },
+  ];
+
+  it("picks the spot that moved most, either way, with its last time", () => {
+    const rows = summaryRows(values, entries, NOW, false);
+    expect(biggestChange(rows, entries, false)).toEqual({
+      label: "Waist",
+      change: -2,
+      since: "2026-11-16T08:00:00Z",
+    });
+  });
+
+  it("is null for a pumped session or with nothing to compare", () => {
+    expect(biggestChange(summaryRows(values, entries, NOW, true), entries, true)).toBeNull();
+    expect(biggestChange(summaryRows(values, [], NOW, false), [], false)).toBeNull();
+  });
+});
+
+describe("nextCheck", () => {
+  it("is 28 days on", () => {
+    expect(nextCheck(NOW).toISOString()).toBe("2027-01-13T08:00:00.000Z");
   });
 });

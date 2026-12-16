@@ -1,5 +1,6 @@
 import { signed } from "./display";
-import { measuredCm, readingsApart, round1, type SiteEntry } from "./rules";
+import { addDays } from "date-fns";
+import { MEASURE_EVERY_DAYS, measuredCm, readingsApart, round1, type SiteEntry } from "./rules";
 import { orderSites, SITE_KEYS, siteOf, sidesOf, type Side, type SiteKey } from "./sites";
 
 /** The measure flow's steps (spec 8 §3.3). A site step points into `picked` */
@@ -237,6 +238,22 @@ export const summaryRows = (
         jumpSince: jumped ? prev.at : null,
       };
     });
+
+/**
+ * The saved screen's big number: the spot that moved most since its last calm value, with that
+ * value's time. None for a pumped session (left out of change) or when nothing has a change yet.
+ */
+export const biggestChange = (rows: SummaryRow[], entries: SiteEntry[], pumped: boolean) => {
+  if (pumped) return null;
+  const top = rows
+    .filter(r => r.change != null && r.change !== 0)
+    .sort((a, b) => Math.abs(b.change!) - Math.abs(a.change!))[0];
+  const since = top && lastCalm(entries, top.site, top.side);
+  return top && since ? { label: top.label, change: top.change!, since: since.at } : null;
+};
+
+/** When the card starts asking again (measureDue's rhythm) */
+export const nextCheck = (now: Date) => addDays(now, MEASURE_EVERY_DAYS);
 
 /** "Weight −1.2 kg · Waist −2.0 cm" when both changed, no verdict (spec 8 §3.7) */
 export const weightAndWaist = (weight: number | null, waist: number | null) => {

@@ -1,3 +1,4 @@
+import * as Haptics from "expo-haptics";
 import { router, usePreventRemove } from "expo-router";
 import React, { useEffect, useMemo, useReducer, useState } from "react";
 import { Alert, BackHandler, KeyboardAvoidingView } from "react-native";
@@ -6,6 +7,7 @@ import { PickStep } from "../src/components/measure/PickStep";
 import { PumpStep } from "../src/components/measure/PumpStep";
 import { SiteStep } from "../src/components/measure/SiteStep";
 import { StepHeader } from "../src/components/measure/StepHeader";
+import { SavedStep } from "../src/components/measure/SavedStep";
 import { SummaryStep } from "../src/components/measure/SummaryStep";
 import { WeightStep } from "../src/components/measure/WeightStep";
 import {
@@ -17,10 +19,12 @@ import {
   saveSession,
 } from "../src/db/measurements";
 import {
+  biggestChange,
   draftValues,
   flowReducer,
   initialFlow,
   lastCalm,
+  nextCheck,
   STEP_COUNT,
   stepNumber,
   summaryRows,
@@ -64,9 +68,11 @@ export default function MeasureScreen() {
   const [closing, setClosing] = useState(false);
   // Set when the user confirms Discard, so the blocked back can go through
   const [discarded, setDiscarded] = useState(false);
+  // Set once Save has written the session: the saved screen shows until Done
+  const [saved, setSaved] = useState(false);
 
   // Expo Router's own usePreventRemove: re-dispatching data.action is blocked again, repeat() lets it through
-  usePreventRemove(state.dirty && !closing && !discarded, ({ repeat }) => {
+  usePreventRemove(state.dirty && !closing && !discarded && !saved, ({ repeat }) => {
     Alert.alert("Discard this measurement?", "Nothing has been saved yet.", [
       { text: "Keep measuring", style: "cancel" },
       {
@@ -88,11 +94,13 @@ export default function MeasureScreen() {
   useEffect(() => {
     if (state.step === "pick") return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      dispatch({ type: "back" });
+      // Once saved there is no step to go back to: back is Done
+      if (saved) setClosing(true);
+      else dispatch({ type: "back" });
       return true;
     });
     return () => sub.remove();
-  }, [state.step]);
+  }, [state.step, saved]);
 
   const { step } = state;
   const values = useMemo(() => draftValues(state), [state]);
@@ -113,7 +121,8 @@ export default function MeasureScreen() {
       todayKg: start.today?.kg ?? null,
       values,
     });
-    setClosing(true);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    setSaved(true);
   };
 
   const weightChange =
@@ -128,71 +137,85 @@ export default function MeasureScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
       <KeyboardAvoidingView behavior="padding" className="flex-1">
-        <StepHeader
-          title={site ? titleOf(siteOf(site).label) : "Measure"}
-          step={stepNumber(step)}
-          count={STEP_COUNT}
-          onBack={onBack}
-        />
-        {step === "pick" && (
-          <PickStep
-            picked={state.picked}
-            onToggle={k => dispatch({ type: "toggle", site: k })}
-            onNext={() => dispatch({ type: "next" })}
-          />
-        )}
-        {step === "pump" && (
-          <PumpStep
-            pump={start.pump}
-            onNext={() => dispatch({ type: "next" })}
-            onMeasureAnyway={() => dispatch({ type: "measureAnyway" })}
-            onClose={() => setClosing(true)}
-          />
-        )}
-        {step === "weight" && (
-          <WeightStep
-            kg={state.weighInKg}
-            today={start.today}
-            onChange={kg => dispatch({ type: "setWeight", kg })}
-            onSkip={() => {
-              if (state.weighInKg != null) dispatch({ type: "setWeight", kg: null });
-              dispatch({ type: "next" });
-            }}
-            onNext={() => dispatch({ type: "next" })}
-          />
-        )}
-        {typeof step === "object" && site && (
-          <SiteStep
-            // A fresh step per site and pass, so its fields start from that pass's readings
-            key={`${site}.${step.pass}.${state.redo ?? ""}`}
-            site={site}
-            initial={Object.fromEntries(
-              sidesOf(site).map(side => {
-                const r = state.values[`${site}.${side}`];
-                return [side, (step.pass === 1 ? r?.cm : r?.cm2) ?? null];
-              })
-            )}
-            last={Object.fromEntries(
-              sidesOf(site).map(side => [side, lastCalm(start.entries, site, side)?.cm ?? null])
-            )}
-            onChange={(side, cm) => dispatch({ type: "setValue", site, side, cm })}
-            onSkip={() => dispatch({ type: "skipSite" })}
-            onNext={() => dispatch({ type: "next" })}
-          />
-        )}
-        {step === "summary" && (
-          <SummaryStep
+        {saved ? (
+          <SavedStep
             now={start.now}
             rows={rows}
-            sinceAt={start.lastCalmSession?.at ?? null}
+            biggest={biggestChange(rows, start.entries, state.pumped)}
+            weightChange={state.pumped ? null : weightChange}
             pumped={state.pumped}
-            weightWaist={weightAndWaist(weightChange, waistChange)}
-            canSave={values.length > 0}
-            canMeasureAgain={!state.pass2}
-            onRedo={k => dispatch({ type: "redo", site: k })}
-            onSave={save}
-            onMeasureAgain={() => dispatch({ type: "measureAgain" })}
+            next={nextCheck(start.now)}
+            onDone={() => setClosing(true)}
           />
+        ) : (
+          <>
+            <StepHeader
+              title={site ? titleOf(siteOf(site).label) : "Measure"}
+              step={stepNumber(step)}
+              count={STEP_COUNT}
+              onBack={onBack}
+            />
+            {step === "pick" && (
+              <PickStep
+                picked={state.picked}
+                onToggle={k => dispatch({ type: "toggle", site: k })}
+                onNext={() => dispatch({ type: "next" })}
+              />
+            )}
+            {step === "pump" && (
+              <PumpStep
+                pump={start.pump}
+                onNext={() => dispatch({ type: "next" })}
+                onMeasureAnyway={() => dispatch({ type: "measureAnyway" })}
+                onClose={() => setClosing(true)}
+              />
+            )}
+            {step === "weight" && (
+              <WeightStep
+                kg={state.weighInKg}
+                today={start.today}
+                onChange={kg => dispatch({ type: "setWeight", kg })}
+                onSkip={() => {
+                  if (state.weighInKg != null) dispatch({ type: "setWeight", kg: null });
+                  dispatch({ type: "next" });
+                }}
+                onNext={() => dispatch({ type: "next" })}
+              />
+            )}
+            {typeof step === "object" && site && (
+              <SiteStep
+                // A fresh step per site and pass, so its fields start from that pass's readings
+                key={`${site}.${step.pass}.${state.redo ?? ""}`}
+                site={site}
+                initial={Object.fromEntries(
+                  sidesOf(site).map(side => {
+                    const r = state.values[`${site}.${side}`];
+                    return [side, (step.pass === 1 ? r?.cm : r?.cm2) ?? null];
+                  })
+                )}
+                last={Object.fromEntries(
+                  sidesOf(site).map(side => [side, lastCalm(start.entries, site, side)?.cm ?? null])
+                )}
+                onChange={(side, cm) => dispatch({ type: "setValue", site, side, cm })}
+                onSkip={() => dispatch({ type: "skipSite" })}
+                onNext={() => dispatch({ type: "next" })}
+              />
+            )}
+            {step === "summary" && (
+              <SummaryStep
+                now={start.now}
+                rows={rows}
+                sinceAt={start.lastCalmSession?.at ?? null}
+                pumped={state.pumped}
+                weightWaist={weightAndWaist(weightChange, waistChange)}
+                canSave={values.length > 0}
+                canMeasureAgain={!state.pass2}
+                onRedo={k => dispatch({ type: "redo", site: k })}
+                onSave={save}
+                onMeasureAgain={() => dispatch({ type: "measureAgain" })}
+              />
+            )}
+          </>
         )}
       </KeyboardAvoidingView>
     </SafeAreaView>
