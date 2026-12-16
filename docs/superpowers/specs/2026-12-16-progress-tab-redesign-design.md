@@ -56,7 +56,7 @@ Everything else in today's `MeasureCard` (both pill buttons, site rows, "last me
 
 #### 1.2.1 + sheet
 
-Today's `WeighInSheet`. Only when logging a new weigh-in (no `id`; the sheet is also the edit sheet), it adds under "Save weight": a grey "or", a neutral full-width "Measure body" button that closes the sheet and opens `/measure`, and under it the due line from `dueLabel` in blue when measuring is due, else "Last measured <date>" from `lastMeasured` in grey, else nothing. The sheet reads the sessions through `useMeasureData`.
+Today's `WeighInSheet`. Only when logging a new weigh-in (no `id`; the sheet is also the edit sheet), it adds under "Save weight": a grey "or", a neutral full-width "Measure body" button that closes the sheet and opens `/measure`, and under it the due line from `dueLabel` in blue when measuring is due, else "Last measured <date>" from `lastMeasured` in grey, else nothing. The sheet reads the sessions with `loadSessions()` once on open, as it already does with `loadLatestWeighIn()`.
 
 ### 1.3 Weight screen (`app/measurements.tsx`, overview)
 
@@ -69,7 +69,7 @@ The graph icon opens `/measurements` with no params. The overview's top changes;
 5. "● weigh-in ━ 7-day average" legend line.
 6. **Measurements** (was "Spots"): today's site rows, with a blue "Measure" link on the label row opening `/measure`. Under them, the "Last measured" / due line moves here from `MeasureCard` (`MeasureCard.tsx:168-182`).
 7. **Sessions** as today.
-8. **Weigh-ins** (new section): the 5 newest weigh-ins (day and time, kg, "afternoon" tag), each opening today's edit sheet (its state moves up from the `WeighIns` list so `Overview` can open it too), then "All N weigh-ins ›" opening today's `view: "weight"` list, where edit and delete stay as they are.
+8. **Weigh-ins** (new section): the 5 newest weigh-ins (day and time, kg, "afternoon" tag), each opening today's edit sheet (`Overview` keeps its own `editing` state, like the `WeighIns` list does), then "All N weigh-ins ›" opening today's `view: "weight"` list, where edit and delete stay as they are.
 
 The old "Bodyweight · N weigh-ins" row (`measurements.tsx:77`) and the "weight and waist" sentence are dropped; the chart and the new Weigh-ins section cover both.
 
@@ -115,12 +115,12 @@ Under the chart, a full-width neutral button with a dashed border: "+ Add a resu
 ### 2.3 Weight chart
 
 - Points: every weigh-in in the range. Line: one point per calendar day from `weightTrend(list, day).average` (mornings only, needs `TREND_MIN` = 3), the same as `trendLine` but over the whole range instead of 30 days. For 3Y and All, thin to one point per week so the line stays cheap to draw.
-- Range start = newest weigh-in minus the range length; All = the first weigh-in. The change line compares the latest weigh-in with the first one in range.
+- Range start = today minus the range length, like the exercise chart; All = the first weigh-in. The change line compares the latest weigh-in with the first one in range.
 - Workout bodyweights (`workout.bodyweightKg`) are not weigh-ins and are not plotted: they are clothed and fed.
 
 ### 2.4 Previous best on PR events
 
-`records()` (`src/workout/progress/records.ts`) overwrites each exercise's `Best` as it goes, so the old value is lost. Before overwriting the headline kind on a `pr` or `no_band` event, it copies the old best into the event as `prev: { text: string; at: string }` (`text` via `bestText`). No previous best → no `prev`.
+`records()` (`src/workout/progress/records.ts`) overwrites each exercise's `Best` as it goes, so the old value is lost. Before overwriting the headline kind on a `pr` or `no_band` event, it keeps a copy of the old bests on the event as `prev: { best: Best; at: string }`; the card turns it into text with `bestText` (keeping `format.ts` out of `records.ts`, which it imports from). No previous best → no `prev`.
 
 ## 3. Components and files
 
