@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { TextInput, View } from "react-native";
+import React, { useRef, useState } from "react";
+import { TextInput, TextInputInstance, View } from "react-native";
 import { parseKg } from "../../measure/display";
 import { keyPhrase } from "../../measure/flow";
 import { siteOf, sidesOf, type Side, type SiteKey } from "../../measure/sites";
@@ -19,12 +19,19 @@ const CmField = ({
   side,
   text,
   last,
+  inputRef,
+  hasNext,
   onChange,
+  onSubmit,
 }: {
   side: Side;
   text: string;
   last: number | null;
+  inputRef: (input: TextInputInstance | null) => void;
+  /** Another field follows: the keyboard key says Next and moves there */
+  hasNext: boolean;
   onChange: (t: string) => void;
+  onSubmit: () => void;
 }) => {
   const label = SIDE_LABEL[side];
   return (
@@ -41,8 +48,12 @@ const CmField = ({
         placeholder="0.0"
         placeholderTextColor="#5a5a59"
         cursorColor="#fff"
+        ref={inputRef}
         value={text}
         onChangeText={onChange}
+        returnKeyType={hasNext ? "next" : "done"}
+        submitBehavior={hasNext ? "submit" : "blurAndSubmit"}
+        onSubmitEditing={onSubmit}
         className="flex-1 text-[22px] text-white"
         style={[inputTextStyle, { fontFamily: "Rubik-Medium", fontVariant: ["tabular-nums"] }]}
       />
@@ -93,6 +104,18 @@ export const SiteStep = ({
     onChange(side, parseKg(t, CM_MIN, CM_MAX));
   };
   const filled = sides.filter(s => (texts[s] ?? "").trim() !== "");
+  const inputs = useRef<Partial<Record<Side, TextInputInstance | null>>>({});
+  // Next with a side still empty goes to that field first; pressed again, it moves on (one side only)
+  const [askedEmpty, setAskedEmpty] = useState(false);
+  const next = () => {
+    const empty = sides.find(s => (texts[s] ?? "").trim() === "");
+    if (empty && !askedEmpty) {
+      setAskedEmpty(true);
+      inputs.current[empty]?.focus();
+      return;
+    }
+    onNext();
+  };
   // A typed value out of range or not a number holds Next; an empty side is just not measured
   const valid = filled.every(s => parseKg(texts[s] ?? "", CM_MIN, CM_MAX) != null);
   const flex = site.state === "flexed";
@@ -108,7 +131,7 @@ export const SiteStep = ({
             className="flex-1"
             title="Next"
             disabled={filled.length === 0 || !valid}
-            onPress={onNext}
+            onPress={next}
           />
         </View>
       }
@@ -138,13 +161,18 @@ export const SiteStep = ({
         {after}
       </P>
       <View className="gap-2.5">
-        {sides.map(side => (
+        {sides.map((side, i) => (
           <CmField
             key={side}
             side={side}
             text={texts[side] ?? ""}
             last={last[side] ?? null}
+            inputRef={input => {
+              inputs.current[side] = input;
+            }}
+            hasNext={i < sides.length - 1}
             onChange={t => type(side, t)}
+            onSubmit={() => inputs.current[sides[i + 1]]?.focus()}
           />
         ))}
       </View>
