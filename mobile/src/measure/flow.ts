@@ -136,12 +136,14 @@ export const flowReducer = (s: FlowState, a: FlowAction): FlowState => {
     case "redo": {
       const i = s.picked.indexOf(a.site);
       if (s.step !== "summary" || i < 0) return s;
+      // Measured twice, the second reading is replaced; measured once, that one reading is
+      const pass = sidesOf(a.site).some(side => s.values[keyOf(a.site, side)]?.cm2 != null) ? 2 : 1;
       return {
         ...s,
         redo: a.site,
         redoBefore: readingsOf(s.values, a.site),
-        values: clearPass(s.values, a.site, 2),
-        step: { site: i, pass: 2 },
+        values: clearPass(s.values, a.site, pass),
+        step: { site: i, pass },
       };
     }
   }

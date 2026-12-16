@@ -172,6 +172,18 @@ describe("flowReducer: readings", () => {
     expect(done.values["chest.none"]).toEqual({ cm: 100, cm2: 101 });
   });
 
+  it("redo on a site measured once replaces that reading", () => {
+    const once = run(atSites(), next, set("upperArmFlexed", "left", 25), next);
+    const redo = run(once, { type: "redo", site: "upperArmFlexed" });
+    expect(redo.step).toEqual({ site: 1, pass: 1 });
+    expect(redo.values["upperArmFlexed.left"]).toEqual({ cm: null, cm2: null });
+    const done = run(redo, set("upperArmFlexed", "left", 37), next);
+    expect(done.step).toBe("summary");
+    expect(done.values["upperArmFlexed.left"]).toEqual({ cm: 37, cm2: null });
+    // Left alone, the old reading comes back
+    expect(run(redo, back).values["upperArmFlexed.left"]).toEqual({ cm: 25, cm2: null });
+  });
+
   it("keeps the old second reading when a redo is skipped or left", () => {
     const twice = run(
       atSites(),
