@@ -831,6 +831,24 @@ const OBJECTS = {
       </G>
     ),
   },
+  /** Flexed arm with a clock: time since the last workout (measure step 2) */
+  sinceWorkout: {
+    tones: [YELLOW[0], YELLOW[1]],
+    draw: ({ a, b, ink }) => (
+      <G>
+        <G transform="translate(-0.5 -1.5) scale(0.84)">
+          <Path
+            d="M3 21C5 11 16 10 18.5 18l.8-5.4C17 12 16.4 8.6 17.8 6.6 19.5 4 24 3.6 26 6c1.5 2 1.2 4 .6 6l.4 10c0 4.5-2 6-6 6H3z"
+            fill={a}
+          />
+          <Path d="M7.5 17.5C9.5 14 13.5 14 15.5 16.5" stroke={b} strokeWidth={2.4} {...S} />
+          <Path d="M20.5 9.6h4" stroke={b} strokeWidth={2} {...S} />
+        </G>
+        <Circle cx={24.5} cy={24.5} r={5.6} fill={b} />
+        <Path d="M24.5 21.5v3l2 1.4" stroke={ink} strokeWidth={1.8} {...S} />
+      </G>
+    ),
+  },
   /** Flexed arm: the muscle goal */
   bicep: {
     tones: [...BLUE],
