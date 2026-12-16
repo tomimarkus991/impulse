@@ -433,7 +433,8 @@ const SetsRepsFields = ({
       />
       <StepRow
         label={label("Max")}
-        text={isMax ? "MAX" : text(shown.max)}
+        // On, the blue MAX chip says it: the number slot stays blank instead of a second MAX
+        text={isMax ? "" : text(shown.max)}
         empty={shown.max == null}
         onStep={dir => step("max", dir)}
         canLess={!isMax && shown.max != null}

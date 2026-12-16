@@ -144,7 +144,7 @@ export const WelcomeBackSheet = ({
               ) : (
                 <RealButton variant="success" title="Continue" onPress={onClose} />
               )}
-              {n > 0 && <RealButton variant="neutral" title="Skip" onPress={onClose} />}
+              {n > 0 && <RealButton variant="neutral" title="Skip warm-up" onPress={onClose} />}
             </View>
           </>
         )}

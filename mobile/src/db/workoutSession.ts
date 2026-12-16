@@ -146,13 +146,20 @@ export const loadWorkoutStatuses = async () => {
         eventId: workoutsTable.eventId,
         status: workoutsTable.status,
         readiness: workoutsTable.readiness,
+        resumeReadiness: workoutsTable.resumeReadiness,
         rpe: workoutsTable.rpe,
         pauses: workoutsTable.pauses,
         pausedMs: workoutsTable.pausedMs,
       })
       .from(workoutsTable)
       .where(isNotNull(workoutsTable.eventId))
-  ).map(r => ({ ...r, eventId: r.eventId as number }));
+  )
+    // The calendar battery shows the latest answer: the one picked after a long pause wins
+    .map(r => ({
+      ...r,
+      eventId: r.eventId as number,
+      readiness: r.resumeReadiness ?? r.readiness,
+    }));
   return {
     status: new Map(rows.map(r => [r.eventId, r.status])),
     readiness: readinessByEvent(rows),

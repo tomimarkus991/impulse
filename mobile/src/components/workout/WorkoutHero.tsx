@@ -293,7 +293,7 @@ type HeroProps = {
   onResume?: () => void;
   /** Set once the workout is finished: shows a green "Finished" label with when */
   finishedAt: string | null;
-  /** The readiness picked at the start, shown as a battery next to the clock */
+  /** The latest readiness (the one picked after a long pause, else the start one), shown as a battery next to the clock */
   readiness: number | null;
   progress: { done: number; planned: number; ratio: number };
   onFinish: () => void;

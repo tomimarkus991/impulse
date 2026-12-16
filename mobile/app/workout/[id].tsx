@@ -1833,7 +1833,8 @@ const Loaded = ({
               workout={workout}
               active={isActive}
               finishedAt={workout.status === "finished" ? workout.finishedAt : null}
-              readiness={workout.readiness}
+              // After a long pause the answer picked on coming back is the current one
+              readiness={workout.resumeReadiness ?? workout.readiness}
               progress={progress}
               onFinish={() => setConfirmingEnd(true)}
               onResults={canReopenResults ? () => setFinishing("reopened") : undefined}

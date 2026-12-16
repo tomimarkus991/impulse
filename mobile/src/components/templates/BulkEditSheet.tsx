@@ -161,7 +161,8 @@ const BulkEditForm = ({
       />
       <StepRow
         label={label("Max")}
-        text={text(targets.max)}
+        // On, the blue MAX chip says it: the number slot stays blank instead of a second MAX
+        text={isMax ? "" : text(targets.max)}
         empty={targets.max == null}
         tone={unit ? tone("max") : "mixed"}
         onStep={dir => step("max", dir)}

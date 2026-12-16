@@ -69,6 +69,8 @@ const RING_MAX = 240 + RING_PAD;
 const RING_MIN = 160;
 /** The gap between the ring and the rest of the middle column (gap-3) */
 const MIDDLE_GAP = 12;
+/** The Next card shows in a step's last seconds, so it doesn't pull focus from the drill */
+const NEXT_SHOWS_AT_SEC = 15;
 
 /** A big lipped control with a bigger icon than RealButton's own (⏮ ❚❚ ⏭) */
 const BigControl = ({
@@ -102,7 +104,7 @@ const BigControl = ({
 /**
  * The full-screen section timer: "MAIN · 3 of 15", the time left and ⌄ (to the bar, paused); the
  * exercise's round picture in a ring of the step's time (two halves for a per-side step), ⓘ for
- * its info; the centred name and side; a big countdown with small −5 s / +5 s; ⏮ ❚❚ ⏭; and a Next
+ * its info; the centred name and side; a big countdown with small −5 s / +5 s; ⏮ ❚❚ ⏭; and, in a step's last 15 s, a Next
  * card with the break length. On a break the middle says Rest. Every resume starts with a
  * "Get ready" 3 · 2 · 1. Hardware back does nothing, so a
  * stray swipe can't throw the user out. The done screen stays until Finish workout or Back to list.
@@ -156,6 +158,9 @@ export const WarmupPlayer = ({
         .join(" · ")
     : "";
   const shownLeft = part?.left ?? left;
+  // A break always shows what it leads to; a step only near its end. `left` is the whole step's
+  // time (both sides), so a per-side step shows it during the second side's last 15 s
+  const showNext = inBreak || left <= NEXT_SHOWS_AT_SEC;
 
   // Back (button or gesture) is swallowed while the player is full screen
   useEffect(() => {
@@ -394,7 +399,7 @@ export const WarmupPlayer = ({
           </View>
 
           {/* Next card: the upcoming exercise with its picture and full name */}
-          {upNext && (
+          {upNext && showNext && (
             <View className="mx-4 mb-3 rounded-2xl p-3" style={{ backgroundColor: "#2c2c2b" }}>
               <View className="flex-row items-center gap-4">
                 {upExercise && (
