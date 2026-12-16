@@ -100,6 +100,8 @@ export type Warning = {
   source?: { exerciseIds: string[]; log: { cause: string | null; since: string } | null };
   /** Start card only (startCards): the exercises of this workout its fix touches */
   here?: string[];
+  /** Running on empty only: the low workouts that set it off, oldest first */
+  runs?: { workoutId: string; startedAt: string; readiness: number | null; rpe: number | null }[];
 };
 
 /** A guardrail_action row, parsed */

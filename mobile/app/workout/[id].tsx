@@ -89,6 +89,7 @@ import { SetNoteSheet } from "../../src/components/workout/SetNoteSheet";
 import { ReadinessCard } from "../../src/components/workout/ReadinessCard";
 import { GuardrailLine } from "../../src/components/guardrails/GuardrailLine";
 import { GuardrailStartCard } from "../../src/components/guardrails/GuardrailStartCard";
+import { EmptyStartCard } from "../../src/components/guardrails/EmptyStartCard";
 import { OverrideSheet } from "../../src/components/guardrails/OverrideSheet";
 import {
   applyFixNow,
@@ -943,6 +944,7 @@ const Loaded = ({
       e => e.section !== "warmup" && e.sets.some(s => !s.warmup && !s.skipped)
     );
     if (!isActive || logged || !guardrails.data) return [];
+    // Running on empty asks for a lighter workout: on Lighter or Minimum it is answered
     return startCards(
       guardrails.data.watched,
       guardrails.data.actions,
@@ -954,8 +956,8 @@ const Loaded = ({
         regions: exerciseRegions(we.exercise),
       })),
       workout
-    );
-  }, [guardrails.data, detail.exercises, isActive, workout]);
+    ).filter(w => w.rule !== "empty" || version === "full");
+  }, [guardrails.data, detail.exercises, isActive, workout, version]);
   // Each start card exercise's easier ladder step, for an ease back in's chips (spec 2.5)
   const easier = useMemo(
     () =>
@@ -1930,20 +1932,30 @@ const Loaded = ({
             ))}
             {startWarnings.length > 0 && guardrails.data && (
               <View className="gap-3 mb-4">
-                {startWarnings.map(w => (
-                  <GuardrailStartCard
-                    key={w.key}
-                    warning={w}
-                    names={guardrails.data!.names}
-                    easier={easier}
-                    onFix={() => fixNow(w)}
-                    onEase={(() => {
-                      const ease = easeInstead(w);
-                      return ease ? () => fixNow(ease) : undefined;
-                    })()}
-                    onKeep={() => setOverriding(w)}
-                  />
-                ))}
+                {startWarnings.map(w =>
+                  w.rule === "empty" ? (
+                    <EmptyStartCard
+                      key={w.key}
+                      warning={w}
+                      now={new Date()}
+                      onVersion={v => switchVersion(v, "Light version on")}
+                      onKeep={() => setOverriding(w)}
+                    />
+                  ) : (
+                    <GuardrailStartCard
+                      key={w.key}
+                      warning={w}
+                      names={guardrails.data!.names}
+                      easier={easier}
+                      onFix={() => fixNow(w)}
+                      onEase={(() => {
+                        const ease = easeInstead(w);
+                        return ease ? () => fixNow(ease) : undefined;
+                      })()}
+                      onKeep={() => setOverriding(w)}
+                    />
+                  )
+                )}
               </View>
             )}
             {showReadiness(workout, {

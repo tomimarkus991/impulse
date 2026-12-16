@@ -1341,3 +1341,14 @@ export const loadTemplateRefs = (presetId: number) =>
     .from(templateItemsTable)
     .leftJoin(exercisesTable, eq(exercisesTable.id, templateItemsTable.exerciseId))
     .where(eq(templateItemsTable.presetId, presetId));
+
+/** workoutId → its calendar event's title, for cards that name past workouts */
+export const loadWorkoutTitles = async (workoutIds: string[]) => {
+  if (!workoutIds.length) return new Map<string, string>();
+  const rows = await db
+    .select({ id: workoutsTable.id, title: eventsTable.title })
+    .from(workoutsTable)
+    .innerJoin(eventsTable, eq(eventsTable.id, workoutsTable.eventId))
+    .where(inArray(workoutsTable.id, workoutIds));
+  return new Map(rows.map(r => [r.id, r.title]));
+};

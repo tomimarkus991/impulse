@@ -1,3 +1,6 @@
+import { differenceInCalendarDays, format } from "date-fns";
+import { readinessLevel } from "../readiness";
+import { rpeInfo } from "../rpe";
 import { trainingWorkouts, type TrainingWorkout } from "./history";
 import type { GuardrailInput, Warning } from "./types";
 
@@ -30,6 +33,27 @@ export const emptyWarnings = ({ sets }: GuardrailInput): Warning[] => {
       reason,
       level: n,
       fix: { kind: "lighter" },
+      runs: last3.map(w => ({
+        workoutId: w.id,
+        startedAt: w.startedAt,
+        readiness: w.readiness,
+        rpe: w.rpe,
+      })),
     },
   ];
+};
+
+/** A low workout's tag on the card: its readiness when that was low, else its RPE */
+export const runTag = (w: { readiness: number | null; rpe: number | null }) => {
+  const level = w.readiness != null && w.readiness <= 2 ? readinessLevel(w.readiness) : null;
+  if (level) return { text: level.label, color: level.color };
+  const info = rpeInfo(w.rpe ?? 10);
+  return { text: `${w.rpe ?? 10} ${info.word}`, color: info.color };
+};
+
+/** "Today", "Yesterday", else "Mon": when a low workout was */
+export const runDay = (startedAt: string, now: Date) => {
+  const d = new Date(startedAt);
+  const days = differenceInCalendarDays(now, d);
+  return days === 0 ? "Today" : days === 1 ? "Yesterday" : format(d, "EEE");
 };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { emptyWarnings } from "../empty";
+import { emptyWarnings, runDay, runTag } from "../empty";
 import { set } from "../../../test/guardrailSets";
 import type { ProgressSet } from "../../progress/types";
 import type { GuardrailInput } from "../types";
@@ -32,6 +32,11 @@ describe("emptyWarnings", () => {
         reason: "Readiness 2, 1, 2 over your last 3 workouts",
         level: 3,
         fix: { kind: "lighter" },
+        runs: [
+          { workoutId: "w1", startedAt: expect.any(String), readiness: 2, rpe: null },
+          { workoutId: "w2", startedAt: expect.any(String), readiness: 1, rpe: null },
+          { workoutId: "w3", startedAt: expect.any(String), readiness: 2, rpe: null },
+        ],
       },
     ]);
   });
@@ -66,5 +71,22 @@ describe("emptyWarnings", () => {
 
   it("leaves log results out", () => {
     expect(emptyWarnings(inp([r(2), r(2), { source: "log", readiness: 1 }]))).toEqual([]);
+  });
+});
+
+describe("runTag", () => {
+  it("shows what made the workout low: readiness first, else RPE", () => {
+    expect(runTag({ readiness: 2, rpe: 7 })).toEqual({ text: "Tired", color: "#ff9f0a" });
+    expect(runTag({ readiness: 5, rpe: 9 })).toEqual({ text: "9 Very hard", color: "#FF453A" });
+    expect(runTag({ readiness: null, rpe: 10 }).text).toBe("10 Max effort");
+  });
+});
+
+describe("runDay", () => {
+  const now = new Date(2026, 11, 16, 21);
+  it("says Today, Yesterday, else the weekday", () => {
+    expect(runDay(new Date(2026, 11, 16, 9).toISOString(), now)).toBe("Today");
+    expect(runDay(new Date(2026, 11, 15, 22).toISOString(), now)).toBe("Yesterday");
+    expect(runDay(new Date(2026, 11, 14, 9).toISOString(), now)).toBe("Mon");
   });
 });
