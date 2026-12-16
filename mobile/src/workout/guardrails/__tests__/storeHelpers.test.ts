@@ -512,4 +512,13 @@ describe("routineCounts", () => {
       }).guardrailSkip
     ).toBe(false);
   });
+  it("names the routine exercise an easier step was swapped in for", () => {
+    const swapped = json({ swappedFrom: "pistol", easeStep: 1 });
+    expect(
+      routineCounts({ status: "planned", plannedSets: 1, guardrail: swapped }).routineExerciseId
+    ).toBe("pistol");
+    expect(
+      routineCounts({ status: "planned", plannedSets: 1, guardrail: null }).routineExerciseId
+    ).toBeUndefined();
+  });
 });

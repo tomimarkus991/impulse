@@ -246,7 +246,8 @@ export const replanWorkout = (
 /**
  * An exercise as the finish page's routine changes see it: the sets planned before a fix that
  * still applies (a lighter day isn't the routine getting shorter), and whether a guardrail
- * skipped it (not a reason to drop it from the routine)
+ * skipped it (not a reason to drop it from the routine), and the routine exercise an easier step
+ * was swapped in for (the routine keeps its own exercise)
  */
 export const routineCounts = (we: {
   status: string;
@@ -259,6 +260,7 @@ export const routineCounts = (we: {
     // A lighter version of the workout isn't the routine getting shorter either
     plannedSets: live ? g.plannedSetsBefore : (g?.version?.plannedSetsBefore ?? we.plannedSets),
     guardrailSkip: live && g.skipped && we.status === "skipped",
+    ...(live && g.swappedFrom ? { routineExerciseId: g.swappedFrom } : {}),
   };
 };
 

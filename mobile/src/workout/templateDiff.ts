@@ -14,7 +14,12 @@ type DoneRef = {
   confirmedSets?: number;
   /** Skipped by a guardrail fix (spec 5): no "remove from routine" line */
   guardrailSkip?: boolean;
+  /** A guardrail swapped in an easier step: the routine exercise it stands in for */
+  routineExerciseId?: string;
 };
+
+/** The routine exercise a row counts as: the one an easier step replaced, else its own */
+const routineId = (d: DoneRef) => d.routineExerciseId ?? d.exerciseId;
 
 export type DiffLine =
   | { type: "add"; workoutExerciseId: string; exerciseId: string; sets: number; checked: boolean }
@@ -56,7 +61,7 @@ export const templateDiff = (template: TemplateRef[], done: DoneRef[]): DiffLine
   const itemFor = (exerciseId: string) => template.find(t => t.exerciseId === exerciseId);
 
   const added: DiffLine[] = done
-    .filter(d => d.status === "added" && d.workSets > 0 && !itemFor(d.exerciseId))
+    .filter(d => d.status === "added" && d.workSets > 0 && !itemFor(routineId(d)))
     .map(d => ({
       type: "add",
       workoutExerciseId: d.id,
@@ -68,13 +73,13 @@ export const templateDiff = (template: TemplateRef[], done: DoneRef[]): DiffLine
   const removed: DiffLine[] = done
     .filter(d => d.status === "skipped" && !d.guardrailSkip)
     .flatMap(d => {
-      const t = itemFor(d.exerciseId);
+      const t = itemFor(routineId(d));
       return t
         ? [
             {
               type: "remove" as const,
               templateItemId: t.id,
-              exerciseId: d.exerciseId,
+              exerciseId: t.exerciseId,
               checked: false,
             },
           ]
@@ -83,19 +88,19 @@ export const templateDiff = (template: TemplateRef[], done: DoneRef[]): DiffLine
 
   // "Remove from workout" deletes the session row, so its template item has no row left
   const removedFromWorkout: DiffLine[] = template
-    .filter(t => !done.some(d => d.exerciseId === t.exerciseId))
+    .filter(t => !done.some(d => routineId(d) === t.exerciseId))
     .map(t => ({ type: "remove", templateItemId: t.id, exerciseId: t.exerciseId, checked: false }));
 
   const more: DiffLine[] = done
     .filter(d => d.status === "planned" && d.workSets > d.plannedSets)
     .flatMap(d => {
-      const t = itemFor(d.exerciseId);
+      const t = itemFor(routineId(d));
       return t
         ? [
             {
               type: "sets" as const,
               templateItemId: t.id,
-              exerciseId: d.exerciseId,
+              exerciseId: t.exerciseId,
               from: t.sets,
               to: d.workSets,
               checked: false,

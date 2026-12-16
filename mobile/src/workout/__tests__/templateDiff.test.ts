@@ -50,6 +50,16 @@ describe("templateDiff", () => {
       { type: "remove", templateItemId: "t2", exerciseId: "row", checked: false },
     ]);
   });
+  it("matches an easier step a guardrail swapped in to the routine exercise it replaced", () => {
+    const lines = templateDiff(
+      [item("t1", "pistol", 2)],
+      [{ ...done("pistol-negative", "planned", 2, 3), routineExerciseId: "pistol" }]
+    );
+    // No "remove Pistol squat": it was swapped, not dropped; extra sets still count
+    expect(lines).toEqual([
+      { type: "sets", templateItemId: "t1", exerciseId: "pistol", from: 2, to: 3, checked: false },
+    ]);
+  });
   it("is empty when the session matched the template", () => {
     expect(templateDiff([item("t1", "pull", 3)], [done("pull", "planned", 3, 3)])).toEqual([]);
   });

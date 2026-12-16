@@ -362,8 +362,11 @@ export const FinishPage = ({
         name,
         pastAdds: line.type === "add" ? pastAdds.get(line.exerciseId) : undefined,
       });
-    // A remove line's exercise still has its row when skipped; removed from the workout, it has none
-    const we = detail.exercises.find(e => e.exerciseId === line.exerciseId);
+    // A remove line's exercise still has its row when skipped (an easier step swapped in counts as
+    // the routine's exercise); removed from the workout, it has none
+    const we = detail.exercises.find(
+      e => (countById.get(e.id)?.routineExerciseId ?? e.exerciseId) === line.exerciseId
+    );
     const why = we && skipLabel(we.skipPain);
     return diffRowText(line, {
       name,
