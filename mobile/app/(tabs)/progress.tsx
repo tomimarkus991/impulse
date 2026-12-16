@@ -1,41 +1,40 @@
-import { router } from "expo-router";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, type ScrollViewInstance, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { P } from "../../src/components/P";
 import { WatchOutCard } from "../../src/components/guardrails/WatchOutCard";
 import { ProgressTabCard } from "../../src/components/achievements/ProgressTabCard";
 import { ExerciseList } from "../../src/components/progress/ExerciseList";
-import { LatestFeed } from "../../src/components/progress/LatestFeed";
 import { BodyweightRow } from "../../src/components/progress/BodyweightRow";
-import { LogResultSheet } from "../../src/components/progress/LogResultSheet";
+import { NewPrCard } from "../../src/components/progress/NewPrCard";
 import { StreakCard } from "../../src/components/progress/StreakCard";
-import { type HeatFocus, TrainingDaysCard } from "../../src/components/progress/TrainingDaysCard";
 import { RecordCards } from "../../src/components/progress/RecordCards";
 import { WeekVolumeCard } from "../../src/components/progress/WeekVolumeCard";
-import { RealButton } from "../../src/components/ui/RealButton";
 import { useBodyRows } from "../../src/hooks/useBodyRows";
 import { useGuardrails } from "../../src/hooks/useGuardrails";
+import { useNewPrContext } from "../../src/hooks/useNewPr";
 import { useProgress } from "../../src/hooks/useProgress";
 import { ymd } from "../../src/workout/guardrails/history";
 import { mainLifts } from "../../src/workout/progress/mainLifts";
 
 export default function ProgressScreen() {
-  const { data, reload } = useProgress();
+  const { data } = useProgress();
   const guardrails = useGuardrails();
   const body = useBodyRows();
-  const [logging, setLogging] = useState(false);
-  const [heatFocus, setHeatFocus] = useState<HeatFocus | null>(null);
+  const newPr = useNewPrContext();
+  // Seeing the tab clears the dot; the card stays until ✕ (spec 1.4)
+  useFocusEffect(useCallback(() => newPr?.markSeen(), [newPr?.markSeen]));
   const scroll = useRef<ScrollViewInstance>(null);
   // Where the exercise list starts in the scroll content
   const listY = useRef(0);
-  // Where the training-by-year card starts, so a Record tap can scroll to its year
-  const daysY = useRef(0);
   const open = (exerciseId: string) =>
     router.push({ pathname: "/progress/[exerciseId]", params: { exerciseId } });
   // A new `now` only when the data or the day changes, so the cards below can be reused as they are
   const today = ymd(new Date());
   const now = useMemo(() => new Date(), [data, today]);
+  const main = useMemo(() => (data ? mainLifts(data.sets) : new Set<string>()), [data]);
+  const highlight = newPr?.card?.workoutId ?? null;
   // The cards below the first screen mount a frame after the rest, so the tab shows sooner
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -69,36 +68,14 @@ export default function ProgressScreen() {
           events={data.events}
           exercises={data.exercises}
           bandNames={data.bandNames}
-          main={mainLifts(data.sets)}
-          highlight={null}
+          main={main}
+          highlight={highlight}
           onOpen={open}
           onSeeAll={() => router.push("/progress/latest")}
         />
       ),
-    [data]
-  );
-  const latest = useMemo(
-    () =>
-      data && (
-        <>
-          <LatestFeed
-            events={data.events}
-            exercises={data.exercises}
-            bandNames={data.bandNames}
-            now={now}
-            onOpen={open}
-            limit={4}
-          />
-          <StreakCard
-            workoutStarts={data.workoutStarts}
-            illness={data.illness}
-            away={data.away}
-            now={now}
-            onRecordPress={(from, to) => setHeatFocus({ from, to, at: Date.now() })}
-          />
-        </>
-      ),
-    [data, now]
+    // The highlight too, or the outline would outlive ✕
+    [data, main, highlight]
   );
   const below = useMemo(
     () =>
@@ -106,22 +83,26 @@ export default function ProgressScreen() {
         <BelowPlaceholder />
       ) : (
         <>
-          <View onLayout={e => (daysY.current = e.nativeEvent.layout.y)}>
-            <TrainingDaysCard
-              focus={heatFocus}
-              sets={data.sets}
-              workoutStarts={data.workoutStarts}
-              illness={data.illness}
-              now={now}
-              onReveal={y => scroll.current?.scrollTo({ y: daysY.current + y - 8, animated: true })}
-            />
-          </View>
+          <StreakCard
+            workoutStarts={data.workoutStarts}
+            illness={data.illness}
+            away={data.away}
+            now={now}
+            onRecordPress={(from, to) =>
+              router.push({
+                pathname: "/progress/year",
+                params: { from: from.toISOString(), to: to.toISOString() },
+              })
+            }
+            onYear={() => router.push("/progress/year")}
+          />
           <WeekVolumeCard
             sets={data.sets}
             exercises={data.exercises}
             credits={data.credits}
             now={now}
           />
+          <ProgressTabCard />
           <View onLayout={e => (listY.current = e.nativeEvent.layout.y)}>
             <ExerciseList
               best={data.best}
@@ -137,22 +118,15 @@ export default function ProgressScreen() {
           </View>
         </>
       ),
-    [data, now, heatFocus, ready]
+    [data, now, ready]
   );
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
-      <View className="flex-row items-center justify-between px-4 pt-2 pb-3">
+      <View className="px-4 pt-2 pb-3">
         <P className="text-[28px]" fontFamily="Rubik-SemiBold">
           Progress
         </P>
-        <RealButton
-          size="pill"
-          icon="add"
-          title="Log result"
-          accessibilityLabel="Log result"
-          onPress={() => setLogging(true)}
-        />
       </View>
       {data && data.sets.length === 0 ? (
         // Weigh-ins and body logs need no workout, so their sections show here too
@@ -167,29 +141,28 @@ export default function ProgressScreen() {
           contentContainerClassName="px-4 pb-24 gap-3"
           keyboardShouldPersistTaps="handled"
         >
+          {newPr?.card && (
+            <NewPrCard
+              events={newPr.card.events}
+              exercises={data.exercises}
+              bandNames={data.bandNames}
+              now={now}
+              onOpen={open}
+              onMore={() => router.push("/progress/latest")}
+              onClose={() => newPr.dismiss(newPr.card!.workoutId)}
+            />
+          )}
           <BodyweightRow />
-          {records}
           {watchOut}
-          <ProgressTabCard />
-          {latest}
+          {records}
           {below}
         </ScrollView>
       ) : null}
-      {logging && (
-        <LogResultSheet
-          onClose={() => setLogging(false)}
-          onSaved={() => {
-            setLogging(false);
-            reload();
-            guardrails.reload();
-          }}
-        />
-      )}
     </SafeAreaView>
   );
 }
 
-/** Stands in for the training days, week volume, push/pull and exercise list for their first frame */
+/** Stands in for the streak, week volume, achievements and exercise list for their first frame */
 const BelowPlaceholder = () => (
   <View className="gap-3">
     {PLACEHOLDER_HEIGHTS.map((h, i) => (
@@ -198,5 +171,6 @@ const BelowPlaceholder = () => (
   </View>
 );
 
-// Measured on a phone: training days, week volume, push/pull, then a screenful of the list
-const PLACEHOLDER_HEIGHTS = [640, 332, 80, 600];
+// Estimated (measure on a phone): streak, week volume with push/pull, achievements, then a
+// screenful of the list
+const PLACEHOLDER_HEIGHTS = [230, 380, 70, 600];
