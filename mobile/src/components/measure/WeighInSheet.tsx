@@ -93,12 +93,18 @@ export const WeighInSheet = ({
             }}
           />
           {due && lastCalm ? (
-            <P className="text-center text-[13px]" style={{ color: "#0A84FF" }} fontFamily="Rubik-Medium">
+            <P
+              className="text-center text-[13px]"
+              style={{ color: "#0A84FF" }}
+              fontFamily="Rubik-Medium"
+            >
               {dueLabel(lastCalm.at, now)}
             </P>
           ) : (
             sessions[0] && (
-              <P className="text-center text-[13px] text-[#8e8e93]">{lastMeasured(sessions[0].at)}</P>
+              <P className="text-center text-[13px] text-[#8e8e93]">
+                {lastMeasured(sessions[0].at)}
+              </P>
             )
           )}
         </>

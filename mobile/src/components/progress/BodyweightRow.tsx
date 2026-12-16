@@ -62,7 +62,11 @@ export const BodyweightRow = () => {
               </P>
               <P className="text-[15px] text-[#a1a1a6]">kg</P>
               {change != null && (
-                <P className="text-[13px] ml-1" fontFamily="Rubik-Medium" style={{ color: changeColor(change) }}>
+                <P
+                  className="text-[13px] ml-1"
+                  fontFamily="Rubik-Medium"
+                  style={{ color: changeColor(change) }}
+                >
                   {signed(change)}
                 </P>
               )}

@@ -3,7 +3,13 @@ import { round1, weightTrend } from "./rules";
 
 export const WEIGHT_RANGES = ["1M", "3M", "6M", "1Y", "3Y", "All"] as const;
 export type WeightRange = (typeof WEIGHT_RANGES)[number];
-const MONTHS: Record<Exclude<WeightRange, "All">, number> = { "1M": 1, "3M": 3, "6M": 6, "1Y": 12, "3Y": 36 };
+const MONTHS: Record<Exclude<WeightRange, "All">, number> = {
+  "1M": 1,
+  "3M": 3,
+  "6M": 6,
+  "1Y": 12,
+  "3Y": 36,
+};
 
 type Weigh = { at: string; kg: number };
 

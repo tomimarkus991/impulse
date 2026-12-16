@@ -1,8 +1,21 @@
 import { useFocusEffect } from "expo-router";
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { AppState } from "react-native";
 import { cachedEquipment, cachedFirstWorkoutAt, cachedProgressSets } from "../db/historyCache";
-import { getPrCardDismissed, getPrSeenAt, setPrCardDismissed, setPrSeenAt } from "../settings/prSeen";
+import {
+  getPrCardDismissed,
+  getPrSeenAt,
+  setPrCardDismissed,
+  setPrSeenAt,
+} from "../settings/prSeen";
 import { mainLifts } from "../workout/progress/mainLifts";
 import { newPrState, type NewPrCardData } from "../workout/progress/newPr";
 import { records } from "../workout/progress/records";
@@ -39,7 +52,10 @@ export const useNewPr = (): NewPr => {
         setRaw({
           sets,
           bands: new Map(
-            equipment.map(b => [b.id, { id: b.id, name: b.name, assistKg: b.assistKg, strength: b.strength }])
+            equipment.map(b => [
+              b.id,
+              { id: b.id, name: b.name, assistKg: b.assistKg, strength: b.strength },
+            ])
           ),
           firstWorkoutAt,
         });

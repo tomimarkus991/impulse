@@ -10,7 +10,13 @@ import {
 const now = new Date("2026-12-16T12:00:00");
 // Oldest first, mornings
 const w = (day: string, kg: number) => ({ at: `${day}T07:00:00`, kg });
-const list = [w("2024-03-01", 91), w("2026-10-01", 86), w("2026-12-10", 84.6), w("2026-12-12", 84.4), w("2026-12-14", 84.2)];
+const list = [
+  w("2024-03-01", 91),
+  w("2026-10-01", 86),
+  w("2026-12-10", 84.6),
+  w("2026-12-12", 84.4),
+  w("2026-12-14", 84.2),
+];
 
 describe("weight chart", () => {
   it("starts a range that many months back, All at nothing", () => {
