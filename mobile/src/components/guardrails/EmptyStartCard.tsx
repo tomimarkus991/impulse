@@ -5,6 +5,7 @@ import { runDay, runTag } from "../../workout/guardrails/empty";
 import type { Watched } from "../../workout/guardrails/index";
 import { VERSIONS, type LightVersion } from "../../workout/lightVersion";
 import { P } from "../P";
+import { Battery } from "../workout/Battery";
 import { RealButton } from "../ui/RealButton";
 import { SEVERITY_COLOR } from "./colors";
 
@@ -64,9 +65,17 @@ export const EmptyStartCard = ({
                 <P className="text-[14px] my-0.5" fontFamily="Rubik-SemiBold" numberOfLines={1}>
                   {titles.get(r.workoutId) ?? "Workout"}
                 </P>
-                <P className="text-[12px]" fontFamily="Rubik-SemiBold" style={{ color: tag.color }}>
-                  {tag.text}
-                </P>
+                <View className="flex-row items-center gap-1.5 rounded-lg bg-[#1a1a19] px-2 py-1">
+                  {tag.battery && <Battery level={tag.battery} width={18} />}
+                  <P
+                    className="text-[12px]"
+                    fontFamily="Rubik-SemiBold"
+                    numberOfLines={1}
+                    style={{ color: tag.color }}
+                  >
+                    {tag.text}
+                  </P>
+                </View>
               </View>
             );
           })}

@@ -43,12 +43,12 @@ export const emptyWarnings = ({ sets }: GuardrailInput): Warning[] => {
   ];
 };
 
-/** A low workout's tag on the card: its readiness when that was low, else its RPE */
+/** A low workout's tag on the card: its readiness (with a battery) when that was low, else its RPE */
 export const runTag = (w: { readiness: number | null; rpe: number | null }) => {
   const level = w.readiness != null && w.readiness <= 2 ? readinessLevel(w.readiness) : null;
-  if (level) return { text: level.label, color: level.color };
+  if (level) return { text: level.label, color: level.color, battery: level };
   const info = rpeInfo(w.rpe ?? 10);
-  return { text: `${w.rpe ?? 10} ${info.word}`, color: info.color };
+  return { text: `${w.rpe ?? 10} ${info.word}`, color: info.color, battery: null };
 };
 
 /** "Today", "Yesterday", else "Mon": when a low workout was */

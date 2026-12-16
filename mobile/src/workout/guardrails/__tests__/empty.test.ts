@@ -76,8 +76,16 @@ describe("emptyWarnings", () => {
 
 describe("runTag", () => {
   it("shows what made the workout low: readiness first, else RPE", () => {
-    expect(runTag({ readiness: 2, rpe: 7 })).toEqual({ text: "Tired", color: "#ff9f0a" });
-    expect(runTag({ readiness: 5, rpe: 9 })).toEqual({ text: "9 Very hard", color: "#FF453A" });
+    expect(runTag({ readiness: 2, rpe: 7 })).toMatchObject({
+      text: "Tired",
+      color: "#ff9f0a",
+      battery: { value: 2 },
+    });
+    expect(runTag({ readiness: 5, rpe: 9 })).toEqual({
+      text: "9 Very hard",
+      color: "#FF453A",
+      battery: null,
+    });
     expect(runTag({ readiness: null, rpe: 10 }).text).toBe("10 Max effort");
   });
 });
