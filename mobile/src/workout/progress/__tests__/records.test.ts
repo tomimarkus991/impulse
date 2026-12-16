@@ -132,4 +132,44 @@ describe("records", () => {
     );
     expect(events.map(e => e.startedAt.slice(0, 10))).toEqual(["2025-03-08", "2025-03-04", "2025-03-01"]);
   });
+
+  it("keeps the previous best and its date on a PR", () => {
+    const { events } = records(
+      [set("2025-03-01", [{ reps: 3, loadKg: 10 }]), set("2025-03-08", [{ reps: 3, loadKg: 15 }])],
+      bands,
+      START
+    );
+    const pr = events[0];
+    expect(pr.type).toBe("pr");
+    expect(pr.prev?.best.load?.kg).toBe(10);
+    expect(pr.prev?.at).toBe("2025-03-01T08:00:00.000Z");
+  });
+
+  it("has no prev on a first", () => {
+    const { events } = records([set("2025-03-01", [{ reps: 3, loadKg: 10 }])], bands, START);
+    expect(events[0].prev).toBeUndefined();
+  });
+
+  it("keeps the previous band on a NO BAND first", () => {
+    const { events } = records(
+      [set("2025-03-01", [{ reps: 5, bands: band("green") }]), set("2025-03-08", [{ reps: 5 }])],
+      bands,
+      START
+    );
+    expect(events[0].type).toBe("no_band");
+    const prevBand = events[0].prev?.best.band;
+    expect(prevBand && !("none" in prevBand) ? prevBand.bandIds : null).toEqual(["green"]);
+  });
+
+  it("passes the workout's finish time through", () => {
+    const { events } = records(
+      [
+        set("2025-03-01", [{ reps: 3, loadKg: 10 }]),
+        set("2025-03-08", [{ reps: 3, loadKg: 15 }], { finishedAt: "2025-03-08T09:10:00.000Z" }),
+      ],
+      bands,
+      START
+    );
+    expect(events[0].finishedAt).toBe("2025-03-08T09:10:00.000Z");
+  });
 });
