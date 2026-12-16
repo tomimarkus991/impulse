@@ -18,6 +18,7 @@ import { useBodyRows } from "../../src/hooks/useBodyRows";
 import { useGuardrails } from "../../src/hooks/useGuardrails";
 import { useProgress } from "../../src/hooks/useProgress";
 import { ymd } from "../../src/workout/guardrails/history";
+import { mainLifts } from "../../src/workout/progress/mainLifts";
 
 export default function ProgressScreen() {
   const { data, reload } = useProgress();
@@ -68,7 +69,10 @@ export default function ProgressScreen() {
           events={data.events}
           exercises={data.exercises}
           bandNames={data.bandNames}
+          main={mainLifts(data.sets)}
+          highlight={null}
           onOpen={open}
+          onSeeAll={() => router.push("/progress/latest")}
         />
       ),
     [data]
