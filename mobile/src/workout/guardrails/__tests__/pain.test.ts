@@ -302,7 +302,7 @@ describe("sore and old pain", () => {
 
   it("only counts a log still there with carryOngoing", () => {
     expect(
-      painWarnings(inp([log("2025-11-04", 3)]), { carryOngoing: false }).map(w => w.title)
+      painWarnings(inp([log("2025-11-04", 5)]), { carryOngoing: false }).map(w => w.title)
     ).toEqual(["You had right traps pain on 4 Nov · ease back in"]);
   });
 
@@ -328,6 +328,31 @@ describe("sore and old pain", () => {
       painFix: "easeSpot",
       source: { exerciseIds: ["shrug"], log: null },
     });
+  });
+
+  it("only watches a single small pain (1–4): no card until it comes back", () => {
+    expect(painWarnings(inp([row("2025-12-07", 4, "w1", "pull", traps)]))).toEqual([]);
+  });
+
+  it("asks once a small pain comes back to the spot within 30 days", () => {
+    const titles = painWarnings(
+      inp([row("2025-10-20", 2, "w0", "pull", traps), row("2025-11-18", 3, "w1", "row", traps)])
+    ).map(w => w.title);
+    expect(titles).toEqual(["You had right traps pain on 18 Nov · ease back in"]);
+  });
+
+  it("keeps watching when small pains are over 30 days apart", () => {
+    expect(
+      painWarnings(
+        inp([row("2025-09-01", 3, "w0", "pull", traps), row("2025-11-01", 3, "w1", "row", traps)])
+      )
+    ).toEqual([]);
+  });
+
+  it("asks after a single pain over 4", () => {
+    expect(painWarnings(inp([row("2025-11-01", 5, "w1", "pull", traps)]))).toMatchObject([
+      { key: "pain:traps", severity: "amber", startOnly: true },
+    ]);
   });
 
   it("forgets pain over 120 days ago, feels-off and protect rows", () => {

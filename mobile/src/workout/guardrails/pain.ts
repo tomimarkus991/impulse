@@ -1,4 +1,4 @@
-import { format, subDays } from "date-fns";
+import { differenceInCalendarDays, format, subDays } from "date-fns";
 import { AREA_LABEL, MUSCLE_LABEL } from "../labels";
 import { painSpotLabel, type PainSpot } from "../setTags";
 import { CAUSE_LABEL, type Cause } from "../bodyLog";
@@ -9,6 +9,10 @@ import type { Fix, FixSpot, GuardrailInput, PainRow, Warning } from "./types";
 export const HIGH = 6;
 /** How far back pain felt still asks to take it slow on what loads the spot */
 export const OLD_PAIN_DAYS = 120;
+/** Pain this low ("Mild, you train as normal") is only watched until it comes back */
+export const SMALL_PAIN = 4;
+/** A small pain back at the spot within this many days counts as coming back */
+export const REPEAT_DAYS = 30;
 export const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 /** "left elbow"; an unknown part (an old or renamed one) shows as stored instead of throwing */
@@ -28,7 +32,8 @@ const causeText = (cause: string | null | undefined) =>
  * - red: the last 3 pain sessions each higher than the one before, the latest within 14 days; or
  *   a score of 6 or more in the last 7 days, a body log still there counting as today (spec 2.1)
  * - amber: a pain body log still there, at any score, however old
- * - amber, start card only: pain felt in the last 120 days, a gone log's too
+ * - amber, start card only: pain felt in the last 120 days, a gone log's too. A small pain (1–4)
+ *   is only watched: it asks once one scored over 4, or a pain came back within 30 days
  *
  * Each skips the exercises while the pain is still there or rising, else eases them back in
  * (spec 2.5): an easier version first, back to full over 3 workouts.
@@ -52,11 +57,20 @@ export const painWarnings = (input: GuardrailInput, { carryOngoing = true } = {}
     const old = mine(felt).filter(
       r => r.score > 0 && r.date <= today && r.date >= ymd(subDays(input.now, OLD_PAIN_DAYS))
     );
-    return old.length ? [oldWarning(region, old)] : [];
+    return worthAsking(old) ? [oldWarning(region, old)] : [];
   });
 };
 
 const byDate = (a: PainRow, b: PainRow) => a.date.localeCompare(b.date);
+
+/** Old pain asks again once it was over small, or two pain days were within REPEAT_DAYS */
+const worthAsking = (old: PainRow[]) => {
+  if (old.some(r => r.score > SMALL_PAIN)) return true;
+  const days = [...new Set(old.map(r => r.date))].sort();
+  return days.some(
+    (d, i) => i > 0 && differenceInCalendarDays(fromYmd(d), fromYmd(days[i - 1])) <= REPEAT_DAYS
+  );
+};
 
 /** The pain fix for the exercises it hurt on; null when none is known (a start card adds them) */
 const painFixOf = (kind: "skip" | "easeSpot", exerciseIds: string[], spot: FixSpot): Fix | null =>
