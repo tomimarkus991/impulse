@@ -78,6 +78,8 @@ export const RealButton = ({
   title,
   children,
   onPress,
+  onPressIn,
+  onPressOut,
   variant = "primary",
   size = "lg",
   disabled,
@@ -90,6 +92,9 @@ export const RealButton = ({
   title?: string;
   children?: React.ReactNode;
   onPress?: () => void;
+  /** For hold-to-repeat (see useRepeatPress) */
+  onPressIn?: () => void;
+  onPressOut?: () => void;
   variant?: RealButtonVariant;
   size?: RealButtonSize;
   disabled?: boolean;
@@ -127,6 +132,8 @@ export const RealButton = ({
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
+      onPressIn={onPressIn}
+      onPressOut={onPressOut}
       className={className}
     >
       {({ pressed }) => {

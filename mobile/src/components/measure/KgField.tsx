@@ -4,11 +4,12 @@ import { KG_MAX, KG_MIN, parseKg, stepKg } from "../../measure/display";
 import { inputTextStyle } from "../calendar/addSheet/ColorSwatches";
 import { P } from "../P";
 import { RealButton } from "../ui/RealButton";
+import { useRepeatPress } from "../ui/StepButton";
 
 const STEP = 0.1;
 
 /**
- * A kg field with − / + (0.1 kg a tap). Typing reports the value as it goes, or null while it is
+ * A kg field with − / + (0.1 kg a tap, repeating while held). Typing reports the value as it goes, or null while it is
  * empty or out of range, so the caller can turn Save off.
  */
 export const KgField = ({
@@ -35,15 +36,13 @@ export const KgField = ({
     onChange(parseKg(t, min, max));
   };
   const step = (delta: number) => onChange(stepKg(value, delta, min, max));
+  // useRepeatPress reads step through a ref, so a held button steps from the latest value
+  const less = useRepeatPress(() => step(-STEP));
+  const more = useRepeatPress(() => step(STEP));
 
   return (
     <View className="flex-row items-center gap-2">
-      <RealButton
-        variant="neutral"
-        icon="remove"
-        accessibilityLabel="0.1 kg less"
-        onPress={() => step(-STEP)}
-      />
+      <RealButton variant="neutral" icon="remove" accessibilityLabel="0.1 kg less" {...less} />
       <View className="flex-1 h-[52px] flex-row items-center justify-center gap-1.5 rounded-[14px] bg-[#2c2c2b] px-4">
         <TextInput
           accessibilityLabel="Weight in kg"
@@ -62,12 +61,7 @@ export const KgField = ({
           kg
         </P>
       </View>
-      <RealButton
-        variant="neutral"
-        icon="add"
-        accessibilityLabel="0.1 kg more"
-        onPress={() => step(STEP)}
-      />
+      <RealButton variant="neutral" icon="add" accessibilityLabel="0.1 kg more" {...more} />
     </View>
   );
 };
