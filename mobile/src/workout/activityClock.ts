@@ -23,6 +23,16 @@ export const startClock = (workoutExerciseId: string, now: number): ActivityCloc
   pausedMs: 0,
 });
 
+/** "Forgot to start?": the minutes-ago choices before At… */
+export const STARTED_AGO_MIN = [10, 20, 30] as const;
+
+/** A time picked with At…, on today's date; never later than now */
+export const startAtTime = (picked: Date, now: number) => {
+  const at = new Date(now);
+  at.setHours(picked.getHours(), picked.getMinutes(), 0, 0);
+  return Math.min(at.getTime(), now);
+};
+
 export const pauseClock = (c: ActivityClock, now: number): ActivityClock =>
   c.pausedAt != null ? c : { ...c, pausedAt: now };
 

@@ -1,5 +1,6 @@
+import DateTimePicker from "@react-native-community/datetimepicker";
 import React, { useEffect, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 import type { SessionExercise } from "../../db/workoutSession";
 import { toDraft } from "../../db/workoutSession";
 import {
@@ -7,6 +8,8 @@ import {
   formatClock,
   formatDuration,
   formatStart,
+  STARTED_AGO_MIN,
+  startAtTime,
   type ActivityClock,
 } from "../../workout/activityClock";
 import { formatRun } from "../../workout/run";
@@ -20,7 +23,9 @@ const END_PINK = "#FF375F";
 
 /**
  * A duration or distance exercise's body on its card, in place of set rows: Start, then a running
- * clock with Pause and End, then the logged time (or run), which opens its editor.
+ * clock with Pause and End, then the logged time (or run), which opens its editor. Under Start,
+ * "Forgot to start?" opens start times in the past; picking one turns Start into
+ * "Start from 20:39".
  */
 export const ActivityPanel = ({
   we,
@@ -36,7 +41,8 @@ export const ActivityPanel = ({
   /** This exercise's clock while it runs */
   clock: ActivityClock | null;
   editable: boolean;
-  onStart: () => void;
+  /** `startedAt` when the start time was set by hand */
+  onStart: (startedAt?: number) => void;
   onPause: () => void;
   onResume: () => void;
   onEnd: () => void;
@@ -46,6 +52,10 @@ export const ActivityPanel = ({
   const name = we.exercise.name.toLowerCase();
   const logged = we.sets.find(s => !s.warmup && !s.skipped);
   const [now, setNow] = useState(Date.now);
+  const [forgotOpen, setForgotOpen] = useState(false);
+  /** The picked start: minutes ago, or a time from At… */
+  const [startPick, setStartPick] = useState<{ ago: number } | { at: number } | null>(null);
+  const [pickingTime, setPickingTime] = useState(false);
   const ticking = !!clock && clock.pausedAt == null;
   useEffect(() => {
     if (!ticking) return;
@@ -80,10 +90,79 @@ export const ActivityPanel = ({
 
   if (!editable) return null;
 
-  if (!clock)
+  if (!clock) {
+    // Minutes ago count back from the tap on Start, so a slow pick doesn't shift the time
+    const startedAt = (at: number) =>
+      startPick == null
+        ? undefined
+        : "ago" in startPick
+          ? at - startPick.ago * 60_000
+          : startPick.at;
+    const shownStart = startedAt(now);
     return (
-      <RealButton color={ACTIVITY_GREEN} icon="play" title={`Start ${name}`} onPress={onStart} />
+      <View className="gap-3">
+        <RealButton
+          color={ACTIVITY_GREEN}
+          icon="play"
+          title={shownStart != null ? `Start from ${formatStart(shownStart)}` : `Start ${name}`}
+          onPress={() => onStart(startedAt(Date.now()))}
+        />
+        <RealButton
+          variant="outline"
+          title="Forgot to start? Set the start time"
+          onPress={() => {
+            setNow(Date.now());
+            setForgotOpen(o => !o);
+          }}
+        />
+        {forgotOpen && (
+          <P className="text-[13px] text-[#a1a1a6] text-center -mb-1">
+            How long ago did you start?
+          </P>
+        )}
+        {forgotOpen && (
+          <View className="flex-row gap-2">
+            {STARTED_AGO_MIN.map(min => {
+              const on = startPick != null && "ago" in startPick && startPick.ago === min;
+              return (
+                <StartChip
+                  key={min}
+                  label={`${min} min`}
+                  a11y={`${min} minutes ago`}
+                  on={on}
+                  onPress={() => {
+                    setNow(Date.now());
+                    setStartPick(on ? null : { ago: min });
+                  }}
+                />
+              );
+            })}
+            <StartChip
+              label={startPick != null && "at" in startPick ? formatStart(startPick.at) : "At…"}
+              on={startPick != null && "at" in startPick}
+              onPress={() => setPickingTime(true)}
+            />
+          </View>
+        )}
+        {pickingTime && (
+          <DateTimePicker
+            value={new Date(shownStart ?? Date.now())}
+            mode="time"
+            is24Hour
+            display={Platform.OS === "ios" ? "spinner" : "default"}
+            themeVariant="dark"
+            onChange={(event, picked) => {
+              if (Platform.OS === "android") setPickingTime(false);
+              if (event.type === "set" && picked) {
+                setNow(Date.now());
+                setStartPick({ at: startAtTime(picked, Date.now()) });
+              }
+            }}
+          />
+        )}
+      </View>
     );
+  }
 
   const paused = clock.pausedAt != null;
   return (
@@ -132,3 +211,30 @@ export const GoingLabel = ({ paused = false }: { paused?: boolean }) => {
     </View>
   );
 };
+
+/** One start-time choice under "Forgot to start?"; blue when picked */
+const StartChip = ({
+  label,
+  a11y,
+  on,
+  onPress,
+}: {
+  label: string;
+  a11y?: string;
+  on: boolean;
+  onPress: () => void;
+}) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel={a11y ?? label}
+    accessibilityState={{ selected: on }}
+    onPress={onPress}
+    className={`flex-1 h-10 rounded-[10px] items-center justify-center active:opacity-70 ${
+      on ? "bg-[#0A84FF]" : "bg-[#2c2c2b]"
+    }`}
+  >
+    <P className="text-[13px] text-white" fontFamily="Rubik-SemiBold" numberOfLines={1}>
+      {label}
+    </P>
+  </Pressable>
+);

@@ -1549,9 +1549,9 @@ const Loaded = ({
 
   const handlers: CardHandlers = {
     onLocked: askSkipWarmup,
-    onActivityStart: whenOpen(we =>
+    onActivityStart: whenOpen((we, startedAt?: number) =>
       guard(() => {
-        const start = () => setActivityClock(startClock(we.id, Date.now()));
+        const start = () => setActivityClock(startClock(we.id, startedAt ?? Date.now()));
         if (!activityWe || !activityClock || activityWe.id === we.id) return start();
         // One clock at a time: the running one ends first
         const other = activityWe.exercise.name.toLowerCase();

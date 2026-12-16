@@ -8,7 +8,9 @@ import {
   loggedSeconds,
   pauseClock,
   resumeClock,
+  startAtTime,
   startClock,
+  STARTED_AGO_MIN,
 } from "../activityClock";
 
 const MIN = 60_000;
@@ -90,5 +92,23 @@ describe("formatDuration", () => {
     expect(formatDuration(45 * 60)).toBe("45 min");
     expect(formatDuration(60 * 60)).toBe("1 h");
     expect(formatDuration(72 * 60)).toBe("1 h 12 min");
+  });
+});
+
+describe("forgot to start", () => {
+  const now = new Date(2026, 11, 16, 21, 0).getTime();
+
+  it("offers 10, 20 and 30 minutes ago", () => {
+    expect(STARTED_AGO_MIN).toEqual([10, 20, 30]);
+  });
+
+  it("starts the clock at a picked time today, so it counts from then", () => {
+    const at = startAtTime(new Date(2026, 0, 1, 20, 35), now);
+    expect(formatStart(at)).toBe("20:35");
+    expect(elapsedSec(startClock("we", at), now)).toBe(25 * 60);
+  });
+
+  it("never starts in the future: a later time is now", () => {
+    expect(startAtTime(new Date(2026, 11, 16, 21, 30), now)).toBe(now);
   });
 });

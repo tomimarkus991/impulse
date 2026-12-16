@@ -133,8 +133,8 @@ export type CardHandlers = {
   onWarmupStep: (we: SessionExercise) => void;
   /** ✓ on a planned warm-up; `last` is the final one, before the first working set */
   onConfirmWarmup: (we: SessionExercise, draft: SetDraft, last: boolean) => void;
-  /** A duration or distance exercise's clock (see ActivityPanel) */
-  onActivityStart: (we: SessionExercise) => void;
+  /** A duration or distance exercise's clock (see ActivityPanel); `startedAt` when set by hand */
+  onActivityStart: (we: SessionExercise, startedAt?: number) => void;
   onActivityPause: (we: SessionExercise) => void;
   onActivityResume: (we: SessionExercise) => void;
   onActivityEnd: (we: SessionExercise) => void;
@@ -1663,7 +1663,7 @@ export const ExerciseCard = ({
                 we={activity}
                 clock={clock}
                 editable={editable}
-                onStart={() => handlers.onActivityStart(activity)}
+                onStart={startedAt => handlers.onActivityStart(activity, startedAt)}
                 onPause={() => handlers.onActivityPause(activity)}
                 onResume={() => handlers.onActivityResume(activity)}
                 onEnd={() => handlers.onActivityEnd(activity)}
