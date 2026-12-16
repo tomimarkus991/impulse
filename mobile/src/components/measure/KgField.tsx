@@ -5,6 +5,7 @@ import { inputTextStyle } from "../calendar/addSheet/ColorSwatches";
 import { P } from "../P";
 import { RealButton } from "../ui/RealButton";
 import { useRepeatPress } from "../ui/StepButton";
+import { useRevealOnFocus } from "./StepBody";
 
 const STEP = 0.1;
 
@@ -24,6 +25,7 @@ export const KgField = ({
   max?: number;
 }) => {
   const [text, setText] = useState(value?.toFixed(1) ?? "");
+  const reveal = useRevealOnFocus();
   // Steps (and a prefill arriving late) change the value from outside; half-typed text like
   // "78." already stands for that value, so it stays as typed
   useEffect(() => {
@@ -53,6 +55,7 @@ export const KgField = ({
           cursorColor="#fff"
           value={text}
           onChangeText={type}
+          onFocus={reveal}
           onEndEditing={() => setText(value?.toFixed(1) ?? "")}
           className="text-[22px] text-white text-center min-w-[64px]"
           style={[inputTextStyle, { fontFamily: "Rubik-Medium", fontVariant: ["tabular-nums"] }]}

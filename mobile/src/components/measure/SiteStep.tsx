@@ -7,7 +7,7 @@ import { inputTextStyle } from "../calendar/addSheet/ColorSwatches";
 import { P } from "../P";
 import { RealButton } from "../ui/RealButton";
 import { MeasureFigure } from "./MeasureFigure";
-import { StepBody } from "./StepBody";
+import { StepBody, useRevealOnFocus } from "./StepBody";
 
 const CM_MIN = 5;
 const CM_MAX = 250;
@@ -34,6 +34,7 @@ const CmField = ({
   onSubmit: () => void;
 }) => {
   const label = SIDE_LABEL[side];
+  const reveal = useRevealOnFocus();
   return (
     <View className="h-[52px] flex-row items-center gap-3 rounded-[14px] bg-[#2c2c2b] px-4">
       {label && (
@@ -54,6 +55,7 @@ const CmField = ({
         returnKeyType={hasNext ? "next" : "done"}
         submitBehavior={hasNext ? "submit" : "blurAndSubmit"}
         onSubmitEditing={onSubmit}
+        onFocus={reveal}
         className="flex-1 text-[22px] text-white"
         style={[inputTextStyle, { fontFamily: "Rubik-Medium", fontVariant: ["tabular-nums"] }]}
       />
