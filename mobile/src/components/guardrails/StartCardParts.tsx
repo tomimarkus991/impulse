@@ -5,6 +5,7 @@ import { fromYmd } from "../../workout/guardrails/history";
 import type { Watched } from "../../workout/guardrails/index";
 import { EASE_STEPS } from "../../workout/guardrails/types";
 import { P } from "../P";
+import { Icon } from "../ui/Icon";
 import { RealButton } from "../ui/RealButton";
 
 export type CardAction = {
@@ -253,7 +254,13 @@ export const PainStrip = ({
           key={h.date}
           top={painDay(h.date, now)}
           name={(h.exerciseId && names.get(h.exerciseId)) || "Logged"}
-          pill={<TagPill text={`${h.score}/10`} color={painScoreColor(h.score)} />}
+          pill={
+            <TagPill
+              text={`${h.score}/10`}
+              color={painScoreColor(h.score)}
+              icon={<Icon name="pain" size={14} accessibilityLabel="Pain" />}
+            />
+          }
         />
       ))}
     </Strip>
