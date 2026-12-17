@@ -104,7 +104,7 @@ export const OverrideSheet = ({
           </>
         )}
         <View className="gap-1 mt-2">
-          {w.fix && <RealButton title={insteadLabel(w)} onPress={once(onFix)} />}
+          {w.fix && <RealButton variant="success" title={insteadLabel(w)} onPress={once(onFix)} />}
           <Pressable
             accessibilityRole="button"
             onPress={once(() => {

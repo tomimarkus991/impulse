@@ -78,7 +78,7 @@ export const WarningTopCard = ({
         <P className="text-[15px] text-[#a1a1a6] mt-2">{activeLine(w)}</P>
       ) : (
         <View className="gap-1 mt-2">
-          {label && <RealButton title={label} onPress={onFix} />}
+          {label && <RealButton variant="success" title={label} onPress={onFix} />}
           <Pressable
             accessibilityRole="button"
             onPress={onDismiss}
