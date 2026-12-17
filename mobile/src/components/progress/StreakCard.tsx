@@ -8,7 +8,7 @@ import {
   useFont,
   vec,
 } from "@shopify/react-native-skia";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import {
   Easing,
@@ -165,21 +165,19 @@ export const StreakCard = ({
 }) => {
   const [width, setWidth] = useState(0);
   const reduceMotion = useReducedMotion();
-  const { current, longest, longestFrom, longestTo } = weekStreaks(
-    workoutStarts,
-    now,
-    STREAK_MIN,
-    illness,
-    away
-  );
-  const counts = weekCounts(workoutStarts, now, WEEKS);
-  const ill = illWeeks(illness);
-  const trips = away ? awayWeeks(away) : new Set<string>();
-  const firstWeek = subWeeks(startOfWeek(now, { weekStartsOn: 1 }), WEEKS - 1);
-  const paused = counts.map((_, i) => {
-    const week = fmt(addDays(firstWeek, i * 7), "yyyy-MM-dd");
-    return ill.has(week) || trips.has(week);
-  });
+  // Once per data change: the render after onLayout measures the width only
+  const { current, longest, longestFrom, longestTo, counts, paused } = useMemo(() => {
+    const streaks = weekStreaks(workoutStarts, now, STREAK_MIN, illness, away);
+    const counts = weekCounts(workoutStarts, now, WEEKS);
+    const ill = illWeeks(illness);
+    const trips = away ? awayWeeks(away) : new Set<string>();
+    const firstWeek = subWeeks(startOfWeek(now, { weekStartsOn: 1 }), WEEKS - 1);
+    const paused = counts.map((_, i) => {
+      const week = fmt(addDays(firstWeek, i * 7), "yyyy-MM-dd");
+      return ill.has(week) || trips.has(week);
+    });
+    return { ...streaks, counts, paused };
+  }, [workoutStarts, now, illness, away]);
   const thisWeek = counts[counts.length - 1];
   const record = current > 0 && current >= longest;
 

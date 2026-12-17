@@ -1,5 +1,5 @@
 import { Icon } from "../ui/Icon";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Pressable, TextInput, useWindowDimensions, View } from "react-native";
 import { scoredMatches } from "../../workout/exerciseSearch";
 import { bestText, headlineBest, when } from "../../workout/progress/format";
@@ -9,6 +9,21 @@ import { P } from "../P";
 import { Chevron, Label } from "./parts";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+/** Rows drawn on the first frame: more than a screenful below the cards above */
+export const FIRST_ROWS = 15;
+/** Rows added each frame after, so the tab answers taps between batches */
+export const ROWS_PER_FRAME = 20;
+
+/** How many of `total` rows to draw: FIRST_ROWS at first, ROWS_PER_FRAME more each frame */
+const useGrowingCount = (total: number) => {
+  const [count, setCount] = useState(FIRST_ROWS);
+  useEffect(() => {
+    if (count >= total) return;
+    const id = requestAnimationFrame(() => setCount(c => c + ROWS_PER_FRAME));
+    return () => cancelAnimationFrame(id);
+  }, [count, total]);
+  return count;
+};
 
 /** Every exercise with a working set, last trained first, with a search field. */
 export const ExerciseList = ({
@@ -42,6 +57,9 @@ export const ExerciseList = ({
         y.item.b.lastTrained.localeCompare(x.item.b.lastTrained)
     )
     .map(s => s.item);
+  // A search gets every match at once; the full list grows in over a few frames
+  const shown = useGrowingCount(rows.length);
+  const visible = query.trim() ? rows : rows.slice(0, shown);
 
   return (
     // While searching, the list keeps a screen of height, so few results don't pull the field down
@@ -67,7 +85,7 @@ export const ExerciseList = ({
           <Icon name="search" size={17} color="#8e8e93" />
         </View>
       </View>
-      {rows.map(({ exercise, b }) => {
+      {visible.map(({ exercise, b }) => {
         const kind = headlineBest(b);
         const last = when(b.lastTrained, now);
         const recentPr = b.lastPrAt != null && now.getTime() - Date.parse(b.lastPrAt) < WEEK_MS;
