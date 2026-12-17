@@ -4,12 +4,12 @@
     {
       "id": 0,
       "subject": "Task 1: Section, finish time and previous best",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": 1,
       "subject": "Task 2: Main lifts",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         0
       ]
@@ -17,7 +17,7 @@
     {
       "id": 2,
       "subject": "Task 3: Unseen PR rules",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         0,
         1
@@ -26,7 +26,7 @@
     {
       "id": 3,
       "subject": "Task 4: Tab dot and shared New PR state",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         2
       ]
@@ -34,17 +34,17 @@
     {
       "id": 4,
       "subject": "Task 5: Graph icon, bodyweight row, + sheet",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": 5,
       "subject": "Task 6: Weight ranges and lines",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": 6,
       "subject": "Task 7: Weight chart and weight screen",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         5
       ]
@@ -52,7 +52,7 @@
     {
       "id": 7,
       "subject": "Task 8: One Watch out card",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         4
       ]
@@ -60,22 +60,22 @@
     {
       "id": 8,
       "subject": "Task 9: Push / pull inside the week card",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": 9,
       "subject": "Task 10: Add a result from the exercise page",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": 10,
       "subject": "Task 11: Training by year screen",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": 11,
       "subject": "Task 12: New PR card and main-lift records",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         3,
         1
@@ -84,7 +84,7 @@
     {
       "id": 12,
       "subject": "Task 13: Reassemble the Progress tab",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         3,
         4,
@@ -98,11 +98,11 @@
     {
       "id": 13,
       "subject": "Task 14: Verify on the phone, then one review",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         12
       ]
     }
   ],
-  "lastUpdated": "2026-12-16T21:16:06.076951"
+  "lastUpdated": "2026-12-17T09:41:12.511191+00:00"
 }
