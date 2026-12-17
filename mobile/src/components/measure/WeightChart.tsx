@@ -27,6 +27,8 @@ const TOP = 10;
 const BOTTOM = 20;
 const GUTTER = 30;
 const SIDE = 6;
+/** About the widest x-axis label, "Dec 2026" at 10 px */
+const LABEL_W = 48;
 
 /** The weight screen's top (spec 1.3): latest weight, change over the range, range row, chart */
 export const WeightChart = ({
@@ -158,7 +160,7 @@ export const WeightChart = ({
                   cy={y(p.kg)}
                   r={i === held ? 4 : 1.8}
                   fill={BLUE}
-                  opacity={i === held ? 1 : 0.35}
+                  opacity={i === held ? 1 : 0.7}
                 />
               ))}
               {line.length > 1 && (
@@ -178,17 +180,22 @@ export const WeightChart = ({
                   fill={BLUE}
                 />
               )}
-              {(t1 > t0 ? dateTicks(t0, t1) : []).map(t => (
-                <SvgText
-                  key={t.t}
-                  x={Math.min(x(t.t), width - 40)}
-                  y={H - 4}
-                  fill="#6b6b6e"
-                  fontSize={10}
-                >
-                  {t.label}
-                </SvgText>
-              ))}
+              {(t1 > t0 ? dateTicks(t0, t1) : []).map(t => {
+                // A label near the right edge ends there rather than running past it
+                const edge = x(t.t) > width - LABEL_W;
+                return (
+                  <SvgText
+                    key={t.t}
+                    x={edge ? width : x(t.t)}
+                    y={H - 4}
+                    fill="#6b6b6e"
+                    fontSize={10}
+                    textAnchor={edge ? "end" : "start"}
+                  >
+                    {t.label}
+                  </SvgText>
+                );
+              })}
             </Svg>
           </View>
         </GestureDetector>
