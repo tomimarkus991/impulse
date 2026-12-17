@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { records } from "../records";
+import { records, sharedRecords } from "../records";
 import type { BandInfo, ProgressSet } from "../types";
 import type { SegmentDraft } from "../../types";
 
@@ -171,5 +171,18 @@ describe("records", () => {
       START
     );
     expect(events[0].finishedAt).toBe("2025-03-08T09:10:00.000Z");
+  });
+});
+
+describe("sharedRecords", () => {
+  const equipment: BandInfo[] = [];
+  it("reuses the result for the same loaded arrays and recomputes for new ones", () => {
+    const sets = [set("2025-12-01", [{ reps: 5, loadKg: 10 }])];
+    const a = sharedRecords(sets, equipment, null);
+    expect(sharedRecords(sets, equipment, null)).toBe(a);
+    expect(a).toEqual(records(sets, new Map(), null));
+    const more = [...sets, set("2025-12-03", [{ reps: 5, loadKg: 12 }])];
+    expect(sharedRecords(more, equipment, null)).not.toBe(a);
+    expect(sharedRecords(more, equipment, "2025-12-01")).toEqual(records(more, new Map(), "2025-12-01"));
   });
 });

@@ -12,7 +12,7 @@ import {
 } from "../db/historyCache";
 import type { ExerciseKind, LoadStyle } from "../db/types";
 import type { Outcome } from "../workout/progress/chart";
-import { records } from "../workout/progress/records";
+import { sharedRecords } from "../workout/progress/records";
 import { fillBodyweight } from "../workout/progress/strength";
 import type { BandInfo, ProgressExercise, ProgressSet } from "../workout/progress/types";
 import type { TimerCredit } from "../workout/progress/timerCredits";
@@ -20,6 +20,9 @@ import { weeklyVolume } from "../workout/progress/weeklyVolume";
 
 type Raw = {
   sets: ProgressSet[];
+  /** The sets and equipment as loaded, for the records shared with the tab bar's New PR state */
+  loadedSets: ProgressSet[];
+  equipment: readonly BandInfo[];
   /** Timer runs that count toward the weekly volume without sets */
   credits: TimerCredit[];
   exercises: Map<string, ProgressExercise>;
@@ -64,6 +67,8 @@ export const useProgress = () => {
           loaded;
         setRaw({
           sets: fillBodyweight(sets),
+          loadedSets: sets,
+          equipment,
           credits,
           exercises: new Map(
             exercises.map(e => [
@@ -101,7 +106,7 @@ export const useProgress = () => {
 
   const computed = useMemo(() => {
     if (!raw) return null;
-    const { events, best } = records(raw.sets, raw.bands, raw.firstWorkoutAt);
+    const { events, best } = sharedRecords(raw.loadedSets, raw.equipment, raw.firstWorkoutAt);
     const volume = weeklyVolume(raw.sets, raw.exercises, new Date(), raw.credits);
     const bandNames = new Map([...raw.bands.values()].map(b => [b.id, b.name]));
     return { ...raw, events, best, volume, bandNames };

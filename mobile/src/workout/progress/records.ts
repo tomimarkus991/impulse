@@ -85,7 +85,10 @@ export const records = (
     const tops: Record<PrKind, Item | null> = {
       load: top(x => x.v.kg, more),
       reps: top(x => x.v.reps, more),
-      band: top(x => x.v.assist, (a, b) => a < b),
+      band: top(
+        x => x.v.assist,
+        (a, b) => a < b
+      ),
       hold: top(x => x.v.seconds, more),
     };
 
@@ -162,4 +165,38 @@ export const records = (
     }
   }
   return { events: events.reverse(), best };
+};
+
+let shared: {
+  sets: ProgressSet[];
+  equipment: readonly BandInfo[];
+  firstWorkoutAt: string | null;
+  result: ReturnType<typeof records>;
+} | null = null;
+
+/**
+ * records() over the cached history loads, computed once per new load and shared by the tab bar's
+ * New PR state and the Progress tab: the same arrays back give the same result without a rerun.
+ * Bodyweight doesn't count toward any record, so the sets can be as loaded (not filled).
+ */
+export const sharedRecords = (
+  sets: ProgressSet[],
+  equipment: readonly BandInfo[],
+  firstWorkoutAt: string | null
+) => {
+  if (
+    shared &&
+    shared.sets === sets &&
+    shared.equipment === equipment &&
+    shared.firstWorkoutAt === firstWorkoutAt
+  )
+    return shared.result;
+  const bands = new Map<string, BandInfo>(
+    equipment.map(b => [
+      b.id,
+      { id: b.id, name: b.name, assistKg: b.assistKg, strength: b.strength },
+    ])
+  );
+  shared = { sets, equipment, firstWorkoutAt, result: records(sets, bands, firstWorkoutAt) };
+  return shared.result;
 };

@@ -18,10 +18,10 @@ import {
 } from "../settings/prSeen";
 import { mainLifts } from "../workout/progress/mainLifts";
 import { newPrState, type NewPrCardData } from "../workout/progress/newPr";
-import { records } from "../workout/progress/records";
+import { sharedRecords } from "../workout/progress/records";
 import type { BandInfo, ProgressSet } from "../workout/progress/types";
 
-type Raw = { sets: ProgressSet[]; bands: Map<string, BandInfo>; firstWorkoutAt: string | null };
+type Raw = { sets: ProgressSet[]; equipment: readonly BandInfo[]; firstWorkoutAt: string | null };
 
 export type NewPr = {
   dot: boolean;
@@ -51,12 +51,7 @@ export const useNewPr = (): NewPr => {
         const [sets, equipment, firstWorkoutAt] = loaded;
         setRaw({
           sets,
-          bands: new Map(
-            equipment.map(b => [
-              b.id,
-              { id: b.id, name: b.name, assistKg: b.assistKg, strength: b.strength },
-            ])
-          ),
+          equipment,
           firstWorkoutAt,
         });
       })
@@ -77,11 +72,19 @@ export const useNewPr = (): NewPr => {
     setSeenAt(now);
   }, [seenAt]);
 
+  // Only new data recomputes the records: seeing the tab or ✕ changes seenAt and dismissed alone
+  const history = useMemo(
+    () =>
+      raw && {
+        events: sharedRecords(raw.sets, raw.equipment, raw.firstWorkoutAt).events,
+        main: mainLifts(raw.sets),
+      },
+    [raw]
+  );
   const state = useMemo(() => {
-    if (!raw) return { dot: false, card: null };
-    const { events } = records(raw.sets, raw.bands, raw.firstWorkoutAt);
-    return newPrState({ events, sets: raw.sets, main: mainLifts(raw.sets), seenAt, dismissed });
-  }, [raw, seenAt, dismissed]);
+    if (!raw || !history) return { dot: false, card: null };
+    return newPrState({ ...history, sets: raw.sets, seenAt, dismissed });
+  }, [raw, history, seenAt, dismissed]);
 
   const markSeen = useCallback(() => {
     const now = new Date().toISOString();
