@@ -48,17 +48,35 @@ export const painWarnings = (input: GuardrailInput, { carryOngoing = true } = {}
   const regions = [...new Set(felt.map(regionOf))];
   return regions.flatMap((region): Warning[] => {
     const mine = (rows: PainRow[]) => rows.filter(r => regionOf(r) === region);
+    const history = lastPains(mine(felt), today);
     const red = redWarning(input, region, sessionsBy.get(region) ?? [], mine(live), carryOngoing);
-    if (red) return [red];
+    if (red) return [{ ...red, history }];
     const ongoing = carryOngoing
       ? mine(live).filter(r => r.ongoing && r.score > 0 && r.date <= today)
       : [];
-    if (ongoing.length) return [soreWarning(region, ongoing)];
+    if (ongoing.length) return [{ ...soreWarning(region, ongoing), history }];
     const old = mine(felt).filter(
       r => r.score > 0 && r.date <= today && r.date >= ymd(subDays(input.now, OLD_PAIN_DAYS))
     );
-    return worthAsking(old) ? [oldWarning(region, old)] : [];
+    return worthAsking(old) ? [{ ...oldWarning(region, old), history }] : [];
   });
+};
+
+/** A start card's pain strip: the last 3 days the spot hurt up to today, oldest first */
+export const lastPains = (rows: PainRow[], today: string): NonNullable<Warning["history"]> => {
+  const days = new Map<string, { date: string; score: number; exerciseId: string | null }>();
+  for (const r of rows) {
+    if (r.score <= 0 || r.date > today) continue;
+    const d = days.get(r.date);
+    if (!d || r.score > d.score)
+      days.set(r.date, {
+        date: r.date,
+        score: r.score,
+        exerciseId: r.exerciseId ?? d?.exerciseId ?? null,
+      });
+    else if (!d.exerciseId && r.exerciseId) d.exerciseId = r.exerciseId;
+  }
+  return [...days.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-3);
 };
 
 const byDate = (a: PainRow, b: PainRow) => a.date.localeCompare(b.date);

@@ -7,7 +7,8 @@ const PUSH = ["vertical_push", "horizontal_push"];
 const PULL = ["vertical_pull", "horizontal_pull"];
 const monday = (d: Date) => startOfWeek(d, { weekStartsOn: 1 });
 
-export type PatternRow = { pattern: string; thisWeek: number; avg: number };
+/** `weeks`: the 4 full weeks before, oldest first, whose mean is `avg` */
+export type PatternRow = { pattern: string; thisWeek: number; avg: number; weeks: number[] };
 
 /**
  * The working sets per pattern in the week holding `now` (this week, or an earlier one paged back
@@ -23,11 +24,15 @@ export const weeklyVolume = (
   const thisStart = monday(now).getTime();
   const nextStart = addWeeks(monday(now), 1).getTime();
   const fourBack = addWeeks(monday(now), -4).getTime();
-  const counts = new Map<string, { thisWeek: number; before: number }>();
+  const starts = [-4, -3, -2, -1].map(n => addWeeks(monday(now), n).getTime());
+  const counts = new Map<string, { thisWeek: number; before: number; weeks: number[] }>();
   const add = (pattern: string, t: number, weight: number) => {
-    const c = counts.get(pattern) ?? { thisWeek: 0, before: 0 };
+    const c = counts.get(pattern) ?? { thisWeek: 0, before: 0, weeks: [0, 0, 0, 0] };
     if (t >= thisStart) c.thisWeek += weight;
-    else c.before += weight;
+    else {
+      c.before += weight;
+      c.weeks[starts.findLastIndex(s => t >= s)] += weight;
+    }
     counts.set(pattern, c);
   };
   for (const s of sets) {
@@ -46,7 +51,7 @@ export const weeklyVolume = (
   }
   const rows: PatternRow[] = PATTERNS.flatMap(p => {
     const c = counts.get(p);
-    return c ? [{ pattern: p, thisWeek: c.thisWeek, avg: c.before / 4 }] : [];
+    return c ? [{ pattern: p, thisWeek: c.thisWeek, avg: c.before / 4, weeks: c.weeks }] : [];
   });
   const sum = (ps: string[]) => ps.reduce((n, p) => n + (counts.get(p)?.thisWeek ?? 0), 0);
   return { rows, push: sum(PUSH), pull: sum(PULL) };

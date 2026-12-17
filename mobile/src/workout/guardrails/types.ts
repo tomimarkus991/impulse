@@ -102,6 +102,17 @@ export type Warning = {
   here?: string[];
   /** Running on empty only: the low workouts that set it off, oldest first */
   runs?: { workoutId: string; startedAt: string; readiness: number | null; rpe: number | null }[];
+  /** Volume only: the pattern's sets in the 4 weeks before (oldest first) and this week */
+  weeks?: { before: number[]; thisWeek: number };
+  /** Pain only: its last 3 pain days, oldest first, with the worst score and an exercise it hurt on */
+  history?: { date: string; score: number; exerciseId: string | null }[];
+  /** Massage only: its type and intensity (1–5), the areas and when */
+  massage?: {
+    type: string | null;
+    intensity: number | null;
+    areas: string;
+    when: "today" | "yesterday";
+  };
 };
 
 /** A guardrail_action row, parsed */

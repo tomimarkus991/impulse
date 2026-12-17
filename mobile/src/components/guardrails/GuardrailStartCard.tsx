@@ -1,65 +1,68 @@
 import React from "react";
 import { View } from "react-native";
-import {
-  cardWhy,
-  EASE_INSTEAD,
-  fixChips,
-  fixLabel,
-  keepLabel,
-  painSource,
-} from "../../workout/guardrails/copy";
+import { cardTitle, cardWhy, fixButton, fixChips, keepLabel } from "../../workout/guardrails/copy";
 import type { Watched } from "../../workout/guardrails/index";
 import { P } from "../P";
-import { RealButton } from "../ui/RealButton";
 import { SEVERITY_COLOR } from "./colors";
+import {
+  EaseInStrip,
+  MassageStrip,
+  PainStrip,
+  StartCardShell,
+  VolumeBars,
+  WeekRun,
+  type CardAction,
+} from "./StartCardParts";
 
 /**
- * A warning at the start of a workout (spec 1.3): its title and why in short, a blue fix button
- * and a grey keep button that opens the override sheet. A pain card also shows its score and
- * where it came from, chips for every exercise the fix touches (`easier`: an exercise's easier
- * ladder step, for an ease back in), and, on a skip, "Ease them back in instead" (`onEase`).
+ * A warning at the start of a workout (spec 1.3), in the shared start card: the fact, why in one
+ * sentence, a strip of the user's own numbers for its rule, the green fix with what it does, and
+ * a quiet keep link that opens the override sheet. A pain card also shows chips for every
+ * exercise the fix touches (`easier`: an exercise's easier ladder step, for an ease back in), and
+ * on a skip a grey "Ease back in" beside it (`ease`, the same exercises eased back in).
  */
 export const GuardrailStartCard = ({
   warning: w,
   names,
   easier,
+  now,
   onFix,
-  onEase,
+  ease,
   onKeep,
 }: {
   warning: Watched;
   names: Map<string, string>;
   easier: Map<string, string>;
+  now: Date;
   onFix: () => void;
-  onEase?: () => void;
+  ease?: { warning: Watched; onPress: () => void };
   onKeep: () => void;
 }) => {
-  const label = fixLabel(w, names, true);
   const color = SEVERITY_COLOR[w.severity];
-  const pain = w.rule === "pain";
-  const source = pain ? painSource(w, names) : null;
-  const chips = pain ? fixChips(w, names, easier) : [];
+  const fix = fixButton(w, names);
+  const easeFix = ease ? fixButton(ease.warning, names) : null;
+  const chips = w.rule === "pain" ? fixChips(w, names, easier) : [];
+  // Easing back in is the kinder choice: it is the green one, the skip beside it grey
+  const actions: CardAction[] = [
+    ...(easeFix && ease ? [{ ...easeFix, onPress: ease.onPress, main: true }] : []),
+    ...(fix ? [{ ...fix, onPress: onFix, main: !easeFix }] : []),
+  ];
   return (
-    <View
-      className="rounded-[18px] bg-[#222221] p-3 gap-1.5"
-      style={{ borderLeftWidth: 3, borderLeftColor: color }}
+    <StartCardShell
+      color={color}
+      title={cardTitle(w)}
+      text={cardWhy(w, names)}
+      actions={actions}
+      keep={keepLabel(w)}
+      onKeep={onKeep}
     >
-      <P className="text-[16px]" fontFamily="Rubik-SemiBold">
-        {w.title}
-      </P>
-      {pain && w.level > 0 && (
-        <View className="flex-row items-center gap-2">
-          <View className="rounded-lg px-1.5 py-0.5" style={{ backgroundColor: `${color}33` }}>
-            <P className="text-[13px]" fontFamily="Rubik-SemiBold" style={{ color }}>
-              {`${w.level}/10`}
-            </P>
-          </View>
-          {source && <P className="flex-1 text-[14px] text-[#e5e5ea]">{source}</P>}
-        </View>
-      )}
-      <P className="text-[14px] text-[#a1a1a6]">{cardWhy(w, names)}</P>
+      {w.rule === "rampUp" && <EaseInStrip w={w} color={color} />}
+      {w.rule === "volume" && <VolumeBars w={w} color={color} />}
+      {w.rule === "deload" && <WeekRun weeks={w.level} color={color} />}
+      {w.rule === "pain" && <PainStrip w={w} names={names} now={now} />}
+      {w.rule === "massage" && <MassageStrip w={w} color={color} count={w.here?.length ?? 0} />}
       {chips.length > 0 && (
-        <View className="flex-row flex-wrap gap-1.5 mt-0.5">
+        <View className="flex-row flex-wrap gap-1.5 mb-1">
           {chips.map(c => (
             <View key={c} className="rounded-lg border border-[#3a3a39] bg-[#2c2c2b] px-2 py-1">
               <P className="text-[13px] text-[#e5e5ea]">{c}</P>
@@ -67,13 +70,6 @@ export const GuardrailStartCard = ({
           ))}
         </View>
       )}
-      <View className="gap-2 mt-1.5">
-        {label && <RealButton size="pill" title={label} onPress={onFix} />}
-        {onEase && (
-          <RealButton size="pill" variant="neutral" title={EASE_INSTEAD} onPress={onEase} />
-        )}
-        <RealButton size="pill" variant="neutral" title={keepLabel(w)} onPress={onKeep} />
-      </View>
-    </View>
+    </StartCardShell>
   );
 };

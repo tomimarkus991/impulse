@@ -38,6 +38,7 @@ export const volumeWarnings = ({ sets, exercises, outcomes, now }: GuardrailInpu
         title: `${label} up ${pct}%`,
         reason: `${r.thisWeek} sets this week, average ${Math.round(r.avg)}`,
         level: pct,
+        weeks: { before: r.weeks, thisWeek: r.thisWeek },
         // avg × 11 / 10, not avg × 1.1: 10 × 1.1 is 11.000000000000002 and would ceil to 12
         fix: {
           kind: "cap",

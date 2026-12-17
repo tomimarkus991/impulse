@@ -32,6 +32,10 @@ describe("weeklyVolume", () => {
     const v = weeklyVolume([set("pull", 2025, 12, 2), set("pull", 2025, 12, 9)], exercises, new Date(2025, 11, 3, 12));
     expect(v.rows[0]).toMatchObject({ pattern: "vertical_pull", thisWeek: 1, avg: 0 });
   });
+  it("splits the 4 weeks before into each week's sets, oldest first", () => {
+    const sets = [set("pull", 2025, 11, 10), set("pull", 2025, 11, 16), set("pull", 2025, 11, 26), set("pull", 2025, 12, 1), set("pull", 2025, 12, 7)];
+    expect(weeklyVolume(sets, exercises, NOW).rows[0].weeks).toEqual([2, 0, 1, 2]);
+  });
   it("ignores weeks older than the 4", () => {
     expect(weeklyVolume([set("pull", 2025, 11, 3)], exercises, NOW).rows).toEqual([]);
   });

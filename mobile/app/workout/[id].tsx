@@ -1947,15 +1947,30 @@ const Loaded = ({
                       warning={w}
                       names={guardrails.data!.names}
                       easier={easier}
+                      now={new Date()}
                       onFix={() => fixNow(w)}
-                      onEase={(() => {
+                      ease={(() => {
                         const ease = easeInstead(w);
-                        return ease ? () => fixNow(ease) : undefined;
+                        return ease ? { warning: ease, onPress: () => fixNow(ease) } : undefined;
                       })()}
                       onKeep={() => setOverriding(w)}
                     />
                   )
                 )}
+              </View>
+            )}
+            {sore.length > 0 && (
+              <View className="gap-3 mb-4">
+                {sore.map(spot => (
+                  <SpotWarmupCard
+                    key={spot.warmup.key}
+                    spot={spot}
+                    ago={soreAgo(spot, body!.now)}
+                    exerciseById={exerciseById}
+                    onAdd={() => addReady(`${spot.warmup.label} drills`, spot.warmup.drills)}
+                    onHide={() => spotHidden.hide(spot.warmup.key)}
+                  />
+                ))}
               </View>
             )}
             {showReadiness(workout, {
@@ -2020,9 +2035,7 @@ const Loaded = ({
               const header = members[0].section !== lastSection ? members[0].section : null;
               // The ready warm-up closes the Warm-up section: right before the first other card
               const readyHere =
-                (showReady || showReadyIn || sore.length > 0) &&
-                members[0].section !== "warmup" &&
-                !readyShown;
+                (showReady || showReadyIn) && members[0].section !== "warmup" && !readyShown;
               const noWarmupSection = readyHere && lastSection === null;
               if (readyHere) readyShown = true;
               lastSection = members[0].section;
@@ -2039,19 +2052,6 @@ const Loaded = ({
                           {SECTION_LABEL.warmup}
                         </P>
                       )}
-                      {sore.map(spot => (
-                        <View key={spot.warmup.key} className="pb-3">
-                          <SpotWarmupCard
-                            spot={spot}
-                            ago={soreAgo(spot, body!.now)}
-                            exerciseById={exerciseById}
-                            onAdd={() =>
-                              addReady(`${spot.warmup.label} drills`, spot.warmup.drills)
-                            }
-                            onHide={() => spotHidden.hide(spot.warmup.key)}
-                          />
-                        </View>
-                      ))}
                       {showReady ? (
                         <ReadyWarmupCard
                           warmup={ready}

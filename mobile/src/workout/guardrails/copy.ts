@@ -10,7 +10,7 @@ import { easeSpotPct } from "./easeSpot";
 import { fromYmd } from "./history";
 import { onDay } from "./planDays";
 import { firstSentence } from "./startCards";
-import type { Rule } from "./types";
+import { EASE_STEPS, type Rule } from "./types";
 
 /** The part of a reason before " over your last 3 …": "3 → 4 → 6", "Readiness 2, 1, 2" */
 const lead = (reason: string) => reason.split(" over ")[0];
@@ -277,4 +277,57 @@ export const stateLabel = (w: Watched): string | null => {
   const kind = w.action?.fix?.kind;
   if (kind === "easeSpot") return "Easing back in";
   return kind === "easeIn" ? "Easing in" : kind === "deload" ? "Deload" : "Lighter";
+};
+
+/** A workout-start card's title: short, the fact itself ("Knee hurt 7/10", "Pull sets up 50% this week") */
+export const cardTitle = (w: Watched): string => {
+  switch (w.rule) {
+    case "pain":
+      if (w.title.endsWith("rising")) return w.title;
+      if (w.severity === "red") return `${w.subject} hurt ${w.level}/10`;
+      return w.startOnly ? `${w.subject} hurt before` : `${w.subject} still sore`;
+    case "massage":
+      return w.title.split(" · ")[0];
+    case "volume":
+      return `${w.subject} sets up ${w.level}% this week`;
+    case "deload":
+      return `${w.level} weeks without a lighter week`;
+    default:
+      return w.title;
+  }
+};
+
+/** A start card's green button and the line under it saying what it does; null with no fix */
+export const fixButton = (
+  w: Watched,
+  names: Map<string, string>
+): { label: string; effect: string } | null => {
+  const fix = w.fix;
+  if (!fix) return null;
+  switch (fix.kind) {
+    case "cap": {
+      const label = (PATTERN_LABEL[fix.pattern as Pattern] ?? fix.pattern).toLowerCase();
+      return fix.maxSets > 0
+        ? { label: "Cap sets", effect: `${sets(fix.maxSets)} of ${label} left this week` }
+        : { label: "Cut sets", effect: `1 set per ${label} exercise today` };
+    }
+    case "easeIn": {
+      const p = EASE_STEPS[fix.step] ?? 1;
+      const left = EASE_STEPS.length - fix.step + 1;
+      return {
+        label: "Ease in",
+        effect: `${Math.round(p * 100)}% load today, full in ${left} workouts`,
+      };
+    }
+    case "deload":
+      return { label: "Deload this week", effect: "Half the sets for a week" };
+    case "lighter":
+      return { label: "Go lighter", effect: "Fewer sets today" };
+    case "skip":
+      return { label: "Skip them", effect: "Left out today" };
+    case "easeSpot":
+      return { label: "Ease back in", effect: "Easier versions, full in 3 workouts" };
+    case "addBack":
+      return { label: "Add it", effect: fixLabel(w, names, true) ?? "" };
+  }
 };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { painWarnings } from "../pain";
+import { lastPains, painWarnings } from "../pain";
 import type { GuardrailInput, PainRow } from "../types";
 
 const NOW = new Date(2025, 11, 10, 18); // Wed 10 Dec
@@ -56,6 +56,11 @@ describe("painWarnings", () => {
       spot: SPOT,
       painFix: "skip",
       source: { exerciseIds: ["pull", "row"], log: null },
+      history: [
+        { date: "2025-12-01", score: 3, exerciseId: "pull" },
+        { date: "2025-12-04", score: 4, exerciseId: "pull" },
+        { date: "2025-12-08", score: 6, exerciseId: "pull" },
+      ],
     });
   });
 
@@ -282,6 +287,7 @@ describe("sore and old pain", () => {
       spot: traps,
       painFix: "skip",
       source: { exerciseIds: [], log: { cause: "slept", since: "2025-11-04" } },
+      history: [{ date: "2025-11-04", score: 3, exerciseId: null }],
     });
   });
 
@@ -327,6 +333,10 @@ describe("sore and old pain", () => {
       startOnly: true,
       painFix: "easeSpot",
       source: { exerciseIds: ["shrug"], log: null },
+      history: [
+        { date: "2025-09-01", score: 5, exerciseId: "shrug" },
+        { date: "2025-10-02", score: 4, exerciseId: null },
+      ],
     });
   });
 
@@ -376,5 +386,31 @@ describe("sore and old pain", () => {
       ])
     );
     expect(ws.map(w => [w.key, w.severity])).toEqual([["pain:traps", "red"]]);
+  });
+});
+
+describe("lastPains", () => {
+  const p = (date: string, score: number, exerciseId: string | null) =>
+    ({ date, score, exerciseId, kind: "muscle", part: "traps", side: null }) as PainRow;
+  it("keeps the last 3 pain days up to today, each with its worst score", () => {
+    expect(
+      lastPains(
+        [
+          p("2025-12-01", 2, "a"),
+          p("2025-12-03", 3, null),
+          p("2025-12-03", 5, null),
+          p("2025-12-03", 1, "b"),
+          p("2025-12-05", 0, "c"),
+          p("2025-12-06", 4, "c"),
+          p("2025-12-08", 6, "d"),
+          p("2025-12-20", 7, "e"),
+        ],
+        "2025-12-10"
+      )
+    ).toEqual([
+      { date: "2025-12-03", score: 5, exerciseId: "b" },
+      { date: "2025-12-06", score: 4, exerciseId: "c" },
+      { date: "2025-12-08", score: 6, exerciseId: "d" },
+    ]);
   });
 });

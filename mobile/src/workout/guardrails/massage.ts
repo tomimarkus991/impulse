@@ -60,6 +60,7 @@ export const massageWarnings = (input: GuardrailInput): Warning[] => {
         .filter(Boolean)
         .join(" · "),
       level: intensity ?? 0,
+      massage: { type, intensity, areas: areasText(rows, regions), when },
       fix: { kind: "skip", exerciseIds: [], spot },
       spot,
       regions,

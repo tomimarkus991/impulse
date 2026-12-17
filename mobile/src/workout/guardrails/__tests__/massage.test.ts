@@ -69,6 +69,12 @@ describe("massageWarnings", () => {
         spot: { kind: "muscle", part: "traps", side: null },
         regions: ["traps", "upper_back"],
         startOnly: true,
+        massage: {
+          type: "deep_tissue",
+          intensity: 3,
+          areas: "traps, upper back",
+          when: "yesterday",
+        },
       },
     ]);
   });
