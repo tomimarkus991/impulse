@@ -63,4 +63,10 @@ describe("newPrState", () => {
     const sets = [...base.sets, appSet("w3", "2025-03-10T08:00:00.000Z")];
     expect(newPrState({ ...base, sets, seenAt: null }).card).toBeNull();
   });
+
+  it("drops the dot and the card once the PR workout is deleted", () => {
+    const s = newPrState({ ...base, events: [], sets: [], seenAt: "2025-03-08T08:30:00.000Z" });
+    expect(s.dot).toBe(false);
+    expect(s.card).toBeNull();
+  });
 });
