@@ -4,7 +4,7 @@ import Svg, { Circle, Path } from "react-native-svg";
 import { bodySpots, spotPoints, type BodyRow, type SpotPoint } from "../../workout/bodySpots";
 import { painInfo } from "../../workout/pain";
 import { P } from "../P";
-import { Chevron, Label } from "./parts";
+import { Chevron } from "./parts";
 import { barPath, OFF_BLUE } from "./SpotChart";
 
 const W = 56;
@@ -51,45 +51,41 @@ const MiniChart = ({ points }: { points: SpotPoint[] }) => {
   );
 };
 
-/** The Progress tab's "Body · N spots" (spec 1.6): one row per spot felt in the last 8 weeks */
-export const BodyCard = ({
+/** Spots felt in the last 8 weeks as Watch out rows (spec 1.5) */
+export const BodySpotRows = ({
   rows,
   now,
   onOpen,
+  divideFirst,
 }: {
   rows: BodyRow[];
   now: Date;
   onOpen: (key: string) => void;
-}) => {
-  const spots = bodySpots(rows, now);
-  if (!spots.length) return null;
-  return (
-    <View>
-      <Label left={`Body · ${spots.length} ${spots.length === 1 ? "spot" : "spots"}`} />
-      <View className="rounded-[18px] bg-[#222221] p-3">
-        {spots.map((s, i) => (
-          <Pressable
-            key={s.key}
-            accessibilityRole="button"
-            accessibilityLabel={`${s.label}${s.ongoing ? ", still there" : ""}`}
-            onPress={() => onOpen(s.key)}
-            className={`flex-row items-center gap-2.5 active:opacity-60 ${i > 0 ? "mt-3 pt-3 border-t border-[#2c2c2b]" : ""}`}
-          >
-            <P className="flex-1 text-[15px]" fontFamily="Rubik-SemiBold" numberOfLines={1}>
-              {s.label}
+  /** Rows sit under warnings, so the first one needs a divider too */
+  divideFirst: boolean;
+}) => (
+  <>
+    {bodySpots(rows, now).map((s, i) => (
+      <Pressable
+        key={s.key}
+        accessibilityRole="button"
+        accessibilityLabel={`${s.label}${s.ongoing ? ", still there" : ""}`}
+        onPress={() => onOpen(s.key)}
+        className={`flex-row items-center gap-2.5 active:opacity-60 ${i > 0 || divideFirst ? "mt-3 pt-3 border-t border-[#2c2c2b]" : ""}`}
+      >
+        <P className="flex-1 text-[15px]" fontFamily="Rubik-SemiBold" numberOfLines={1}>
+          {s.label}
+        </P>
+        {s.ongoing && (
+          <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: "#dc262633" }}>
+            <P className="text-[12px]" style={{ color: "#ff8a8a" }} fontFamily="Rubik-Medium">
+              still there
             </P>
-            {s.ongoing && (
-              <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: "#dc262633" }}>
-                <P className="text-[12px]" style={{ color: "#ff8a8a" }} fontFamily="Rubik-Medium">
-                  still there
-                </P>
-              </View>
-            )}
-            <MiniChart points={spotPoints(rows, s.key, now)} />
-            <Chevron />
-          </Pressable>
-        ))}
-      </View>
-    </View>
-  );
-};
+          </View>
+        )}
+        <MiniChart points={spotPoints(rows, s.key, now)} />
+        <Chevron />
+      </Pressable>
+    ))}
+  </>
+);

@@ -45,6 +45,11 @@ describe("weeklyVolume", () => {
     expect(v.pull).toBe(2);
     expect(v.rows.find(r => r.pattern === "vertical_pull")?.thisWeek).toBe(1);
   });
+  it("counts push and pull for the week shown, so paging back moves them", () => {
+    const sets = [set("dip", 2025, 11, 26), set("pull", 2025, 12, 9)];
+    expect(weeklyVolume(sets, exercises, new Date(2025, 10, 26, 12), [])).toMatchObject({ push: 1, pull: 0 });
+    expect(weeklyVolume(sets, exercises, NOW, [])).toMatchObject({ push: 0, pull: 1 });
+  });
   it("lists patterns in PATTERNS order", () => {
     const v = weeklyVolume([set("dip", 2025, 12, 9), set("pull", 2025, 12, 9)], exercises, NOW);
     expect(v.rows.map(r => r.pattern)).toEqual(["vertical_pull", "vertical_push"]);

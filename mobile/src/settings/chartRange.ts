@@ -1,4 +1,5 @@
 import { Storage } from "expo-sqlite/kv-store";
+import { WEIGHT_RANGES, type WeightRange } from "../measure/chart";
 import { RANGES, type Range } from "../workout/progress/chart";
 
 const KEY = "progress.chartRange";
@@ -37,5 +38,25 @@ export const setAverageOnly = (on: boolean) => {
     Storage.setItemSync(AVERAGE_KEY, on ? "1" : "0");
   } catch {
     // Not saved: the chart opens with both lines next time
+  }
+};
+
+const WEIGHT_KEY = "progress.weightRange";
+
+/** The weight chart's last picked range; All until one is picked */
+export const getWeightRange = (): WeightRange => {
+  try {
+    const saved = Storage.getItemSync(WEIGHT_KEY);
+    return WEIGHT_RANGES.find(r => r === saved) ?? "All";
+  } catch {
+    return "All";
+  }
+};
+
+export const setWeightRange = (range: WeightRange) => {
+  try {
+    Storage.setItemSync(WEIGHT_KEY, range);
+  } catch {
+    // Not saved: the chart opens on All next time
   }
 };

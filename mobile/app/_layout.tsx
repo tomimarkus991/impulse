@@ -216,6 +216,7 @@ function RootLayoutNav() {
                     />
                     <Stack.Screen name="progress/[exerciseId]" options={{ headerShown: false }} />
                     <Stack.Screen name="progress/latest" options={{ headerShown: false }} />
+                    <Stack.Screen name="progress/year" options={{ headerShown: false }} />
                     <Stack.Screen name="progress/warning/[key]" options={{ headerShown: false }} />
                     <Stack.Screen name="progress/body/[spot]" options={{ headerShown: false }} />
                     <Stack.Screen name="achievements/index" options={{ headerShown: false }} />

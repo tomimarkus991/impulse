@@ -2,26 +2,33 @@ import React from "react";
 import { Pressable, View } from "react-native";
 import { stateLabel } from "../../workout/guardrails/copy";
 import type { Watched } from "../../workout/guardrails/index";
+import { bodySpots, type BodyRow } from "../../workout/bodySpots";
 import { P } from "../P";
+import { BodySpotRows } from "../progress/BodyCard";
 import { Chevron, Label } from "../progress/parts";
 import { SEVERITY_COLOR } from "./colors";
 
 /**
- * The Progress tab's "Watch out · N" (spec 1.1): one row per warning, most severe first. A
- * start-only warning (pain felt months ago) asks at the workout only.
+ * The Progress tab's "Watch out · N" (spec 1.1): one row per warning, most severe first, then
+ * the body spots felt in the last 8 weeks (spec 1.5). A start-only warning (pain felt months
+ * ago) asks at the workout only.
  */
 export const WatchOutCard = ({
   watched: all,
   onOpen,
+  body,
 }: {
   watched: Watched[];
   onOpen: (key: string) => void;
+  body?: { rows: BodyRow[]; now: Date; onOpen: (key: string) => void };
 }) => {
   const watched = all.filter(w => !w.startOnly);
-  if (!watched.length) return null;
+  const spots = body ? bodySpots(body.rows, body.now) : [];
+  const count = watched.length + spots.length;
+  if (!count) return null;
   return (
     <View>
-      <Label left={`Watch out · ${watched.length}`} />
+      <Label left={`Watch out · ${count}`} />
       <View className="rounded-[18px] bg-[#222221] p-3">
         {watched.map((w, i) => {
           const state = stateLabel(w);
@@ -58,6 +65,14 @@ export const WatchOutCard = ({
             </Pressable>
           );
         })}
+        {body && spots.length > 0 && (
+          <BodySpotRows
+            rows={body.rows}
+            now={body.now}
+            onOpen={body.onOpen}
+            divideFirst={watched.length > 0}
+          />
+        )}
       </View>
     </View>
   );

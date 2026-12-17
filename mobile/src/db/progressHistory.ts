@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, min, ne, notInArray, sql } from "drizzle-orm";
 import { db } from "../../app/_layout";
-import type { BandUse } from "./types";
+import type { BandUse, Section } from "./types";
 import {
   eventsTable,
   workoutExercisesTable,
@@ -25,6 +25,8 @@ export const loadProgressSets = async (): Promise<ProgressSet[]> => {
       exerciseId: workoutExercisesTable.exerciseId,
       startedAt: workoutsTable.startedAt,
       completedAt: workoutSetsTable.completedAt,
+      finishedAt: workoutsTable.finishedAt,
+      section: workoutExercisesTable.section,
       source: workoutsTable.source,
       bodyweightKg: workoutsTable.bodyweightKg,
       // The lower of the start and the welcome-back answers: running on empty reads the worse one
@@ -72,6 +74,8 @@ export const loadProgressSets = async (): Promise<ProgressSet[]> => {
       exerciseId: r.exerciseId,
       startedAt: r.startedAt,
       completedAt: r.completedAt,
+      finishedAt: r.finishedAt,
+      section: r.section as Section,
       source: r.source as WorkoutSource,
       bodyweightKg: r.bodyweightKg,
       tags: r.tags,

@@ -14,6 +14,10 @@ export type ProgressEvent = {
   workoutId: string;
   setId: string;
   startedAt: string;
+  /** The workout's finish, for the tab dot (spec 2.2) */
+  finishedAt?: string | null;
+  /** The best this PR beat, before it was overwritten: pr and no_band only (spec 2.4) */
+  prev?: { best: Best; at: string };
   source: ProgressSet["source"];
   values: SetValues;
   segments: ProgressSet["segments"];
@@ -30,6 +34,15 @@ export type Best = {
   lastTrained: string;
   /** An earlier set had no band, so a later no-band set isn't a NO BAND first */
   hadNoBand?: boolean;
+};
+
+/** The old best of one kind with its date; none when the exercise had no value of that kind */
+const prevOf = (before: Best | undefined, kind: PrKind): ProgressEvent["prev"] => {
+  if (!before) return undefined;
+  const v = before[kind];
+  if (!v) return undefined;
+  const at = "none" in v ? v.since : v.at;
+  return { best: before, at };
 };
 
 const HIDE_MS = 14 * 24 * 60 * 60 * 1000;
@@ -77,6 +90,8 @@ export const records = (
     };
 
     const prev = best.get(exerciseId);
+    // A copy of the bests as they were before this session, for the event's "was …" line
+    const before: Best | undefined = prev ? { ...prev } : undefined;
     const b: Best = prev ?? { lastTrained: startedAt };
     b.lastTrained = startedAt;
     const kinds: PrKind[] = [];
@@ -125,6 +140,7 @@ export const records = (
       workoutId: s.workoutId,
       setId: s.setId,
       startedAt,
+      finishedAt: s.finishedAt ?? null,
       source: s.source,
       values: v,
       segments: s.segments,
@@ -133,9 +149,16 @@ export const records = (
     if (!prev) {
       if (!hidden) events.push({ ...base(all[0]), type: "first" });
     } else if (noBandFirst) {
-      if (!hidden) events.push({ ...base(noBandSet!), type: "no_band" });
+      if (!hidden)
+        events.push({ ...base(noBandSet!), type: "no_band", prev: prevOf(before, "band") });
     } else if (ordered.length) {
-      events.push({ ...base(tops[ordered[0]]!), type: "pr", kind: ordered[0], kinds: ordered });
+      events.push({
+        ...base(tops[ordered[0]]!),
+        type: "pr",
+        kind: ordered[0],
+        kinds: ordered,
+        prev: prevOf(before, ordered[0]),
+      });
     }
   }
   return { events: events.reverse(), best };

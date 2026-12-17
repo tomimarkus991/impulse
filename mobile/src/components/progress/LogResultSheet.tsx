@@ -104,21 +104,17 @@ const LoadButton = ({
  * seconds, optional added kg or bands (not both) and a note. Saved as a log-source workout.
  */
 export const LogResultSheet = ({
+  exerciseId,
   onClose,
   onSaved,
 }: {
+  /** Picked already, when opened from that exercise's page */
+  exerciseId?: string;
   onClose: () => void;
   onSaved: () => void;
 }) => {
   const [exercises, setExercises] = useState<SelectExercise[]>([]);
   const [bands, setBands] = useState<SelectEquipment[]>([]);
-  useEffect(() => {
-    loadExercises().then(all =>
-      setExercises(all.filter(e => e.kind === "reps" || e.kind === "time"))
-    );
-    loadEquipment().then(all => setBands(all.filter(b => !b.archived)));
-  }, []);
-
   const [exercise, setExercise] = useState<SelectExercise | null>(null);
   const [picking, setPicking] = useState(false);
   const pickerBack = useRef<(() => boolean) | null>(null);
@@ -126,6 +122,19 @@ export const LogResultSheet = ({
   const [pickingDate, setPickingDate] = useState(false);
   const kind = exercise?.kind ?? "reps";
   const [text, setText] = useState(String(startFor(kind)));
+  useEffect(() => {
+    loadExercises().then(all => {
+      const usable = all.filter(e => e.kind === "reps" || e.kind === "time");
+      setExercises(usable);
+      const given = exerciseId ? usable.find(e => e.id === exerciseId) : undefined;
+      if (given) {
+        setExercise(given);
+        setText(String(startFor(given.kind)));
+      }
+    });
+    loadEquipment().then(all => setBands(all.filter(b => !b.archived)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const parsed = toNumber(text);
   const value = parsed != null ? Math.round(parsed) : 0;
   const [loadKg, setLoadKgState] = useState<number | null>(null);

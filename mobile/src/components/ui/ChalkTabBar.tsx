@@ -36,6 +36,7 @@ const TabButton = ({
   label,
   icon,
   selected,
+  dot,
   reduceMotion,
   onPress,
   onLongPress,
@@ -43,6 +44,8 @@ const TabButton = ({
   label: string;
   icon: IconName;
   selected: boolean;
+  /** A yellow dot over the icon, undimmed on an unpicked tab */
+  dot?: boolean;
   reduceMotion: boolean;
   onPress: () => void;
   onLongPress: () => void;
@@ -83,6 +86,23 @@ const TabButton = ({
         {/* Only the picked tab is in colour */}
         <Icon name={icon} size={ICON_SIZE} color={selected ? undefined : "#E5E5E7"} />
       </Animated.View>
+      {dot && (
+        <View
+          accessibilityLabel="New PR"
+          style={{
+            position: "absolute",
+            top: ICON_TOP - 4,
+            left: "50%",
+            marginLeft: ICON_SIZE / 2 - 4,
+            width: 12,
+            height: 12,
+            borderRadius: 6,
+            backgroundColor: "#FFD60A",
+            borderWidth: 2,
+            borderColor: "#171818",
+          }}
+        />
+      )}
       <Animated.Text style={[styles.label, labelStyle]} numberOfLines={1}>
         {label}
       </Animated.Text>
@@ -151,7 +171,13 @@ const Puff = ({ x, id }: { x: number; id: number }) => {
 };
 
 /** Bottom tab bar: pressing a tab dusts up chalk around its icon, a cloud that clears in about a second. */
-export const ChalkTabBar = ({ state, emitter, navigateToTab, insets }: BottomTabBarProps) => {
+export const ChalkTabBar = ({
+  state,
+  emitter,
+  navigateToTab,
+  insets,
+  dots,
+}: BottomTabBarProps & { dots?: Partial<Record<string, boolean>> }) => {
   const reduceMotion = useReducedMotion();
   const [width, setWidth] = useState(0);
   const cloudScale = useSharedValue(1);
@@ -211,6 +237,7 @@ export const ChalkTabBar = ({ state, emitter, navigateToTab, insets }: BottomTab
               label={tab.label}
               icon={tab.icon}
               selected={selected}
+              dot={!!dots?.[route.name]}
               reduceMotion={reduceMotion}
               onPress={() => {
                 dustUp(index);

@@ -4,61 +4,91 @@ import { eventValue } from "../../workout/progress/format";
 import type { ProgressEvent } from "../../workout/progress/records";
 import type { ProgressExercise } from "../../workout/progress/types";
 import { P } from "../P";
-import { Chevron } from "./parts";
+import { Chevron, Label } from "./parts";
 
-/** A sideways row with each exercise's newest PR or first, newest first. */
+/**
+ * "Records · main lifts" (spec 1.1): a sideways row with each main lift's newest PR or first,
+ * newest first, and "See all" for every exercise's events.
+ */
 export const RecordCards = ({
   events,
   exercises,
   bandNames,
+  main,
+  highlight,
   onOpen,
+  onSeeAll,
 }: {
   events: ProgressEvent[];
   exercises: Map<string, ProgressExercise>;
   bandNames: Map<string, string>;
+  /** Main-lift exercise ids (spec 2.1) */
+  main: Set<string>;
+  /** The New PR card's workout id: its records get a yellow outline */
+  highlight: string | null;
   onOpen: (exerciseId: string) => void;
+  onSeeAll: () => void;
 }) => {
   // Events are newest first, so the first one per exercise is its newest
   const seen = new Set<string>();
   const newest = events.filter(e => {
+    if (!main.has(e.exerciseId)) return false;
     if (seen.has(e.exerciseId) || !exercises.has(e.exerciseId)) return false;
     seen.add(e.exerciseId);
     return true;
   });
-  if (!newest.length) return null;
+  // With no main-lift records the label stays, so See all is still reachable
+  if (!events.length) return null;
 
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      className="-mx-4"
-      contentContainerClassName="px-4"
-    >
-      {newest.map(e => (
-        <Pressable
-          key={e.exerciseId}
-          accessibilityRole="button"
-          onPress={() => onOpen(e.exerciseId)}
-          className="flex-row items-center bg-[#2c2c2b] rounded-xl px-3 py-2.5 mr-2 min-w-[130px] gap-3"
+    <View>
+      <Label
+        left="Records · main lifts"
+        right={
+          <Pressable accessibilityRole="link" hitSlop={8} onPress={onSeeAll}>
+            <P className="text-[13px]" style={{ color: "#0A84FF", letterSpacing: 0.8 }}>
+              See all ›
+            </P>
+          </Pressable>
+        }
+      />
+      {newest.length > 0 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          className="-mx-4"
+          contentContainerClassName="px-4"
         >
-          {/* At least its text's width, so a long value isn't cut off; grows so the chevron sits at the right */}
-          <View className="grow">
-            <P className="text-[14px]" fontFamily="Rubik-Medium" numberOfLines={1}>
-              {exercises.get(e.exerciseId)!.name}
-            </P>
-            <P
-              className="text-[20px] mt-1"
-              // Colour in style: a colour class loses to P's own text colour
-              style={{ color: "#FFD60A" }}
-              fontFamily="Rubik-SemiBold"
-              numberOfLines={1}
+          {newest.map(e => (
+            <Pressable
+              key={e.exerciseId}
+              accessibilityRole="button"
+              onPress={() => onOpen(e.exerciseId)}
+              className="flex-row items-center bg-[#2c2c2b] rounded-xl px-3 py-2.5 mr-2 min-w-[130px] gap-3"
+              style={
+                e.workoutId === highlight ? { borderWidth: 1.5, borderColor: "#FFD60A" } : undefined
+              }
             >
-              {eventValue(e, bandNames)}
-            </P>
-          </View>
-          <Chevron />
-        </Pressable>
-      ))}
-    </ScrollView>
+              {/* At least its text's width, so a long value isn't cut off; grows so the chevron sits at the right */}
+              <View className="grow">
+                <P className="text-[14px]" fontFamily="Rubik-Medium" numberOfLines={1}>
+                  {exercises.get(e.exerciseId)!.name}
+                </P>
+                <P
+                  className="text-[20px] mt-1"
+                  // Colour in style: a colour class loses to P's own text colour
+                  style={{ color: "#FFD60A" }}
+                  fontFamily="Rubik-SemiBold"
+                  numberOfLines={1}
+                >
+                  {eventValue(e, bandNames)}
+                </P>
+              </View>
+              <Chevron />
+            </Pressable>
+          ))}
+        </ScrollView>
+      )}
+    </View>
   );
 };

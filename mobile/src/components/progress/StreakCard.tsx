@@ -22,6 +22,7 @@ import { addDays, format as fmt, startOfWeek, subWeeks } from "date-fns";
 import type { Outcome } from "../../workout/progress/chart";
 import { awayWeeks, illWeeks, weekCounts, weekStreaks } from "../../workout/progress/overview";
 import { P } from "../P";
+import { Chevron } from "./parts";
 
 /** Workouts a week that keep a streak going */
 export const STREAK_MIN = 2;
@@ -49,8 +50,20 @@ const easeOut = (k: number) => {
 
 /** One week's bar, rising in turn; a week with 2+ workouts glows in the streak gradient. */
 const Bar = ({
-  index, count, paused, x, width, t,
-}: { index: number; count: number; paused: boolean; x: number; width: number; t: SharedValue<number> }) => {
+  index,
+  count,
+  paused,
+  x,
+  width,
+  t,
+}: {
+  index: number;
+  count: number;
+  paused: boolean;
+  x: number;
+  width: number;
+  t: SharedValue<number>;
+}) => {
   const full = Math.max(6, (Math.min(count, 6) / 6) * BAR_H);
   const lit = count >= STREAK_MIN;
   const height = useDerivedValue(() => {
@@ -65,28 +78,59 @@ const Bar = ({
           <BlurMask blur={6} style="normal" />
         </RoundedRect>
       )}
-      <RoundedRect x={x} y={y} width={width} height={height} r={4} color={lit ? PINK : paused ? PAUSED : "#3a3a39"}>
-        {lit && <LinearGradient start={vec(0, GLOW)} end={vec(0, GLOW + BAR_H)} colors={[PINK, ORANGE]} />}
+      <RoundedRect
+        x={x}
+        y={y}
+        width={width}
+        height={height}
+        r={4}
+        color={lit ? PINK : paused ? PAUSED : "#3a3a39"}
+      >
+        {lit && (
+          <LinearGradient start={vec(0, GLOW)} end={vec(0, GLOW + BAR_H)} colors={[PINK, ORANGE]} />
+        )}
       </RoundedRect>
     </Group>
   );
 };
 
 /** The streak number in the gradient, counting up from 0, with a glow behind it (brighter on a record). */
-const StreakNumber = ({ value, record, c }: { value: number; record: boolean; c: SharedValue<number> }) => {
+const StreakNumber = ({
+  value,
+  record,
+  c,
+}: {
+  value: number;
+  record: boolean;
+  c: SharedValue<number>;
+}) => {
   const font = useFont(require("../../../assets/fonts/Rubik-Bold.ttf"), NUMBER_SIZE);
   const text = useDerivedValue(() => String(Math.round(value * easeOut(c.value))));
   const width = font ? font.measureText(String(value)).width + 2 * GLOW : 0;
   const baseline = NUMBER_H - 12;
   return (
-    <Canvas style={{ width: Math.max(width, 60), height: NUMBER_H }} accessibilityLabel={`${value} weeks`}>
+    <Canvas
+      style={{ width: Math.max(width, 60), height: NUMBER_H }}
+      accessibilityLabel={`${value} weeks`}
+    >
       {font && (
         <>
-          <SkiaText x={GLOW} y={baseline} text={text} font={font} color={PINK} opacity={record ? 0.7 : 0.35}>
+          <SkiaText
+            x={GLOW}
+            y={baseline}
+            text={text}
+            font={font}
+            color={PINK}
+            opacity={record ? 0.7 : 0.35}
+          >
             <BlurMask blur={record ? 14 : 10} style="normal" />
           </SkiaText>
           <SkiaText x={GLOW} y={baseline} text={text} font={font}>
-            <LinearGradient start={vec(GLOW, 0)} end={vec(width - GLOW, NUMBER_H)} colors={[ORANGE, PINK]} />
+            <LinearGradient
+              start={vec(GLOW, 0)}
+              end={vec(width - GLOW, NUMBER_H)}
+              colors={[ORANGE, PINK]}
+            />
           </SkiaText>
         </>
       )}
@@ -106,6 +150,7 @@ export const StreakCard = ({
   away,
   now,
   onRecordPress,
+  onYear,
 }: {
   workoutStarts: string[];
   /** Sick and injured days pause the streak */
@@ -115,6 +160,8 @@ export const StreakCard = ({
   now: Date;
   /** The record run's first and last Mondays, to show it in the heatmap */
   onRecordPress?: (from: Date, to: Date) => void;
+  /** Opens the Training by year screen */
+  onYear?: () => void;
 }) => {
   const [width, setWidth] = useState(0);
   const reduceMotion = useReducedMotion();
@@ -185,11 +232,26 @@ export const StreakCard = ({
         </Pressable>
       </View>
 
-      <View className="mt-3" style={{ marginHorizontal: -GLOW }} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
+      <View
+        className="mt-3"
+        style={{ marginHorizontal: -GLOW }}
+        onLayout={e => setWidth(e.nativeEvent.layout.width)}
+      >
         {barW > 0 && (
-          <Canvas style={{ width, height: BAR_H + 2 * GLOW }} accessibilityLabel="Workouts per week, last 26 weeks">
+          <Canvas
+            style={{ width, height: BAR_H + 2 * GLOW }}
+            accessibilityLabel="Workouts per week, last 26 weeks"
+          >
             {counts.map((n, i) => (
-              <Bar key={i} index={i} count={n} paused={paused[i]} x={GLOW + i * (barW + BAR_GAP)} width={barW} t={t} />
+              <Bar
+                key={i}
+                index={i}
+                count={n}
+                paused={paused[i]}
+                x={GLOW + i * (barW + BAR_GAP)}
+                width={barW}
+                t={t}
+              />
             ))}
           </Canvas>
         )}
@@ -209,8 +271,20 @@ export const StreakCard = ({
       )}
       {current > 0 && (
         <P className="text-[13px] mt-2" style={{ color: record ? ORANGE : "#a1a1a6" }}>
-          {record ? "Your longest streak yet" : `${weeksText(longest - current)} to go to beat your record`}
+          {record
+            ? "Your longest streak yet"
+            : `${weeksText(longest - current)} to go to beat your record`}
         </P>
+      )}
+      {onYear && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onYear}
+          className="flex-row items-center mt-3 pt-3 border-t border-[#3a3a39] active:opacity-60"
+        >
+          <P className="flex-1 text-[15px]">Training by year</P>
+          <Chevron />
+        </Pressable>
       )}
     </View>
   );

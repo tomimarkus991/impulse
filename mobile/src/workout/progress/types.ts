@@ -1,4 +1,4 @@
-import type { ExerciseKind, LoadStyle } from "../../db/types";
+import type { ExerciseKind, LoadStyle, Section } from "../../db/types";
 import type { WorkoutSource } from "../source";
 import type { SegmentDraft } from "../types";
 
@@ -11,6 +11,10 @@ export type ProgressSet = {
   startedAt: string;
   /** When this set was confirmed, ISO; goals count only sets after they were made */
   completedAt?: string;
+  /** The workout's finish, ISO; null for workouts saved without one */
+  finishedAt?: string | null;
+  /** The routine section the exercise was in; Notion rows say "main" by default (spec 2.1) */
+  section?: Section;
   source: WorkoutSource;
   segments: SegmentDraft[];
   /** The workout's bodyweight, or the last weighed before it (fillBodyweight); null when unknown */

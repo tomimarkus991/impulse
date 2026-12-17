@@ -7,9 +7,11 @@ import { MetricChips } from "../../src/components/progress/MetricChips";
 import { Picture } from "../../src/components/exercises/ExercisePicture";
 import { P } from "../../src/components/P";
 import { LadderCard } from "../../src/components/progress/LadderCard";
+import { LogResultSheet } from "../../src/components/progress/LogResultSheet";
 import { Label } from "../../src/components/progress/parts";
 import { ProgressChart, type ChartPoint } from "../../src/components/progress/ProgressChart";
 import { AskSheet } from "../../src/components/ui/AskSheet";
+import { Icon } from "../../src/components/ui/Icon";
 import { RealButton } from "../../src/components/ui/RealButton";
 import { ScreenHeader } from "../../src/components/ui/ScreenHeader";
 import { deleteResult } from "../../src/db/logResult";
@@ -115,6 +117,7 @@ export default function ExerciseProgressScreen() {
   const [picked, setPicked] = useState<Metric | null>(null);
   const [chartWidth, setChartWidth] = useState(0);
   const [askDelete, setAskDelete] = useState<string | null>(null);
+  const [logging, setLogging] = useState(false);
   const [range, setRange] = useState<Range>(getChartRange);
   const scrollRef = useRef<ScrollViewInstance>(null);
   // Where History and each of its rows sit, so a chart tap can scroll to a session
@@ -246,6 +249,24 @@ export default function ExerciseProgressScreen() {
             </P>
           )}
         </View>
+        {(exercise.kind === "reps" || exercise.kind === "time") && (
+          <View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setLogging(true)}
+              className="flex-row items-center justify-center gap-2 rounded-2xl py-3.5 bg-[#2c2c2b] active:opacity-60"
+              style={{ borderWidth: 1, borderStyle: "dashed", borderColor: "#6b6b6e" }}
+            >
+              <Icon name="add" size={18} color="#0A84FF" />
+              <P className="text-[15px]" fontFamily="Rubik-SemiBold">
+                Add a result from outside a workout
+              </P>
+            </Pressable>
+            <P className="text-[12.5px] text-[#8e8e93] mt-1.5 px-1">
+              A max test at the park counts for PRs and shows as a purple flag
+            </P>
+          </View>
+        )}
         <View className="flex-row flex-wrap justify-between gap-y-2">
           {best &&
             kinds.map(k => (
@@ -341,6 +362,16 @@ export default function ExerciseProgressScreen() {
             }}
           />
         </AskSheet>
+      )}
+      {logging && (
+        <LogResultSheet
+          exerciseId={exerciseId}
+          onClose={() => setLogging(false)}
+          onSaved={() => {
+            setLogging(false);
+            reload();
+          }}
+        />
       )}
     </SafeAreaView>
   );

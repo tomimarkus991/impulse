@@ -1,12 +1,15 @@
+import { router } from "expo-router";
 import React, { useMemo, useState } from "react";
 import { Alert, View } from "react-native";
 import {
   deleteWeighIn,
   loadLatestWeighIn,
+  loadSessions,
   saveWeighIn,
   updateWeighIn,
 } from "../../db/measurements";
-import { changeSince, dayAndTime } from "../../measure/display";
+import { changeSince, dayAndTime, dueLabel, lastMeasured } from "../../measure/display";
+import { measureDue } from "../../measure/rules";
 import { P } from "../P";
 import { RealButton } from "../ui/RealButton";
 import { Sheet } from "../ui/Sheet";
@@ -31,6 +34,9 @@ export const WeighInSheet = ({
 }) => {
   const now = useMemo(() => new Date(), []);
   const latest = useMemo(() => (id ? null : loadLatestWeighIn()), [id]);
+  const sessions = useMemo(() => (id ? [] : loadSessions()), [id]);
+  const lastCalm = sessions.find(s => !s.pumped);
+  const due = !!lastCalm && measureDue(sessions, now);
   const [kg, setKg] = useState<number | null>(initialKg ?? latest?.kg ?? null);
 
   const save = () => {
@@ -74,7 +80,35 @@ export const WeighInSheet = ({
       {latest && kg != null && (
         <P className="text-center text-[15px] text-[#a1a1a6]">{changeSince(kg, latest, now)}</P>
       )}
-      <RealButton title="Save" disabled={kg == null} onPress={save} />
+      <RealButton title={id ? "Save" : "Save weight"} disabled={kg == null} onPress={save} />
+      {!id && (
+        <>
+          <P className="text-center text-[13px] text-[#8e8e93]">or</P>
+          <RealButton
+            variant="neutral"
+            title="Measure body"
+            onPress={() => {
+              onClose();
+              router.push("/measure");
+            }}
+          />
+          {due && lastCalm ? (
+            <P
+              className="text-center text-[13px]"
+              style={{ color: "#0A84FF" }}
+              fontFamily="Rubik-Medium"
+            >
+              {dueLabel(lastCalm.at, now)}
+            </P>
+          ) : (
+            sessions[0] && (
+              <P className="text-center text-[13px] text-[#8e8e93]">
+                {lastMeasured(sessions[0].at)}
+              </P>
+            )
+          )}
+        </>
+      )}
       {id && <RealButton variant="danger" title="Delete" onPress={askDelete} />}
     </Sheet>
   );
