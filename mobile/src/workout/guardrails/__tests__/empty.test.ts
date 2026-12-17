@@ -55,13 +55,13 @@ describe("emptyWarnings", () => {
 
   it("names RPE when all three were very hard", () => {
     expect(emptyWarnings(inp([rpe(9), rpe(9), rpe(10)]))[0].reason).toBe(
-      "RPE 9, 9, 10 over your last 3 workouts"
+      "Effort 9, 9, 10 over your last 3 workouts"
     );
   });
 
   it("fires on a mix of low readiness and very hard RPE", () => {
     expect(emptyWarnings(inp([r(2), rpe(9), r(1)]))[0].reason).toBe(
-      "Low readiness or very hard RPE in your last 3 workouts"
+      "Low readiness or very hard workouts in your last 3"
     );
   });
 

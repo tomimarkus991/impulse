@@ -5,16 +5,18 @@ import type { ProgressSet } from "./types";
 
 /**
  * What was logged around a session, for the chart's hold readout: how ready you felt, the
- * workout's RPE, the best set's feel tags and its rest. "Tired · RPE 8 · Hard · 45 s rest", or
+ * workout's RPE, the best set's feel tags and its rest. "Tired · Effort 8/10 · Hard · 45 s rest", or
  * null when none of it was logged, so a low point can explain itself.
  */
 export const sessionContext = (
   best: Pick<ProgressSet, "readiness" | "rpe" | "tags" | "restSec">
 ): string | null => {
-  const tags = parseSetTags(best.tags).tags.filter(t => (FEEL_TAGS as readonly string[]).includes(t));
+  const tags = parseSetTags(best.tags).tags.filter(t =>
+    (FEEL_TAGS as readonly string[]).includes(t)
+  );
   const parts = [
     readinessLevel(best.readiness ?? null)?.label,
-    best.rpe != null ? `RPE ${best.rpe}` : null,
+    best.rpe != null ? `Effort ${best.rpe}/10` : null,
     ...tags.map(t => TAG_LABEL[t]),
     best.restSec != null ? `${best.restSec} s rest` : null,
   ].filter(Boolean);
@@ -32,7 +34,8 @@ const RECENT_WEEKS = 3;
  */
 export const stalledWeeks = (lastPrAt: string | null, lastSessionAt: string | null, now: Date) => {
   if (!lastPrAt || !lastSessionAt) return null;
-  if (differenceInCalendarWeeks(now, new Date(lastSessionAt), { weekStartsOn: 1 }) > RECENT_WEEKS) return null;
+  if (differenceInCalendarWeeks(now, new Date(lastSessionAt), { weekStartsOn: 1 }) > RECENT_WEEKS)
+    return null;
   const weeks = differenceInCalendarWeeks(now, new Date(lastPrAt), { weekStartsOn: 1 });
   return weeks >= STALL_WEEKS ? weeks : null;
 };

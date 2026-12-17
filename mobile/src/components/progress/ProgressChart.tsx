@@ -31,7 +31,7 @@ export type ChartPoint = {
   detail?: string;
   /** Passed to onPointPress: the workout, or the week for volume */
   id?: string;
-  /** What was logged around it, under the readout's date: "Tired · RPE 8 · Hard" */
+  /** What was logged around it, under the readout's date: "Tired · Effort 8/10 · Hard" */
   context?: string | null;
 };
 

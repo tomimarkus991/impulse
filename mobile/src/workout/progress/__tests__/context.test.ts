@@ -4,7 +4,7 @@ import { sessionContext, stalledWeeks } from "../context";
 describe("sessionContext", () => {
   it("joins readiness, RPE, feel tags and rest", () => {
     expect(sessionContext({ readiness: 2, rpe: 8, tags: '["hard","slow"]', restSec: 45 }))
-      .toBe("Tired · RPE 8 · Hard · 45 s rest");
+      .toBe("Tired · Effort 8/10 · Hard · 45 s rest");
   });
   it("is null when nothing was logged", () => {
     expect(sessionContext({ readiness: null, rpe: null, tags: "[]", restSec: null })).toBeNull();

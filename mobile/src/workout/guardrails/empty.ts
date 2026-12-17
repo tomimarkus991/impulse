@@ -21,8 +21,8 @@ export const emptyWarnings = ({ sets }: GuardrailInput): Warning[] => {
   const reason = last3.every(w => w.readiness != null && w.readiness <= 2)
     ? `Readiness ${last3.map(w => w.readiness).join(", ")} over your last 3 workouts`
     : last3.every(w => w.rpe != null && w.rpe >= 9)
-      ? `RPE ${last3.map(w => w.rpe).join(", ")} over your last 3 workouts`
-      : "Low readiness or very hard RPE in your last 3 workouts";
+      ? `Effort ${last3.map(w => w.rpe).join(", ")} over your last 3 workouts`
+      : "Low readiness or very hard workouts in your last 3";
   return [
     {
       rule: "empty",

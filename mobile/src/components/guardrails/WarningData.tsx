@@ -332,12 +332,12 @@ const DeloadData = ({ input }: Props) => {
   );
 };
 
-/** Running on empty: the last 5 workouts' readiness and RPE */
+/** Running on empty: the last 5 workouts' readiness and effort (RPE, "9 Very hard") */
 const EmptyData = ({ input }: Props) => {
   const last5 = trainingWorkouts(input.sets).slice(-5).reverse();
   return (
     <Card>
-      <Label left="Last 5 workouts" right="Readiness · RPE" />
+      <Label left="Last 5 workouts" right="Readiness · Effort" />
       <View className="gap-2.5">
         {last5.map(x => {
           const level = readinessLevel(x.readiness);
@@ -357,11 +357,11 @@ const EmptyData = ({ input }: Props) => {
                 )}
               </View>
               <P
-                className="text-[15px] w-14 text-right"
+                className="text-[14px] w-[96px] text-right"
                 style={{ color: x.rpe != null ? rpeInfo(x.rpe).color : "#6b6b6e" }}
                 fontFamily="Rubik-Medium"
               >
-                {x.rpe != null ? `RPE ${x.rpe}` : "—"}
+                {x.rpe != null ? `${x.rpe} ${rpeInfo(x.rpe).word}` : "—"}
               </P>
             </View>
           );
