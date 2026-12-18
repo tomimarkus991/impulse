@@ -711,6 +711,13 @@ export default function TemplateEditorScreen() {
       action: { label: "Open", onPress: () => router.push(`/presets/${target.id}`) },
     });
   };
+  const toastView = toast && (
+    <WorkoutToast
+      key={toast.id}
+      toast={toast}
+      onDone={() => setToast(t => (t?.id === toast.id ? null : t))}
+    />
+  );
   // Read at each open, so a group made on the library's side is there
   const pickerGroups = useMemo(() => (picking ? loadGroups() : undefined), [picking]);
   /** The picker's Groups side (spec 20): the group's block goes in this routine as one unit */
@@ -1562,6 +1569,7 @@ export default function TemplateEditorScreen() {
 
       <Sheet
         visible={picking}
+        front={toastView}
         onClose={() => {
           setPicking(false);
           setPickTo(null);
@@ -1794,13 +1802,8 @@ export default function TemplateEditorScreen() {
         }
       />
 
-      {toast && (
-        <WorkoutToast
-          key={toast.id}
-          toast={toast}
-          onDone={() => setToast(t => (t?.id === toast.id ? null : t))}
-        />
-      )}
+      {/* While the picker is open the toast goes inside its sheet, or the sheet would cover it */}
+      {!picking && toastView}
     </SafeAreaView>
   );
 }
