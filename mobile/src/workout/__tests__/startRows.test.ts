@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
-import { plannedStartRows, type StartItem } from "../startRows";
-import type { SetDraft } from "../types";
+import { plannedStartRows, startRowsFor, type StartItem } from "../startRows";
+import type { HistoryEntry, SetDraft } from "../types";
 
 const set = (
   reps: number | null,
@@ -48,5 +48,36 @@ describe("plannedStartRows", () => {
   it("leaves the timer's seconds-only sets out of an untimed reps row", () => {
     const { last } = plannedStartRows(item(), [set(null, null, 30), set(10, null)], new Map());
     expect(last).toEqual([set(10, null)]);
+  });
+});
+
+describe("startRowsFor", () => {
+  const we = (over: Partial<StartItem> = {}, step: number | null = 2.5) => {
+    const { kind, perSide, ...rest } = item(over);
+    return {
+      ...rest,
+      exerciseId: "bench",
+      exercise: { kind, perSide, loadStepKg: step, timeStepSec: null },
+    };
+  };
+  const entry = (sets: SetDraft[], targetMax: number | null = 12): HistoryEntry =>
+    ({ sets, targetMax, plannedSets: 3 }) as unknown as HistoryEntry;
+  const ctx = { bands: [], bandsById: new Map() };
+
+  it("starts from plannedStartRows with no bump below the top of the range", () => {
+    const last = [set(10, 80), set(10, 80), set(9, 80)];
+    const out = startRowsFor(we(), last, entry(last), ctx);
+    expect(out.rows).toEqual(plannedStartRows(item(), last, new Map()).rows);
+    expect(out.bump).toBeNull();
+    expect(out.reason).toBeNull();
+  });
+
+  it("steps up by the exercise's kg step when every set hit the top", () => {
+    const last = [set(12, 80), set(12, 80), set(12, 80)];
+    const out = startRowsFor(we(), last, entry(last), ctx);
+    expect(out.loadStepKg).toBe(2.5);
+    expect(out.bump?.kinds).toEqual(["kg"]);
+    expect(kgs(out.bump!.rows)).toEqual([82.5, 82.5, 82.5]);
+    expect(out.reason).toBe("▲ +2.5 kg — you hit 12, 12, 12 last time");
   });
 });

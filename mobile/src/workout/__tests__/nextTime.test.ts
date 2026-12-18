@@ -1,0 +1,106 @@
+import { describe, expect, it } from "@jest/globals";
+import { nextBump, nextTimeLines, type NextTimeExercise } from "../nextTime";
+
+const wall = { id: "wall_hspu", name: "Wall HSPU", archived: false, progressions: null };
+
+const ex = (over: Partial<NextTimeExercise> = {}): NextTimeExercise => ({
+  weId: "we1",
+  name: "Pike push-up",
+  exerciseId: "pike",
+  section: "main",
+  kind: "reps",
+  bump: null,
+  suggestion: null,
+  ...over,
+});
+const bump = { text: "+2.5 kg", reason: "Every set hit 8" };
+const step = {
+  kind: "step" as const,
+  steps: [wall],
+  targetMax: 12,
+  seenAt: "2026-12-18T09:00:00.000Z",
+};
+
+describe("nextTimeLines", () => {
+  it("gives a bump line for a bump", () => {
+    expect(nextTimeLines({ exercises: [ex({ bump })], guarded: new Set() })).toEqual([
+      {
+        kind: "bump",
+        weId: "we1",
+        name: "Pike push-up",
+        text: "+2.5 kg",
+        reason: "Every set hit 8",
+      },
+    ]);
+  });
+
+  it("shows only the step when an exercise has a step and a bump", () => {
+    expect(
+      nextTimeLines({ exercises: [ex({ bump, suggestion: step })], guarded: new Set() })
+    ).toEqual([
+      {
+        kind: "step",
+        weId: "we1",
+        name: "Pike push-up",
+        exerciseId: "pike",
+        section: "main",
+        steps: [{ id: "wall_hspu", name: "Wall HSPU" }],
+        reason: "Every set hit 12 twice",
+      },
+    ]);
+  });
+
+  it("gives a weight line for added weight", () => {
+    const weight = { kind: "weight" as const, kg: 2.5, targetMax: 12, seenAt: step.seenAt };
+    expect(nextTimeLines({ exercises: [ex({ suggestion: weight })], guarded: new Set() })).toEqual([
+      {
+        kind: "weight",
+        weId: "we1",
+        name: "Pike push-up",
+        exerciseId: "pike",
+        section: "main",
+        kg: 2.5,
+        reason: "Every set hit 12 twice",
+      },
+    ]);
+  });
+
+  it("drops a guarded exercise's step but keeps its bump", () => {
+    expect(
+      nextTimeLines({ exercises: [ex({ bump, suggestion: step })], guarded: new Set(["pike"]) })
+    ).toMatchObject([{ kind: "bump", text: "+2.5 kg" }]);
+  });
+
+  it("gives no line without a bump or a suggestion", () => {
+    expect(nextTimeLines({ exercises: [ex()], guarded: new Set() })).toEqual([]);
+  });
+
+  it("follows the exercises' order", () => {
+    const lines = nextTimeLines({
+      exercises: [
+        ex({ weId: "a", bump }),
+        ex({ weId: "b" }),
+        ex({ weId: "c", exerciseId: "other", suggestion: step }),
+      ],
+      guarded: new Set(),
+    });
+    expect(lines.map(l => l.weId)).toEqual(["a", "c"]);
+  });
+});
+
+describe("nextBump", () => {
+  it("names each way the next workout steps up, and the top every set hit", () => {
+    expect(nextBump(["kg"], "reps", 2.5, 5, 8)).toEqual({
+      text: "+2.5 kg",
+      reason: "Every set hit 8",
+    });
+    expect(nextBump(["band", "kg"], "reps", 1, 5, 10)).toEqual({
+      text: "next band, +1 kg",
+      reason: "Every set hit 10",
+    });
+    expect(nextBump(["time"], "time", 1, 5, 45)).toEqual({
+      text: "+5 s",
+      reason: "Every set hit 45 s",
+    });
+  });
+});
