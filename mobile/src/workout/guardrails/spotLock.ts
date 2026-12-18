@@ -13,7 +13,9 @@ const requires = (g: WeGuardrail | null, actionId: string): g is WeGuardrail =>
 /**
  * What writing an ease back in's drills into a workout does: drills already in its Warm-up
  * section (the user added the sore-spot card first) become the required ones (`marks`), so
- * none is there twice; the rest are added (`inserts`, exercise ids in drill order).
+ * none is there twice; a drill in another section is left as it is, neither added again nor
+ * required (it may come after the eased exercises); the rest are added (`inserts`, exercise ids
+ * in drill order).
  */
 export const planSpotDrills = (
   rows: {
@@ -29,6 +31,7 @@ export const planSpotDrills = (
   const marks: { weId: string; guardrail: WeGuardrail }[] = [];
   const inserts: string[] = [];
   for (const id of drillIds) {
+    if (rows.some(r => r.section !== "warmup" && r.exerciseId === id)) continue;
     const have = rows.find(r => r.section === "warmup" && r.exerciseId === id);
     if (!have) inserts.push(id);
     else if (!requires(have.guardrail, actionId))

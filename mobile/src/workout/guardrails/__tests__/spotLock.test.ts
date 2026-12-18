@@ -82,9 +82,9 @@ describe("planSpotDrills", () => {
     expect(plan).toEqual({ marks: [], inserts: [] });
   });
 
-  it("only counts drills in the Warm-up section", () => {
+  it("never adds a drill that is already in another section, nor requires it there", () => {
     const main = { ...warm("m0", "a"), section: "main" };
-    expect(planSpotDrills([main], ["a"], "s").inserts).toEqual(["a"]);
+    expect(planSpotDrills([main], ["a", "b"], "s")).toEqual({ marks: [], inserts: ["b"] });
   });
 });
 

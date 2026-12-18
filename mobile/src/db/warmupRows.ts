@@ -9,7 +9,9 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
  * Drills put first in a workout's Warm-up section, one timed set each with no rest; the section's
  * rows move down. `target` is seconds. Shared by addSessionWarmup, an ease back in's required
  * drills (guardrails.ts), which pass their guardrail JSON, and the re-warm after a long pause,
- * which marks its rows `rewarm`. Returns the new rows' ids.
+ * which marks its rows `rewarm`. A drill the workout has already, in any section, or twice in
+ * `drills` is left out, except for the re-warm, which does its drills again on purpose. Returns
+ * the new rows' ids.
  */
 export const insertWarmupRowsTx = (
   tx: Tx,
@@ -19,8 +21,23 @@ export const insertWarmupRowsTx = (
   /** Added by the welcome-back sheet after a long pause (workout/rewarm) */
   rewarm = false
 ) => {
-  if (!drills.length) return [];
-  const rows = drills.map((drill, i) => ({
+  const have = new Set(
+    rewarm
+      ? []
+      : tx
+          .select({ exerciseId: workoutExercisesTable.exerciseId })
+          .from(workoutExercisesTable)
+          .where(eq(workoutExercisesTable.workoutId, workoutId))
+          .all()
+          .map(r => r.exerciseId)
+  );
+  const fresh = drills.filter(d => {
+    if (have.has(d.exerciseId)) return false;
+    if (!rewarm) have.add(d.exerciseId);
+    return true;
+  });
+  if (!fresh.length) return [];
+  const rows = fresh.map((drill, i) => ({
     id: newId(),
     workoutId,
     exerciseId: drill.exerciseId,

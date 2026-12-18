@@ -166,3 +166,27 @@ describe("a ready warm-up added to today's workout", () => {
     expect(added.position).toBe(Math.max(...warmBefore.map(w => w.position)) + 1);
   });
 });
+
+describe("addSessionWarmup", () => {
+  it("never adds an exercise the workout has already, in any section, nor one twice", async () => {
+    const before = db
+      .select()
+      .from(workoutExercisesTable)
+      .where(eq(workoutExercisesTable.workoutId, W))
+      .all();
+    const ids = addSessionWarmup(W, [
+      { exerciseId: "pistol", target: 30 },
+      { exerciseId: "fysio", target: 30 },
+      { exerciseId: "lunge", target: 30 },
+      { exerciseId: "lunge", target: 30 },
+    ]);
+    const added = db
+      .select()
+      .from(workoutExercisesTable)
+      .where(eq(workoutExercisesTable.workoutId, W))
+      .all()
+      .filter(r => !before.some(b => b.id === r.id));
+    expect(ids).toHaveLength(1);
+    expect(added.map(r => [r.exerciseId, r.section, r.position])).toEqual([["lunge", "warmup", 0]]);
+  });
+});
