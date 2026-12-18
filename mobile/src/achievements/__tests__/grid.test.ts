@@ -1,5 +1,14 @@
 import { describe, expect, it } from "@jest/globals";
-import { groupStates, isNew, kindCards, nextClosest, unlockedCount, visible } from "../grid";
+import {
+  groupStates,
+  isNew,
+  kindCards,
+  levelOrdinal,
+  nextClosest,
+  unlockedCount,
+  visible,
+} from "../grid";
+import type { Level } from "../levels";
 import type { Badge, BadgeState } from "../types";
 
 const badge = (id: string, p: Partial<Badge> = {}): Badge => ({
@@ -88,5 +97,20 @@ describe("kindCards", () => {
       "strength"
     );
     expect(cards.map(s => s.badge.id)).toEqual(["u", "t1", "goal-b", "goal-a"]);
+  });
+});
+
+describe("levelOrdinal", () => {
+  it("counts the unlocked badges of the same level up to this one", () => {
+    const s = (id: string, level: Level, unlockedAt: string | null) =>
+      st(id, unlockedAt, unlockedAt ? 1 : 0, { level });
+    const all = [
+      s("a", "advanced", "2026-01-01"),
+      s("b", "beginner", "2026-01-02"),
+      s("c", "advanced", "2026-01-03"),
+      s("d", "advanced", null),
+    ];
+    expect(levelOrdinal(all, all[2])).toBe(2);
+    expect(levelOrdinal(all, all[3])).toBeNull();
   });
 });

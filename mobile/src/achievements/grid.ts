@@ -61,3 +61,12 @@ export const kindCards = (states: BadgeState[], kind: BadgeKind) => {
   const all = states.filter(s => s.badge.kind === kind);
   return [...groupStates(visible(all.filter(s => !isGoal(s)))), ...groupStates(all.filter(isGoal))];
 };
+
+/** "Your 3rd Advanced badge" (spec 5): its place among unlocked badges of its level; null while locked. */
+export const levelOrdinal = (states: BadgeState[], s: BadgeState) =>
+  s.unlockedAt == null
+    ? null
+    : states.filter(
+        x =>
+          x.badge.level === s.badge.level && x.unlockedAt != null && x.unlockedAt <= s.unlockedAt!
+      ).length;

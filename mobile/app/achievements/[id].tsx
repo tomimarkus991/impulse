@@ -3,8 +3,8 @@ import { router, useLocalSearchParams } from "expo-router";
 import React, { useRef } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { KIND_TITLE } from "../../src/achievements/grid";
-import { LEVEL_NAME } from "../../src/achievements/levels";
+import { KIND_TITLE, levelOrdinal } from "../../src/achievements/grid";
+import { LEVEL_NAME, ordinal } from "../../src/achievements/levels";
 import { archiveGoal } from "../../src/db/goals";
 import { P } from "../../src/components/P";
 import { BadgeCard } from "../../src/components/badges/BadgeCard";
@@ -57,13 +57,27 @@ export default function BadgeScreen() {
 
   let steps: Step[] = [];
   if (src.type === "skill" && exercise) {
-    const ladder = laddersFor(exercise, data.exercises).find(l => l.goal.id === exercise.id);
+    const goal = data.exercises.find(e => e.id === badge.ladder?.goalId);
+    const ladder = goal
+      ? laddersFor(goal, data.exercises).find(l => l.goal.id === goal.id)
+      : undefined;
     steps = withVia((ladder?.steps ?? []).map(e => ({ name: e.name, date: firstSet(e.id) })));
   } else if (badge.group) {
     steps = data.states
       .filter(s => s.badge.group === badge.group)
       .map(s => ({ name: s.badge.name, date: s.unlockedAt }));
   }
+
+  const n = levelOrdinal(data.states, state);
+  const { ladder: step } = badge;
+  const levelLine = [
+    n != null ? `Your ${ordinal(n)} ${LEVEL_NAME[badge.level]} badge` : null,
+    step && step.step < step.of
+      ? `Step ${step.step} of ${step.of} on the ${step.goalName} ladder`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
@@ -78,6 +92,9 @@ export default function BadgeScreen() {
         >
           {`${KIND_TITLE[badge.kind]} · ${LEVEL_NAME[badge.level]}`}
         </P>
+        {levelLine ? (
+          <P className="text-[13px] text-[#8e8e93] text-center mt-1">{levelLine}</P>
+        ) : null}
         <P className="text-[16px] text-center mt-2">{badge.rule}</P>
         {state.unlockedAt ? (
           <P
