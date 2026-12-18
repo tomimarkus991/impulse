@@ -1,92 +1,221 @@
+import { Canvas, Group, RoundedRect } from "@shopify/react-native-skia";
 import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
-import { Image, View } from "react-native";
-import { artFor, FALLBACK_ICON, sceneFor } from "../../achievements/art";
-import {
-  animates,
-  hueShift,
-  LEVEL_LOOK,
-  SHINY_HUE,
-  TIER_COLOR,
-  tierLayers,
-  tilts,
-  visualTier,
-  type Place,
-} from "../../achievements/tiers";
+import { View, type TextStyle } from "react-native";
+import { materialOf, type Material } from "../../achievements/material";
 import type { BadgeState } from "../../achievements/types";
 import { P } from "../P";
 import { Icon } from "../ui/Icon";
-import { EffectCard } from "./effects/EffectCard";
+import { EdgeLight, GlintLayer, MaterialLayer } from "./card/layers";
+import { GlyphMark } from "./card/GlyphMark";
+import { Plate } from "./card/Plate";
 import { useCardMotion } from "./effects/useCardMotion";
 
-export type BadgeSize = Place;
+export type BadgeSize = "thumb" | "grid" | "large";
 const RATIO = 1434 / 1024;
-const BORDER: Record<BadgeSize, number> = { thumb: 2, grid: 2, large: 3 };
+const RADIUS: Record<BadgeSize, number> = { thumb: 6, grid: 14, large: 22 };
+const LOCKED_INK = "#8e8e93";
 
-/** The star a Shiny shows on every size of card (spec 1). */
-const ShinyStar = ({ size }: { size: BadgeSize }) => (
+/** The star a Shiny thumb shows in its corner (larger cards put it on the plate). */
+const ShinyStar = () => (
   <View
     className="absolute"
     style={{
-      top: size === "thumb" ? 1 : 5,
-      right: size === "thumb" ? 1 : 5,
-      // A soft shadow so the star reads on any art
+      top: 1,
+      right: 1,
+      // A soft shadow so the star reads on any material
       shadowColor: "#000",
       shadowOpacity: 0.6,
       shadowRadius: 3,
       shadowOffset: { width: 0, height: 0 },
     }}
   >
-    <Icon name="star" size={size === "thumb" ? 10 : size === "grid" ? 15 : 22} />
+    <Icon name="star" size={10} />
   </View>
 );
 
-/** Skia effects, animated or frozen per spec 1 "Where it animates". Its own component: hooks. */
-const EffectsCardView = ({
-  state,
-  size,
-  width,
-  height,
-}: {
-  state: BadgeState;
-  size: BadgeSize;
-  width: number;
-  height: number;
-}) => {
+/** The text's engraving: the light edge 1.5 under the ink, or a glow for materials with a halo. */
+const engraveOf = (mat: Material): TextStyle =>
+  mat.halo
+    ? { textShadowColor: mat.halo, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8 }
+    : {
+        textShadowColor: mat.light,
+        textShadowOffset: { width: 0, height: 1.5 },
+        textShadowRadius: 0.5,
+      };
+
+type CardProps = { state: BadgeState; size: BadgeSize; width: number; height: number };
+
+/** An earned badge: its material in Skia, the engraved mark, the level plate. */
+const UnlockedCard = ({ state, size, width, height, mat }: CardProps & { mat: Material }) => {
   const { badge } = state;
-  const scene = sceneFor([]);
-  const tier = visualTier(LEVEL_LOOK[badge.level], scene != null);
+  const level = badge.level;
+  const edge = level === "elite" ? 2 : level === "expert" ? 1 : 0;
   const shiny = state.shinyAt != null;
-  const m = useCardMotion({ animate: animates(tier, size), tilt: tilts(size) });
-  const art = artFor([]);
+  const radius = RADIUS[size];
+  const m = useCardMotion({
+    animate: size === "large" || (size === "grid" && edge > 0),
+    tilt: size === "large",
+  });
+  const engrave = engraveOf(mat);
   return (
-    <View>
-      <EffectCard
-        tier={tier}
-        color={shiny ? hueShift(TIER_COLOR[tier], SHINY_HUE) : TIER_COLOR[tier]}
-        width={width}
-        height={height}
-        radius={size === "thumb" ? 8 : 14}
-        stroke={tierLayers(tier).brushed ? BORDER[size] * 2 : BORDER[size]}
-        art={art}
-        scene={scene}
-        shiny={shiny}
-        m={m}
-      />
+    <View style={{ width, height }}>
+      <Canvas style={{ width, height }} pointerEvents="none">
+        <Group clip={{ rect: { x: 0, y: 0, width, height }, rx: radius, ry: radius }}>
+          <MaterialLayer
+            material={mat.name}
+            width={width}
+            height={height}
+            m={m}
+            still={size !== "large"}
+          />
+          {shiny && size === "large" && <GlintLayer width={width} height={height} m={m} />}
+          {edge > 0 && size !== "thumb" && (
+            <EdgeLight level={edge as 1 | 2} width={width} height={height} radius={radius} m={m} />
+          )}
+        </Group>
+        <RoundedRect
+          x={0.75}
+          y={0.75}
+          width={width - 1.5}
+          height={height - 1.5}
+          r={radius}
+          style="stroke"
+          strokeWidth={1.5}
+          color="#FFFFFF"
+          opacity={0.25}
+        />
+      </Canvas>
       {m.tiltSource}
-      {!art && (
-        <View className="absolute inset-0 items-center justify-center" pointerEvents="none">
-          <Icon name={FALLBACK_ICON[badge.kind]} size={width * 0.4} color="#FFFFFF" />
+      {/* The mark: what you did, engraved (a light edge under the ink) */}
+      <View
+        className="absolute inset-0 items-center justify-center"
+        style={{ paddingHorizontal: width * 0.08 }}
+        pointerEvents="none"
+      >
+        {size === "thumb" ? (
+          <GlyphMark
+            glyph={badge.mark.glyph}
+            size={width * 0.75}
+            ink={mat.ink}
+            light={mat.light}
+            halo={mat.halo}
+            bold
+          />
+        ) : (
+          <>
+            <GlyphMark
+              glyph={badge.mark.glyph}
+              size={width * 0.27}
+              ink={mat.ink}
+              light={mat.light}
+              halo={mat.halo}
+            />
+            <P
+              className="text-center"
+              fontFamily="Rubik-Black"
+              numberOfLines={2}
+              adjustsFontSizeToFit
+              style={{
+                color: mat.ink,
+                fontSize: width * 0.18,
+                lineHeight: width * 0.21,
+                marginTop: width * 0.02,
+                ...engrave,
+              }}
+            >
+              {badge.mark.main}
+            </P>
+            {size === "large" && (
+              <P
+                className="text-center"
+                fontFamily="Rubik-Bold"
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={{ color: mat.ink, fontSize: width * 0.07, ...engrave }}
+              >
+                {badge.mark.sub}
+              </P>
+            )}
+          </>
+        )}
+      </View>
+      {size === "thumb" ? (
+        shiny && <ShinyStar />
+      ) : (
+        <View
+          className={`absolute left-0 right-0 items-center ${size === "large" ? "bottom-4" : "bottom-2"}`}
+          pointerEvents="none"
+        >
+          <Plate level={level} material={mat} word={size === "large"} shiny={shiny} />
         </View>
       )}
     </View>
   );
 };
 
+/** A badge not yet earned: a dark slab, the symbol and main line greyed, no Skia. */
+const LockedCard = ({ state, size, width, height }: CardProps) => {
+  const { badge } = state;
+  const thumb = size === "thumb";
+  return (
+    <LinearGradient
+      colors={["#2c2c2b", "#121212"]}
+      style={{
+        width,
+        height,
+        borderRadius: RADIUS[size],
+        borderWidth: 1,
+        borderColor: "#FFFFFF40",
+        overflow: "hidden",
+        alignItems: "center",
+        justifyContent: "center",
+        paddingHorizontal: width * 0.08,
+      }}
+    >
+      <View className="items-center" style={{ opacity: 0.5 }}>
+        <GlyphMark
+          glyph={badge.mark.glyph}
+          size={thumb ? width * 0.75 : width * 0.27}
+          ink={LOCKED_INK}
+          light="#00000000"
+          bold={thumb}
+        />
+        {!thumb && (
+          <P
+            className="text-center"
+            fontFamily="Rubik-Black"
+            numberOfLines={2}
+            adjustsFontSizeToFit
+            style={{
+              color: LOCKED_INK,
+              fontSize: width * 0.18,
+              lineHeight: width * 0.21,
+              marginTop: width * 0.02,
+            }}
+          >
+            {badge.mark.main}
+          </P>
+        )}
+      </View>
+      {size === "large" && state.label !== "" && (
+        <View className="absolute bottom-4 left-0 right-0 items-center" pointerEvents="none">
+          <View className="rounded-xl px-3 py-1.5" style={{ backgroundColor: "#00000080" }}>
+            <P className="text-[12px]" fontFamily="Rubik-Bold" style={{ color: LOCKED_INK }}>
+              {state.label}
+            </P>
+          </View>
+        </View>
+      )}
+    </LinearGradient>
+  );
+};
+
 /**
- * A badge card: tier frame, art on a dark gradient, the name on large cards. Large cards, and Gold
- * and Prism in the grid, draw the tier's Skia effects; every other card (and every locked one) is
- * the plain view, so a grid of many cards stays cheap. Locked cards are greyscale at 40%.
+ * A badge card, drawn in code (spec 3): an earned badge shows its fixed random material, the
+ * engraved symbol and lines, the level plate and, for Expert and Elite, an edge light. Large
+ * cards move and tilt; grid and thumb cards are one still frame (Expert and Elite grid cards keep
+ * their edge light moving). A locked card is a plain dark slab.
  */
 export const BadgeCard = ({
   state,
@@ -97,75 +226,18 @@ export const BadgeCard = ({
   size: BadgeSize;
   width: number;
 }) => {
-  const { badge, unlockedAt } = state;
-  const art = artFor([]);
-  const tier = visualTier(LEVEL_LOOK[badge.level], sceneFor([]) != null);
-  const shiny = unlockedAt != null && state.shinyAt != null;
-  const color = shiny ? hueShift(TIER_COLOR[tier], SHINY_HUE) : TIER_COLOR[tier];
+  const { badge } = state;
+  const mat = materialOf(state);
+  const shiny = mat != null && state.shinyAt != null;
   const height = Math.round(width * RATIO);
-  const effects =
-    unlockedAt != null && (size === "large" || (size === "grid" && animates(tier, "grid")));
-  const lockedStyle = unlockedAt ? null : { opacity: 0.4, filter: [{ grayscale: 1 }] as const };
-  const a11y = `${badge.name}${unlockedAt ? "" : ", locked"}${shiny ? ", Shiny" : ""}`;
-
-  const name = size === "large" && (
-    <View
-      className="absolute bottom-0 left-0 right-0 px-3 py-2"
-      style={{ backgroundColor: "rgba(0,0,0,0.55)" }}
-      pointerEvents="none"
-    >
-      <P className="text-[17px] text-center" fontFamily="Rubik-SemiBold" numberOfLines={1}>
-        {badge.name}
-      </P>
-    </View>
-  );
-
-  if (effects)
-    return (
-      <View
-        style={{ width, height, borderRadius: 14, overflow: "hidden" }}
-        accessibilityLabel={a11y}
-      >
-        <EffectsCardView state={state} size={size} width={width} height={height} />
-        {name}
-        {shiny && <ShinyStar size={size} />}
-      </View>
-    );
-
+  const a11y = `${badge.name}${mat ? "" : ", locked"}${shiny ? ", Shiny" : ""}`;
   return (
-    <View
-      style={[
-        {
-          width,
-          height,
-          borderRadius: size === "thumb" ? 8 : 14,
-          borderWidth: BORDER[size],
-          borderColor: color,
-          overflow: "hidden",
-        },
-        lockedStyle,
-      ]}
-      accessibilityLabel={a11y}
-    >
-      <LinearGradient
-        colors={["#2c2c2b", "#121212"]}
-        style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
-      >
-        {art ? (
-          <Image
-            source={art}
-            style={[
-              { width: width * 0.92, height: width * 0.92 },
-              shiny ? { filter: [{ hueRotate: `${SHINY_HUE}deg` }] } : null,
-            ]}
-            resizeMode="contain"
-          />
-        ) : (
-          <Icon name={FALLBACK_ICON[badge.kind]} size={width * 0.4} color="#FFFFFF" />
-        )}
-        {name}
-      </LinearGradient>
-      {shiny && <ShinyStar size={size} />}
+    <View style={{ width, height }} accessibilityLabel={a11y}>
+      {mat ? (
+        <UnlockedCard state={state} size={size} width={width} height={height} mat={mat} />
+      ) : (
+        <LockedCard state={state} size={size} width={width} height={height} />
+      )}
     </View>
   );
 };
