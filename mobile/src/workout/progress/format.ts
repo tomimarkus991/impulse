@@ -1,4 +1,5 @@
 import { differenceInCalendarDays, format } from "date-fns";
+import type { LoadStyle } from "../../db/types";
 import type { SegmentDraft } from "../types";
 import { PR_ORDER, type Best, type PrKind, type ProgressEvent } from "./records";
 
@@ -6,6 +7,16 @@ const kg = (n: number) => `+${n} kg`;
 const reps = (n: number) => `${n} ${n === 1 ? "rep" : "reps"}`;
 const bandLabel = (ids: string[], names: Map<string, string>) =>
   ids.map(id => names.get(id) ?? "Band").join(" + ");
+
+/**
+ * An estimated 1RM in whole kg: signed added kg for a bodyweight exercise ("+36 kg", "−10 kg" for
+ * band help), the total for a weighted one ("100 kg").
+ */
+export const oneRmText = (v: number, loadStyle: LoadStyle): string => {
+  const r = Math.round(v) + 0;
+  if (loadStyle === "external") return `${r} kg`;
+  return `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r)} kg`;
+};
 
 /** A best value: "+22.5 kg × 3", "14 reps", "Red + Green", "No band", "18 s". */
 export const bestText = (kind: PrKind, best: Best, names: Map<string, string>): string => {

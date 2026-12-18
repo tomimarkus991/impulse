@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
-import { fillBodyweight, setScore } from "../strength";
-import type { BandInfo, ProgressSet } from "../types";
+import { bestOneRms, fillBodyweight, setOneRm, setScore } from "../strength";
+import type { BandInfo, ProgressExercise, ProgressSet } from "../types";
 import type { SegmentDraft } from "../../types";
 
 const bands = new Map<string, BandInfo>([
@@ -50,5 +50,82 @@ describe("fillBodyweight", () => {
   it("carries the last weigh-in forward and leaves earlier sets without one", () => {
     const out = fillBodyweight([ps("2026-01-01", null), ps("2026-01-02", 78), ps("2026-01-03", null), ps("2026-01-04", 80)]);
     expect(out.map(s => s.bodyweightKg)).toEqual([null, 78, 78, 80]);
+  });
+});
+
+describe("setOneRm", () => {
+  it("is the added kg for a bodyweight exercise: Pull-up +20 kg × 5 at 78 kg is +36", () => {
+    expect(Math.round(setOneRm(set([seg({ reps: 5, loadKg: 20 })], 78), "bodyweight", bands)!)).toBe(36);
+  });
+  it("goes below zero when the band helps more than the reps add", () => {
+    const v = setOneRm(set([seg({ reps: 1, bands: [{ equipmentId: "red" }] as never })], 78), "bodyweight", bands)!;
+    expect(v).toBeCloseTo(63 * (1 + 1 / 30) - 78);
+    expect(v).toBeLessThan(0);
+  });
+  it("is the total for a weighted exercise", () => {
+    expect(setOneRm(set([seg({ reps: 5, loadKg: 60 })], 80), "external", bands)).toBeCloseTo(70);
+  });
+  it("is null when there is no score", () => {
+    expect(setOneRm(set([seg({ reps: 5 })], null), "bodyweight", bands)).toBeNull();
+  });
+});
+
+describe("bestOneRms", () => {
+  const ex = (id: string, p: Partial<ProgressExercise> = {}): ProgressExercise => ({
+    id, name: id, pattern: "x", kind: "reps", perSide: false, loadStyle: "bodyweight", ...p,
+  });
+  const exercises = new Map([
+    ["pull", ex("pull")],
+    ["dl", ex("dl", { loadStyle: "external" })],
+    ["plank", ex("plank", { kind: "time" })],
+    ["split", ex("split", { perSide: true })],
+  ]);
+  let n = 0;
+  const ps = (exerciseId: string, day: string, segments: SegmentDraft[], bodyweightKg: number | null = null): ProgressSet => ({
+    setId: `s${n++}`, workoutId: day, exerciseId, startedAt: `${day}T08:00:00.000Z`, source: "app",
+    segments, bodyweightKg,
+  });
+
+  it("keeps each exercise's best across sessions", () => {
+    const out = bestOneRms(
+      [
+        ps("pull", "2026-01-01", [seg({ reps: 5, loadKg: 20 })], 78),
+        ps("pull", "2026-01-08", [seg({ reps: 3, loadKg: 10 })], 78),
+        ps("dl", "2026-01-01", [seg({ reps: 5, loadKg: 90 })]),
+        ps("dl", "2026-01-08", [seg({ reps: 3, loadKg: 100 })]),
+      ],
+      exercises,
+      bands
+    );
+    expect(Math.round(out.get("pull")!)).toBe(36);
+    expect(out.get("dl")).toBeCloseTo(110);
+  });
+  it("uses the bodyweight filled in from an earlier weigh-in", () => {
+    const out = bestOneRms(
+      fillBodyweight([
+        ps("pull", "2026-01-01", [seg({ reps: 1 })], 78),
+        ps("pull", "2026-01-08", [seg({ reps: 5, loadKg: 20 })]),
+      ]),
+      exercises,
+      bands
+    );
+    expect(Math.round(out.get("pull")!)).toBe(36);
+  });
+  it("leaves out sets before the first weigh-in and time exercises", () => {
+    const out = bestOneRms(
+      [ps("pull", "2026-01-01", [seg({ reps: 5 })]), ps("plank", "2026-01-01", [seg({ seconds: 60, reps: 1 })], 78)],
+      exercises,
+      bands
+    );
+    expect(out.has("pull")).toBe(false);
+    expect(out.has("plank")).toBe(false);
+  });
+  it("counts a per-side set's weaker side", () => {
+    const out = bestOneRms(
+      [ps("split", "2026-01-01", [seg({ side: "left", reps: 6, loadKg: 10 }), seg({ side: "right", reps: 3, loadKg: 10 })], 80)],
+      exercises,
+      bands
+    );
+    expect(out.get("split")).toBeCloseTo(90 * (1 + 3 / 30) - 80);
   });
 });

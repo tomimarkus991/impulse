@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, ScrollView, View } from "react-native";
-import { eventValue } from "../../workout/progress/format";
+import { eventValue, oneRmText } from "../../workout/progress/format";
 import type { ProgressEvent } from "../../workout/progress/records";
 import type { ProgressExercise } from "../../workout/progress/types";
 import { P } from "../P";
@@ -14,6 +14,7 @@ export const RecordCards = ({
   events,
   exercises,
   bandNames,
+  estimates,
   main,
   highlight,
   onOpen,
@@ -22,6 +23,8 @@ export const RecordCards = ({
   events: ProgressEvent[];
   exercises: Map<string, ProgressExercise>;
   bandNames: Map<string, string>;
+  /** Each exercise's best estimated 1RM in kg (added kg for a bodyweight exercise); none, no tag */
+  estimates: Map<string, number>;
   /** Main-lift exercise ids (spec 2.1) */
   main: Set<string>;
   /** The New PR card's workout id: its records get a yellow outline */
@@ -83,6 +86,20 @@ export const RecordCards = ({
                 >
                   {eventValue(e, bandNames)}
                 </P>
+                {estimates.has(e.exerciseId) && (
+                  <View
+                    className="self-start mt-1.5 px-1.5 py-0.5"
+                    style={{ backgroundColor: "#3a3a39", borderRadius: 6 }}
+                  >
+                    <P className="text-[11px]" style={{ color: "#c8c8c6" }} numberOfLines={1}>
+                      1RM ≈{" "}
+                      {oneRmText(
+                        estimates.get(e.exerciseId)!,
+                        exercises.get(e.exerciseId)!.loadStyle
+                      )}
+                    </P>
+                  </View>
+                )}
               </View>
               <Chevron />
             </Pressable>

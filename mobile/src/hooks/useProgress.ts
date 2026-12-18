@@ -13,7 +13,7 @@ import {
 import type { ExerciseKind, LoadStyle } from "../db/types";
 import type { Outcome } from "../workout/progress/chart";
 import { sharedRecords } from "../workout/progress/records";
-import { fillBodyweight } from "../workout/progress/strength";
+import { bestOneRms, fillBodyweight } from "../workout/progress/strength";
 import type { BandInfo, ProgressExercise, ProgressSet } from "../workout/progress/types";
 import type { TimerCredit } from "../workout/progress/timerCredits";
 import { weeklyVolume } from "../workout/progress/weeklyVolume";
@@ -109,7 +109,9 @@ export const useProgress = () => {
     const { events, best } = sharedRecords(raw.loadedSets, raw.equipment, raw.firstWorkoutAt);
     const volume = weeklyVolume(raw.sets, raw.exercises, new Date(), raw.credits);
     const bandNames = new Map([...raw.bands.values()].map(b => [b.id, b.name]));
-    return { ...raw, events, best, volume, bandNames };
+    // Each exercise's best estimated 1RM, for the record cards' tag
+    const estimates = bestOneRms(raw.sets, raw.exercises, raw.bands);
+    return { ...raw, events, best, volume, bandNames, estimates };
   }, [raw]);
 
   return { data: computed, reload: () => setTick(t => t + 1) };
