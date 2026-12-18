@@ -5,6 +5,8 @@ export type LayoutItem = {
   position: number;
   section: string;
   supersetGroup: string | null;
+  /** Set on a routine row that is a synced copy of an exercise group's row (spec 20). */
+  groupId?: string | null;
 };
 export type LayoutChange = LayoutItem;
 
@@ -84,18 +86,80 @@ export const group = (items: LayoutItem[], ids: string[]): CrossChange[] => {
 export const ungroup = (items: LayoutItem[], letter: string): LayoutChange[] =>
   items.filter(i => i.supersetGroup === letter).map(i => ({ ...pick(i), supersetGroup: null }));
 
-/** Changes that swap an item with its neighbour in the same section; [] at the edges. */
+/**
+ * Changes that swap an item with its neighbour in the same section; [] at the edges. A group's
+ * rows sit together and move as one block, so next to one the item hops over the whole block.
+ * A group row has no move of its own: it reorders inside its group (moveInGroup).
+ */
 export const moveItem = (items: LayoutItem[], id: string, direction: -1 | 1): LayoutChange[] => {
   const target = items.find(i => i.id === id);
-  if (!target) return [];
+  if (!target || target.groupId) return [];
   const section = sortLayout(items.filter(i => i.section === target.section));
   const index = section.findIndex(i => i.id === id);
   const neighbour = section[index + direction];
   if (!neighbour) return [];
+  if (neighbour.groupId) return swapUnits(items, target.section, id, direction);
   return [
     { ...pick(target), position: neighbour.position },
     { ...pick(neighbour), position: target.position },
   ];
+};
+
+/**
+ * A section's rows in order, split into what moves as one: a group's consecutive rows form one
+ * unit, every other row is its own (supersets keep moving row by row, as moveItem always did).
+ */
+const units = <T extends LayoutItem>(items: T[], section: string) => {
+  const out: T[][] = [];
+  for (const i of sortLayout(items.filter(x => x.section === section))) {
+    const prev = out.at(-1);
+    if (prev && i.groupId && prev[0].groupId === i.groupId) prev.push(i);
+    else out.push([i]);
+  }
+  return out;
+};
+
+/** Changes that swap the unit holding `id` with its neighbour in the section; [] at the edges. */
+const swapUnits = (
+  items: LayoutItem[],
+  section: string,
+  id: string,
+  direction: -1 | 1
+): LayoutChange[] => {
+  const all = units(items, section);
+  const from = all.findIndex(u => u.some(i => i.id === id));
+  const to = from + direction;
+  if (from === -1 || to < 0 || to >= all.length) return [];
+  [all[from], all[to]] = [all[to], all[from]];
+  return renumber(all.flat());
+};
+
+/**
+ * Changes that move a group's whole block one unit up or down in its section (past a card, a
+ * superset member or another block). [] at the section's edge: a block never leaves its section.
+ */
+export const moveBlock = (items: LayoutItem[], groupId: string, direction: -1 | 1) => {
+  const first = sortLayout(items.filter(i => i.groupId === groupId))[0];
+  return first ? swapUnits(items, first.section, first.id, direction) : [];
+};
+
+/** Whether a group block's ↑ / ↓ arrow does anything. */
+export const canMoveBlock = (items: LayoutItem[], groupId: string, direction: -1 | 1) =>
+  moveBlock(items, groupId, direction).length > 0;
+
+/**
+ * A group's row ids in their new order after a group row's ↑ / ↓ arrow; null at the block's
+ * edge. The caller writes the order to the group, which syncs every routine that has it.
+ */
+export const moveInGroup = (items: LayoutItem[], id: string, direction: -1 | 1) => {
+  const target = items.find(i => i.id === id);
+  if (!target?.groupId) return null;
+  const ids = sortLayout(items.filter(i => i.groupId === target.groupId)).map(i => i.id);
+  const from = ids.indexOf(id);
+  const to = from + direction;
+  if (to < 0 || to >= ids.length) return null;
+  [ids[from], ids[to]] = [ids[to], ids[from]];
+  return ids;
 };
 
 export type CrossChange = LayoutChange & { restSec?: null };
@@ -108,7 +172,7 @@ export type CrossChange = LayoutChange & { restSec?: null };
  */
 export const moveAcross = (items: LayoutItem[], id: string, direction: -1 | 1): CrossChange[] => {
   const target = items.find(i => i.id === id);
-  if (!target) return [];
+  if (!target || target.groupId) return [];
   const within = moveItem(items, id, direction);
   if (within.length) return within;
   const order = SECTIONS.map(String);
@@ -274,13 +338,16 @@ export const supersetAction = (items: LayoutItem[], ids: string[]): SupersetActi
 };
 
 /**
- * Where a new item goes to sit right before an item's card (a superset as one block): that
- * card's section and first position, with the section's later items moved down one.
+ * Where a new item goes to sit right before an item's card (a superset as one block, and a group
+ * row's whole group block, which nothing can go inside): that card's section and first position,
+ * with the section's later items moved down one.
  */
 export const slotBefore = (items: LayoutItem[], id: string) => {
   const target = items.find(i => i.id === id);
   if (!target) return null;
-  const card = blocks(items, target.section).find(c => c.some(i => i.id === id))!;
+  const card = target.groupId
+    ? units(items, target.section).find(u => u.some(i => i.id === id))!
+    : blocks(items, target.section).find(c => c.some(i => i.id === id))!;
   const position = card[0].position;
   const shifts: LayoutChange[] = items
     .filter(i => i.section === target.section && i.position >= position)

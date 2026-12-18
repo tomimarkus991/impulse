@@ -580,6 +580,14 @@ export const restoreGroupSnapshotTx = (tx: Tx, { items, rows }: GroupSnapshot) =
       .run();
 };
 
+/** snapshotGroupTx on its own, taken before a routine editor's group edit for its Undo. */
+export const snapshotGroup = (groupId: string) =>
+  db.transaction(tx => snapshotGroupTx(tx, groupId));
+
+/** The routine editor's Undo of a group edit: every routine's copy back as it was. */
+export const restoreGroupSnapshot = (snapshot: GroupSnapshot) =>
+  write(tx => restoreGroupSnapshotTx(tx, snapshot));
+
 // ---- Reads for the Groups screen, the picker and the routine editor ----
 
 export type GroupSummary = {
