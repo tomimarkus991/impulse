@@ -105,6 +105,7 @@ import {
 } from "../../src/workout/readyWarmups";
 import { slotBefore } from "../../src/workout/templateLayout";
 import {
+  createGroupFromRows,
   loadRoutineGroups,
   removeGroupFromRoutine,
   reorderGroupItems,
@@ -113,8 +114,9 @@ import {
   updateRoutineRow,
   type GroupSnapshot,
 } from "../../src/db/exerciseGroups";
-import { groupChangeText } from "../../src/workout/groupSelection";
-import { GroupBlock } from "../../src/components/templates/GroupBlock";
+import { canSaveAsGroup, groupChangeText } from "../../src/workout/groupSelection";
+import { GROUP_PURPLE, GroupBlock } from "../../src/components/templates/GroupBlock";
+import { NameSheet } from "../../src/components/groups/NameSheet";
 import { startSetup } from "../../src/workout/addSetup";
 import {
   canMove,
@@ -160,17 +162,22 @@ const GROUP_FIELDS = [
   "timed",
 ] as const;
 
-/** One of the select bar's four actions: an icon over a short label, a quarter of the row. */
+/**
+ * One of the select bar's five actions: an icon over a short label, a fifth of the row. `tint`
+ * colours it in a colour no variant has (the group's purple), with white on it.
+ */
 const BarAction = ({
   icon,
   label,
   variant,
+  tint,
   disabled,
   onPress,
 }: {
   icon: IconName;
   label: string;
   variant: RealButtonVariant;
+  tint?: string;
   disabled: boolean;
   onPress: () => void;
 }) => {
@@ -178,12 +185,13 @@ const BarAction = ({
     ? "#8e8e93"
     : variant === "danger"
       ? "#ff6961"
-      : variant === "primary"
+      : variant === "primary" || tint
         ? "#FFFFFF"
         : "#E5E5E7";
   return (
     <RealButton
       variant={variant}
+      color={disabled ? undefined : tint}
       className="flex-1"
       disabled={disabled}
       accessibilityLabel={label}
@@ -193,7 +201,9 @@ const BarAction = ({
         <Icon
           name={icon}
           size={18}
-          color={variant === "neutral" && !disabled && !isControlIcon(icon) ? undefined : color}
+          color={
+            variant === "neutral" && !tint && !disabled && !isControlIcon(icon) ? undefined : color
+          }
         />
         <P
           className="text-[13px]"
@@ -248,6 +258,8 @@ export default function TemplateEditorScreen() {
   const [sheetOpens, setSheetOpens] = useState(0);
   const [movingSection, setMovingSection] = useState(false);
   const [askRemove, setAskRemove] = useState(false);
+  // The name sheet of the select bar's Group button; each open counts up so it starts empty
+  const [naming, setNaming] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
   const toastId = useRef(0);
   // The id of the toast whose Undo still applies; any other edit ends it (see dismissUndo)
@@ -745,6 +757,32 @@ export default function TemplateEditorScreen() {
   };
   const plainItems = items.filter(i => !i.groupId);
   const resting = plainItems.filter(i => takesRest(i.section, kindOf(i)));
+  // "Band pull-apart, Face pull · Accessory": the name sheet's line under its title
+  const groupSubtitle = [
+    selectedItems.map(i => byId.get(i.exerciseId)?.name ?? "Exercise").join(", "),
+    selectedItems[0] && SECTION_LABEL[selectedItems[0].section as Section],
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  // The selected rows, in their order, become a new group and its first block, where they were
+  const saveAsGroup = (name: string) => {
+    const ids = idsOf(selectedItems);
+    setNaming(false);
+    dismissUndo();
+    try {
+      createGroupFromRows(name, ids);
+    } catch (e) {
+      // e.g. a superset only half selected, which the bar's check doesn't catch
+      setToast({
+        id: toastId.current++,
+        title: "Couldn't make the group",
+        detail: e instanceof Error ? e.message : String(e),
+      });
+      return;
+    }
+    endSelectMode();
+    reload();
+  };
   // Takes the group's block out of this routine only. Its removal renumbers the rest of the
   // section, so Undo puts back every row of that section, not just the block
   const removeGroup = (groupId: string) => {
@@ -1319,6 +1357,17 @@ export default function TemplateEditorScreen() {
                       }}
                     />
                     <BarAction
+                      icon="group"
+                      label="Group"
+                      variant="neutral"
+                      tint={GROUP_PURPLE}
+                      disabled={!canSaveAsGroup(items, selected)}
+                      onPress={() => {
+                        setSheetOpens(n => n + 1);
+                        setNaming(true);
+                      }}
+                    />
+                    <BarAction
                       icon="reorder"
                       label="Move / copy"
                       variant="neutral"
@@ -1537,6 +1586,18 @@ export default function TemplateEditorScreen() {
             </Pressable>
           </>
         )}
+      </Sheet>
+
+      <Sheet visible={naming} onClose={() => setNaming(false)}>
+        <NameSheet
+          key={sheetOpens}
+          title="New group"
+          subtitle={groupSubtitle}
+          initial=""
+          button="Save group"
+          helper="Edits to these rows will change every routine the group is in."
+          onSave={saveAsGroup}
+        />
       </Sheet>
 
       {askRemove && (
