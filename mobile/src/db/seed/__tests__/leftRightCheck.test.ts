@@ -1,0 +1,23 @@
+import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+
+jest.mock("expo-sqlite/kv-store", () => require("../../../test/kvStoreMock"));
+jest.mock("../../../sync/upload", () => ({ markDataChanged: jest.fn() }));
+
+import { markDataChanged } from "../../../sync/upload";
+import { Storage } from "../../../test/kvStoreMock";
+import { syncLeftRightCheck } from "../leftRightCheck";
+
+const marked = markDataChanged as jest.MockedFunction<typeof markDataChanged>;
+
+describe("syncLeftRightCheck", () => {
+  beforeEach(() => {
+    Storage.clearSync();
+    marked.mockClear();
+  });
+
+  it("marks the data changed once per phone, so the next upload carries migration 0066", () => {
+    syncLeftRightCheck();
+    syncLeftRightCheck();
+    expect(marked).toHaveBeenCalledTimes(1);
+  });
+});

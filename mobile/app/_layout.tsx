@@ -21,6 +21,7 @@ import { ensureRestPreset } from "../src/db/presets";
 import { presetsTable } from "../src/db/schema";
 import { REST_COLOR, REST_TITLE } from "../src/utils/presets";
 import { seedExercises } from "../src/db/seed/seedExercises";
+import { syncLeftRightCheck } from "../src/db/seed/leftRightCheck";
 import { EventProvider, useEvent } from "../src/hooks/EventContext";
 import { SelectProvider } from "../src/hooks/SelectContext";
 import { ReportRoot } from "../src/devReport/ReportOverlay";
@@ -77,6 +78,7 @@ export default function RootLayout() {
       }
       await ensureRestPreset();
       await seedExercises();
+      syncLeftRightCheck();
       setInitialized(true);
     })();
   }, [success]);
