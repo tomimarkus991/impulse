@@ -7,13 +7,19 @@ import { getActiveWorkout } from "../../db/workoutSession";
 import { getCelebrated, setCelebrated } from "../../settings/celebrated";
 import { CardMoment } from "./CardMoment";
 
+/** How long iOS needs to dismiss the finish page's Modal before ours can present. */
+const AFTER_CLOSE_MS = 400;
+
 let held = false;
 let checkNow: (() => void) | null = null;
 
-/** The finish page holds celebrations while open; letting go checks again. */
+/**
+ * The finish page holds celebrations while open; letting go checks again, after its Modal has
+ * gone (iOS won't present ours while one is still dismissing).
+ */
 export const holdCelebrations = (hold: boolean) => {
   held = hold;
-  if (!hold) checkNow?.();
+  if (!hold) setTimeout(() => checkNow?.(), AFTER_CLOSE_MS);
 };
 
 /**
@@ -31,11 +37,13 @@ export const CelebrationHost = () => {
         // Nothing interrupts a set (spec 4): not during a workout, nor over its finish page
         if (held || (await getActiveWorkout())) return;
         const { states } = await loadAchievements();
+        // A workout or its finish page may have started while achievements loaded: mark nothing,
+        // the check runs again when the finish page closes
+        if (held || (await getActiveWorkout())) return;
         const saved = getCelebrated();
         const r = quietToCelebrate(states, saved);
         if (saved == null || r.celebrated.length !== saved.length) setCelebrated(r.celebrated);
-        // The finish page may have opened while achievements loaded
-        if (r.play && !held) setPlay(r.play);
+        if (r.play) setPlay(r.play);
       } catch (e) {
         console.warn("Celebrations: achievements failed to load", e);
       } finally {
