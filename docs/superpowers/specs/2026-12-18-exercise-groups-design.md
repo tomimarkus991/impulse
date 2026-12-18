@@ -50,7 +50,7 @@ All in one module, `mobile/src/db/exerciseGroups.ts`. Each write runs in one tra
 - **Delete a group:** sets `groupId` to null on its rows everywhere and deletes the group.
 - **Exercise deleted:** `removeExercise` (`mobile/src/db/exercises.ts`) also deletes its `exercise_group_item` rows, as it does its `template_item` rows. **Archived:** its group rows stay, as routine rows do today.
 - **Other code that writes routine rows** goes through the same rule. A change to a group row's planning fields (exercise, sets, targets, rest, timed seconds) edits the group. kg and bands stay per routine row, as they are today. This covers:
-  - the finish page's routine changes (`mobile/src/db/workoutSession.ts`, `mobile/src/workout/templateDiff.ts`)
+  - the finish page's routine changes (`mobile/src/db/workoutSession.ts`, `mobile/src/workout/templateDiff.ts`). A ticked "Remove" on a group row takes the exercise out of the group, so it leaves every routine with it (decided 2026-12-18).
   - using another routine's target from a target hint (`mobile/src/db/targetHints.ts`). Keep only stamps the row.
   - the warm-up timer's seconds on timed rows
   - spec 22's Use (a harder step changes the group's exercise; add weight sets that routine row's `loadKg`)
