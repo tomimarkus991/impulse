@@ -1,0 +1,122 @@
+{
+  "planPath": "docs/superpowers/plans/2026-12-18-groups-and-suggestions-ui.md",
+  "tasks": [
+    {
+      "id": 0,
+      "subject": "Task 1: Layout moves that respect group blocks",
+      "status": "pending"
+    },
+    {
+      "id": 1,
+      "subject": "Task 2: Save-as-group rules and toast text",
+      "status": "pending"
+    },
+    {
+      "id": 2,
+      "subject": "Task 3: Group-aware writes in the routine editor",
+      "status": "pending",
+      "blockedBy": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": 3,
+      "subject": "Task 4: The group block in the routine editor",
+      "status": "pending",
+      "blockedBy": [
+        2
+      ]
+    },
+    {
+      "id": 4,
+      "subject": "Task 5: Save as group from the select bar",
+      "status": "pending",
+      "blockedBy": [
+        3
+      ]
+    },
+    {
+      "id": 5,
+      "subject": "Task 6: Groups switch in the exercise library",
+      "status": "pending"
+    },
+    {
+      "id": 6,
+      "subject": "Task 7: A group's page",
+      "status": "pending",
+      "blockedBy": [
+        5
+      ]
+    },
+    {
+      "id": 7,
+      "subject": "Task 8: Add to routines sheet",
+      "status": "pending",
+      "blockedBy": [
+        6
+      ]
+    },
+    {
+      "id": 8,
+      "subject": "Task 9: Groups in the routine's exercise picker",
+      "status": "pending",
+      "blockedBy": [
+        5,
+        3
+      ]
+    },
+    {
+      "id": 9,
+      "subject": "Task 10: Which exercises a guardrail warning covers",
+      "status": "pending"
+    },
+    {
+      "id": 10,
+      "subject": "Task 11: The suggestion on the workout card",
+      "status": "pending",
+      "blockedBy": [
+        9
+      ]
+    },
+    {
+      "id": 11,
+      "subject": "Task 12: Next time on the finish page",
+      "status": "pending",
+      "blockedBy": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": 12,
+      "subject": "Task 13: The marker in the routine editor",
+      "status": "pending",
+      "blockedBy": [
+        9,
+        3
+      ]
+    },
+    {
+      "id": 13,
+      "subject": "Task 14: Verify",
+      "status": "pending",
+      "blockedBy": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ]
+    }
+  ],
+  "lastUpdated": "2026-12-18T14:54:47.506859"
+}

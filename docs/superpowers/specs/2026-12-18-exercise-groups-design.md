@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-18
 **Roadmap:** spec 20 (`2026-12-02-roadmap.md`)
-**Status:** Designed with the user, not built. Mockups for the group block, the Groups screen and the Add to routines sheet come before building
+**Status:** Designed with the user, not built. Mockups picked on 2026-12-18
 
 ## Goal
 
@@ -57,11 +57,11 @@ All in one module, `mobile/src/db/exerciseGroups.ts`. Each write runs in one tra
 
 ## 4. Screens
 
-- **Routine editor** (`mobile/app/presets/[id].tsx`): a group is one block with a header (name, ⋯ menu: Edit group, Remove from routine). Rows inside can't be dragged out. The block drags as a whole. Selecting rows adds **Save as group** to the select bar. It asks for a name, then turns the rows into the group's first block.
-- **Groups screen:** reached from the exercise library. Lists groups. A group's page shows its rows (edited like routine rows), its section, the routines that use it, and **Add to routines**. That button opens a sheet with every routine and a checkbox each. Ones that already have the group are ticked and disabled.
-- **Exercise picker:** a Groups tab. Tapping a group adds it to the routine.
+- **Routine editor** (`mobile/app/presets/[id].tsx`): a group is one framed block (mockup option A, purple `#BF5AF2` border and tint) with a header (name, "in N routines", up/down arrows that move the whole block, ⋯ menu: Edit group, Remove from routine). Rows inside keep their arrows, which reorder within the group and stop at its edges. Selecting rows adds a purple **Group** button to the select bar (5 buttons). It opens a name sheet, then turns the rows into the group's first block. Editing a group row shows a toast once per change: "Changes Physio in 3 routines".
+- **Groups screen:** an Exercises | Groups switch at the top of the exercise library. Groups are listed by section as cards (name, exercises, "in N routines"); "New" makes a group on this tab. A group's page shows its section as a chip, its rows (edited like routine rows, plus Add exercise), the routines that use it with a Remove each (removes the block from that routine), and **Add to routines**. ⋯ = Rename, Delete group. Add to routines opens a sheet with every unarchived routine and a checkbox each; ones that already have the group are ticked and locked ("Has it"). The group goes at the end of its section in each routine.
+- **Exercise picker:** the same Exercises | Groups switch. Tapping a group adds its block to the routine.
 
-The look of each comes from mockups before building.
+The look of each was picked from mockups on 2026-12-18.
 
 ## Out of scope
 

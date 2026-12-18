@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-18
 **Roadmap:** spec 22 (`2026-12-02-roadmap.md`)
-**Status:** Designed with the user, not built. Mockups for the workout card line, the finish page lines and the routine marker come before building
+**Status:** Designed with the user, not built. Mockups picked on 2026-12-18
 
 ## Goal
 
@@ -38,12 +38,12 @@ A pure function `stepSuggestion` in `mobile/src/workout/progression.ts`, beside 
 
 ## 2. Where it shows
 
-- **Workout card:** a line under the header, styled like the bump line: "▲ Every set hit 12 twice. Try Wall HSPU", with **Use** and **Not yet**.
+- **Workout card:** a green-tinted strip under the header (mockup 1B, `rgba(48,209,88,0.12)`, radius 12): ▲, "Ready for Wall HSPU" with "Every set hit 12 twice" under it, then **Not yet** (grey text) and **Use** (green button). Louder than the bump line on purpose: a new exercise is a bigger change than +2.5 kg.
   - Use on a harder step changes the card's exercise through Change step (`splitForStep` in `mobile/src/workout/changeStep.ts`), not Swap, because `planSwap` resets targets and rest (`mobile/src/workout/swapExercise.ts:39-42`). It also sets the routine row's `exerciseId` to the harder step. Sets, targets and rest are kept. On a group row (spec 20), this changes the group.
   - **The routine row** is the first row in the routine with the same `exerciseId` and section, the same rule as `templateDiff.ts`. A routine with the exercise twice uses the first.
   - Use on add weight sets the card's planned kg and the routine row's `loadKg` to the step.
-- **Finish page** (`mobile/src/components/workout/FinishPage.tsx`): one line per exercise with something for next time. A bump reads "Pull-up · next time +2.5 kg" and is information only. A step reads "Pike push-up · ready for Wall HSPU" with Use, which changes the routine only.
-- **Routine editor:** a marker on the row, "Ready for Wall HSPU", with Use / Not yet, while the suggestion stands.
+- **Finish page** (`mobile/src/components/workout/FinishPage.tsx`): a "Next time" section above "vs last time", in the same list style (green icon tile, line, reason under it), one line per exercise with something for next time, bumps and steps both. A bump reads "Pull-up · next time +2.5 kg" and is information only. A step reads "Pike push-up · ready for Wall HSPU" with Use, which changes the routine only.
+- **Routine editor:** a marker on the row where the target hint sits today, in green: "▲ Ready for Wall HSPU", with Use / Not yet, while the suggestion stands. A row with both a target hint and a step shows the step; the hint waits.
 
 ## 3. Data
 
