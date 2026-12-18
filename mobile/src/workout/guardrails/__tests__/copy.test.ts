@@ -272,7 +272,8 @@ describe("keepLabel and the sheet's buttons", () => {
     expect([volume, rampUp, deload, empty].map(keepLabel)).toEqual(
       Array(4).fill("Train as planned")
     );
-    expect([painRising, dropped].map(keepLabel)).toEqual(["Keep", "Keep"]);
+    // A pain card's chips pick what to fix: Keep leaves all of them
+    expect([painRising, dropped].map(keepLabel)).toEqual(["Keep all", "Keep"]);
   });
 
   it("offers the fix instead, or 100% anyway on a comeback", () => {
@@ -437,12 +438,19 @@ describe("easing a spot back in", () => {
   });
 
   it("names every exercise the fix touches here, with what it becomes", () => {
-    expect(fixChips(ease, names, new Map([["dip", "bench_dip"]]))).toEqual([
+    const text = (w: Watched, easier: Map<string, string>) =>
+      fixChips(w, names, easier).map(c => c.text);
+    expect(text(ease, new Map([["dip", "bench_dip"]]))).toEqual([
       "Dip → Bench dip",
       "Shoulder shrug · 60%",
     ]);
+    // Unticked, a chip shows only the name
+    expect(fixChips(ease, names, new Map()).map(c => [c.id, c.name])).toEqual([
+      ["dip", "Dip"],
+      ["shrug", "Shoulder shrug"],
+    ]);
     const skip = { ...ease, fix: { kind: "skip", exerciseIds: ["dip"], spot: traps } } as Watched;
-    expect(fixChips(skip, names, new Map())).toEqual(["Dip", "Shoulder shrug"]);
+    expect(text(skip, new Map())).toEqual(["Dip", "Shoulder shrug"]);
     expect(fixChips({ ...ease, here: undefined }, names, new Map())).toEqual([]);
   });
 

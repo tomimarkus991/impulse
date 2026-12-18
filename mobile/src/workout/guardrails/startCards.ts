@@ -105,6 +105,20 @@ export const easeInstead = (w: Watched): Watched | null =>
     ? { ...w, fix: { kind: "easeSpot", exerciseIds: w.fix.exerciseIds, spot: w.fix.spot, step: 1 } }
     : null;
 
+/**
+ * A pain card with the chips the user unticked (`out`, exercise ids) left out of its fix: they
+ * stay as they are, today and for the rest of an ease back in's climb
+ */
+export const leaveOut = (w: Watched, out: Set<string>): Watched => {
+  const fix = w.fix;
+  if (!out.size || (fix?.kind !== "skip" && fix?.kind !== "easeSpot")) return w;
+  return {
+    ...w,
+    fix: { ...fix, exerciseIds: fix.exerciseIds.filter(id => !out.has(id)) },
+    here: w.here?.filter(id => !out.has(id)),
+  };
+};
+
 /** The text up to its first full stop: a card's short explanation */
 export const firstSentence = (text: string) => {
   const i = text.indexOf(". ");

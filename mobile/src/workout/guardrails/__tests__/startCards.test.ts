@@ -4,6 +4,7 @@ import type { Watched } from "../index";
 import {
   easeInstead,
   easedLoadText,
+  leaveOut,
   exerciseLine,
   firstSentence,
   guardrailRowKinds,
@@ -269,6 +270,38 @@ describe("easeInstead", () => {
     });
     expect(easeInstead(ease)).toBeNull();
     expect(easeInstead(massage)).toBeNull();
+  });
+});
+
+describe("leaveOut", () => {
+  const traps = { kind: "muscle" as const, part: "traps", side: null };
+  it("takes the unticked chips out of the fix, for the whole climb, and keeps the rest", () => {
+    const w = watched({
+      rule: "pain",
+      here: ["dip", "hs", "raise"],
+      fix: { kind: "easeSpot", exerciseIds: ["other", "dip", "hs", "raise"], spot: traps, step: 1 },
+    });
+    const out = leaveOut(w, new Set(["raise", "dip"]));
+    expect(out.fix).toEqual({
+      kind: "easeSpot",
+      exerciseIds: ["other", "hs"],
+      spot: traps,
+      step: 1,
+    });
+    expect(out.here).toEqual(["hs"]);
+  });
+  it("leaves a skip's ids the same way, and nothing left out changes nothing", () => {
+    const w = watched({
+      rule: "pain",
+      here: ["dip", "hs"],
+      fix: { kind: "skip", exerciseIds: ["dip", "hs"], spot: traps },
+    });
+    expect(leaveOut(w, new Set(["hs"])).fix).toEqual({
+      kind: "skip",
+      exerciseIds: ["dip"],
+      spot: traps,
+    });
+    expect(leaveOut(w, new Set())).toBe(w);
   });
 });
 

@@ -163,9 +163,12 @@ export const fixLabel = (
 
 /** The grey keep button on a workout-start card (spec 1.3) */
 export const keepLabel = (w: Watched): string =>
-  w.rule === "pain" || w.rule === "droppedOut" || w.rule === "massage"
-    ? "Keep"
-    : "Train as planned";
+  w.rule === "pain"
+    ? // Its chips pick what to fix: Keep leaves all of them
+      "Keep all"
+    : w.rule === "droppedOut" || w.rule === "massage"
+      ? "Keep"
+      : "Train as planned";
 
 const INSTEAD: Record<Rule, string> = {
   volume: "Cap sets instead",
@@ -204,21 +207,23 @@ export const painSource = (w: Watched, names: Map<string, string>): string | nul
 
 /**
  * A start card's chips: every exercise of this workout its fix touches (`here`, startCards), all
- * of them. A skip names them; an ease back in says what each becomes on its first step: "Dip →
- * Bench dip" with an easier step (`easier`, easierSteps), else "Shoulder shrug · 60%".
+ * of them. Ticked, a skip names them (`text`); an ease back in says what each becomes on its first
+ * step: "Dip → Bench dip" with an easier step (`easier`, easierSteps), else "Shoulder shrug · 60%".
+ * Unticked (left out of the fix), a chip shows only its `name`.
  */
 export const fixChips = (
   w: Watched,
   names: Map<string, string>,
   easier: Map<string, string>
-): string[] =>
+): { id: string; name: string; text: string }[] =>
   (w.here ?? []).flatMap(id => {
     const name = names.get(id);
     if (!name) return [];
-    if (w.fix?.kind !== "easeSpot") return [name];
+    if (w.fix?.kind !== "easeSpot") return [{ id, name, text: name }];
     const step = easier.get(id);
     const stepName = step ? names.get(step) : null;
-    return [stepName ? `${name} → ${stepName}` : `${name} · ${pct(easeSpotPct(1))}`];
+    const text = stepName ? `${name} → ${stepName}` : `${name} · ${pct(easeSpotPct(1))}`;
+    return [{ id, name, text }];
   });
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;

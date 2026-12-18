@@ -15,6 +15,8 @@ export type CardAction = {
   onPress: () => void;
   /** The deep green button (the one that is good for you); the rest are grey */
   main?: boolean;
+  /** Greyed out: nothing to do it to (every chip unticked) */
+  disabled?: boolean;
 };
 
 /**
@@ -56,6 +58,7 @@ export const StartCardShell = ({
               variant={a.main ? "success" : "neutral"}
               title={a.label}
               accessibilityLabel={`${a.label}: ${a.effect}`}
+              disabled={a.disabled}
               onPress={a.onPress}
             />
             <P className="text-[12px] text-[#a1a1a6] text-center mt-1">{a.effect}</P>

@@ -134,9 +134,7 @@ describe("pastTimes", () => {
       painRow("2025-11-05", 4, "w3"),
       painRow("2025-11-10", 6, "w4"),
     ];
-    expect(
-      pastTimes("pain", "pain:elbow", inp(sets, new Date(2025, 11, 20), { pain }))
-    ).toEqual({
+    expect(pastTimes("pain", "pain:elbow", inp(sets, new Date(2025, 11, 20), { pain }))).toEqual({
       count: 2,
       wrong: [
         {

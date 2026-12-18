@@ -2038,10 +2038,10 @@ const Loaded = ({
                       names={guardrails.data!.names}
                       easier={easier}
                       now={new Date()}
-                      onFix={() => fixNow(w)}
+                      onFix={fixNow}
                       ease={(() => {
                         const ease = easeInstead(w);
-                        return ease ? { warning: ease, onPress: () => fixNow(ease) } : undefined;
+                        return ease ? { warning: ease, onPress: fixNow } : undefined;
                       })()}
                       onKeep={() => setOverriding(w)}
                     />
