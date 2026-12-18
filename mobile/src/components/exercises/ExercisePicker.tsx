@@ -47,6 +47,9 @@ import { AskSheet } from "../ui/AskSheet";
 import { cardLift, RealButton } from "../ui/RealButton";
 import { SHEET_COLOR, SheetFlatList, SheetScrollView, useSheetLayer } from "../ui/Sheet";
 import { RECENT_FOLDED, recentExercises } from "../../workout/recents";
+import type { GroupSummary } from "../../db/exerciseGroups";
+import { GroupList } from "../groups/GroupList";
+import { SlidingTabs } from "../ui/SlidingTabs";
 import {
   getRecentExerciseIds,
   getRecentSearches,
@@ -359,6 +362,8 @@ export const ExercisePicker = ({
   background = SHEET_COLOR,
   backRef,
   addWith,
+  groups,
+  onPickGroup,
 }: {
   exercises: SelectExercise[];
   /** Long-pressing a card opens the edit form; tapping it shows its details */
@@ -401,6 +406,64 @@ export const ExercisePicker = ({
     bands: SelectEquipment[];
     onAdd: (exercise: SelectExercise, preset: AddPreset) => void;
   };
+  /**
+   * Exercise groups to offer next to the exercises (spec 20). With onPickGroup, an Exercises /
+   * Groups switch shows above the search, like the exercise library's.
+   */
+  groups?: GroupSummary[];
+  /** Tapping a group on the Groups side */
+  onPickGroup?: (groupId: string) => void;
+}) => {
+  const [tab, setTab] = useState<PickerTab>("exercises");
+  const withGroups = !!groups && !!onPickGroup;
+  const names = useMemo(() => new Map(all.map(e => [e.id, e.name])), [all]);
+  if (withGroups && tab === "groups")
+    return (
+      <View className="flex-1 gap-3">
+        <SlidingTabs options={PICKER_TABS} value={tab} onChange={setTab} />
+        <GroupList groups={groups} names={names} onPress={onPickGroup} />
+      </View>
+    );
+  return (
+    <ExerciseList
+      {...{ all, onEdit, canEdit, addedIds, onToggle, allowRepeat, onCreate, suggestFor }}
+      {...{ suggested, warmupOnly, background, backRef, addWith }}
+      header={
+        withGroups || header ? (
+          <View className="gap-3">
+            {withGroups && <SlidingTabs options={PICKER_TABS} value={tab} onChange={setTab} />}
+            {header}
+          </View>
+        ) : undefined
+      }
+    />
+  );
+};
+
+type PickerTab = "exercises" | "groups";
+const PICKER_TABS: { value: PickerTab; label: string }[] = [
+  { value: "exercises", label: "Exercises" },
+  { value: "groups", label: "Groups" },
+];
+
+/** The exercise side of ExercisePicker: search, filters, sections and cards */
+const ExerciseList = ({
+  all,
+  onEdit,
+  canEdit = () => true,
+  addedIds,
+  onToggle,
+  allowRepeat = false,
+  onCreate,
+  suggestFor,
+  suggested,
+  header,
+  warmupOnly = false,
+  background = SHEET_COLOR,
+  backRef,
+  addWith,
+}: Omit<React.ComponentProps<typeof ExercisePicker>, "exercises" | "groups" | "onPickGroup"> & {
+  all: SelectExercise[];
 }) => {
   // Archived exercises stay in the database for logged workouts but never show here or in the count
   const exercises = useMemo(() => all.filter(e => !e.archived), [all]);

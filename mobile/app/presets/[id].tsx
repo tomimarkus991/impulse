@@ -105,7 +105,9 @@ import {
 } from "../../src/workout/readyWarmups";
 import { slotBefore } from "../../src/workout/templateLayout";
 import {
+  addGroupToRoutines,
   createGroupFromRows,
+  loadGroups,
   loadRoutineGroups,
   removeGroupFromRoutine,
   reorderGroupItems,
@@ -698,6 +700,30 @@ export default function TemplateEditorScreen() {
       title: `${exercisesText(list.length)} copied to ${target.title}`,
       detail: "Their sets, reps, kg and notes came along",
       action: { label: "Open", onPress: () => router.push(`/presets/${target.id}`) },
+    });
+  };
+  // Read at each open, so a group made on the library's side is there
+  const pickerGroups = useMemo(() => (picking ? loadGroups() : undefined), [picking]);
+  /** The picker's Groups side (spec 20): the group's block goes in this routine as one unit */
+  const pickGroup = async (groupId: string) => {
+    const name = loadGroups().find(g => g.id === groupId)?.name ?? "Group";
+    if (!addGroupToRoutines(groupId, [presetId]).length) {
+      setToast({
+        id: toastId.current++,
+        title: routineGroups.has(groupId) ? "Already in this routine" : `${name} is empty`,
+        detail: routineGroups.has(groupId)
+          ? "A group goes in a routine once"
+          : "Add exercises to it on its page first",
+      });
+      return;
+    }
+    setPicking(false);
+    setPickTo(null);
+    await reload();
+    setToast({
+      id: toastId.current++,
+      title: `${name} added`,
+      detail: "Edits to it change every routine it's in",
     });
   };
   const otherRoutines = presets.filter(p => !p.archived && p.id !== presetId && !isRestPreset(p));
@@ -1455,6 +1481,8 @@ export default function TemplateEditorScreen() {
           <ExercisePicker
             // A fresh picker per target, so the Warm-up filter starts on or off as it should
             key={pickTo ?? "default"}
+            groups={pickerGroups}
+            onPickGroup={pickGroup}
             backRef={pickerBack}
             exercises={exercises}
             addedIds={items.map(i => i.exerciseId)}
