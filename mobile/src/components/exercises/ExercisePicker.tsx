@@ -502,7 +502,11 @@ const ExerciseList = ({
   useEffect(() => {
     if (backRef) backRef.current = closePanel;
     const sub = BackHandler.addEventListener("hardwareBackPress", closePanel);
-    return () => sub.remove();
+    return () => {
+      sub.remove();
+      // Unmounted (the Groups tab): a closed panel can't swallow the screen's back
+      if (backRef?.current === closePanel) backRef.current = null;
+    };
   }, [backRef, closePanel]);
 
   // A tap shows ✓ (or +) at once; the save and the screen's reload catch up after

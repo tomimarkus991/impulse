@@ -56,6 +56,12 @@ export const useNextTime = (detail: SessionDetail, tick = 0) => {
       const exercises = detail.exercises
         // The warm-up timer's seconds rows and re-warm drills plan nothing for next time
         .filter(we => !we.timed && !we.rewarm && we.sets.some(s => !s.warmup && !s.skipped))
+        // One line per exercise and section: its first card, as Use changes the routine's first row
+        .sort((a, b) => a.position - b.position)
+        .filter(
+          (we, i, list) =>
+            list.findIndex(o => o.exerciseId === we.exerciseId && o.section === we.section) === i
+        )
         .map((we): NextTimeExercise => {
           const entries = history.get(we.exerciseId) ?? [];
           const last = entries.find(e => e.workoutExerciseId === we.id) ?? null;

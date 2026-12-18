@@ -346,7 +346,9 @@ const Loaded = ({
   const [lastRestsByWe, setLastRestsByWe] = useState<Map<string, (number | null)[]>>(new Map());
   // Each exercise's history, newest first, for the progression suggestion (spec 22)
   const [historyByEx, setHistoryByEx] = useState<Map<string, HistoryEntry[]>>(new Map());
-  // Each card's routine row's stepSeenAt: Not yet's mark, read once per set of exercises
+  // The cards a suggestion may show on, with their routine row's stepSeenAt (Not yet's mark): per
+  // exercise and section only the first card, and only when the routine has that row, since Use
+  // and Not yet write to it (stepSuggestions.ts)
   const [seenByWe, setSeenByWe] = useState<Map<string, string | null>>(new Map());
   // Use on a suggestion with several ladders: which step
   const [stepMenuFor, setStepMenuFor] = useState<SessionExercise | null>(null);
@@ -544,20 +546,25 @@ const Loaded = ({
     });
     // History only changes with the set of exercises, not with each confirmed set
   }, [exerciseIds, workout.id, workout.presetId]);
+  const cardKeys = useMemo(
+    () => detail.exercises.map(we => `${we.id}:${we.exerciseId}:${we.section}`).join(","),
+    [detail.exercises]
+  );
   useEffect(() => {
     const presetId = workout.presetId;
     if (presetId == null) return setSeenByWe(new Map());
-    setSeenByWe(
-      new Map(
-        detail.exercises.map(we => [
-          we.id,
-          routineRowFor({ presetId, exerciseId: we.exerciseId, section: we.section })?.stepSeenAt ??
-            null,
-        ])
-      )
-    );
-    // The same reads as the history: once per set of exercises
-  }, [exerciseIds, workout.presetId]);
+    const out = new Map<string, string | null>();
+    const taken = new Set<string>();
+    for (const we of [...detail.exercises].sort((a, b) => a.position - b.position)) {
+      const key = `${we.section}:${we.exerciseId}`;
+      if (taken.has(key)) continue;
+      taken.add(key);
+      const row = routineRowFor({ presetId, exerciseId: we.exerciseId, section: we.section });
+      if (row) out.set(we.id, row.stepSeenAt);
+    }
+    setSeenByWe(out);
+    // Once per set of cards (an added or moved card), not with each confirmed set
+  }, [cardKeys, workout.presetId]);
 
   // Also after coming back from the library, where "+ Exercise → Create" sends the user
   useFocusEffect(
@@ -669,6 +676,7 @@ const Loaded = ({
       new Map(
         detail.exercises.flatMap(we => {
           if (!isActive || we.timed || we.sets.some(s => !s.warmup)) return [];
+          if (!seenByWe.has(we.id)) return [];
           const suggestion = stepSuggestion({
             exercise: we.exercise,
             all: exercises,
