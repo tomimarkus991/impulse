@@ -6,6 +6,7 @@ import {
   remainingSec,
   restedSec,
   restForSet,
+  restStart,
 } from "../restTimer";
 
 const we = (
@@ -198,5 +199,36 @@ describe("manualRest", () => {
 
   it("falls back to 90 s when the exercise has no rest", () => {
     expect(manualRest([[ex("a", null, done)]])).toMatchObject({ seconds: 90 });
+  });
+});
+
+describe("restStart", () => {
+  const now = new Date("2026-01-01T10:05:00.000Z");
+
+  it("is now when no rest is running or kept", () => {
+    expect(restStart(null, null, now)).toBe(now.toISOString());
+  });
+
+  it("keeps a running rest's start, so a restarted rest counts the whole time", () => {
+    const running = { startedAt: "2026-01-01T10:03:00.000Z", endsAt: "2026-01-01T10:06:00.000Z" };
+    expect(restStart(running, null, now)).toBe("2026-01-01T10:03:00.000Z");
+  });
+
+  it("keeps a finished rest's start when no set came after it", () => {
+    const last = { workoutExerciseId: "a", sec: 210, startedAt: "2026-01-01T10:00:00.000Z" };
+    expect(restStart(null, last, now)).toBe("2026-01-01T10:00:00.000Z");
+  });
+
+  it("works back from the seconds of a kept rest saved without a start", () => {
+    expect(restStart(null, { workoutExerciseId: "a", sec: 60 }, now)).toBe(
+      "2026-01-01T10:04:00.000Z"
+    );
+  });
+
+  it("rested 3:30, tapped Rest again and shortened it to end 1 min later: 4:30 in all", () => {
+    const last = { workoutExerciseId: "a", sec: 210, startedAt: "2026-01-01T10:00:00.000Z" };
+    const startedAt = restStart(null, last, new Date("2026-01-01T10:03:30.000Z"));
+    const timer = { startedAt, endsAt: "2026-01-01T10:04:30.000Z" };
+    expect(restedSec(timer, new Date("2026-01-01T10:04:30.000Z"))).toBe(270);
   });
 });

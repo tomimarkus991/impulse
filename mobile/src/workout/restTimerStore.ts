@@ -6,7 +6,7 @@ import {
   hasNativeRestSound,
   scheduleRestSound,
 } from "../../modules/workout-notification";
-import { extendEndsAt, LastRest, restedSec } from "./restTimer";
+import { extendEndsAt, LastRest, restedSec, restStart } from "./restTimer";
 
 export const REST_TIMER_KEY = "workout.restTimer";
 /** The rest that last finished or was skipped, until the next set takes it (see takeLastRest) */
@@ -82,7 +82,11 @@ export const endRestTimer = () => {
   const cleared = clearRestTimer();
   const sec = timer ? restedSec(timer, new Date()) : null;
   if (timer && sec != null) {
-    const rest: LastRest = { workoutExerciseId: timer.workoutExerciseId, sec };
+    const rest: LastRest = {
+      workoutExerciseId: timer.workoutExerciseId,
+      sec,
+      startedAt: timer.startedAt,
+    };
     Storage.setItemSync(LAST_REST_KEY, JSON.stringify(rest));
   }
   return cleared;
@@ -134,15 +138,33 @@ const schedule = async (endsAt: string, body: string) => {
   }
 };
 
-/** Starts (or restarts) the rest countdown; `body` names what comes next. */
-export const startRestTimer = async (seconds: number, workoutExerciseId: string, body: string) => {
+const peekLastRest = (): LastRest | null => {
+  try {
+    const raw = Storage.getItemSync(LAST_REST_KEY);
+    return raw ? (JSON.parse(raw) as LastRest) : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Starts (or restarts) the rest countdown; `body` names what comes next. With `goOn` (the Rest
+ * button) a rest running or ended since the last set goes on, so the set gets the whole rest.
+ */
+export const startRestTimer = async (
+  seconds: number,
+  workoutExerciseId: string,
+  body: string,
+  goOn = false
+) => {
+  const now = new Date();
+  const startedAt = goOn ? restStart(getStoredRestTimer(), peekLastRest(), now) : now.toISOString();
   await clearRestTimer();
-  const startedAt = new Date();
-  const endsAt = new Date(startedAt.getTime() + seconds * 1000).toISOString();
+  const endsAt = new Date(now.getTime() + seconds * 1000).toISOString();
   Storage.setItemSync(
     REST_TIMER_KEY,
     JSON.stringify({
-      startedAt: startedAt.toISOString(),
+      startedAt,
       endsAt,
       notificationId: null,
       workoutExerciseId,

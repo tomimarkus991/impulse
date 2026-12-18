@@ -1168,7 +1168,12 @@ const Loaded = ({
           ),
           restByHand.cardIndex
         );
-        await startRestTimer(restByHand.seconds, restByHand.workoutExerciseId, nextUpText(up));
+        await startRestTimer(
+          restByHand.seconds,
+          restByHand.workoutExerciseId,
+          nextUpText(up),
+          true
+        );
       }
     : undefined;
   // Every card done or skipped: the Finish workout button slides up from the bottom

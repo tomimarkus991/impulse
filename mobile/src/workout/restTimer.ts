@@ -78,7 +78,27 @@ export const restedSec = (timer: RestSpan, endedAt: Date) => {
 };
 
 /** A finished or skipped rest, kept until the next set is confirmed. */
-export type LastRest = { workoutExerciseId: string; sec: number };
+export type LastRest = {
+  workoutExerciseId: string;
+  sec: number;
+  /** Missing on rests kept before it was saved */
+  startedAt?: string;
+};
+
+/**
+ * Where a Rest tap's timer starts: a rest already running, or one that ended with no set after it,
+ * goes on, so resting longer counts the whole time. Otherwise now.
+ */
+export const restStart = (
+  running: { startedAt?: string } | null,
+  last: LastRest | null,
+  now: Date
+) => {
+  if (running?.startedAt) return running.startedAt;
+  if (last?.startedAt) return last.startedAt;
+  if (last) return new Date(now.getTime() - last.sec * 1000).toISOString();
+  return now.toISOString();
+};
 
 /**
  * The rest that belongs to a set of `id` being confirmed: the last rest when that exercise started
