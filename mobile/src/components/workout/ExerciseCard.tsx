@@ -160,7 +160,6 @@ const MISSED_ORANGE = "#FF9F0A";
 /** The current superset round's heading */
 const ROUND_BLUE = "#0A84FF";
 
-
 /** " · +10 kg" → the text around the first kg, so the kg alone can be coloured. */
 const splitKg = (text: string) => {
   const m = text.match(/\+?\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)? kg/);

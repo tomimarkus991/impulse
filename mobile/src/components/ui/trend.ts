@@ -8,4 +8,5 @@ export const TREND_COLOR: Record<Trend, string> = {
   traded: "#FF9F0A",
   worse: "#FF453A",
 };
-export const trendStyle = (t: Trend | null | undefined) => (t ? { color: TREND_COLOR[t] } : undefined);
+export const trendStyle = (t: Trend | null | undefined) =>
+  t ? { color: TREND_COLOR[t] } : undefined;

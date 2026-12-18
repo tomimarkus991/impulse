@@ -5,6 +5,7 @@ import {
   kindCards,
   levelOrdinal,
   nextClosest,
+  statusGroups,
   unlockedCount,
   visible,
 } from "../grid";
@@ -117,5 +118,25 @@ describe("levelOrdinal", () => {
     const s = (id: string) => st(id, "2026-01-01", 1, { level: "beginner" as Level });
     const all = [s("a"), s("b"), s("c")];
     expect(all.map(x => levelOrdinal(all, x))).toEqual([1, 2, 3]);
+  });
+});
+
+describe("statusGroups", () => {
+  it("splits into started (closest first), unlocked (newest first) and not started", () => {
+    const g = { group: "t" };
+    const states = [
+      st("old", "2026-01-01", 1),
+      st("new", "2026-03-01", 1),
+      st("half", null, 0.5),
+      st("most", null, 0.9),
+      st("none", null, 0),
+      // A ladder shows only its next step
+      st("t5", null, 0.4, g),
+      st("t10", null, 0.2, g),
+    ];
+    const { inProgress, unlocked, locked } = statusGroups(states);
+    expect(inProgress.map(s => s.badge.id)).toEqual(["most", "half", "t5"]);
+    expect(unlocked.map(s => s.badge.id)).toEqual(["new", "old"]);
+    expect(locked.map(s => s.badge.id)).toEqual(["none"]);
   });
 });

@@ -1,4 +1,5 @@
 import { levelRank } from "./levels";
+import { isStarted } from "./toGo";
 import type { BadgeKind, BadgeState } from "./types";
 
 export const KIND_ORDER: BadgeKind[] = ["skill", "strength", "consistency", "smart"];
@@ -76,4 +77,17 @@ export const levelOrdinal = (states: BadgeState[], s: BadgeState) => {
       x.unlockedAt != null &&
       (x.unlockedAt < at || (x.unlockedAt === at && i <= mine))
   ).length;
+};
+
+/**
+ * The page by status: started badges closest first, every unlock newest first, and the rest.
+ * A group (ladder) shows only its next locked step, as in `visible`.
+ */
+export const statusGroups = (states: BadgeState[]) => {
+  const shown = visible(states);
+  return {
+    inProgress: shown.filter(isStarted).sort((a, b) => b.progress - a.progress),
+    unlocked: groupStates(states.filter(s => s.unlockedAt)),
+    locked: shown.filter(s => !s.unlockedAt && !isStarted(s)),
+  };
 };
