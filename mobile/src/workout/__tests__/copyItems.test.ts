@@ -27,6 +27,8 @@ const row = (
   targetHintSeenAt: null,
   stepSeenAt: null,
   timed: false,
+  groupId: null,
+  groupItemId: null,
 });
 
 describe("copyItems", () => {
@@ -39,6 +41,11 @@ describe("copyItems", () => {
         { ...row("b", 1, "accessory"), presetId: 2, exerciseId: "ex-b", id: undefined },
       ].map(({ id: _id, ...r }) => r)
     );
+  });
+
+  it("copies an exercise group's row as a plain row", () => {
+    const [copy] = copyItems([{ ...row("a", 0), groupId: "g1", groupItemId: "gi1" }], [], 2);
+    expect(copy).toMatchObject({ groupId: null, groupItemId: null, loadKg: 10 });
   });
 
   it("keeps order within a section", () => {

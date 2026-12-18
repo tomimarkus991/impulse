@@ -4,6 +4,8 @@ import type {
   SelectEquipment,
   SelectEvent,
   SelectExercise,
+  SelectExerciseGroup,
+  SelectExerciseGroupItem,
   SelectGoal,
   SelectGuardrailAction,
   SelectMeasurement,
@@ -76,7 +78,7 @@ describe("createBackup / parseBackup", () => {
   it.each([
     ["not JSON", "{oops"],
     ["another app", JSON.stringify({ app: "other", version: 1, events: [], presets: [] })],
-    ["a newer version", JSON.stringify({ app: "impulse", version: 10, events: [], presets: [] })],
+    ["a newer version", JSON.stringify({ app: "impulse", version: 11, events: [], presets: [] })],
     ["missing events", JSON.stringify({ app: "impulse", version: 1, presets: [] })],
     [
       "an event with a bad date",
@@ -180,6 +182,8 @@ const workoutData = {
       targetHintSeenAt: null,
       stepSeenAt: null,
       timed: false,
+      groupId: null,
+      groupItemId: null,
     } satisfies SelectTemplateItem,
   ],
   workouts: [workoutRow],
@@ -245,13 +249,15 @@ const workoutData = {
   weighIns: [] as SelectWeighIn[],
   measurementSessions: [] as SelectMeasurementSession[],
   measurements: [] as SelectMeasurement[],
+  exerciseGroups: [] as SelectExerciseGroup[],
+  exerciseGroupItems: [] as SelectExerciseGroupItem[],
 };
 
 describe("backup v2", () => {
   it("round-trips all workout tables", () => {
     const backup = createBackup([event], [preset], now, workoutData);
 
-    expect(backup.version).toBe(9);
+    expect(backup.version).toBe(10);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -474,7 +480,7 @@ describe("backup v3", () => {
       ],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(9);
+    expect(backup.version).toBe(10);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -536,7 +542,7 @@ describe("backup v4", () => {
       goals: [goalRow, { ...goalRow, id: "g2", archivedAt: "2026-12-08T10:00:00.000Z" }],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(9);
+    expect(backup.version).toBe(10);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -641,7 +647,7 @@ describe("backup v5", () => {
       ],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(9);
+    expect(backup.version).toBe(10);
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed).toEqual(backup);
     expect(parsed.workoutExercises[0].guardrail).toBe('{"key":"k"}');
@@ -726,7 +732,7 @@ describe("backup v6", () => {
       pain: [logPain],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(9);
+    expect(backup.version).toBe(10);
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed).toEqual(backup);
     expect(parsed.pain[0].logId).toBe("bl1");
@@ -793,7 +799,7 @@ describe("backup v7", () => {
       bodyLogs: [logRow, massage],
       pain: [logPain, massaged],
     });
-    expect(backup.version).toBe(9);
+    expect(backup.version).toBe(10);
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed).toEqual(backup);
     expect(parsed.bodyLogs[1]).toMatchObject({ massageType: "deep_tissue", intensity: 4 });
@@ -841,7 +847,7 @@ describe("backup v8", () => {
       bodyLogs: [logRow, unwell],
       pain: [logPain],
     });
-    expect(backup.version).toBe(9);
+    expect(backup.version).toBe(10);
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed).toEqual(backup);
     expect(parsed.bodyLogs[1]).toMatchObject({ kind: "unwell", severity: "coming_down" });
@@ -901,7 +907,7 @@ describe("backup v9", () => {
       measurementSessions: [session],
       measurements: [girth],
     });
-    expect(backup.version).toBe(9);
+    expect(backup.version).toBe(10);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -937,5 +943,68 @@ describe("backup v9", () => {
     ["cm2 over 250", { measurements: [{ ...girth, cm2: 251 }] }],
   ])("rejects a row with %s", (_, data) => {
     expect(() => parseBackup(JSON.stringify(withData(data)))).toThrow(BackupError);
+  });
+});
+
+describe("backup v10", () => {
+  const group: SelectExerciseGroup = {
+    id: "g1",
+    name: "Physio",
+    section: "accessory",
+    createdAt: "2026-12-18T08:00:00.000Z",
+  };
+  const groupItem: SelectExerciseGroupItem = {
+    id: "gi1",
+    groupId: "g1",
+    exerciseId: "ex1",
+    position: 0,
+    sets: 2,
+    targetMin: 10,
+    targetMax: 12,
+    restSec: 30,
+    note: "slow",
+    supersetGroup: null,
+    timed: false,
+  };
+  const withGroups = () =>
+    createBackup([event], [preset], now, {
+      ...workoutData,
+      templateItems: [{ ...workoutData.templateItems[0], groupId: "g1", groupItemId: "gi1" }],
+      exerciseGroups: [group],
+      exerciseGroupItems: [groupItem],
+    });
+
+  it("round-trips exercise groups and the routine rows' links", () => {
+    const backup = withGroups();
+    expect(backup.version).toBe(10);
+    expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
+  });
+
+  it("reads a v9 file with no groups, its routine rows plain", () => {
+    const v9 = JSON.parse(
+      JSON.stringify({ ...createBackup([event], [preset], now, workoutData), version: 9 })
+    );
+    delete v9.exerciseGroups;
+    delete v9.exerciseGroupItems;
+    for (const item of v9.templateItems) {
+      delete item.groupId;
+      delete item.groupItemId;
+    }
+    const parsed = parseBackup(JSON.stringify(v9));
+    expect(parsed.sourceVersion).toBe(9);
+    expect(parsed.exerciseGroups).toEqual([]);
+    expect(parsed.exerciseGroupItems).toEqual([]);
+    expect(parsed.templateItems[0]).toMatchObject({ groupId: null, groupItemId: null });
+  });
+
+  it.each(["exerciseGroups", "exerciseGroupItems"])("rejects a v10 backup without %s", key => {
+    const backup = withGroups() as Record<string, unknown>;
+    delete backup[key];
+    expect(() => parseBackup(JSON.stringify(backup))).toThrow(`The backup is missing ${key}`);
+  });
+
+  it("rejects a group in an unknown section", () => {
+    const backup = { ...withGroups(), exerciseGroups: [{ ...group, section: "cooldown" }] };
+    expect(() => parseBackup(JSON.stringify(backup))).toThrow(BackupError);
   });
 });

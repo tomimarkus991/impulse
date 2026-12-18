@@ -4,6 +4,7 @@ import { markDataChanged } from "../sync/upload";
 import { toTimedTarget } from "../workout/timedRows";
 import type { StepSide } from "../workout/warmupTimer/queue";
 import { confirmSet, updateSet } from "./workoutSession";
+import { syncGroupsTx, updateRoutineRowTx } from "./exerciseGroups";
 import {
   exercisesTable,
   templateItemsTable,
@@ -66,11 +67,19 @@ export const makeSectionTimed = (workoutId: string, section: Section) => {
         )
       )
       .all();
-    for (const { row, kind, perSide } of routine)
-      tx.update(templateItemsTable)
-        .set({ timed: true, ...toTimedTarget(kind, row.targetMin, row.targetMax, perSide) })
-        .where(eq(templateItemsTable.id, row.id))
-        .run();
+    // A group row's timed and seconds are its group's: once per group row, every routine takes them
+    const groupItems = new Set<string>();
+    const groups = routine.flatMap(({ row, kind, perSide }) => {
+      if (row.groupItemId && groupItems.has(row.groupItemId)) return [];
+      if (row.groupItemId) groupItems.add(row.groupItemId);
+      return [
+        updateRoutineRowTx(tx, row.id, {
+          timed: true,
+          ...toTimedTarget(kind, row.targetMin, row.targetMax, perSide),
+        }),
+      ];
+    });
+    syncGroupsTx(tx, groups);
   });
   markDataChanged();
 };
@@ -125,11 +134,11 @@ export const setTimedSeconds = (workoutExerciseId: string, seconds: number) => {
       )
       .orderBy(asc(templateItemsTable.position))
       .all()[nth];
+    // A group row's seconds are its group's, in every routine
     if (item?.timed)
-      tx.update(templateItemsTable)
-        .set({ targetMin: seconds, targetMax: seconds })
-        .where(eq(templateItemsTable.id, item.id))
-        .run();
+      syncGroupsTx(tx, [
+        updateRoutineRowTx(tx, item.id, { targetMin: seconds, targetMax: seconds }),
+      ]);
   });
   markDataChanged();
 };

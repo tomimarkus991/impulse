@@ -104,5 +104,6 @@ export const upgradeBackup = (
       ...(needsWarmup ? (warmupTemplateRows(warmupId, newId) as SelectTemplateItem[]) : []),
     ],
     workoutExercises: backup.workoutExercises.map(merge),
+    exerciseGroupItems: backup.exerciseGroupItems.map(merge),
   };
 };

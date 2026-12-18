@@ -7,7 +7,8 @@ type Row = Omit<SelectTemplateItem, "id">;
  * Copies of routine rows for `presetId`, after the rows already there (`target`): each keeps its
  * setup, note and section (or goes to `section`), in its old order at the end of that section. A
  * superset copied whole stays one, under a letter free in the target; one copied alone isn't. A
- * copy into Warm-up has no rest.
+ * copy into Warm-up has no rest. A copy of an exercise group's row is a plain row: only
+ * db/exerciseGroups adds a group to a routine.
  */
 export const copyItems = (
   rows: SelectTemplateItem[],
@@ -35,6 +36,8 @@ export const copyItems = (
       position: nextPosition(placed, to),
       supersetGroup,
       restSec: to === "warmup" ? null : row.restSec,
+      groupId: null,
+      groupItemId: null,
     };
     placed.push({
       id: `copy-${placed.length}`,

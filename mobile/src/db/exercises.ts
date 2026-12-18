@@ -3,7 +3,12 @@ import { db } from "../../app/_layout";
 import { endLoneSupersets } from "./supersets";
 import { markDataChanged } from "../sync/upload";
 import { newId } from "./ids";
-import { exercisesTable, templateItemsTable, workoutExercisesTable } from "./schema";
+import {
+  exerciseGroupItemTable,
+  exercisesTable,
+  templateItemsTable,
+  workoutExercisesTable,
+} from "./schema";
 import type { Area, GlutePart, Muscle, SelectExercise } from "./types";
 
 export type ExerciseInput = Pick<
@@ -88,7 +93,8 @@ export const setExerciseWarmupStep = async (id: string, stepId: string | null) =
 };
 
 /**
- * Exercises in any session are archived. Unused ones are deleted with their template items.
+ * Exercises in any session are archived. Unused ones are deleted with their template items and
+ * their rows in exercise groups (an archived one keeps both).
  */
 export const removeExercise = async (id: string): Promise<"archived" | "deleted"> => {
   const used = await db
@@ -103,6 +109,7 @@ export const removeExercise = async (id: string): Promise<"archived" | "deleted"
   }
   db.transaction(tx => {
     tx.delete(templateItemsTable).where(eq(templateItemsTable.exerciseId, id)).run();
+    tx.delete(exerciseGroupItemTable).where(eq(exerciseGroupItemTable.exerciseId, id)).run();
     tx.delete(exercisesTable).where(eq(exercisesTable.id, id)).run();
     endLoneSupersets(tx);
   });

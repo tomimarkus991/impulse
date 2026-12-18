@@ -1,5 +1,10 @@
 import { describe, expect, it } from "@jest/globals";
-import type { SelectExercise, SelectTemplateItem, SelectWorkoutExercise } from "../../db/types";
+import type {
+  SelectExercise,
+  SelectExerciseGroupItem,
+  SelectTemplateItem,
+  SelectWorkoutExercise,
+} from "../../db/types";
 import { WARMUP_ROUTINE, WARMUP_TITLE } from "../../workout/warmupRoutine";
 import { createBackup, emptyWorkoutData, type Backup } from "../backup";
 import { upgradeBackup } from "../upgradeBackup";
@@ -66,6 +71,21 @@ describe("upgradeBackup", () => {
     expect(old.workoutExercises[0].exerciseId).toBe(FREESTANDING);
     expect(old.templateItems[0].exerciseId).toBe(FREESTANDING);
     expect(old.exercises.find(e => e.id === HSPU)?.archived).toBe(true);
+  });
+
+  it("merges it in exercise groups too", () => {
+    const backup = backupWith(["old", HSPU, FREESTANDING]);
+    const upgraded = upgradeBackup(
+      {
+        ...backup,
+        exerciseGroupItems: [
+          { id: "gi1", groupId: "g1", exerciseId: HSPU } as SelectExerciseGroupItem,
+        ],
+      },
+      newId,
+      library
+    );
+    expect(upgraded.exerciseGroupItems[0].exerciseId).toBe(FREESTANDING);
   });
 
   it("adds the Warm-up routine to a backup that predates it", () => {

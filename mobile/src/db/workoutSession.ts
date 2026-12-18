@@ -30,6 +30,7 @@ import {
 import { DiffLine, toSkip } from "../workout/templateDiff";
 import { totalKg } from "../workout/totalKg";
 import { endLoneSupersets } from "./supersets";
+import { groupsInRoutineTx, syncGroupsTx, updateRoutineRowTx } from "./exerciseGroups";
 import { insertWarmupRowsTx } from "./warmupRows";
 import { applyGuardrailFixes } from "./guardrails";
 import { routineCounts } from "../workout/guardrails/storeHelpers";
@@ -49,6 +50,7 @@ import {
 import type { PainEntry, SkipPain } from "../workout/pain";
 import {
   eventsTable,
+  exerciseGroupItemTable,
   exercisesTable,
   painTable,
   templateItemsTable,
@@ -963,6 +965,30 @@ export const setSessionExerciseLoad = async (id: string, kg: number | null) => {
   markDataChanged();
 };
 
+/** The routine's rows for the exercise and section take `changes`; a group row's go to its group. */
+const setRoutineRowsTx = (
+  tx: Tx,
+  presetId: number,
+  we: Pick<SelectWorkoutExercise, "exerciseId" | "section">,
+  changes: { restSec?: number | null; targetMin?: number | null; targetMax?: number | null }
+) => {
+  const rows = tx
+    .select({ id: templateItemsTable.id })
+    .from(templateItemsTable)
+    .where(
+      and(
+        eq(templateItemsTable.presetId, presetId),
+        eq(templateItemsTable.exerciseId, we.exerciseId),
+        eq(templateItemsTable.section, we.section)
+      )
+    )
+    .all();
+  syncGroupsTx(
+    tx,
+    rows.map(r => updateRoutineRowTx(tx, r.id, changes))
+  );
+};
+
 /**
  * "Change rest": the rest after this exercise's sets in this workout; the next ✓ uses it.
  * With `routinePresetId`, the routine's items for the same exercise and section get it too.
@@ -977,17 +1003,7 @@ export const setSessionExerciseRest = (
       .set({ restSec })
       .where(eq(workoutExercisesTable.id, we.id))
       .run();
-    if (routinePresetId != null)
-      tx.update(templateItemsTable)
-        .set({ restSec })
-        .where(
-          and(
-            eq(templateItemsTable.presetId, routinePresetId),
-            eq(templateItemsTable.exerciseId, we.exerciseId),
-            eq(templateItemsTable.section, we.section)
-          )
-        )
-        .run();
+    if (routinePresetId != null) setRoutineRowsTx(tx, routinePresetId, we, { restSec });
   });
   markDataChanged();
 };
@@ -1008,16 +1024,7 @@ export const setSessionExerciseTarget = (
       .where(eq(workoutExercisesTable.id, we.id))
       .run();
     if (routinePresetId != null)
-      tx.update(templateItemsTable)
-        .set({ targetMin, targetMax })
-        .where(
-          and(
-            eq(templateItemsTable.presetId, routinePresetId),
-            eq(templateItemsTable.exerciseId, we.exerciseId),
-            eq(templateItemsTable.section, we.section)
-          )
-        )
-        .run();
+      setRoutineRowsTx(tx, routinePresetId, we, { targetMin, targetMax });
   });
   markDataChanged();
 };
@@ -1283,14 +1290,19 @@ export const applyTemplateChanges = (detail: SessionDetail, lines: DiffLine[]) =
             .where(eq(templateItemsTable.id, id))
             .run();
       } else if (line.type === "remove") {
+        // A group row is the group's: its exercise leaves the group in every routine
+        const groupItemId = template.find(t => t.id === line.templateItemId)?.groupItemId;
+        if (groupItemId)
+          tx.delete(exerciseGroupItemTable).where(eq(exerciseGroupItemTable.id, groupItemId)).run();
         tx.delete(templateItemsTable).where(eq(templateItemsTable.id, line.templateItemId)).run();
       } else {
-        tx.update(templateItemsTable)
-          .set({ sets: line.to })
-          .where(eq(templateItemsTable.id, line.templateItemId))
-          .run();
+        // A group row's sets are the group's, in every routine
+        updateRoutineRowTx(tx, line.templateItemId, { sets: line.to });
       }
     }
+    // Every group here is synced: a group change reaches its other routines, and an order or
+    // superset line can't split a group's rows or change their order or letters
+    syncGroupsTx(tx, [...template.map(t => t.groupId), ...groupsInRoutineTx(tx, presetId)]);
     endLoneSupersets(tx);
   });
   markDataChanged();
@@ -1341,6 +1353,8 @@ export const loadTemplateRefs = (presetId: number) =>
       position: templateItemsTable.position,
       section: templateItemsTable.section,
       supersetGroup: templateItemsTable.supersetGroup,
+      // An exercise group's row: a change to it changes the group in every routine
+      groupId: templateItemsTable.groupId,
       name: exercisesTable.name,
     })
     .from(templateItemsTable)

@@ -33,6 +33,8 @@ import { notifyBodyLogChange } from "../../db/bodyLog";
 import {
   bodyLogTable,
   eventsTable,
+  exerciseGroupItemTable,
+  exerciseGroupTable,
   exercisesTable,
   goalTable,
   guardrailActionTable,
@@ -152,13 +154,15 @@ describe("restoreBackup", () => {
     await restoreBackup(createBackup([], [], now));
 
     const deletes = calls.filter(c => c.op === "delete").map(c => c.table);
-    expect(deletes).toHaveLength(16);
+    expect(deletes).toHaveLength(18);
     expect(deletes[0]).toBe(weighInTable);
     expect(deletes[3]).toBe(guardrailActionTable);
     expect(deletes[4]).toBe(goalTable);
     expect(deletes[5]).toBe(painTable);
     expect(deletes[6]).toBe(bodyLogTable);
-    expect(deletes[15]).toBe(presetsTable);
+    expect(deletes[11]).toBe(exerciseGroupItemTable);
+    expect(deletes[12]).toBe(exerciseGroupTable);
+    expect(deletes[17]).toBe(presetsTable);
   });
 
   it("inserts backup rows", async () => {

@@ -3,6 +3,8 @@ import type {
   SelectEquipment,
   SelectEvent,
   SelectExercise,
+  SelectExerciseGroup,
+  SelectExerciseGroupItem,
   SelectGoal,
   SelectGuardrailAction,
   SelectMeasurement,
@@ -22,7 +24,7 @@ import { MASSAGE_TYPES } from "../workout/massage";
 import { sourceByDate } from "../workout/source";
 
 export const BACKUP_APP = "impulse";
-export const BACKUP_VERSION = 9;
+export const BACKUP_VERSION = 10;
 
 export type WorkoutData = {
   equipment: SelectEquipment[];
@@ -39,13 +41,15 @@ export type WorkoutData = {
   weighIns: SelectWeighIn[];
   measurementSessions: SelectMeasurementSession[];
   measurements: SelectMeasurement[];
+  exerciseGroups: SelectExerciseGroup[];
+  exerciseGroupItems: SelectExerciseGroupItem[];
 };
 
 export type Backup = WorkoutData & {
   app: typeof BACKUP_APP;
   version: typeof BACKUP_VERSION;
   /** Version of the parsed file. Restore reseeds exercises after a v1 file. Not serialised meaningfully. */
-  sourceVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+  sourceVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
   exportedAt: string;
   events: SelectEvent[];
   presets: SelectPreset[];
@@ -66,6 +70,8 @@ export const emptyWorkoutData = (): WorkoutData => ({
   weighIns: [],
   measurementSessions: [],
   measurements: [],
+  exerciseGroups: [],
+  exerciseGroupItems: [],
 });
 
 export class BackupError extends Error {}
@@ -258,6 +264,51 @@ const parseTemplateItem = (value: unknown, i: number): SelectTemplateItem => {
     // Absent in backups made before progression suggestions
     stepSeenAt: str(r.stepSeenAt),
     // Absent in backups made before the warm-up timer
+    timed: bool(r.timed),
+    // Absent before version 10: a plain row
+    groupId: str(r.groupId),
+    groupItemId: str(r.groupItemId),
+  };
+};
+
+const GROUP_SECTIONS = ["warmup", "main", "accessory"];
+
+const parseExerciseGroup = (value: unknown, i: number): SelectExerciseGroup => {
+  const r = requireFields("Exercise group", value, i, {
+    id: "string",
+    name: "string",
+    section: "string",
+    createdAt: "date",
+  });
+  if (!GROUP_SECTIONS.includes(r.section as string))
+    return fail(`Exercise group ${i + 1} has an unknown section`);
+  return {
+    id: r.id as string,
+    name: r.name as string,
+    section: r.section as string,
+    createdAt: r.createdAt as string,
+  };
+};
+
+const parseExerciseGroupItem = (value: unknown, i: number): SelectExerciseGroupItem => {
+  const r = requireFields("Exercise group item", value, i, {
+    id: "string",
+    groupId: "string",
+    exerciseId: "string",
+    position: "number",
+    sets: "number",
+  });
+  return {
+    id: r.id as string,
+    groupId: r.groupId as string,
+    exerciseId: r.exerciseId as string,
+    position: r.position as number,
+    sets: r.sets as number,
+    targetMin: num(r.targetMin),
+    targetMax: num(r.targetMax),
+    restSec: num(r.restSec),
+    note: str(r.note),
+    supersetGroup: str(r.supersetGroup),
     timed: bool(r.timed),
   };
 };
@@ -586,7 +637,8 @@ export const parseBackup = (text: string): Backup => {
     data.version !== 6 &&
     data.version !== 7 &&
     data.version !== 8 &&
-    data.version !== 9
+    data.version !== 9 &&
+    data.version !== 10
   ) {
     return fail(`Unsupported backup version ${data.version}`);
   }
@@ -619,6 +671,11 @@ export const parseBackup = (text: string): Backup => {
           measurementSessions:
             data.version >= 9 ? listOf(data, "measurementSessions", parseMeasurementSession) : [],
           measurements: data.version >= 9 ? listOf(data, "measurements", parseMeasurement) : [],
+          // Absent before version 10
+          exerciseGroups:
+            data.version >= 10 ? listOf(data, "exerciseGroups", parseExerciseGroup) : [],
+          exerciseGroupItems:
+            data.version >= 10 ? listOf(data, "exerciseGroupItems", parseExerciseGroupItem) : [],
         };
 
   return {
