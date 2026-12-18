@@ -132,7 +132,7 @@ export const TagHeading = ({ children }: { children: string }) => (
  * Hold a confirmed set to open this: quick tags (several at once), where it hurt on the body when
  * Pain is on, and a free note. Shown under the set as coloured labels.
  */
-type Ask = "dropPain" | "close" | null;
+type Ask = "dropPain" | null;
 
 export const SetNoteSheet = ({
   title,
@@ -171,23 +171,15 @@ export const SetNoteSheet = ({
     else setTags(t => toggleTag(t, tag));
     if (isStyleTag(tag)) setPicked(tag);
   };
-  // Back, a drag down and a tap outside all come here; with unsaved changes it asks first
-  const tryClose = () => {
-    if (changed) setAsk("close");
+  // Back, a drag down and a tap outside all come here; changes save, like the set editor's
+  const close = () => {
+    if (changed) onSave(tags, note);
     else onClose();
   };
   const spots = `${spotCount} pain ${spotCount === 1 ? "spot" : "spots"}`;
 
   return (
-    <Sheet
-      visible
-      onClose={tryClose}
-      stepBack={() => {
-        if (!changed) return false;
-        setAsk("close");
-        return true;
-      }}
-    >
+    <Sheet visible onClose={close}>
       <View>
         <P className="text-xl" fontFamily="Rubik-SemiBold" numberOfLines={1}>
           {title}
@@ -254,29 +246,6 @@ export const SetNoteSheet = ({
             }}
           />
           <RealButton variant="neutral" title="Keep them" onPress={() => setAsk(null)} />
-        </AskSheet>
-      )}
-      {ask === "close" && (
-        <AskSheet
-          title="Close without saving?"
-          body="Your changes to this set's tags and note will be lost."
-          onCancel={() => setAsk(null)}
-        >
-          <RealButton
-            title="Save and close"
-            onPress={() => {
-              setAsk(null);
-              onSave(tags, note);
-            }}
-          />
-          <RealButton
-            variant="danger"
-            title="Close without saving"
-            onPress={() => {
-              setAsk(null);
-              onClose();
-            }}
-          />
         </AskSheet>
       )}
     </Sheet>
