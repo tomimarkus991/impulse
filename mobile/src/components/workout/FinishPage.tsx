@@ -54,6 +54,10 @@ import {
 } from "../../workout/pauseSummary";
 import { withoutRewarm } from "../../workout/rewarm";
 import { readinessLevel } from "../../workout/readiness";
+import { applyAddedWeight, applyHarderStep } from "../../db/stepSuggestions";
+import { useNextTime } from "../../hooks/useNextTime";
+import type { NextTimeLine } from "../../workout/nextTime";
+import { PopoverMenu } from "../ui/PopoverMenu";
 
 const GREEN = "#30D158";
 const RED = "#FF6961";
@@ -193,6 +197,13 @@ export const FinishPage = ({
   const rewarmed = detail.exercises.some(e => e.rewarm && e.sets.some(s => !s.skipped));
   const startLevel = readinessLevel(workout.readiness);
   const resumeLevel = readinessLevel(workout.resumeReadiness);
+  const nextTime = useNextTime(detail);
+  // Use on a "Next time" line: what the routine now plans, by workout exercise
+  const [usedNext, setUsedNext] = useState<Map<string, string>>(new Map());
+  // Use on a line with several ladders: which step
+  const [stepMenuFor, setStepMenuFor] = useState<Extract<NextTimeLine, { kind: "step" }> | null>(
+    null
+  );
 
   // Final statuses (already written when the workout ended)
   const counts = finalCounts(detail);
@@ -356,6 +367,81 @@ export const FinishPage = ({
     </View>
   );
 
+  /** Use: the routine only (the workout is done); before Head back applies the ticked lines */
+  const takeNext = (line: NextTimeLine, stepId?: string) => {
+    if (workout.presetId == null || line.kind === "bump") return;
+    const routine = {
+      presetId: workout.presetId,
+      exerciseId: line.exerciseId,
+      section: line.section,
+    };
+    if (line.kind === "step" && !stepId && line.steps.length > 1) return setStepMenuFor(line);
+    try {
+      if (line.kind === "weight") applyAddedWeight(routine, line.kg);
+      else applyHarderStep(routine, stepId ?? line.steps[0].id);
+    } catch (e) {
+      Alert.alert("Couldn't change the routine", e instanceof Error ? e.message : String(e));
+      return;
+    }
+    const done =
+      line.kind === "weight"
+        ? `Routine now plans +${line.kg} kg`
+        : `Routine now uses ${line.steps.find(x => x.id === (stepId ?? line.steps[0].id))!.name}`;
+    setUsedNext(m => new Map(m).set(line.weId, done));
+  };
+
+  const nextList = (
+    <View className="overflow-hidden rounded-[14px]" style={{ backgroundColor: "#2a2a29" }}>
+      {nextTime.map((line, i) => {
+        const used = usedNext.get(line.weId);
+        const change =
+          line.kind === "bump"
+            ? ` next time ${line.text}`
+            : line.kind === "weight"
+              ? ` ready for +${line.kg} kg`
+              : ` ready for ${line.steps.map(x => x.name).join(" or ")}`;
+        return (
+          <View
+            key={line.weId}
+            className="flex-row items-center gap-3 px-3 py-2.5 min-h-[52px]"
+            style={i > 0 ? { borderTopWidth: 1, borderTopColor: "#353534" } : undefined}
+          >
+            <View
+              className="items-center justify-center size-6 rounded-[7px]"
+              style={{ backgroundColor: "rgba(48,209,88,0.15)" }}
+            >
+              <Icon name={line.kind === "bump" ? "add" : "arrow-up"} size={16} color={GREEN} />
+            </View>
+            <View className="flex-1 gap-0.5">
+              <P className="text-[15px] text-white" fontFamily="Rubik-Medium" numberOfLines={2}>
+                {line.name}
+                <P fontFamily="Rubik-Bold" style={{ color: GREEN }}>
+                  {change}
+                </P>
+              </P>
+              <P className="text-[12px]" style={{ color: used ? GREEN : MUTED }}>
+                {used ? `✓ ${used}` : line.reason}
+              </P>
+            </View>
+            {line.kind !== "bump" && !used && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Use${change} in ${title}`}
+                onPress={() => takeNext(line)}
+                hitSlop={6}
+                className="rounded-[8px] px-2.5 py-1 bg-[#0A84FF] active:opacity-70"
+              >
+                <P className="text-[13px] text-white" fontFamily="Rubik-SemiBold">
+                  Use
+                </P>
+              </Pressable>
+            )}
+          </View>
+        );
+      })}
+    </View>
+  );
+
   const rowText = (line: DiffLine) => {
     if (line.type !== "remove")
       return diffRowText(line, {
@@ -508,6 +594,7 @@ export const FinishPage = ({
         />
       ) : null,
     },
+    { key: "next", title: "Next time", body: nextTime.length ? nextList : null },
     { key: "exercises", title: "vs last time", body: timeline },
     { key: "template", title: `Update ${title}?`, body: lines.length ? checklist : null },
     {
@@ -615,6 +702,17 @@ export const FinishPage = ({
             pointerEvents="none"
             className="absolute top-0 left-0 right-0"
             style={{ height: insets.top, backgroundColor: color }}
+          />
+          <PopoverMenu
+            visible={stepMenuFor !== null}
+            onClose={() => setStepMenuFor(null)}
+            items={(stepMenuFor?.steps ?? []).map(step => ({
+              key: step.id,
+              label: step.name,
+              description: `${title} uses it from the next workout.`,
+              icon: "arrow-up" as const,
+              onPress: () => stepMenuFor && takeNext(stepMenuFor, step.id),
+            }))}
           />
           <View className="px-4 pt-3" style={{ paddingBottom: insets.bottom + 12 }}>
             <RealButton

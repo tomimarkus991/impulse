@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "../../../app/_layout";
 import { applyAddedWeight, applyHarderStep, routineRowFor, stepNotYet } from "../stepSuggestions";
 import { addGroupToRoutines, createGroupFromRows } from "../exerciseGroups";
-import { loadHistory } from "../workoutSession";
+import { applyTemplateChanges, loadHistory, type SessionDetail } from "../workoutSession";
 import {
   exerciseGroupItemTable,
   exerciseGroupTable,
@@ -73,12 +73,30 @@ describe("progression suggestions in the db", () => {
     .run();
   db.insert(presetsTable).values({ id: PUSH, title: "Push", color: "#fff" }).run();
 
+  it("a finish page Use followed by Head back's ticked lines keeps both changes", () => {
+    reset();
+    // Use on "Next time": the routine only
+    applyHarderStep(routine, "wall-hspu");
+    // Head back then ticks "4 sets" on the same row
+    const detail = {
+      workout: { id: "w1", presetId: PUSH },
+      exercises: [],
+    } as unknown as SessionDetail;
+    applyTemplateChanges(detail, [
+      { type: "sets", templateItemId: "pike-1", exerciseId: "pike", from: 3, to: 4, checked: true },
+    ]);
+    expect(item("pike-1")).toMatchObject({ exerciseId: "wall-hspu", sets: 4 });
+  });
+
   it("Use on a harder step changes the first routine row of the same section, and only it", () => {
     reset();
     const before = db.select().from(templateItemsTable).all();
     expect(applyHarderStep(routine, "wall-hspu")).toBe("pike-1");
     const after = db.select().from(templateItemsTable).all();
-    expect(item("pike-1")).toEqual({ ...before.find(i => i.id === "pike-1"), exerciseId: "wall-hspu" });
+    expect(item("pike-1")).toEqual({
+      ...before.find(i => i.id === "pike-1"),
+      exerciseId: "wall-hspu",
+    });
     expect(after.filter(i => i.id !== "pike-1")).toEqual(before.filter(i => i.id !== "pike-1"));
     // The workout is left alone when no card is named
     expect(cards("w1").map(c => c.exerciseId)).toEqual(["pike", "dips"]);
@@ -88,7 +106,14 @@ describe("progression suggestions in the db", () => {
     reset();
     applyHarderStep(routine, "wall-hspu", "we-pike");
     expect(cards("w1")).toMatchObject([
-      { id: "we-pike", exerciseId: "wall-hspu", plannedSets: 3, targetMin: 8, targetMax: 12, restSec: 120 },
+      {
+        id: "we-pike",
+        exerciseId: "wall-hspu",
+        plannedSets: 3,
+        targetMin: 8,
+        targetMax: 12,
+        restSec: 120,
+      },
       { id: "we-dips", exerciseId: "dips" },
     ]);
     expect(item("pike-1").exerciseId).toBe("wall-hspu");
@@ -97,7 +122,12 @@ describe("progression suggestions in the db", () => {
   it("after a done work set, Change step splits the card", () => {
     reset();
     db.insert(workoutSetsTable)
-      .values({ id: "s1", workoutExerciseId: "we-pike", position: 0, completedAt: "2026-12-18T08:05:00.000Z" })
+      .values({
+        id: "s1",
+        workoutExerciseId: "we-pike",
+        position: 0,
+        completedAt: "2026-12-18T08:05:00.000Z",
+      })
       .run();
     applyHarderStep(routine, "wall-hspu", "we-pike");
     expect(cards("w1")).toMatchObject([
@@ -154,7 +184,10 @@ describe("progression suggestions in the db", () => {
       reset();
       db.delete(exerciseGroupItemTable).run();
       db.delete(exerciseGroupTable).run();
-      db.insert(presetsTable).values({ id: PULL, title: "Pull", color: "#fff" }).onConflictDoNothing().run();
+      db.insert(presetsTable)
+        .values({ id: PULL, title: "Pull", color: "#fff" })
+        .onConflictDoNothing()
+        .run();
       const groupId = createGroupFromRows("Dips block", ["dips"]);
       addGroupToRoutines(groupId, [PULL]);
       return groupId;
@@ -169,7 +202,11 @@ describe("progression suggestions in the db", () => {
         [PULL, "wall-hspu"],
       ]);
       expect(
-        db.select().from(exerciseGroupItemTable).where(eq(exerciseGroupItemTable.groupId, groupId)).all()
+        db
+          .select()
+          .from(exerciseGroupItemTable)
+          .where(eq(exerciseGroupItemTable.groupId, groupId))
+          .all()
           .map(i => i.exerciseId)
       ).toEqual(["wall-hspu"]);
       expect(cards("w1")[1].exerciseId).toBe("wall-hspu");
@@ -189,7 +226,12 @@ describe("progression suggestions in the db", () => {
     reset();
     db.update(workoutsTable).set({ status: "finished" }).run();
     db.insert(workoutSetsTable)
-      .values({ id: "s1", workoutExerciseId: "we-pike", position: 0, completedAt: "2026-12-18T08:05:00.000Z" })
+      .values({
+        id: "s1",
+        workoutExerciseId: "we-pike",
+        position: 0,
+        completedAt: "2026-12-18T08:05:00.000Z",
+      })
       .run();
     const [entry] = (await loadHistory(["pike"], "")).get("pike")!;
     expect(entry.source).toBe("app");

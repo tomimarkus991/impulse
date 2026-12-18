@@ -180,7 +180,7 @@ import { useEvent } from "../../src/hooks/EventContext";
 import { formatSet } from "../../src/workout/formatSet";
 import { fillRows, setsLabel } from "../../src/workout/fillSets";
 import { draftWithLoad, pickLastEntry } from "../../src/workout/ghostValues";
-import { bumpReason, bumpRows, stepSuggestion, type BumpKind } from "../../src/workout/progression";
+import { stepSuggestion, type BumpKind } from "../../src/workout/progression";
 import {
   applyAddedWeight,
   applyHarderStep,
@@ -188,7 +188,7 @@ import {
   stepNotYet,
 } from "../../src/db/stepSuggestions";
 import { stepReason, stepTarget } from "../../src/workout/stepText";
-import { plannedStartRows } from "../../src/workout/startRows";
+import { startRowsFor } from "../../src/workout/startRows";
 import {
   versionExample,
   versionRows,
@@ -613,28 +613,12 @@ const Loaded = ({
     () =>
       new Map(
         detail.exercises.map(we => {
-          const kind = we.exercise.kind as ExerciseKind;
-          const { rows, last } = plannedStartRows(
-            { ...we, kind, perSide: we.exercise.perSide },
+          const { rows, last, bump, reason, loadStepKg } = startRowsFor(
+            we,
             lastByWe.get(we.id) ?? [],
-            bandInfoById
+            lastEntryByWe.get(we.id) ?? null,
+            { bands: bandInfos, bandsById: bandInfoById }
           );
-          const loadStepKg = loadStepFor(we.exercise.loadStepKg, libraryLoadStep(we.exerciseId));
-          const timeStepSec = timeStepFor(
-            we.exercise.timeStepSec,
-            rows.find(r => r)?.segments[0]?.seconds ?? we.targetMin
-          );
-          const bump = bumpRows({
-            last: lastEntryByWe.get(we.id) ?? null,
-            rows,
-            kind,
-            targetMin: we.targetMin,
-            loadStepKg,
-            timeStepSec,
-            bands: bandInfos,
-            timed: we.timed,
-          });
-          const reason = bump ? bumpReason(bump.kinds, last, kind, loadStepKg, timeStepSec) : null;
           // A guardrail fix has the last word: its load % on the rows, and no bump (spec 2.2)
           const g = parseWeGuardrail(we.guardrail);
           const external = we.exercise.loadStyle === "external";
