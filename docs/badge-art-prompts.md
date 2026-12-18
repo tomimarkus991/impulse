@@ -83,6 +83,8 @@ Themed objects, not the character, in the same outline and shading style. Paste 
 | `no-gap-weeks` | No-gap weeks | A wall calendar page with a row of ticked days and a bright flame rising from the last tick. |
 | `balanced-month` | Balanced month | A balance scale held perfectly level, one pan holding a small push-up handle and the other a small pull-up bar. |
 | `honest-effort` | Honest effort | A round effort gauge dial from 1 to 10 with the needle near 8, a piece of white wrist tape wrapped around its edge. |
+| `deload-taken` | Deload taken | A loaded barbell resting on the floor with two of its plates slid off and leaning against it, a pair of white-taped gymnastic rings hanging slack above. |
+| `came-back-steady` | Came back steady | A low wooden step stool with three steps, each a little higher, a small green sprout growing from the top step. |
 
 ## Scenes (expert skills only)
 

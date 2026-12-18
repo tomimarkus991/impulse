@@ -2,6 +2,11 @@ import type { SelectExercise } from "../db/types";
 import type { ExerciseKind, LoadStyle } from "../db/types";
 import { laddersFor } from "../workout/progressions";
 import { setValues } from "../workout/progress/assist";
+import { addDays } from "date-fns";
+import { markedWeeks } from "../workout/guardrails/deload";
+import { illIn } from "../workout/guardrails/history";
+import { comebacks, STEADY_DAYS } from "../workout/guardrails/rampUp";
+import type { PainRow } from "../workout/guardrails/types";
 import type { Outcome } from "../workout/progress/chart";
 import type { BandInfo, ProgressExercise, ProgressSet, SetValues } from "../workout/progress/types";
 import type { Badge, BadgeState, EarnedBy, FinishedWorkout, PlannedDay } from "./types";
@@ -22,6 +27,8 @@ export type EvaluateInput = {
   illness: Outcome[];
   /** yyyy-MM-dd trip and busy days, where a planned day without a workout isn't missed */
   away?: ReadonlySet<string>;
+  /** loadGuardrailPain(): pain scores, for Came back steady */
+  pain?: PainRow[];
   now: Date;
 };
 
@@ -102,7 +109,18 @@ const weekRun = (
 
 /** Spec 4: one state per badge, in the badges' order. Pure. */
 export const evaluate = (input: EvaluateInput): BadgeState[] => {
-  const { badges, sets, bands, exercises, workouts, planned, illness, away, now } = input;
+  const {
+    badges,
+    sets,
+    bands,
+    exercises,
+    workouts,
+    planned,
+    illness,
+    away,
+    pain = [],
+    now,
+  } = input;
   const byExercise = new Map<string, ProgressSet[]>();
   for (const s of sets) {
     const list = byExercise.get(s.exerciseId);
@@ -201,6 +219,42 @@ export const evaluate = (input: EvaluateInput): BadgeState[] => {
           if (run === src.value) return unlocked(badge, w.startedAt, { workoutId: w.id });
         }
         return locked(badge, run / src.value, `${run} / ${src.value}`);
+      }
+      case "deload": {
+        // A lighter week as the guardrails define it, with sets and no sick or injured day
+        const week = markedWeeks({ sets, now }).find(w => {
+          const end = addDays(w.weekStart, 7).getTime();
+          return w.lighter && w.count > 0 && !illIn(illness, w.weekStart.getTime(), end - 1);
+        });
+        if (!week) return locked(badge, 0, "Not yet");
+        const end = addDays(week.weekStart, 7).getTime();
+        // Its last training set's workout
+        const by = sets
+          .filter(s => {
+            const t = Date.parse(s.startedAt);
+            return s.source !== "log" && t >= week.weekStart.getTime() && t < end;
+          })
+          .at(-1)?.workoutId;
+        return unlocked(badge, new Date(end - 1).toISOString(), by ? { workoutId: by } : null);
+      }
+      case "steady": {
+        // An eased-in comeback with nothing wrong in the 14 days after, once they have passed
+        const c = comebacks({
+          sets,
+          exercises: progressExercises,
+          outcomes: illness,
+          pain,
+          now,
+        }).find(
+          c =>
+            !c.full &&
+            c.wrong == null &&
+            addDays(new Date(c.startedAt), STEADY_DAYS).getTime() <= now.getTime()
+        );
+        if (!c) return locked(badge, 0, "Not yet");
+        return unlocked(badge, addDays(new Date(c.startedAt), STEADY_DAYS).toISOString(), {
+          workoutId: c.workoutId,
+        });
       }
       case "goal": {
         // Spec 3.5: only sets confirmed after the goal was made count. Logged

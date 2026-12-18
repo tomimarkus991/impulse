@@ -12,6 +12,8 @@ import {
 import type { GuardrailInput, Warning } from "./types";
 
 export const BREAK_DAYS = 7;
+/** Days after a comeback in which a sick day, injured day or pain 6+ means it went wrong */
+export const STEADY_DAYS = 14;
 
 export const rampUpWarnings = ({ sets, outcomes, pain, now }: GuardrailInput): Warning[] => {
   const last = trainingWorkouts(sets)
@@ -98,7 +100,7 @@ export const comebacks = (input: GuardrailInput): Comeback[] => {
         daysOff,
         ill,
         full: cur.sets >= 0.9 * base,
-        wrong: wrongAfter(input, cur.startedAt, 14),
+        wrong: wrongAfter(input, cur.startedAt, STEADY_DAYS),
       },
     ];
   });

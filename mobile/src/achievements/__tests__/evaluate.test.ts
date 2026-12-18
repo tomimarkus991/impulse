@@ -201,6 +201,77 @@ describe("evaluate", () => {
   });
 });
 
+/** `k` working sets of one workout at local noon */
+const sets = (date: string, k: number) =>
+  Array.from({ length: k }, () => set(LIB.pullUp, date, [{ reps: 5 }]));
+const sick = (date: string) => ({
+  startedAt: date,
+  status: "sick" as const,
+  note: null,
+  finishedAt: null,
+});
+
+describe("evaluate Deload taken", () => {
+  // Mondays from 5 Jan 2026; four weeks of 10 sets, then a week of 5
+  const normal = [5, 12, 19, 26].flatMap(d => sets(at(2026, 1, d + 2), 10));
+  const light = sets(at(2026, 2, 4), 5);
+  it("unlocks when a lighter week with sets ends, earned by its workout", () => {
+    expect(run({ sets: [...normal, ...light] }).get("deload-taken")).toMatchObject({
+      unlockedAt: new Date(2026, 1, 9, 0, 0, 0, -1).toISOString(),
+      earnedBy: { workoutId: `w-${at(2026, 2, 4)}` },
+    });
+  });
+  it("doesn't count a lighter week with a sick day", () => {
+    const s = run({ sets: [...normal, ...light], illness: [sick(at(2026, 2, 6))] });
+    expect(s.get("deload-taken")!.unlockedAt).toBeNull();
+  });
+  it("doesn't count an empty week", () => {
+    const s = run({ sets: [...normal, ...sets(at(2026, 2, 11), 10)] });
+    expect(s.get("deload-taken")!.unlockedAt).toBeNull();
+  });
+  it("waits for the lighter week to end", () => {
+    const s = run({ sets: [...normal, ...light], now: new Date(2026, 1, 6, 12) });
+    expect(s.get("deload-taken")!.unlockedAt).toBeNull();
+  });
+});
+
+describe("evaluate Came back steady", () => {
+  const before = [5, 7, 9].flatMap(d => sets(at(2026, 1, d), 10));
+  const eased = sets(at(2026, 1, 20), 5);
+  it("unlocks 14 days after an eased-in comeback that went fine", () => {
+    expect(run({ sets: [...before, ...eased] }).get("came-back-steady")).toMatchObject({
+      unlockedAt: at(2026, 2, 3),
+      earnedBy: { workoutId: `w-${at(2026, 1, 20)}` },
+    });
+  });
+  it("doesn't count a comeback at full volume", () => {
+    const s = run({ sets: [...before, ...sets(at(2026, 1, 20), 10)] });
+    expect(s.get("came-back-steady")!.unlockedAt).toBeNull();
+  });
+  it("doesn't count a comeback followed by pain 6+ within 14 days", () => {
+    const s = run({
+      sets: [...before, ...eased],
+      pain: [
+        {
+          date: "2026-01-25",
+          kind: "joint",
+          part: "elbow",
+          side: "left",
+          score: 6,
+          reason: null,
+          workoutId: "x",
+          exerciseId: LIB.pullUp,
+        },
+      ],
+    });
+    expect(s.get("came-back-steady")!.unlockedAt).toBeNull();
+  });
+  it("waits until the 14 days have passed", () => {
+    const s = run({ sets: [...before, ...eased], now: new Date(2026, 1, 2, 12) });
+    expect(s.get("came-back-steady")!.unlockedAt).toBeNull();
+  });
+});
+
 describe("evaluate goals", () => {
   const goalRow = {
     id: "g1",

@@ -28,7 +28,7 @@ export const markedWeeks = ({ sets, now }: Pick<GuardrailInput, "sets" | "now">)
   });
 };
 
-/** The lighter weeks' Mondays (for the paused achievements spec) */
+/** The lighter weeks' Mondays */
 export const deloads = (input: Pick<GuardrailInput, "sets" | "now">) =>
   markedWeeks(input)
     .filter(w => w.lighter)

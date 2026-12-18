@@ -17,6 +17,8 @@ export type BadgeSource =
   | { type: "no_gap"; value: number }
   | { type: "balanced" }
   | { type: "rpe"; value: number }
+  | { type: "deload" }
+  | { type: "steady" }
   | ({ type: "goal"; goalId: string; exerciseId: string; createdAt: string } & GoalSpec);
 
 export type GoalMetric = "load" | "reps" | "hold" | "no_band";

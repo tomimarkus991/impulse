@@ -1,6 +1,8 @@
 # Achievements — Design
 
 **Date:** 2026-12-06
+**Updated:** 2026-12-18
+**Status:** Built. Sections below describe the app as it is, including changes made after the first build.
 **Roadmap:** spec 7 (`2026-12-02-roadmap.md:29`)
 **Depends on:** spec 4, Progress (`2026-12-06-progress-design.md`), for its history query, set rules and PR/first events. Spec 3 (check-ins) supplies sick and injured days and RPE.
 
@@ -21,7 +23,7 @@ Make progress feel like collecting. Skill unlocks, strength steps, consistency a
 | Art | One AI-generated transparent cut-out of a character doing the move, per move. Full-art badges also get an AI scene | One image per move, not per step. User asked for custom character art |
 | Rarity | 10 tiers on one ladder plus a Shiny variant, styled after trading-card rarities, with original names | User asked for "like Pokémon"; own names keep the app its own |
 | Shiny | Re-hitting a badge's number after a 21+ day gap with no finished workout | Coming back safely is the app's goal. Rejected: big margin, random chance |
-| Effects | Drawn in code with `@shopify/react-native-skia`; tilt from `expo-sensors` | Per-pixel foil and flames need shaders that plain views can't do |
+| Effects | Drawn in code with `@shopify/react-native-skia`; tilt from Reanimated's `useAnimatedSensor` (rotation) | Per-pixel foil and flames need shaders that plain views can't do. The tilt is read and smoothed on the UI thread: the first version read `expo-sensors` on the JS thread and lagged in prod |
 | Storage | Computed from history like Progress. Only goals are stored | Edits, import and restore can't leave a wrong unlock |
 | One card per step | Every track step, workout count and streak length is its own badge with its own tier. The grid shows a track's unlocked steps plus its next locked step | Each step has its own rarity, so it needs its own card |
 | Build order | The plan does it in two phases. First the logic, screens and goals, with a plain frame per tier and the icon fallback. Then the Skia effects | The effects are a separate body of work, and the logic is useful without them |
@@ -75,7 +77,7 @@ Tapping it opens the Achievements page.
 - The card large, with full effects.
 - Name, kind, and the rule in one line ("Hold a full front lever for 1 s").
 - A progress bar with the best value so far, or "Unlocked 12 Nov 2026". Shiny adds "★ Shiny · 3 Mar 2027".
-- Skill badges list their ladder steps from `exercise.progressions`, in step order, each ticked with the date of its first working set, or "not yet".
+- Skill badges list their ladder steps from `exercise.progressions`, in step order, each ticked with the date of its first working set. A step never logged itself but below a logged harder step is ticked "via <harder step>". Otherwise "not yet".
 - A track step's detail lists all steps of its track, each ticked with its date.
 - "Open <exercise> progress ›" opens the Progress exercise page.
 - A goal's detail has "Delete goal".
@@ -90,7 +92,7 @@ Tapping it opens the Achievements page.
 
 ### 2.5 In the workout and on the finish page
 
-- **Set pop:** confirming a set that unlocks something shows a gold pill above the set's ✓ ("🏆 Pull-up +30 kg"). It fades after 3 s, gives a light haptic, and never blocks anything. Several unlocks from one set show one pill: "🏆 2 achievements".
+- **Set pop:** confirming a set that unlocks something shows a gold pill with a trophy icon above the set's ✓ ("Pull-up +30 kg"). It fades after 3 s, gives a light haptic, and never blocks anything. Several unlocks from one set show one pill: "2 achievements". The unlocked rows use the same icon, and a Shiny's corner uses a star icon; no emoji.
 - **Finish page:** at the top, above "How hard was it?".
   - The highest-tier unlock of this workout gets a large "Unlocked" card with a context line ("3 reps · after 8 months at +20 kg").
   - The others get small rows.
@@ -139,6 +141,7 @@ The library has no separate weighted pull-up or weighted dip; duplicates were me
   - A planned training day is a calendar event whose preset, resolved with `resolveEventPreset` (`mobile/src/workout/planWorkout.ts:31`), exists and is not Rest (`mobile/src/utils/presets.ts:7`). The resolver covers older events with no `presetId`.
   - Rest days are left out entirely, whatever their outcome.
   - Didn't train, or a training day with no outcome and no finished workout, breaks the run.
+  - A planned training day that falls on a trip or busy day (roadmap spec 17) is excused like a sick day: missing it doesn't break the run.
   - **Dates:** week-based badges (no-gap streaks and Balanced month) unlock on the Sunday their last week ends. `earnedBy` is that week's last finished workout. Because the week has ended by then, they unlock quietly: no set pop and no finish card.
   - `resolveEventPreset` matches older events by title only among presets that aren't archived (`planWorkout.ts:36`). The plan checks how many imported events this drops.
   - A week with no planned workouts neither breaks nor extends the run.
@@ -148,7 +151,8 @@ The library has no separate weighted pull-up or weighted dip; duplicates were me
 
 - **Balanced month (Holo):** 4 ended weeks in a row with push and pull within 20% of each other (the smaller ≥ 80% of the larger), and both at least 1. Weeks as in Progress spec 2.4. `earnedBy` is the last finished workout of the fourth week.
 - **Honest effort (Iron):** RPE logged on 20 finished app workouts in a row.
-- **Deload taken** and **Came back steady** arrive with spec 5 (guardrails), which detects deloads and ramp-ups. They are not in this spec's catalogue.
+- **Deload taken (Iron):** an ended week with working sets that is a lighter week as the guardrails define it (below 70% of the average of the 4 full weeks before it, `markedWeeks` in `mobile/src/workout/guardrails/deload.ts`), with no sick or injured day in it. It unlocks quietly on that week's Sunday; `earnedBy` is the week's last training workout. An empty week doesn't count.
+- **Came back steady (Holo):** a comeback as the guardrails define it (`comebacks` in `mobile/src/workout/guardrails/rampUp.ts`: the first workout after 7+ days off or a sick or injured day) that was eased in, below 90% of the sets of the 3 workouts before the break, with no sick day, injured day or pain 6+ in the 14 days after. It unlocks quietly once those 14 days have passed, dated the 14th day; `earnedBy` is the comeback workout.
 
 ### 3.5 Goals
 
@@ -214,10 +218,9 @@ Added with a migration.
 
 ### 5.2 Backup and sync
 
-- `BACKUP_VERSION` goes to 4 (`mobile/src/backup/backup.ts:16`) and carries `goal`. `sourceVersion` (`backup.ts:33`) and the version check (`backup.ts:367`) accept 4. Versions 1–3 still import, with no goals.
+- `BACKUP_VERSION` went to 4 (`1223e5c`) and carries `goal`. Versions 1–3 still import, with no goals. Later specs raised it further; it is 9 since body measurements (`mobile/src/backup/backup.ts:25`).
 - Restore wipes and reinserts the tables in `TABLES` (`mobile/src/backup/fileBackup.ts:81`), so `goal` is added there.
-- The API's version check allows 1–3 (`api/src/main/java/com/impulse/api/dto/SnapshotDto.java:14`). It becomes 1–4.
-- If spec 8 ships first and takes v4, this spec takes v5.
+- The API's version check was widened to accept 4 at the same time.
 
 ## 6. Art
 
@@ -251,12 +254,13 @@ Added with a migration.
 | `src/db/goals.ts` | Goal CRUD |
 | `src/db/schema.ts`, a new migration, `src/backup/backup.ts`, `src/backup/fileBackup.ts`, `src/sync/localSnapshot.ts`, `api/.../SnapshotDto.java` | The goal table and backup/sync v4 |
 | `src/hooks/useAchievements.ts` | Loads the inputs on focus and runs `evaluate` |
-| `src/components/badges/BadgeCard.tsx` | The card at the sizes thumb, grid and large; tier frames and Skia effects; tilt from `expo-sensors` DeviceMotion; greyscale when locked; reduced motion |
+| `src/components/badges/BadgeCard.tsx` | The card at the sizes thumb, grid and large; tier frames and Skia effects; greyscale when locked; reduced motion |
+| `src/components/badges/effects/useTilt.ts` | The tilt: Reanimated's rotation sensor, mounted only while a large card is live, eased on the UI thread |
 | `src/components/badges/effects/` | One shader or effect per tier (holo, foil, sparks, flames, prism, shiny) |
 | `app/achievements/index.tsx`, `app/achievements/[id].tsx` | Screens 2.2, 2.3 |
 | `src/components/achievements/` | ProgressTabCard, GoalSheet, UnlockedCard, SetPop |
 | `src/components/workout/FinishPage.tsx`, `ExerciseCard.tsx` | Unlocked cards; set pop |
-| `package.json` | `@shopify/react-native-skia`, `expo-sensors`; needs one `npm run android` |
+| `package.json` | `@shopify/react-native-skia` |
 
 ## 8. Testing
 
@@ -267,6 +271,8 @@ Added with a migration.
   - the no-gap streak not broken by sick or injured, Rest days ignored whatever their outcome, an older event with no `presetId` resolved by title, and a week with no planned workouts neither breaking nor counting
   - balanced month
   - the RPE streak
+  - Deload taken: a lighter week with sets unlocks on its Sunday; not with a sick day, not an empty week, not before the week ends
+  - Came back steady: an eased-in comeback unlocks 14 days later; not at full volume, not with pain 6+ in those days, not before they pass
   - goals only counting sets after `createdAt`
   - the goal tier bands
   - Shiny after a 21-day gap, not after a 20-day one, and not for consistency
@@ -284,7 +290,6 @@ Added with a migration.
 
 ## Out of scope
 
-- The deload and ramp-up badges (spec 5).
 - Sharing a badge as an image.
 - Notifications for unlocks.
 - Badges for bodyweight or measurements (spec 8).
