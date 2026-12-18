@@ -10,18 +10,22 @@ import { clockText } from "./text";
 
 /**
  * ⓘ on the player: the exercise's info over the paused timer, with "Paused · 0:19 left" and
- * Resume. Closing it any way (✕ on the picture, a drag, back) resumes too.
+ * Resume. Closing it any way (✕ on the picture, a drag, back) resumes too. In a running break it
+ * shows the next exercise with "Break · 0:12 left" and Back, as the break goes on.
  */
 export const TimerInfoSheet = ({
   exercise,
   all,
   left,
+  inBreak = false,
   onResume,
 }: {
   exercise: SelectExercise;
   all: SelectExercise[];
   /** The paused step's seconds left */
   left: number;
+  /** Read in a running break: the timer isn't paused */
+  inBreak?: boolean;
   onResume: () => void;
 }) => {
   const [shown, setShown] = useState(exercise);
@@ -38,11 +42,17 @@ export const TimerInfoSheet = ({
             fontFamily="Rubik-SemiBold"
             style={{ color: WARMUP_ORANGE, fontVariant: ["tabular-nums"] }}
           >
-            {`Paused · ${clockText(left)} left`}
+            {`${inBreak ? "Break" : "Paused"} · ${clockText(left)} left`}
           </P>
         </View>
         <View className="flex-1" />
-        <RealButton size="pillSm" color={WARMUP_ORANGE} icon="play" title="Resume" onPress={onResume} />
+        <RealButton
+          size="pillSm"
+          color={WARMUP_ORANGE}
+          icon={inBreak ? undefined : "play"}
+          title={inBreak ? "Back" : "Resume"}
+          onPress={onResume}
+        />
       </View>
       {/* Keyed, so another exercise starts at the top */}
       <SheetScrollView key={shown.id} contentContainerStyle={{ gap: 14, paddingBottom: 24 }}>

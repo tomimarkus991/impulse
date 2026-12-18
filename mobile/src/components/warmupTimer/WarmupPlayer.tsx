@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { BackHandler, Pressable, View } from "react-native";
 import Animated, {
   Easing,
@@ -69,8 +69,6 @@ const RING_MAX = 240 + RING_PAD;
 const RING_MIN = 160;
 /** The gap between the ring and the rest of the middle column (gap-3) */
 const MIDDLE_GAP = 12;
-/** The Next card shows in a step's last seconds, so it doesn't pull focus from the drill */
-const NEXT_SHOWS_AT_SEC = 15;
 
 /** A big lipped control with a bigger icon than RealButton's own (⏮ ❚❚ ⏭) */
 const BigControl = ({
@@ -138,7 +136,8 @@ export const WarmupPlayer = ({
   skip,
 }: WarmupTimerProps) => {
   const insets = useSafeAreaInsets();
-  const [info, setInfo] = useState(false);
+  // ⓘ's exercise: the step's, or in a break the one it leads to
+  const [info, setInfo] = useState<SelectExercise | null>(null);
   const done = finishedSec != null;
   const inBreak = phase === "break";
   // In a break `step` is the one the break leads to; otherwise the card shows the step after this one
@@ -158,9 +157,15 @@ export const WarmupPlayer = ({
         .join(" · ")
     : "";
   const shownLeft = part?.left ?? left;
-  // A break always shows what it leads to; a step only near its end. `left` is the whole step's
-  // time (both sides), so a per-side step shows it during the second side's last 15 s
-  const showNext = inBreak || left <= NEXT_SHOWS_AT_SEC;
+  // What ⓘ opens: the step's exercise, or in a break the next one, read while the break runs
+  const infoFor = inBreak ? upExercise : exercise;
+
+  // A break that ends with ⓘ open waits: the step starts paused, and closing the info resumes it
+  const prevPhase = useRef(phase);
+  useEffect(() => {
+    if (info && prevPhase.current === "break" && phase === "step" && !paused) pause();
+    prevPhase.current = phase;
+  }, [phase, info, paused, pause]);
 
   // Back (button or gesture) is swallowed while the player is full screen
   useEffect(() => {
@@ -297,15 +302,16 @@ export const WarmupPlayer = ({
                   {exercise && <Picture exercise={exercise} shape="square" />}
                 </View>
               </View>
-              {exercise && (
+              {infoFor && (
                 <View className="absolute right-0 top-0">
                   <RealButton
                     variant="neutral"
                     size="pill"
-                    accessibilityLabel={`About ${exercise.name}`}
+                    accessibilityLabel={`About ${infoFor.name}`}
                     onPress={() => {
-                      pause();
-                      setInfo(true);
+                      // A break keeps running while its next exercise is read
+                      if (!inBreak) pause();
+                      setInfo(infoFor);
                     }}
                   >
                     <P className="text-[20px] text-[#E5E5E7]" fontFamily="Rubik-Bold">
@@ -399,7 +405,7 @@ export const WarmupPlayer = ({
           </View>
 
           {/* Next card: the upcoming exercise with its picture and full name */}
-          {upNext && showNext && (
+          {upNext && (
             <View className="mx-4 mb-3 rounded-2xl p-3" style={{ backgroundColor: "#2c2c2b" }}>
               <View className="flex-row items-center gap-4">
                 {upExercise && (
@@ -456,14 +462,15 @@ export const WarmupPlayer = ({
           </View>
         </Animated.View>
       )}
-      {info && exercise && (
+      {info && (
         <TimerInfoSheet
-          exercise={exercise}
+          exercise={info}
           all={allExercises ?? []}
           left={shownLeft}
+          inBreak={inBreak && !paused}
           onResume={() => {
-            setInfo(false);
-            resume();
+            setInfo(null);
+            if (paused) resume();
           }}
         />
       )}
