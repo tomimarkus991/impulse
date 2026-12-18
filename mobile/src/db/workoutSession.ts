@@ -1210,8 +1210,15 @@ export const applyTemplateChanges = (detail: SessionDetail, lines: DiffLine[]) =
       .from(templateItemsTable)
       .where(eq(templateItemsTable.presetId, presetId))
       .all();
-    let nextMain =
-      Math.max(-1, ...template.filter(t => t.section === "main").map(t => t.position)) + 1;
+    // An added row joins the end of its own section: a Warm-up drill stays in Warm-up
+    const nextIn = new Map<string, number>();
+    const nextPosition = (section: string) => {
+      const next =
+        nextIn.get(section) ??
+        Math.max(-1, ...template.filter(t => t.section === section).map(t => t.position)) + 1;
+      nextIn.set(section, next + 1);
+      return next;
+    };
 
     // The ready warm-up last: it shifts Warm-up as it is after any order change
     const checked = lines.filter(l => l.checked);
@@ -1227,8 +1234,8 @@ export const applyTemplateChanges = (detail: SessionDetail, lines: DiffLine[]) =
             id: newId(),
             presetId,
             exerciseId: line.exerciseId,
-            position: nextMain++,
-            section: "main",
+            position: nextPosition(we.section),
+            section: we.section,
             supersetGroup: null,
             sets: line.sets,
             // Copied as it is: a timed row keeps its seconds and stays timed

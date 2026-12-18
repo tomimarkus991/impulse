@@ -134,21 +134,35 @@ describe("a ready warm-up added to today's workout", () => {
     ]);
   });
 
-  it("a timed Warm-up row added to the routine from the finish page stays timed", async () => {
+  it("a timed Warm-up row added to the routine from the finish page stays timed, in Warm-up", async () => {
     db.update(workoutExercisesTable)
       .set({ timed: true, targetMin: 60, targetMax: 60 })
       .where(eq(workoutExercisesTable.id, "we-warm"))
       .run();
     const detail = (await loadSession(W))!;
-    applyTemplateChanges(detail, [
-      { type: "add", workoutExerciseId: "we-warm", exerciseId: "fysio", sets: 1, checked: true },
-    ]);
-    const main = db
+    const before = db
       .select()
       .from(templateItemsTable)
       .where(eq(templateItemsTable.presetId, PRESET))
-      .all()
-      .filter(t => t.section === "main" && t.exerciseId === "fysio");
-    expect(main.map(t => [t.timed, t.targetMin, t.targetMax])).toEqual([[true, 60, 60]]);
+      .all();
+    const warmBefore = before.filter(t => t.section === "warmup");
+    applyTemplateChanges(detail, [
+      { type: "add", workoutExerciseId: "we-warm", exerciseId: "fysio", sets: 1, checked: true },
+    ]);
+    const after = db
+      .select()
+      .from(templateItemsTable)
+      .where(eq(templateItemsTable.presetId, PRESET))
+      .all();
+    expect(after).toHaveLength(before.length + 1);
+    const added = after.find(t => !before.some(b => b.id === t.id))!;
+    expect([added.section, added.timed, added.targetMin, added.targetMax]).toEqual([
+      "warmup",
+      true,
+      60,
+      60,
+    ]);
+    // Last in Warm-up, after the rows already there
+    expect(added.position).toBe(Math.max(...warmBefore.map(w => w.position)) + 1);
   });
 });
