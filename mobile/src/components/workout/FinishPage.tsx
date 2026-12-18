@@ -16,6 +16,7 @@ import {
 } from "../../db/workoutSession";
 import { useEvent } from "../../hooks/EventContext";
 import {
+  easySetCount,
   formatVolume,
   setsLine,
   VsLast,
@@ -358,6 +359,8 @@ export const FinishPage = ({
         const kind = we.exercise.kind as ExerciseKind;
         const today = we.sets.filter(s => !s.skipped).map(toDraft);
         const vs = skipped ? null : vsLastTime(today, lastByWe.get(we.id), kind);
+        // Sets tagged Easy during the workout: the move is getting easier
+        const easy = skipped ? 0 : easySetCount(we.sets);
         return (
           <View
             key={we.id}
@@ -379,6 +382,25 @@ export const FinishPage = ({
                 ? "skipped"
                 : setsLine(today, kind, we.exercise.loadStyle as LoadStyle, bandNames)}
             </P>
+            {easy > 0 && (
+              <View className="flex-row items-center gap-1.5 mt-1">
+                <Icon name="arrow-up" size={13} color={GREEN} />
+                <P className="text-[13px]" fontFamily="Rubik-Medium" style={{ color: GREEN }}>
+                  Getting easier
+                </P>
+                <View
+                  className="rounded-[6px] px-1.5"
+                  style={{ backgroundColor: "rgba(48,209,88,0.15)" }}
+                >
+                  <P className="text-[12px]" fontFamily="Rubik-Medium" style={{ color: GREEN }}>
+                    Easy
+                  </P>
+                </View>
+                <P className="text-[13px]" fontFamily="Rubik-Medium" style={{ color: GREEN }}>
+                  {`on ${easy} ${easy === 1 ? "set" : "sets"}`}
+                </P>
+              </View>
+            )}
           </View>
         );
       })}

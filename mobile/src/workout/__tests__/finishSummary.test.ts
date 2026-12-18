@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { bestSet, formatVolume, setsLine, vsLastTime, workoutVolumeKg } from "../finishSummary";
+import { bestSet, easySetCount, formatVolume, setsLine, vsLastTime, workoutVolumeKg } from "../finishSummary";
 import type { SegmentDraft, SetDraft } from "../types";
 
 const seg = (over: Partial<SegmentDraft> = {}): SegmentDraft => ({
@@ -46,6 +46,17 @@ describe("vsLastTime", () => {
     expect(vsLastTime([set(8, 14), set(8, 14)], [set(7, 14)], "reps")).toEqual({
       type: "up",
       label: "+1 rep",
+    });
+  });
+
+  it("adds up the reps gained on every set, set 1 against set 1", () => {
+    expect(vsLastTime([set(11), set(10)], [set(10), set(6)], "reps")).toEqual({
+      type: "up",
+      label: "+5 reps",
+    });
+    expect(vsLastTime([set(9), set(5)], [set(10), set(6)], "reps")).toEqual({
+      type: "down",
+      label: "−2 reps",
     });
   });
 
@@ -126,5 +137,20 @@ describe("workoutVolumeKg", () => {
     expect(formatVolume(736.4)).toBe("736 kg");
     expect(formatVolume(3240)).toBe("3.2 tons");
     expect(formatVolume(1020)).toBe("1 ton");
+  });
+});
+
+describe("easySetCount", () => {
+  it("counts work sets tagged Easy, not warm-ups or skipped sets", () => {
+    expect(
+      easySetCount([
+        { warmup: false, skipped: false, tags: '["easy"]' },
+        { warmup: false, skipped: false, tags: '["easy","explosive"]' },
+        { warmup: true, skipped: false, tags: '["easy"]' },
+        { warmup: false, skipped: true, tags: '["easy"]' },
+        { warmup: false, skipped: false, tags: '["hard"]' },
+      ])
+    ).toBe(2);
+    expect(easySetCount([{ warmup: false, skipped: false, tags: "[]" }])).toBe(0);
   });
 });

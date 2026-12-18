@@ -1,5 +1,6 @@
 import type { ExerciseKind, LoadStyle } from "../db/types";
 import { formatLoad } from "./formatSet";
+import { parseSetTags } from "./setTags";
 import { shortSet } from "./sessionFlow";
 import type { SegmentDraft, SetDraft } from "./types";
 
@@ -50,8 +51,9 @@ const amountLabel = (diff: number, kind: ExerciseKind) => {
 };
 
 /**
- * Today against last time, by the best work set: a load change wins, otherwise the reps (or time)
- * change. Null when today has no work sets.
+ * Today against last time: a load change of the best work set wins; otherwise the reps (or time)
+ * gained on every work set, set 1 against last time's set 1 and so on. A set with no partner last
+ * time (or today) counts for neither. Null when today has no work sets.
  */
 export const vsLastTime = (
   today: SetDraft[],
@@ -66,7 +68,11 @@ export const vsLastTime = (
   const loadDiff = round1(now.load - before.load);
   if (loadDiff !== 0)
     return { type: loadDiff > 0 ? "up" : "down", label: `${signed(loadDiff)} kg` };
-  const amountDiff = now.amount - before.amount;
+  const work = (sets: SetDraft[]) => sets.filter(s => !s.warmup);
+  const lastWork = work(last!);
+  const amountDiff = work(today)
+    .slice(0, lastWork.length)
+    .reduce((sum, s, i) => sum + setAmount(s, kind) - setAmount(lastWork[i], kind), 0);
   // Durations are shown in whole minutes, so a few seconds either way is the same
   if (amountDiff === 0 || (kind === "duration" && Math.round(amountDiff / 60) === 0)) {
     return { type: "same" };
@@ -117,3 +123,7 @@ export const formatVolume = (kg: number) => {
   const t = round1(kg / 1000);
   return `${t} ${t === 1 ? "ton" : "tons"}`;
 };
+
+/** Work sets tagged Easy (warm-ups and skipped sets don't count), for "Getting easier". */
+export const easySetCount = (sets: { warmup: boolean; skipped: boolean; tags: string }[]) =>
+  sets.filter(s => !s.warmup && !s.skipped && parseSetTags(s.tags).tags.includes("easy")).length;
