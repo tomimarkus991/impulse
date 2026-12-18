@@ -23,7 +23,7 @@ The progress spec rejected e1RM as a PR type (`2026-12-06-progress-design.md:20`
 ## 1. Exercise page
 
 - `METRIC_LABEL.strength` becomes "Est. 1RM" (`mobile/src/workout/progress/chart.ts:9`). The metric key `strength` stays, so stored state and tests don't move.
-- **Added kg for bodyweight exercises.** A new `setOneRm` in `strength.ts` returns `setScore` for an `external` exercise, and `setScore − bodyweightKg` (that set's own bodyweight, the one `setScore` used) for a `bodyweight` one. The chart's `strength` metric plots `setOneRm`, so a session's point no longer moves when only bodyweight changed. `setScore` stays as it is for its other callers.
+- **Added kg for bodyweight exercises.** A new `setOneRm` in `strength.ts` returns `setScore` for an `external` exercise, and `setScore − bodyweightKg` (that set's own bodyweight, the one `setScore` used) for a `bodyweight` one. The chart's `strength` metric plots `setOneRm`, so a bodyweight change moves a session's point only by bodyweight change × reps / 30 (+20 kg × 5 reads +36.3 at 78 kg, +37.0 at 82 kg), not by the whole change. `setScore` stays as it is for its other callers.
 - The value format becomes "est. +36 kg" (signed, `−` for band help) for bodyweight exercises and "est. 100 kg" for weighted ones. The change format (`CHANGE_FORMAT.strength`) is already signed and doesn't change. The chip says what the number is.
 
 ## 2. Record cards
