@@ -19,13 +19,13 @@ export const shinyHere = (s: BadgeState, workoutId: string) =>
   s.shinyBy?.workoutId === workoutId && s.earnedBy?.workoutId !== workoutId;
 
 /**
- * A workout's unlocks on the finish page: the highest unlock from Advanced up gets its moment,
- * everything else is a line, highest level first. A Shiny comeback is always a line.
+ * A workout's unlocks on the finish page: the highest unlock shows as a card, played as its
+ * level's moment ("line" is a small still card); everything else is a line, highest level
+ * first. A Shiny comeback is always a line.
  */
 export const finishCelebration = (unlocks: BadgeState[], workoutId: string) => {
   const sorted = byLevel(unlocks);
-  const top =
-    sorted.find(s => !shinyHere(s, workoutId) && momentOf(s.badge.level) !== "line") ?? null;
+  const top = sorted.find(s => !shinyHere(s, workoutId)) ?? null;
   return {
     top,
     moment: top ? momentOf(top.badge.level) : ("line" as Moment),

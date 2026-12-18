@@ -43,11 +43,22 @@ describe("finishCelebration", () => {
     expect(r.rest.map(s => s.badge.id)).toEqual(["v", "a"]);
   });
 
-  it("has no moment when every unlock is Beginner or Intermediate", () => {
+  it("still shows the top Beginner or Intermediate unlock as a card, with no moment", () => {
     const r = finishCelebration([st("a", "beginner"), st("i", "intermediate")], "w");
-    expect(r.top).toBeNull();
+    expect(r.top?.badge.id).toBe("i");
     expect(r.moment).toBe("line");
-    expect(r.rest.map(s => s.badge.id)).toEqual(["i", "a"]);
+    expect(r.rest.map(s => s.badge.id)).toEqual(["a"]);
+  });
+
+  it("has no card when the workout only made badges Shiny", () => {
+    const comeback = st("old", "elite", {
+      earnedBy: { workoutId: "before" },
+      shinyAt: "2026-12-18T10:00:00.000Z",
+      shinyBy: { workoutId: "w" },
+    });
+    const r = finishCelebration([comeback], "w");
+    expect(r.top).toBeNull();
+    expect(r.rest.map(s => s.badge.id)).toEqual(["old"]);
   });
 
   it("never gives a Shiny comeback the moment", () => {

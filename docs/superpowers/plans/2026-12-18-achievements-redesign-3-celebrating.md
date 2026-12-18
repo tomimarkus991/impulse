@@ -29,11 +29,13 @@ buttons are `RealButton` (rounded rectangles, never round).
 
 ## Decisions this plan makes (the spec leaves them open)
 
-- **Which badge gets the moment:** the highest-level badge the workout *unlocked*, if it is
-  Advanced or higher. A Shiny comeback never takes the moment; it is always a line. Ties keep the
-  `byLevel` order.
+- **Which badge gets the card:** the highest-level badge the workout *unlocked*, whatever its
+  level (user's choice in Task 0: always show a card). Beginner and Intermediate get a small
+  still card (`size="grid"`, 120 wide); Advanced and up the large live card with their moment. A
+  Shiny comeback never takes the card; it is always a line. Ties keep the `byLevel` order.
 - **Finish page, "Unlocked" section:**
-  - With a moment: the moment's card on top (large, 180 wide) as today, with its "Unlocked ·
+  - Beginner/Intermediate top: the same block with a `size="grid"` card, 120 wide.
+  - Advanced and up: the moment's card on top (large, 180 wide) as today, with its "Unlocked ·
     Expert" label and context line. Advanced: no flip, the card just tilts live. Expert: the
     existing `FlipIn` (once, one haptic). Elite: no flip on the page, since the reveal already
     played.
@@ -155,11 +157,11 @@ describe("finishCelebration", () => {
     expect(r.rest.map(s => s.badge.id)).toEqual(["v", "a"]);
   });
 
-  it("has no moment when every unlock is Beginner or Intermediate", () => {
+  it("still shows the top Beginner or Intermediate unlock as a card, with no moment", () => {
     const r = finishCelebration([st("a", "beginner"), st("i", "intermediate")], "w");
-    expect(r.top).toBeNull();
+    expect(r.top?.badge.id).toBe("i");
     expect(r.moment).toBe("line");
-    expect(r.rest.map(s => s.badge.id)).toEqual(["i", "a"]);
+    expect(r.rest.map(s => s.badge.id)).toEqual(["a"]);
   });
 
   it("never gives a Shiny comeback the moment", () => {
@@ -244,8 +246,7 @@ export const shinyHere = (s: BadgeState, workoutId: string) =>
  */
 export const finishCelebration = (unlocks: BadgeState[], workoutId: string) => {
   const sorted = byLevel(unlocks);
-  const top =
-    sorted.find(s => !shinyHere(s, workoutId) && momentOf(s.badge.level) !== "line") ?? null;
+  const top = sorted.find(s => !shinyHere(s, workoutId)) ?? null;
   return {
     top,
     moment: top ? momentOf(top.badge.level) : ("line" as Moment),
@@ -415,7 +416,9 @@ Invoke `design-library` first.
 - [ ] **Step 1: `UnlockedSection`** — use `finishCelebration(unlocks, workoutId)` and import
   `shinyHere` from `src/achievements/celebrate.ts` (delete the local copy, `:23-24`; keep
   `useWorkoutUnlocks` using the imported one).
-  - If `top`: the existing top block (`:103-127`) for `top`, its `FlipIn` gated on
+  - If `top`: the existing top block (`:103-127`) for `top`. Its card is
+    `size="large" width={180}` when `moment !== "line"`, else `size="grid" width={120}`. Its
+    `FlipIn` gated on
     `celebrate && moment === "flip"` (Advanced doesn't flip; Elite already revealed). The
     comeback branch of its label goes, since a comeback is never `top`.
   - Then one row per `rest` badge, as today's rows (`:128-144`), with the text
