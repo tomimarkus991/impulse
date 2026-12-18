@@ -623,6 +623,9 @@ export const OpenCardHeader = ({
   </View>
 );
 
+/** A progression suggestion's green (spec 22) */
+const STEP_GREEN = "#30D158";
+
 export const TemplateItemCard = ({
   item,
   exercise,
@@ -643,6 +646,7 @@ export const TemplateItemCard = ({
   onAddBands,
   prep = false,
   targetHint,
+  stepHint,
   groupRow = false,
   planningOnly = false,
 }: {
@@ -673,6 +677,11 @@ export const TemplateItemCard = ({
   prep?: boolean;
   /** Another routine changed this exercise's target more recently (workout/targetHint) */
   targetHint?: { text: string; use: string; onUse: () => void; onDismiss: () => void };
+  /**
+   * A progression suggestion for this row (spec 22): "▲ Ready for Wall HSPU" with Use and Not yet.
+   * It sits where targetHint does, and the hint waits while it shows.
+   */
+  stepHint?: { text: string; onUse: () => void; onNotYet: () => void };
   /**
    * A synced copy of an exercise group's row (spec 20): its section belongs to the group, and a
    * removed copy would come back at the next sync, so it hides the section tabs and Remove
@@ -759,7 +768,35 @@ export const TemplateItemCard = ({
               <P className="text-sm text-[#a1a1a6]" numberOfLines={2}>
                 {summary}
               </P>
-              {targetHint && !selecting && (
+              {stepHint && !selecting && (
+                <View className="flex-row flex-wrap items-center gap-x-2.5 mt-0.5">
+                  <View className="flex-row flex-shrink items-center gap-1">
+                    <Icon name="arrow-up" size={13} color={STEP_GREEN} />
+                    <P className="flex-shrink text-sm" style={{ color: STEP_GREEN }}>
+                      {stepHint.text}
+                    </P>
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Use: ${stepHint.text}`}
+                    onPress={stepHint.onUse}
+                    hitSlop={8}
+                  >
+                    <P className="text-sm text-primary" fontFamily="Rubik-Medium">
+                      Use
+                    </P>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Not yet: keep this exercise as it is"
+                    onPress={stepHint.onNotYet}
+                    hitSlop={8}
+                  >
+                    <P className="text-sm text-[#a1a1a6]">Not yet</P>
+                  </Pressable>
+                </View>
+              )}
+              {targetHint && !stepHint && !selecting && (
                 <View className="flex-row items-center gap-x-2.5 mt-0.5">
                   <P className="flex-shrink text-sm text-[#a1a1a6]">{targetHint.text}</P>
                   <Pressable accessibilityRole="button" onPress={targetHint.onUse} hitSlop={8}>

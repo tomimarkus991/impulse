@@ -1,5 +1,5 @@
 import { Icon, isControlIcon, type IconName } from "../../src/components/ui/Icon";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, Keyboard, KeyboardAvoidingView, Pressable, View } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
@@ -77,7 +77,16 @@ import { formatTarget } from "../../src/workout/formatTarget";
 import { keepTargetHint, loadTargetHints } from "../../src/db/targetHints";
 import { shortTarget, targetHintLine } from "../../src/workout/targetHint";
 import { isRestPreset } from "../../src/utils/presets";
-import { lastEntry, startWorkoutNow } from "../../src/db/workoutSession";
+import { lastEntry, loadHistory, startWorkoutNow } from "../../src/db/workoutSession";
+import { applyAddedWeight, applyHarderStep, stepNotYet } from "../../src/db/stepSuggestions";
+import { useGuardrails } from "../../src/hooks/useGuardrails";
+import { guardedExerciseIds } from "../../src/workout/guardrails/guarded";
+import { exerciseRegions } from "../../src/workout/guardrails/regions";
+import { loadStepFor } from "../../src/workout/loadCard";
+import { libraryLoadStep } from "../../src/db/seed/library";
+import { stepSuggestion, type StepSuggestion } from "../../src/workout/progression";
+import { stepTarget } from "../../src/workout/stepText";
+import type { HistoryEntry } from "../../src/workout/types";
 import { loadUsualTimes } from "../../src/db/sectionTimes";
 import { formatDuration } from "../../src/workout/sectionTimes";
 import { useEvent } from "../../src/hooks/EventContext";
@@ -927,6 +936,102 @@ export default function TemplateEditorScreen() {
     };
   };
 
+  // Progression suggestions (spec 22): each exercise's history, read when the screen shows, so a
+  // workout just finished counts
+  const historyKey = [...new Set(items.map(i => i.exerciseId))].sort().join(",");
+  const [historyByEx, setHistoryByEx] = useState<Map<string, HistoryEntry[]>>(new Map());
+  useFocusEffect(
+    useCallback(() => {
+      let live = true;
+      loadHistory(historyKey ? historyKey.split(",") : [], "").then(h => live && setHistoryByEx(h));
+      return () => {
+        live = false;
+      };
+    }, [historyKey])
+  );
+  // An open guardrail warning hides a suggestion for what it covers, as on the workout card
+  const guardrails = useGuardrails();
+  const guarded = useMemo(() => {
+    const data = guardrails.data;
+    if (!data) return null;
+    return guardedExerciseIds(
+      data.watched,
+      data.actions,
+      items.flatMap(i => {
+        const e = byId.get(i.exerciseId);
+        return e
+          ? [
+              {
+                exerciseId: i.exerciseId,
+                pattern: e.pattern,
+                section: i.section,
+                regions: exerciseRegions(e),
+              },
+            ]
+          : [];
+      }),
+      new Date()
+    );
+  }, [guardrails.data, items, byId]);
+  /** Per routine row: its suggestion; only the first row of an exercise in a section has one */
+  const suggestions = useMemo(() => {
+    const out = new Map<string, StepSuggestion<SelectExercise>>();
+    // Waits for the warnings, so a guarded suggestion never flashes in
+    if (!guarded) return out;
+    const seen = new Set<string>();
+    for (const item of [...items].sort((a, b) => a.position - b.position)) {
+      const key = `${item.section}:${item.exerciseId}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const exercise = byId.get(item.exerciseId);
+      // A warm-up row and a timed row (the warm-up timer's seconds) plan no progression
+      if (!exercise || item.timed || item.section === "warmup") continue;
+      const s = stepSuggestion({
+        exercise,
+        all: exercises,
+        history: historyByEx.get(item.exerciseId) ?? [],
+        presetId,
+        loadStepKg: loadStepFor(exercise.loadStepKg, libraryLoadStep(exercise.id)),
+        stepSeenAt: item.stepSeenAt,
+        blocked: guarded.has(item.exerciseId),
+      });
+      if (s) out.set(item.id, s);
+    }
+    return out;
+  }, [items, byId, exercises, historyByEx, guarded, presetId]);
+  // Use on a suggestion with several ladders: which step
+  const [stepMenuFor, setStepMenuFor] = useState<SelectTemplateItem | null>(null);
+  const takeStep = async (item: SelectTemplateItem, to?: SelectExercise) => {
+    const s = suggestions.get(item.id);
+    if (!s) return;
+    if (s.kind === "step" && !to && s.steps.length > 1) return setStepMenuFor(item);
+    dismissUndo();
+    const routine = { presetId, exerciseId: item.exerciseId, section: item.section };
+    // A group row's exercise is the group's: Undo puts every routine with it back
+    const snapshot = s.kind === "step" && item.groupId ? snapshotGroup(item.groupId) : null;
+    if (s.kind === "weight") applyAddedWeight(routine, s.kg);
+    else applyHarderStep(routine, (to ?? s.steps[0]).id);
+    await reload();
+    if (snapshot && item.groupId) return groupToast(item.groupId, snapshot);
+    setToast({
+      id: toastId.current++,
+      title: s.kind === "weight" ? `Now plans +${s.kg} kg` : `Now ${(to ?? s.steps[0]).name}`,
+      detail: "Its sets, targets and rest stay as they were",
+    });
+  };
+  const stepHintFor = (item: SelectTemplateItem) => {
+    const s = suggestions.get(item.id);
+    if (!s) return undefined;
+    return {
+      text: `Ready for ${stepTarget(s)}`,
+      onUse: () => takeStep(item),
+      onNotYet: () => {
+        stepNotYet({ presetId, exerciseId: item.exerciseId, section: item.section }, s.seenAt);
+        reload();
+      },
+    };
+  };
+
   const superset = supersetAction(items, selected);
   const [askArchive, setAskArchive] = useState(false);
 
@@ -1069,6 +1174,7 @@ export default function TemplateEditorScreen() {
           onAddBands={() => setAddingBands(true)}
           prep={isPrepBefore(items, item.id)}
           targetHint={targetHintFor(item)}
+          stepHint={stepHintFor(item)}
         />
       </ReanimatedSwipeable>
     </Animated.View>
@@ -1649,6 +1755,21 @@ export default function TemplateEditorScreen() {
       )}
 
       <PopoverMenu visible={menuOpen} onClose={() => setMenuOpen(false)} items={menuItems} />
+      <PopoverMenu
+        visible={stepMenuFor !== null}
+        onClose={() => setStepMenuFor(null)}
+        items={(() => {
+          const s = stepMenuFor && suggestions.get(stepMenuFor.id);
+          if (!stepMenuFor || s?.kind !== "step") return [];
+          return s.steps.map(step => ({
+            key: step.id,
+            label: step.name,
+            description: "This routine plans it from the next workout.",
+            icon: "arrow-up" as const,
+            onPress: () => takeStep(stepMenuFor, step),
+          }));
+        })()}
+      />
       <PopoverMenu
         visible={groupMenuFor != null}
         onClose={() => setGroupMenuFor(null)}
