@@ -49,6 +49,8 @@ export type HistoryEntry = {
   /** That workout_exercise's targetMax and plannedSets, for the progression bump; missing in fixtures */
   targetMax?: number | null;
   plannedSets?: number;
+  /** The workout's source (workout/source.ts); progression suggestions count only "app". Missing in fixtures */
+  source?: string;
 };
 
 export type ExerciseShape = { kind: ExerciseKind; perSide: boolean; loadStyle: LoadStyle };

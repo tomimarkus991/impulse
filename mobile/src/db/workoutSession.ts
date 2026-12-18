@@ -252,6 +252,7 @@ export const loadHistory = async (exerciseIds: string[], excludeWorkoutId: strin
       workoutId: workoutsTable.id,
       targetMax: workoutExercisesTable.targetMax,
       plannedSets: workoutExercisesTable.plannedSets,
+      source: workoutsTable.source,
     })
     .from(workoutExercisesTable)
     .innerJoin(workoutsTable, eq(workoutsTable.id, workoutExercisesTable.workoutId))
@@ -289,6 +290,7 @@ export const loadHistory = async (exerciseIds: string[], excludeWorkoutId: strin
       styles: workStyles(done),
       targetMax: r.targetMax,
       plannedSets: r.plannedSets,
+      source: r.source,
     });
     result.set(r.exerciseId, list);
   }
@@ -880,29 +882,32 @@ const cardAndPlaces = (tx: Pick<typeof db, "select">, id: string) => {
   return { we, sets, all };
 };
 
-export const changeSessionExercise = (id: string, exerciseId: string) => {
-  db.transaction(tx => {
-    const found = cardAndPlaces(tx, id);
-    if (!found) return;
-    const { we, sets, all } = found;
-    const split = splitForStep({ ...we, sets }, all, exerciseId);
-    if (!split) {
-      tx.update(workoutExercisesTable)
-        .set({ exerciseId })
-        .where(eq(workoutExercisesTable.id, id))
-        .run();
-      return;
-    }
-    for (const { id: shifted, position } of split.shifts)
-      tx.update(workoutExercisesTable)
-        .set({ position })
-        .where(eq(workoutExercisesTable.id, shifted))
-        .run();
-    tx.update(workoutExercisesTable).set(split.keep).where(eq(workoutExercisesTable.id, id)).run();
-    tx.insert(workoutExercisesTable)
-      .values({ id: newId(), ...split.added })
+/** changeSessionExercise inside a transaction, for writes that also change the routine. */
+export const changeStepTx = (tx: Tx, id: string, exerciseId: string) => {
+  const found = cardAndPlaces(tx, id);
+  if (!found) return;
+  const { we, sets, all } = found;
+  const split = splitForStep({ ...we, sets }, all, exerciseId);
+  if (!split) {
+    tx.update(workoutExercisesTable)
+      .set({ exerciseId })
+      .where(eq(workoutExercisesTable.id, id))
       .run();
-  });
+    return;
+  }
+  for (const { id: shifted, position } of split.shifts)
+    tx.update(workoutExercisesTable)
+      .set({ position })
+      .where(eq(workoutExercisesTable.id, shifted))
+      .run();
+  tx.update(workoutExercisesTable).set(split.keep).where(eq(workoutExercisesTable.id, id)).run();
+  tx.insert(workoutExercisesTable)
+    .values({ id: newId(), ...split.added })
+    .run();
+};
+
+export const changeSessionExercise = (id: string, exerciseId: string) => {
+  db.transaction(tx => changeStepTx(tx, id, exerciseId));
   markDataChanged();
 };
 

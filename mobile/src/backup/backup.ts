@@ -255,6 +255,8 @@ const parseTemplateItem = (value: unknown, i: number): SelectTemplateItem => {
     // Absent in backups made before the cross-routine target hint
     targetChangedAt: str(r.targetChangedAt),
     targetHintSeenAt: str(r.targetHintSeenAt),
+    // Absent in backups made before progression suggestions
+    stepSeenAt: str(r.stepSeenAt),
     // Absent in backups made before the warm-up timer
     timed: bool(r.timed),
   };

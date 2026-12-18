@@ -178,6 +178,7 @@ const workoutData = {
       bands: null,
       targetChangedAt: "2026-12-08T10:00:00.000Z",
       targetHintSeenAt: null,
+      stepSeenAt: null,
       timed: false,
     } satisfies SelectTemplateItem,
   ],

@@ -1,0 +1,150 @@
+import { describe, expect, it, jest } from "@jest/globals";
+import { eq } from "drizzle-orm";
+import { db } from "../../../app/_layout";
+import { applyAddedWeight, applyHarderStep, routineRowFor, stepNotYet } from "../stepSuggestions";
+import { loadHistory } from "../workoutSession";
+import {
+  exercisesTable,
+  presetsTable,
+  templateItemsTable,
+  workoutExercisesTable,
+  workoutSetsTable,
+  workoutsTable,
+} from "../schema";
+
+// The app's database, swapped for an in-memory one with every migration run
+jest.mock("../../../app/_layout", () => ({ db: require("../testing/memoryDb").memoryDb() }));
+jest.mock("../../sync/upload", () => ({ markDataChanged: () => {} }));
+jest.mock("expo-crypto", () => ({ randomUUID: () => require("crypto").randomUUID() }));
+
+const PUSH = 1;
+const item = (id: string) =>
+  db.select().from(templateItemsTable).where(eq(templateItemsTable.id, id)).get()!;
+const cards = (workoutId: string) =>
+  db
+    .select()
+    .from(workoutExercisesTable)
+    .where(eq(workoutExercisesTable.workoutId, workoutId))
+    .all()
+    .sort((a, b) => a.position - b.position);
+
+const routine = { presetId: PUSH, exerciseId: "pike", section: "main" };
+const row = { presetId: PUSH, sets: 3, targetMin: 8, targetMax: 12, restSec: 120 };
+const card = {
+  exerciseId: "pike",
+  section: "main",
+  plannedSets: 3,
+  targetMin: 8,
+  targetMax: 12,
+  restSec: 120,
+  status: "planned",
+};
+
+const reset = () => {
+  for (const t of [templateItemsTable, workoutExercisesTable, workoutSetsTable, workoutsTable])
+    db.delete(t).run();
+  db.insert(templateItemsTable)
+    .values([
+      { ...row, id: "warm-pike", exerciseId: "pike", position: 0, section: "warmup" },
+      { ...row, id: "pike-1", exerciseId: "pike", position: 1 },
+      { ...row, id: "dips", exerciseId: "dips", position: 2 },
+      { ...row, id: "pike-2", exerciseId: "pike", position: 3 },
+    ])
+    .run();
+  db.insert(workoutsTable)
+    .values({ id: "w1", presetId: PUSH, status: "active", startedAt: "2026-12-18T08:00:00.000Z" })
+    .run();
+  db.insert(workoutExercisesTable)
+    .values([
+      { ...card, id: "we-pike", workoutId: "w1", position: 0 },
+      { ...card, id: "we-dips", workoutId: "w1", exerciseId: "dips", position: 1 },
+    ])
+    .run();
+};
+
+describe("progression suggestions in the db", () => {
+  db.insert(exercisesTable)
+    .values(
+      ["pike", "wall-hspu", "dips"].map(id => ({ id, name: id, kind: "reps", pattern: "push" }))
+    )
+    .run();
+  db.insert(presetsTable).values({ id: PUSH, title: "Push", color: "#fff" }).run();
+
+  it("Use on a harder step changes the first routine row of the same section, and only it", () => {
+    reset();
+    const before = db.select().from(templateItemsTable).all();
+    expect(applyHarderStep(routine, "wall-hspu")).toBe("pike-1");
+    const after = db.select().from(templateItemsTable).all();
+    expect(item("pike-1")).toEqual({ ...before.find(i => i.id === "pike-1"), exerciseId: "wall-hspu" });
+    expect(after.filter(i => i.id !== "pike-1")).toEqual(before.filter(i => i.id !== "pike-1"));
+    // The workout is left alone when no card is named
+    expect(cards("w1").map(c => c.exerciseId)).toEqual(["pike", "dips"]);
+  });
+
+  it("Use on a harder step in a workout switches the card and keeps its targets and rest", () => {
+    reset();
+    applyHarderStep(routine, "wall-hspu", "we-pike");
+    expect(cards("w1")).toMatchObject([
+      { id: "we-pike", exerciseId: "wall-hspu", plannedSets: 3, targetMin: 8, targetMax: 12, restSec: 120 },
+      { id: "we-dips", exerciseId: "dips" },
+    ]);
+    expect(item("pike-1").exerciseId).toBe("wall-hspu");
+  });
+
+  it("after a done work set, Change step splits the card", () => {
+    reset();
+    db.insert(workoutSetsTable)
+      .values({ id: "s1", workoutExerciseId: "we-pike", position: 0, completedAt: "2026-12-18T08:05:00.000Z" })
+      .run();
+    applyHarderStep(routine, "wall-hspu", "we-pike");
+    expect(cards("w1")).toMatchObject([
+      { id: "we-pike", exerciseId: "pike", plannedSets: 1 },
+      { exerciseId: "wall-hspu", plannedSets: 2, targetMax: 12, restSec: 120, position: 1 },
+      { id: "we-dips", position: 2 },
+    ]);
+  });
+
+  it("Use on add weight sets the routine row's kg and the card's planned kg", () => {
+    reset();
+    db.update(templateItemsTable)
+      .set({ setLoadsKg: "[1,2,3]" })
+      .where(eq(templateItemsTable.id, "pike-1"))
+      .run();
+    const before = db.select().from(templateItemsTable).all();
+    expect(applyAddedWeight(routine, 2.5, "we-pike")).toBe("pike-1");
+    expect(item("pike-1")).toMatchObject({ loadKg: 2.5, setLoadsKg: null, exerciseId: "pike" });
+    const others = (list: typeof before) => list.filter(i => i.id !== "pike-1");
+    expect(others(db.select().from(templateItemsTable).all())).toEqual(others(before));
+    expect(cards("w1")).toMatchObject([
+      { id: "we-pike", targetLoadKg: 2.5, targetSetLoadsKg: null },
+      { id: "we-dips", targetLoadKg: null },
+    ]);
+  });
+
+  it("Not yet stamps the routine row's stepSeenAt", () => {
+    reset();
+    expect(routineRowFor(routine)?.stepSeenAt).toBe(null);
+    stepNotYet(routine, "2026-12-17T08:00:00.000Z");
+    expect(item("pike-1").stepSeenAt).toBe("2026-12-17T08:00:00.000Z");
+    expect(item("pike-2").stepSeenAt).toBe(null);
+    expect(item("warm-pike").stepSeenAt).toBe(null);
+  });
+
+  it("without a routine row, only the card changes", () => {
+    reset();
+    const before = db.select().from(templateItemsTable).all();
+    expect(applyHarderStep({ ...routine, exerciseId: "nope" }, "wall-hspu", "we-pike")).toBe(null);
+    expect(cards("w1")[0].exerciseId).toBe("wall-hspu");
+    expect(db.select().from(templateItemsTable).all()).toEqual(before);
+  });
+
+  it("loadHistory tells each entry's source", async () => {
+    reset();
+    db.update(workoutsTable).set({ status: "finished" }).run();
+    db.insert(workoutSetsTable)
+      .values({ id: "s1", workoutExerciseId: "we-pike", position: 0, completedAt: "2026-12-18T08:05:00.000Z" })
+      .run();
+    const [entry] = (await loadHistory(["pike"], "")).get("pike")!;
+    expect(entry.source).toBe("app");
+  });
+});

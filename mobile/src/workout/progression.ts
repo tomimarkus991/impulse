@@ -1,6 +1,7 @@
-import type { ExerciseKind } from "../db/types";
+import type { ExerciseKind, SelectExercise } from "../db/types";
 import { ghostSets, replaceLoad, withBands } from "./ghostValues";
 import { bandAssist } from "./progress/assist";
+import { laddersFor } from "./progressions";
 import type { BandInfo } from "./progress/types";
 import type { HistoryEntry, SegmentDraft, SetDraft } from "./types";
 
@@ -170,4 +171,83 @@ export const bumpReason = (
   const hits = lastWork.filter(s => !s.warmup).map(s => reached(s, exerciseKind));
   const list = exerciseKind === "time" ? `${hits.join(", ")} s` : hits.join(", ");
   return `▲ ${what} — you hit ${list} last time`;
+};
+
+type Laddered = Pick<SelectExercise, "id" | "archived" | "progressions">;
+
+/** What to move up to after 2 workouts in a row at the top of the range (progression suggestions spec) */
+export type StepSuggestion<T extends Laddered = Laddered> =
+  | {
+      /** The next harder step: one per ladder the exercise is on, shown as a choice */
+      kind: "step";
+      steps: T[];
+      /** The top of the range every set reached, for "Every set hit 12 twice" */
+      targetMax: number;
+      /** The newest qualifying workout's startedAt, stored as stepSeenAt by Not yet */
+      seenAt: string;
+    }
+  | { kind: "weight"; kg: number; targetMax: number; seenAt: string };
+
+/** A set with no added kg and no band on any segment */
+const plain = (set: SetDraft) => set.segments.every(s => !((s.loadKg ?? 0) > 0) && !s.bands.length);
+
+/**
+ * The progression suggestion for a plain bodyweight reps or hold exercise: the last 2 finished
+ * app workouts of this routine where it has work sets must both have every work set at targetMax
+ * or more, at least the planned count, and no kg or band. Then: the next harder step on each of
+ * its ladders (archived steps skipped), else + the kg step for reps. A hold with no harder step
+ * gets nothing (the bump's + seconds covers it). Not yet (`stepSeenAt`) hides it until 2 newer
+ * qualifying workouts; `blocked` (the bump's guardrail block) hides it too.
+ */
+export const stepSuggestion = <T extends Laddered>({
+  exercise,
+  all,
+  history,
+  presetId,
+  loadStepKg,
+  stepSeenAt,
+  blocked,
+}: {
+  exercise: T & { kind: ExerciseKind | string };
+  /** Every exercise, for its ladders */
+  all: T[];
+  /** loadHistory's entries for the exercise, newest first */
+  history: HistoryEntry[];
+  /** The routine the workout started from; null for a free workout */
+  presetId: number | null;
+  /** The exercise's kg step; null for 1 kg */
+  loadStepKg: number | null;
+  /** template_item.stepSeenAt of the routine row */
+  stepSeenAt: string | null;
+  /** The bump's block: a guardrail fix with noBump not undone, or the light version */
+  blocked: boolean;
+}): StepSuggestion<T> | null => {
+  const kind = exercise.kind;
+  if (blocked || presetId == null || (kind !== "reps" && kind !== "time")) return null;
+  // A skipped card has no work sets: it neither counts nor resets the run
+  const runs = history
+    .filter(e => e.source === "app" && e.presetId === presetId)
+    .filter(e => e.sets.some(s => !s.warmup))
+    .slice(0, 2);
+  if (runs.length < 2) return null;
+  const top = (e: HistoryEntry) => {
+    const work = e.sets.filter(s => !s.warmup);
+    return (
+      e.targetMax != null &&
+      work.length >= (e.plannedSets ?? 0) &&
+      work.every(s => plain(s) && reached(s, kind) >= e.targetMax!)
+    );
+  };
+  if (!runs.every(top)) return null;
+  if (stepSeenAt != null && !runs.every(e => e.startedAt > stepSeenAt)) return null;
+
+  const targetMax = runs[0].targetMax!;
+  const seenAt = runs[0].startedAt;
+  const steps = laddersFor(exercise, all)
+    .map(l => l.steps.slice(l.index + 1).find(e => !e.archived))
+    .filter((e): e is T => e != null)
+    .filter((e, i, list) => list.findIndex(o => o.id === e.id) === i);
+  if (steps.length) return { kind: "step", steps, targetMax, seenAt };
+  if (kind !== "reps") return null;
+  return { kind: "weight", kg: loadStepKg ?? 1, targetMax, seenAt };
 };
