@@ -1,11 +1,13 @@
 import type { ExerciseKind } from "../db/types";
-import { startingRows } from "./progression";
+import { libraryLoadStep } from "../db/seed/library";
+import { loadStepFor, timeStepFor } from "./loadCard";
+import { bumpReason, bumpRows, startingRows } from "./progression";
 import type { BandInfo } from "./progress/types";
 import { bandsFor } from "./setBands";
 import { defaultDraft } from "./setBlocks";
 import { loadsFor } from "./setLoads";
 import { timedHistory, untimedHistory } from "./timedRows";
-import type { SetDraft } from "./types";
+import type { HistoryEntry, SetDraft } from "./types";
 
 /** A workout_exercise (or a routine item about to become one), as its starting rows need it */
 export type StartItem = {
@@ -45,4 +47,52 @@ export const plannedStartRows = (
     bandsById
   );
   return { rows, last };
+};
+
+/** A workout_exercise with its exercise, as startRowsFor needs it */
+export type StartExercise = Omit<StartItem, "kind" | "perSide"> & {
+  exerciseId: string;
+  exercise: {
+    kind: string;
+    perSide: boolean;
+    loadStepKg: number | null;
+    timeStepSec: number | null;
+  };
+};
+
+/**
+ * An exercise's starting rows and its bump, before any guardrail (spec 2.5): plannedStartRows,
+ * then bumpRows against `lastEntry` (the entry `lastWork` came from) and the bump line. Shared by
+ * the workout screen, which starts from it, and the finish page, which asks what the next workout
+ * would start with. `bands` are the user's bands that aren't archived.
+ */
+export const startRowsFor = (
+  we: StartExercise,
+  lastWork: SetDraft[],
+  lastEntry: HistoryEntry | null,
+  ctx: { bands: BandInfo[]; bandsById: Map<string, BandInfo> }
+) => {
+  const kind = we.exercise.kind as ExerciseKind;
+  const { rows, last } = plannedStartRows(
+    { ...we, kind, perSide: we.exercise.perSide },
+    lastWork,
+    ctx.bandsById
+  );
+  const loadStepKg = loadStepFor(we.exercise.loadStepKg, libraryLoadStep(we.exerciseId));
+  const timeStepSec = timeStepFor(
+    we.exercise.timeStepSec,
+    rows.find(r => r)?.segments[0]?.seconds ?? we.targetMin
+  );
+  const bump = bumpRows({
+    last: lastEntry,
+    rows,
+    kind,
+    targetMin: we.targetMin,
+    loadStepKg,
+    timeStepSec,
+    bands: ctx.bands,
+    timed: we.timed,
+  });
+  const reason = bump ? bumpReason(bump.kinds, last, kind, loadStepKg, timeStepSec) : null;
+  return { rows, last, bump, reason, loadStepKg, timeStepSec };
 };
