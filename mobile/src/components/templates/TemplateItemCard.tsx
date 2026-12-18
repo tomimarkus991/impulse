@@ -643,6 +643,7 @@ export const TemplateItemCard = ({
   onAddBands,
   prep = false,
   targetHint,
+  groupRow = false,
 }: {
   item: SelectTemplateItem;
   exercise: SelectExercise | undefined;
@@ -671,6 +672,11 @@ export const TemplateItemCard = ({
   prep?: boolean;
   /** Another routine changed this exercise's target more recently (workout/targetHint) */
   targetHint?: { text: string; use: string; onUse: () => void; onDismiss: () => void };
+  /**
+   * A synced copy of an exercise group's row (spec 20): its section belongs to the group, and a
+   * removed copy would come back at the next sync, so it hides the section tabs and Remove
+   */
+  groupRow?: boolean;
 }) => {
   const kind = (exercise?.kind ?? "reps") as ExerciseKind;
   const unit =
@@ -806,15 +812,17 @@ export const TemplateItemCard = ({
         </View>
         {open && (
           <View className="gap-4 px-4 pb-4">
-            <SlidingTabs
-              tone="primary"
-              options={optionsOf(SECTION_LABEL)}
-              value={item.section as Section}
-              // Warm-ups have no rest, so a move to Warm-up drops it
-              onChange={section =>
-                onChange(section === "warmup" ? { section, restSec: null } : { section })
-              }
-            />
+            {!groupRow && (
+              <SlidingTabs
+                tone="primary"
+                options={optionsOf(SECTION_LABEL)}
+                value={item.section as Section}
+                // Warm-ups have no rest, so a move to Warm-up drops it
+                onChange={section =>
+                  onChange(section === "warmup" ? { section, restSec: null } : { section })
+                }
+              />
+            )}
             <SetsRepsFields item={item} kind={kind} unit={unit} onChange={onChange} />
             {!distance && (
               <LoadFields
@@ -838,13 +846,15 @@ export const TemplateItemCard = ({
             </CardSection>
             {/* Done sits in the header, which stays pinned while the card is open */}
             <View className="flex-row gap-2">
-              <RealButton
-                variant="danger"
-                size="pillSm"
-                icon="trash"
-                title="Remove"
-                onPress={onRemove}
-              />
+              {!groupRow && (
+                <RealButton
+                  variant="danger"
+                  size="pillSm"
+                  icon="trash"
+                  title="Remove"
+                  onPress={onRemove}
+                />
+              )}
               <RealButton
                 variant="neutral"
                 size="pillSm"

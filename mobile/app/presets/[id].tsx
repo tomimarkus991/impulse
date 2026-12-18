@@ -104,12 +104,22 @@ import {
   type WarmupDrill,
 } from "../../src/workout/readyWarmups";
 import { slotBefore } from "../../src/workout/templateLayout";
+import {
+  loadRoutineGroups,
+  reorderGroupItems,
+  restoreGroupSnapshot,
+  snapshotGroup,
+  updateRoutineRow,
+  type GroupSnapshot,
+} from "../../src/db/exerciseGroups";
+import { groupChangeText } from "../../src/workout/groupSelection";
 import { startSetup } from "../../src/workout/addSetup";
 import {
   canMove,
   group,
   loneAfterRemove,
   moveAcross,
+  moveInGroup,
   moveToSection,
   nextPosition,
   sortLayout,
@@ -122,6 +132,18 @@ const timedExercise = <T extends { kind: string }>(e: T | undefined, timed: bool
   e && timed ? { ...e, kind: "time" } : e;
 
 const exercisesText = (n: number) => `${n} ${n === 1 ? "exercise" : "exercises"}`;
+
+/** A group row's fields that belong to its group: a change to one reaches every routine with it */
+const GROUP_FIELDS = [
+  "exerciseId",
+  "sets",
+  "targetMin",
+  "targetMax",
+  "restSec",
+  "note",
+  "supersetGroup",
+  "timed",
+] as const;
 
 /** One of the select bar's four actions: an icon over a short label, a quarter of the row. */
 const BarAction = ({
@@ -179,6 +201,10 @@ export default function TemplateEditorScreen() {
   const preset = presets.find(p => p.id === presetId);
 
   const [items, setItems] = useState<SelectTemplateItem[]>([]);
+  // The exercise groups with a copy here (spec 20): name and how many routines share each
+  const [routineGroups, setRoutineGroups] = useState<ReturnType<typeof loadRoutineGroups>>(
+    new Map()
+  );
   const [exercises, setExercises] = useState<SelectExercise[]>([]);
   // The user's bands, for the cards' band chips
   const [bands, setBands] = useState<SelectEquipment[]>([]);
@@ -327,7 +353,10 @@ export default function TemplateEditorScreen() {
 
   // Only the template: reloading the whole library hands the picker 951 new exercise objects,
   // and redrawing every card for them froze the picker after each add
-  const reload = useCallback(async () => setItems(await loadTemplate(presetId)), [presetId]);
+  const reload = useCallback(async () => {
+    setItems(await loadTemplate(presetId));
+    setRoutineGroups(loadRoutineGroups(presetId));
+  }, [presetId]);
   const reloadExercises = useCallback(async () => setExercises(await loadExercises()), []);
   /** How long this routine usually takes, from its last five workouts' section times */
   const [estimateMs, setEstimateMs] = useState<number | null>(null);
@@ -512,7 +541,8 @@ export default function TemplateEditorScreen() {
 
   // The picker's ✓: takes out the newest copy of the exercise, so an earlier one keeps its setup
   const removeLatest = async (exercise: SelectExercise) => {
-    const latest = items.filter(i => i.exerciseId === exercise.id).at(-1);
+    // A group's copy would come back at the next sync, so only plain rows go
+    const latest = items.filter(i => i.exerciseId === exercise.id && !i.groupId).at(-1);
     if (!latest) return;
     dismissUndo();
     await removeTemplateItem(latest.id);
@@ -579,8 +609,9 @@ export default function TemplateEditorScreen() {
     });
   };
   const idsOf = (list: SelectTemplateItem[]) => list.map(i => i.id);
+  // Group rows are changed one at a time (through their group), never in bulk
   const writeEach = (list: SelectTemplateItem[], patch: (i: SelectTemplateItem) => BulkChanges) =>
-    updateTemplateItems(list.map(i => ({ id: i.id, changes: patch(i) })));
+    updateTemplateItems(list.filter(i => !i.groupId).map(i => ({ id: i.id, changes: patch(i) })));
 
   const applyBulk = (fields: BulkFields) => {
     const list = bulkItems;
@@ -682,12 +713,72 @@ export default function TemplateEditorScreen() {
       removeTemplateItems([item.id])
     );
   };
-  const resting = items.filter(i => takesRest(i.section, kindOf(i)));
+  const plainItems = items.filter(i => !i.groupId);
+  const resting = plainItems.filter(i => takesRest(i.section, kindOf(i)));
   const applyRestForAll = (restSec: number | null) => {
     setRestForAll(false);
     withUndo(`${exercisesText(resting.length)} updated`, resting.length, idsOf(resting), () =>
       writeEach(resting, () => ({ restSec }))
     );
+  };
+
+  /**
+   * After a group edit: says it changed every routine with the group, with an Undo that puts all
+   * of them back. Wired into undoToast, so the next edit ends it like any other Undo.
+   */
+  const groupToast = (groupId: string, snapshot: GroupSnapshot) => {
+    const g = routineGroups.get(groupId);
+    const id = toastId.current++;
+    undoToast.current = id;
+    setToast({
+      id,
+      title: g ? groupChangeText(g.name, g.routineCount) : "Changes the group",
+      detail: "Tap Undo to put it back",
+      ms: UNDO_MS,
+      action: {
+        label: "Undo",
+        onPress: () => {
+          if (undoToast.current !== id) return;
+          undoToast.current = null;
+          restoreGroupSnapshot(snapshot);
+          reload();
+          setToast({ id: toastId.current++, title: "Undone", detail: "Back as it was" });
+        },
+      },
+    });
+  };
+
+  // A group row's arrows reorder its group, in every routine that has it
+  const moveGroupRow = (item: SelectTemplateItem, direction: -1 | 1) => {
+    const ids = moveInGroup(items, item.id, direction);
+    if (!item.groupId || !ids) return;
+    dismissUndo();
+    const byRow = new Map(items.map(i => [i.id, i]));
+    const snapshot = snapshotGroup(item.groupId);
+    reorderGroupItems(
+      item.groupId,
+      ids.map(id => byRow.get(id)!.groupItemId!)
+    );
+    reload();
+    groupToast(item.groupId, snapshot);
+  };
+
+  /** A group row's change: its planning fields go to the group; kg and bands stay on this row. */
+  const changeGroupRow = (
+    item: SelectTemplateItem & { groupId: string },
+    changes: Parameters<typeof updateTemplateItem>[1]
+  ) => {
+    // The section belongs to the group (the open card hides its tabs)
+    const { section: _section, position: _position, ...rest } = changes;
+    if (!Object.keys(rest).length) return;
+    const planning = GROUP_FIELDS.some(
+      k => k in rest && rest[k as keyof typeof rest] !== item[k as keyof SelectTemplateItem]
+    );
+    const snapshot = planning ? snapshotGroup(item.groupId) : null;
+    setItems(all => all.map(i => (i.id === item.id ? { ...i, ...rest } : i)));
+    updateRoutineRow(item.id, rest);
+    reload();
+    if (snapshot) groupToast(item.groupId, snapshot);
   };
 
   // A section change puts the item at the end of its new section
@@ -696,6 +787,7 @@ export default function TemplateEditorScreen() {
     changes: Parameters<typeof updateTemplateItem>[1]
   ) => {
     dismissUndo();
+    if (item.groupId) return changeGroupRow({ ...item, groupId: item.groupId }, changes);
     const moved = changes.section && changes.section !== item.section;
     const update = moved
       ? { ...changes, position: nextPosition(items, changes.section!) }
@@ -836,7 +928,10 @@ export default function TemplateEditorScreen() {
             const addWarmup = section === "warmup" && canAddWarmup;
             // While placing a copy, an empty section shows too, for its slot; Warm-up for its button
             if (!inSection.length && !placingItem && !addWarmup) return [];
-            const pickable = inSection.filter(i => i.id !== copySource).map(i => i.id);
+            // Group rows can't be picked: their sets, targets and order belong to the group
+            const pickable = inSection
+              .filter(i => i.id !== copySource && !i.groupId)
+              .map(i => i.id);
             const all = pickable.length > 0 && pickable.every(id => selected.includes(id));
             return [
               <Animated.View
@@ -887,7 +982,7 @@ export default function TemplateEditorScreen() {
                 >
                   <ReanimatedSwipeable
                     {...SWIPE}
-                    enabled={!selectMode && !placing}
+                    enabled={!selectMode && !placing && !item.groupId}
                     renderRightActions={progress => (
                       <RemoveAction progress={progress} onPress={() => removeOne(item)} />
                     )}
@@ -897,7 +992,7 @@ export default function TemplateEditorScreen() {
                       exercise={timedExercise(byId.get(item.exerciseId), item.timed)}
                       selected={selected.includes(item.id)}
                       selecting={selectMode}
-                      selectable={item.id !== copySource}
+                      selectable={item.id !== copySource && !item.groupId}
                       open={!selectMode && openIds.includes(item.id)}
                       onToggleOpen={() => toggleOpen(item.id)}
                       onToggleSelect={() =>
@@ -906,15 +1001,29 @@ export default function TemplateEditorScreen() {
                         )
                       }
                       onChange={c => change(item, c)}
-                      // At a section's edge an arrow carries it into the next section
-                      onMove={d => applyLayout(moveAcross(items, item.id, d))}
+                      // At a section's edge an arrow carries it into the next section; a group
+                      // row's arrows stay inside its group
+                      onMove={d =>
+                        item.groupId
+                          ? moveGroupRow(item, d)
+                          : applyLayout(moveAcross(items, item.id, d))
+                      }
                       onRemove={() => removeOne(item)}
                       onCopy={() => {
                         setOpenIds([]);
                         setPlacing(item.id);
                       }}
-                      canMoveUp={canMove(items, item.id, -1)}
-                      canMoveDown={canMove(items, item.id, 1)}
+                      canMoveUp={
+                        item.groupId
+                          ? moveInGroup(items, item.id, -1) !== null
+                          : canMove(items, item.id, -1)
+                      }
+                      canMoveDown={
+                        item.groupId
+                          ? moveInGroup(items, item.id, 1) !== null
+                          : canMove(items, item.id, 1)
+                      }
+                      groupRow={!!item.groupId}
                       bands={activeBands}
                       bandNames={bandNames}
                       onAddBands={() => setAddingBands(true)}
@@ -1281,7 +1390,7 @@ export default function TemplateEditorScreen() {
       <RestForAllSheet
         visible={restForAll}
         openCount={sheetOpens}
-        items={items}
+        items={plainItems}
         kindOf={kindOf}
         onClose={() => setRestForAll(false)}
         onApply={applyRestForAll}
