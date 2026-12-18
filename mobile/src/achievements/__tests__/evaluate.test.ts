@@ -63,7 +63,7 @@ const run = (p: Partial<EvaluateInput>) => {
 };
 
 describe("evaluate", () => {
-  it("unlocks a skill on its first working set, with the expert tier", () => {
+  it("unlocks a skill on its first working set, with the expert level", () => {
     const s = run({
       sets: [
         set("fl", at(2026, 3, 1), [{ seconds: 2 }]),
@@ -71,7 +71,7 @@ describe("evaluate", () => {
       ],
     }).get("skill-fl")!;
     expect(s).toMatchObject({ unlockedAt: at(2026, 3, 1), progress: 1, label: "" });
-    expect(s.badge.tier).toBe("mural");
+    expect(s.badge.level).toBe("expert");
     expect(s.earnedBy?.workoutId).toBe(`w-${at(2026, 3, 1)}`);
   });
   it("shows a locked skill's highest step: step 1 of 2 → 1 / 3", () => {
@@ -79,6 +79,28 @@ describe("evaluate", () => {
     expect(s.unlockedAt).toBeNull();
     expect(s.progress).toBeCloseTo(1 / 3);
     expect(s.label).toBe("Tuck lever");
+  });
+  it("counts a locked step's progress from the steps below it on its ladder", () => {
+    const s = run({ sets: [set("tuck", at(2026, 3, 1), [{ seconds: 10 }])] }).get("skill-adv")!;
+    expect(s.unlockedAt).toBeNull();
+    expect(s.progress).toBeCloseTo(1 / 2);
+    expect(s.label).toBe("Tuck lever");
+  });
+  it("unlocks the steps below a harder step on the same ladder", () => {
+    const hard = set("adv", at(2026, 3, 1), [{ seconds: 5 }]);
+    const states = run({ sets: [hard] });
+    expect(states.get("skill-tuck")).toMatchObject({ unlockedAt: at(2026, 3, 1), progress: 1 });
+    expect(states.get("skill-tuck")!.earnedBy?.setId).toBe(hard.setId);
+    expect(states.get("skill-fl")!.unlockedAt).toBeNull();
+  });
+  it("dates a step from its own set or a harder step's, whichever came first", () => {
+    const states = run({
+      sets: [
+        set("fl", at(2026, 3, 1), [{ seconds: 2 }]),
+        set("tuck", at(2026, 4, 1), [{ seconds: 10 }]),
+      ],
+    });
+    expect(states.get("skill-tuck")!.unlockedAt).toBe(at(2026, 3, 1));
   });
   it("dates each track step from history", () => {
     const states = run({

@@ -3,7 +3,7 @@ import { setValues } from "../workout/progress/assist";
 import type { BandInfo, ProgressSet } from "../workout/progress/types";
 import type { SegmentDraft } from "../workout/types";
 import { artIdOf } from "./art";
-import { type Tier, TIERS } from "./tiers";
+import { type Level, levelFromStored } from "./levels";
 import type { Badge, GoalMetric, GoalSpec } from "./types";
 
 type Measured = Pick<SelectExercise, "kind" | "loadStyle">;
@@ -106,16 +106,16 @@ export const goalMet = (g: GoalSpec, value: number | null) =>
 export const bestFor = (g: GoalSpec, sets: ProgressSet[], bands: Map<string, BandInfo>) =>
   most(sets.map(s => goalValue(g, s.segments, bands)));
 
-/** Spec 3.5: the tier from how far the goal is above the best when it's made. */
-export const goalTier = (g: GoalSpec, best: number | null): Tier => {
-  if (g.metric === "no_band") return "steel";
-  if (best == null || best <= 0) return "gold";
+/** Spec 2.5: the level from how far the goal is above the best when it's made; never Elite. */
+export const goalLevel = (g: GoalSpec, best: number | null): Level => {
+  if (g.metric === "no_band") return "advanced";
+  if (best == null || best <= 0) return "expert";
   const gap = (goalTarget(g) - best) / best;
   const eps = 1e-9;
-  if (gap <= 0.1 + eps) return "grip";
-  if (gap <= 0.25 + eps) return "iron";
-  if (gap <= 0.5 + eps) return "steel";
-  return "gold";
+  if (gap <= 0.1 + eps) return "beginner";
+  if (gap <= 0.25 + eps) return "intermediate";
+  if (gap <= 0.5 + eps) return "advanced";
+  return "expert";
 };
 
 const kg = (g: GoalSpec, n: number) => (g.external ? `${n}` : `+${n}`);
@@ -170,9 +170,7 @@ export const goalRule = (g: GoalSpec, exercise: string) => {
   }
 };
 
-const isTier = (t: string): t is Tier => (TIERS as readonly string[]).includes(t);
-
-/** Spec 3.5: one strength badge per goal whose exercise still exists. */
+/** Spec 2.5: one strength badge per goal whose exercise still exists. */
 export const goalBadges = (goals: SelectGoal[], exercises: SelectExercise[]): Badge[] => {
   const byId = new Map(exercises.map(e => [e.id, e]));
   return goals.flatMap(goal => {
@@ -186,7 +184,7 @@ export const goalBadges = (goals: SelectGoal[], exercises: SelectExercise[]): Ba
         kind: "strength",
         name: goalName(g, e.name),
         rule: goalRule(g, e.name),
-        tier: isTier(goal.tier) ? goal.tier : "grip",
+        level: levelFromStored(goal.tier),
         // A weight goal shows the weighted art first, as the weighted tracks do
         art: g.metric === "load" ? [`${art}-weighted`, art] : [art],
         source: {

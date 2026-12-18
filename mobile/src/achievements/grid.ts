@@ -1,4 +1,4 @@
-import { tierRank } from "./tiers";
+import { levelRank } from "./levels";
 import type { BadgeKind, BadgeState } from "./types";
 
 export const KIND_ORDER: BadgeKind[] = ["skill", "strength", "consistency", "smart"];
@@ -50,9 +50,9 @@ export const isNew = (s: BadgeState, workoutId: string) =>
   s.unlockedAt != null &&
   (s.earnedBy?.workoutId === workoutId || s.shinyBy?.workoutId === workoutId);
 
-/** Highest tier first. */
-export const byTier = (states: BadgeState[]) =>
-  [...states].sort((a, b) => tierRank(b.badge.tier) - tierRank(a.badge.tier));
+/** Highest level first. */
+export const byLevel = (states: BadgeState[]) =>
+  [...states].sort((a, b) => levelRank(b.badge.level) - levelRank(a.badge.level));
 
 export const isGoal = (s: BadgeState) => s.badge.source.type === "goal";
 
@@ -60,4 +60,20 @@ export const isGoal = (s: BadgeState) => s.badge.source.type === "goal";
 export const kindCards = (states: BadgeState[], kind: BadgeKind) => {
   const all = states.filter(s => s.badge.kind === kind);
   return [...groupStates(visible(all.filter(s => !isGoal(s)))), ...groupStates(all.filter(isGoal))];
+};
+
+/**
+ * "Your 3rd Advanced badge" (spec 5): its place among unlocked badges of its level; null while
+ * locked. Badges from the same workout share a time, so those count in catalogue order.
+ */
+export const levelOrdinal = (states: BadgeState[], s: BadgeState) => {
+  const at = s.unlockedAt;
+  if (at == null) return null;
+  const mine = states.indexOf(s);
+  return states.filter(
+    (x, i) =>
+      x.badge.level === s.badge.level &&
+      x.unlockedAt != null &&
+      (x.unlockedAt < at || (x.unlockedAt === at && i <= mine))
+  ).length;
 };

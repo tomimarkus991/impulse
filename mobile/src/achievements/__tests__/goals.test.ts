@@ -10,7 +10,7 @@ import {
   goalFromInput,
   goalSpec,
   goalStart,
-  goalTier,
+  goalLevel,
   goalValue,
 } from "../goals";
 import type { GoalSpec } from "../types";
@@ -102,24 +102,24 @@ describe("bestFor", () => {
   });
 });
 
-describe("goalTier", () => {
+describe("goalLevel", () => {
   it.each([
-    [110, "grip"],
-    [125, "iron"],
-    [150, "steel"],
-    [151, "gold"],
-  ])("a goal of %d over a best of 100 is %s", (target, tier) => {
-    expect(goalTier(spec({ metric: "load", value: target, minReps: 1 }), 100)).toBe(tier);
+    [110, "beginner"],
+    [125, "intermediate"],
+    [150, "advanced"],
+    [151, "expert"],
+  ])("a goal of %d over a best of 100 is %s", (target, level) => {
+    expect(goalLevel(spec({ metric: "load", value: target, minReps: 1 }), 100)).toBe(level);
   });
 
-  it("is Gold with no best yet", () => {
-    expect(goalTier(spec({ value: 5 }), null)).toBe("gold");
-    expect(goalTier(spec({ value: 5 }), 0)).toBe("gold");
+  it("is Expert with no best yet", () => {
+    expect(goalLevel(spec({ value: 5 }), null)).toBe("expert");
+    expect(goalLevel(spec({ value: 5 }), 0)).toBe("expert");
   });
 
-  it("is always Steel for no band", () => {
-    expect(goalTier(spec({ metric: "no_band", value: 0, minReps: 2 }), 1)).toBe("steel");
-    expect(goalTier(spec({ metric: "no_band", value: 0, minReps: 2 }), null)).toBe("steel");
+  it("is always Advanced for no band", () => {
+    expect(goalLevel(spec({ metric: "no_band", value: 0, minReps: 2 }), 1)).toBe("advanced");
+    expect(goalLevel(spec({ metric: "no_band", value: 0, minReps: 2 }), null)).toBe("advanced");
   });
 });
 
@@ -174,7 +174,7 @@ describe("goalBadges", () => {
       id: "goal-g1",
       kind: "strength",
       name: "Pull-up +30 kg × 3",
-      tier: "iron",
+      level: "intermediate",
       art: ["pull-up-weighted", "pull-up"],
       source: {
         type: "goal",
@@ -203,12 +203,21 @@ describe("goalBadges", () => {
     expect(names).toEqual(["Pull-up × 12", "Pull-up × 8, no band", "Pull-up +20 kg"]);
   });
 
-  it("skips a goal whose exercise is gone, and an unknown tier falls back to Grip", () => {
+  it("skips a goal whose exercise is gone, and reads a stored tier as a level", () => {
     const badges = goalBadges(
-      [goalRow({ exerciseId: "nope" }), goalRow({ id: "g2", tier: "mythic" })],
+      [
+        goalRow({ exerciseId: "nope" }),
+        goalRow({ id: "g2", tier: "mythic" }),
+        goalRow({ id: "g3", tier: "gold" }),
+        goalRow({ id: "g4", tier: "advanced" }),
+      ],
       [pull]
     );
-    expect(badges.map(b => [b.id, b.tier])).toEqual([["goal-g2", "grip"]]);
+    expect(badges.map(b => [b.id, b.level])).toEqual([
+      ["goal-g2", "intermediate"],
+      ["goal-g3", "expert"],
+      ["goal-g4", "advanced"],
+    ]);
   });
 
   it("goalSpec reads the exercise's kind and load style", () => {

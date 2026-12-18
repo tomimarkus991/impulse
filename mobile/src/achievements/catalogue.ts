@@ -1,9 +1,8 @@
 import { exerciseInfo } from "../db/exerciseInfo";
 import type { SelectExercise } from "../db/types";
-import { progressionsOf } from "../workout/progressions";
+import { laddersFor, progressionsOf } from "../workout/progressions";
 import { artIdOf } from "./art";
-import type { Tier } from "./tiers";
-import { tierOfLevel } from "./tiers";
+import { type Level, levelOf } from "./levels";
 import type { Badge, BadgeSource } from "./types";
 
 /** Library exercise ids the tracks use (mobile/src/db/seed/exercises.json). */
@@ -22,7 +21,7 @@ type Track = {
   metric: "load" | "reps" | "hold";
   /** Own art first, then the exercise's */
   art: string[];
-  steps: [number, Tier][];
+  steps: [number, Level][];
   name: (v: number) => string;
   rule: (v: number) => string;
 };
@@ -35,12 +34,12 @@ export const TRACKS: Track[] = [
     metric: "load",
     art: ["pull-up-weighted", "pull-up"],
     steps: [
-      [5, "chalk"],
-      [10, "grip"],
-      [20, "iron"],
-      [30, "foil"],
-      [40, "gold"],
-      [50, "prism"],
+      [5, "intermediate"],
+      [10, "intermediate"],
+      [20, "advanced"],
+      [30, "expert"],
+      [40, "elite"],
+      [50, "elite"],
     ],
     name: v => `Pull-up +${v} kg`,
     rule: v => `A pull-up with +${v} kg, at least 1 rep`,
@@ -51,12 +50,12 @@ export const TRACKS: Track[] = [
     metric: "load",
     art: ["dip-weighted", "dip"],
     steps: [
-      [5, "chalk"],
-      [10, "grip"],
-      [20, "iron"],
-      [30, "foil"],
-      [40, "gold"],
-      [50, "prism"],
+      [5, "intermediate"],
+      [10, "intermediate"],
+      [20, "intermediate"],
+      [30, "advanced"],
+      [40, "expert"],
+      [50, "elite"],
     ],
     name: v => `Dip +${v} kg`,
     rule: v => `A dip with +${v} kg, at least 1 rep`,
@@ -67,11 +66,11 @@ export const TRACKS: Track[] = [
     metric: "reps",
     art: ["pull-up"],
     steps: [
-      [5, "chalk"],
-      [10, "grip"],
-      [15, "iron"],
-      [20, "steel"],
-      [25, "gold"],
+      [5, "intermediate"],
+      [10, "intermediate"],
+      [15, "advanced"],
+      [20, "expert"],
+      [25, "elite"],
     ],
     name: v => `${v} pull-ups`,
     rule: v => `${v} pull-ups in one set, no band or weight`,
@@ -82,10 +81,10 @@ export const TRACKS: Track[] = [
     metric: "reps",
     art: ["push-up"],
     steps: [
-      [10, "chalk"],
-      [25, "grip"],
-      [40, "iron"],
-      [50, "steel"],
+      [10, "intermediate"],
+      [25, "intermediate"],
+      [40, "advanced"],
+      [50, "advanced"],
     ],
     name: v => `${v} push-ups`,
     rule: v => `${v} push-ups in one set, no band or weight`,
@@ -96,9 +95,9 @@ export const TRACKS: Track[] = [
     metric: "reps",
     art: ["dip"],
     steps: [
-      [10, "chalk"],
-      [20, "iron"],
-      [30, "steel"],
+      [10, "intermediate"],
+      [20, "advanced"],
+      [30, "expert"],
     ],
     name: v => `${v} dips`,
     rule: v => `${v} dips in one set, no band or weight`,
@@ -109,10 +108,10 @@ export const TRACKS: Track[] = [
     metric: "hold",
     art: ["l-sit"],
     steps: [
-      [10, "grip"],
-      [20, "iron"],
-      [30, "steel"],
-      [60, "gold"],
+      [10, "advanced"],
+      [20, "advanced"],
+      [30, "expert"],
+      [60, "elite"],
     ],
     name: v => `L-sit ${v} s`,
     rule: v => `Hold an L-sit for ${v} s, no band or weight`,
@@ -123,9 +122,9 @@ export const TRACKS: Track[] = [
     metric: "hold",
     art: ["freestanding-handstand"],
     steps: [
-      [10, "iron"],
-      [30, "steel"],
-      [60, "gold"],
+      [10, "advanced"],
+      [30, "expert"],
+      [60, "elite"],
     ],
     name: v => `Handstand ${v} s`,
     rule: v => `Hold a freestanding handstand for ${v} s`,
@@ -136,57 +135,69 @@ export const TRACKS: Track[] = [
     metric: "reps",
     art: ["pistol-squat"],
     steps: [
-      [1, "iron"],
-      [5, "steel"],
-      [10, "gold"],
+      [1, "advanced"],
+      [5, "advanced"],
+      [10, "expert"],
     ],
     name: v => `Pistol squat ×${v}`,
     rule: v => `${v} pistol squats on each side in one set`,
   },
 ];
 
-const WORKOUTS: [number, Tier][] = [
-  [10, "chalk"],
-  [25, "grip"],
-  [50, "iron"],
-  [100, "steel"],
-  [250, "gold"],
-  [500, "prism"],
+const WORKOUTS: [number, Level][] = [
+  [10, "beginner"],
+  [25, "beginner"],
+  [50, "intermediate"],
+  [100, "advanced"],
+  [250, "expert"],
+  [500, "elite"],
 ];
-const NO_GAP: [number, Tier][] = [
-  [4, "grip"],
-  [8, "iron"],
-  [12, "steel"],
-  [26, "foil"],
-  [52, "gold"],
+const NO_GAP: [number, Level][] = [
+  [4, "beginner"],
+  [8, "intermediate"],
+  [12, "advanced"],
+  [26, "expert"],
+  [52, "elite"],
 ];
 export const RPE_STREAK = 20;
 
-/** Every exercise some exercise's ladder leads to (library fallback included), not archived. */
+/** Spec 2.1: one badge per exercise on a ladder, on its first ladder, easiest first per ladder. */
 const skillBadges = (exercises: SelectExercise[]): Badge[] => {
-  const goalIds = new Set(exercises.flatMap(e => progressionsOf(e).map(p => p.of)));
-  return exercises
-    .filter(e => goalIds.has(e.id) && !e.archived)
-    .map(e => ({
-      id: `skill-${e.id}`,
-      kind: "skill" as const,
-      name: e.name,
-      rule: `Do a working set of ${e.name}`,
-      tier: tierOfLevel(exerciseInfo(e).level),
-      art: [artIdOf(e.name)],
-      source: { type: "skill", exerciseId: e.id } as BadgeSource,
-    }));
+  const live = exercises.filter(e => !e.archived);
+  const goalIds = new Set(live.flatMap(e => progressionsOf(e).map(p => p.of)));
+  const seen = new Set<string>();
+  const out: Badge[] = [];
+  for (const goal of live.filter(e => goalIds.has(e.id))) {
+    const ladder = laddersFor(goal, live).find(l => l.goal.id === goal.id);
+    if (!ladder) continue;
+    ladder.steps.forEach((e, i) => {
+      if (seen.has(e.id) || laddersFor(e, live)[0]?.goal.id !== goal.id) return;
+      seen.add(e.id);
+      out.push({
+        id: `skill-${e.id}`,
+        kind: "skill",
+        name: e.name,
+        rule: `Do a working set of ${e.name}`,
+        level: levelOf(exerciseInfo(e).level),
+        art: [artIdOf(e.name)],
+        group: `ladder-${goal.id}`,
+        ladder: { goalId: goal.id, goalName: goal.name, step: i + 1, of: ladder.steps.length },
+        source: { type: "skill", exerciseId: e.id },
+      });
+    });
+  }
+  return out;
 };
 
 const trackBadges = (exercises: SelectExercise[]): Badge[] => {
   const present = new Set(exercises.filter(e => !e.archived).map(e => e.id));
   return TRACKS.filter(t => present.has(t.exerciseId)).flatMap(t =>
-    t.steps.map(([value, tier]) => ({
+    t.steps.map(([value, level]) => ({
       id: `${t.id}-${value}`,
       kind: "strength" as const,
       name: t.name(value),
       rule: t.rule(value),
-      tier,
+      level,
       art: t.art,
       group: t.id,
       source: {
@@ -204,22 +215,22 @@ const trackBadges = (exercises: SelectExercise[]): Badge[] => {
 export const buildCatalogue = (exercises: SelectExercise[]): Badge[] => [
   ...skillBadges(exercises),
   ...trackBadges(exercises),
-  ...WORKOUTS.map(([value, tier]): Badge => ({
+  ...WORKOUTS.map(([value, level]): Badge => ({
     id: `workouts-${value}`,
     kind: "consistency",
     name: `${value} workouts`,
     rule: `Finish ${value} workouts`,
-    tier,
+    level,
     art: ["workouts"],
     group: "workouts",
     source: { type: "workouts", value },
   })),
-  ...NO_GAP.map(([value, tier]): Badge => ({
+  ...NO_GAP.map(([value, level]): Badge => ({
     id: `no-gap-${value}`,
     kind: "consistency",
     name: `${value}-week streak`,
     rule: `${value} weeks in a row without missing a planned training day`,
-    tier,
+    level,
     art: ["no-gap-weeks"],
     group: "no-gap",
     quiet: true,
@@ -230,7 +241,7 @@ export const buildCatalogue = (exercises: SelectExercise[]): Badge[] => [
     kind: "smart",
     name: "Balanced month",
     rule: "4 weeks in a row with push and pull sets within 20% of each other",
-    tier: "holo",
+    level: "intermediate",
     art: ["balanced-month"],
     quiet: true,
     source: { type: "balanced" },
@@ -240,7 +251,7 @@ export const buildCatalogue = (exercises: SelectExercise[]): Badge[] => [
     kind: "smart",
     name: "Honest effort",
     rule: `Rate how hard it was on ${RPE_STREAK} workouts in a row`,
-    tier: "iron",
+    level: "beginner",
     art: ["honest-effort"],
     source: { type: "rpe", value: RPE_STREAK },
   },
@@ -249,7 +260,7 @@ export const buildCatalogue = (exercises: SelectExercise[]): Badge[] => [
     kind: "smart",
     name: "Deload taken",
     rule: "Finish a lighter week of training with no sick or injured days",
-    tier: "iron",
+    level: "beginner",
     art: ["deload-taken"],
     quiet: true,
     source: { type: "deload" },
@@ -259,7 +270,7 @@ export const buildCatalogue = (exercises: SelectExercise[]): Badge[] => [
     kind: "smart",
     name: "Came back steady",
     rule: "Ease in after a break and stay free of sickness, injury and bad pain for 14 days",
-    tier: "holo",
+    level: "intermediate",
     art: ["came-back-steady"],
     quiet: true,
     source: { type: "steady" },

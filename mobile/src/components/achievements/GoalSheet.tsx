@@ -9,7 +9,7 @@ import {
   goalFromInput,
   goalStart,
   goalTarget,
-  goalTier,
+  goalLevel,
 } from "../../achievements/goals";
 import type { GoalMetric, GoalSpec } from "../../achievements/types";
 import { createGoal } from "../../db/goals";
@@ -194,7 +194,7 @@ export const GoalSheet = ({
         metric: spec.metric,
         value: spec.value,
         minReps: spec.minReps,
-        tier: goalTier(spec, best),
+        tier: goalLevel(spec, best),
       });
       onAdded();
     } catch (e) {

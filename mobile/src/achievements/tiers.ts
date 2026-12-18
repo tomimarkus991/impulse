@@ -1,4 +1,6 @@
-/** The 10 rarity tiers, lowest first (spec 1). Shiny is a variant, not a tier. */
+import type { Level } from "./levels";
+
+/** The 10 old rarity tiers, lowest first; until the new card they only set its look (LEVEL_LOOK). */
 export const TIERS = [
   "chalk",
   "grip",
@@ -12,19 +14,6 @@ export const TIERS = [
   "prism",
 ] as const;
 export type Tier = (typeof TIERS)[number];
-
-export const TIER_NAME: Record<Tier, string> = {
-  chalk: "Chalk",
-  grip: "Grip",
-  iron: "Iron",
-  holo: "Holo",
-  steel: "Steel",
-  foil: "Foil",
-  mural: "Mural",
-  living_mural: "Living Mural",
-  gold: "Gold",
-  prism: "Prism",
-};
 
 /** The frame colour of each tier's plain card (v1, before the Skia effects). */
 export const TIER_COLOR: Record<Tier, string> = {
@@ -42,17 +31,14 @@ export const TIER_COLOR: Record<Tier, string> = {
 
 export const tierRank = (tier: Tier) => TIERS.indexOf(tier);
 
-const LEVEL_TIER: Record<string, Tier> = {
-  beginner: "grip",
+/** Until the new card (plan 2): the old look each level is drawn with. */
+export const LEVEL_LOOK: Record<Level, Tier> = {
+  beginner: "chalk",
   intermediate: "iron",
   advanced: "steel",
-  expert: "mural",
-  elite: "gold",
+  expert: "gold",
+  elite: "prism",
 };
-
-/** A skill's tier from its exercise level (spec 3.1); no level is Grip. */
-export const tierOfLevel = (level: string | null | undefined): Tier =>
-  (level && LEVEL_TIER[level]) || "grip";
 
 /** Which effect layers a tier draws (spec 1); each tier keeps the ones below it. */
 export type Layers = {

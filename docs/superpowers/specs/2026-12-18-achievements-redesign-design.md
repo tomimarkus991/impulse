@@ -34,6 +34,11 @@ first one `laddersFor` returns (`mobile/src/workout/progressions.ts:43`): its ow
 a goal, else the first harder goal. That ladder sets its `group` (one group per goal, so the grid
 shows a ladder's unlocked steps and the next, as tracks do) and its "Step 3 of 7 · Pull-up" line.
 
+**Skipped steps.** A working set of a harder step on that ladder (goal included) unlocks every step
+below it too, as a heavier set does on a track. The step is dated by its own set or a harder one,
+whichever came first. So a user who logs Pull-up but never Dead hang has Dead hang unlocked, which
+matches the "✓ via Pull-up" in the badge page's ladder list.
+
 The library levels are corrected first (section 7): 291 changes, no null levels left, and every
 ladder non-decreasing toward its goal. Final levels of the 25 goals:
 
@@ -202,7 +207,9 @@ no exercise has a null level.
 Three plans, each shippable on its own:
 
 1. **Levels and catalogue:** library levels (section 7), `Level` in place of `Tier`, the catalogue
-   (section 2), goal mapping, tests. The old card keeps working, showing the level name.
+   (section 2), goal mapping, tests. The old card keeps working, showing the level name. **Built
+   2026-12-18** (`feat/achievements-levels`, plan
+   `docs/superpowers/plans/2026-12-18-achievements-redesign-1-levels.md`).
 2. **The card:** materials, mark, glyphs, plate, edge light, Shiny, per-size rule; then delete the
    art and old effects (section 8).
 3. **Celebrating:** the finish page per level, the Expert flip, the Elite reveal, quiet badges on

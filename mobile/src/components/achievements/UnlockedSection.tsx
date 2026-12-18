@@ -9,9 +9,9 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { contextLine } from "../../achievements/context";
-import { byTier, isNew } from "../../achievements/grid";
+import { byLevel, isNew } from "../../achievements/grid";
 import { loadAchievements } from "../../achievements/load";
-import { TIER_NAME, tierRank } from "../../achievements/tiers";
+import { LEVEL_NAME, levelRank } from "../../achievements/levels";
 import type { BadgeState } from "../../achievements/types";
 import type { ExerciseKind, LoadStyle } from "../../db/types";
 import { formatSet } from "../../workout/formatSet";
@@ -24,7 +24,7 @@ const shinyHere = (s: BadgeState, workoutId: string) =>
   s.shinyBy?.workoutId === workoutId && s.earnedBy?.workoutId !== workoutId;
 
 /**
- * The badges this workout unlocked or made Shiny, highest tier first, and each one's context
+ * The badges this workout unlocked or made Shiny, highest level first, and each one's context
  * line ("3 reps · +30 kg · after 8 months at +20 kg"); empty while loading or when there are none.
  * `savedRpe` is the rating once it's written: the RPE is picked on this page, after the workout
  * finished, so Honest effort can only become new after that write. Re-runs when it changes.
@@ -39,7 +39,7 @@ export const useWorkoutUnlocks = (workoutId: string, savedRpe: number | null) =>
     loadAchievements()
       .then(d => {
         if (!live) return;
-        const unlocks = byTier(d.states.filter(s => isNew(s, workoutId)));
+        const unlocks = byLevel(d.states.filter(s => isNew(s, workoutId)));
         const bandNames = new Map([...d.bands.values()].map(b => [b.id, b.name]));
         const context = new Map<string, string>();
         for (const s of unlocks) {
@@ -104,7 +104,10 @@ export const UnlockedSection = ({
   return (
     <View className="gap-3">
       <View className="items-center bg-[#2c2c2b] rounded-xl py-4 px-3">
-        <FlipIn key={top.badge.id} flip={celebrate && tierRank(top.badge.tier) >= tierRank("holo")}>
+        <FlipIn
+          key={top.badge.id}
+          flip={celebrate && levelRank(top.badge.level) >= levelRank("advanced")}
+        >
           <BadgeCard state={top} size="large" width={180} />
         </FlipIn>
         <View className="flex-row items-center gap-1 mt-2">
@@ -113,7 +116,7 @@ export const UnlockedSection = ({
             className="text-[13px] uppercase"
             style={{ letterSpacing: 0.8, color: comeback ? "#FFE680" : "#8e8e93" }}
           >
-            {comeback ? "Shiny comeback" : `Unlocked · ${TIER_NAME[top.badge.tier]}`}
+            {comeback ? "Shiny comeback" : `Unlocked · ${LEVEL_NAME[top.badge.level]}`}
           </P>
         </View>
         {line ? (
@@ -134,7 +137,7 @@ export const UnlockedSection = ({
           <View className="flex-row items-center gap-1">
             {shinyHere(s, workoutId) && <Icon name="star" size={13} />}
             <P className="text-[13px] text-[#8e8e93]">
-              {shinyHere(s, workoutId) ? "Shiny" : TIER_NAME[s.badge.tier]}
+              {shinyHere(s, workoutId) ? "Shiny" : LEVEL_NAME[s.badge.level]}
             </P>
           </View>
         </View>

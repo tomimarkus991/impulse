@@ -1,5 +1,5 @@
 import type { WorkoutSource } from "../workout/source";
-import type { Tier } from "./tiers";
+import type { Level } from "./levels";
 
 export type BadgeKind = "skill" | "strength" | "consistency" | "smart";
 
@@ -43,12 +43,15 @@ export type Badge = {
   name: string;
   /** One line for the detail page: "A pull-up with +20 kg, at least 1 rep" */
   rule: string;
-  tier: Tier;
+  /** Spec 1: Beginner … Elite */
+  level: Level;
   /** Art ids to try in order; the first one with an image wins */
   art: string[];
   source: BadgeSource;
   /** Steps of one track, count or streak share a group; the grid shows the unlocked ones and the next */
   group?: string;
+  /** Skills only: the ladder the exercise belongs to (its first, spec 2.1) and its place on it */
+  ladder?: { goalId: string; goalName: string; step: number; of: number };
   /** Week-based (spec 3.3): unlocks when its last week ends, so it's never celebrated */
   quiet?: boolean;
 };
