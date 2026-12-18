@@ -19,6 +19,7 @@ import { MonthPager } from "../../src/components/calendar/MonthPager";
 import { DynamicHeader } from "../../src/components/ScrollHeader";
 import { SlidingTabs } from "../../src/components/ui/SlidingTabs";
 import { GoneSheet } from "../../src/components/bodyLog/GoneSheet";
+import { StillThereSheet } from "../../src/components/bodyLog/StillThereSheet";
 import { EndPickBar } from "../../src/components/calendar/EndPickBar";
 import {
   canPick,
@@ -182,6 +183,7 @@ export default function TabOneScreen() {
           <AddSheet />
           <RestModal />
           {goneId && <GoneSheet logId={goneId} onClose={() => setGoneId(null)} />}
+          <StillThereSheet />
           <BodyLogNotificationOpener
             onGone={id => {
               router.navigate("/");

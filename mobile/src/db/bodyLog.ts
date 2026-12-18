@@ -13,6 +13,7 @@ import {
 } from "../workout/bodyLog";
 import type { BodyRow } from "../workout/bodySpots";
 import { entryOfRow, type PainEntry } from "../workout/pain";
+import { lastedFrom } from "../workout/stillThere";
 import { newId } from "./ids";
 import { fromYmd, ymd } from "../workout/guardrails/history";
 import {
@@ -101,6 +102,28 @@ export const markGone = (id: string, lasted: Lasted | null, now = new Date()) =>
   db.update(bodyLogTable)
     .set(goneUpdate(lasted, now))
     .where(and(eq(bodyLogTable.id, id), eq(bodyLogTable.status, "ongoing")))
+    .run();
+  changed();
+};
+
+/**
+ * "It's gone" from a notification or a day's list: a log from before today closes at once, with
+ * how long it lasted counted from its start (true); on the day it started, false, and the caller
+ * asks how long
+ */
+export const markGoneByDate = (id: string, now = new Date()) => {
+  const log = db.select().from(bodyLogTable).where(eq(bodyLogTable.id, id)).get();
+  const lasted = log ? lastedFrom(log.date, now) : null;
+  if (!log || !lasted) return false;
+  markGone(id, lasted, now);
+  return true;
+};
+
+/** Undo for "It's gone": the log is still there again, with no lasted or gone day */
+export const reopenLog = (id: string) => {
+  db.update(bodyLogTable)
+    .set({ status: "ongoing", lasted: null, goneOn: null })
+    .where(eq(bodyLogTable.id, id))
     .run();
   changed();
 };

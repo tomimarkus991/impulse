@@ -9,7 +9,9 @@ import {
   loadDayLogs,
   loadOngoing,
   markGone,
+  markGoneByDate,
   onBodyLogChange,
+  reopenLog,
   saveBodyLog,
   saveUnwell,
 } from "../bodyLog";
@@ -87,6 +89,28 @@ describe("body log db", () => {
     const [found] = (await loadDayLogs("2026-11-03")).filter(l => l.log.id === id);
     expect(found.log).toMatchObject({ status: "gone", lasted: "hours", goneOn: "2026-11-05" });
     expect((await loadOngoing()).map(l => l.log.id)).not.toContain(id);
+  });
+
+  it("It's gone on a log from before today saves at once, with how long it lasted", async () => {
+    const id = saveBodyLog(draft({ date: "2026-11-12" }));
+    expect(markGoneByDate(id, new Date(2026, 10, 22, 12))).toBe(true);
+    const [found] = (await loadDayLogs("2026-11-12")).filter(l => l.log.id === id);
+    expect(found.log).toMatchObject({ status: "gone", lasted: "days", goneOn: "2026-11-22" });
+  });
+
+  it("It's gone on the day a log started leaves it for the user to say how long", async () => {
+    const id = saveBodyLog(draft({ date: "2026-11-13" }));
+    expect(markGoneByDate(id, new Date(2026, 10, 13, 20))).toBe(false);
+    const [found] = (await loadDayLogs("2026-11-13")).filter(l => l.log.id === id);
+    expect(found.log.status).toBe("ongoing");
+  });
+
+  it("Undo after It's gone makes the log ongoing again, as it was", async () => {
+    const id = saveBodyLog(draft({ date: "2026-11-10" }));
+    markGone(id, "days", new Date(2026, 10, 20, 12));
+    reopenLog(id);
+    const [found] = (await loadDayLogs("2026-11-10")).filter(l => l.log.id === id);
+    expect(found.log).toMatchObject({ status: "ongoing", lasted: null, goneOn: null });
   });
 
   it("doesn't overwrite a log that is already gone", async () => {
