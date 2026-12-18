@@ -180,7 +180,14 @@ import { useEvent } from "../../src/hooks/EventContext";
 import { formatSet } from "../../src/workout/formatSet";
 import { fillRows, setsLabel } from "../../src/workout/fillSets";
 import { draftWithLoad, pickLastEntry } from "../../src/workout/ghostValues";
-import { bumpReason, bumpRows, type BumpKind } from "../../src/workout/progression";
+import { bumpReason, bumpRows, stepSuggestion, type BumpKind } from "../../src/workout/progression";
+import {
+  applyAddedWeight,
+  applyHarderStep,
+  routineRowFor,
+  stepNotYet,
+} from "../../src/db/stepSuggestions";
+import { stepReason, stepTarget } from "../../src/workout/stepText";
 import { plannedStartRows } from "../../src/workout/startRows";
 import {
   versionExample,
@@ -278,6 +285,13 @@ type Editing = { we: SessionExercise; setId?: string; ghostIndex?: number; draft
 
 const FALLBACK_COLOR = "#0A84FF";
 
+/**
+ * A guardrail fix with noBump not undone, or a lighter version: no bump, and no step suggestion
+ * either (spec 22 §Blocks)
+ */
+const bumpBlocked = (s: { g: ReturnType<typeof parseWeGuardrail> }) =>
+  (!!s.g && !s.g.undone && s.g.noBump) || !!s.g?.version;
+
 /** The toast after switching version */
 const versionToast = (v: WorkoutVersion) =>
   v === "full" ? "Full plan back" : `${v === "lighter" ? "Lighter" : "Minimum"} version on`;
@@ -330,6 +344,12 @@ const Loaded = ({
   const [historyReady, setHistoryReady] = useState(false);
   // Last time's rest before each work set, to colour today's rest against
   const [lastRestsByWe, setLastRestsByWe] = useState<Map<string, (number | null)[]>>(new Map());
+  // Each exercise's history, newest first, for the progression suggestion (spec 22)
+  const [historyByEx, setHistoryByEx] = useState<Map<string, HistoryEntry[]>>(new Map());
+  // Each card's routine row's stepSeenAt: Not yet's mark, read once per set of exercises
+  const [seenByWe, setSeenByWe] = useState<Map<string, string | null>>(new Map());
+  // Use on a suggestion with several ladders: which step
+  const [stepMenuFor, setStepMenuFor] = useState<SessionExercise | null>(null);
   const [bands, setBands] = useState<SelectEquipment[]>([]);
   const [exercises, setExercises] = useState<SelectExercise[]>([]);
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -519,10 +539,25 @@ const Loaded = ({
       setLastByWe(new Map(last.map(([id, e]) => [id, lastWorkSets(e)])));
       setLastRestsByWe(new Map(last.map(([id, e]) => [id, e?.rests ?? []])));
       setLastEntryByWe(new Map(last));
+      setHistoryByEx(history);
       setHistoryReady(true);
     });
     // History only changes with the set of exercises, not with each confirmed set
   }, [exerciseIds, workout.id, workout.presetId]);
+  useEffect(() => {
+    const presetId = workout.presetId;
+    if (presetId == null) return setSeenByWe(new Map());
+    setSeenByWe(
+      new Map(
+        detail.exercises.map(we => [
+          we.id,
+          routineRowFor({ presetId, exerciseId: we.exerciseId, section: we.section })?.stepSeenAt ??
+            null,
+        ])
+      )
+    );
+    // The same reads as the history: once per set of exercises
+  }, [exerciseIds, workout.presetId]);
 
   // Also after coming back from the library, where "+ Exercise → Create" sends the user
   useFocusEffect(
@@ -633,12 +668,65 @@ const Loaded = ({
         detail.exercises.map(we => {
           const s = startByWe.get(we.id)!;
           // A finished or cancelled workout shows its rows as they started, with no bump line
-          const noBump = (!!s.g && !s.g.undone && s.g.noBump) || !!s.g?.version;
-          return [we.id, isActive && s.bump && !we.bumpUndone && !noBump ? s.bump : null] as const;
+          return [
+            we.id,
+            isActive && s.bump && !we.bumpUndone && !bumpBlocked(s) ? s.bump : null,
+          ] as const;
         })
       ),
     [detail.exercises, startByWe, isActive]
   );
+  /**
+   * The progression suggestion per card (spec 22): while the workout is on and before its first
+   * work set; a timed row (the warm-up timer's seconds) never gets one
+   */
+  const suggestionByWe = useMemo(
+    () =>
+      new Map(
+        detail.exercises.flatMap(we => {
+          if (!isActive || we.timed || we.sets.some(s => !s.warmup)) return [];
+          const suggestion = stepSuggestion({
+            exercise: we.exercise,
+            all: exercises,
+            history: historyByEx.get(we.exerciseId) ?? [],
+            presetId: workout.presetId,
+            loadStepKg: loadStepFor(we.exercise.loadStepKg, libraryLoadStep(we.exerciseId)),
+            stepSeenAt: seenByWe.get(we.id) ?? null,
+            blocked: bumpBlocked(startByWe.get(we.id)!),
+          });
+          return suggestion ? [[we.id, suggestion] as const] : [];
+        })
+      ),
+    [detail.exercises, exercises, historyByEx, seenByWe, startByWe, isActive, workout.presetId]
+  );
+  const stepByWe = useMemo(
+    () =>
+      new Map(
+        [...suggestionByWe].map(([id, s]) => {
+          const kind = detail.exercises.find(we => we.id === id)!.exercise.kind;
+          return [id, { target: stepTarget(s), reason: stepReason(kind, s.targetMax) }] as const;
+        })
+      ),
+    [suggestionByWe, detail.exercises]
+  );
+  /** Use on the strip: today's card and the routine row move up (stepSuggestions.ts) */
+  const takeStep = (we: SessionExercise, to?: SelectExercise) => {
+    const s = suggestionByWe.get(we.id);
+    if (!s || workout.presetId == null) return;
+    const routine = { presetId: workout.presetId, exerciseId: we.exerciseId, section: we.section };
+    if (s.kind === "step" && !to && s.steps.length > 1) return setStepMenuFor(we);
+    guard(() => {
+      if (s.kind === "weight") applyAddedWeight(routine, s.kg, we.id);
+      else applyHarderStep(routine, (to ?? s.steps[0]).id, we.id);
+      reload();
+      setToast({
+        id: toastId.current++,
+        title:
+          s.kind === "weight" ? `+${s.kg} kg from today` : `${(to ?? s.steps[0]).name} from today`,
+        detail: "The routine plans it from now on too",
+      });
+    });
+  };
   const ghostsByExercise = useMemo(
     () =>
       new Map(
@@ -1690,6 +1778,16 @@ const Loaded = ({
       }),
     onNote: setId => setNotingSetId(setId),
     onNotePlanned: (we, index, draft) => setNotingPlanned({ we, index, draft }),
+    onUseStep: we => takeStep(we),
+    onStepNotYet: we => {
+      const s = suggestionByWe.get(we.id);
+      if (!s || workout.presetId == null) return;
+      stepNotYet(
+        { presetId: workout.presetId, exerciseId: we.exerciseId, section: we.section },
+        s.seenAt
+      );
+      setSeenByWe(m => new Map(m).set(we.id, s.seenAt));
+    },
     onUndoBump: we =>
       guard(() => {
         setBumpUndone(we.id);
@@ -2111,6 +2209,7 @@ const Loaded = ({
                     color={color}
                     ghostsByExercise={ghostsByExercise}
                     bumpByExercise={bumpByWe}
+                    stepByExercise={stepByWe}
                     bumpedByExercise={bumpedByWe}
                     guardLineByExercise={guardLineByWe}
                     lockLineByExercise={lockLineByWe}
@@ -2193,6 +2292,21 @@ const Loaded = ({
       {/* At the bottom, above the Finish button when it shows: the top holds the rest countdown */}
       {!picking && toastAt(insets.bottom + 12 + (allDone ? FINISH_DOCK_HEIGHT : 0))}
 
+      <PopoverMenu
+        visible={stepMenuFor !== null}
+        onClose={() => setStepMenuFor(null)}
+        items={(() => {
+          const s = stepMenuFor && suggestionByWe.get(stepMenuFor.id);
+          if (!stepMenuFor || s?.kind !== "step") return [];
+          return s.steps.map(step => ({
+            key: step.id,
+            label: step.name,
+            description: "Today and in the routine from now on.",
+            icon: "arrow-up" as const,
+            onPress: () => takeStep(stepMenuFor, step),
+          }));
+        })()}
+      />
       <PopoverMenu
         visible={menuOpen}
         onClose={() => setMenuOpen(false)}

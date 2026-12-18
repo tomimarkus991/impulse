@@ -78,6 +78,7 @@ import {
 import { routineCounts } from "../../workout/guardrails/storeHelpers";
 import { GuardrailLine } from "../guardrails/GuardrailLine";
 import { P } from "../P";
+import { StepStrip, type StepStripData } from "./StepStrip";
 import { Lip } from "../ui/Lip";
 import { cardLift, RealButton } from "../ui/RealButton";
 import { ActivityPanel, ACTIVITY_GREEN, GoingLabel } from "./ActivityPanel";
@@ -113,6 +114,10 @@ export type CardHandlers = {
   onNotePlanned: (we: SessionExercise, ghostIndex: number, draft: SetDraft) => void;
   /** Undo on the progression bump line: the rows go back to the unbumped start */
   onUndoBump: (we: SessionExercise) => void;
+  /** Use on the step strip (spec 22): the harder step or the added kg, today and in the routine */
+  onUseStep: (we: SessionExercise) => void;
+  /** Not yet on the step strip: hidden until 2 more workouts at the top of the range */
+  onStepNotYet: (we: SessionExercise) => void;
   /** Undo on a guardrail fix's line: this exercise's part of the fixes goes (spec 2.2) */
   onUndoGuardrail: (we: SessionExercise) => void;
   /** Tap the 🔒 line of an exercise locked behind a spot warm-up: asks to skip the warm-up */
@@ -1040,6 +1045,7 @@ const MemberHeader = ({
   h,
   onCollapse,
   bump,
+  step,
   guard,
   lock,
   target,
@@ -1056,6 +1062,8 @@ const MemberHeader = ({
   going?: boolean | "paused";
   /** The progression bump line, while it applies and wasn't undone */
   bump?: string;
+  /** A progression suggestion (spec 22): the green strip above the bump line */
+  step?: StepStripData;
   /** A guardrail fix's line ("60% · 2 sets, +12 kg"), while it applies and wasn't undone */
   guard?: string;
   /** "🔒 Finish the traps warm-up first", while a spot warm-up locks it (spec 2.5) */
@@ -1135,6 +1143,13 @@ const MemberHeader = ({
           )
         )}
       </P>
+    )}
+    {step && (
+      <StepStrip
+        step={step}
+        onUse={editable ? () => h.onUseStep(we) : undefined}
+        onNotYet={editable ? () => h.onStepNotYet(we) : undefined}
+      />
     )}
     {bump && (
       <View className="flex-row flex-wrap items-center gap-x-2">
@@ -1427,6 +1442,7 @@ export const ExerciseCard = ({
   color,
   ghostsByExercise,
   bumpByExercise,
+  stepByExercise,
   bumpedByExercise,
   guardLineByExercise,
   lockLineByExercise,
@@ -1454,6 +1470,8 @@ export const ExerciseCard = ({
   ghostsByExercise: Map<string, (SetDraft | null)[]>;
   /** The bump line per workout_exercise id */
   bumpByExercise: Map<string, string>;
+  /** The step strip per workout_exercise id, while a progression suggestion stands (spec 22) */
+  stepByExercise?: Map<string, StepStripData>;
   /** Per workout_exercise id and planned row, the bump's kind on a row it stepped up, else null */
   bumpedByExercise: Map<string, (BumpKind | null)[]>;
   /** A guardrail fix's line per workout_exercise id, while it applies */
@@ -1647,6 +1665,7 @@ export const ExerciseCard = ({
                     editable={editable}
                     h={handlers}
                     bump={bumpByExercise.get(we.id)}
+                    step={stepByExercise?.get(we.id)}
                     guard={guardLineByExercise.get(we.id)}
                     lock={lockLineByExercise?.get(we.id)}
                     target={editable ? targetLineByExercise.get(we.id) : undefined}
