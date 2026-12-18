@@ -607,8 +607,8 @@ export const FinishPage = ({
                   </View>
                 )}
               </View>
-              {/* The confetti waits for the Elite reveal to close */}
-              {celebrate && !reveal && (
+              {/* The confetti waits for the unlocks to load and for the Elite reveal to close */}
+              {celebrate && loaded && !reveal && (
                 <View style={{ position: "absolute", right: 72, top: insets.top + 64 }}>
                   <Confetti accent="#FFFFFF" onDone={() => setCelebrate(false)} />
                 </View>
