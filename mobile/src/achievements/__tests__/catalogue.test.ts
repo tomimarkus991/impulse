@@ -43,7 +43,7 @@ describe("buildCatalogue", () => {
       ["skill-g", "expert", "ladder-g", { goalId: "g", goalName: "Front lever", step: 3, of: 3 }],
     ]);
   });
-  it("keeps a skill's name, rule and art from the exercise", () => {
+  it("keeps a skill's name and rule from the exercise", () => {
     const goal = ex({ id: "g", name: "Tuck Lever", level: "elite" });
     const step = ex({
       id: "s",
@@ -54,7 +54,6 @@ describe("buildCatalogue", () => {
       name: "Tuck Lever",
       rule: "Do a working set of Tuck Lever",
       level: "elite",
-      art: ["tuck-lever"],
     });
   });
   it("puts a step on several ladders on its first one only", () => {
@@ -116,11 +115,49 @@ describe("buildCatalogue", () => {
     expect(ids).toContain("pull-up-reps-15");
     expect(ids.some(id => id.startsWith("dip-"))).toBe(false);
   });
-  it("gives a track its own art first, then the exercise's", () => {
+  it("groups a track's steps", () => {
     const pull = ex({ id: LIB.pullUp, name: "Pull-up" });
     const kg = buildCatalogue([pull]).find(b => b.id === "pull-up-kg-5")!;
-    expect(kg.art).toEqual(["pull-up-weighted", "pull-up"]);
     expect(kg.group).toBe("pull-up-kg");
+  });
+  it("marks each kind of badge (plan 2 table)", () => {
+    const goal = ex({ id: "g", name: "Front lever", pattern: "straight_arm" });
+    const step = ex({
+      id: "s",
+      name: "Tuck lever",
+      pattern: "straight_arm",
+      progressions: JSON.stringify([{ of: "g", step: 1 }]),
+    });
+    const pull = ex({ id: LIB.pullUp, name: "Pull-up", pattern: "vertical_pull" });
+    const all = buildCatalogue([goal, step, pull]);
+    const mark = (id: string) => all.find(b => b.id === id)!.mark;
+    expect(mark("skill-s")).toEqual({
+      glyph: "straight_arm",
+      main: "Tuck lever",
+      sub: "Step 1 of 2 · Front lever",
+    });
+    expect(mark("skill-g")).toEqual({
+      glyph: "straight_arm",
+      main: "Front lever",
+      sub: "2-step ladder",
+    });
+    expect(mark("pull-up-kg-20")).toEqual({
+      glyph: "vertical_pull",
+      main: "+20 kg",
+      sub: "Weighted pull-up",
+    });
+    expect(mark("pull-up-reps-10")).toEqual({
+      glyph: "vertical_pull",
+      main: "10",
+      sub: "Pull-ups",
+    });
+    expect(mark("workouts-25")).toEqual({ glyph: "workouts", main: "25", sub: "workouts" });
+    expect(mark("no-gap-12")).toEqual({ glyph: "streaks", main: "12", sub: "week streak" });
+    expect(mark("balanced-month")).toEqual({
+      glyph: "smart",
+      main: "Balanced month",
+      sub: "Smart training",
+    });
   });
   it("always has counts, streaks and the smart badges, streaks quiet", () => {
     const all = buildCatalogue([]);

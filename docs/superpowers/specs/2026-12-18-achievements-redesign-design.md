@@ -98,9 +98,10 @@ All drawn in code; no images.
   The material says nothing about the level.
 - **The mark** (centre, engraved: ink plus a 1.5 px light edge; Gold adds a soft halo):
   - a glyph drawn in code: for skills, strength and goals, one per exercise `pattern`
-    (`PATTERNS`, `mobile/src/db/types.ts:55`: vertical_pull, horizontal_pull, vertical_push,
+    (`PATTERNS`, `mobile/src/db/types.ts:59`: vertical_pull, horizontal_pull, vertical_push,
     horizontal_push, straight_arm, arms, legs, core, wrist_forearm, mobility, cardio); plus one
-    each for workouts, streaks and smart. 14 glyphs, on the app's 32×32 icon grid;
+    each for workouts, streaks and smart. 14 glyphs, on a 64×64 grid
+    (`mobile/src/components/badges/card/glyphs.ts`); an unknown pattern gets `arms`;
   - the main line, big: the number (`+20 kg`, `25`, `52`) or, for skills, the exercise name;
   - a second line: what it is ("Weighted pull-up", "week streak", "Step 3 of 7 · Pull-up").
 - **The level plate** (bottom): the level word and 5 pips (●●●○○), on a translucent plate in the
@@ -118,6 +119,25 @@ All drawn in code; no images.
   - thumb (32 px, Progress tab and finish list): still material and glyph only; no text, plate or
     edge light.
 - **Reduced motion** freezes every layer on one frame, as today.
+- **What each card says** (decided in plan 2, `mobile/src/achievements/mark.ts`):
+
+  | Badge | Glyph | Main line | Second line |
+  |---|---|---|---|
+  | Skill, a step | exercise `pattern` | exercise name | `Step 3 of 7 · Pull-up` |
+  | Skill, a ladder's goal | exercise `pattern` | exercise name | `7-step ladder` |
+  | Track | exercise `pattern` | `+20 kg` / `25` / `30 s` | the track's `sub` |
+  | Workouts | `workouts` | `25` | `workouts` |
+  | Week streak | `streaks` | `12` | `week streak` |
+  | Smart | `smart` | badge name | `Smart training` |
+  | Goal | exercise `pattern` | the target (`+30 kg`, `12`, `20 s`) | exercise name |
+
+  The main line fits in 2 lines, shrinking to fit, since skill names run long.
+- **Per size, in detail:** the grid card shows the plate's pips without the word (the name is
+  printed under the card) and no second line; glints only on large cards, since only they tilt;
+  a Shiny thumb keeps its corner ★.
+- **Locked, in detail:** the dark gradient slab and 25% white rim, the glyph and main line in
+  `#8e8e93` at half opacity. Large cards show the progress label where the plate goes; grid cards
+  show none (the grid prints it under the card).
 
 ## 4. Celebrating
 
@@ -140,6 +160,23 @@ of badge ids in `expo-sqlite/kv-store` (like `mobile/src/settings/prSeen.ts`). O
 badge that is unlocked and not in the list is added to it; if it is Advanced or higher, its card
 (Advanced), flip (Expert) or reveal (Elite) plays over the current screen. On first run after the
 update every unlocked quiet badge is marked celebrated without playing, so old ones don't fire.
+
+**Decided while building (plan 3):**
+
+- **The top card.** The highest badge the workout unlocked always shows as a card (chosen from the
+  mockups): Beginner and Intermediate as a small still card, Advanced and up as the large live
+  card with their moment. A Shiny comeback never takes the card; it is a row. Every other badge is
+  a row: "New badge: Dead hang", or "Shiny comeback: Pull-up +20 kg" with the star after it.
+- **The Elite reveal** is drawn inside the finish page's own window, not as a second one: a
+  near-black screen, the card face down showing only its level word and its edge lights, "Tap to
+  flip". The tap turns it over with one haptic; the name, "Unlocked · Elite" and Continue fade in.
+  It plays only for the page's first load of unlocks, never on reopened results. Android back
+  closes it first. The confetti waits until it closes.
+- **Quiet badges** are checked on app open and on every return to the app, but never during a
+  workout or while a finish page is open; then nothing is marked, and the check runs again when
+  the finish page closes. Several at once: only the highest plays.
+- **Dev preview:** in dev builds, `project-impulse-dev://achievements/<id>?celebrate=1` plays that
+  badge's moment.
 
 ## 5. Where you see them
 
@@ -211,9 +248,12 @@ Three plans, each shippable on its own:
    2026-12-18** (`feat/achievements-levels`, plan
    `docs/superpowers/plans/2026-12-18-achievements-redesign-1-levels.md`).
 2. **The card:** materials, mark, glyphs, plate, edge light, Shiny, per-size rule; then delete the
-   art and old effects (section 8).
+   art and old effects (section 8). **Built 2026-12-18** (`feat/badge-card`, plan
+   `docs/superpowers/plans/2026-12-18-achievements-redesign-2-card.md`); the phone check is open.
 3. **Celebrating:** the finish page per level, the Expert flip, the Elite reveal, quiet badges on
-   app open.
+   app open. **Built 2026-12-18** (`feat/badge-card`, plan
+   `docs/superpowers/plans/2026-12-18-achievements-redesign-3-celebrating.md`); the phone check is
+   open.
 
 ## Out of scope
 

@@ -2,9 +2,9 @@ import type { SelectExercise, SelectGoal } from "../db/types";
 import { setValues } from "../workout/progress/assist";
 import type { BandInfo, ProgressSet } from "../workout/progress/types";
 import type { SegmentDraft } from "../workout/types";
-import { artIdOf } from "./art";
 import { type Level, levelFromStored } from "./levels";
-import type { Badge, GoalMetric, GoalSpec } from "./types";
+import { glyphOf } from "./mark";
+import type { Badge, GoalMetric, GoalSpec, Mark } from "./types";
 
 type Measured = Pick<SelectExercise, "kind" | "loadStyle">;
 
@@ -152,6 +152,24 @@ export const goalName = (g: GoalSpec, exercise: string) => {
   }
 };
 
+/** A goal card's lines: the target big, the exercise under it (as `goalName` words it). */
+const goalMark = (g: GoalSpec, e: SelectExercise): Mark => {
+  const t = goalTarget(g);
+  const glyph = glyphOf(e.pattern);
+  switch (g.metric) {
+    case "load": {
+      const reps = g.minReps ?? 1;
+      return { glyph, main: `${kg(g, t)} kg`, sub: reps > 1 ? `${e.name} × ${reps}` : e.name };
+    }
+    case "reps":
+      return { glyph, main: `${t}`, sub: e.name };
+    case "hold":
+      return { glyph, main: `${t} s`, sub: e.name };
+    case "no_band":
+      return { glyph, main: g.time ? `${t} s` : `${t}`, sub: `${e.name}, no band` };
+  }
+};
+
 export const goalRule = (g: GoalSpec, exercise: string) => {
   const t = goalTarget(g);
   switch (g.metric) {
@@ -177,7 +195,6 @@ export const goalBadges = (goals: SelectGoal[], exercises: SelectExercise[]): Ba
     const e = byId.get(goal.exerciseId);
     if (!e) return [];
     const g = goalSpec(goal, e);
-    const art = artIdOf(e.name);
     return [
       {
         id: `goal-${goal.id}`,
@@ -185,8 +202,7 @@ export const goalBadges = (goals: SelectGoal[], exercises: SelectExercise[]): Ba
         name: goalName(g, e.name),
         rule: goalRule(g, e.name),
         level: levelFromStored(goal.tier),
-        // A weight goal shows the weighted art first, as the weighted tracks do
-        art: g.metric === "load" ? [`${art}-weighted`, art] : [art],
+        mark: goalMark(g, e),
         source: {
           type: "goal",
           goalId: goal.id,

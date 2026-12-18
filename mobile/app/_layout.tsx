@@ -37,6 +37,7 @@ import {
   UNFINISHED_NOTIFICATION_TYPE,
 } from "../src/workout/unfinishedReminder";
 import { useRestTimer } from "../src/workout/useRestTimer";
+import { CelebrationHost } from "../src/components/achievements/CelebrationHost";
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -231,6 +232,7 @@ function RootLayoutNav() {
                 <ActiveWorkoutPromptHost />
                 <UnfinishedNotificationOpener />
                 <LightOfferNotificationOpener />
+                <CelebrationHost />
               </ReportRoot>
             </SelectProvider>
           </ModalProvider>

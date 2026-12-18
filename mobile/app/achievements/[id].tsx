@@ -1,12 +1,14 @@
 import { format } from "date-fns";
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useRef } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import React, { useRef, useState } from "react";
+import { Modal, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { momentOf } from "../../src/achievements/celebrate";
 import { KIND_TITLE, levelOrdinal } from "../../src/achievements/grid";
 import { LEVEL_NAME, ordinal } from "../../src/achievements/levels";
 import { archiveGoal } from "../../src/db/goals";
 import { P } from "../../src/components/P";
+import { CardMoment } from "../../src/components/achievements/CardMoment";
 import { BadgeCard } from "../../src/components/badges/BadgeCard";
 import { ScreenHeader } from "../../src/components/ui/ScreenHeader";
 import { useAchievements } from "../../src/hooks/useAchievements";
@@ -42,10 +44,12 @@ const withVia = (steps: Step[]): Step[] => {
 };
 
 export default function BadgeScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, celebrate } = useLocalSearchParams<{ id: string; celebrate?: string }>();
   const data = useAchievements();
   // A second tap would go back twice
   const deleting = useRef(false);
+  // Dev only: `?celebrate=1` plays the badge's moment, to check it without waiting a week
+  const [preview, setPreview] = useState(__DEV__ && celebrate === "1");
   const state = data?.states.find(s => s.badge.id === id);
   if (!data || !state) return <SafeAreaView className="flex-1 bg-background" />;
   const { badge } = state;
@@ -79,8 +83,24 @@ export default function BadgeScreen() {
     .filter(Boolean)
     .join(" · ");
 
+  const moment = momentOf(badge.level);
+
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
+      {preview ? (
+        <Modal
+          transparent
+          statusBarTranslucent
+          animationType="none"
+          onRequestClose={() => setPreview(false)}
+        >
+          <CardMoment
+            state={state}
+            moment={moment === "line" ? "card" : moment}
+            onDone={() => setPreview(false)}
+          />
+        </Modal>
+      ) : null}
       <ScreenHeader title={badge.name} />
       <ScrollView contentContainerClassName="px-4 pb-10 items-stretch">
         <View className="items-center my-4">

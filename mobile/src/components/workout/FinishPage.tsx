@@ -1,7 +1,7 @@
 import { ReportRoot } from "../../devReport/ReportOverlay";
 import { Icon, type IconName } from "../ui/Icon";
 import { format } from "date-fns";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Alert, Modal, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { ExerciseKind, LoadStyle } from "../../db/types";
@@ -37,6 +37,10 @@ import {
 import { sortLayout } from "../../workout/templateLayout";
 import type { SetDraft } from "../../workout/types";
 import { P } from "../P";
+import { finishCelebration } from "../../achievements/celebrate";
+import type { BadgeState } from "../../achievements/types";
+import { CardMoment } from "../achievements/CardMoment";
+import { holdCelebrations } from "../achievements/CelebrationHost";
 import { UnlockedSection, useWorkoutUnlocks } from "../achievements/UnlockedSection";
 import { HeroBackdrop, HeroIconButton } from "../presets/PresetHero";
 import { RealButton } from "../ui/RealButton";
@@ -187,7 +191,21 @@ export const FinishPage = ({
   const [celebrate, setCelebrate] = useState(celebrateOnOpen);
   const [rpe, setRpe] = useState(workout.rpe);
   const [savedRpe, setSavedRpe] = useState(workout.rpe);
-  const { unlocks, context } = useWorkoutUnlocks(workout.id, savedRpe);
+  const { unlocks, context, loaded } = useWorkoutUnlocks(workout.id, savedRpe);
+  const celebration = finishCelebration(unlocks, workout.id);
+  // The reveal plays for the first unlocks the page loads, never for a later reload (RPE saved)
+  const [reveal, setReveal] = useState<BadgeState | null>(null);
+  const firstLoad = useRef(true);
+  useEffect(() => {
+    if (!firstLoad.current || !loaded) return;
+    firstLoad.current = false;
+    if (celebrateOnOpen && celebration.moment === "reveal") setReveal(celebration.top);
+  }, [loaded, unlocks]);
+  // Quiet badges wait while the page is open (spec 4), then check once it closes
+  useEffect(() => {
+    holdCelebrations(true);
+    return () => holdCelebrations(false);
+  }, []);
   const [usual, setUsual] = useState<UsualTimes | null>(null);
   const { reloadWorkoutStatus } = useEvent();
   const paused = pauseSummary(workout);
@@ -617,7 +635,8 @@ export const FinishPage = ({
       animationType="slide"
       presentationStyle="fullScreen"
       statusBarTranslucent
-      onRequestClose={headBack}
+      // Android back closes the Elite reveal first, then the page
+      onRequestClose={reveal ? () => setReveal(null) : headBack}
     >
       <ReportRoot>
         <View className="flex-1 bg-background">
@@ -681,7 +700,8 @@ export const FinishPage = ({
                   </View>
                 )}
               </View>
-              {celebrate && (
+              {/* The confetti waits for the unlocks to load and for the Elite reveal to close */}
+              {celebrate && loaded && !reveal && (
                 <View style={{ position: "absolute", right: 72, top: insets.top + 64 }}>
                   <Confetti accent="#FFFFFF" onDone={() => setCelebrate(false)} />
                 </View>
@@ -724,6 +744,7 @@ export const FinishPage = ({
               onPress={headBack}
             />
           </View>
+          {reveal && <CardMoment state={reveal} moment="reveal" onDone={() => setReveal(null)} />}
         </View>
       </ReportRoot>
     </Modal>

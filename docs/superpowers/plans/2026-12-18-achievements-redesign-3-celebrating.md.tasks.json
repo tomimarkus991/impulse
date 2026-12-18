@@ -1,0 +1,65 @@
+{
+  "planPath": "docs/superpowers/plans/2026-12-18-achievements-redesign-3-celebrating.md",
+  "tasks": [
+    {
+      "id": 0,
+      "subject": "Task 0: Show the design",
+      "status": "completed"
+    },
+    {
+      "id": 1,
+      "subject": "Task 1: The celebration rules",
+      "status": "completed"
+    },
+    {
+      "id": 2,
+      "subject": "Task 2: The celebrated list",
+      "status": "completed"
+    },
+    {
+      "id": 3,
+      "subject": "Task 3: The card moment",
+      "status": "completed",
+      "blockedBy": [
+        0
+      ]
+    },
+    {
+      "id": 4,
+      "subject": "Task 4: The finish page by level",
+      "status": "completed",
+      "blockedBy": [
+        1,
+        3
+      ]
+    },
+    {
+      "id": 5,
+      "subject": "Task 5: Quiet badges on app open",
+      "status": "completed",
+      "blockedBy": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": 6,
+      "subject": "Task 6: Docs",
+      "status": "completed",
+      "blockedBy": [
+        4,
+        5
+      ]
+    },
+    {
+      "id": 7,
+      "subject": "Task 7: Phone check",
+      "status": "pending",
+      "blockedBy": [
+        6
+      ]
+    }
+  ],
+  "lastUpdated": "2026-12-18T19:30:00Z"
+}

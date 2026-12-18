@@ -151,6 +151,7 @@ describe("goalLabel", () => {
 const pull = {
   id: "pu",
   name: "Pull-up",
+  pattern: "vertical_pull",
   kind: "reps",
   loadStyle: "bodyweight",
   archived: false,
@@ -175,7 +176,7 @@ describe("goalBadges", () => {
       kind: "strength",
       name: "Pull-up +30 kg × 3",
       level: "intermediate",
-      art: ["pull-up-weighted", "pull-up"],
+      mark: { glyph: "vertical_pull", main: "+30 kg", sub: "Pull-up × 3" },
       source: {
         type: "goal",
         goalId: "g1",
@@ -201,6 +202,18 @@ describe("goalBadges", () => {
       [pull]
     ).map(b => b.name);
     expect(names).toEqual(["Pull-up × 12", "Pull-up × 8, no band", "Pull-up +20 kg"]);
+  });
+
+  it("marks a goal with its target and exercise", () => {
+    const marks = goalBadges(
+      [
+        goalRow({ id: "a", metric: "reps", value: 12, minReps: null }),
+        goalRow({ id: "b", metric: "no_band", value: 0, minReps: 12 }),
+      ],
+      [pull]
+    ).map(b => b.mark);
+    expect(marks[0]).toEqual({ glyph: "vertical_pull", main: "12", sub: "Pull-up" });
+    expect(marks[1]).toEqual({ glyph: "vertical_pull", main: "12", sub: "Pull-up, no band" });
   });
 
   it("skips a goal whose exercise is gone, and reads a stored tier as a level", () => {
