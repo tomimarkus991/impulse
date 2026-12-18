@@ -207,6 +207,8 @@ import {
 } from "../../src/components/workout/LightVersionOffer";
 import { SlidingTabs } from "../../src/components/ui/SlidingTabs";
 import { drillSeconds, toTimedTarget, untimedHistory } from "../../src/workout/timedRows";
+import { shiftedRows, shiftedSeconds } from "../../src/workout/timedStep";
+import { setTimedSeconds } from "../../src/db/warmupTimer";
 import { discardCopy } from "../../src/workout/discardCopy";
 import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
 import { samePattern } from "../../src/workout/exerciseSuggestions";
@@ -1823,6 +1825,14 @@ const Loaded = ({
           const text = `Now ${shortTarget(kind, t.hint.targetMin, t.hint.targetMax)}, same as ${t.hint.presetTitle}`;
           setUsedTargets(m => new Map(m).set(we.id, { used, text }));
         }
+        reload();
+      }),
+    onShiftSeconds: (we, delta) =>
+      guard(() => {
+        const done = we.sets.filter(x => !x.warmup).length;
+        const rows = shiftedRows(ghostsByExercise.get(we.id) ?? [], done, delta);
+        setTimedSeconds(we.id, shiftedSeconds(we.targetMin, we.targetMax, delta));
+        if (rows.length) setSessionPlannedRows(we.id, rows);
         reload();
       }),
     onKeepTarget: we =>

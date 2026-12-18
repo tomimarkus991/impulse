@@ -78,6 +78,7 @@ import {
 import { routineCounts } from "../../workout/guardrails/storeHelpers";
 import { GuardrailLine } from "../guardrails/GuardrailLine";
 import { P } from "../P";
+import { TimeStepper } from "./TimeStepper";
 import { StepStrip, type StepStripData } from "./StepStrip";
 import { Lip } from "../ui/Lip";
 import { cardLift, RealButton } from "../ui/RealButton";
@@ -122,6 +123,8 @@ export type CardHandlers = {
   onUndoGuardrail: (we: SessionExercise) => void;
   /** Tap the 🔒 line of an exercise locked behind a spot warm-up: asks to skip the warm-up */
   onLocked: (we: SessionExercise) => void;
+  /** − / + on a timed card: its sets not done yet move by `delta` seconds, today and in the routine */
+  onShiftSeconds: (we: SessionExercise, delta: number) => void;
   /** "Use 20" on the target box: today and the routine take the other routine's target */
   onUseTarget: (we: SessionExercise) => void;
   /** "Keep 6" on the target box: hides it until the other routine changes again */
@@ -1810,7 +1813,7 @@ export const ExerciseCard = ({
               </View>
             )}
             {editable && !group && !activity && (
-              <View className="flex-row gap-4">
+              <View className="flex-row items-start gap-4">
                 {members
                   .filter(m => m.status !== "skipped")
                   .map(m => {
@@ -1823,6 +1826,15 @@ export const ExerciseCard = ({
                         <AddSetLink we={m} h={handlers} />
                         {removable && (
                           <RemoveSetLink we={m} onRemove={() => removeSet(m, ghostCount - 1)} />
+                        )}
+                        {m.timed && (
+                          <>
+                            <View className="flex-1" />
+                            <TimeStepper
+                              name={m.exercise.name}
+                              onShift={delta => handlers.onShiftSeconds(m, delta)}
+                            />
+                          </>
                         )}
                       </React.Fragment>
                     );
