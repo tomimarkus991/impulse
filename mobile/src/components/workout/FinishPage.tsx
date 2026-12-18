@@ -40,6 +40,7 @@ import { P } from "../P";
 import { finishCelebration } from "../../achievements/celebrate";
 import type { BadgeState } from "../../achievements/types";
 import { CardMoment } from "../achievements/CardMoment";
+import { holdCelebrations } from "../achievements/CelebrationHost";
 import { UnlockedSection, useWorkoutUnlocks } from "../achievements/UnlockedSection";
 import { HeroBackdrop, HeroIconButton } from "../presets/PresetHero";
 import { RealButton } from "../ui/RealButton";
@@ -196,6 +197,11 @@ export const FinishPage = ({
     firstLoad.current = false;
     if (celebrateOnOpen && celebration.moment === "reveal") setReveal(celebration.top);
   }, [loaded, unlocks]);
+  // Quiet badges wait while the page is open (spec 4), then check once it closes
+  useEffect(() => {
+    holdCelebrations(true);
+    return () => holdCelebrations(false);
+  }, []);
   const [usual, setUsual] = useState<UsualTimes | null>(null);
   const { reloadWorkoutStatus } = useEvent();
   const paused = pauseSummary(workout);
