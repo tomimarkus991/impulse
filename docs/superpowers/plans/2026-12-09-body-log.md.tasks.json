@@ -4,12 +4,12 @@
     {
       "id": 1,
       "subject": "Task 1: Schema and migration",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": 2,
       "subject": "Task 2: Body log model (pure)",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         1
       ]
@@ -17,7 +17,7 @@
     {
       "id": 3,
       "subject": "Task 3: Body log database module",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         2
       ]
@@ -25,7 +25,7 @@
     {
       "id": 4,
       "subject": "Task 4: Guardrails read ongoing and gone logs",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         3
       ]
@@ -33,7 +33,7 @@
     {
       "id": 5,
       "subject": "Task 5: Backup, snapshot and API version 6",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         1
       ]
@@ -41,7 +41,7 @@
     {
       "id": 6,
       "subject": "Task 6: Log sheet and It's gone sheet",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         3
       ]
@@ -49,7 +49,7 @@
     {
       "id": 7,
       "subject": "Task 7: Day log lists and entry points",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         6
       ]
@@ -57,7 +57,7 @@
     {
       "id": 8,
       "subject": "Task 8: 🩹 on calendar days",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         3
       ]
@@ -65,7 +65,7 @@
     {
       "id": 9,
       "subject": "Task 9: Reminder dates and text (pure)",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         2
       ]
@@ -73,7 +73,7 @@
     {
       "id": 10,
       "subject": "Task 10: Schedule reminders and handle their buttons",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         9,
         3,
@@ -83,7 +83,7 @@
     {
       "id": 11,
       "subject": "Task 11: Body spots (pure)",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         1
       ]
@@ -91,7 +91,7 @@
     {
       "id": 12,
       "subject": "Task 12: Body section and spot page",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         11,
         6
@@ -100,7 +100,7 @@
     {
       "id": 13,
       "subject": "Task 13: Phone check",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         4,
         5,

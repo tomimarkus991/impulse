@@ -4,12 +4,12 @@
     {
       "id": 1,
       "subject": "Task 1: Set text and ghost values (pure)",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": 2,
       "subject": "Task 2: Rest rules, resume banner, template diff, planning (pure)",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         1
       ]
@@ -17,7 +17,7 @@
     {
       "id": 3,
       "subject": "Task 3: Session data module",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         1,
         2
@@ -26,7 +26,7 @@
     {
       "id": 4,
       "subject": "Task 4: Rest timer store, notification and hook",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         2
       ]
@@ -34,7 +34,7 @@
     {
       "id": 5,
       "subject": "Task 5: Start flow: event modal, start sheet, Start now",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         3,
         4
@@ -43,7 +43,7 @@
     {
       "id": 6,
       "subject": "Task 6: Set editor",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         1,
         2
@@ -52,7 +52,7 @@
     {
       "id": 7,
       "subject": "Task 7: Session screen",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         5,
         6
@@ -61,7 +61,7 @@
     {
       "id": 8,
       "subject": "Task 8: Finish flow",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         7
       ]
@@ -69,7 +69,7 @@
     {
       "id": 9,
       "subject": "Task 9: Calendar: resume banner and ✓ mark",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         7
       ]

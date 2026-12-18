@@ -4,12 +4,12 @@
     {
       "id": 1,
       "subject": "Task 1: Migration and columns",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": 2,
       "subject": "Task 2: Pause summary",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         1
       ]
@@ -17,7 +17,7 @@
     {
       "id": 3,
       "subject": "Task 3: Re-warm logic",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         1,
         2
@@ -26,12 +26,12 @@
     {
       "id": 4,
       "subject": "Task 4: resumeWorkout returns the closed pause",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": 5,
       "subject": "Task 5: Writing re-warm rows",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         1,
         3
@@ -40,7 +40,7 @@
     {
       "id": 6,
       "subject": "Task 6: Lower readiness for the guardrails",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         1
       ]
@@ -48,7 +48,7 @@
     {
       "id": 7,
       "subject": "Task 7: Welcome-back sheet component",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         2,
         3
@@ -57,7 +57,7 @@
     {
       "id": 8,
       "subject": "Task 8: Open the sheet on resume",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         4,
         5,
@@ -66,8 +66,8 @@
     },
     {
       "id": 9,
-      "subject": "Task 9: While paused \u2014 texts",
-      "status": "pending",
+      "subject": "Task 9: While paused — texts",
+      "status": "completed",
       "blockedBy": [
         2
       ]
@@ -75,12 +75,12 @@
     {
       "id": 10,
       "subject": "Task 10: The 2 h paused reminder",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": 11,
       "subject": "Task 11: Finish page",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         1,
         2,
@@ -90,7 +90,7 @@
     {
       "id": 12,
       "subject": "Task 12: Split badge on the calendar",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         2
       ]
@@ -98,7 +98,7 @@
     {
       "id": 13,
       "subject": "Final: review and phone check",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         1,
         2,
@@ -115,5 +115,5 @@
       ]
     }
   ],
-  "lastUpdated": "2026-12-14T18:45:59.942363"
+  "lastUpdated": "2026-12-14T17:06:39.858171+00:00"
 }

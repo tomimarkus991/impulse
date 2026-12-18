@@ -107,7 +107,7 @@
     {
       "id": 14,
       "subject": "Task 14: Check on the phone",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         9,
         12,

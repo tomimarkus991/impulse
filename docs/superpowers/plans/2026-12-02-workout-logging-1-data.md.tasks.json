@@ -4,12 +4,12 @@
     {
       "id": 1,
       "subject": "Task 1: Schema, types, ids and migration",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": 2,
       "subject": "Task 2: `totalKg` (pure)",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         1
       ]
@@ -17,7 +17,7 @@
     {
       "id": 3,
       "subject": "Task 3: Backup format v2",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         1,
         2
@@ -26,7 +26,7 @@
     {
       "id": 4,
       "subject": "Task 4: Snapshot reads and restores every table",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         3
       ]
@@ -34,7 +34,7 @@
     {
       "id": 5,
       "subject": "Task 5: Data functions with integrity rules",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         1
       ]
@@ -42,12 +42,12 @@
     {
       "id": 6,
       "subject": "Task 6: API stores the raw v2 body",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": 7,
       "subject": "Task 7: End-to-end check against the local API",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         4,
         5,
