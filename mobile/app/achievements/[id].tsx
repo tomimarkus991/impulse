@@ -1,7 +1,10 @@
 import { format } from "date-fns";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useRef, useState } from "react";
-import { Modal, Pressable, ScrollView, View } from "react-native";
+import * as Sharing from "expo-sharing";
+import { Modal, Pressable, ScrollView, View, type ViewInstance } from "react-native";
+import { captureRef } from "react-native-view-shot";
+import { useCanvasRef } from "@shopify/react-native-skia";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { momentOf } from "../../src/achievements/celebrate";
 import { KIND_TITLE, levelOrdinal } from "../../src/achievements/grid";
@@ -16,16 +19,33 @@ import { laddersFor } from "../../src/workout/progressions";
 
 const day = (iso: string) => format(new Date(iso), "d MMM yyyy");
 
-type Step = { name: string; date: string | null; via?: string };
+/** `badgeId`: the step's own badge, which the row opens (none for the badge on screen). */
+type Step = { name: string; date: string | null; via?: string; badgeId?: string };
 
-const StepRow = ({ name, date, via }: Step) => (
-  <View className="flex-row items-center justify-between py-2.5 border-b border-[#2c2c2b]">
-    <P className="text-[15px]">{`${date || via ? "✓" : "○"}  ${name}`}</P>
+const StepRow = ({ name, date, via, badgeId }: Step) => (
+  <Pressable
+    accessibilityRole={badgeId ? "button" : undefined}
+    disabled={!badgeId}
+    onPress={() =>
+      badgeId && router.push({ pathname: "/achievements/[id]", params: { id: badgeId } })
+    }
+    className="flex-row items-center justify-between py-2.5 border-b border-[#2c2c2b]"
+  >
+    <P className="text-[15px] flex-1" numberOfLines={1}>{`${date || via ? "✓" : "○"}  ${name}`}</P>
     <P className="text-[13px] text-[#8e8e93]">
       {date ? day(date) : via ? `via ${via}` : "not yet"}
     </P>
-  </View>
+    <P className="text-[15px] text-[#8e8e93] w-4 text-right">{badgeId ? "›" : ""}</P>
+  </Pressable>
 );
+
+/** Captures a finished badge's card, name and date as one picture, then opens the share sheet. */
+const capture = (view: ViewInstance | null) =>
+  view
+    ? captureRef(view, { format: "png", result: "tmpfile" })
+    : Promise.reject(new Error("No view"));
+const share = (uri: string) =>
+  Sharing.shareAsync(uri, { mimeType: "image/png", dialogTitle: "Share badge" });
 
 /** Steps come easiest first: one not logged itself is done via the hardest step logged above it. */
 const withVia = (steps: Step[]): Step[] => {
@@ -48,6 +68,27 @@ export default function BadgeScreen() {
   const data = useAchievements();
   // A second tap would go back twice
   const deleting = useRef(false);
+  const shot = useRef<ViewInstance>(null);
+  const canvas = useCanvasRef();
+  // While sharing: the card's frame as a still image, and the picture's name and date showing
+  const [frozen, setFrozen] = useState<string | null>(null);
+  const startShare = async () => {
+    if (frozen || !canvas.current) return;
+    try {
+      const frame = await canvas.current.makeImageSnapshotAsync();
+      setFrozen(`data:image/png;base64,${frame.encodeToBase64()}`);
+    } catch (e) {
+      console.warn("Badge failed to snapshot", e);
+    }
+  };
+  // The still image has drawn: capture, then bring the live card back
+  const onFrozen = () =>
+    requestAnimationFrame(() => {
+      capture(shot.current)
+        .finally(() => setFrozen(null))
+        .then(share)
+        .catch(e => console.warn("Badge failed to share", e));
+    });
   // Dev only: `?celebrate=1` plays the badge's moment, to check it without waiting a week
   const [preview, setPreview] = useState(__DEV__ && celebrate === "1");
   const state = data?.states.find(s => s.badge.id === id);
@@ -65,11 +106,23 @@ export default function BadgeScreen() {
     const ladder = goal
       ? laddersFor(goal, data.exercises).find(l => l.goal.id === goal.id)
       : undefined;
-    steps = withVia((ladder?.steps ?? []).map(e => ({ name: e.name, date: firstSet(e.id) })));
+    const badgeOf = (exId: string) =>
+      data.states.find(s => s.badge.source.type === "skill" && s.badge.source.exerciseId === exId)
+        ?.badge.id;
+    steps = withVia(
+      (ladder?.steps ?? []).map(e => {
+        const own = badgeOf(e.id);
+        return { name: e.name, date: firstSet(e.id), badgeId: own === badge.id ? undefined : own };
+      })
+    );
   } else if (badge.group) {
     steps = data.states
       .filter(s => s.badge.group === badge.group)
-      .map(s => ({ name: s.badge.name, date: s.unlockedAt }));
+      .map(s => ({
+        name: s.badge.name,
+        date: s.unlockedAt,
+        badgeId: s.badge.id === badge.id ? undefined : s.badge.id,
+      }));
   }
 
   const n = levelOrdinal(data.states, state);
@@ -103,9 +156,36 @@ export default function BadgeScreen() {
       ) : null}
       <ScreenHeader title={badge.name} />
       <ScrollView contentContainerClassName="px-4 pb-10 items-stretch">
-        <View className="items-center my-4">
-          <BadgeCard state={state} size="large" width={240} />
+        {/* What Share captures: the card, the name and the date on the screen's background */}
+        <View ref={shot} collapsable={false} className="items-center py-4 bg-background">
+          <BadgeCard
+            state={state}
+            size="large"
+            width={240}
+            canvasRef={canvas}
+            frozen={frozen}
+            onFrozen={onFrozen}
+          />
+          {frozen && state.unlockedAt ? (
+            <View className="items-center mt-3">
+              <P className="text-[17px]" fontFamily="Rubik-Bold">
+                {badge.name}
+              </P>
+              <P className="text-[13px] text-[#8e8e93] mt-0.5">{day(state.unlockedAt)}</P>
+            </View>
+          ) : null}
         </View>
+        {state.unlockedAt ? (
+          <Pressable
+            accessibilityRole="button"
+            className="self-center mb-4 px-5 py-2.5 rounded-full bg-[#2c2c2b] active:opacity-70"
+            onPress={startShare}
+          >
+            <P className="text-[15px]" fontFamily="Rubik-Medium" style={{ color: "#0A84FF" }}>
+              Share card
+            </P>
+          </Pressable>
+        ) : null}
         <P
           className="text-[13px] text-[#8e8e93] text-center uppercase"
           style={{ letterSpacing: 0.8 }}

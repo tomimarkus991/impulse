@@ -61,3 +61,10 @@ export const materialOf = (s: BadgeState): Material | null => {
   const seed = `${s.badge.id}|${s.earnedBy?.workoutId ?? s.unlockedAt}`;
   return MATERIALS[hash(seed) % MATERIALS.length];
 };
+
+/**
+ * A started badge's faded preview: fixed per badge. The material it unlocks with can differ,
+ * as that one is seeded by the earning workout.
+ */
+export const previewMaterialOf = (s: BadgeState): Material =>
+  MATERIALS[hash(s.badge.id) % MATERIALS.length];
