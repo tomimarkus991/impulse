@@ -1,13 +1,5 @@
-import * as Haptics from "expo-haptics";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
 import { contextLine } from "../../achievements/context";
 import { byLevel, isNew } from "../../achievements/grid";
 import { loadAchievements } from "../../achievements/load";
@@ -18,6 +10,7 @@ import { formatSet } from "../../workout/formatSet";
 import { P } from "../P";
 import { Icon } from "../ui/Icon";
 import { BadgeCard } from "../badges/BadgeCard";
+import { FlipIn } from "../badges/FlipIn";
 
 /** Made Shiny by this workout, not unlocked by it: "Shiny comeback" with a star (spec 2.5). */
 const shinyHere = (s: BadgeState, workoutId: string) =>
@@ -67,23 +60,6 @@ export const useWorkoutUnlocks = (workoutId: string, savedRpe: number | null) =>
     };
   }, [workoutId, savedRpe]);
   return result;
-};
-
-/** Spec 2.5: Holo and up flip in with a success haptic; reduced motion keeps the haptic only. */
-const FlipIn = ({ flip, children }: { flip: boolean; children: React.ReactNode }) => {
-  const reduceMotion = useReducedMotion();
-  const turn = useSharedValue(flip && !reduceMotion ? 90 : 0);
-  useEffect(() => {
-    if (!flip) return;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    if (!reduceMotion)
-      turn.value = withTiming(0, { duration: 650, easing: Easing.out(Easing.back(1.4)) });
-    // Once per card: the parent keys this by badge
-  }, []);
-  const style = useAnimatedStyle(() => ({
-    transform: [{ perspective: 800 }, { rotateY: `${turn.value}deg` }],
-  }));
-  return <Animated.View style={style}>{children}</Animated.View>;
 };
 
 export const UnlockedSection = ({
