@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Pressable, ScrollView, View } from "react-native"
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ExerciseForm } from "../../src/components/exercises/ExerciseForm";
 import { ExercisePicker } from "../../src/components/exercises/ExercisePicker";
+import { AddToRoutinesSheet } from "../../src/components/groups/AddToRoutinesSheet";
 import { NameSheet } from "../../src/components/groups/NameSheet";
 import { P } from "../../src/components/P";
 import { TemplateItemCard } from "../../src/components/templates/TemplateItemCard";
@@ -13,6 +14,7 @@ import { PopoverMenu } from "../../src/components/ui/PopoverMenu";
 import { RealButton } from "../../src/components/ui/RealButton";
 import { ScreenHeader } from "../../src/components/ui/ScreenHeader";
 import { Sheet } from "../../src/components/ui/Sheet";
+import { type Toast, WorkoutToast } from "../../src/components/workout/WorkoutToast";
 import {
   addGroupItems,
   deleteGroup,
@@ -27,6 +29,7 @@ import {
   updateGroupItem,
 } from "../../src/db/exerciseGroups";
 import { createExercise, loadExercises } from "../../src/db/exercises";
+import { loadPresets } from "../../src/db/presets";
 import type {
   Section,
   SelectExercise,
@@ -34,6 +37,7 @@ import type {
   SelectExerciseGroupItem,
   SelectTemplateItem,
 } from "../../src/db/types";
+import { isRestPreset, otherPresets, pinnedPresets, visiblePresets } from "../../src/utils/presets";
 import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
 
 const PURPLE = "#BF5AF2";
@@ -100,6 +104,12 @@ export default function GroupScreen() {
   const [picking, setPicking] = useState(false);
   const [creatingName, setCreatingName] = useState<string | null>(null);
   const pickerBack = useRef<(() => boolean) | null>(null);
+  // The routines to pick from while the Add to routines sheet is open
+  const [addingTo, setAddingTo] = useState<{ id: number; title: string; color: string }[] | null>(
+    null
+  );
+  const [toast, setToast] = useState<Toast | null>(null);
+  const toastId = useRef(0);
   // Leaves once: a reload after the group is gone and Delete's own back would go back twice
   const left = useRef(false);
 
@@ -156,6 +166,12 @@ export default function GroupScreen() {
   const removeLatest = (exercise: SelectExercise) => {
     const latest = items.filter(i => i.exerciseId === exercise.id).at(-1);
     if (latest) remove(latest.id);
+  };
+
+  /** In the routine list's order; Rest is a day off, not a routine to put exercises in */
+  const openAddTo = async () => {
+    const visible = visiblePresets(await loadPresets()).filter(p => !isRestPreset(p));
+    setAddingTo([...pinnedPresets(visible), ...otherPresets(visible)]);
   };
 
   const closePicker = () => {
@@ -305,6 +321,16 @@ export default function GroupScreen() {
               ))}
             </View>
           )}
+          <View className="pt-2">
+            <RealButton
+              color={PURPLE}
+              icon="add"
+              title="Add to routines"
+              // An empty group has nothing to add
+              disabled={!items.length}
+              onPress={openAddTo}
+            />
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
 
@@ -336,6 +362,25 @@ export default function GroupScreen() {
             onToggle={(e, adding) => (adding ? add(e) : removeLatest(e))}
             onCreate={setCreatingName}
             warmupOnly={group.section === "warmup"}
+          />
+        )}
+      </Sheet>
+
+      <Sheet visible={addingTo !== null} onClose={() => setAddingTo(null)}>
+        {addingTo && (
+          <AddToRoutinesSheet
+            group={group}
+            routines={addingTo}
+            has={new Set(routines.map(r => r.id))}
+            onDone={added => {
+              setAddingTo(null);
+              reload();
+              setToast({
+                id: toastId.current++,
+                title: `Added to ${routinesText(added.length)}`,
+                detail: group.name,
+              });
+            }}
           />
         )}
       </Sheet>
@@ -405,6 +450,14 @@ export default function GroupScreen() {
           },
         ]}
       />
+
+      {toast && (
+        <WorkoutToast
+          key={toast.id}
+          toast={toast}
+          onDone={() => setToast(t => (t?.id === toast.id ? null : t))}
+        />
+      )}
     </SafeAreaView>
   );
 }
