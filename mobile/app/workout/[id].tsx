@@ -25,6 +25,7 @@ import { RealButton } from "../../src/components/ui/RealButton";
 import { Sheet } from "../../src/components/ui/Sheet";
 import { StepRow } from "../../src/components/templates/TemplateItemCard";
 import { BodyweightSheet } from "../../src/components/workout/BodyweightSheet";
+import { SetRestSheet } from "../../src/components/workout/SetRestSheet";
 import {
   AddExerciseRow,
   CardHandlers,
@@ -143,6 +144,7 @@ import {
   addSessionExercise,
   confirmSet,
   deleteSet,
+  setSetRest,
   loadHistory,
   loadSession,
   setSkippedSetReason,
@@ -414,6 +416,12 @@ const Loaded = ({
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuFor, setMenuFor] = useState<SessionExercise | null>(null);
+  // A logged set whose rest is being changed by hand
+  const [restEdit, setRestEdit] = useState<{
+    id: string;
+    number: number;
+    restSec: number | null;
+  } | null>(null);
   // A superset rests after its last member, which keeps the group's rest
   const restTarget =
     menuFor?.supersetGroup != null
@@ -1797,6 +1805,7 @@ const Loaded = ({
         deleteSet(setId);
         reload();
       }),
+    onEditRest: set => setRestEdit(set),
     onSkipSet: whenOpen(we =>
       guard(() => {
         setSkipWhy(skipSet(we.id));
@@ -2700,6 +2709,19 @@ const Loaded = ({
           onSave={(tags, note) => {
             updateSetNote(noting.set, tags, note);
             setNotingSetId(null);
+            reload();
+          }}
+        />
+      )}
+
+      {restEdit && (
+        <SetRestSheet
+          number={restEdit.number}
+          restSec={restEdit.restSec}
+          onClose={() => setRestEdit(null)}
+          onSave={restSec => {
+            setSetRest(restEdit.id, restSec);
+            setRestEdit(null);
             reload();
           }}
         />

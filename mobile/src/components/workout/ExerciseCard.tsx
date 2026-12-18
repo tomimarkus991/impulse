@@ -102,6 +102,8 @@ export type CardHandlers = {
   /** Tap the name: the exercise's info page */
   onInfo: (we: SessionExercise) => void;
   onDeleteSet: (setId: string) => void;
+  /** Tap the "rested" line (or "+ rest") above a logged set: change its rest by hand */
+  onEditRest: (set: { id: string; number: number; restSec: number | null }) => void;
   /** Swipe the next open row: skips that set this once */
   onSkipSet: (we: SessionExercise) => void;
   /** Tap the green ✓ of the latest set: back to unconfirmed, for a set confirmed by mistake */
@@ -542,6 +544,10 @@ const SetRow = ({
       ? missedTargetText(target, toDraft(set), kind, loadStyle, bandNames)
       : null;
   const restLast = workIndex != null ? (lastRests[workIndex] ?? null) : null;
+  const editRest =
+    set && !set.skipped && editable && workIndex != null
+      ? () => h.onEditRest({ id: set.id, number: workIndex + 1, restSec: restToday })
+      : undefined;
 
   // Any row not logged yet takes tags and a note too, kept on the planned row until its ✓
   const plannedNote = !set && editable && row.ghostIndex != null ? shown : null;
@@ -824,15 +830,40 @@ const SetRow = ({
   // The pop sits outside the swipeable, which clips, and above the next row while it plays
   return (
     <View style={burst ? { zIndex: 10 } : undefined}>
-      {restToday != null && (
-        // The rest taken before this set, against last time's
-        <P className="pb-1 text-[12px] text-[#8e8e93] pl-11">
-          <P style={trendStyle(compareRest(restToday, restLast))}>
-            rested {formatSeconds(restToday)}
+      {restToday != null ? (
+        // The rest taken before this set, against last time's; tap to change it
+        <Pressable
+          disabled={!editRest}
+          onPress={editRest}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel={`Rested ${formatSeconds(restToday)}, change`}
+          className="self-start"
+        >
+          <P className="pb-1 text-[12px] text-[#8e8e93] pl-11">
+            <P
+              style={[
+                trendStyle(compareRest(restToday, restLast)),
+                editRest ? { textDecorationLine: "underline", textDecorationStyle: "dashed" } : {},
+              ]}
+            >
+              rested {formatSeconds(restToday)}
+            </P>
+            {restLast != null ? ` · last time ${formatSeconds(restLast)}` : ""}
           </P>
-          {restLast != null ? ` · last time ${formatSeconds(restLast)}` : ""}
-        </P>
-      )}
+        </Pressable>
+      ) : editRest && workIndex ? (
+        // No rest saved (no timer ran): a faint way to add one, never before the first work set
+        <Pressable
+          onPress={editRest}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel="Add the rest before this set"
+          className="self-start"
+        >
+          <P className="pb-1 text-[12px] text-[#636366] pl-11">+ rest</P>
+        </Pressable>
+      ) : null}
       {content}
       {missed && (
         <P className="pt-1 text-[12px] pl-11" style={{ color: MISSED_ORANGE }}>

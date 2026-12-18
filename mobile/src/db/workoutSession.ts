@@ -625,6 +625,12 @@ export const updateSetNote = (
   markDataChanged();
 };
 
+/** A logged set's rest before it, changed by hand (the timer missed a longer rest); null removes it */
+export const setSetRest = (setId: string, restSec: number | null) => {
+  db.update(workoutSetsTable).set({ restSec }).where(eq(workoutSetsTable.id, setId)).run();
+  markDataChanged();
+};
+
 export const deleteSet = (setId: string) => {
   db.transaction(tx => {
     deletePainForSets(tx, [setId]);
