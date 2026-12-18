@@ -161,6 +161,23 @@ badge that is unlocked and not in the list is added to it; if it is Advanced or 
 (Advanced), flip (Expert) or reveal (Elite) plays over the current screen. On first run after the
 update every unlocked quiet badge is marked celebrated without playing, so old ones don't fire.
 
+**Decided while building (plan 3):**
+
+- **The top card.** The highest badge the workout unlocked always shows as a card (chosen from the
+  mockups): Beginner and Intermediate as a small still card, Advanced and up as the large live
+  card with their moment. A Shiny comeback never takes the card; it is a row. Every other badge is
+  a row: "New badge: Dead hang", or "Shiny comeback: Pull-up +20 kg" with the star after it.
+- **The Elite reveal** is drawn inside the finish page's own window, not as a second one: a
+  near-black screen, the card face down showing only its level word and its edge lights, "Tap to
+  flip". The tap turns it over with one haptic; the name, "Unlocked · Elite" and Continue fade in.
+  It plays only for the page's first load of unlocks, never on reopened results. Android back
+  closes it first. The confetti waits until it closes.
+- **Quiet badges** are checked on app open and on every return to the app, but never during a
+  workout or while a finish page is open; then nothing is marked, and the check runs again when
+  the finish page closes. Several at once: only the highest plays.
+- **Dev preview:** in dev builds, `project-impulse-dev://achievements/<id>?celebrate=1` plays that
+  badge's moment.
+
 ## 5. Where you see them
 
 Unchanged: the Achievements page (grid by kind), the badge detail page, the Progress tab card and
@@ -234,7 +251,9 @@ Three plans, each shippable on its own:
    art and old effects (section 8). **Built 2026-12-18** (`feat/badge-card`, plan
    `docs/superpowers/plans/2026-12-18-achievements-redesign-2-card.md`); the phone check is open.
 3. **Celebrating:** the finish page per level, the Expert flip, the Elite reveal, quiet badges on
-   app open.
+   app open. **Built 2026-12-18** (`feat/badge-card`, plan
+   `docs/superpowers/plans/2026-12-18-achievements-redesign-3-celebrating.md`); the phone check is
+   open.
 
 ## Out of scope
 
