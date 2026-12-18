@@ -1,8 +1,17 @@
-import { Canvas, Group, RoundedRect } from "@shopify/react-native-skia";
+import {
+  Blur,
+  Canvas,
+  Group,
+  Paint,
+  Rect,
+  RoundedRect,
+  type CanvasRef,
+} from "@shopify/react-native-skia";
 import { LinearGradient } from "expo-linear-gradient";
-import React from "react";
-import { View, type TextStyle } from "react-native";
-import { materialOf, type Material } from "../../achievements/material";
+import React, { type RefObject } from "react";
+import { Image, View, type TextStyle } from "react-native";
+import { materialOf, previewMaterialOf, type Material } from "../../achievements/material";
+import { isStarted, toGo } from "../../achievements/toGo";
 import type { BadgeState } from "../../achievements/types";
 import { P } from "../P";
 import { Icon } from "../ui/Icon";
@@ -48,8 +57,27 @@ const engraveOf = (mat: Material): TextStyle =>
 
 type CardProps = { state: BadgeState; size: BadgeSize; width: number; height: number };
 
+/**
+ * For sharing: view-shot paints a Skia surface over the views on top of it, so the share
+ * swaps the canvas for a still image of its own frame (`frozen`) while it captures.
+ */
+type ShotProps = {
+  canvasRef?: RefObject<CanvasRef | null>;
+  frozen?: string | null;
+  onFrozen?: () => void;
+};
+
 /** An earned badge: its material in Skia, the engraved mark, the level plate. */
-const UnlockedCard = ({ state, size, width, height, mat }: CardProps & { mat: Material }) => {
+const UnlockedCard = ({
+  state,
+  size,
+  width,
+  height,
+  mat,
+  canvasRef,
+  frozen,
+  onFrozen,
+}: CardProps & ShotProps & { mat: Material }) => {
   const { badge } = state;
   const level = badge.level;
   const edge = level === "elite" ? 2 : level === "expert" ? 1 : 0;
@@ -62,32 +90,48 @@ const UnlockedCard = ({ state, size, width, height, mat }: CardProps & { mat: Ma
   const engrave = engraveOf(mat);
   return (
     <View style={{ width, height }}>
-      <Canvas style={{ width, height }} pointerEvents="none">
-        <Group clip={{ rect: { x: 0, y: 0, width, height }, rx: radius, ry: radius }}>
-          <MaterialLayer
-            material={mat.name}
-            width={width}
-            height={height}
-            m={m}
-            still={size !== "large"}
-          />
-          {shiny && size === "large" && <GlintLayer width={width} height={height} m={m} />}
-          {edge > 0 && size !== "thumb" && (
-            <EdgeLight level={edge as 1 | 2} width={width} height={height} radius={radius} m={m} />
-          )}
-        </Group>
-        <RoundedRect
-          x={0.75}
-          y={0.75}
-          width={width - 1.5}
-          height={height - 1.5}
-          r={radius}
-          style="stroke"
-          strokeWidth={1.5}
-          color="#FFFFFF"
-          opacity={0.25}
+      {frozen ? (
+        <Image
+          source={{ uri: frozen }}
+          style={{ width, height }}
+          // Android fades images in, and onLoad comes before the fade ends
+          fadeDuration={0}
+          onLoad={onFrozen}
         />
-      </Canvas>
+      ) : (
+        <Canvas ref={canvasRef} style={{ width, height }} pointerEvents="none">
+          <Group clip={{ rect: { x: 0, y: 0, width, height }, rx: radius, ry: radius }}>
+            <MaterialLayer
+              material={mat.name}
+              width={width}
+              height={height}
+              m={m}
+              still={size !== "large"}
+            />
+            {shiny && size === "large" && <GlintLayer width={width} height={height} m={m} />}
+            {edge > 0 && size !== "thumb" && (
+              <EdgeLight
+                level={edge as 1 | 2}
+                width={width}
+                height={height}
+                radius={radius}
+                m={m}
+              />
+            )}
+          </Group>
+          <RoundedRect
+            x={0.75}
+            y={0.75}
+            width={width - 1.5}
+            height={height - 1.5}
+            r={radius}
+            style="stroke"
+            strokeWidth={1.5}
+            color="#FFFFFF"
+            opacity={0.25}
+          />
+        </Canvas>
+      )}
       {m.tiltSource}
       {/* The mark: what you did, engraved (a light edge under the ink) */}
       <View
@@ -156,6 +200,98 @@ const UnlockedCard = ({ state, size, width, height, mat }: CardProps & { mat: Ma
   );
 };
 
+const STARTED_INK = "#FFFFFFD9";
+
+/**
+ * A badge started but not earned: its material dimmed and blurred behind the mark, and what's
+ * left on a pill where the level plate goes. One still frame.
+ */
+const StartedCard = ({ state, size, width, height }: CardProps) => {
+  const { badge } = state;
+  const thumb = size === "thumb";
+  const radius = RADIUS[size];
+  const mat = previewMaterialOf(state);
+  const m = useCardMotion({ animate: false, tilt: false });
+  const blur = thumb ? 2 : size === "large" ? 8 : 4;
+  return (
+    <View style={{ width, height }}>
+      <Canvas style={{ width, height }} pointerEvents="none">
+        <Group clip={{ rect: { x: 0, y: 0, width, height }, rx: radius, ry: radius }}>
+          <Group
+            layer={
+              <Paint>
+                <Blur blur={blur} mode="clamp" />
+              </Paint>
+            }
+          >
+            <MaterialLayer material={mat.name} width={width} height={height} m={m} still />
+          </Group>
+          <Rect x={0} y={0} width={width} height={height} color="#000000" opacity={0.5} />
+        </Group>
+        <RoundedRect
+          x={0.5}
+          y={0.5}
+          width={width - 1}
+          height={height - 1}
+          r={radius}
+          style="stroke"
+          strokeWidth={1}
+          color="#FFFFFF"
+          opacity={0.25}
+        />
+      </Canvas>
+      <View
+        className="absolute inset-0 items-center justify-center"
+        style={{ paddingHorizontal: width * 0.08, opacity: 0.85 }}
+        pointerEvents="none"
+      >
+        <GlyphMark
+          glyph={badge.mark.glyph}
+          size={thumb ? width * 0.75 : width * 0.27}
+          ink={STARTED_INK}
+          light="#00000000"
+          bold={thumb}
+        />
+        {!thumb && (
+          <P
+            className="text-center"
+            fontFamily="Rubik-Black"
+            numberOfLines={2}
+            adjustsFontSizeToFit
+            style={{
+              color: STARTED_INK,
+              fontSize: width * 0.18,
+              lineHeight: width * 0.21,
+              marginTop: width * 0.02,
+            }}
+          >
+            {badge.mark.main}
+          </P>
+        )}
+      </View>
+      {!thumb && (
+        <View
+          className={`absolute left-0 right-0 items-center ${size === "large" ? "bottom-4" : "bottom-2"}`}
+          pointerEvents="none"
+        >
+          <View
+            className={`rounded-full ${size === "large" ? "px-3 py-1.5" : "px-2 py-0.5"}`}
+            style={{ backgroundColor: "#000000A6" }}
+          >
+            <P
+              fontFamily="Rubik-Bold"
+              numberOfLines={1}
+              style={{ color: "#FFFFFF", fontSize: size === "large" ? 13 : 11 }}
+            >
+              {toGo(state)}
+            </P>
+          </View>
+        </View>
+      )}
+    </View>
+  );
+};
+
 /** A badge not yet earned: a dark slab, the symbol and main line greyed, no Skia. */
 const LockedCard = ({ state, size, width, height }: CardProps) => {
   const { badge } = state;
@@ -217,26 +353,31 @@ const LockedCard = ({ state, size, width, height }: CardProps) => {
  * A badge card, drawn in code (spec 3): an earned badge shows its fixed random material, the
  * engraved symbol and lines, the level plate and, for Expert and Elite, an edge light. Large
  * cards move and tilt; grid and thumb cards are one still frame (Expert and Elite grid cards keep
- * their edge light moving). A locked card is a plain dark slab.
+ * their edge light moving). A started card shows its art faded with what's left; a badge not
+ * started is a plain dark slab.
  */
 export const BadgeCard = ({
   state,
   size,
   width,
+  ...shot
 }: {
   state: BadgeState;
   size: BadgeSize;
   width: number;
-}) => {
+} & ShotProps) => {
   const { badge } = state;
   const mat = materialOf(state);
   const shiny = mat != null && state.shinyAt != null;
   const height = Math.round(width * RATIO);
-  const a11y = `${badge.name}${mat ? "" : ", locked"}${shiny ? ", Shiny" : ""}`;
+  const started = !mat && isStarted(state);
+  const a11y = `${badge.name}${mat ? "" : started ? `, ${toGo(state)}` : ", locked"}${shiny ? ", Shiny" : ""}`;
   return (
     <View style={{ width, height }} accessibilityLabel={a11y}>
       {mat ? (
-        <UnlockedCard state={state} size={size} width={width} height={height} mat={mat} />
+        <UnlockedCard state={state} size={size} width={width} height={height} mat={mat} {...shot} />
+      ) : started ? (
+        <StartedCard state={state} size={size} width={width} height={height} />
       ) : (
         <LockedCard state={state} size={size} width={width} height={height} />
       )}

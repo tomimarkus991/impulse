@@ -30,10 +30,12 @@ export const MaterialLayer = ({
   still?: boolean;
 }) => {
   const effect = effectOf(material, MATERIAL_SHADER[material]);
+  // Only the shared values go into the worklet: `m` also holds a React element
+  const { t, tx, ty } = m;
   const uniforms = useDerivedValue(() => ({
     size: [width, height],
-    tilt: still ? [0, 0] : [m.tx.value, m.ty.value],
-    time: still ? 0 : m.t.value,
+    tilt: still ? [0, 0] : [tx.value, ty.value],
+    time: still ? 0 : t.value,
   }));
   if (!effect) return null;
   return (
@@ -54,10 +56,12 @@ export const GlintLayer = ({
   m: CardMotion;
 }) => {
   const effect = effectOf("Glints", GLINTS);
+  // Only the shared values go into the worklet: `m` also holds a React element
+  const { t, tx, ty } = m;
   const uniforms = useDerivedValue(() => ({
     size: [width, height],
-    tilt: [m.tx.value, m.ty.value],
-    time: m.t.value,
+    tilt: [tx.value, ty.value],
+    time: t.value,
   }));
   if (!effect) return null;
   return (
@@ -84,9 +88,11 @@ export const EdgeLight = ({
   m: CardMotion;
 }) => {
   const effect = effectOf("Edge", EDGE);
+  // Only the shared values go into the worklet: `m` also holds a React element
+  const { t } = m;
   const uniforms = useDerivedValue(() => ({
     size: [width, height],
-    time: m.t.value,
+    time: t.value,
     level,
     radius,
   }));
