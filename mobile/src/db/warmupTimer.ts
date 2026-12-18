@@ -85,7 +85,7 @@ export const makeSectionTimed = (workoutId: string, section: Section) => {
 };
 
 /**
- * − / + 5 s: the row's new seconds, today and in its routine. The routine row is matched by order:
+ * A timed row's new seconds, today and in its routine. The routine row is matched by order:
  * the n-th row with this exercise in its section today is the routine's n-th one there. Rows added today only
  * (status "added": ready drills, + Exercise) aren't the routine's, so they don't count and save
  * to today only. A routine row not timed yet keeps its reps.

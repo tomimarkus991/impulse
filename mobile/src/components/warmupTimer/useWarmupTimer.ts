@@ -2,7 +2,7 @@ import * as Haptics from "expo-haptics";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { skipSet } from "../../db/workoutSession";
-import { logTimedSet, makeSectionTimed, setTimedSeconds } from "../../db/warmupTimer";
+import { logTimedSet, makeSectionTimed } from "../../db/warmupTimer";
 import type { LoadStyle, Section } from "../../db/types";
 import { COUNTDOWN_LEAD_SEC, playRestCountdown, startsCountdown } from "../../workout/restSound";
 import {
@@ -344,16 +344,15 @@ export const useWarmupTimer = ({
     commit(next);
     display(next);
   };
+  /**
+   * − / + 5 s: this run only, for a transition that took long. The row's seconds stay as they are,
+   * today and in the routine; the set logs the seconds the clock ran (clock.ts).
+   */
   const adjust = (delta: number) => {
     const c = current();
     if (!c) return commit(null);
     const next = adjustClock(c, delta, Date.now());
     if (next === c) return;
-    const step = stepsRef.current.find(s => stepKey(s) === c.key);
-    if (step) {
-      setTimedSeconds(step.workoutExerciseId, next.length);
-      reloadRef.current();
-    }
     commit(next);
     // A paused clock doesn't tick, so its shown time follows here
     display(next);
