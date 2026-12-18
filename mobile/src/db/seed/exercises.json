@@ -2057,7 +2057,7 @@
     "id": "202b484c-7c67-4219-b2d8-77e928d193b7",
     "name": "Plate pinch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "external",
     "pattern": "wrist_forearm",
     "areas": [
@@ -3294,7 +3294,7 @@
     "id": "92bd01d1-b941-5249-838f-a109159ad34d",
     "name": "90/90 Hamstring",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -3386,7 +3386,7 @@
     "id": "a501f976-57f5-5402-809b-9d1bd739fa25",
     "name": "Adductor",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [],
@@ -3439,7 +3439,7 @@
     "id": "b3c0e58f-a214-5490-94e1-f84e089b12d7",
     "name": "Advanced Kettlebell Windmill",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "external",
     "pattern": "core",
     "areas": [
@@ -3507,7 +3507,7 @@
     "id": "74fa09f8-bac3-5f52-ab90-75832c93230e",
     "name": "All Fours Quad Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -3535,7 +3535,7 @@
     "id": "b5e64f8e-24c1-54ae-a299-1c29ad482e55",
     "name": "Alternate Heel Touchers",
     "kind": "reps",
-    "perSide": true,
+    "perSide": false,
     "loadStyle": "bodyweight",
     "pattern": "core",
     "areas": [
@@ -3605,7 +3605,7 @@
     "id": "da2b39e1-ca87-5021-9058-65fbff33d975",
     "name": "Alternating Cable Shoulder Press",
     "kind": "reps",
-    "perSide": true,
+    "perSide": false,
     "loadStyle": "external",
     "pattern": "vertical_push",
     "areas": [
@@ -3638,7 +3638,7 @@
     "id": "d92508e3-6093-531b-a131-56ed7773a111",
     "name": "Alternating Deltoid Raise",
     "kind": "reps",
-    "perSide": true,
+    "perSide": false,
     "loadStyle": "external",
     "pattern": "straight_arm",
     "areas": [
@@ -3669,7 +3669,7 @@
     "id": "fce76cf5-d316-50ac-8cce-ec7230099472",
     "name": "Alternating Floor Press",
     "kind": "reps",
-    "perSide": true,
+    "perSide": false,
     "loadStyle": "external",
     "pattern": "horizontal_push",
     "areas": [
@@ -3704,7 +3704,7 @@
     "id": "220f46b8-c89f-51bc-9d06-42e530342336",
     "name": "Alternating Hang Clean",
     "kind": "time",
-    "perSide": true,
+    "perSide": false,
     "loadStyle": "external",
     "pattern": "legs",
     "areas": [
@@ -3745,7 +3745,7 @@
     "id": "0dab6a12-3c39-5f55-adbe-1fe51ddfa441",
     "name": "Alternating Kettlebell Press",
     "kind": "reps",
-    "perSide": true,
+    "perSide": false,
     "loadStyle": "external",
     "pattern": "vertical_push",
     "areas": [
@@ -3777,7 +3777,7 @@
     "id": "8e0700c8-4ad3-5d92-b168-2564cf738e05",
     "name": "Alternating Kettlebell Row",
     "kind": "reps",
-    "perSide": true,
+    "perSide": false,
     "loadStyle": "external",
     "pattern": "horizontal_pull",
     "areas": [
@@ -3809,7 +3809,7 @@
     "id": "06e1e43f-aaa0-5699-8d5e-277125080385",
     "name": "Alternating Renegade Row",
     "kind": "reps",
-    "perSide": true,
+    "perSide": false,
     "loadStyle": "external",
     "pattern": "horizontal_pull",
     "areas": [
@@ -3844,7 +3844,7 @@
     "id": "5d5ad3a1-d985-547f-ae92-5458f7bb69eb",
     "name": "Ankle Circles",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -3873,7 +3873,7 @@
     "id": "3a971131-a1f1-577d-a4a5-3a0c7c02cf5d",
     "name": "Ankle On The Knee",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [],
@@ -3902,7 +3902,7 @@
     "id": "7ec1fff2-2f63-555b-8356-1ec46a35ff08",
     "name": "Anterior Tibialis-SMR",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -4361,7 +4361,7 @@
     "id": "ff7c89c5-e162-5898-95b3-d34fc98495b3",
     "name": "Band Hip Adductions",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "legs",
     "areas": [
@@ -5086,7 +5086,7 @@
     "id": "c178ef09-6c6a-512b-8062-b4411cca4368",
     "name": "Barbell Walking Lunge",
     "kind": "reps",
-    "perSide": true,
+    "perSide": false,
     "loadStyle": "external",
     "pattern": "legs",
     "areas": [
@@ -5469,7 +5469,7 @@
     "id": "ea393aca-6fae-5510-b653-f1ce66a04b47",
     "name": "Bent Over Low-Pulley Side Lateral",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "external",
     "pattern": "vertical_push",
     "areas": [
@@ -5862,7 +5862,7 @@
     "id": "dd245db7-ffaf-5afe-b27a-21bc239b2b81",
     "name": "Bodyweight Walking Lunge",
     "kind": "reps",
-    "perSide": true,
+    "perSide": false,
     "loadStyle": "bodyweight",
     "pattern": "legs",
     "areas": [
@@ -6076,7 +6076,7 @@
     "id": "8841f996-c2ec-5ead-a21b-36d412c9b63a",
     "name": "Brachialis-SMR",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [],
@@ -6368,7 +6368,7 @@
     "id": "2183d711-bfc8-5cb9-91c3-78fbd46facd1",
     "name": "Cable Hip Adduction",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "external",
     "pattern": "legs",
     "areas": [
@@ -6463,7 +6463,7 @@
     "id": "bb44242c-1f61-5bc9-8999-1606acd6252b",
     "name": "Cable Internal Rotation",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "external",
     "pattern": "vertical_push",
     "areas": [
@@ -6528,7 +6528,7 @@
     "id": "891e56a4-279c-58a4-abb6-4751b99d1aed",
     "name": "Cable Judo Flip",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "external",
     "pattern": "core",
     "areas": [
@@ -6786,7 +6786,7 @@
     "id": "9a4337fb-d588-57f3-ae05-0278e1b5b22b",
     "name": "Cable Russian Twists",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "external",
     "pattern": "core",
     "areas": [
@@ -7136,7 +7136,7 @@
     "id": "63e52b7c-7c48-5de9-882a-326a380d3791",
     "name": "Calf Stretch Hands Against Wall",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -7164,7 +7164,7 @@
     "id": "9091795a-be12-5ce1-9870-7a22657e964f",
     "name": "Calves-SMR",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -7432,7 +7432,7 @@
     "id": "b5f863b6-3faa-5dc8-abc7-f425fb602555",
     "name": "Chair Leg Extended Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -7463,7 +7463,7 @@
     "id": "3931948d-ee74-5caf-b38f-65868b9db690",
     "name": "Chair Lower Back Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -7731,7 +7731,7 @@
     "id": "3dab3773-ddb5-51e9-8c48-701fd0fe7ed7",
     "name": "Chest Stretch on Stability Ball",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -8496,7 +8496,7 @@
     "id": "b88dd57a-5ddf-5d4b-8521-6f66e9168525",
     "name": "Concentration Curls",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "external",
     "pattern": "arms",
     "areas": [
@@ -8592,7 +8592,7 @@
     "id": "8eaead93-ec32-5b64-b944-adbbea69612a",
     "name": "Crossover Reverse Lunge",
     "kind": "time",
-    "perSide": true,
+    "perSide": false,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -8804,7 +8804,7 @@
     "id": "71260202-c23d-531e-bbe3-f0b2f7adfc7e",
     "name": "Dancer's Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -9105,7 +9105,7 @@
     "id": "ac0efd44-ebeb-5bc0-a461-fa294473ef2d",
     "name": "Decline Oblique Crunch",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "core",
     "areas": [
@@ -9363,7 +9363,7 @@
     "id": "22dad904-a70c-5b8a-8e2b-3a014c65acef",
     "name": "Double Kettlebell Alternating Hang Clean",
     "kind": "time",
-    "perSide": true,
+    "perSide": false,
     "loadStyle": "external",
     "pattern": "legs",
     "areas": [
@@ -10565,7 +10565,7 @@
     "id": "3c60d1e2-b6df-5ecb-8ea0-ca4b93634ec9",
     "name": "Elbow to Knee",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "core",
     "areas": [
@@ -10789,7 +10789,7 @@
     "id": "9d741bd5-34aa-5b7d-a7cb-2aff1c7cdf92",
     "name": "External Rotation",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "external",
     "pattern": "vertical_push",
     "areas": [
@@ -10823,7 +10823,7 @@
     "id": "4c804973-6408-5e03-9ae8-f3befabca9c4",
     "name": "External Rotation with Cable",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "external",
     "pattern": "vertical_push",
     "areas": [
@@ -11197,7 +11197,7 @@
     "id": "8f73c927-9caf-5f19-b13b-a4d0a589ccfb",
     "name": "Foot-SMR",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -11492,7 +11492,7 @@
     "id": "65a163a4-bf4f-5952-b7e7-78bab9eeae5e",
     "name": "Front Cable Raise",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "external",
     "pattern": "straight_arm",
     "areas": [
@@ -11625,7 +11625,7 @@
     "id": "dc0b96f8-3e02-5826-b0b0-43b6885d6568",
     "name": "Front Leg Raises",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -12160,7 +12160,7 @@
     "id": "cb53f3c1-4960-5306-a71d-ada094ce2861",
     "name": "Hamstring-SMR",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -12188,7 +12188,7 @@
     "id": "6c940f8a-7088-5566-986b-8e0cff86af0b",
     "name": "Hamstring Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -12564,7 +12564,7 @@
     "id": "f1fd03c3-705e-5df4-b4c0-08cfa481400b",
     "name": "Hip Circles (prone)",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [],
@@ -12595,7 +12595,7 @@
     "id": "e79a46a3-7825-5ae5-99e2-6a801947c3d1",
     "name": "Hip Extension with Bands",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "legs",
     "areas": [
@@ -12630,7 +12630,7 @@
     "id": "7df46dda-2c6d-5948-bb32-e8ee4f97d30d",
     "name": "Hip Flexion with Band",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "legs",
     "areas": [
@@ -12805,7 +12805,7 @@
     "id": "964d1943-4a45-5e80-868d-2f89beb7c582",
     "name": "IT Band and Glute Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [],
@@ -12833,7 +12833,7 @@
     "id": "7cf5422a-493c-5359-94db-baff4b884259",
     "name": "Iliotibial Tract-SMR",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [],
@@ -13449,7 +13449,7 @@
     "id": "d2be42cd-f841-5568-b205-d3a3a43c7973",
     "name": "Intermediate Groin Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -13476,7 +13476,7 @@
     "id": "39c04c0c-ac50-5c1e-8c70-b3f49a103ebf",
     "name": "Intermediate Hip Flexor and Quad Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -13634,7 +13634,7 @@
     "id": "f1f8d0c5-e4f5-59cf-b6b2-cc9b6719af9a",
     "name": "Isometric Neck Exercise - Sides",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -14343,7 +14343,7 @@
     "id": "e508d204-1f35-5702-ac60-8cc41d496c1e",
     "name": "Kettlebell Seated Press",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "external",
     "pattern": "vertical_push",
     "areas": [
@@ -14515,7 +14515,7 @@
     "id": "4c39d265-e5c9-5cc4-b8a7-ad4cf2b32935",
     "name": "Kettlebell Turkish Get-Up (Squat style)",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "external",
     "pattern": "vertical_push",
     "areas": [
@@ -14551,7 +14551,7 @@
     "id": "5b0a2b52-21b4-5184-aef4-03d85f544e25",
     "name": "Kettlebell Windmill",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "external",
     "pattern": "core",
     "areas": [
@@ -14634,7 +14634,7 @@
     "id": "0d1d28fd-e675-5b6c-833e-50cc85ac1bce",
     "name": "Knee Across The Body",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -14772,7 +14772,7 @@
     "id": "dafb6b87-ffc9-5881-8f92-e94a683c3b35",
     "name": "Kneeling Cable Crunch With Alternating Oblique Twists",
     "kind": "reps",
-    "perSide": true,
+    "perSide": false,
     "loadStyle": "external",
     "pattern": "core",
     "areas": [
@@ -14899,7 +14899,7 @@
     "id": "c2ed3fd8-b322-5795-8195-642c5bc98f4e",
     "name": "Kneeling Hip Flexor",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -15233,7 +15233,7 @@
     "id": "a31004b2-ecfa-5178-a103-5c19ad54cac7",
     "name": "Latissimus Dorsi-SMR",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -15260,7 +15260,7 @@
     "id": "74185a33-92ae-5356-ab2e-e5d24391c795",
     "name": "Leg-Over Floor Press",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "external",
     "pattern": "horizontal_push",
     "areas": [
@@ -15293,7 +15293,7 @@
     "id": "10f83818-a513-5866-b584-9b8c5dde13f1",
     "name": "Leg-Up Hamstring Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -15351,7 +15351,7 @@
     "id": "97e514d8-e3b6-50f8-97c9-ceecaa0a21f0",
     "name": "Leg Lift",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "legs",
     "areas": [
@@ -15968,7 +15968,7 @@
     "id": "f7183304-1538-5c10-a68b-6b5937f3d5e8",
     "name": "Lower Back-SMR",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -16020,7 +16020,7 @@
     "id": "b8c067df-da14-5e0b-a8e7-612284274ed0",
     "name": "Lunge Pass Through",
     "kind": "reps",
-    "perSide": true,
+    "perSide": false,
     "loadStyle": "external",
     "pattern": "legs",
     "areas": [
@@ -16059,7 +16059,7 @@
     "id": "911b81b6-c50e-5ef1-ac7e-16760ed2c7bf",
     "name": "Lunge Sprint",
     "kind": "reps",
-    "perSide": true,
+    "perSide": false,
     "loadStyle": "external",
     "pattern": "legs",
     "areas": [
@@ -16286,7 +16286,7 @@
     "id": "117fe966-1bf0-5da1-8354-00d667f507bd",
     "name": "Lying Crossover",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [],
@@ -16440,7 +16440,7 @@
     "id": "bd7b6a16-5a3a-5d7f-adc0-13714991b89b",
     "name": "Lying Hamstring",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -16603,7 +16603,7 @@
     "id": "67767e53-55f4-5c31-8a27-a0b3ae805c49",
     "name": "Lying Prone Quadriceps",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -16990,7 +16990,7 @@
     "id": "2462bff6-0e86-584e-85f0-8398fe0d3e1f",
     "name": "Middle Back Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -17586,7 +17586,7 @@
     "id": "506952a1-df14-5886-a341-0e82e9325c99",
     "name": "On-Your-Back Quad Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -17615,7 +17615,7 @@
     "id": "87880143-a202-54aa-abfc-76590089493f",
     "name": "On Your Side Quad Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -18652,7 +18652,7 @@
     "id": "5ebcac77-3c96-5b62-ad5b-15cc0162515c",
     "name": "One Half Locust",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -18686,7 +18686,7 @@
     "id": "d72961e9-7a3f-547f-a4ad-82ca38896607",
     "name": "One Handed Hang",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -18731,7 +18731,7 @@
     "id": "6067aed3-1701-5157-a74a-d807564e5153",
     "name": "One Knee To Chest",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -18869,7 +18869,7 @@
     "id": "f8bb5b2e-ca26-5b79-8c06-5804235812f9",
     "name": "Overhead Lat",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -19006,7 +19006,7 @@
     "id": "0e9b9366-eb25-5b42-a53c-655426a24540",
     "name": "Overhead Triceps",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -19036,7 +19036,7 @@
     "id": "6fcd69fd-e5ff-5cf5-a7fb-192a20368b75",
     "name": "Pallof Press",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "external",
     "pattern": "core",
     "areas": [
@@ -19072,7 +19072,7 @@
     "id": "68975344-cd51-5d91-ae9f-dacadc48f036",
     "name": "Pallof Press With Rotation",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "external",
     "pattern": "core",
     "areas": [
@@ -19207,7 +19207,7 @@
     "id": "504fddd8-cca6-5fed-93ab-532d6c12d5e0",
     "name": "Peroneals-SMR",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -19234,7 +19234,7 @@
     "id": "7ba18e54-eb9f-5418-a979-be037d572efe",
     "name": "Peroneals Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -19333,7 +19333,7 @@
     "id": "e38a8c13-b2b1-5587-bae2-1a5ae454f237",
     "name": "Piriformis-SMR",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [],
@@ -19532,7 +19532,7 @@
     "id": "b694226a-e6c2-5baa-847e-5e423d549fcf",
     "name": "Posterior Tibialis Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -20331,7 +20331,7 @@
     "id": "d44278bc-e2d9-51ec-bf17-be68f7afab39",
     "name": "Quad Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -20358,7 +20358,7 @@
     "id": "3b09e3cb-11ee-512c-99ec-0e4d3ff35e15",
     "name": "Quadriceps-SMR",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -20489,7 +20489,7 @@
     "id": "fc919034-0284-5f01-8d99-062c5b991f93",
     "name": "Rear Leg Raises",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -21909,7 +21909,7 @@
     "id": "f54f992c-0322-552e-baa6-40cef2cd6f5d",
     "name": "Seated Calf Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -22066,7 +22066,7 @@
     "id": "86a0ee3b-cf7c-5a78-8e52-5a3ca0391dac",
     "name": "Seated Floor Hamstring Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -22224,7 +22224,7 @@
     "id": "33a18d48-02b7-57db-a17e-6c979aedc290",
     "name": "Seated Hamstring and Calf Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -22382,7 +22382,7 @@
     "id": "1ac5519b-8ea6-5ba7-9383-bfafa0527596",
     "name": "Seated Overhead Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [],
@@ -22570,7 +22570,7 @@
     "id": "1df80529-a96c-5243-a829-c17fe716bab1",
     "name": "See-Saw Press (Alternating Side Press)",
     "kind": "reps",
-    "perSide": true,
+    "perSide": false,
     "loadStyle": "external",
     "pattern": "vertical_push",
     "areas": [
@@ -22723,7 +22723,7 @@
     "id": "15e9d297-6b1e-5a02-b103-569ce6e91655",
     "name": "Side-Lying Floor Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -22909,7 +22909,7 @@
     "id": "d44de03a-f7ec-571b-b9fc-1974f0354fad",
     "name": "Side Lying Groin Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -23040,7 +23040,7 @@
     "id": "3bc2415f-052b-5d4d-a6b8-ca25c38fee9b",
     "name": "Side Wrist Pull",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -23071,7 +23071,7 @@
     "id": "fed5245c-186e-5c2f-b668-33d6823693a9",
     "name": "Side to Side Box Shuffle",
     "kind": "reps",
-    "perSide": true,
+    "perSide": false,
     "loadStyle": "bodyweight",
     "pattern": "legs",
     "areas": [
@@ -23108,7 +23108,7 @@
     "id": "b66e9bf3-6c17-5340-87fb-4fd3a723f2ff",
     "name": "Single-Arm Cable Crossover",
     "kind": "reps",
-    "perSide": true,
+    "perSide": false,
     "loadStyle": "external",
     "pattern": "horizontal_push",
     "areas": [
@@ -25031,7 +25031,7 @@
     "id": "9f4f125d-1548-5f98-b314-25e2c16d8201",
     "name": "Spinal Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -25388,7 +25388,7 @@
     "id": "7afa3f62-7199-5fd9-b76c-1997b744d044",
     "name": "Standing Alternating Dumbbell Press",
     "kind": "reps",
-    "perSide": true,
+    "perSide": false,
     "loadStyle": "external",
     "pattern": "vertical_push",
     "areas": [
@@ -25617,7 +25617,7 @@
     "id": "b4aeed33-ecce-5fda-9dc0-a2b048a81437",
     "name": "Standing Cable Lift",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "external",
     "pattern": "core",
     "areas": [
@@ -25652,7 +25652,7 @@
     "id": "8bc44824-058c-5cdd-a8fa-32fe98f8edb5",
     "name": "Standing Cable Wood Chop",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "external",
     "pattern": "core",
     "areas": [
@@ -25719,7 +25719,7 @@
     "id": "e471e082-118c-5083-8a40-63a9bd3a4e37",
     "name": "Standing Concentration Curl",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "external",
     "pattern": "arms",
     "areas": [
@@ -25881,7 +25881,7 @@
     "id": "7181643a-5e02-57af-8923-b078b6b012b7",
     "name": "Standing Elevated Quad Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -25940,7 +25940,7 @@
     "id": "151d82c9-0b6f-524d-85d9-e41b3dc29978",
     "name": "Standing Gastrocnemius Calf Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -25971,7 +25971,7 @@
     "id": "9f66db2d-ecde-5119-ad96-603fa238ac3f",
     "name": "Standing Hamstring and Calf Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -25999,7 +25999,7 @@
     "id": "07992995-01bf-5139-ba84-483b93b4e842",
     "name": "Standing Hip Circles",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [],
@@ -26032,7 +26032,7 @@
     "id": "03839435-f333-5182-9803-09ab47bb7f7f",
     "name": "Standing Hip Flexors",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -26093,7 +26093,7 @@
     "id": "824263ff-305c-51ba-93b3-698429b2047c",
     "name": "Standing Lateral Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [],
@@ -26120,7 +26120,7 @@
     "id": "879b9dbf-a5df-54b6-b32f-852f44704ae7",
     "name": "Standing Leg Curl",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "external",
     "pattern": "legs",
     "areas": [
@@ -26188,7 +26188,7 @@
     "id": "6bd04df4-dc05-57d4-8df1-dfeaedf73ce3",
     "name": "Standing Low-Pulley Deltoid Raise",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "external",
     "pattern": "straight_arm",
     "areas": [
@@ -26584,7 +26584,7 @@
     "id": "255d7705-9ac3-5b20-bc19-bd4e9e1cce5c",
     "name": "Standing Soleus And Achilles Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -27864,7 +27864,7 @@
     "id": "018b8f7e-b3bf-549d-bcf5-9075228db1d6",
     "name": "Tricep Side Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -27985,7 +27985,7 @@
     "id": "c4ce63c4-513a-569c-86b8-a6c22efe2049",
     "name": "Triceps Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -28575,7 +28575,7 @@
     "id": "b722bb77-238a-5749-9e7a-20c789b7ef42",
     "name": "Weighted Ball Side Bend",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "core",
     "areas": [
@@ -29071,7 +29071,7 @@
     "id": "75f01611-ec7d-576a-98c5-d8119ead2dec",
     "name": "World's Greatest Stretch",
     "kind": "time",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -30485,7 +30485,7 @@
     "id": "97821155-5ae7-48cf-b080-69c11d874069",
     "name": "Archer dip",
     "kind": "reps",
-    "perSide": true,
+    "perSide": false,
     "loadStyle": "bodyweight",
     "pattern": "vertical_push",
     "areas": [
@@ -31922,7 +31922,7 @@
     "id": "b8355377-6385-4308-8652-b1e1f9d09384",
     "name": "Australian ring side raise",
     "kind": "reps",
-    "perSide": true,
+    "perSide": false,
     "loadStyle": "bodyweight",
     "pattern": "horizontal_pull",
     "areas": [
@@ -32132,7 +32132,7 @@
     "id": "040487b5-8c85-4f1e-b4a5-8ac5805c0b59",
     "name": "Commando pull-up",
     "kind": "reps",
-    "perSide": true,
+    "perSide": false,
     "loadStyle": "bodyweight",
     "pattern": "vertical_pull",
     "areas": [
