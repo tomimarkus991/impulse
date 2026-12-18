@@ -26,12 +26,12 @@ The materials prototype (`src/components/badges/prototype/`, plus the hunks mark
 `app/achievements/[id].tsx`) is uncommitted on `main`. Tasks 2 and 4 edit `[id].tsx`, so park it
 first. It stays out of `main`, as the prototype rule says.
 
-- [ ] `git switch -c prototype/badge-materials`, then `git add src/components/badges/prototype app/achievements/[id].tsx`.
+- [x] `git switch -c prototype/badge-materials`, then `git add src/components/badges/prototype app/achievements/[id].tsx`.
   Commit: `chore(prototype): Park the badge materials prototype`, with the body "Throwaway: 12 shader
   materials, the feat mark, the level plate and the edge light, switched with ?variant=A–L on the
   badge page. Settled in docs/superpowers/specs/2026-12-18-achievements-redesign-design.md." and
   `Changelog: Chore`.
-- [ ] `git switch main`. Check that `git status --short` lists neither the prototype folder nor
+- [x] `git switch main`. Check that `git status --short` lists neither the prototype folder nor
   `[id].tsx`, and that `npx tsc --noEmit -p .` passes.
 
 ---
@@ -64,7 +64,7 @@ first. It stays out of `main`, as the prototype rule says.
 - Create: `src/db/seed/__tests__/levels.test.ts`
 - Read: `../docs/superpowers/specs/2026-12-18-achievements-level-changes.json` (array of `{id, name, from, to, reason}`)
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 import { describe, expect, it } from "@jest/globals";
@@ -96,12 +96,12 @@ describe("library levels", () => {
 });
 ```
 
-- [ ] **Step 2: Run it to see it fail**
+- [x] **Step 2: Run it to see it fail**
 
 Run: `npx jest src/db/seed/__tests__/levels.test.ts`
 Expected: FAIL, the first test lists the 67 exercises with no level.
 
-- [ ] **Step 3: Apply the changes**
+- [x] **Step 3: Apply the changes**
 
 Write a one-off script in the session scratchpad (not the repo) and run it:
 
@@ -125,17 +125,17 @@ Then check that only `level` lines changed: `git diff --stat src/db/seed/exercis
 prints nothing. If the formatting differs (indent, key order), match the file's existing format
 instead of rewriting it.
 
-- [ ] **Step 4: Run the test again**
+- [x] **Step 4: Run the test again**
 
 Run: `npx jest src/db/seed/__tests__/levels.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: Run the whole suite**
+- [x] **Step 5: Run the whole suite**
 
 Run: `npx jest`
 Expected: PASS. A test that asserted an old level (e.g. a filter test) is updated to the new level, not reverted.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 `fix(library): Correct exercise difficulty levels` — body: 291 levels reviewed against one rubric;
 no exercise without a level; ladders never get easier toward their goal. `Changelog: Fix`
@@ -148,7 +148,7 @@ no exercise without a level; ladders never get easier toward their goal. `Change
 - Create: `src/achievements/levels.ts`
 - Test: `src/achievements/__tests__/levels.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 import { describe, expect, it } from "@jest/globals";
@@ -180,11 +180,11 @@ describe("levels", () => {
 });
 ```
 
-- [ ] **Step 2: Run it to see it fail**
+- [x] **Step 2: Run it to see it fail**
 
 Run: `npx jest src/achievements/__tests__/levels.test.ts` — Expected: FAIL, module not found.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```ts
 import { LEVELS, type Level } from "../workout/exerciseFilter";
@@ -235,9 +235,9 @@ export const ordinal = (n: number) => {
 };
 ```
 
-- [ ] **Step 4: Run the test** — Expected: PASS.
+- [x] **Step 4: Run the test** — Expected: PASS.
 
-- [ ] **Step 5: Commit** — `feat(achievements): Add badge level helpers`, `Changelog: Feature`.
+- [x] **Step 5: Commit** — `feat(achievements): Add badge level helpers`, `Changelog: Feature`.
 
 ---
 
@@ -254,7 +254,7 @@ One atomic change, since the type is used everywhere. The old card keeps its loo
   `src/components/achievements/GoalSheet.tsx:12,197`, `app/achievements/[id].tsx:7,91`
 - Test: `src/achievements/__tests__/{catalogue,goals,grid,context,evaluate}.test.ts`
 
-- [ ] **Step 1: Update the tests first**
+- [x] **Step 1: Update the tests first**
 
 - `catalogue.test.ts`:
   - The skill test expects `level: "elite"` for a goal with `level: "elite"` (no `tier`).
@@ -294,11 +294,11 @@ One atomic change, since the type is used everywhere. The old card keeps its loo
 - `evaluate.test.ts:74`: the Front lever fixture is `level: "expert"`, so expect `s.badge.level`
   to be `"expert"`. Check the fixture's level first and use the matching value.
 
-- [ ] **Step 2: Run them to see them fail**
+- [x] **Step 2: Run them to see them fail**
 
 Run: `npx jest src/achievements` — Expected: FAIL (type errors and wrong values).
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 `types.ts`: replace `import type { Tier } from "./tiers";` with
 `import type { Level } from "./levels";` and the `tier: Tier;` field with:
@@ -371,11 +371,11 @@ stores a level.
 
 `app/achievements/[id].tsx:91`: `LEVEL_NAME[badge.level]`.
 
-- [ ] **Step 4: Typecheck and test**
+- [x] **Step 4: Typecheck and test**
 
 Run: `npx tsc --noEmit -p . && npx jest` — Expected: both pass. `grep -rn "TIER_NAME\|tierOfLevel\|badge\.tier\|goalTier\|byTier" src app` prints nothing.
 
-- [ ] **Step 5: Commit** — `refactor(achievements): Give badges five levels instead of tiers`, body: levels named like the exercise filter; old tiers stored on goals map to levels on read; the current card draws each level with an old tier's look until the new card lands. `Changelog: Refactor`
+- [x] **Step 5: Commit** — `refactor(achievements): Give badges five levels instead of tiers`, body: levels named like the exercise filter; old tiers stored on goals map to levels on read; the current card draws each level with an old tier's look until the new card lands. `Changelog: Refactor`
 
 ---
 
@@ -385,7 +385,7 @@ Run: `npx tsc --noEmit -p . && npx jest` — Expected: both pass. `grep -rn "TIE
 - Modify: `src/achievements/types.ts` (add `ladder`), `src/achievements/catalogue.ts` (`skillBadges`), `src/achievements/evaluate.ts:163-180`
 - Test: `src/achievements/__tests__/catalogue.test.ts`, `src/achievements/__tests__/evaluate.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 In `catalogue.test.ts`, replace the "every ladder goal" test with:
 
@@ -428,9 +428,9 @@ is `tuck` → `adv` → `fl` (`evaluate.test.ts:36-46`). A locked step's progres
 below it on its own ladder, so with only `tuck` logged, `skill-adv` has progress `1/2` and label
 "Tuck lever". Today's code gives 0 and "Not started", so the test fails first.
 
-- [ ] **Step 2: Run them to see them fail** — `npx jest src/achievements` — FAIL.
+- [x] **Step 2: Run them to see them fail** — `npx jest src/achievements` — FAIL.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 `types.ts`, on `Badge`:
 
@@ -487,9 +487,9 @@ const steps = ladder ? ladder.steps.slice(0, badge.ladder!.step - 1) : [];
 
 The rest of the case is unchanged.
 
-- [ ] **Step 4: Typecheck and test** — `npx tsc --noEmit -p . && npx jest` — PASS.
+- [x] **Step 4: Typecheck and test** — `npx tsc --noEmit -p . && npx jest` — PASS.
 
-- [ ] **Step 5: Check the real library**
+- [x] **Step 5: Check the real library**
 
 Add a test to `src/db/seed/__tests__/levels.test.ts` that builds the catalogue from the library and
 counts the skill badges:
@@ -507,7 +507,7 @@ it("makes 78 skill badges from the library", () => {
 works when the test runs in Jest's module system. If it needs a DB mock, mirror how
 `catalogue.test.ts` builds exercises.
 
-- [ ] **Step 6: Commit** — `feat(achievements): Make every skill ladder step a badge`, body: 78 skill badges instead of 25; each sits on its first ladder, grouped so the grid shows a ladder's unlocked steps and the next. `Changelog: Feature`
+- [x] **Step 6: Commit** — `feat(achievements): Make every skill ladder step a badge`, body: 78 skill badges instead of 25; each sits on its first ladder, grouped so the grid shows a ladder's unlocked steps and the next. `Changelog: Feature`
 
 ---
 
@@ -517,7 +517,7 @@ works when the test runs in Jest's module system. If it needs a DB mock, mirror 
 - Modify: `src/achievements/grid.ts` (add `levelOrdinal`), `app/achievements/[id].tsx`
 - Test: `src/achievements/__tests__/grid.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 describe("levelOrdinal", () => {
@@ -537,9 +537,9 @@ describe("levelOrdinal", () => {
 
 Use or extend the file's existing state fixture helper, adjusting the call to its signature.
 
-- [ ] **Step 2: Run it to see it fail** — FAIL.
+- [x] **Step 2: Run it to see it fail** — FAIL.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```ts
 /** "Your 3rd Advanced badge" (spec 5): its place among unlocked badges of its level; null while locked. */
@@ -562,22 +562,22 @@ export const levelOrdinal = (states: BadgeState[], s: BadgeState) =>
   `const goal = data.exercises.find(e => e.id === badge.ladder?.goalId); const ladder = goal ? laddersFor(goal, data.exercises).find(l => l.goal.id === goal.id) : undefined;`
 - Don't touch the `PROTOTYPE` lines.
 
-- [ ] **Step 4: Typecheck and test** — `npx tsc --noEmit -p . && npx jest` — PASS.
+- [x] **Step 4: Typecheck and test** — `npx tsc --noEmit -p . && npx jest` — PASS.
 
-- [ ] **Step 5: Check on the phone**
+- [x] **Step 5: Check on the phone**
 
 With the dev server running, open
 `project-impulse-dev://achievements/skill-<Pull-up id from LIB.pullUp>` and the page of one step,
 such as Dead hang. Confirm the level name, the ordinal line, the step line and the full ladder
 list. Before driving the phone over adb, ask the user whether the phone is free.
 
-- [ ] **Step 6: Commit** — `feat(achievements): Show level place and ladder step on badges`, `Changelog: Feature`
+- [x] **Step 6: Commit** — `feat(achievements): Show level place and ladder step on badges`, `Changelog: Feature`
 
 ---
 
 ### Task 5: Docs
 
-- [ ] Mark plan 1 as built in the redesign spec's Build order and on the roadmap's achievements row
+- [x] Mark plan 1 as built in the redesign spec's Build order and on the roadmap's achievements row
   (`docs/superpowers/specs/2026-12-02-roadmap.md`). Tick this plan's tasks in
   `docs/superpowers/plans/2026-12-18-achievements-redesign-1-levels.md.tasks.json`.
-- [ ] Commit: `docs(achievements): Mark levels and catalogue as built`, `Changelog: Docs`.
+- [x] Commit: `docs(achievements): Mark levels and catalogue as built`, `Changelog: Docs`.

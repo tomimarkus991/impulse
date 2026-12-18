@@ -207,7 +207,9 @@ no exercise has a null level.
 Three plans, each shippable on its own:
 
 1. **Levels and catalogue:** library levels (section 7), `Level` in place of `Tier`, the catalogue
-   (section 2), goal mapping, tests. The old card keeps working, showing the level name.
+   (section 2), goal mapping, tests. The old card keeps working, showing the level name. **Built
+   2026-12-18** (`feat/achievements-levels`, plan
+   `docs/superpowers/plans/2026-12-18-achievements-redesign-1-levels.md`).
 2. **The card:** materials, mark, glyphs, plate, edge light, Shiny, per-size rule; then delete the
    art and old effects (section 8).
 3. **Celebrating:** the finish page per level, the Expert flip, the Elite reveal, quiet badges on
