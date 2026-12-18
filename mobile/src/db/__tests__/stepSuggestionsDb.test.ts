@@ -2,8 +2,11 @@ import { describe, expect, it, jest } from "@jest/globals";
 import { eq } from "drizzle-orm";
 import { db } from "../../../app/_layout";
 import { applyAddedWeight, applyHarderStep, routineRowFor, stepNotYet } from "../stepSuggestions";
+import { addGroupToRoutines, createGroupFromRows } from "../exerciseGroups";
 import { loadHistory } from "../workoutSession";
 import {
+  exerciseGroupItemTable,
+  exerciseGroupTable,
   exercisesTable,
   presetsTable,
   templateItemsTable,
@@ -136,6 +139,50 @@ describe("progression suggestions in the db", () => {
     expect(applyHarderStep({ ...routine, exerciseId: "nope" }, "wall-hspu", "we-pike")).toBe(null);
     expect(cards("w1")[0].exerciseId).toBe("wall-hspu");
     expect(db.select().from(templateItemsTable).all()).toEqual(before);
+  });
+
+  describe("on a group row (spec 20)", () => {
+    const PULL = 2;
+    const groupRows = () =>
+      db
+        .select()
+        .from(templateItemsTable)
+        .all()
+        .filter(i => i.groupId != null)
+        .sort((a, b) => a.presetId - b.presetId);
+    const withGroup = () => {
+      reset();
+      db.delete(exerciseGroupItemTable).run();
+      db.delete(exerciseGroupTable).run();
+      db.insert(presetsTable).values({ id: PULL, title: "Pull", color: "#fff" }).onConflictDoNothing().run();
+      const groupId = createGroupFromRows("Dips block", ["dips"]);
+      addGroupToRoutines(groupId, [PULL]);
+      return groupId;
+    };
+    const dips = { presetId: PUSH, exerciseId: "dips", section: "main" };
+
+    it("Use on a harder step changes the group, so every routine with it moves up", () => {
+      const groupId = withGroup();
+      applyHarderStep(dips, "wall-hspu", "we-dips");
+      expect(groupRows().map(r => [r.presetId, r.exerciseId])).toEqual([
+        [PUSH, "wall-hspu"],
+        [PULL, "wall-hspu"],
+      ]);
+      expect(
+        db.select().from(exerciseGroupItemTable).where(eq(exerciseGroupItemTable.groupId, groupId)).all()
+          .map(i => i.exerciseId)
+      ).toEqual(["wall-hspu"]);
+      expect(cards("w1")[1].exerciseId).toBe("wall-hspu");
+    });
+
+    it("Use on add weight stays on this routine's row: kg is per routine", () => {
+      withGroup();
+      applyAddedWeight(dips, 5, "we-dips");
+      expect(groupRows().map(r => [r.presetId, r.loadKg])).toEqual([
+        [PUSH, 5],
+        [PULL, null],
+      ]);
+    });
   });
 
   it("loadHistory tells each entry's source", async () => {

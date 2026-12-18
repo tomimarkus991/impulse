@@ -1,6 +1,7 @@
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import { markDataChanged } from "../sync/upload";
+import { syncGroupsTx, updateRoutineRowTx } from "./exerciseGroups";
 import { templateItemsTable, workoutExercisesTable } from "./schema";
 import type { SelectTemplateItem } from "./types";
 import { changeStepTx } from "./workoutSession";
@@ -44,11 +45,8 @@ export const applyHarderStep = (
 ): string | null => {
   const id = db.transaction(tx => {
     const item = rowFor(tx, routine);
-    if (item)
-      tx.update(templateItemsTable)
-        .set({ exerciseId: to })
-        .where(eq(templateItemsTable.id, item.id))
-        .run();
+    // A group row's exercise is the group's (spec 20): every routine with the group moves up
+    if (item) syncGroupsTx(tx, [updateRoutineRowTx(tx, item.id, { exerciseId: to })]);
     if (workoutExerciseId) changeStepTx(tx, workoutExerciseId, to);
     return item?.id ?? null;
   });
@@ -67,11 +65,8 @@ export const applyAddedWeight = (
 ): string | null => {
   const id = db.transaction(tx => {
     const item = rowFor(tx, routine);
-    if (item)
-      tx.update(templateItemsTable)
-        .set({ loadKg: kg, setLoadsKg: null })
-        .where(eq(templateItemsTable.id, item.id))
-        .run();
+    // kg stays on this routine's row, a group row's too (spec 20)
+    if (item) updateRoutineRowTx(tx, item.id, { loadKg: kg, setLoadsKg: null });
     if (workoutExerciseId)
       tx.update(workoutExercisesTable)
         .set({ targetLoadKg: kg, targetSetLoadsKg: null })
