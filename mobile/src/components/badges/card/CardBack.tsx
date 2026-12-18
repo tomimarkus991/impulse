@@ -3,11 +3,11 @@ import React from "react";
 import { View } from "react-native";
 import { LEVEL_NAME, type Level } from "../../../achievements/levels";
 import { P } from "../../P";
+import { RADIUS as CARD_RADIUS, RATIO } from "../BadgeCard";
 import { useCardMotion } from "../effects/useCardMotion";
 import { EdgeLight } from "./layers";
 
-const RATIO = 1434 / 1024;
-const RADIUS = 22;
+const RADIUS = CARD_RADIUS.large;
 
 /**
  * A large card face down: a dark slab, the Expert or Elite edge light running, the white rim and

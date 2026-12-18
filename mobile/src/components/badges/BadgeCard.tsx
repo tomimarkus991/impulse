@@ -12,8 +12,10 @@ import { Plate } from "./card/Plate";
 import { useCardMotion } from "./effects/useCardMotion";
 
 export type BadgeSize = "thumb" | "grid" | "large";
-const RATIO = 1434 / 1024;
-const RADIUS: Record<BadgeSize, number> = { thumb: 6, grid: 14, large: 22 };
+/** A card's height over its width. */
+export const RATIO = 1434 / 1024;
+/** Corner radius per size. */
+export const RADIUS: Record<BadgeSize, number> = { thumb: 6, grid: 14, large: 22 };
 const LOCKED_INK = "#8e8e93";
 
 /** The star a Shiny thumb shows in its corner (larger cards put it on the plate). */
