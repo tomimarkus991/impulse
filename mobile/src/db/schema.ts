@@ -103,6 +103,35 @@ export const templateItemsTable = sqliteTable("template_item", {
   // Time only: targetMin/targetMax are seconds per set (per side), whatever the exercise's kind.
   // Set by the warm-up timer on Warm-up rows; see workout/timedRows
   timed: int({ mode: "boolean" }).notNull().default(false),
+  // The exercise group (spec 20) this row is a synced copy of; null for a plain row. The group's
+  // rows sit next to each other in its order; see db/exerciseGroups
+  groupId: text(),
+  // The group row this row copies, so a sync keeps the row's kg and bands after a reorder
+  groupItemId: text(),
+});
+
+/** A set of exercises kept together and added to routines as one block (spec 20). */
+export const exerciseGroupTable = sqliteTable("exercise_group", {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  section: text().notNull().default("accessory"), // warmup | main | accessory
+  createdAt: text().notNull(),
+});
+
+/** A group's exercise: the planning fields of a template_item, without kg, bands or hint stamps. */
+export const exerciseGroupItemTable = sqliteTable("exercise_group_item", {
+  id: text().primaryKey(),
+  groupId: text().notNull(),
+  exerciseId: text().notNull(),
+  position: int().notNull(),
+  sets: int().notNull(),
+  targetMin: int(),
+  targetMax: int(),
+  restSec: int(),
+  note: text(),
+  // A letter shared within the group; each routine's copy gets a letter free in that routine
+  supersetGroup: text(),
+  timed: int({ mode: "boolean" }).notNull().default(false),
 });
 
 export const workoutsTable = sqliteTable("workout", {

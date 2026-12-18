@@ -7,12 +7,17 @@ import { presetsTable, templateItemsTable, workoutsTable } from "./schema";
 import type { RoutineSetup } from "../workout/addSetup";
 import type { SelectTemplateItem } from "./types";
 
-/** The change stamps are optional: the trigger and the target hint keep them (see workout/targetHint) */
+/**
+ * The change stamps are optional: the trigger and the target hint keep them (see
+ * workout/targetHint). So are the group links: only db/exerciseGroups sets them
+ */
 export type TemplateItemInput = Omit<
   SelectTemplateItem,
-  "id" | "targetChangedAt" | "targetHintSeenAt"
+  "id" | "targetChangedAt" | "targetHintSeenAt" | "groupId" | "groupItemId"
 > &
-  Partial<Pick<SelectTemplateItem, "targetChangedAt" | "targetHintSeenAt">>;
+  Partial<
+    Pick<SelectTemplateItem, "targetChangedAt" | "targetHintSeenAt" | "groupId" | "groupItemId">
+  >;
 
 export const loadTemplate = (presetId: number) =>
   db

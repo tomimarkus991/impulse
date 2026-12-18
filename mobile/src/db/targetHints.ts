@@ -1,6 +1,13 @@
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import { markDataChanged } from "../sync/upload";
+import {
+  restoreGroupSnapshotTx,
+  snapshotGroupTx,
+  syncGroupsTx,
+  updateRoutineRowTx,
+  type GroupSnapshot,
+} from "./exerciseGroups";
 import { targetHint, type TargetHint } from "../workout/targetHint";
 import { rowKind } from "../workout/timedRows";
 import type { SelectTemplateItem, SelectWorkoutExercise } from "./types";
@@ -74,12 +81,16 @@ export const keepTargetHint = (itemId: string, hint: TargetHint) => {
   markDataChanged();
 };
 
-/** "Use 20" in the routine editor: the item takes the other routine's target (and a new stamp). */
+/**
+ * "Use 20" in the routine editor: the item takes the other routine's target (and a new stamp). A
+ * group row's target is the group's: every routine with the group takes it.
+ */
 export const applyTargetInRoutine = (itemId: string, hint: TargetHint) => {
-  db.update(templateItemsTable)
-    .set({ targetMin: hint.targetMin, targetMax: hint.targetMax })
-    .where(eq(templateItemsTable.id, itemId))
-    .run();
+  db.transaction(tx =>
+    syncGroupsTx(tx, [
+      updateRoutineRowTx(tx, itemId, { targetMin: hint.targetMin, targetMax: hint.targetMax }),
+    ])
+  );
   markDataChanged();
 };
 
@@ -87,6 +98,8 @@ export const applyTargetInRoutine = (itemId: string, hint: TargetHint) => {
 export type UsedTarget = {
   item: SelectTemplateItem;
   we: Pick<SelectWorkoutExercise, "id" | "targetMin" | "targetMax" | "plannedDrafts">;
+  /** A group row's group, every routine's copy included, as it was */
+  group?: GroupSnapshot;
 };
 
 /**
@@ -107,16 +120,18 @@ export const applyTargetInWorkout = (
       .where(eq(templateItemsTable.id, itemId))
       .get();
     if (!item) return null;
+    const group = item.groupId ? snapshotGroupTx(tx, item.groupId) : undefined;
     tx.update(workoutExercisesTable)
       .set({ targetMin: hint.targetMin, targetMax: hint.targetMax, plannedDrafts })
       .where(eq(workoutExercisesTable.id, we.id))
       .run();
-    tx.update(templateItemsTable)
-      .set({ targetMin: hint.targetMin, targetMax: hint.targetMax })
-      .where(eq(templateItemsTable.id, itemId))
-      .run();
+    // A group row's target is the group's, in every routine
+    syncGroupsTx(tx, [
+      updateRoutineRowTx(tx, itemId, { targetMin: hint.targetMin, targetMax: hint.targetMax }),
+    ]);
     markDataChanged();
     return {
+      ...(group ? { group } : {}),
       item,
       we: {
         id: we.id,
@@ -127,9 +142,13 @@ export const applyTargetInWorkout = (
     };
   });
 
-/** Undo for "Use 20": both rows as they were, the item's old change stamp included. */
-export const undoUsedTarget = ({ item, we }: UsedTarget) => {
+/**
+ * Undo for "Use 20": both rows as they were, the item's old change stamp included, and a group
+ * row's group in every routine.
+ */
+export const undoUsedTarget = ({ item, we, group }: UsedTarget) => {
   db.transaction(tx => {
+    if (group) restoreGroupSnapshotTx(tx, group);
     const { id, ...weRest } = we;
     tx.update(workoutExercisesTable).set(weRest).where(eq(workoutExercisesTable.id, id)).run();
     const { id: itemId, ...itemRest } = item;

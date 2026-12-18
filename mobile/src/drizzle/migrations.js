@@ -67,6 +67,7 @@ import m0062 from './0062_event_busy.sql';
 import m0063 from './0063_pause_resume.sql';
 import m0064 from './0064_measurements.sql';
 import m0065 from './0065_measure_history.sql';
+import m0068 from './0068_exercise_groups.sql';
 
   export default {
     journal,
@@ -136,7 +137,8 @@ m0061,
 m0062,
 m0063,
 m0064,
-m0065
+m0065,
+m0068
     }
   }
   

@@ -35,6 +35,8 @@ describe("planFromTemplate", () => {
           targetChangedAt: null,
           targetHintSeenAt: null,
           timed: false,
+          groupId: null,
+          groupItemId: null,
         },
         {
           id: "t2",
@@ -54,6 +56,8 @@ describe("planFromTemplate", () => {
           targetChangedAt: null,
           targetHintSeenAt: null,
           timed: false,
+          groupId: null,
+          groupItemId: null,
         },
       ],
       new Map([["pull", "last time: slow negatives"]]),
@@ -130,6 +134,8 @@ describe("planFromTemplate timed", () => {
       targetChangedAt: null,
       targetHintSeenAt: null,
       timed: true,
+      groupId: null,
+      groupItemId: null,
     };
     const [we] = planFromTemplate("w1", [item], new Map(), () => "we1");
     expect(we).toMatchObject({ timed: true, targetMin: 60, targetMax: 60 });

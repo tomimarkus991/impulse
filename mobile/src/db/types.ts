@@ -2,6 +2,8 @@ import {
   bodyLogTable,
   equipmentTable,
   eventsTable,
+  exerciseGroupItemTable,
+  exerciseGroupTable,
   exercisesTable,
   goalTable,
   guardrailActionTable,
@@ -26,6 +28,8 @@ export type CreatePreset = typeof presetsTable.$inferInsert;
 export type SelectEquipment = typeof equipmentTable.$inferSelect;
 export type SelectExercise = typeof exercisesTable.$inferSelect;
 export type SelectTemplateItem = typeof templateItemsTable.$inferSelect;
+export type SelectExerciseGroup = typeof exerciseGroupTable.$inferSelect;
+export type SelectExerciseGroupItem = typeof exerciseGroupItemTable.$inferSelect;
 export type SelectPain = typeof painTable.$inferSelect;
 export type SelectBodyLog = typeof bodyLogTable.$inferSelect;
 export type SelectWeighIn = typeof weighInTable.$inferSelect;
