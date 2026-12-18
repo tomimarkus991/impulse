@@ -1,6 +1,6 @@
 import type { Level } from "./levels";
 
-/** The 10 rarity tiers, lowest first (spec 1). Shiny is a variant, not a tier. */
+/** The 10 old rarity tiers, lowest first; until the new card they only set its look (LEVEL_LOOK). */
 export const TIERS = [
   "chalk",
   "grip",

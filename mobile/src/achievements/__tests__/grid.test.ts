@@ -113,4 +113,9 @@ describe("levelOrdinal", () => {
     expect(levelOrdinal(all, all[2])).toBe(2);
     expect(levelOrdinal(all, all[3])).toBeNull();
   });
+  it("counts badges from the same workout in catalogue order", () => {
+    const s = (id: string) => st(id, "2026-01-01", 1, { level: "beginner" as Level });
+    const all = [s("a"), s("b"), s("c")];
+    expect(all.map(x => levelOrdinal(all, x))).toEqual([1, 2, 3]);
+  });
 });

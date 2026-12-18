@@ -170,7 +170,7 @@ export const goalRule = (g: GoalSpec, exercise: string) => {
   }
 };
 
-/** Spec 3.5: one strength badge per goal whose exercise still exists. */
+/** Spec 2.5: one strength badge per goal whose exercise still exists. */
 export const goalBadges = (goals: SelectGoal[], exercises: SelectExercise[]): Badge[] => {
   const byId = new Map(exercises.map(e => [e.id, e]));
   return goals.flatMap(goal => {

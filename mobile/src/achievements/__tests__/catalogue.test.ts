@@ -72,6 +72,22 @@ describe("buildCatalogue", () => {
     expect(skills.filter(s => s.id === "skill-p")).toHaveLength(1);
     expect(skills.find(s => s.id === "skill-p")!.group).toBe("ladder-h");
   });
+  it("keeps a goal that is also a step of a harder ladder on its own ladder", () => {
+    const oafl = ex({ id: "o", name: "One-arm front lever" });
+    const fl = ex({
+      id: "f",
+      name: "Front lever",
+      progressions: JSON.stringify([{ of: "o", step: 2 }]),
+    });
+    const tuck = ex({
+      id: "t",
+      name: "Tuck",
+      progressions: JSON.stringify([{ of: "f", step: 1 }]),
+    });
+    const skills = buildCatalogue([oafl, fl, tuck]).filter(x => x.kind === "skill");
+    expect(skills.filter(s => s.id === "skill-f").map(s => s.group)).toEqual(["ladder-f"]);
+    expect(skills.filter(s => s.group === "ladder-o").map(s => s.id)).toEqual(["skill-o"]);
+  });
   it("gives an exercise with no level the Beginner level", () => {
     const goal = ex({ id: "g", name: "Goal" });
     const step = ex({

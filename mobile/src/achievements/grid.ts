@@ -62,11 +62,18 @@ export const kindCards = (states: BadgeState[], kind: BadgeKind) => {
   return [...groupStates(visible(all.filter(s => !isGoal(s)))), ...groupStates(all.filter(isGoal))];
 };
 
-/** "Your 3rd Advanced badge" (spec 5): its place among unlocked badges of its level; null while locked. */
-export const levelOrdinal = (states: BadgeState[], s: BadgeState) =>
-  s.unlockedAt == null
-    ? null
-    : states.filter(
-        x =>
-          x.badge.level === s.badge.level && x.unlockedAt != null && x.unlockedAt <= s.unlockedAt!
-      ).length;
+/**
+ * "Your 3rd Advanced badge" (spec 5): its place among unlocked badges of its level; null while
+ * locked. Badges from the same workout share a time, so those count in catalogue order.
+ */
+export const levelOrdinal = (states: BadgeState[], s: BadgeState) => {
+  const at = s.unlockedAt;
+  if (at == null) return null;
+  const mine = states.indexOf(s);
+  return states.filter(
+    (x, i) =>
+      x.badge.level === s.badge.level &&
+      x.unlockedAt != null &&
+      (x.unlockedAt < at || (x.unlockedAt === at && i <= mine))
+  ).length;
+};
