@@ -78,6 +78,7 @@ import {
 import { routineCounts } from "../../workout/guardrails/storeHelpers";
 import { GuardrailLine } from "../guardrails/GuardrailLine";
 import { P } from "../P";
+import { GREEN, trendStyle } from "../ui/trend";
 import { TimeStepper } from "./TimeStepper";
 import { StepStrip, type StepStripData } from "./StepStrip";
 import { Lip } from "../ui/Lip";
@@ -150,7 +151,6 @@ export type CardHandlers = {
   onActivityEnd: (we: SessionExercise) => void;
 };
 
-const GREEN = "#30D158";
 const GOAL_BLUE = "#64D2FF";
 /** As wide as the grey ✓ button (an icon-only pillSm is square, 36), so the tag button lines up */
 const CHECK_SLOT = 36;
@@ -160,13 +160,6 @@ const MISSED_ORANGE = "#FF9F0A";
 /** The current superset round's heading */
 const ROUND_BLUE = "#0A84FF";
 
-// A logged number against last time: green better, orange a reps-for-kg trade, red worse
-const TREND_COLOR: Record<Trend, string> = {
-  better: GREEN,
-  traded: "#FF9F0A",
-  worse: "#FF453A",
-};
-const trendStyle = (t: Trend | null | undefined) => (t ? { color: TREND_COLOR[t] } : undefined);
 
 /** " · +10 kg" → the text around the first kg, so the kg alone can be coloured. */
 const splitKg = (text: string) => {
