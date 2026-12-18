@@ -644,6 +644,7 @@ export const TemplateItemCard = ({
   prep = false,
   targetHint,
   groupRow = false,
+  planningOnly = false,
 }: {
   item: SelectTemplateItem;
   exercise: SelectExercise | undefined;
@@ -677,6 +678,11 @@ export const TemplateItemCard = ({
    * removed copy would come back at the next sync, so it hides the section tabs and Remove
    */
   groupRow?: boolean;
+  /**
+   * A group's own row on its page (spec 20): only what the group plans. kg and bands stay per
+   * routine, the section belongs to the group, and Copy to… and Remove have no routine to act in
+   */
+  planningOnly?: boolean;
 }) => {
   const kind = (exercise?.kind ?? "reps") as ExerciseKind;
   const unit =
@@ -812,7 +818,7 @@ export const TemplateItemCard = ({
         </View>
         {open && (
           <View className="gap-4 px-4 pb-4">
-            {!groupRow && (
+            {!groupRow && !planningOnly && (
               <SlidingTabs
                 tone="primary"
                 options={optionsOf(SECTION_LABEL)}
@@ -824,7 +830,7 @@ export const TemplateItemCard = ({
               />
             )}
             <SetsRepsFields item={item} kind={kind} unit={unit} onChange={onChange} />
-            {!distance && (
+            {!distance && !planningOnly && (
               <LoadFields
                 item={item}
                 loadStyle={loadStyle}
@@ -845,24 +851,26 @@ export const TemplateItemCard = ({
               />
             </CardSection>
             {/* Done sits in the header, which stays pinned while the card is open */}
-            <View className="flex-row gap-2">
-              {!groupRow && (
+            {!planningOnly && (
+              <View className="flex-row gap-2">
+                {!groupRow && (
+                  <RealButton
+                    variant="danger"
+                    size="pillSm"
+                    icon="trash"
+                    title="Remove"
+                    onPress={onRemove}
+                  />
+                )}
                 <RealButton
-                  variant="danger"
+                  variant="neutral"
                   size="pillSm"
-                  icon="trash"
-                  title="Remove"
-                  onPress={onRemove}
+                  icon="copy"
+                  title="Copy to…"
+                  onPress={onCopy}
                 />
-              )}
-              <RealButton
-                variant="neutral"
-                size="pillSm"
-                icon="copy"
-                title="Copy to…"
-                onPress={onCopy}
-              />
-            </View>
+              </View>
+            )}
           </View>
         )}
       </View>
