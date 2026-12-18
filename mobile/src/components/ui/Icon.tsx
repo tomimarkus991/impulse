@@ -420,6 +420,18 @@ const OBJECTS = {
       </G>
     ),
   },
+  /** A 2×2 grid of rounded squares: an exercise group (spec 20) */
+  group: {
+    tones: [...PURPLE],
+    draw: ({ a, b }) => (
+      <G>
+        <Rect x={5} y={5} width={9.5} height={9.5} rx={3} fill={a} />
+        <Rect x={17.5} y={5} width={9.5} height={9.5} rx={3} fill={b} />
+        <Rect x={5} y={17.5} width={9.5} height={9.5} rx={3} fill={b} />
+        <Rect x={17.5} y={17.5} width={9.5} height={9.5} rx={3} fill={a} />
+      </G>
+    ),
+  },
   unlink: {
     tones: [...BLUE],
     draw: ({ a, b }) => (
