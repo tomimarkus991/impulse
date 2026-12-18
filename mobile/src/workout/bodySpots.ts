@@ -1,5 +1,5 @@
 import { subDays } from "date-fns";
-import { CAUSE_LABEL, LASTED_LABEL, type Cause, type Lasted } from "./bodyLog";
+import { CAUSE_LABEL, lastedLine, type Cause } from "./bodyLog";
 import { spotKey, ymd } from "./guardrails/history";
 import { cap, spotLabel } from "./guardrails/pain";
 import type { PainSpot } from "./setTags";
@@ -18,6 +18,8 @@ export type BodyRow = {
   logId: string | null;
   logStatus: string | null;
   logLasted: string | null;
+  /** The day the log went, when it's gone */
+  logGoneOn: string | null;
   cause: string | null;
   workoutId: string | null;
   workoutTitle: string | null;
@@ -103,8 +105,7 @@ export const chartStart = (points: SpotPoint[], now: Date) => {
 
 const logSub = (r: BodyRow) => {
   if (r.logStatus === "ongoing") return "Still there";
-  const lasted = LASTED_LABEL[r.logLasted as Lasted];
-  return lasted ? `Lasted ${lasted.toLowerCase()}` : "Gone";
+  return lastedLine(r.logLasted, r.date, r.logGoneOn) ?? "Gone";
 };
 
 const logLine = (r: BodyRow) => {

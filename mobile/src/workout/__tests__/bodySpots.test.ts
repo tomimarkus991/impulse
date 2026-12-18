@@ -24,6 +24,7 @@ const row = (extra: Partial<BodyRow> = {}): BodyRow => ({
   logId: null,
   logStatus: null,
   logLasted: null,
+  logGoneOn: null,
   cause: null,
   workoutId: null,
   workoutTitle: null,
@@ -146,6 +147,7 @@ describe("spotLogs", () => {
       log({ date: "2026-12-09", score: 5, cause: "joint_crack", logStatus: "ongoing" }),
       log({ date: "2026-12-06", logId: "l2", cause: "slept", logLasted: "hours" }),
       log({ date: "2026-12-07", logId: "l3", reason: "off", score: 0 }),
+      log({ date: "2026-12-02", logId: "l4", logLasted: "days", logGoneOn: "2026-12-05" }),
       set({ date: "2026-12-01", workoutId: "w2", workoutTitle: null }),
       neck({ date: "2026-12-08" }),
     ];
@@ -154,6 +156,7 @@ describe("spotLogs", () => {
       { date: "2026-12-07", score: 0, line: "Feels off", sub: "Gone", logId: "l3" },
       { date: "2026-12-06", score: 3, line: "Slept wrong", sub: "Lasted hours", logId: "l2" },
       { date: "2026-12-04", score: 3, line: "Pull workout", sub: null, logId: null },
+      { date: "2026-12-02", score: 3, line: "Logged pain", sub: "Lasted 3 days", logId: "l4" },
       { date: "2026-12-01", score: 3, line: "Workout", sub: null, logId: null },
     ]);
   });

@@ -19,6 +19,7 @@ const row = (extra: Partial<BodyRow> = {}): BodyRow => ({
   logId: null,
   logStatus: null,
   logLasted: null,
+  logGoneOn: null,
   cause: null,
   workoutId: null,
   workoutTitle: null,

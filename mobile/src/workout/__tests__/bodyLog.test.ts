@@ -119,6 +119,16 @@ describe("logLines", () => {
     const gone = { ...log, status: "gone", lasted: "hours" };
     expect(logLines(gone, [neck], new Date(2026, 11, 10, 12)).sub).toBe("Lasted hours · gone");
   });
+  it("counts the days from the day it went", () => {
+    const gone = { ...log, status: "gone", lasted: "days", goneOn: "2026-12-19" };
+    expect(logLines(gone, [neck], new Date(2026, 11, 20, 12)).sub).toBe("Lasted 10 days · gone");
+    const day = { ...gone, lasted: "day", goneOn: "2026-12-10" };
+    expect(logLines(day, [neck], new Date(2026, 11, 20, 12)).sub).toBe("Lasted a day · gone");
+    // Gone before it went down to the day, or picked with no day: the label
+    expect(logLines({ ...gone, goneOn: null }, [neck], new Date(2026, 11, 20)).sub).toBe(
+      "Lasted days · gone"
+    );
+  });
   it("has no scores for feels off, and a date for older logs", () => {
     const off = { ...log, kind: "off", cause: null };
     expect(logLines(off, [{ ...neck, score: 0 }], new Date(2026, 11, 20, 12))).toEqual({

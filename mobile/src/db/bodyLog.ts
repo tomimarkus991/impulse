@@ -259,6 +259,7 @@ export const loadBodyRows = async (from: string): Promise<BodyRow[]> => {
       logId: painTable.logId,
       logStatus: bodyLogTable.status,
       logLasted: bodyLogTable.lasted,
+      logGoneOn: bodyLogTable.goneOn,
       cause: bodyLogTable.cause,
       workoutId: painTable.workoutId,
       workoutTitle: presetsTable.title,

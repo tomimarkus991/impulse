@@ -154,6 +154,19 @@ export const goneUpdate = (lasted: Lasted | null, now: Date) => ({
   goneOn: ymd(now),
 });
 
+/**
+ * "Lasted 10 days" once a log that took a day or more knows the day it went (`goneOn`), else its
+ * label, "Lasted hours"; null when it has no duration
+ */
+export const lastedLine = (lasted: string | null, date: string, goneOn: string | null) => {
+  const label = LASTED_LABEL[lasted as Lasted];
+  if (!label) return null;
+  const days = goneOn ? differenceInCalendarDays(fromYmd(goneOn), fromYmd(date)) : 0;
+  if ((lasted === "day" || lasted === "days") && days >= 1)
+    return days === 1 ? "Lasted a day" : `Lasted ${days} days`;
+  return `Lasted ${label.toLowerCase()}`;
+};
+
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 type LogLines = { icon: IconName; title: string; sub: string };
@@ -184,11 +197,7 @@ export const logLines = (log: SelectBodyLog, spots: PainEntry[], now: Date): Log
   const cause = log.cause ? ` · ${CAUSE_LABEL[log.cause as Cause] ?? log.cause}` : "";
   const days = differenceInCalendarDays(now, fromYmd(log.date));
   const since = days <= 0 ? "today" : days === 1 ? "yesterday" : format(fromYmd(log.date), "d MMM");
-  const sub =
-    log.status === "gone"
-      ? log.lasted
-        ? `Lasted ${LASTED_LABEL[log.lasted as Lasted].toLowerCase()} · gone`
-        : "Gone"
-      : `Since ${since}`;
+  const lasted = lastedLine(log.lasted, log.date, log.goneOn);
+  const sub = log.status !== "gone" ? `Since ${since}` : lasted ? `${lasted} · gone` : "Gone";
   return { icon: unwell ? "unwell" : off ? "off" : "pain", title: `${names}${cause}`, sub };
 };
