@@ -470,6 +470,13 @@
       "when": 1797513355083,
       "tag": "0066_left_right_check",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "6",
+      "when": 1797513355084,
+      "tag": "0067_step_seen",
+      "breakpoints": true
     }
   ]
 }

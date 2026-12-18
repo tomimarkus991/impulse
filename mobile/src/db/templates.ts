@@ -10,9 +10,9 @@ import type { SelectTemplateItem } from "./types";
 /** The change stamps are optional: the trigger and the target hint keep them (see workout/targetHint) */
 export type TemplateItemInput = Omit<
   SelectTemplateItem,
-  "id" | "targetChangedAt" | "targetHintSeenAt"
+  "id" | "targetChangedAt" | "targetHintSeenAt" | "stepSeenAt"
 > &
-  Partial<Pick<SelectTemplateItem, "targetChangedAt" | "targetHintSeenAt">>;
+  Partial<Pick<SelectTemplateItem, "targetChangedAt" | "targetHintSeenAt" | "stepSeenAt">>;
 
 export const loadTemplate = (presetId: number) =>
   db

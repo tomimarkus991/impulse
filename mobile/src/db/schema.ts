@@ -100,6 +100,9 @@ export const templateItemsTable = sqliteTable("template_item", {
   targetChangedAt: text(),
   // The other routine's targetChangedAt that "Keep" dismissed, so its hint stays away until it changes again
   targetHintSeenAt: text(),
+  // "Not yet" on a progression suggestion: the newest qualifying workout's start (ISO) then; it shows
+  // again after 2 newer ones. See workout/progression stepSuggestion
+  stepSeenAt: text(),
   // Time only: targetMin/targetMax are seconds per set (per side), whatever the exercise's kind.
   // Set by the warm-up timer on Warm-up rows; see workout/timedRows
   timed: int({ mode: "boolean" }).notNull().default(false),

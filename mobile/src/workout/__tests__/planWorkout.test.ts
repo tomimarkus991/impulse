@@ -34,6 +34,7 @@ describe("planFromTemplate", () => {
           bands: null,
           targetChangedAt: null,
           targetHintSeenAt: null,
+          stepSeenAt: null,
           timed: false,
         },
         {
@@ -53,6 +54,7 @@ describe("planFromTemplate", () => {
           bands: null,
           targetChangedAt: null,
           targetHintSeenAt: null,
+          stepSeenAt: null,
           timed: false,
         },
       ],
@@ -129,6 +131,7 @@ describe("planFromTemplate timed", () => {
       bands: null,
       targetChangedAt: null,
       targetHintSeenAt: null,
+      stepSeenAt: null,
       timed: true,
     };
     const [we] = planFromTemplate("w1", [item], new Map(), () => "we1");
