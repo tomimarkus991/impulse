@@ -98,7 +98,10 @@
   },
   "Handstand push-up": {
     "definition": "Lowering your head toward the floor and pushing back up while in a handstand.",
-    "variants": []
+    "variants": [
+      "HSPU"
+    ],
+    "exercise": "0d1419cc-b9d2-413d-bbfe-3e9908a17a8f"
   },
   "Hip extension": {
     "definition": "Straightening the hips so body and thighs form a line.",

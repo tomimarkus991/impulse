@@ -79,19 +79,30 @@
       ]
     },
     "instructions": [
-      "Grab the pull-up bar with the palms facing your torso and a grip closer than the shoulder width.",
-      "As you have both arms extended in front of you holding the bar at the chosen grip width, keep your torso as straight as possible while creating a curvature on your lower back and sticking your chest out. This is your starting position. Tip: Keeping the torso as straight as possible maximizes biceps stimulation while minimizing back involvement.",
-      "As you breathe out, pull your torso up until your head is around the level of the pull-up bar. Concentrate on using the biceps muscles in order to perform the movement. Keep the elbows close to your body. Tip: The upper torso should remain stationary as it moves through space and only the arms should move. The forearms should do no other work other than hold the bar.",
-      "After a second of squeezing the biceps in the contracted position, slowly lower your torso back to the starting position; when your arms are fully extended. Breathe in as you perform this portion of the movement.",
-      "Repeat this motion for the prescribed amount of repetitions."
+      "Hang from the pull-up bar with straight arms, palms facing you and hands about shoulder width apart.",
+      "Pull your shoulders down, away from your ears, and engage your core so your legs stay still.",
+      "Pull until your chin is over the bar, elbows travelling down close to your ribs.",
+      "Lower slowly until your arms are straight again, then start the next rep from a still hang."
     ],
     "equipment": "body only",
     "level": "intermediate",
     "source": "free-exercise-db:Chin-Up",
     "batch": 1,
     "priority": 1,
-    "checked": false,
-    "calisthenics": true
+    "checked": true,
+    "calisthenics": true,
+    "mistakes": [
+      "Swinging the legs to get up instead of pulling with the arms and back",
+      "Stopping with the chin below the bar instead of clearly above it",
+      "Dropping down fast instead of lowering slowly",
+      "Leaning the head back to reach the bar instead of pulling the body higher",
+      "Stopping short of straight arms at the bottom"
+    ],
+    "benefits": [
+      "Builds the biceps and back together",
+      "Usually a little easier than the pull-up, so a good first full pull",
+      "Strengthens the grip and the forearms"
+    ]
   },
   {
     "id": "53367f45-dbb7-40a7-b5df-ef20e956c27c",
@@ -169,19 +180,36 @@
         "forearms"
       ]
     },
-    "instructions": [],
+    "instructions": [
+      "Learn the pull-up top hold first.",
+      "Stand on a box or bench under the pull-up bar and grip it overhand at shoulder width.",
+      "Jump or step up until your chin is over the bar, elbows bent and close to your sides.",
+      "Take your feet off the box and lower yourself as slowly as you can, aiming for 3 to 5 seconds.",
+      "At straight arms, put your feet back on the box and climb up for the next rep."
+    ],
     "equipment": "body only",
     "level": "intermediate",
     "source": null,
     "batch": 1,
     "priority": 1,
-    "checked": false,
+    "checked": true,
     "calisthenics": true,
     "progressions": [
       {
         "of": "9b41d6e8-b97a-4ce0-8553-d35f21b20e7e",
         "step": 6
       }
+    ],
+    "mistakes": [
+      "Dropping down fast in the last half instead of lowering slowly the whole way",
+      "Letting the shoulders shoot up to the ears at the bottom instead of keeping them pulled down",
+      "Swinging the legs instead of keeping the body still",
+      "Doing so many reps that each one gets fast and sloppy"
+    ],
+    "benefits": [
+      "Builds pull-up strength before you can do a full one",
+      "Trains the back and biceps through the whole range",
+      "Teaches control on the way down, which every pull-up needs"
     ]
   },
   {
@@ -288,14 +316,31 @@
         "abs"
       ]
     },
-    "instructions": [],
+    "instructions": [
+      "Learn the Australian pull-up first.",
+      "Set a bar at about hip height and put a box or bench in front of it, with its top about level with the bar.",
+      "Lie face up under the bar and grip it overhand at shoulder width. Put your heels on the box and lift your hips so your body is straight.",
+      "Pull until your belly, just below the chest, touches the bar, elbows going back past your sides.",
+      "Lower slowly to straight arms, keeping the body straight, and repeat."
+    ],
     "equipment": "body only",
     "level": "intermediate",
     "source": null,
     "batch": 1,
     "priority": 1,
-    "checked": false,
-    "calisthenics": true
+    "checked": true,
+    "calisthenics": true,
+    "mistakes": [
+      "Stopping with the bar at the chest instead of pulling it all the way to the belly",
+      "Letting the hips sag so the body bends in the middle",
+      "Flaring the elbows out to the sides instead of driving them back along the ribs",
+      "Pushing the chin forward to reach the bar"
+    ],
+    "benefits": [
+      "Makes the Australian pull-up harder without adding weight",
+      "Trains the high, deep pull that leads into a muscle-up",
+      "Strengthens the upper back and the muscles between the shoulder blades"
+    ]
   },
   {
     "id": "d73e1182-98a7-4535-9eab-07008db3f93a",
@@ -318,20 +363,37 @@
         "forearms"
       ]
     },
-    "instructions": [],
+    "instructions": [
+      "Learn the Ring Australian pull-up first.",
+      "Hang the rings at about hip height. Take a false grip: the wrist sits on top of the ring and the palm wraps over it.",
+      "Walk your feet forward and lie back face up with straight arms, body straight from head to heels.",
+      "Pull your chest up to the rings without letting the wrists slip back under the rings.",
+      "Lower slowly to straight arms, keep the grip, and repeat."
+    ],
     "equipment": "body only",
     "level": "intermediate",
     "source": null,
     "batch": 1,
     "priority": 1,
-    "checked": false,
-    "calisthenics": true
+    "checked": true,
+    "calisthenics": true,
+    "mistakes": [
+      "Letting the wrists slide off the top of the rings instead of keeping them over",
+      "Hips sagging so the body bends in the middle",
+      "Pulling only halfway up instead of bringing the chest to the rings",
+      "Rushing the way down instead of lowering slowly"
+    ],
+    "benefits": [
+      "Gets the wrists used to the false grip for the muscle-up",
+      "Strengthens the forearms and grip",
+      "Builds the upper back and biceps with part of your weight"
+    ]
   },
   {
     "id": "4ab31639-1bc7-41c4-90f3-b3242c43f1d1",
     "name": "Dumbbell row",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "external",
     "pattern": "horizontal_pull",
     "areas": [
@@ -348,13 +410,18 @@
         "shoulders"
       ]
     },
-    "instructions": [],
+    "instructions": [
+      "Put your left knee and left hand on a flat bench, back flat and about level with the floor. Stand on your right foot beside the bench.",
+      "Hold a dumbbell in your right hand, arm hanging straight down, palm facing the bench.",
+      "Pull the dumbbell up toward your hip, elbow close to your side, until your upper arm is in line with your back.",
+      "Lower slowly to a straight arm. Do all reps, then switch sides."
+    ],
     "equipment": "dumbbell",
     "level": "beginner",
     "source": "free-exercise-db:One-Arm_Dumbbell_Row",
     "batch": 1,
     "priority": 1,
-    "checked": false,
+    "checked": true,
     "photos": [
       {
         "source": "free-exercise-db",
@@ -380,6 +447,17 @@
         "author": "Franpol",
         "ai": false
       }
+    ],
+    "mistakes": [
+      "Twisting the upper body to swing the weight up instead of keeping the shoulders level",
+      "Rounding the back instead of keeping it flat",
+      "Pulling toward the shoulder instead of toward the hip",
+      "Letting the weight drop instead of lowering it"
+    ],
+    "benefits": [
+      "Builds the back and the arms one side at a time",
+      "Shows and fixes a weaker side",
+      "The bench supports your back, so it's gentle on the lower back"
     ]
   },
   {
@@ -403,14 +481,30 @@
         "biceps"
       ]
     },
-    "instructions": [],
+    "instructions": [
+      "Hang the rings at about chest height and hold them overhand, palms facing down.",
+      "Walk your feet forward and lean back on straight arms, body straight from head to heels, face up.",
+      "Pull the rings toward your face, elbows high and wide, and let your hands move apart past your ears.",
+      "Squeeze your shoulder blades together at the top, then lower slowly back to straight arms."
+    ],
     "equipment": "body only",
     "level": "beginner",
     "source": null,
     "batch": 1,
     "priority": 1,
-    "checked": false,
-    "calisthenics": true
+    "checked": true,
+    "calisthenics": true,
+    "mistakes": [
+      "Dropping the elbows down by your ribs instead of keeping them high, which turns it into a row",
+      "Hips sagging so the body bends in the middle",
+      "Shrugging the shoulders up to the ears instead of keeping them down",
+      "Leaning back so far that you can't finish the rep with control"
+    ],
+    "benefits": [
+      "Strengthens the back of the shoulders and the upper back",
+      "Balances out a lot of pushing work",
+      "Walk your feet forward to make it harder, or back to make it easier"
+    ]
   },
   {
     "id": "37b46e03-7ab0-48a6-a5f3-2327424d1d53",
@@ -432,13 +526,29 @@
         "biceps"
       ]
     },
-    "instructions": [],
+    "instructions": [
+      "Sit on the floor with your legs out in front and loop the middle of a band around the soles of your feet. Bend your knees a little if your back rounds.",
+      "Hold one end in each hand, palms facing each other, and sit up tall with your arms straight in front of you.",
+      "Pull the ends toward your lower ribs, elbows close to your sides, and squeeze your shoulder blades together.",
+      "Let your arms straighten slowly against the band and repeat."
+    ],
     "equipment": "bands",
     "level": "beginner",
     "source": null,
     "batch": 1,
     "priority": 1,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Leaning back to pull instead of keeping the upper body upright",
+      "Shrugging the shoulders up instead of keeping them down",
+      "Letting the band snap the arms forward instead of straightening them slowly",
+      "Rounding the back instead of sitting tall"
+    ],
+    "benefits": [
+      "Strengthens the upper back with no gym needed",
+      "Gentle on the joints, so it works for warm-ups and beginners",
+      "A thicker band, or holding the band closer to your feet, makes it harder"
+    ]
   },
   {
     "id": "856014e0-273f-4d45-867b-5b9bbbc2afe0",
@@ -515,20 +625,37 @@
         "upper_back"
       ]
     },
-    "instructions": [],
+    "instructions": [
+      "Learn the tuck front lever first.",
+      "Hang from a bar with straight arms, then lift into a tuck front lever, face up, back level with the floor.",
+      "Move your knees away from your chest until your thighs are at a right angle to your body. Keep the knees bent and the back flat.",
+      "Hold with straight arms and your shoulders pulled down, away from your ears.",
+      "Bring the knees back in and lower slowly to the hang."
+    ],
     "equipment": "body only",
     "level": "advanced",
     "source": null,
     "batch": 1,
     "priority": 1,
-    "checked": false,
+    "checked": true,
     "progressions": [
       {
         "of": "e954e80d-690f-4866-9f50-6754aed8f371",
         "step": 3
       }
     ],
-    "calisthenics": true
+    "calisthenics": true,
+    "mistakes": [
+      "Rounding the back instead of keeping it flat",
+      "Letting the hips sink below the shoulders",
+      "Bending the arms to stay up",
+      "Swinging into the hold instead of lifting slowly"
+    ],
+    "benefits": [
+      "Takes the tuck front lever a step closer to the full lever",
+      "Builds lat and ab strength with straight arms",
+      "Teaches the flat back that the harder levers need"
+    ]
   },
   {
     "id": "228b46cf-5ecd-4797-830c-3b2078cbcd58",
@@ -551,19 +678,36 @@
         "upper_back"
       ]
     },
-    "instructions": [],
+    "instructions": [
+      "Learn the tuck front lever first.",
+      "Hang from a bar with straight arms and pull your knees in to your chest.",
+      "With straight arms, pull the bar down toward your hips until you're in a tuck front lever, back level with the floor.",
+      "Keep going until you're upside down with your hips by the bar, then lower slowly back to the tuck front lever.",
+      "Each lift up and back to the tuck front lever is one rep. Lower to the hang when you're done."
+    ],
     "equipment": "body only",
     "level": "intermediate",
     "source": null,
     "batch": 1,
     "priority": 1,
-    "checked": false,
+    "checked": true,
     "calisthenics": true,
     "progressions": [
       {
         "of": "b1685310-4d7a-4306-b757-b0221ed43633",
         "step": 1
       }
+    ],
+    "mistakes": [
+      "Bending the arms to pull yourself up instead of keeping them straight",
+      "Swinging up instead of lifting slowly",
+      "Opening the tuck so the knees drift away from the chest",
+      "Dropping through the tuck front lever instead of stopping there"
+    ],
+    "benefits": [
+      "Builds lat and ab strength through the whole lever range",
+      "Teaches you to control the body on straight arms",
+      "Leads on to the full front lever raise"
     ]
   },
   {
@@ -587,14 +731,31 @@
         "upper_back"
       ]
     },
-    "instructions": [],
+    "instructions": [
+      "Learn the tuck front lever first.",
+      "Hang from a bar with straight arms and lift into a tuck front lever, face up, back level with the floor.",
+      "Move your knees away from your chest until your thighs are at a right angle to your body, knees still bent.",
+      "Pull the knees back in to the tuck, keeping the body level the whole time. Each push out and back in is one rep.",
+      "Lower slowly to the hang when the set is done."
+    ],
     "equipment": "body only",
     "level": "advanced",
     "source": null,
     "batch": 1,
     "priority": 1,
     "checked": false,
-    "calisthenics": true
+    "calisthenics": true,
+    "mistakes": [
+      "Letting the hips drop as you push out instead of keeping the body level",
+      "Bending the arms when the move gets hard",
+      "Moving fast and swinging instead of pushing out slowly",
+      "Letting the shoulders creep up to the ears instead of keeping them pulled down"
+    ],
+    "benefits": [
+      "Builds strength to move from the tuck to the advanced tuck front lever",
+      "Trains the lats and abs as the body gets longer",
+      "Teaches control of the back angle in the lever"
+    ]
   },
   {
     "id": "c6a5434f-fa36-4470-922e-2020a9e6fb06",
@@ -618,23 +779,34 @@
       ]
     },
     "instructions": [
-      "Hang from the rings with straight arms.",
-      "Pull your shoulders down and brace your core.",
-      "Keeping your arms straight, hinge at the hips and lift your hips and legs toward the rings. Bending your knees makes it easier.",
-      "Lower back to the hang under control."
+      "Hang the rings high enough that your feet are off the floor, then hang from them with straight arms and palms facing each other.",
+      "Pull your shoulders down, away from your ears, and engage your core.",
+      "Keeping your arms straight, fold at the hips and lift your hips and legs toward the rings until your back is about level with the floor. Bending your knees makes it easier.",
+      "Pause for a moment, then lower slowly back to the hang."
     ],
     "equipment": "body only",
     "level": "intermediate",
     "source": null,
     "batch": 1,
     "priority": 1,
-    "checked": false,
+    "checked": true,
     "calisthenics": true,
     "progressions": [
       {
         "of": "a9a133d7-8342-4236-81df-0b9a5b343329",
         "step": 1
       }
+    ],
+    "mistakes": [
+      "Bending the arms to help the lift instead of keeping them straight",
+      "Swinging the legs up instead of lifting slowly",
+      "Letting the rings drift wide apart instead of keeping them close to your body",
+      "Dropping back to the hang instead of lowering slowly"
+    ],
+    "benefits": [
+      "Strengthens the lats and abs with straight arms",
+      "A first step toward front lever and back lever work",
+      "Gets you used to tipping back with your legs overhead, under control"
     ]
   },
   {
@@ -693,13 +865,29 @@
         "traps"
       ]
     },
-    "instructions": [],
+    "instructions": [
+      "Lie face down on a mat with a light dumbbell in each hand, arms straight out past your head, thumbs pointing up.",
+      "Rest your forehead on the mat and keep your legs relaxed on the floor.",
+      "With straight arms, lift both dumbbells a few centimetres off the floor, using your shoulders and upper back.",
+      "Hold for a moment, then lower slowly to the floor."
+    ],
     "equipment": "dumbbell",
     "level": "beginner",
     "source": null,
     "batch": 1,
     "priority": 1,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Lifting the chest off the floor instead of only the arms",
+      "Bending the elbows to make it easier",
+      "Using dumbbells so heavy that the arms barely move",
+      "Shrugging the shoulders up toward the ears"
+    ],
+    "benefits": [
+      "Strengthens the shoulders in the arms-overhead position used in handstands",
+      "Works the upper back and the muscles between the shoulder blades",
+      "Light and gentle, so it works as warm-up or extra work"
+    ]
   },
   {
     "id": "9fa6aaad-e670-4c57-b07b-7ee000ee6c27",
@@ -724,20 +912,36 @@
         "abs"
       ]
     },
-    "instructions": [],
+    "instructions": [
+      "Get into the top of a push-up, face down, hands at shoulder width with fingers turned slightly out, body straight.",
+      "Push the floor away so your upper back rounds slightly and your shoulder blades spread apart.",
+      "Keeping the arms straight, lean forward on your toes until your shoulders are in front of your hands.",
+      "Hold with your core engaged and your body straight, then lean back and rest."
+    ],
     "equipment": "body only",
     "level": "intermediate",
     "source": null,
     "batch": 1,
     "priority": 1,
-    "checked": false,
+    "checked": true,
     "progressions": [
       {
         "of": "c1e3611d-02e9-4a7e-a4ed-3e92dd00bd90",
         "step": 1
       }
     ],
-    "calisthenics": true
+    "calisthenics": true,
+    "mistakes": [
+      "Bending the elbows as you lean instead of keeping them straight",
+      "Letting the hips sag or pike up instead of keeping a straight line",
+      "Letting the chest sink between the shoulders instead of pushing the floor away",
+      "Leaning far forward on the first day instead of a little more each week"
+    ],
+    "benefits": [
+      "The first step toward the planche",
+      "Gets the wrists and shoulders used to straight-arm pushing",
+      "Strengthens the front of the shoulders and the abs"
+    ]
   },
   {
     "id": "a491ba92-bda8-4cfc-aa71-3ce117dcefe0",
@@ -761,14 +965,32 @@
         "abs"
       ]
     },
-    "instructions": [],
-    "equipment": "body only",
+    "instructions": [
+      "Set two parallettes a little wider than your hips and grip them.",
+      "Bend your elbows to about a right angle and press them into your sides, just above your hips.",
+      "Lean forward until your shoulders are well ahead of your hands, feet still on the floor, and engage your core.",
+      "Hold. To make it harder, lift your feet: first with your knees tucked to your chest, then in an advanced tuck, then with straight legs for the full hold.",
+      "Lean back and put your feet down to finish."
+    ],
+    "equipment": "parallettes",
     "level": "intermediate",
     "source": null,
     "batch": 1,
     "priority": 1,
-    "checked": false,
-    "calisthenics": true
+    "checked": true,
+    "calisthenics": true,
+    "mistakes": [
+      "Letting the elbows flare out instead of keeping them pressed to your sides",
+      "Keeping the shoulders over the hands instead of leaning well past them",
+      "Letting the wrists bend back instead of keeping them straight, with your weight on the thumb side",
+      "Letting the hips sag instead of keeping the body in one line",
+      "Moving to a harder leg position before you can hold the easier one cleanly"
+    ],
+    "benefits": [
+      "Builds the bent-arm strength used in the planche and planche push-ups",
+      "Strengthens the shoulders, chest and triceps",
+      "Easy to scale, from feet on the floor up to the full hold"
+    ]
   },
   {
     "id": "fd05f807-02b7-4d1b-aa6e-052b4e931800",
@@ -791,13 +1013,31 @@
         "traps"
       ]
     },
-    "instructions": [],
+    "instructions": [
+      "Set a bench to a low incline, about 30 degrees, and sit leaning back against it with a light dumbbell in each hand.",
+      "Raise your straight arms in front of you to shoulder level, palms facing each other, and protract your shoulder blades.",
+      "Keeping the arms straight, raise them up past your head as far as you can without arching your back off the bench.",
+      "Lower them slowly back to shoulder level, keeping the shoulder blades protracted the whole time, then repeat."
+    ],
     "equipment": "dumbbell",
     "level": "beginner",
     "source": null,
     "batch": 1,
     "priority": 1,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Letting the shoulder blades squeeze back together instead of keeping them protracted",
+      "Bending the elbows instead of keeping the arms straight",
+      "Letting the arms drop below shoulder level instead of stopping there",
+      "Lowering the arms fast instead of slowly",
+      "Arching the lower back off the bench to get the arms higher"
+    ],
+    "benefits": [
+      "Strengthens the front of the shoulders with straight arms",
+      "Trains keeping the shoulder blades protracted, as planche work needs",
+      "Light weights are enough, so it is easy on the joints"
+    ],
+    "calisthenics": true
   },
   {
     "id": "91d82bf7-0271-4618-9343-c17e6b1c1c45",
@@ -874,19 +1114,36 @@
         "abs"
       ]
     },
-    "instructions": [],
+    "instructions": [
+      "Learn the Wall Pike Hold first.",
+      "Start on your hands and knees on a mat, facing away from the wall, with your hands about a leg's length from the wall at shoulder width.",
+      "Put one foot on the wall behind you, then the other, and walk them up while you walk your hands closer to the wall.",
+      "Stop with your chest facing the wall and your hands a hand's length from it, body straight and arms straight. Push the floor away so your shoulders reach up by your ears.",
+      "Hold, then walk your hands out and your feet down the wall. To come down fast, turn to one side and step one foot down, like half a cartwheel."
+    ],
     "equipment": "body only",
     "level": "intermediate",
     "source": null,
     "batch": 1,
     "priority": 1,
-    "checked": false,
+    "checked": true,
     "calisthenics": true,
     "progressions": [
       {
         "of": "ec2f7509-3cc7-47eb-a85f-9d4b29152543",
         "step": 2
       }
+    ],
+    "mistakes": [
+      "Stopping with the hands far from the wall, so the body bends at the hips",
+      "Letting the lower back arch instead of keeping the body straight",
+      "Letting the shoulders sag so your head drops out between your arms, instead of pushing the floor away",
+      "Jumping off the wall instead of walking down"
+    ],
+    "benefits": [
+      "Builds shoulder strength in a straight line upside down",
+      "Teaches the straight body line of a free handstand",
+      "Gets you used to taking your full weight on your hands"
     ]
   },
   {
@@ -912,19 +1169,36 @@
         "abs"
       ]
     },
-    "instructions": [],
+    "instructions": [
+      "Learn the Pike Hold first.",
+      "Put a mat down and place your hands at shoulder width, about a hand's length away from a wall, fingers pointing at the wall.",
+      "Kick one leg up, then the other, so your heels land softly on the wall and you're upside down with your back to the wall.",
+      "Push the floor away so your shoulders reach up by your ears, arms straight. Engage your core and look at the floor between your hands.",
+      "Come down one leg at a time. If you lose balance, step down to the side."
+    ],
     "equipment": "body only",
     "level": "beginner",
     "source": null,
     "batch": 1,
     "priority": 1,
-    "checked": false,
+    "checked": true,
     "calisthenics": true,
     "progressions": [
       {
         "of": "ec2f7509-3cc7-47eb-a85f-9d4b29152543",
         "step": 1
       }
+    ],
+    "mistakes": [
+      "Kicking up so hard that your heels slam into the wall",
+      "Letting the lower back arch into a banana shape instead of keeping the body straight",
+      "Bending the arms instead of keeping them straight",
+      "Putting your hands too far from the wall, which makes the arch worse"
+    ],
+    "benefits": [
+      "Gets you used to being upside down with the wall as a safety net",
+      "Builds shoulder and arm strength for holding a handstand",
+      "Practises the kick-up you'll need for free handstands"
     ]
   },
   {
@@ -950,14 +1224,31 @@
         "abs"
       ]
     },
-    "instructions": [],
+    "instructions": [
+      "Learn the freestanding handstand first.",
+      "Put a mat down, squat, and place your hands on the floor at shoulder width, arms straight.",
+      "Lean your shoulders forward over your hands and lift your feet by pulling your knees in to your chest, hips up over the hands.",
+      "Hold the tuck with straight arms, pushing the floor away and looking at the floor between your hands.",
+      "Put your feet down slowly. If you tip over, step down to the side, or tuck your chin to your chest and roll forward on the mat."
+    ],
     "equipment": "body only",
     "level": "advanced",
     "source": null,
     "batch": 1,
     "priority": 1,
-    "checked": false,
-    "calisthenics": true
+    "checked": true,
+    "calisthenics": true,
+    "mistakes": [
+      "Jumping into the tuck instead of leaning forward and lifting the feet",
+      "Bending the arms to stay balanced",
+      "Letting the hips drop behind the hands instead of keeping them up over the hands",
+      "Letting the shoulders sag so your head drops out between your arms, instead of pushing the floor away"
+    ],
+    "benefits": [
+      "Builds the shoulder strength and balance used in a press to handstand",
+      "Trains balance with a short body, which needs fine hand control",
+      "Strengthens the wrists and the front of the shoulders"
+    ]
   },
   {
     "id": "ec2f7509-3cc7-47eb-a85f-9d4b29152543",
@@ -983,29 +1274,29 @@
       ]
     },
     "instructions": [
-      "Place your hands on the floor or parallettes with arms fully extended and shoulders pushed away from your ears.",
-      "Kick your legs up in a controlled way and find balance, keeping your hips stacked over your shoulders.",
-      "Keep arms straight, squeeze glutes, and avoid arching the lower back. Fix your gaze on a point on the floor.",
-      "When balance is lost, step out safely and reset. Build from short holds toward longer ones."
+      "Learn the assisted handstand on parallettes first.",
+      "Put a mat down with open space around it. Place your hands at shoulder width, fingers spread, arms straight.",
+      "Kick one leg up, then the other, and stop with your hips over your shoulders and your legs together.",
+      "Push the floor away so your shoulders reach up by your ears. Engage your core, squeeze your glutes and look at the floor between your hands.",
+      "If your feet tip past your hands, press your fingertips into the floor. If they sink back the way they came, press with the heels of your hands. To come down, turn to one side and step down, like half a cartwheel."
     ],
     "equipment": "body only",
     "level": "advanced",
     "source": null,
     "batch": 1,
     "priority": 1,
-    "checked": false,
+    "checked": true,
     "mistakes": [
-      "Arching the lower back into a hollow position",
-      "Bent arms, which reduce stability",
-      "Shoulders shrugged up toward the ears",
-      "Looking forward instead of down at a fixed point",
-      "Skipping wall-assisted practice before freestanding attempts"
+      "Arching the lower back instead of keeping a straight or hollow body",
+      "Bending the arms, which makes balancing much harder",
+      "Letting the shoulders sag so your head drops out between your arms, instead of pushing the floor away",
+      "Looking forward instead of down at one point between the hands",
+      "Trying it freestanding before you can hold a wall handstand"
     ],
     "benefits": [
-      "Strengthens shoulders, arms and core",
-      "Trains balance, focus and body control",
-      "Builds overhead pressing strength for gymnastics",
-      "Improves posture and shoulder health"
+      "Strengthens the shoulders, arms and core",
+      "Trains balance and body control",
+      "The base for every other handstand skill"
     ],
     "calisthenics": true,
     "progressions": [
@@ -1025,6 +1316,7 @@
     "areas": [
       "wrist",
       "shoulder",
+      "elbow",
       "trapezius_neck"
     ],
     "muscles": {
@@ -1037,20 +1329,37 @@
         "chest"
       ]
     },
-    "instructions": [],
-    "equipment": "body only",
+    "instructions": [
+      "Learn the pike push-up first.",
+      "Set two low parallettes at shoulder width and grip them, arms straight.",
+      "Step your feet back into a push-up position, face down, then walk them in until your hips are high and your body makes an upside-down V.",
+      "Bend your elbows and lower your head a little in front of your hands until it's about level with the handles.",
+      "Press back up until your arms are straight."
+    ],
+    "equipment": "parallettes",
     "level": "intermediate",
     "source": null,
     "batch": 1,
     "priority": 1,
-    "checked": false,
+    "checked": true,
     "progressions": [
       {
         "of": "3fc68072-c2bc-4c5c-9e94-df459df9ea79",
         "step": 3
       }
     ],
-    "calisthenics": true
+    "calisthenics": true,
+    "mistakes": [
+      "Dropping the hips instead of keeping them high",
+      "Lowering the head straight between the hands instead of a little in front",
+      "Letting the elbows flare out to the sides instead of pointing back",
+      "Stopping short instead of lowering the head to handle height"
+    ],
+    "benefits": [
+      "Goes a little deeper than a floor pike push-up",
+      "Builds shoulder and triceps strength for the handstand push-up",
+      "Parallettes keep the wrists straight, which is easier on them"
+    ]
   },
   {
     "id": "94092952-0467-46c6-b956-781162ef6151",
@@ -1062,6 +1371,7 @@
     "areas": [
       "wrist",
       "shoulder",
+      "elbow",
       "trapezius_neck"
     ],
     "muscles": {
@@ -1074,14 +1384,31 @@
         "chest"
       ]
     },
-    "instructions": [],
+    "instructions": [
+      "Learn the pike push-up first.",
+      "Start in a push-up position on a mat, then walk your feet in until your hips are high and your body makes an upside-down V.",
+      "Bend your elbows and lower your head toward the floor, a little in front of your hands.",
+      "Push hard so your hands leave the floor for a moment.",
+      "Land softly on your hands with your elbows a little bent, then go straight into the next rep."
+    ],
     "equipment": "body only",
     "level": "advanced",
     "source": null,
     "batch": 1,
     "priority": 1,
-    "checked": false,
-    "calisthenics": true
+    "checked": true,
+    "calisthenics": true,
+    "mistakes": [
+      "Landing with locked elbows instead of a soft bend",
+      "Dropping the hips so it becomes a normal push-up",
+      "Bouncing the head off the floor instead of stopping just above it",
+      "Doing many tired reps instead of a few fast ones"
+    ],
+    "benefits": [
+      "Builds fast, powerful pushing strength in the shoulders",
+      "Helps with the push at the top of handstand push-ups",
+      "Strengthens the triceps"
+    ]
   },
   {
     "id": "e143f04f-82aa-42fd-ac0b-899fa782b163",
@@ -1093,6 +1420,7 @@
     "areas": [
       "wrist",
       "shoulder",
+      "elbow",
       "trapezius_neck"
     ],
     "muscles": {
@@ -1105,13 +1433,19 @@
         "chest"
       ]
     },
-    "instructions": [],
-    "equipment": "body only",
+    "instructions": [
+      "Learn the elevated pike push-up first.",
+      "Set two parallettes at shoulder width, about a leg's length from a box or bench.",
+      "Grip them face down, put your feet on the box and walk your feet in until your hips are about over your shoulders.",
+      "Bend your elbows and lower your head below the height of the handles, a little in front of your hands.",
+      "Press back up until your arms are straight."
+    ],
+    "equipment": "parallettes",
     "level": "intermediate",
     "source": null,
     "batch": 1,
     "priority": 1,
-    "checked": false,
+    "checked": true,
     "progressions": [
       {
         "of": "3fc68072-c2bc-4c5c-9e94-df459df9ea79",
@@ -1122,7 +1456,18 @@
         "step": 1
       }
     ],
-    "calisthenics": true
+    "calisthenics": true,
+    "mistakes": [
+      "Dropping the hips so the shoulders do less work",
+      "Stopping at handle height instead of going below it",
+      "Letting the elbows flare out to the sides",
+      "Lowering fast instead of under control"
+    ],
+    "benefits": [
+      "Trains the deep range used in deep handstand push-ups",
+      "Builds strong shoulders and triceps",
+      "The last step before the wall handstand push-up"
+    ]
   },
   {
     "id": "0d1419cc-b9d2-413d-bbfe-3e9908a17a8f",
@@ -1134,6 +1479,7 @@
     "areas": [
       "wrist",
       "shoulder",
+      "elbow",
       "trapezius_neck"
     ],
     "muscles": {
@@ -1145,13 +1491,19 @@
         "traps"
       ]
     },
-    "instructions": [],
+    "instructions": [
+      "Learn the elevated deep pike push-up and the back-to-wall handstand hold first.",
+      "Put a folded mat against a wall. Place your hands at shoulder width, about a hand's length from the wall, and kick up so your heels rest on the wall.",
+      "Bend your elbows and lower your head slowly to the mat, a little farther from the wall than your hands, so head and hands make a triangle. Keep the elbows in, not out to the sides.",
+      "Push the floor away until your arms are straight again.",
+      "Come down one leg at a time when the set is done."
+    ],
     "equipment": "body only",
     "level": "advanced",
     "source": "free-exercise-db:Handstand_Push-Ups",
     "batch": 1,
     "priority": 1,
-    "checked": false,
+    "checked": true,
     "progressions": [
       {
         "of": "3fc68072-c2bc-4c5c-9e94-df459df9ea79",
@@ -1188,6 +1540,17 @@
         "author": null,
         "ai": true
       }
+    ],
+    "mistakes": [
+      "Dropping the head onto the mat instead of lowering it slowly",
+      "Letting the elbows flare out to the sides",
+      "Arching the lower back hard against the wall instead of keeping your core engaged",
+      "Kicking the legs off the wall to get up"
+    ],
+    "benefits": [
+      "Builds strong shoulders and triceps with your full weight",
+      "The wall takes care of balance so you can focus on strength",
+      "Leads on to the freestanding handstand push-up"
     ]
   },
   {
@@ -1200,6 +1563,7 @@
     "areas": [
       "wrist",
       "shoulder",
+      "elbow",
       "trapezius_neck"
     ],
     "muscles": {
@@ -1211,13 +1575,19 @@
         "traps"
       ]
     },
-    "instructions": [],
+    "instructions": [
+      "Learn the Wall HSPU and the freestanding handstand first.",
+      "Put a folded mat down and kick up into a freestanding handstand, hands at shoulder width.",
+      "Bend your elbows and lower your head slowly toward the mat, a little in front of your hands. Let your legs tip slightly the other way to stay balanced.",
+      "Push the floor away until your arms are straight and your body is straight again.",
+      "Come down to your feet when the set is done. If you lose balance, step down to one side."
+    ],
     "equipment": "body only",
     "level": "expert",
     "source": null,
     "batch": 1,
     "priority": 1,
-    "checked": false,
+    "checked": true,
     "calisthenics": true,
     "progressions": [
       {
@@ -1226,16 +1596,15 @@
       }
     ],
     "mistakes": [
-      "Attempting it before holding a solid handstand, raising injury risk",
-      "Flaring elbows out, which cuts control and strains joints",
-      "Arching the lower back instead of keeping the core tight",
-      "Skipping a warm-up for shoulders, wrists and elbows"
+      "Letting the elbows flare out to the sides",
+      "Arching the lower back instead of keeping your core engaged",
+      "Dropping fast to the mat instead of lowering slowly",
+      "Skipping the warm-up for the wrists, elbows and shoulders"
     ],
     "benefits": [
-      "Builds serious shoulder strength",
-      "Improves body control and balance",
-      "Works the upper body and core together",
-      "Builds body awareness and focus"
+      "Builds very strong shoulders and triceps",
+      "Trains balance while the body moves",
+      "Works the upper body and core together"
     ]
   },
   {
@@ -1261,18 +1630,30 @@
       ]
     },
     "instructions": [
-      "Grip a ring in each hand, and then take a small jump to help you get into the starting position with your arms locked out.",
-      "Begin by flexing the elbow, lowering your body until your arms break 90 degrees. Avoid swinging, and maintain good posture throughout the descent.",
-      "Reverse the motion by extending the elbow, pushing yourself back up into the starting position.",
-      "Repeat for the desired number of repetitions."
+      "Learn the Dip and the Ring support hold first.",
+      "Hang the rings at about hip height. Grip them, jump up and hold yourself on straight arms, rings by your hips, knees bent so your feet stay off the floor.",
+      "Bend the elbows slowly, keeping the rings close to your body, until your shoulders are just below your elbows.",
+      "Push back up to straight arms, pressing the rings in against your sides.",
+      "Turn the palms a little forward at the top, steady the rings, then do the next rep."
     ],
     "equipment": "body only",
     "level": "advanced",
     "source": "free-exercise-db:Ring_Dips",
     "batch": 1,
     "priority": 1,
-    "checked": false,
-    "calisthenics": true
+    "checked": true,
+    "calisthenics": true,
+    "mistakes": [
+      "Letting the rings drift away from the body",
+      "Going deeper than your shoulders can control",
+      "Shrugging the shoulders up to the ears at the bottom",
+      "Swinging the legs to get back up"
+    ],
+    "benefits": [
+      "Builds strong chest, triceps and shoulders",
+      "The shaky rings make the shoulders work hard to stay steady",
+      "Needed for the ring muscle-up"
+    ]
   },
   {
     "id": "4fe5cf00-ac7e-4f09-9257-981be6ab5567",
@@ -1352,7 +1733,7 @@
     "id": "4afb475b-ac3a-4518-89ec-4093ae953fc6",
     "name": "Shoulder press",
     "kind": "reps",
-    "perSide": true,
+    "perSide": false,
     "loadStyle": "external",
     "pattern": "vertical_push",
     "areas": [
@@ -1369,13 +1750,18 @@
         "traps"
       ]
     },
-    "instructions": [],
+    "instructions": [
+      "Sit on a bench with back support, a dumbbell in each hand.",
+      "Lift the dumbbells to shoulder height, palms facing forward and elbows just below the hands.",
+      "Press both dumbbells up until your arms are straight overhead.",
+      "Lower slowly back to shoulder height and repeat."
+    ],
     "equipment": "dumbbell",
     "level": "beginner",
     "source": "free-exercise-db:Dumbbell_Shoulder_Press",
     "batch": 1,
     "priority": 1,
-    "checked": false,
+    "checked": true,
     "photos": [
       {
         "source": "free-exercise-db",
@@ -1409,6 +1795,17 @@
         "author": "Everkinetic",
         "ai": false
       }
+    ],
+    "mistakes": [
+      "Arching the lower back to push the weights up instead of keeping your core engaged",
+      "Letting the dumbbells drift far forward instead of straight up",
+      "Dropping the dumbbells fast instead of lowering them slowly to shoulder height",
+      "Locking the elbows hard at the top"
+    ],
+    "benefits": [
+      "Builds the shoulders and triceps",
+      "Each arm works on its own, so a weaker side shows",
+      "Easy to load up in small steps"
     ]
   },
   {
@@ -1434,17 +1831,17 @@
       ]
     },
     "instructions": [
-      "Lie on the floor face down and place your hands about 36 inches apart while holding your torso up at arms length.",
-      "Next, lower yourself downward until your chest almost touches the floor as you inhale.",
-      "Now breathe out and press your upper body back up to the starting position while squeezing your chest.",
-      "After a brief pause at the top contracted position, you can begin to lower yourself downward again for as many repetitions as needed."
+      "Kneel on the floor, face down, and put your hands down a little wider than your shoulders, arms straight.",
+      "Step your feet back so your body is straight from head to heels, and engage your core.",
+      "Bend your elbows and lower until your chest is just above the floor, elbows angled back along your sides.",
+      "Push the floor away until your arms are straight again."
     ],
     "equipment": "body only",
     "level": "intermediate",
     "source": "free-exercise-db:Pushups",
     "batch": 1,
     "priority": 1,
-    "checked": false,
+    "checked": true,
     "progressions": [
       {
         "of": "3fc68072-c2bc-4c5c-9e94-df459df9ea79",
@@ -1455,7 +1852,18 @@
         "step": 2
       }
     ],
-    "calisthenics": true
+    "calisthenics": true,
+    "mistakes": [
+      "Letting the hips sag or pike up instead of keeping a straight line",
+      "Flaring the elbows straight out to the sides",
+      "Stopping halfway instead of lowering the chest near the floor",
+      "Dropping the head instead of keeping it in line with the body"
+    ],
+    "benefits": [
+      "Builds the chest, triceps and shoulders",
+      "Trains the core to keep the body straight",
+      "Needs no equipment and can be done anywhere"
+    ]
   },
   {
     "id": "35b1ec4a-4040-4ce3-9fbb-e188b22c3500",
@@ -1479,14 +1887,31 @@
         "abs"
       ]
     },
-    "instructions": [],
-    "equipment": "body only",
+    "instructions": [
+      "Learn the push-up first.",
+      "Set two parallettes at shoulder width and grip them, arms straight.",
+      "Step your feet back so your body is straight from head to heels, face down.",
+      "Bend your elbows and lower your chest between the handles, below their height if you can.",
+      "Push back up to straight arms."
+    ],
+    "equipment": "parallettes",
     "level": "intermediate",
     "source": null,
     "batch": 1,
     "priority": 1,
-    "checked": false,
-    "calisthenics": true
+    "checked": true,
+    "calisthenics": true,
+    "mistakes": [
+      "Letting the hips sag or pike up",
+      "Flaring the elbows out to the sides",
+      "Stopping at handle height instead of using the extra depth",
+      "Letting the parallettes wobble instead of holding them still"
+    ],
+    "benefits": [
+      "Goes deeper than a floor push-up, so the chest works harder",
+      "Keeps the wrists straight, which is easier on them",
+      "Builds pushing strength for dips and planche work"
+    ]
   },
   {
     "id": "f9b97e86-9e90-4459-9adb-4a0b31d51c7f",
@@ -1509,19 +1934,36 @@
         "shoulders"
       ]
     },
-    "instructions": [],
+    "instructions": [
+      "Learn the push-up first.",
+      "Start face down and put your hands together under your chest so your thumbs and index fingers make a diamond shape.",
+      "Step your feet back so your body is straight from head to heels, arms straight.",
+      "Bend your elbows and lower until your chest touches the backs of your hands, elbows pointing back along your ribs.",
+      "Push back up to straight arms."
+    ],
     "equipment": "body only",
     "level": "intermediate",
     "source": null,
     "batch": 1,
     "priority": 1,
-    "checked": false,
+    "checked": true,
     "calisthenics": true,
     "progressions": [
       {
         "of": "c7bfab71-5c9e-5bb0-9a63-4af0eb8b5d58",
         "step": 3
       }
+    ],
+    "mistakes": [
+      "Flaring the elbows out to the sides instead of keeping them by your ribs",
+      "Letting the hips sag",
+      "Stopping halfway instead of lowering to your hands",
+      "Placing the hands under the face instead of under the chest"
+    ],
+    "benefits": [
+      "Puts the triceps to work much more than a normal push-up",
+      "Strengthens the chest and the front of the shoulders",
+      "A step toward the one-arm push-up"
     ]
   },
   {
@@ -1548,19 +1990,36 @@
         "forearms"
       ]
     },
-    "instructions": [],
+    "instructions": [
+      "Learn the planche lean first.",
+      "Get into a push-up position with your hands by your waist and fingers turned out to the sides or back, arms straight.",
+      "Push the floor away so your shoulder blades spread apart, and lean forward until your shoulders are in front of your hands.",
+      "Keep that lean and bend your elbows, lowering until your chest is just above the floor, elbows close to your sides.",
+      "Push back up to straight arms without losing the lean."
+    ],
     "equipment": "body only",
     "level": "advanced",
     "source": null,
     "batch": 1,
     "priority": 1,
-    "checked": false,
+    "checked": true,
     "calisthenics": true,
     "progressions": [
       {
         "of": "6dd13d46-1796-4382-95a8-0b4ee696f284",
         "step": 1
       }
+    ],
+    "mistakes": [
+      "Shifting back as you lower instead of keeping the shoulders ahead of the hands",
+      "Letting the hips sag or pike up",
+      "Flaring the elbows out to the sides",
+      "Pointing the fingers straight forward instead of turning them out, which is harder on the wrists in a deep lean"
+    ],
+    "benefits": [
+      "Builds the shoulder and chest strength the planche needs",
+      "Gets the wrists and elbows used to a forward lean",
+      "A step toward the planche push-up"
     ]
   },
   {
