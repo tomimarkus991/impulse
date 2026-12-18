@@ -86,6 +86,22 @@ describe("evaluate", () => {
     expect(s.progress).toBeCloseTo(1 / 2);
     expect(s.label).toBe("Tuck lever");
   });
+  it("unlocks the steps below a harder step on the same ladder", () => {
+    const hard = set("adv", at(2026, 3, 1), [{ seconds: 5 }]);
+    const states = run({ sets: [hard] });
+    expect(states.get("skill-tuck")).toMatchObject({ unlockedAt: at(2026, 3, 1), progress: 1 });
+    expect(states.get("skill-tuck")!.earnedBy?.setId).toBe(hard.setId);
+    expect(states.get("skill-fl")!.unlockedAt).toBeNull();
+  });
+  it("dates a step from its own set or a harder step's, whichever came first", () => {
+    const states = run({
+      sets: [
+        set("fl", at(2026, 3, 1), [{ seconds: 2 }]),
+        set("tuck", at(2026, 4, 1), [{ seconds: 10 }]),
+      ],
+    });
+    expect(states.get("skill-tuck")!.unlockedAt).toBe(at(2026, 3, 1));
+  });
   it("dates each track step from history", () => {
     const states = run({
       sets: [

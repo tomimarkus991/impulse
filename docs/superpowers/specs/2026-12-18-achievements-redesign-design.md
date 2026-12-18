@@ -34,6 +34,11 @@ first one `laddersFor` returns (`mobile/src/workout/progressions.ts:43`): its ow
 a goal, else the first harder goal. That ladder sets its `group` (one group per goal, so the grid
 shows a ladder's unlocked steps and the next, as tracks do) and its "Step 3 of 7 · Pull-up" line.
 
+**Skipped steps.** A working set of a harder step on that ladder (goal included) unlocks every step
+below it too, as a heavier set does on a track. The step is dated by its own set or a harder one,
+whichever came first. So a user who logs Pull-up but never Dead hang has Dead hang unlocked, which
+matches the "✓ via Pull-up" in the badge page's ladder list.
+
 The library levels are corrected first (section 7): 291 changes, no null levels left, and every
 ladder non-decreasing toward its goal. Final levels of the 25 goals:
 
