@@ -18,7 +18,7 @@ const OPEN_MS = 1200;
  * What drives a card's effects, all shared values read on the UI thread:
  * - `t`: seconds, looping 0 → LOOP
  * - `open`: 0 → 1 once when the card appears (the light sweep, the Shiny burst)
- * - `tx`, `ty`: the tilt, -1…1
+ * - `tx`, `ty`: the tilt, -1…1, driven by `tiltSource`, which the card renders
  * With reduced motion on (spec 1) or `animate` false, everything stays frozen at a neutral
  * angle: t 0, open 1 (the one-off effects don't show), tilt 0. A screen out of focus (the grid
  * under a badge's detail) freezes too, so hidden cards don't spend frames.
@@ -48,8 +48,8 @@ export const useCardMotion = ({ animate, tilt }: { animate: boolean; tilt: boole
       cancelAnimation(open);
     };
   }, [live, t, open]);
-  const { x: tx, y: ty } = useTilt(live && tilt);
-  return { t, open, tx, ty, live };
+  const { x: tx, y: ty, source: tiltSource } = useTilt(live && tilt);
+  return { t, open, tx, ty, live, tiltSource };
 };
 
 export type CardMotion = ReturnType<typeof useCardMotion>;

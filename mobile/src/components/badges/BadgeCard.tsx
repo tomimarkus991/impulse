@@ -72,6 +72,7 @@ const EffectsCardView = ({
         shiny={shiny}
         m={m}
       />
+      {m.tiltSource}
       {!art && (
         <View className="absolute inset-0 items-center justify-center" pointerEvents="none">
           <Icon name={FALLBACK_ICON[badge.kind]} size={width * 0.4} color="#FFFFFF" />
