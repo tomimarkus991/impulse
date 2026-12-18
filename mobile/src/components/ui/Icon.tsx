@@ -462,18 +462,6 @@ const OBJECTS = {
       </G>
     ),
   },
-  /** Four rounded squares: an exercise group (spec 20), kept together as one block */
-  group: {
-    tones: [...PURPLE],
-    draw: ({ a, b }) => (
-      <G>
-        <Rect x={5} y={5} width={9} height={9} rx={2.5} stroke={a} strokeWidth={3} fill="none" />
-        <Rect x={18} y={5} width={9} height={9} rx={2.5} stroke={b} strokeWidth={3} fill="none" />
-        <Rect x={5} y={18} width={9} height={9} rx={2.5} stroke={b} strokeWidth={3} fill="none" />
-        <Rect x={18} y={18} width={9} height={9} rx={2.5} stroke={a} strokeWidth={3} fill="none" />
-      </G>
-    ),
-  },
   copy: {
     tones: [BLUE[1], "#2a6f8a"],
     draw: ({ a, b }) => (
