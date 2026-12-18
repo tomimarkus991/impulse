@@ -4,20 +4,26 @@ import { format } from "date-fns";
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, Modal, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { ExerciseKind, LoadStyle } from "../../db/types";
+import type { ExerciseKind, LoadStyle, Section as WorkoutSection } from "../../db/types";
+import { SECTION_LABEL } from "../../workout/labels";
+import { ExerciseProgress } from "../progress/ExerciseProgress";
 import {
   countPastAdds,
   finalCounts,
   applyTemplateChanges,
   loadTemplateRefs,
   SessionDetail,
+  type SessionExercise,
   toDraft,
   updateWorkout,
 } from "../../db/workoutSession";
 import { useEvent } from "../../hooks/EventContext";
 import {
   easySetCount,
+  FINISH_OPEN_SECTIONS,
+  finishSections,
   formatVolume,
+  opensProgress,
   setsLine,
   VsLast,
   vsLastTime,
@@ -35,7 +41,6 @@ import {
   savedChangesText,
   templateDiff,
 } from "../../workout/templateDiff";
-import { sortLayout } from "../../workout/templateLayout";
 import type { SetDraft } from "../../workout/types";
 import { P } from "../P";
 import { finishCelebration } from "../../achievements/celebrate";
@@ -208,6 +213,11 @@ export const FinishPage = ({
     return () => holdCelebrations(false);
   }, []);
   const [usual, setUsual] = useState<UsualTimes | null>(null);
+  // "vs last time": main and accessory open, warm-up folded; a tapped row opens its progress
+  const [openSections, setOpenSections] = useState<Set<WorkoutSection>>(
+    new Set(FINISH_OPEN_SECTIONS)
+  );
+  const [progressFor, setProgressFor] = useState<string | null>(null);
   const { reloadWorkoutStatus } = useEvent();
   const paused = pauseSummary(workout);
   const pauseBar = pauseTimeline(workout);
@@ -348,58 +358,108 @@ export const FinishPage = ({
     onDone(savedChangesText(ticked.map(rowText)) ?? undefined);
   };
 
-  const timeline = (
-    <View className="relative gap-2" style={{ paddingLeft: 22 }}>
-      <View className="absolute bg-[#3a3a39]" style={{ left: 5, top: 16, bottom: 16, width: 2 }} />
-      {sortLayout(detail.exercises).map(we => {
-        // A re-warm drill never done is left as added, not skipped: it reads as skipped here
-        const skipped =
-          countById.get(we.id)?.status === "skipped" ||
-          (we.rewarm && !we.sets.some(s => !s.skipped));
-        const kind = we.exercise.kind as ExerciseKind;
-        const today = we.sets.filter(s => !s.skipped).map(toDraft);
-        const vs = skipped ? null : vsLastTime(today, lastByWe.get(we.id), kind);
-        // Sets tagged Easy during the workout: the move is getting easier
-        const easy = skipped ? 0 : easySetCount(we.sets);
-        return (
-          <View
-            key={we.id}
-            className="gap-0.5 px-3 py-2.5 rounded-[14px]"
-            style={{ backgroundColor: CARD, opacity: skipped ? 0.55 : 1 }}
-          >
-            <View
-              className="absolute rounded-full size-3"
-              style={{ left: -21, top: 16, backgroundColor: skipped ? "#5a5a5e" : color }}
-            />
-            <View className="flex-row items-center gap-2">
-              <P className="flex-1 text-[16px] text-white" fontFamily="Rubik-SemiBold">
-                {we.exercise.name}
-              </P>
-              {vs && <VsBadge vs={vs} />}
-            </View>
-            <P className="text-[14px] text-[#a1a1a6]" numberOfLines={2}>
-              {skipped
-                ? "skipped"
-                : setsLine(today, kind, we.exercise.loadStyle as LoadStyle, bandNames)}
+  const timelineRow = (we: SessionExercise) => {
+    // A re-warm drill never done is left as added, not skipped: it reads as skipped here
+    const skipped =
+      countById.get(we.id)?.status === "skipped" || (we.rewarm && !we.sets.some(s => !s.skipped));
+    const kind = we.exercise.kind as ExerciseKind;
+    const today = we.sets.filter(s => !s.skipped).map(toDraft);
+    const vs = skipped ? null : vsLastTime(today, lastByWe.get(we.id), kind);
+    // Sets tagged Easy during the workout: the move is getting easier
+    const easy = skipped ? 0 : easySetCount(we.sets);
+    // Main and accessory rows open the exercise's progress; a warm-up has none worth showing
+    const opens = opensProgress(we.section, skipped);
+    return (
+      <Pressable
+        key={we.id}
+        disabled={!opens}
+        accessibilityRole={opens ? "button" : undefined}
+        accessibilityHint={opens ? "Opens its progress" : undefined}
+        onPress={() => setProgressFor(we.exerciseId)}
+        className="gap-0.5 px-3 py-2.5 rounded-[14px] active:opacity-70"
+        style={{ backgroundColor: CARD, opacity: skipped ? 0.55 : 1 }}
+      >
+        <View
+          className="absolute rounded-full size-3"
+          style={{ left: -21, top: 16, backgroundColor: skipped ? "#5a5a5e" : color }}
+        />
+        <View className="flex-row items-center gap-2">
+          <P className="flex-1 text-[16px] text-white" fontFamily="Rubik-SemiBold">
+            {we.exercise.name}
+          </P>
+          {vs && <VsBadge vs={vs} />}
+          {opens && <Icon name="chevron-right" size={14} color={MUTED} />}
+        </View>
+        <P className="text-[14px] text-[#a1a1a6]" numberOfLines={2}>
+          {skipped
+            ? "skipped"
+            : setsLine(today, kind, we.exercise.loadStyle as LoadStyle, bandNames)}
+        </P>
+        {easy > 0 && (
+          <View className="flex-row items-center gap-1.5 mt-1">
+            <Icon name="arrow-up" size={13} color={GREEN} />
+            <P className="text-[13px]" fontFamily="Rubik-Medium" style={{ color: GREEN }}>
+              Getting easier
             </P>
-            {easy > 0 && (
-              <View className="flex-row items-center gap-1.5 mt-1">
-                <Icon name="arrow-up" size={13} color={GREEN} />
-                <P className="text-[13px]" fontFamily="Rubik-Medium" style={{ color: GREEN }}>
-                  Getting easier
-                </P>
+            <View
+              className="rounded-[6px] px-1.5"
+              style={{ backgroundColor: "rgba(48,209,88,0.15)" }}
+            >
+              <P className="text-[12px]" fontFamily="Rubik-Medium" style={{ color: GREEN }}>
+                Easy
+              </P>
+            </View>
+            <P className="text-[13px]" fontFamily="Rubik-Medium" style={{ color: GREEN }}>
+              {`on ${easy} ${easy === 1 ? "set" : "sets"}`}
+            </P>
+          </View>
+        )}
+      </Pressable>
+    );
+  };
+
+  // One timeline per section; warm-up starts folded to its exercise names
+  const timeline = (
+    <View className="gap-3">
+      {finishSections(detail.exercises).map(({ section, list }) => {
+        const open = openSections.has(section);
+        return (
+          <View key={section} className="gap-2">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: open }}
+              onPress={() =>
+                setOpenSections(o => {
+                  const next = new Set(o);
+                  if (open) next.delete(section);
+                  else next.add(section);
+                  return next;
+                })
+              }
+              className="flex-row items-center gap-2 py-1 active:opacity-60"
+            >
+              <P className="text-[13px] uppercase text-[#a1a1a6]" fontFamily="Rubik-SemiBold">
+                {SECTION_LABEL[section]}
+              </P>
+              <P className="flex-1 text-[13px] text-[#6e6e73]">{list.length}</P>
+              <Icon name={open ? "chevron-down" : "chevron-right"} size={14} color={MUTED} />
+            </Pressable>
+            {open ? (
+              <View className="relative gap-2" style={{ paddingLeft: 22 }}>
                 <View
-                  className="rounded-[6px] px-1.5"
-                  style={{ backgroundColor: "rgba(48,209,88,0.15)" }}
-                >
-                  <P className="text-[12px]" fontFamily="Rubik-Medium" style={{ color: GREEN }}>
-                    Easy
-                  </P>
-                </View>
-                <P className="text-[13px]" fontFamily="Rubik-Medium" style={{ color: GREEN }}>
-                  {`on ${easy} ${easy === 1 ? "set" : "sets"}`}
-                </P>
+                  className="absolute bg-[#3a3a39]"
+                  style={{ left: 5, top: 16, bottom: 16, width: 2 }}
+                />
+                {list.map(timelineRow)}
               </View>
+            ) : (
+              <P
+                className="px-3 py-2.5 rounded-[14px] text-[14px] text-[#a1a1a6]"
+                style={{ backgroundColor: CARD }}
+                numberOfLines={2}
+              >
+                {list.map(we => we.exercise.name).join(", ")}
+              </P>
             )}
           </View>
         );
@@ -768,6 +828,18 @@ export const FinishPage = ({
           </View>
           {reveal && <CardMoment state={reveal} moment="reveal" onDone={() => setReveal(null)} />}
         </View>
+        {/* Its own popup: the Progress route would open behind this one */}
+        {progressFor && (
+          <Modal
+            visible
+            animationType="slide"
+            presentationStyle="fullScreen"
+            statusBarTranslucent
+            onRequestClose={() => setProgressFor(null)}
+          >
+            <ExerciseProgress exerciseId={progressFor} onClose={() => setProgressFor(null)} />
+          </Modal>
+        )}
       </ReportRoot>
     </Modal>
   );

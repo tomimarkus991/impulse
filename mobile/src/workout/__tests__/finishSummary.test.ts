@@ -1,5 +1,15 @@
 import { describe, expect, it } from "@jest/globals";
-import { bestSet, easySetCount, formatVolume, setsLine, vsLastTime, workoutVolumeKg } from "../finishSummary";
+import {
+  bestSet,
+  easySetCount,
+  FINISH_OPEN_SECTIONS,
+  finishSections,
+  formatVolume,
+  opensProgress,
+  setsLine,
+  vsLastTime,
+  workoutVolumeKg,
+} from "../finishSummary";
 import type { SegmentDraft, SetDraft } from "../types";
 
 const seg = (over: Partial<SegmentDraft> = {}): SegmentDraft => ({
@@ -152,5 +162,46 @@ describe("easySetCount", () => {
       ])
     ).toBe(2);
     expect(easySetCount([{ warmup: false, skipped: false, tags: "[]" }])).toBe(0);
+  });
+});
+
+describe("finishSections", () => {
+  const ex = (id: string, section: string, position: number) => ({
+    id,
+    section,
+    position,
+    supersetGroup: null,
+  });
+
+  it("groups by section in warm-up, main, accessory order, each by position", () => {
+    expect(
+      finishSections([
+        ex("acc", "accessory", 0),
+        ex("main2", "main", 1),
+        ex("warm", "warmup", 0),
+        ex("main1", "main", 0),
+      ]).map(g => [g.section, g.list.map(e => e.id)])
+    ).toEqual([
+      ["warmup", ["warm"]],
+      ["main", ["main1", "main2"]],
+      ["accessory", ["acc"]],
+    ]);
+  });
+
+  it("leaves out a section with no exercises", () => {
+    expect(finishSections([ex("m", "main", 0)]).map(g => g.section)).toEqual(["main"]);
+  });
+
+  it("opens main and accessory, with warm-up folded", () => {
+    expect([...FINISH_OPEN_SECTIONS].sort()).toEqual(["accessory", "main"]);
+  });
+});
+
+describe("opensProgress", () => {
+  it("opens main and accessory rows, not warm-ups or skipped ones", () => {
+    expect(opensProgress("main", false)).toBe(true);
+    expect(opensProgress("accessory", false)).toBe(true);
+    expect(opensProgress("warmup", false)).toBe(false);
+    expect(opensProgress("main", true)).toBe(false);
   });
 });

@@ -1,7 +1,8 @@
-import type { ExerciseKind, LoadStyle } from "../db/types";
+import type { ExerciseKind, LoadStyle, Section } from "../db/types";
 import { formatLoad } from "./formatSet";
 import { parseSetTags } from "./setTags";
 import { shortSet } from "./sessionFlow";
+import { sortLayout, type LayoutItem } from "./templateLayout";
 import type { SegmentDraft, SetDraft } from "./types";
 
 /** How today's best work set compares with last time's best. */
@@ -127,3 +128,19 @@ export const formatVolume = (kg: number) => {
 /** Work sets tagged Easy (warm-ups and skipped sets don't count), for "Getting easier". */
 export const easySetCount = (sets: { warmup: boolean; skipped: boolean; tags: string }[]) =>
   sets.filter(s => !s.warmup && !s.skipped && parseSetTags(s.tags).tags.includes("easy")).length;
+
+const FINISH_SECTIONS: Section[] = ["warmup", "main", "accessory"];
+
+/** The sections "vs last time" starts open; warm-up starts folded to its exercise names. */
+export const FINISH_OPEN_SECTIONS: ReadonlySet<Section> = new Set(["main", "accessory"]);
+
+/** "vs last time" by section, warm-up first, each in workout order; empty sections left out. */
+export const finishSections = <T extends LayoutItem>(exercises: T[]) =>
+  FINISH_SECTIONS.map(section => ({
+    section,
+    list: sortLayout(exercises).filter(e => e.section === section),
+  })).filter(g => g.list.length > 0);
+
+/** A row opens its exercise's progress: main and accessory, not a warm-up or a skipped one. */
+export const opensProgress = (section: string, skipped: boolean) =>
+  !skipped && section !== "warmup";
