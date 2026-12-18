@@ -1,16 +1,410 @@
-import { useLocalSearchParams } from "expo-router";
-import React from "react";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { KeyboardAvoidingView, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { ExerciseForm } from "../../src/components/exercises/ExerciseForm";
+import { ExercisePicker } from "../../src/components/exercises/ExercisePicker";
+import { NameSheet } from "../../src/components/groups/NameSheet";
+import { P } from "../../src/components/P";
+import { TemplateItemCard } from "../../src/components/templates/TemplateItemCard";
+import { AskSheet } from "../../src/components/ui/AskSheet";
+import { Icon } from "../../src/components/ui/Icon";
+import { PopoverMenu } from "../../src/components/ui/PopoverMenu";
+import { RealButton } from "../../src/components/ui/RealButton";
 import { ScreenHeader } from "../../src/components/ui/ScreenHeader";
-import { loadGroup } from "../../src/db/exerciseGroups";
+import { Sheet } from "../../src/components/ui/Sheet";
+import {
+  addGroupItems,
+  deleteGroup,
+  type GroupDetail,
+  type GroupItemPatch,
+  loadGroup,
+  removeGroupFromRoutine,
+  removeGroupItem,
+  renameGroup,
+  reorderGroupItems,
+  setGroupSection,
+  updateGroupItem,
+} from "../../src/db/exerciseGroups";
+import { createExercise, loadExercises } from "../../src/db/exercises";
+import type {
+  Section,
+  SelectExercise,
+  SelectExerciseGroup,
+  SelectExerciseGroupItem,
+  SelectTemplateItem,
+} from "../../src/db/types";
+import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
 
-/** A group's page: for now only its name, so the library's cards have somewhere to go */
+const PURPLE = "#BF5AF2";
+const LABEL = "text-[13px] uppercase tracking-wider text-[#a1a1a6]";
+
+/**
+ * A group row in the shape the routine's card takes. The template-only fields stay empty: kg and
+ * bands are per routine, and the card hides them (planningOnly).
+ */
+const asCardItem = (
+  item: SelectExerciseGroupItem,
+  group: SelectExerciseGroup
+): SelectTemplateItem => ({
+  id: item.id,
+  presetId: 0,
+  exerciseId: item.exerciseId,
+  position: item.position,
+  section: group.section,
+  supersetGroup: item.supersetGroup,
+  sets: item.sets,
+  targetMin: item.targetMin,
+  targetMax: item.targetMax,
+  restSec: item.restSec,
+  note: item.note,
+  loadKg: null,
+  setLoadsKg: null,
+  bands: null,
+  targetChangedAt: null,
+  targetHintSeenAt: null,
+  stepSeenAt: null,
+  timed: item.timed,
+  groupId: group.id,
+  groupItemId: item.id,
+});
+
+/** Only what a group plans; the card's kg, bands and section don't reach it */
+const planningFieldsOnly = (changes: Partial<SelectTemplateItem>): GroupItemPatch => {
+  const patch: GroupItemPatch = {};
+  if ("sets" in changes && changes.sets != null) patch.sets = changes.sets;
+  if ("targetMin" in changes) patch.targetMin = changes.targetMin ?? null;
+  if ("targetMax" in changes) patch.targetMax = changes.targetMax ?? null;
+  if ("restSec" in changes) patch.restSec = changes.restSec ?? null;
+  if ("note" in changes) patch.note = changes.note ?? null;
+  return patch;
+};
+
+/** A timed row's card reads its exercise as time only (warm-up timer), as in the routine editor */
+const timedExercise = (e: SelectExercise | undefined, timed: boolean) =>
+  e && timed ? { ...e, kind: "time" } : e;
+
+const routinesText = (n: number) => `${n} ${n === 1 ? "routine" : "routines"}`;
+
+const NO_BANDS = new Map<string, string>();
+
 export default function GroupScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const detail = loadGroup(id);
+  const [detail, setDetail] = useState<GroupDetail | null>(null);
+  const [exercises, setExercises] = useState<SelectExercise[]>([]);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [sectionMenu, setSectionMenu] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [askDelete, setAskDelete] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [creatingName, setCreatingName] = useState<string | null>(null);
+  const pickerBack = useRef<(() => boolean) | null>(null);
+  // Leaves once: a reload after the group is gone and Delete's own back would go back twice
+  const left = useRef(false);
+
+  const reload = useCallback(() => {
+    const next = loadGroup(id);
+    if (next) return setDetail(next);
+    if (!left.current) {
+      left.current = true;
+      router.back();
+    }
+  }, [id]);
+  // On focus too: an edit in a routine changes the group
+  useFocusEffect(reload);
+
+  const reloadExercises = useCallback(async () => setExercises(await loadExercises()), []);
+  useEffect(() => {
+    reloadExercises();
+  }, [reloadExercises]);
+  const byId = useMemo(() => new Map(exercises.map(e => [e.id, e])), [exercises]);
+
+  if (!detail) return <SafeAreaView className="flex-1 bg-background" />;
+  const { group, items, routines } = detail;
+
+  const move = (index: number, dir: -1 | 1) => {
+    const ids = items.map(i => i.id);
+    [ids[index], ids[index + dir]] = [ids[index + dir], ids[index]];
+    reorderGroupItems(group.id, ids);
+    reload();
+  };
+
+  const remove = (itemId: string) => {
+    removeGroupItem(itemId);
+    setOpenId(null);
+    reload();
+  };
+
+  /** Fixed defaults: a group has no routine or kg to set up from; its card opens to set targets */
+  const add = (exercise: SelectExercise) => {
+    const [added] = addGroupItems(group.id, [
+      {
+        exerciseId: exercise.id,
+        sets: 3,
+        targetMin: null,
+        targetMax: null,
+        restSec: null,
+        note: null,
+        supersetGroup: null,
+        timed: false,
+      },
+    ]);
+    setOpenId(added ?? null);
+    reload();
+  };
+  const removeLatest = (exercise: SelectExercise) => {
+    const latest = items.filter(i => i.exerciseId === exercise.id).at(-1);
+    if (latest) remove(latest.id);
+  };
+
+  const closePicker = () => {
+    setPicking(false);
+    setCreatingName(null);
+  };
+
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
-      <ScreenHeader title={detail?.group.name ?? "Group"} />
+      <ScreenHeader
+        title={group.name}
+        right={
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Group menu"
+            onPress={() => setMenuOpen(true)}
+            className="items-center justify-center rounded-full size-11 bg-[#2c2c2b]"
+          >
+            <Icon name="more" size={20} />
+          </Pressable>
+        }
+      />
+      {/* Shrinks the list above the keyboard, so a focused note scrolls into view */}
+      <KeyboardAvoidingView behavior="padding" className="flex-1">
+        <ScrollView
+          contentContainerClassName="gap-3 px-5 pt-3 pb-12"
+          keyboardShouldPersistTaps="handled"
+        >
+          <View className="flex-row">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Section: ${SECTION_LABEL[group.section as Section]}`}
+              onPress={() => setSectionMenu(true)}
+              className="flex-row items-center gap-1 rounded-[10px] bg-[#2c2c2b] px-2.5 py-1.5 active:opacity-70"
+            >
+              <P className="text-[15px]" fontFamily="Rubik-Medium">
+                {SECTION_LABEL[group.section as Section]}
+              </P>
+              <Icon name="chevron-down" size={14} color="#a1a1a6" />
+            </Pressable>
+          </View>
+
+          <P className={`${LABEL} pt-2`} accessibilityRole="header">
+            Exercises
+          </P>
+          {items.length === 0 && (
+            <P className="text-[15px] text-[#a1a1a6]">No exercises yet. Add the first one below.</P>
+          )}
+          {items.map((item, i) => {
+            const open = openId === item.id;
+            return (
+              <View key={item.id} className="gap-2">
+                <TemplateItemCard
+                  item={asCardItem(item, group)}
+                  exercise={timedExercise(byId.get(item.exerciseId), item.timed)}
+                  selected={false}
+                  selecting={false}
+                  open={open}
+                  onToggleOpen={() => setOpenId(open ? null : item.id)}
+                  onToggleSelect={() => {}}
+                  onChange={changes => {
+                    const patch = planningFieldsOnly(changes);
+                    if (!Object.keys(patch).length) return;
+                    updateGroupItem(item.id, patch);
+                    reload();
+                  }}
+                  onMove={dir => move(i, dir)}
+                  onRemove={() => remove(item.id)}
+                  onCopy={() => {}}
+                  canMoveUp={i > 0}
+                  canMoveDown={i < items.length - 1}
+                  bands={[]}
+                  bandNames={NO_BANDS}
+                  onAddBands={() => {}}
+                  planningOnly
+                />
+                {/* The card leaves Remove out for group rows; on the group's own page it goes here */}
+                {open && (
+                  <View className="flex-row">
+                    <RealButton
+                      variant="danger"
+                      size="pillSm"
+                      icon="trash"
+                      title="Remove from group"
+                      onPress={() => remove(item.id)}
+                    />
+                  </View>
+                )}
+              </View>
+            );
+          })}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Add exercise"
+            onPress={() => setPicking(true)}
+            className="items-center rounded-2xl py-3 active:opacity-70"
+            style={{
+              borderWidth: 2,
+              borderStyle: "dashed",
+              borderColor: "rgba(191,90,242,0.45)",
+              backgroundColor: "rgba(191,90,242,0.07)",
+            }}
+          >
+            <P className="text-[15px]" fontFamily="Rubik-Medium" style={{ color: PURPLE }}>
+              ＋ Add exercise
+            </P>
+          </Pressable>
+
+          <P className={`${LABEL} pt-4`} accessibilityRole="header">
+            {routines.length ? `In ${routinesText(routines.length)}` : "Routines"}
+          </P>
+          {routines.length === 0 && (
+            <P className="text-[15px] text-[#a1a1a6]">Not in a routine yet.</P>
+          )}
+          {routines.length > 0 && (
+            <View className="rounded-[18px] bg-[#2c2c2b] overflow-hidden">
+              {routines.map((r, i) => (
+                <View
+                  key={r.id}
+                  className="flex-row items-center gap-3 pl-4 pr-2 min-h-[52px]"
+                  style={i > 0 ? { borderTopWidth: 1, borderTopColor: "#3a3a39" } : undefined}
+                >
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Open ${r.title}`}
+                    onPress={() => router.push(`/presets/${r.id}`)}
+                    className="flex-row items-center flex-1 gap-3 py-3 active:opacity-70"
+                  >
+                    <View className="rounded-full size-3" style={{ backgroundColor: r.color }} />
+                    <P className="flex-1 text-[16px]" numberOfLines={1}>
+                      {r.title}
+                    </P>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove from ${r.title}`}
+                    onPress={() => {
+                      removeGroupFromRoutine(group.id, r.id);
+                      reload();
+                    }}
+                    hitSlop={6}
+                    className="px-2 py-2 active:opacity-60"
+                  >
+                    <P className="text-[15px] text-[#a1a1a6]">Remove</P>
+                  </Pressable>
+                </View>
+              ))}
+            </View>
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
+
+      <Sheet
+        visible={picking}
+        onClose={closePicker}
+        stepBack={() => pickerBack.current?.() ?? false}
+        tall
+        // The picker list scrolls itself; the create form needs the sheet's scroll
+        fill={creatingName === null}
+      >
+        {creatingName !== null ? (
+          <ExerciseForm
+            initialName={creatingName}
+            onCancel={() => setCreatingName(null)}
+            onSave={async input => {
+              const created = await createExercise(input);
+              setCreatingName(null);
+              await reloadExercises();
+              add(created);
+            }}
+          />
+        ) : (
+          <ExercisePicker
+            backRef={pickerBack}
+            exercises={exercises}
+            addedIds={items.map(i => i.exerciseId)}
+            allowRepeat
+            onToggle={(e, adding) => (adding ? add(e) : removeLatest(e))}
+            onCreate={setCreatingName}
+            warmupOnly={group.section === "warmup"}
+          />
+        )}
+      </Sheet>
+
+      <Sheet visible={renaming} onClose={() => setRenaming(false)}>
+        {renaming && (
+          <NameSheet
+            title="Rename group"
+            subtitle={`In ${routinesText(routines.length)}`}
+            initial={group.name}
+            button="Save"
+            onSave={name => {
+              renameGroup(group.id, name);
+              setRenaming(false);
+              reload();
+            }}
+          />
+        )}
+      </Sheet>
+
+      {askDelete && (
+        <AskSheet
+          title={`Delete ${group.name}?`}
+          body="Its exercises stay in each routine as plain rows."
+          onCancel={() => setAskDelete(false)}
+        >
+          <RealButton
+            variant="danger"
+            icon="trash"
+            title="Delete group"
+            onPress={() => {
+              setAskDelete(false);
+              left.current = true;
+              deleteGroup(group.id);
+              router.back();
+            }}
+          />
+        </AskSheet>
+      )}
+
+      <PopoverMenu
+        visible={sectionMenu}
+        onClose={() => setSectionMenu(false)}
+        items={SECTIONS.map(section => ({
+          key: section,
+          label: SECTION_LABEL[section],
+          icon: section === group.section ? "check" : "circle",
+          // Each routine's copy moves to the end of the new section
+          onPress: () => {
+            if (section === group.section) return;
+            setGroupSection(group.id, section);
+            reload();
+          },
+        }))}
+      />
+      <PopoverMenu
+        visible={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        items={[
+          { key: "rename", label: "Rename", icon: "edit", onPress: () => setRenaming(true) },
+          {
+            key: "delete",
+            label: "Delete group",
+            icon: "trash",
+            destructive: true,
+            onPress: () => setAskDelete(true),
+          },
+        ]}
+      />
     </SafeAreaView>
   );
 }

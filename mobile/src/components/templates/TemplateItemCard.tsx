@@ -643,6 +643,7 @@ export const TemplateItemCard = ({
   onAddBands,
   prep = false,
   targetHint,
+  planningOnly = false,
 }: {
   item: SelectTemplateItem;
   exercise: SelectExercise | undefined;
@@ -671,6 +672,11 @@ export const TemplateItemCard = ({
   prep?: boolean;
   /** Another routine changed this exercise's target more recently (workout/targetHint) */
   targetHint?: { text: string; use: string; onUse: () => void; onDismiss: () => void };
+  /**
+   * A group's own row on its page (spec 20): only what the group plans. kg and bands stay per
+   * routine, the section belongs to the group, and Copy to… and Remove have no routine to act in
+   */
+  planningOnly?: boolean;
 }) => {
   const kind = (exercise?.kind ?? "reps") as ExerciseKind;
   const unit =
@@ -806,17 +812,19 @@ export const TemplateItemCard = ({
         </View>
         {open && (
           <View className="gap-4 px-4 pb-4">
-            <SlidingTabs
-              tone="primary"
-              options={optionsOf(SECTION_LABEL)}
-              value={item.section as Section}
-              // Warm-ups have no rest, so a move to Warm-up drops it
-              onChange={section =>
-                onChange(section === "warmup" ? { section, restSec: null } : { section })
-              }
-            />
+            {!planningOnly && (
+              <SlidingTabs
+                tone="primary"
+                options={optionsOf(SECTION_LABEL)}
+                value={item.section as Section}
+                // Warm-ups have no rest, so a move to Warm-up drops it
+                onChange={section =>
+                  onChange(section === "warmup" ? { section, restSec: null } : { section })
+                }
+              />
+            )}
             <SetsRepsFields item={item} kind={kind} unit={unit} onChange={onChange} />
-            {!distance && (
+            {!distance && !planningOnly && (
               <LoadFields
                 item={item}
                 loadStyle={loadStyle}
@@ -837,22 +845,24 @@ export const TemplateItemCard = ({
               />
             </CardSection>
             {/* Done sits in the header, which stays pinned while the card is open */}
-            <View className="flex-row gap-2">
-              <RealButton
-                variant="danger"
-                size="pillSm"
-                icon="trash"
-                title="Remove"
-                onPress={onRemove}
-              />
-              <RealButton
-                variant="neutral"
-                size="pillSm"
-                icon="copy"
-                title="Copy to…"
-                onPress={onCopy}
-              />
-            </View>
+            {!planningOnly && (
+              <View className="flex-row gap-2">
+                <RealButton
+                  variant="danger"
+                  size="pillSm"
+                  icon="trash"
+                  title="Remove"
+                  onPress={onRemove}
+                />
+                <RealButton
+                  variant="neutral"
+                  size="pillSm"
+                  icon="copy"
+                  title="Copy to…"
+                  onPress={onCopy}
+                />
+              </View>
+            )}
           </View>
         )}
       </View>
