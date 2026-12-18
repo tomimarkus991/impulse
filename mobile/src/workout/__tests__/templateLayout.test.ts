@@ -2,14 +2,18 @@ import { describe, expect, it } from "@jest/globals";
 import {
   group,
   canMove,
+  canMoveBlock,
   joinCardAbove,
   loneAfterRemove,
   moveAcross,
   moveCard,
   moveItem,
+  moveBlock,
+  moveInGroup,
   moveToSection,
   supersetAction,
   nextGroupLetter,
+  slotBefore,
   sortLayout,
   takeOutOfSuperset,
   ungroup,
@@ -415,5 +419,70 @@ describe("loneAfterRemove", () => {
   });
   it("handles several supersets at once", () => {
     expect(loneAfterRemove(items, ["a", "c", "d"])).toEqual(["b", "e"]);
+  });
+});
+
+describe("group blocks in the layout", () => {
+  const row = (
+    id: string,
+    position: number,
+    groupId: string | null = null,
+    section = "accessory"
+  ) => ({
+    id,
+    position,
+    section,
+    supersetGroup: null as string | null,
+    groupId,
+  });
+  // a(plain) [g1 g2 g3](group P) b(plain)
+  const items = [row("a", 0), row("g1", 1, "P"), row("g2", 2, "P"), row("g3", 3, "P"), row("b", 4)];
+  const order = (changes: { id: string; position: number }[], from = items) => {
+    const pos = new Map(from.map(i => [i.id, i.position]));
+    changes.forEach(c => pos.set(c.id, c.position));
+    return [...pos.entries()].sort((x, y) => x[1] - y[1]).map(([id]) => id);
+  };
+
+  it("a plain row moving down hops over the whole block", () => {
+    expect(order(moveAcross(items, "a", 1))).toEqual(["g1", "g2", "g3", "a", "b"]);
+  });
+  it("a plain row moving up hops over the whole block", () => {
+    expect(order(moveAcross(items, "b", -1))).toEqual(["a", "b", "g1", "g2", "g3"]);
+  });
+  it("a group row has no layout move of its own", () => {
+    expect(moveAcross(items, "g2", 1)).toEqual([]);
+    expect(canMove(items, "g2", -1)).toBe(false);
+  });
+  it("moveInGroup reorders inside the block and stops at its edges", () => {
+    expect(moveInGroup(items, "g1", 1)).toEqual(["g2", "g1", "g3"]);
+    expect(moveInGroup(items, "g1", -1)).toBeNull();
+    expect(moveInGroup(items, "g3", 1)).toBeNull();
+  });
+  it("moveBlock swaps the block with the card next to it", () => {
+    expect(order(moveBlock(items, "P", -1))).toEqual(["g1", "g2", "g3", "a", "b"]);
+    expect(order(moveBlock(items, "P", 1))).toEqual(["a", "b", "g1", "g2", "g3"]);
+    expect(canMoveBlock(items, "P", 1)).toBe(true);
+  });
+  it("moveBlock stops at the section's edge", () => {
+    const top = [row("g1", 0, "P"), row("g2", 1, "P"), row("a", 2)];
+    expect(moveBlock(top, "P", -1)).toEqual([]);
+    expect(canMoveBlock(top, "P", -1)).toBe(false);
+  });
+  it("moveBlock swaps two blocks whole", () => {
+    const two = [row("p1", 0, "P"), row("p2", 1, "P"), row("q1", 2, "Q"), row("q2", 3, "Q")];
+    expect(order(moveBlock(two, "P", 1), two)).toEqual(["q1", "q2", "p1", "p2"]);
+  });
+  it("a superset member still swaps with its partner, and hops a block whole", () => {
+    const ss = [
+      { ...row("s1", 0), supersetGroup: "A" },
+      { ...row("s2", 1), supersetGroup: "A" },
+      row("g1", 2, "P"),
+      row("g2", 3, "P"),
+    ];
+    expect(order(moveAcross(ss, "s1", 1), ss)).toEqual(["s2", "s1", "g1", "g2"]);
+    expect(order(moveAcross(ss, "s2", 1), ss)).toEqual(["s1", "g1", "g2", "s2"]);
+  });
+  it("a new item before a group row goes before the whole block", () => {
+    expect(slotBefore(items, "g2")).toMatchObject({ section: "accessory", position: 1 });
   });
 });
