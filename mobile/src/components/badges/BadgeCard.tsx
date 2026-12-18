@@ -54,11 +54,11 @@ const EffectsCardView = ({
   height: number;
 }) => {
   const { badge } = state;
-  const scene = sceneFor(badge.art);
+  const scene = sceneFor([]);
   const tier = visualTier(LEVEL_LOOK[badge.level], scene != null);
   const shiny = state.shinyAt != null;
   const m = useCardMotion({ animate: animates(tier, size), tilt: tilts(size) });
-  const art = artFor(badge.art);
+  const art = artFor([]);
   return (
     <View>
       <EffectCard
@@ -98,8 +98,8 @@ export const BadgeCard = ({
   width: number;
 }) => {
   const { badge, unlockedAt } = state;
-  const art = artFor(badge.art);
-  const tier = visualTier(LEVEL_LOOK[badge.level], sceneFor(badge.art) != null);
+  const art = artFor([]);
+  const tier = visualTier(LEVEL_LOOK[badge.level], sceneFor([]) != null);
   const shiny = unlockedAt != null && state.shinyAt != null;
   const color = shiny ? hueShift(TIER_COLOR[tier], SHINY_HUE) : TIER_COLOR[tier];
   const height = Math.round(width * RATIO);

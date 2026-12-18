@@ -1,5 +1,12 @@
 import type { WorkoutSource } from "../workout/source";
+import type { Pattern } from "../db/types";
 import type { Level } from "./levels";
+
+/** A card's symbol (plan 2): an exercise's pattern, or one per counting badge */
+export type Glyph = Pattern | "workouts" | "streaks" | "smart";
+
+/** What the card shows in its centre (spec 3, "the mark") */
+export type Mark = { glyph: Glyph; main: string; sub: string };
 
 export type BadgeKind = "skill" | "strength" | "consistency" | "smart";
 
@@ -45,8 +52,8 @@ export type Badge = {
   rule: string;
   /** Spec 1: Beginner … Elite */
   level: Level;
-  /** Art ids to try in order; the first one with an image wins */
-  art: string[];
+  /** The card's symbol and two lines */
+  mark: Mark;
   source: BadgeSource;
   /** Steps of one track, count or streak share a group; the grid shows the unlocked ones and the next */
   group?: string;

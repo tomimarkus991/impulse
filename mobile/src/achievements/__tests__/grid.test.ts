@@ -17,7 +17,7 @@ const badge = (id: string, p: Partial<Badge> = {}): Badge => ({
   name: id,
   rule: "",
   level: "beginner",
-  art: [],
+  mark: { glyph: "smart", main: "", sub: "" },
   source: { type: "balanced" },
   ...p,
 });
