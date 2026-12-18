@@ -163,11 +163,13 @@ export const evaluate = (input: EvaluateInput): BadgeState[] => {
       case "skill": {
         const hits = byExercise.get(src.exerciseId);
         if (hits?.length) return unlockedByHits(badge, hits, countedDates);
-        const goal = exercises.find(e => e.id === src.exerciseId);
+        // The catalogue's ladder (spec 2.1), so progress matches it even after a goal is archived
+        const place = badge.ladder;
+        const goal = place ? exercises.find(e => e.id === place.goalId) : undefined;
         const ladder = goal
           ? laddersFor(goal, exercises).find(l => l.goal.id === goal.id)
           : undefined;
-        const steps = ladder ? ladder.steps.slice(0, -1) : [];
+        const steps = ladder && place ? ladder.steps.slice(0, place.step - 1) : [];
         let best = -1;
         steps.forEach((e, i) => {
           if (byExercise.has(e.id)) best = i;

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import library from "../exercises.json";
+import { buildCatalogue } from "../../../achievements/catalogue";
+import type { SelectExercise } from "../../types";
 
 type Row = {
   id: string;
@@ -29,5 +31,11 @@ describe("library levels", () => {
       });
     }
     expect(bad).toEqual([]);
+  });
+  it("makes 78 skill badges from the library", () => {
+    const exercises = rows.map(
+      r => ({ ...r, archived: false, progressions: null, level: null }) as unknown as SelectExercise
+    );
+    expect(buildCatalogue(exercises).filter(b => b.kind === "skill")).toHaveLength(78);
   });
 });

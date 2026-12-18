@@ -50,6 +50,8 @@ export type Badge = {
   source: BadgeSource;
   /** Steps of one track, count or streak share a group; the grid shows the unlocked ones and the next */
   group?: string;
+  /** Skills only: the ladder the exercise belongs to (its first, spec 2.1) and its place on it */
+  ladder?: { goalId: string; goalName: string; step: number; of: number };
   /** Week-based (spec 3.3): unlocks when its last week ends, so it's never celebrated */
   quiet?: boolean;
 };

@@ -17,21 +17,69 @@ const ex = (p: Partial<SelectExercise> & { id: string; name: string }): SelectEx
   }) as SelectExercise;
 
 describe("buildCatalogue", () => {
-  it("makes a skill badge for every ladder goal, with its level from the exercise", () => {
+  it("makes a skill badge for every ladder exercise, easiest first, grouped per ladder", () => {
+    const goal = ex({ id: "g", name: "Front lever", level: "expert" });
+    const a = ex({
+      id: "a",
+      name: "Tuck",
+      level: "intermediate",
+      progressions: JSON.stringify([{ of: "g", step: 1 }]),
+    });
+    const b = ex({
+      id: "b",
+      name: "Straddle",
+      level: "advanced",
+      progressions: JSON.stringify([{ of: "g", step: 2 }]),
+    });
+    const skills = buildCatalogue([goal, b, a]).filter(x => x.kind === "skill");
+    expect(skills.map(s => [s.id, s.level, s.group, s.ladder])).toEqual([
+      [
+        "skill-a",
+        "intermediate",
+        "ladder-g",
+        { goalId: "g", goalName: "Front lever", step: 1, of: 3 },
+      ],
+      ["skill-b", "advanced", "ladder-g", { goalId: "g", goalName: "Front lever", step: 2, of: 3 }],
+      ["skill-g", "expert", "ladder-g", { goalId: "g", goalName: "Front lever", step: 3, of: 3 }],
+    ]);
+  });
+  it("keeps a skill's name, rule and art from the exercise", () => {
     const goal = ex({ id: "g", name: "Tuck Lever", level: "elite" });
     const step = ex({
       id: "s",
       name: "Hang",
       progressions: JSON.stringify([{ of: "g", step: 1 }]),
     });
-    const skills = buildCatalogue([goal, step]).filter(b => b.kind === "skill");
-    expect(skills).toHaveLength(1);
-    expect(skills[0]).toMatchObject({
-      id: "skill-g",
+    expect(buildCatalogue([goal, step]).find(b => b.id === "skill-g")).toMatchObject({
       name: "Tuck Lever",
+      rule: "Do a working set of Tuck Lever",
       level: "elite",
       art: ["tuck-lever"],
     });
+  });
+  it("puts a step on several ladders on its first one only", () => {
+    const hspu = ex({ id: "h", name: "HSPU" });
+    const oap = ex({ id: "o", name: "One-arm push-up" });
+    const push = ex({
+      id: "p",
+      name: "Push-up",
+      progressions: JSON.stringify([
+        { of: "h", step: 1 },
+        { of: "o", step: 1 },
+      ]),
+    });
+    const skills = buildCatalogue([hspu, oap, push]).filter(x => x.kind === "skill");
+    expect(skills.filter(s => s.id === "skill-p")).toHaveLength(1);
+    expect(skills.find(s => s.id === "skill-p")!.group).toBe("ladder-h");
+  });
+  it("gives an exercise with no level the Beginner level", () => {
+    const goal = ex({ id: "g", name: "Goal" });
+    const step = ex({
+      id: "s",
+      name: "Step",
+      progressions: JSON.stringify([{ of: "g", step: 1 }]),
+    });
+    expect(buildCatalogue([goal, step]).find(b => b.id === "skill-s")!.level).toBe("beginner");
   });
   it("leaves out an archived goal", () => {
     const goal = ex({ id: "g", name: "Goal", archived: true });
@@ -40,6 +88,7 @@ describe("buildCatalogue", () => {
       name: "Step",
       progressions: JSON.stringify([{ of: "g", step: 1 }]),
     });
+    // The step is left out too: with its goal gone it has no ladder left
     expect(buildCatalogue([goal, step]).filter(b => b.kind === "skill")).toHaveLength(0);
   });
   it("adds a track only when its exercise is there", () => {

@@ -1,6 +1,6 @@
 import { exerciseInfo } from "../db/exerciseInfo";
 import type { SelectExercise } from "../db/types";
-import { progressionsOf } from "../workout/progressions";
+import { laddersFor, progressionsOf } from "../workout/progressions";
 import { artIdOf } from "./art";
 import { type Level, levelOf } from "./levels";
 import type { Badge, BadgeSource } from "./types";
@@ -161,20 +161,32 @@ const NO_GAP: [number, Level][] = [
 ];
 export const RPE_STREAK = 20;
 
-/** Every exercise some exercise's ladder leads to (library fallback included), not archived. */
+/** Spec 2.1: one badge per exercise on a ladder, on its first ladder, easiest first per ladder. */
 const skillBadges = (exercises: SelectExercise[]): Badge[] => {
-  const goalIds = new Set(exercises.flatMap(e => progressionsOf(e).map(p => p.of)));
-  return exercises
-    .filter(e => goalIds.has(e.id) && !e.archived)
-    .map(e => ({
-      id: `skill-${e.id}`,
-      kind: "skill" as const,
-      name: e.name,
-      rule: `Do a working set of ${e.name}`,
-      level: levelOf(exerciseInfo(e).level),
-      art: [artIdOf(e.name)],
-      source: { type: "skill", exerciseId: e.id } as BadgeSource,
-    }));
+  const live = exercises.filter(e => !e.archived);
+  const goalIds = new Set(live.flatMap(e => progressionsOf(e).map(p => p.of)));
+  const seen = new Set<string>();
+  const out: Badge[] = [];
+  for (const goal of live.filter(e => goalIds.has(e.id))) {
+    const ladder = laddersFor(goal, live).find(l => l.goal.id === goal.id);
+    if (!ladder) continue;
+    ladder.steps.forEach((e, i) => {
+      if (seen.has(e.id) || laddersFor(e, live)[0]?.goal.id !== goal.id) return;
+      seen.add(e.id);
+      out.push({
+        id: `skill-${e.id}`,
+        kind: "skill",
+        name: e.name,
+        rule: `Do a working set of ${e.name}`,
+        level: levelOf(exerciseInfo(e).level),
+        art: [artIdOf(e.name)],
+        group: `ladder-${goal.id}`,
+        ladder: { goalId: goal.id, goalName: goal.name, step: i + 1, of: ladder.steps.length },
+        source: { type: "skill", exerciseId: e.id },
+      });
+    });
+  }
+  return out;
 };
 
 const trackBadges = (exercises: SelectExercise[]): Badge[] => {

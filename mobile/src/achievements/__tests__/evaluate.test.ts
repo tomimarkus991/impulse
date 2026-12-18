@@ -80,6 +80,12 @@ describe("evaluate", () => {
     expect(s.progress).toBeCloseTo(1 / 3);
     expect(s.label).toBe("Tuck lever");
   });
+  it("counts a locked step's progress from the steps below it on its ladder", () => {
+    const s = run({ sets: [set("tuck", at(2026, 3, 1), [{ seconds: 10 }])] }).get("skill-adv")!;
+    expect(s.unlockedAt).toBeNull();
+    expect(s.progress).toBeCloseTo(1 / 2);
+    expect(s.label).toBe("Tuck lever");
+  });
   it("dates each track step from history", () => {
     const states = run({
       sets: [
