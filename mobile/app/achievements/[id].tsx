@@ -4,7 +4,7 @@ import React, { useRef } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { KIND_TITLE } from "../../src/achievements/grid";
-import { TIER_NAME } from "../../src/achievements/tiers";
+import { LEVEL_NAME } from "../../src/achievements/levels";
 import { archiveGoal } from "../../src/db/goals";
 import { P } from "../../src/components/P";
 import { BadgeCard } from "../../src/components/badges/BadgeCard";
@@ -76,7 +76,7 @@ export default function BadgeScreen() {
           className="text-[13px] text-[#8e8e93] text-center uppercase"
           style={{ letterSpacing: 0.8 }}
         >
-          {`${KIND_TITLE[badge.kind]} · ${TIER_NAME[badge.tier]}`}
+          {`${KIND_TITLE[badge.kind]} · ${LEVEL_NAME[badge.level]}`}
         </P>
         <P className="text-[16px] text-center mt-2">{badge.rule}</P>
         {state.unlockedAt ? (

@@ -1,4 +1,4 @@
-import { tierRank } from "./tiers";
+import { levelRank } from "./levels";
 import type { BadgeKind, BadgeState } from "./types";
 
 export const KIND_ORDER: BadgeKind[] = ["skill", "strength", "consistency", "smart"];
@@ -50,9 +50,9 @@ export const isNew = (s: BadgeState, workoutId: string) =>
   s.unlockedAt != null &&
   (s.earnedBy?.workoutId === workoutId || s.shinyBy?.workoutId === workoutId);
 
-/** Highest tier first. */
-export const byTier = (states: BadgeState[]) =>
-  [...states].sort((a, b) => tierRank(b.badge.tier) - tierRank(a.badge.tier));
+/** Highest level first. */
+export const byLevel = (states: BadgeState[]) =>
+  [...states].sort((a, b) => levelRank(b.badge.level) - levelRank(a.badge.level));
 
 export const isGoal = (s: BadgeState) => s.badge.source.type === "goal";
 

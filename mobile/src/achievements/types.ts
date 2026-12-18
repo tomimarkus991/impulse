@@ -1,5 +1,5 @@
 import type { WorkoutSource } from "../workout/source";
-import type { Tier } from "./tiers";
+import type { Level } from "./levels";
 
 export type BadgeKind = "skill" | "strength" | "consistency" | "smart";
 
@@ -43,7 +43,8 @@ export type Badge = {
   name: string;
   /** One line for the detail page: "A pull-up with +20 kg, at least 1 rep" */
   rule: string;
-  tier: Tier;
+  /** Spec 1: Beginner … Elite */
+  level: Level;
   /** Art ids to try in order; the first one with an image wins */
   art: string[];
   source: BadgeSource;

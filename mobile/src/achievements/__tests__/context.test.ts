@@ -9,7 +9,7 @@ const step = (value: number, unlockedAt: string | null): BadgeState => {
     kind: "strength",
     name: `Pull-up +${value} kg`,
     rule: "",
-    tier: "iron",
+    level: "intermediate",
     art: [],
     group: "pull-up-kg",
     source: { type: "track", trackId: "pull-up-kg", exerciseId: "p", metric: "load", value },

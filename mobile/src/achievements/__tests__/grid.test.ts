@@ -7,7 +7,7 @@ const badge = (id: string, p: Partial<Badge> = {}): Badge => ({
   kind: "strength",
   name: id,
   rule: "",
-  tier: "grip",
+  level: "beginner",
   art: [],
   source: { type: "balanced" },
   ...p,

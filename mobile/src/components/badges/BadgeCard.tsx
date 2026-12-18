@@ -5,6 +5,7 @@ import { artFor, FALLBACK_ICON, sceneFor } from "../../achievements/art";
 import {
   animates,
   hueShift,
+  LEVEL_LOOK,
   SHINY_HUE,
   TIER_COLOR,
   tierLayers,
@@ -54,7 +55,7 @@ const EffectsCardView = ({
 }) => {
   const { badge } = state;
   const scene = sceneFor(badge.art);
-  const tier = visualTier(badge.tier, scene != null);
+  const tier = visualTier(LEVEL_LOOK[badge.level], scene != null);
   const shiny = state.shinyAt != null;
   const m = useCardMotion({ animate: animates(tier, size), tilt: tilts(size) });
   const art = artFor(badge.art);
@@ -98,7 +99,7 @@ export const BadgeCard = ({
 }) => {
   const { badge, unlockedAt } = state;
   const art = artFor(badge.art);
-  const tier = visualTier(badge.tier, sceneFor(badge.art) != null);
+  const tier = visualTier(LEVEL_LOOK[badge.level], sceneFor(badge.art) != null);
   const shiny = unlockedAt != null && state.shinyAt != null;
   const color = shiny ? hueShift(TIER_COLOR[tier], SHINY_HUE) : TIER_COLOR[tier];
   const height = Math.round(width * RATIO);

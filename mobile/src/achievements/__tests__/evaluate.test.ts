@@ -63,7 +63,7 @@ const run = (p: Partial<EvaluateInput>) => {
 };
 
 describe("evaluate", () => {
-  it("unlocks a skill on its first working set, with the expert tier", () => {
+  it("unlocks a skill on its first working set, with the expert level", () => {
     const s = run({
       sets: [
         set("fl", at(2026, 3, 1), [{ seconds: 2 }]),
@@ -71,7 +71,7 @@ describe("evaluate", () => {
       ],
     }).get("skill-fl")!;
     expect(s).toMatchObject({ unlockedAt: at(2026, 3, 1), progress: 1, label: "" });
-    expect(s.badge.tier).toBe("mural");
+    expect(s.badge.level).toBe("expert");
     expect(s.earnedBy?.workoutId).toBe(`w-${at(2026, 3, 1)}`);
   });
   it("shows a locked skill's highest step: step 1 of 2 → 1 / 3", () => {

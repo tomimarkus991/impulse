@@ -1,5 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
-import { buildCatalogue, LIB } from "../catalogue";
+import { buildCatalogue, LIB, TRACKS } from "../catalogue";
+import { levelOf, levelRank, type Level } from "../levels";
+import seed from "../../db/seed/exercises.json";
 import type { SelectExercise } from "../../db/types";
 
 const ex = (p: Partial<SelectExercise> & { id: string; name: string }): SelectExercise =>
@@ -15,7 +17,7 @@ const ex = (p: Partial<SelectExercise> & { id: string; name: string }): SelectEx
   }) as SelectExercise;
 
 describe("buildCatalogue", () => {
-  it("makes a skill badge for every ladder goal, with its tier from level", () => {
+  it("makes a skill badge for every ladder goal, with its level from the exercise", () => {
     const goal = ex({ id: "g", name: "Tuck Lever", level: "elite" });
     const step = ex({
       id: "s",
@@ -27,7 +29,7 @@ describe("buildCatalogue", () => {
     expect(skills[0]).toMatchObject({
       id: "skill-g",
       name: "Tuck Lever",
-      tier: "gold",
+      level: "elite",
       art: ["tuck-lever"],
     });
   });
@@ -57,16 +59,60 @@ describe("buildCatalogue", () => {
   });
   it("always has counts, streaks and the smart badges, streaks quiet", () => {
     const all = buildCatalogue([]);
-    expect(all.filter(b => b.source.type === "workouts").map(b => b.tier)).toEqual([
-      "chalk",
-      "grip",
-      "iron",
-      "steel",
-      "gold",
-      "prism",
+    expect(all.filter(b => b.source.type === "workouts").map(b => b.level)).toEqual([
+      "beginner",
+      "beginner",
+      "intermediate",
+      "advanced",
+      "expert",
+      "elite",
+    ]);
+    expect(all.filter(b => b.source.type === "no_gap").map(b => b.level)).toEqual([
+      "beginner",
+      "intermediate",
+      "advanced",
+      "expert",
+      "elite",
     ]);
     expect(all.filter(b => b.source.type === "no_gap").every(b => b.quiet)).toBe(true);
-    expect(all.find(b => b.id === "balanced-month")).toMatchObject({ tier: "holo", quiet: true });
-    expect(all.find(b => b.id === "honest-effort")).toMatchObject({ tier: "iron" });
+    expect(all.find(b => b.id === "balanced-month")).toMatchObject({
+      level: "intermediate",
+      quiet: true,
+    });
+    expect(all.find(b => b.id === "honest-effort")).toMatchObject({ level: "beginner" });
+    expect(all.find(b => b.id === "deload-taken")).toMatchObject({ level: "beginner" });
+    expect(all.find(b => b.id === "came-back-steady")).toMatchObject({ level: "intermediate" });
+  });
+  it("gives each strength step its level (spec 2.2)", () => {
+    const all = buildCatalogue(Object.values(LIB).map(id => ex({ id, name: id })));
+    const I = "intermediate",
+      A = "advanced",
+      X = "expert",
+      E = "elite";
+    const expected: Record<string, Level[]> = {
+      "pull-up-kg": [I, I, A, X, E, E],
+      "dip-kg": [I, I, I, A, X, E],
+      "pull-up-reps": [I, I, A, X, E],
+      "push-up-reps": [I, I, A, A],
+      "dip-reps": [I, A, X],
+      "l-sit-hold": [A, A, X, E],
+      "handstand-hold": [A, X, E],
+      "pistol-reps": [A, A, X],
+    };
+    for (const [track, levels] of Object.entries(expected)) {
+      expect([track, all.filter(b => b.group === track).map(b => b.level)]).toEqual([
+        track,
+        levels,
+      ]);
+    }
+  });
+  it("never puts a strength step below its exercise's library level (spec 2.2)", () => {
+    const lib = seed as { id: string; level: string | null }[];
+    for (const t of TRACKS) {
+      const floor = levelRank(levelOf(lib.find(e => e.id === t.exerciseId)?.level));
+      for (const [value, level] of t.steps) {
+        expect([t.id, value, levelRank(level) >= floor]).toEqual([t.id, value, true]);
+      }
+    }
   });
 });
