@@ -681,6 +681,54 @@ export const addSessionWarmup = (
   return ids;
 };
 
+/**
+ * Drills put first in a routine's Warm-up, one timed set each with no rest (`target` is seconds),
+ * before its own warm-up rows. An exercise the routine has already, in any section, or twice in
+ * `drills` is left out. Returns the new rows' ids, for Undo.
+ */
+export const addRoutineWarmup = (
+  presetId: number,
+  drills: { exerciseId: string; target: number }[]
+) => {
+  const ids = db.transaction(tx => {
+    const template = tx
+      .select()
+      .from(templateItemsTable)
+      .where(eq(templateItemsTable.presetId, presetId))
+      .all();
+    const have = new Set(template.map(t => t.exerciseId));
+    const fresh = drills.filter(d => !have.has(d.exerciseId) && (have.add(d.exerciseId), true));
+    if (!fresh.length) return [];
+    for (const t of template.filter(t => t.section === "warmup"))
+      tx.update(templateItemsTable)
+        .set({ position: t.position + fresh.length })
+        .where(eq(templateItemsTable.id, t.id))
+        .run();
+    return fresh.map((d, i) => {
+      const id = newId();
+      tx.insert(templateItemsTable)
+        .values({
+          id,
+          presetId,
+          exerciseId: d.exerciseId,
+          position: i,
+          section: "warmup",
+          supersetGroup: null,
+          sets: 1,
+          targetMin: d.target,
+          targetMax: d.target,
+          timed: true,
+          restSec: null,
+          note: null,
+        })
+        .run();
+      return id;
+    });
+  });
+  markDataChanged();
+  return ids;
+};
+
 /** The welcome-back sheet's drills: first in Warm-up, marked so the finish page leaves them out */
 export const addRewarmDrills = (
   workoutId: string,

@@ -1,7 +1,12 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { asc, eq } from "drizzle-orm";
 import { db } from "../../../app/_layout";
-import { addSessionWarmup, applyTemplateChanges, loadSession } from "../workoutSession";
+import {
+  addRoutineWarmup,
+  addSessionWarmup,
+  applyTemplateChanges,
+  loadSession,
+} from "../workoutSession";
 import {
   exercisesTable,
   presetsTable,
@@ -188,5 +193,32 @@ describe("addSessionWarmup", () => {
       .filter(r => !before.some(b => b.id === r.id));
     expect(ids).toHaveLength(1);
     expect(added.map(r => [r.exerciseId, r.section, r.position])).toEqual([["lunge", "warmup", 0]]);
+  });
+});
+
+describe("addRoutineWarmup", () => {
+  it("puts drills first in the routine's Warm-up, never one the routine has already", () => {
+    const before = db
+      .select()
+      .from(templateItemsTable)
+      .where(eq(templateItemsTable.presetId, PRESET))
+      .all();
+    const ids = addRoutineWarmup(PRESET, [
+      { exerciseId: "fysio", target: 30 },
+      { exerciseId: "hips", target: 40 },
+      { exerciseId: "hips", target: 40 },
+    ]);
+    expect(ids).toHaveLength(1);
+    const warm = db
+      .select()
+      .from(templateItemsTable)
+      .where(eq(templateItemsTable.presetId, PRESET))
+      .all()
+      .filter(t => t.section === "warmup")
+      .sort((a, b) => a.position - b.position);
+    expect(warm[0]).toMatchObject({ exerciseId: "hips", sets: 1, targetMin: 40, timed: true });
+    // The routine's own warm-up rows come after it, in their order
+    const own = before.filter(t => t.section === "warmup").sort((a, b) => a.position - b.position);
+    expect(warm.slice(1).map(t => t.id)).toEqual(own.map(t => t.id));
   });
 });

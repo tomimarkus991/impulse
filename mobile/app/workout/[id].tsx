@@ -55,9 +55,12 @@ import { Toast, UNDO_MS, WorkoutToast } from "../../src/components/workout/Worko
 import { Storage } from "expo-sqlite/kv-store";
 import {
   ReadyWarmupCard,
-  ReadyWarmupInRow,
+  WarmupGapLine,
   WARMUP_ORANGE,
 } from "../../src/components/warmups/ReadyWarmupCard";
+import { WarmupGapSheet } from "../../src/components/warmups/WarmupGapSheet";
+import { gapLine, jointsOfExercise, warmupGap } from "../../src/workout/warmupCoverage";
+import { removeTemplateItems } from "../../src/db/templates";
 import { useWarmupTimer, type SectionSteps } from "../../src/components/warmupTimer/useWarmupTimer";
 import { WarmupBar } from "../../src/components/warmupTimer/WarmupBar";
 import { WarmupPlayer } from "../../src/components/warmupTimer/WarmupPlayer";
@@ -71,13 +74,13 @@ import { spotLocks, type SpotLock } from "../../src/workout/guardrails/spotLock"
 import {
   missingDrills,
   pickWarmup,
+  READY_WARMUPS,
   readyWarmup,
   sheetStart,
   suggestReason,
   warmupFor,
   warmupMinutes,
   warmupsIn,
-  warmupsInLine,
   type WarmupDrill,
 } from "../../src/workout/readyWarmups";
 import { CHEERS, NEW_EXERCISE_CHEERS, cheerAt } from "../../src/workout/cheers";
@@ -151,6 +154,7 @@ import {
   changeSessionExercise,
   swapSessionExercise,
   skipSessionExercise,
+  addRoutineWarmup,
   addSessionWarmup,
   restoreSession,
   SessionSnapshot,
@@ -1454,8 +1458,12 @@ const Loaded = ({
     run();
   };
 
-  // The ready warm-up for today's exercises (roadmap 13); ✕ hides it for this workout
-  const readyHiddenKey = `readyWarmupHidden:workout:${workout.id}`;
+  // The ready warm-up for today's exercises (roadmap 13); ✕ hides it for the routine (or this
+  // workout without one)
+  const readyHiddenKey =
+    workout.presetId != null
+      ? `readyWarmupHidden:preset:${workout.presetId}`
+      : `readyWarmupHidden:workout:${workout.id}`;
   const [readyHidden, setReadyHidden] = useState(() => {
     try {
       return Storage.getItemSync(readyHiddenKey) === "1";
@@ -1470,6 +1478,7 @@ const Loaded = ({
     } catch {}
   };
   const [readySheet, setReadySheet] = useState(false);
+  const [gapSheet, setGapSheet] = useState(false);
 
   /**
    * The running activity clock (a duration or distance exercise), one per workout. Kept in storage
@@ -1519,8 +1528,8 @@ const Loaded = ({
     ready,
     detail.exercises.map(we => we.exerciseId)
   );
-  // Ready warm-ups already in today's Warm-up (from the routine or added here): once one is, the
-  // card gives way to a status row and the auto-pick's missing drills aren't offered again
+  // Ready warm-ups already in today's Warm-up (from the routine or added here): the sheet opens
+  // on the next one
   const readyIn = warmupsIn(
     detail.exercises.filter(we => we.section === "warmup").map(we => we.exerciseId),
     exerciseById
@@ -1555,34 +1564,60 @@ const Loaded = ({
           hidden: key => spotHidden.isHidden(key) || requiredSpots.has(key),
         }).slice(0, 2)
       : [];
-  const showReady = canSuggest && !readyIn.length && readyMissing.length > 0;
-  const showReadyIn = canSuggest && readyIn.length > 0;
-  // For a ready warm-up ("Pull warm-up") and a sore spot's drills ("Traps / neck drills")
-  const addReady = (title: string, drills: WarmupDrill[]) =>
+  // What today's Warm-up has, and what the work loads: an empty Warm-up gets the ready warm-up
+  // card, one that misses a joint a small line with drills for it, a covering one nothing
+  const live = detail.exercises.filter(we => we.status !== "skipped");
+  const warmupIds = live.filter(we => we.section === "warmup").map(we => we.exerciseId);
+  const workIds = live.filter(we => we.section !== "warmup").map(we => we.exerciseId);
+  const showReady = canSuggest && !warmupIds.length && readyMissing.length > 0;
+  // The suggested warm-up's drills first, then every other ready warm-up's
+  const gapPool = [
+    ...new Map(
+      [ready, ...READY_WARMUPS.map(w => readyWarmup(w.key, exerciseById))]
+        .flatMap(w => w.drills)
+        .map(d => [d.exerciseId, d] as const)
+    ).values(),
+  ];
+  const gap = canSuggest
+    ? warmupGap(
+        workIds,
+        warmupIds,
+        gapPool.map(d => d.exerciseId),
+        id => jointsOfExercise(exerciseById.get(id))
+      )
+    : null;
+  const gapDrills = gap ? gapPool.filter(d => gap.drillIds.includes(d.exerciseId)) : [];
+  const routineAdd = preset ? `Add to ${preset.title}` : "Add to today";
+  /**
+   * For a ready warm-up ("Pull warm-up") and a sore spot's drills ("Traps / neck drills"); with
+   * `routine`, into the routine's Warm-up too, so the next workout has them
+   */
+  const addReady = (title: string, drills: WarmupDrill[], routine = false) =>
     guard(() => {
       if (!drills.length) return;
       const snapshot = snapshotSession(workout.id);
-      addSessionWarmup(
-        workout.id,
-        drills.map(d => ({
-          exerciseId: d.exerciseId,
-          target: drillSeconds(
-            d.target,
-            exerciseById.get(d.exerciseId)?.kind ?? "reps",
-            exerciseById.get(d.exerciseId)?.perSide
-          ),
-        }))
-      );
+      const timed = drills.map(d => ({
+        exerciseId: d.exerciseId,
+        target: drillSeconds(
+          d.target,
+          exerciseById.get(d.exerciseId)?.kind ?? "reps",
+          exerciseById.get(d.exerciseId)?.perSide
+        ),
+      }));
+      addSessionWarmup(workout.id, timed);
+      const routineIds =
+        routine && workout.presetId != null ? addRoutineWarmup(workout.presetId, timed) : [];
       reload();
       setToast({
         id: toastId.current++,
-        title: `${title} added`,
+        title: `${title} added${routineIds.length && preset ? ` to ${preset.title}` : ""}`,
         detail: "Tap Undo to take it out",
         ms: UNDO_MS,
         action: {
           label: "Undo",
           onPress: () => {
             restoreSession(snapshot);
+            removeTemplateItems(routineIds);
             reload();
             setToast({
               id: toastId.current++,
@@ -2135,7 +2170,7 @@ const Loaded = ({
               const header = members[0].section !== lastSection ? members[0].section : null;
               // The ready warm-up closes the Warm-up section: right before the first other card
               const readyHere =
-                (showReady || showReadyIn) && members[0].section !== "warmup" && !readyShown;
+                (showReady || !!gap) && members[0].section !== "warmup" && !readyShown;
               const noWarmupSection = readyHere && lastSection === null;
               if (readyHere) readyShown = true;
               lastSection = members[0].section;
@@ -2155,18 +2190,24 @@ const Loaded = ({
                       {showReady ? (
                         <ReadyWarmupCard
                           warmup={ready}
+                          heading="No warm-up yet"
+                          text={`A few minutes of drills before ${warmupFor(readyItems, readyKey) || "the work"} makes a tweak less likely.`}
                           forText={warmupFor(readyItems, readyKey)}
                           minutes={warmupMinutes(ready, eid => exerciseById.get(eid))}
                           drills={readyMissing.length}
-                          addTitle="Add to today"
-                          onAdd={() => addReady(ready.title, readyMissing)}
+                          addTitle={routineAdd}
+                          onAdd={() => addReady(ready.title, readyMissing, true)}
+                          onToday={preset ? () => addReady(ready.title, readyMissing) : undefined}
                           onSee={() => setReadySheet(true)}
                           onHide={hideReady}
                         />
-                      ) : showReadyIn ? (
-                        <ReadyWarmupInRow
-                          line={warmupsInLine(readyIn)}
-                          onAddAnother={() => setReadySheet(true)}
+                      ) : gap ? (
+                        <WarmupGapLine
+                          line={gapLine(gap.missing)}
+                          drills={gapDrills.length}
+                          onAdd={() => addReady("Warm-up drills", gapDrills, true)}
+                          onSee={() => setGapSheet(true)}
+                          onHide={hideReady}
                         />
                       ) : null}
                     </View>
@@ -2474,6 +2515,19 @@ const Loaded = ({
         />
       )}
 
+      {gapSheet && gap && (
+        <WarmupGapSheet
+          line={gapLine(gap.missing)}
+          drills={gapDrills}
+          byId={exerciseById}
+          addTitle={routineAdd}
+          onAdd={() => {
+            setGapSheet(false);
+            addReady("Warm-up drills", gapDrills, true);
+          }}
+          onClose={() => setGapSheet(false)}
+        />
+      )}
       {readySheet && (
         <ReadyWarmupSheet
           initial={sheetStart(readyKey, readyIn)}
