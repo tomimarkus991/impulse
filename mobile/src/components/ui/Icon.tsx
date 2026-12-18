@@ -1,5 +1,5 @@
 import React from "react";
-import Svg, { Circle, G, Path, Rect } from "react-native-svg";
+import Svg, { Circle, Ellipse, G, Path, Rect } from "react-native-svg";
 
 /**
  * The app's own icon set, drawn on a 32×32 grid.
@@ -871,16 +871,19 @@ const OBJECTS = {
       </G>
     ),
   },
-  /** Flexed arm: the muscle goal */
+  /** Flexed arm, the 💪 emoji in its yellow: the muscle goal */
   bicep: {
-    tones: [...BLUE],
-    draw: ({ a, b }) => (
-      <G>
-        <Path
-          d="M7 27c-2-6 0-12 4-16l3-6c1-2 4-1 4 1l-1 5c3-1 6 0 8 2 3 3 3 8 0 11-3 3-8 4-12 3z"
-          fill={a}
-        />
-        <Path d="M17 15c3-1 6 1 6 4" stroke={b} strokeWidth={2.4} {...S} />
+    tones: ["#FFC83D", "#FFE9A3", "#E29B14"],
+    draw: ({ a, b, c }) => (
+      // Drawn fist-right, then mirrored so the fist is on the left like the emoji
+      <G transform="translate(32 0) scale(-1 1)">
+        <Path d="M5.5 25H24L22.3 11" stroke={a} strokeWidth={7} {...S} />
+        <Ellipse cx={11} cy={20.3} rx={6} ry={5} fill={a} />
+        <Path d="M4 26.5c3 1.6 13 1.8 20 0" stroke={c} strokeWidth={2} {...S} />
+        <Circle cx={20} cy={7.5} r={4.8} fill={a} />
+        <Path d="M16.8 10.3c1.8 1 4.6 1 6.3-.3" stroke={c} strokeWidth={1.8} {...S} />
+        <Path d="M7.3 20c1.2-2.5 4.5-3 6.8-1.2" stroke={b} strokeWidth={2.2} {...S} />
+        <Path d="M17.6 6.2h3" stroke={b} strokeWidth={1.8} {...S} />
       </G>
     ),
   },

@@ -14,7 +14,7 @@ type GoalInfo = { min: number; max: number; label: string; icon: IconName; color
 
 export const REP_GOALS: Record<RepGoal, GoalInfo> = {
   strength: { min: 3, max: 6, label: "Strength", icon: "barbell", color: "#ff6b35" },
-  muscle: { min: 8, max: 12, label: "Muscle", icon: "bicep", color: "#0A84FF" },
+  muscle: { min: 8, max: 12, label: "Muscle", icon: "bicep", color: "#FFC83D" },
   endurance: { min: 15, max: 30, label: "Endurance", icon: "battery-full", color: "#30D158" },
 };
 
