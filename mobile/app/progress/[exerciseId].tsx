@@ -15,6 +15,7 @@ import { Icon } from "../../src/components/ui/Icon";
 import { RealButton } from "../../src/components/ui/RealButton";
 import { ScreenHeader } from "../../src/components/ui/ScreenHeader";
 import { deleteResult } from "../../src/db/logResult";
+import type { LoadStyle } from "../../src/db/types";
 import { useProgress } from "../../src/hooks/useProgress";
 import { getChartRange, setChartRange } from "../../src/settings/chartRange";
 import { formatSetParts, readoutSet } from "../../src/workout/formatSet";
@@ -28,14 +29,15 @@ import {
   type Range,
 } from "../../src/workout/progress/chart";
 import { sessionContext, stalledWeeks } from "../../src/workout/progress/context";
-import { bestText, PR_LABEL, when } from "../../src/workout/progress/format";
+import { bestText, oneRmText, PR_LABEL, when } from "../../src/workout/progress/format";
 import { PR_ORDER, type Best, type PrKind } from "../../src/workout/progress/records";
 import { exerciseWeeks } from "../../src/workout/progress/weeklyVolume";
 import { laddersFor } from "../../src/workout/progressions";
 
 const round = (n: number) => Math.round(n * 10) / 10;
-const VALUE_FORMAT: Record<Metric, (v: number) => string> = {
-  strength: v => `est. ${Math.round(v)} kg`,
+const VALUE_FORMAT: Record<Metric, (v: number, loadStyle: LoadStyle) => string> = {
+  // Added kg for a bodyweight exercise ("est. +36 kg"), the total for a weighted one
+  strength: (v, loadStyle) => `est. ${oneRmText(v, loadStyle)}`,
   load: v => `+${round(v)} kg`,
   reps: v => `${round(v)}`,
   total: v => `${round(v)} reps`,
@@ -172,7 +174,7 @@ export default function ExerciseProgressScreen() {
                           exercise.kind,
                           exercise.loadStyle,
                           data.bandNames
-                        ) + (metric === "strength" ? ` · ${VALUE_FORMAT.strength(p.value)}` : "")
+                        ) + (metric === "strength" ? ` · ${VALUE_FORMAT.strength(p.value, exercise.loadStyle)}` : "")
                       : undefined,
               };
             }
@@ -235,7 +237,7 @@ export default function ExerciseProgressScreen() {
             points={points}
             illness={illnessStarts(data.illness)}
             width={chartWidth}
-            format={VALUE_FORMAT[metric]}
+            format={v => VALUE_FORMAT[metric](v, exercise.loadStyle)}
             whole={metric === "reps" || metric === "total" || metric === "volume"}
             weekly={metric === "volume"}
             range={range}

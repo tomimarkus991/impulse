@@ -68,6 +68,7 @@ export default function ProgressScreen() {
           events={data.events}
           exercises={data.exercises}
           bandNames={data.bandNames}
+          estimates={data.estimates}
           main={main}
           highlight={highlight}
           onOpen={open}

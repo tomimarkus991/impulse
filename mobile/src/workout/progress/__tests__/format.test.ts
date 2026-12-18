@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { bestText, eventDetail, eventValue, headlineBest } from "../format";
+import { bestText, eventDetail, eventValue, headlineBest, oneRmText } from "../format";
 import type { Best } from "../records";
 
 const names = new Map([["red", "Red"], ["green", "Green"]]);
@@ -43,5 +43,16 @@ describe("eventValue", () => {
   });
   it("leaves out the count when there is none", () => {
     expect(eventValue({ type: "pr", kind: "load", values: { kg: 22.5 }, segments: [{ kind: "full", side: "both", reps: null, seconds: null, loadKg: 22.5, bands: [] }] } as never, names)).toBe("+22.5 kg");
+  });
+});
+
+describe("oneRmText", () => {
+  it("signs added kg for a bodyweight exercise and rounds to whole kg", () => {
+    expect(oneRmText(36.3, "bodyweight")).toBe("+36 kg");
+    expect(oneRmText(-9.6, "bodyweight")).toBe("−10 kg");
+    expect(oneRmText(0.2, "bodyweight")).toBe("0 kg");
+  });
+  it("gives the total for a weighted exercise", () => {
+    expect(oneRmText(99.6, "external")).toBe("100 kg");
   });
 });

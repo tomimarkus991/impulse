@@ -1,7 +1,7 @@
 import type { LoadStyle } from "../../db/types";
 import type { SegmentDraft } from "../types";
 import { bandAssist } from "./assist";
-import type { BandInfo, ProgressSet } from "./types";
+import type { BandInfo, ProgressExercise, ProgressSet } from "./types";
 
 /**
  * The strength score: an estimated one-rep max in kg, (kg moved) × (1 + reps / 30) (Epley). Kg
@@ -47,6 +47,42 @@ export const setScore = (
   const left = score(full.filter(s => s.side !== "right"));
   const right = score(full.filter(s => s.side !== "left"));
   return left == null || right == null ? null : Math.min(left, right);
+};
+
+/**
+ * A set's estimated one-rep max as the user loads it: the total for a weighted exercise, the added
+ * kg for a bodyweight one (the score minus that set's bodyweight; below zero means band help). So
+ * Pull-up +20 kg × 5 at 78 kg reads +36, not 114, and a bodyweight change barely moves it.
+ */
+export const setOneRm = (
+  set: Pick<ProgressSet, "segments" | "bodyweightKg">,
+  loadStyle: LoadStyle,
+  bands: Map<string, BandInfo>
+): number | null => {
+  const score = setScore(set, loadStyle, bands);
+  if (score == null) return null;
+  return loadStyle === "external" ? score : score - set.bodyweightKg!;
+};
+
+/**
+ * Each rep exercise's best setOneRm ever, for the record cards. `sets` need their bodyweight
+ * filled in (fillBodyweight). Exercises without an estimate have no entry.
+ */
+export const bestOneRms = (
+  sets: ProgressSet[],
+  exercises: Map<string, ProgressExercise>,
+  bands: Map<string, BandInfo>
+): Map<string, number> => {
+  const out = new Map<string, number>();
+  for (const s of sets) {
+    const ex = exercises.get(s.exerciseId);
+    if (!ex || ex.kind !== "reps") continue;
+    const v = setOneRm(s, ex.loadStyle, bands);
+    if (v == null) continue;
+    const prev = out.get(s.exerciseId);
+    if (prev == null || v > prev) out.set(s.exerciseId, v);
+  }
+  return out;
 };
 
 /**

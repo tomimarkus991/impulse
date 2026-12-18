@@ -34,6 +34,14 @@ describe("metricsFor", () => {
 });
 
 describe("sessionPoints", () => {
+  it("plots strength as the estimated 1RM: added kg for bodyweight, the total for weighted", () => {
+    const bw = (workoutId: string, day: string, kg: number) => ({ ...set(workoutId, day, { reps: 5, loadKg: 20 }), bodyweightKg: kg });
+    // +20 kg × 5: 4 kg more bodyweight moves the point by only 4 × 5 / 30 kg, not by 4 kg
+    const pts = sessionPoints([bw("a", "2025-03-01", 78), bw("b", "2025-03-04", 82)], "strength", bands, new Set(), new Set());
+    expect(pts.map(p => Math.round(p.value * 10) / 10)).toEqual([36.3, 37]);
+    const weighted = sessionPoints([set("a", "2025-03-01", { reps: 5, loadKg: 60 })], "strength", bands, new Set(), new Set(), "external");
+    expect(weighted[0].value).toBeCloseTo(70);
+  });
   it("is one point per session with its best set", () => {
     const pts = sessionPoints(
       [set("a", "2025-03-01", { reps: 5, loadKg: 10 }), set("a", "2025-03-01", { reps: 3, loadKg: 12.5 }),

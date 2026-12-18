@@ -2,12 +2,12 @@ import {
   addMonths, addWeeks, differenceInCalendarDays, format, startOfMonth, startOfWeek, subDays, subMonths,
 } from "date-fns";
 import { setValues } from "./assist";
-import { setScore } from "./strength";
+import { setOneRm, setScore } from "./strength";
 import type { BandInfo, ProgressExercise, ProgressSet } from "./types";
 
 export type Metric = "strength" | "load" | "reps" | "total" | "time" | "band" | "volume";
 export const METRIC_LABEL: Record<Metric, string> = {
-  strength: "Strength", load: "Added load", reps: "Reps", total: "Total reps", time: "Time", band: "Band",
+  strength: "Est. 1RM", load: "Added load", reps: "Reps", total: "Total reps", time: "Time", band: "Band",
   volume: "Volume",
 };
 
@@ -44,7 +44,7 @@ export const sessionPoints = (
   bands: Map<string, BandInfo>,
   prSetIds: Set<string>,
   flagWorkoutIds: Set<string>,
-  /** For the strength score: how kg moved is counted */
+  /** For the 1RM estimate: total kg, or added kg for a bodyweight exercise */
   loadStyle: ProgressExercise["loadStyle"] = "bodyweight"
 ): Point[] => {
   const byWorkout = new Map<string, ProgressSet[]>();
@@ -52,7 +52,7 @@ export const sessionPoints = (
   const points: Point[] = [];
   for (const [workoutId, group] of byWorkout) {
     const values = group.map(s => {
-      if (metric === "strength") return setScore(s, loadStyle, bands);
+      if (metric === "strength") return setOneRm(s, loadStyle, bands);
       if (metric === "total") return setValues(s.segments, bands).anyReps;
       const v = setValues(s.segments, bands);
       if (metric === "load") return v.kg;
