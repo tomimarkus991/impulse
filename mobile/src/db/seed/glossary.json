@@ -432,5 +432,164 @@
   "Quadruped": {
     "definition": "On your hands and knees, hands under your shoulders and knees under your hips.",
     "variants": []
+  },
+  "Ab wheel": {
+    "definition": "A small wheel with a handle on each side. You hold the handles and roll it out in front of you to train the abs.",
+    "variants": [
+      "ab wheels",
+      "ab roller"
+    ],
+    "exercise": "1dc0a6ed-4b55-567f-95bc-e23c3012049a"
+  },
+  "Ankle strap": {
+    "definition": "A padded cuff that wraps around the ankle and clips to a cable, so the leg can pull against the weight.",
+    "variants": [
+      "ankle straps",
+      "ankle cuff"
+    ]
+  },
+  "Bosu ball": {
+    "definition": "A half ball: a rubber dome on a flat, hard base. You stand, kneel or lie on it to make an exercise less steady.",
+    "variants": [
+      "Bosu"
+    ]
+  },
+  "Cable machine": {
+    "definition": "A gym machine with a weight stack and a cable running over a pulley. You pull a handle, rope or bar clipped to the cable, and the pulley can be set high, low or in between.",
+    "variants": [
+      "pulley",
+      "pulleys",
+      "cable tower",
+      "cable station",
+      "low pulley",
+      "high pulley"
+    ]
+  },
+  "Dragon flag": {
+    "definition": "A hard core skill where you lie on a bench holding it behind your head and keep your whole body straight in the air, resting only on your upper back.",
+    "variants": [
+      "dragon flags",
+      "dragonflag"
+    ],
+    "exercise": "8478b37e-6eb7-4082-8e09-1f3e916e36b7"
+  },
+  "Exercise ball": {
+    "definition": "A large inflatable ball, about hip height, used to sit or lie on so the body has to balance.",
+    "variants": [
+      "stability ball",
+      "Swiss ball",
+      "gym ball"
+    ]
+  },
+  "EZ bar": {
+    "definition": "A short barbell with a zigzag bend in the middle, so the wrists can turn in a little while you hold it.",
+    "variants": [
+      "EZ bars",
+      "EZ curl bar",
+      "E-Z curl bar"
+    ]
+  },
+  "Foam roller": {
+    "definition": "A firm foam tube you lie on and roll over to massage tight muscles.",
+    "variants": [
+      "foam roll",
+      "foam rollers"
+    ]
+  },
+  "Hyperextension bench": {
+    "definition": "A bench with a hip pad and foot pads that hold your legs, so your upper body can bend forward over the pad and lift back up.",
+    "variants": [
+      "back extension bench",
+      "roman chair"
+    ],
+    "exercise": "41eff370-23c7-45c5-a9e6-402f2cf8e7f1"
+  },
+  "Leg press": {
+    "definition": "A machine where you sit or lie back and push a weighted platform away with your feet.",
+    "variants": [
+      "leg press machine"
+    ],
+    "exercise": "3ae66dc1-a3e2-5919-bb03-e7409c2ee89e"
+  },
+  "Medicine ball": {
+    "definition": "A heavy ball about the size of a football, made to be thrown, caught and slammed.",
+    "variants": [
+      "medicine balls",
+      "med ball"
+    ],
+    "exercise": "fbce3898-9954-5491-8eec-3177cf6c37a5"
+  },
+  "Nerve glide": {
+    "definition": "A slow, gentle movement that slides a nerve back and forth along the arm or leg. You move in and out of the position instead of holding it.",
+    "variants": [
+      "nerve glides",
+      "nerve flossing"
+    ],
+    "exercise": "9c244dda-f93c-47a9-8a6a-24fa6d4e2003"
+  },
+  "Preacher bench": {
+    "definition": "A seat with a slanted pad in front. You rest the back of your upper arms on the pad so they stay still while you curl.",
+    "variants": [
+      "preacher pad"
+    ],
+    "exercise": "cf7e8ad1-840e-5f91-9177-65a86046b0ae"
+  },
+  "Press to handstand": {
+    "definition": "Lifting slowly into a handstand from a forward fold using strength, with no kick or jump.",
+    "variants": [
+      "press handstand"
+    ],
+    "exercise": "76099ae3-e5eb-4f41-8d8e-0dcf72ea16be"
+  },
+  "Safety bars": {
+    "definition": "The adjustable bars on a squat rack, set just below your lowest point, that catch the barbell if you fail a rep.",
+    "variants": [
+      "safety bar",
+      "safety arms",
+      "safety pins"
+    ],
+    "exercise": "3bfe5efd-84f9-48f9-92b4-b3b72a442804"
+  },
+  "Smith machine": {
+    "definition": "A barbell fixed between two steel rails so it can only move straight up and down. A turn of the wrists hooks it onto the rails at one of many set heights.",
+    "variants": [
+      "Smith"
+    ],
+    "exercise": "5e69fb45-67a7-5abc-a12f-da9f5500ef64"
+  },
+  "Spotter": {
+    "definition": "A partner who stands by while you lift and helps take the bar if you can't finish the rep.",
+    "variants": [
+      "spotters"
+    ]
+  },
+  "Squat rack": {
+    "definition": "A steel frame that holds a barbell at about chest height so you can step under it, with safety bars to catch the bar if you can't stand up.",
+    "variants": [
+      "squat racks",
+      "power rack"
+    ],
+    "exercise": "3bfe5efd-84f9-48f9-92b4-b3b72a442804"
+  },
+  "Standing calf raise machine": {
+    "definition": "A machine with padded bars that rest on your shoulders and a weight that you lift by rising onto your toes.",
+    "variants": [
+      "calf raise machine",
+      "calf machine"
+    ],
+    "exercise": "5329aae8-50db-57a0-b5d8-bf64790a5a5c"
+  },
+  "Traps": {
+    "definition": "The trapezius, the muscle that runs from your neck across the tops of your shoulders and down your upper back. Shrugs build its top part.",
+    "variants": [
+      "upper traps",
+      "trapezius"
+    ],
+    "exercise": "0f01c2ed-ce04-516f-942c-64f5778fca7b"
+  },
+  "Wrist roller": {
+    "definition": "A short handle with a rope tied to its middle and a weight on the rope's end. Turning the handle winds the weight up.",
+    "variants": [],
+    "exercise": "d8e9029d-c4ae-440f-a80d-715255967d36"
   }
 }
