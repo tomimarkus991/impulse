@@ -65,7 +65,11 @@ export const PopoverMenu = ({
       return { right: 16, top: (safeArea ? insets.top : 0) + top, transformOrigin: "top right" };
     const right = Math.max(EDGE, window.width - (anchor.x + anchor.width));
     const below = anchor.y + anchor.height + GAP;
-    return below + cardHeight(items) <= window.height - insets.bottom - EDGE
+    const height = cardHeight(items);
+    const fitsBelow = below + height <= window.height - insets.bottom - EDGE;
+    const fitsAbove = anchor.y - GAP - height >= insets.top + EDGE;
+    // Below when it fits, else above when that fits, else below anyway: never off the top
+    return fitsBelow || !fitsAbove
       ? { right, top: below, transformOrigin: "top right" }
       : { right, bottom: window.height - anchor.y + GAP, transformOrigin: "bottom right" };
   })();
