@@ -402,13 +402,18 @@ const activeFilters = (f: ExerciseFilter): ActiveFilter[] => {
   ];
 };
 
-/** The filters that are on, above the Show button; tapping one takes it off. */
-const ActiveFilters = ({
+/**
+ * The filters that are on, tapping one takes it off: above the panel's Show button, and under
+ * the picker's search field so the list says what's narrowing it.
+ */
+export const ActiveFilters = ({
   filter,
   onChange,
+  padTop = 10,
 }: {
   filter: ExerciseFilter;
   onChange: (filter: ExerciseFilter) => void;
+  padTop?: number;
 }) => {
   const active = activeFilters(filter);
   if (!active.length) return null;
@@ -418,7 +423,7 @@ const ActiveFilters = ({
         horizontal
         showsHorizontalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ gap: 6, paddingTop: 10, paddingBottom: 2 }}
+        contentContainerStyle={{ gap: 6, paddingTop: padTop, paddingBottom: 2 }}
       >
         {active.map(a => (
           <Animated.View

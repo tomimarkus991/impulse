@@ -57,7 +57,7 @@ import {
   rememberExercise,
   rememberSearch,
 } from "../../settings/pickerRecents";
-import { ExerciseFilterPanel } from "./ExerciseFilterPanel";
+import { ActiveFilters, ExerciseFilterPanel } from "./ExerciseFilterPanel";
 import { CornerButton, ExerciseDetails, metaOf } from "./ExerciseInfo";
 import { Picture } from "./ExercisePicture";
 import { toFilm } from "./toFilm";
@@ -552,6 +552,14 @@ const ExerciseList = ({
     [searched, filter]
   );
   const filterCount = activeFilterCount(filter);
+  // The search field counts what it searches: the library narrowed by the filters (Warm-up: ~80)
+  const searchable = useMemo(
+    () =>
+      filterCount > 0
+        ? exercises.filter(e => matchesFilter(e, filter, exerciseInfo, undefined, toFilm)).length
+        : exercises.length,
+    [exercises, filter, filterCount]
+  );
   const trimmed = query.trim();
   // "fl" could be many things; the user picks "front lever" instead of the search guessing
   const shortForms = abbreviationsIn(query);
@@ -841,7 +849,7 @@ const ExerciseList = ({
         <View className="flex-1">
           <Field
             accessibilityLabel="Search exercises"
-            placeholder={`Search ${exercises.length} exercises`}
+            placeholder={`Search ${searchable} exercises`}
             value={query}
             onChangeText={setQuery}
             onClear={() => setQuery("")}
@@ -884,6 +892,13 @@ const ExerciseList = ({
           )}
         </View>
       </View>
+      {filterCount > 0 && !covered && (
+        <ActiveFilters
+          filter={filter}
+          onChange={next => startTransition(() => setFilter(next))}
+          padTop={0}
+        />
+      )}
       {!trimmed && recentSearches.length > 0 && !covered && (
         // Tap a past search to run it again
         <View className="flex-row flex-wrap items-center gap-2">
