@@ -10343,19 +10343,33 @@
       "primary": [
         "chest"
       ],
-      "secondary": []
+      "secondary": [
+        "lats",
+        "shoulders"
+      ]
     },
     "instructions": [
-      "Get on your hands and knees next to an exercise ball.",
-      "Place your elbows on top of the ball, keeping your arm out to your side. This will be your starting position.",
-      "Lower your torso towards the floor, keeping your elbow on top of the ball. Hold the stretch for 20-30 seconds, and repeat with the other arm."
+      "Kneel on a mat next to an exercise ball. A chair seat works too.",
+      "Put one elbow and forearm on top of the ball, elbow bent and a little above shoulder height. Put the other hand on the floor.",
+      "Move your knees back until your body leans toward the floor.",
+      "Breathe out and let your chest and armpit sink toward the floor until you feel a stretch in the chest and under the arm, not pain.",
+      "Hold for about 5 seconds, come up, and repeat. Then switch arms."
     ],
     "equipment": "exercise ball",
     "level": "beginner",
     "source": "free-exercise-db:Chest_Stretch_on_Stability_Ball",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Letting the ball roll away instead of keeping it steady with your elbow",
+      "Dropping fast instead of sinking a little at a time",
+      "Arching the lower back instead of keeping your core engaged"
+    ],
+    "benefits": [
+      "Opens the chest and the area under the arm",
+      "Helps overhead reach"
+    ]
   },
   {
     "id": "91c1986f-e50d-50e2-a9b8-f98ead9c1235",
@@ -10380,16 +10394,28 @@
       "max"
     ],
     "instructions": [
-      "Get on your hands and knees, walk your hands in front of you.",
-      "Lower your buttocks down to sit on your heels. Let your arms drag along the floor as you sit back to stretch your entire spine.",
-      "Once you settle onto your heels, bring your hands next to your feet and relax. \"breathe\" into your back. Rest your forehead on the floor. Avoid this position if you have knee problems."
+      "Kneel on a mat with your big toes touching and your knees about hip width apart.",
+      "Sit back on your heels.",
+      "Fold forward and walk your hands out in front of you until your forehead rests on the floor.",
+      "Let your arms rest long on the floor and your shoulders sink. Breathe slowly into your back.",
+      "Hold for 10 to 60 seconds, then walk your hands back and sit up."
     ],
     "equipment": "none",
     "level": "beginner",
     "source": "free-exercise-db:Childs_Pose",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Lifting your hips off your heels instead of sitting back on them",
+      "Holding the shoulders up instead of letting them relax",
+      "Pushing through knee pain instead of putting a cushion between heels and hips"
+    ],
+    "benefits": [
+      "Gently stretches the back, hips and shoulders",
+      "Calms you down and slows your breathing",
+      "Good rest between harder moves"
+    ]
   },
   {
     "id": "51327b8d-eff9-5169-ac06-4b0d551d5bbb",
@@ -11451,23 +11477,35 @@
       "primary": [
         "abs"
       ],
-      "secondary": []
+      "secondary": [
+        "hip_flexors"
+      ]
     },
     "instructions": [
-      "Begin lying on your back with your hands extended above you toward the ceiling.",
-      "Bring your feet, knees, and hips up to 90 degrees.",
-      "Exhale hard to bring your ribcage down and flatten your back onto the floor, rotating your pelvis up and squeezing your glutes. Hold this position throughout the movement. This will be your starting position.",
-      "Initiate the exercise by extending one leg, straightening the knee and hip to bring the leg just above the ground.",
-      "Maintain the position of your lumbar and pelvis as you perform the movement, as your back is going to want to arch.",
-      "Stay tight and return the working leg to the starting position.",
-      "Repeat on the opposite side, alternating until the set is complete."
+      "Lie on your back on a mat, face up. Lift your arms straight up over your shoulders.",
+      "Raise your legs with the knees bent at right angles, knees over your hips and shins level with the floor.",
+      "Engage your core so your lower back stays pressed into the floor.",
+      "Breathe out and slowly reach your right arm back past your head while you straighten your left leg out. Stop both just above the floor.",
+      "Bring them back to the start, then do the left arm and right leg. Keep swapping; each side counts as one rep."
     ],
     "equipment": "body only",
     "level": "beginner",
     "source": "free-exercise-db:Dead_Bug",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "warmup": true,
+    "mistakes": [
+      "Letting the lower back arch off the floor instead of keeping it pressed down",
+      "Moving fast instead of reaching out and back slowly",
+      "Lowering the leg further than you can control instead of keeping it higher",
+      "Holding your breath instead of breathing out as you reach"
+    ],
+    "benefits": [
+      "Strengthens the deep core muscles that protect the lower back",
+      "Teaches you to move arms and legs while the back stays still",
+      "Gentle on the back and suits beginners"
+    ]
   },
   {
     "id": "f38d6942-ae6f-5f40-875a-b0da1255aa67",
@@ -13152,16 +13190,28 @@
       ]
     },
     "instructions": [
-      "Sit or stand with your feet slightly apart.",
-      "Place your hands on your shoulders with your elbows at shoulder level and pointing out.",
-      "Slowly make a circle with your elbows. Breathe out as you start the circle and breathe in as you complete the circle."
+      "Stand tall with your feet hip width apart.",
+      "Put your fingertips on your shoulders, elbows pointing forward.",
+      "Breathe in as you lift your elbows up toward the ceiling, then breathe out as you open them out to the sides and bring them down.",
+      "Bring the elbows together in front of your chest to finish the circle. Make the circle as big as you can without strain.",
+      "Halfway through, circle the other way."
     ],
     "equipment": "none",
     "level": "beginner",
     "source": "free-exercise-db:Elbow_Circles",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Letting the fingers come off the shoulders instead of keeping them in place",
+      "Making small circles instead of big, slow ones",
+      "Arching the lower back as the elbows go up instead of keeping your core engaged"
+    ],
+    "benefits": [
+      "Moves the shoulder through a big circle with little effort",
+      "Easy warm-up for the shoulders and upper back"
+    ],
+    "warmup": true
   },
   {
     "id": "3c60d1e2-b6df-5ecb-8ea0-ca4b93634ec9",
@@ -17848,15 +17898,27 @@
       "secondary": []
     },
     "instructions": [
-      "While lying on the floor, place a foam roll under your back and to one side, just behind your arm pit. This will be your starting position.",
-      "Keep the arm of the side being stretched behind and to the side of you as you shift your weight onto your lats, keeping your upper body off of the ground. Hold for 10-30 seconds, and switch sides."
+      "Lie on your side on a mat with a foam roller under your armpit, the roller at a right angle to your body.",
+      "Stretch the bottom arm straight overhead along the floor. Bend the top knee and put that foot on the floor in front of you to control your weight.",
+      "Slowly roll down from the armpit along the side of your back, a few centimetres at a time, then back up.",
+      "Pause on tender spots and breathe. For a stronger massage, use a small massage ball and press or roll in small circles.",
+      "After about 30 seconds, switch sides."
     ],
     "equipment": "foam roll",
     "level": "beginner",
     "source": "free-exercise-db:Latissimus_Dorsi-SMR",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Rolling down onto the ribs or the hip instead of staying on the muscle along the side of the back",
+      "Rolling on the shoulder joint instead of just below the armpit",
+      "Holding your breath instead of breathing and relaxing"
+    ],
+    "benefits": [
+      "Eases tight muscles under the arms",
+      "Helps the arms reach overhead more easily"
+    ]
   },
   {
     "id": "74185a33-92ae-5356-ab2e-e5d24391c795",
@@ -21352,17 +21414,29 @@
       "max"
     ],
     "instructions": [
-      "Start off by lying on the floor.",
-      "Extend one leg straight and pull the other knee to your chest. Hold under the knee joint to protect the kneecap.",
-      "Gently tug that knee toward your nose.",
-      "Switch sides. This stretches the buttocks and lower back of the bent leg and the hip flexor of the straight leg."
+      "Lie on your back on a mat, face up, with both legs straight. Rest your head on the floor.",
+      "Bend one knee and pull it toward your chest, holding the back of the thigh just below the knee.",
+      "Keep the other leg long on the floor. If your lower back feels tight, bend that knee and put the foot flat instead.",
+      "Relax your shoulders and gently draw the knee in until you feel a stretch in the buttock and lower back, not pain.",
+      "Breathe and hold, then lower the leg and switch sides."
     ],
     "equipment": "none",
     "level": "beginner",
     "source": "free-exercise-db:One_Knee_To_Chest",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Lifting the head and shoulders off the floor instead of keeping them relaxed",
+      "Yanking the knee in instead of drawing it in gently",
+      "Letting the hips lift instead of keeping them on the floor",
+      "Holding your breath instead of breathing slowly"
+    ],
+    "benefits": [
+      "Eases a tight lower back",
+      "Stretches the buttock of the bent leg",
+      "A gentle stretch for the morning or before bed"
+    ]
   },
   {
     "id": "eba73871-0d34-5554-9cb1-4860faeea7f7",
@@ -23590,6 +23664,7 @@
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
+      "shoulder",
       "trapezius_neck"
     ],
     "muscles": {
@@ -23601,15 +23676,27 @@
       ]
     },
     "instructions": [
-      "Lay down with your back on the floor. Place a foam roll underneath your upper back, and cross your arms in front of you, protracting your shoulders. This will be your starting position.",
-      "Raise your hips off of the ground, placing your weight onto the foam roll. Shift your weight to one side at a time, rolling over your middle and upper back. Pause at points of tension for 10-30 seconds."
+      "Sit on a mat with your knees bent and feet flat. Place a foam roller behind you and lie back so it sits under your upper back.",
+      "Lace your fingers behind your head to support it, or cross your arms over your chest, and round your upper back a little.",
+      "Engage your core and lift your hips off the floor.",
+      "Push with your feet to roll slowly between the bottom of the shoulder blades and the top of the shoulders. Pause on tender spots and breathe.",
+      "Keep going for about 30 seconds, then lower your hips to the floor."
     ],
     "equipment": "foam roll",
     "level": "beginner",
     "source": "free-exercise-db:Rhomboids-SMR",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Rolling up onto the neck instead of stopping at the top of the shoulders",
+      "Rolling down to the lower back instead of staying on the upper back",
+      "Letting the head hang back instead of supporting it with your hands"
+    ],
+    "benefits": [
+      "Eases tightness between the shoulder blades",
+      "Feels good after long sitting"
+    ]
   },
   {
     "id": "3976505b-e946-50c3-bbfe-6daf111474b2",
@@ -25256,22 +25343,76 @@
       ]
     },
     "instructions": [
-      "With shoulders relaxed and arms resting loosely at your sides (or in your lap if you're seated), gently roll your shoulders forward, up, back, and down.",
-      "Reverse direction. You can do this exercise alternating shoulders or both at the same time."
+      "Stand tall with your feet hip width apart and your arms hanging loose by your sides.",
+      "Breathe in as you lift both shoulders up toward your ears.",
+      "Roll them back and then down, breathing out, so they draw a big circle.",
+      "Make each circle as big as feels comfortable, keeping the arms relaxed.",
+      "Circle backward for half the time, then forward for the rest."
     ],
     "equipment": "none",
     "level": "beginner",
     "source": "free-exercise-db:Shoulder_Circles",
     "batch": 2,
     "priority": 2,
-    "checked": false,
-    "warmup": true
+    "checked": true,
+    "warmup": true,
+    "mistakes": [
+      "Making small, quick circles instead of slow, big ones",
+      "Moving the arms or bending the elbows instead of letting the shoulders do the work",
+      "Pushing the head forward instead of keeping it upright"
+    ],
+    "benefits": [
+      "Loosens tight shoulders and neck after sitting",
+      "Gentle first move for a warm-up"
+    ]
   },
   {
     "id": "86bbfd82-9252-5e40-ae8b-8ff9b8024eb4",
     "name": "Shoulder Raise",
     "kind": "time",
     "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "shoulder",
+      "trapezius_neck"
+    ],
+    "muscles": {
+      "primary": [
+        "traps"
+      ],
+      "secondary": [
+        "shoulders"
+      ]
+    },
+    "instructions": [
+      "Stand tall with your arms hanging straight by your sides.",
+      "Breathe in and lift both shoulders up toward your ears, arms staying straight.",
+      "Breathe out and pull the shoulders down, away from your ears, as far as they go.",
+      "Move slowly from the top to the bottom and keep repeating."
+    ],
+    "equipment": "none",
+    "level": "beginner",
+    "source": "free-exercise-db:Shoulder_Raise",
+    "batch": 2,
+    "priority": 2,
+    "checked": true,
+    "mistakes": [
+      "Bending the elbows instead of letting the arms hang straight",
+      "Rolling the shoulders forward instead of lifting straight up and down",
+      "Stopping in the middle instead of going all the way up and all the way down"
+    ],
+    "benefits": [
+      "Loosens the neck and the top of the shoulders",
+      "Teaches you to pull the shoulders down, which many moves ask for"
+    ],
+    "warmup": true
+  },
+  {
+    "id": "e8264f53-ba8f-5208-b426-1f30409931aa",
+    "name": "Shoulder Stretch",
+    "kind": "time",
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -25282,44 +25423,31 @@
         "shoulders"
       ],
       "secondary": [
-        "lats"
+        "upper_back"
       ]
     },
     "instructions": [
-      "Relax your arms to your sides and raise your shoulders up toward your ears, then back down."
-    ],
-    "equipment": "none",
-    "level": "beginner",
-    "source": "free-exercise-db:Shoulder_Raise",
-    "batch": 2,
-    "priority": 2,
-    "checked": false
-  },
-  {
-    "id": "e8264f53-ba8f-5208-b426-1f30409931aa",
-    "name": "Shoulder Stretch",
-    "kind": "time",
-    "perSide": false,
-    "loadStyle": "bodyweight",
-    "pattern": "mobility",
-    "areas": [
-      "shoulder"
-    ],
-    "muscles": {
-      "primary": [
-        "shoulders"
-      ],
-      "secondary": []
-    },
-    "instructions": [
-      "Reach your left arm across your body and hold it straight."
+      "Stand or sit tall.",
+      "Bring one arm straight across your chest at shoulder height.",
+      "Hold it just above the elbow with your other hand and gently pull it closer to your chest.",
+      "Keep the shoulder of the stretched arm pulled down, away from your ear. Stop at a stretch in the back of the shoulder, not pain.",
+      "Breathe out, relax into it and hold for about 5 seconds. Repeat, then switch arms."
     ],
     "equipment": "none",
     "level": "beginner",
     "source": "free-exercise-db:Shoulder_Stretch",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Lifting the shoulder toward the ear instead of keeping it down",
+      "Pulling on the elbow joint instead of holding just above it",
+      "Turning the body to follow the arm instead of keeping the chest facing forward"
+    ],
+    "benefits": [
+      "Eases tightness at the back of the shoulder",
+      "Quick stretch you can do anywhere"
+    ]
   },
   {
     "id": "15e9d297-6b1e-5a02-b103-569ce6e91655",
@@ -28607,7 +28735,8 @@
     "areas": [],
     "muscles": {
       "primary": [
-        "glutes"
+        "glutes",
+        "hip_flexors"
       ],
       "secondary": [
         "adductors"
@@ -28617,18 +28746,29 @@
       "side"
     ],
     "instructions": [
-      "Begin standing on one leg, holding to a vertical support.",
-      "Raise the unsupported knee to 90 degrees. This will be your starting position.",
-      "Open the hip as far as possible, attempting to make a big circle with your knee.",
-      "Perform this movement slowly for a number of repetitions, and repeat on the other side."
+      "Stand tall on your left leg next to a chair or wall. Hold it with one hand, or hold your arms out to the sides once your balance is steady.",
+      "Lift your right knee up in front of you to hip height.",
+      "Draw a big, slow circle with the knee: out to the side, back behind you, then down and forward to the start.",
+      "Circle for half the time, then switch direction. Then switch legs."
     ],
     "equipment": "body only",
     "level": "beginner",
     "source": "free-exercise-db:Standing_Hip_Circles",
     "batch": 2,
     "priority": 2,
-    "checked": false,
-    "warmup": true
+    "checked": true,
+    "warmup": true,
+    "mistakes": [
+      "Leaning the upper body instead of standing tall and moving only the leg",
+      "Making small, quick circles instead of big, slow ones",
+      "Shrugging the shoulders instead of keeping them pulled down",
+      "Letting go of the support before your balance is steady"
+    ],
+    "benefits": [
+      "Moves the hip through its full range",
+      "Improves balance on one leg",
+      "A good warm-up before leg training or running"
+    ]
   },
   {
     "id": "03839435-f333-5182-9803-09ab47bb7f7f",
@@ -30602,14 +30742,27 @@
       ]
     },
     "instructions": [
-      "Reach your hand behind your head, grasp your elbow and gently pull. Hold for 10 to 20 seconds, then switch sides."
+      "Stand or sit tall.",
+      "Raise one arm, bend the elbow and let the hand drop down behind your head toward your upper back.",
+      "Hold that elbow with your other hand and gently pull it toward the middle and back.",
+      "Keep your head upright. Stop at a stretch along the back of the arm and the side, not pain.",
+      "Breathe out, relax into it and hold for about 5 seconds. Repeat, then switch arms."
     ],
     "equipment": "none",
     "level": "beginner",
     "source": "free-exercise-db:Triceps_Stretch",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Pushing the head forward instead of keeping it upright against the arm",
+      "Arching the lower back instead of keeping your core engaged",
+      "Yanking the elbow instead of pulling gently"
+    ],
+    "benefits": [
+      "Stretches the back of the upper arm and the side of the body",
+      "Helps overhead reach"
+    ]
   },
   {
     "id": "922afc51-357c-55d1-887d-a25e9ca14344",
@@ -31679,33 +31832,48 @@
     "areas": [
       "ankle",
       "lower_back",
-      "knee"
+      "knee",
+      "shoulder"
     ],
     "muscles": {
       "primary": [
-        "hamstrings"
+        "hip_flexors",
+        "upper_back"
       ],
       "secondary": [
-        "calves",
+        "hamstrings",
         "glutes",
-        "quads"
+        "adductors",
+        "obliques"
       ]
     },
     "gluteParts": [
       "max"
     ],
     "instructions": [
-      "This is a three-part stretch. Begin by lunging forward, with your front foot flat on the ground and on the toes of your back foot. With your knees bent, squat down until your knee is almost touching the ground. Keep your torso erect, and hold this position for 10-20 seconds.",
-      "Now, place the arm on the same side as your front leg on the ground, with the elbow next to the foot. Your other hand should be placed on the ground, parallel to your lead leg, to help support you during this portion of the stretch.",
-      "After 10-20 seconds, place your hands on either side of your front foot. Raise the toes of the front foot off of the ground, and straighten your leg. You may need to reposition your rear leg to do so. Hold for 10-20 seconds, and then repeat the entire sequence for the other side."
+      "Step your right foot forward into a long lunge. Put both hands on the floor inside the right foot, with the back leg straight on its toes or the back knee down on a mat.",
+      "Drop your right elbow toward the inside of your right foot and feel the stretch at the front of the left hip.",
+      "Put your right hand back on the floor, then turn your chest to the right and reach your right arm up to the ceiling. Follow the hand with your eyes.",
+      "Bring the hand back down and repeat for the set time, then step back and switch sides."
     ],
     "equipment": "none",
     "level": "beginner",
     "source": "free-exercise-db:Worlds_Greatest_Stretch",
     "batch": 2,
     "priority": 2,
-    "checked": false,
-    "warmup": true
+    "checked": true,
+    "warmup": true,
+    "mistakes": [
+      "Letting the hips drop or tilt instead of keeping them level while you turn",
+      "Turning only the arm instead of the whole chest",
+      "Letting the front knee fall inward instead of keeping it over the ankle",
+      "Rushing instead of pausing at the top of each turn"
+    ],
+    "benefits": [
+      "Stretches the hips, legs and upper back in one move",
+      "A great warm-up before any workout",
+      "Helps the upper back turn more freely"
+    ]
   },
   {
     "id": "eba8b714-b6b5-5cca-b897-5856d85fd594",
@@ -48272,6 +48440,959 @@
       "Warms up and loosens the hamstrings",
       "Improves balance and coordination",
       "A good warm-up before running or leg day"
+    ],
+    "warmup": true
+  },
+  {
+    "id": "6da4bbd4-3798-4fe8-b1bd-8f24c2f96304",
+    "name": "Wall Angels",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "shoulder"
+    ],
+    "muscles": {
+      "primary": [
+        "upper_back",
+        "shoulders"
+      ],
+      "secondary": [
+        "chest",
+        "traps"
+      ]
+    },
+    "instructions": [
+      "Sit on the floor with your back flat against a wall, knees bent and feet flat.",
+      "Raise your arms out to the sides with the elbows bent to a right angle, like a goal post. Press the back of your upper arms, elbows and hands into the wall.",
+      "Breathe out and slide your arms up the wall toward straight, keeping them touching the wall.",
+      "Breathe in and slide them back down until the elbows are a little below shoulder height.",
+      "Stop rising at the point where your arms or back would leave the wall."
+    ],
+    "equipment": "body only",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Letting the hands or elbows come off the wall instead of keeping them in contact",
+      "Arching the lower back off the wall instead of keeping your back flat against it",
+      "Shrugging the shoulders up toward the ears instead of keeping them down as the arms rise"
+    ],
+    "benefits": [
+      "Opens the chest and the front of the shoulders",
+      "Strengthens the upper back muscles that help posture",
+      "Shows clearly if one shoulder is tighter than the other"
+    ],
+    "warmup": true
+  },
+  {
+    "id": "f1c32fdc-fbdd-4bb9-8eba-d057a5d21633",
+    "name": "Kneeling Wall Arm Circles",
+    "kind": "reps",
+    "perSide": true,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "shoulder"
+    ],
+    "muscles": {
+      "primary": [
+        "shoulders"
+      ],
+      "secondary": [
+        "chest",
+        "upper_back"
+      ]
+    },
+    "instructions": [
+      "Kneel on one knee with the other foot flat in front, side-on to a wall, so your body is parallel to it.",
+      "Engage your core and keep your hips and chest facing straight ahead for the whole set.",
+      "Reach one arm straight forward at shoulder height. Breathe in as you raise it straight up past your ear.",
+      "Breathe out as you carry it on behind you and down, then back to the front, drawing a big circle beside your body.",
+      "Only the arm moves. Do all reps, then turn around and switch arms."
+    ],
+    "equipment": "body only",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Twisting the chest to follow the arm instead of keeping the body still",
+      "Bending the elbow instead of keeping the arm long",
+      "Arching the lower back as the arm goes behind you instead of keeping your core engaged"
+    ],
+    "benefits": [
+      "Moves the shoulder through its full circle without help from the back",
+      "Shows where the shoulder feels stiff",
+      "Good warm-up before overhead work"
+    ],
+    "warmup": true
+  },
+  {
+    "id": "cd22d302-28c8-4bc4-818b-ac99c2105b28",
+    "name": "Shoulder Rotations",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "shoulder"
+    ],
+    "muscles": {
+      "primary": [
+        "shoulders"
+      ],
+      "secondary": [
+        "chest",
+        "upper_back"
+      ]
+    },
+    "instructions": [
+      "Stand tall and lift both arms straight out to the sides at shoulder height.",
+      "Pull your shoulders down, away from your ears.",
+      "Keep the arms straight and turn them in their sockets, so one palm turns up toward the ceiling while the other turns down and back.",
+      "Turn both arms the other way, breathing out as you rotate.",
+      "Keep the arms at shoulder height and rotate as far as is comfortable each way."
+    ],
+    "equipment": "body only",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Letting the arms drop below shoulder height instead of holding them level",
+      "Turning only the wrists instead of rotating the whole arm from the shoulder",
+      "Shrugging the shoulders up instead of keeping them down"
+    ],
+    "benefits": [
+      "Loosens the shoulder in both directions of rotation",
+      "Builds endurance in the shoulders from holding the arms up"
+    ],
+    "warmup": true
+  },
+  {
+    "id": "8f297a51-310f-420b-aded-626fa91c4a2a",
+    "name": "Teacup Rotation",
+    "kind": "reps",
+    "perSide": true,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "shoulder",
+      "elbow",
+      "wrist"
+    ],
+    "muscles": {
+      "primary": [
+        "shoulders"
+      ],
+      "secondary": [
+        "forearms",
+        "upper_back"
+      ]
+    },
+    "instructions": [
+      "Stand tall. Bend one elbow and hold that hand in front of your belly, palm up like a tray, with a light book on it if you want a check.",
+      "Keep the palm facing up the whole time. Turn the hand inward and pass it under your armpit and out behind you, elbow pointing back.",
+      "Keep going: bring the hand forward past your shoulder, then sweep it up over your head.",
+      "Circle the hand back down out to the side and in front of you to the start.",
+      "Move slowly and let your body turn a little if you need to. Do all reps, then switch arms."
+    ],
+    "equipment": "body only",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Letting the palm tip over instead of keeping it facing up the whole way",
+      "Rushing the circle instead of moving slowly and smoothly",
+      "Holding your breath instead of breathing steadily"
+    ],
+    "benefits": [
+      "Moves the shoulder, elbow and wrist through their full rotation together",
+      "Builds control of the shoulder in awkward positions"
+    ],
+    "warmup": true
+  },
+  {
+    "id": "f4b16f52-b4e1-4a51-b711-fd2cf1898d12",
+    "name": "Hooked Fingers Pull",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "shoulder"
+    ],
+    "muscles": {
+      "primary": [
+        "upper_back"
+      ],
+      "secondary": [
+        "shoulders",
+        "biceps"
+      ]
+    },
+    "instructions": [
+      "Stand tall and raise your hands in front of your chest, elbows out to the sides at shoulder height.",
+      "Turn one palm toward you and the other away, then hook the fingers of both hands together.",
+      "Pull your shoulders down, away from your ears.",
+      "Breathe out and pull the hands apart as hard as you can for a moment, without letting the fingers slip. Feel your upper back work.",
+      "Relax the pull, breathe in, and repeat."
+    ],
+    "equipment": "body only",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Letting the elbows drop instead of keeping them at shoulder height",
+      "Shrugging up toward the ears instead of keeping the shoulders down",
+      "Holding your breath instead of breathing out as you pull"
+    ],
+    "benefits": [
+      "Strengthens the upper back with no equipment",
+      "Works the opposite muscles to Isometric Chest Squeezes, so the two balance each other"
+    ],
+    "warmup": true
+  },
+  {
+    "id": "6ee45b2d-a6dc-4c79-bd83-9da74fec6079",
+    "name": "Face-Down Arm Sweeps",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "shoulder"
+    ],
+    "muscles": {
+      "primary": [
+        "upper_back",
+        "shoulders"
+      ],
+      "secondary": [
+        "traps",
+        "lower_back"
+      ]
+    },
+    "instructions": [
+      "Lie face down on a mat, forehead resting on the floor or on a folded towel, arms stretched past your head.",
+      "Make fists and lift both arms a little off the floor, keeping them straight.",
+      "Keep them lifted and sweep them out to the sides in a wide arc, then down toward your hips.",
+      "Bend the elbows and bring the fists to your lower back. Breathe out there.",
+      "Reverse the path to reach past your head again, keeping the arms off the floor."
+    ],
+    "equipment": "body only",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Letting the arms drop to the floor halfway instead of keeping them lifted",
+      "Lifting your head and chest high instead of keeping your forehead near the floor",
+      "Swinging fast instead of moving slowly enough to feel the upper back work"
+    ],
+    "benefits": [
+      "Strengthens the upper back and the back of the shoulders",
+      "Moves the shoulder through a big range against gravity",
+      "Helps posture after long sitting"
+    ],
+    "warmup": true
+  },
+  {
+    "id": "99301cd9-034f-4122-bb08-3938044ccc10",
+    "name": "Overhead Band Pull Apart",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "vertical_pull",
+    "areas": [
+      "shoulder"
+    ],
+    "muscles": {
+      "primary": [
+        "upper_back",
+        "lats"
+      ],
+      "secondary": [
+        "shoulders",
+        "traps"
+      ]
+    },
+    "instructions": [
+      "Stand tall and hold a light resistance band overhead, hands a little wider than your shoulders, arms straight.",
+      "Pull your shoulders down, away from your ears.",
+      "Breathe out and pull the band apart, lowering your straight arms out to the sides until the band reaches chest height in front of you.",
+      "Breathe in and let your arms rise slowly back overhead against the band.",
+      "Engage your core so your lower back doesn't arch."
+    ],
+    "equipment": "bands",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Bending the elbows instead of keeping the arms straight",
+      "Letting the band snap back up instead of controlling it on the way up",
+      "Arching the lower back instead of keeping your core engaged"
+    ],
+    "benefits": [
+      "Strengthens the upper back and the muscles under the arms",
+      "Gets the shoulders ready for pull-ups"
+    ],
+    "warmup": true
+  },
+  {
+    "id": "563ac957-e7ef-475d-b746-82b4d0653140",
+    "name": "Band Chest Fly",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "horizontal_push",
+    "areas": [
+      "shoulder"
+    ],
+    "muscles": {
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "shoulders"
+      ]
+    },
+    "instructions": [
+      "Stand tall and put a light resistance band across your upper back, holding one end in each hand.",
+      "Lift your arms out to the sides at shoulder height, arms straight, palms facing forward.",
+      "Pull your shoulders down, away from your ears.",
+      "Breathe out and bring your straight arms together in front of your chest, stretching the band.",
+      "Breathe in and let your arms open slowly back out to the sides."
+    ],
+    "equipment": "bands",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Bending the elbows instead of keeping the arms straight",
+      "Letting the arms drop below shoulder height instead of moving them level",
+      "Letting the band pull the arms back fast instead of opening them slowly"
+    ],
+    "benefits": [
+      "Strengthens the chest with only a band",
+      "Easy chest work for a warm-up or at home"
+    ],
+    "warmup": true
+  },
+  {
+    "id": "8a9d1e70-a912-439c-8483-7077a5d65a34",
+    "name": "Shoulder Shake-Out",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "shoulder",
+      "trapezius_neck"
+    ],
+    "muscles": {
+      "primary": [
+        "traps",
+        "shoulders"
+      ],
+      "secondary": []
+    },
+    "instructions": [
+      "Stand with your feet hip width apart and your knees soft.",
+      "Let your arms hang loose by your sides.",
+      "Bounce gently by bending and straightening your knees, letting the arms and shoulders jiggle.",
+      "On each bounce, breathe out and let your shoulders drop down, away from your ears.",
+      "Keep the bounce small and easy, and count each bounce as one rep."
+    ],
+    "equipment": "body only",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Holding the arms stiff instead of letting them hang loose",
+      "Locking the knees instead of keeping them soft and springy",
+      "Lifting the shoulders up instead of letting them sink"
+    ],
+    "benefits": [
+      "Releases tension in the shoulders and neck",
+      "Good break after long sitting or a hard training session"
+    ]
+  },
+  {
+    "id": "9d5fb96e-f08c-457c-bd08-e6aa65da8f4c",
+    "name": "Chest Foam Rolling",
+    "kind": "time",
+    "perSide": true,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "shoulder"
+    ],
+    "muscles": {
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "shoulders"
+      ]
+    },
+    "instructions": [
+      "Lie face down on a mat and place a foam roller under one side of your chest, near the shoulder, angled from the armpit toward the middle of the chest.",
+      "Stretch that arm out to the side on the floor. Put the other hand on the floor and bend the knee on that side to control how much weight you lean on.",
+      "Roll slowly over the chest muscle, between the breastbone and the front of the shoulder. Pause on tender spots and breathe.",
+      "For a stronger massage, use a small massage ball and press or roll in small circles.",
+      "After about 30 seconds, switch sides."
+    ],
+    "equipment": "foam roll",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Rolling on the front of the shoulder joint or the collarbone instead of the soft chest muscle",
+      "Putting all your weight down instead of using the free hand and leg to control it",
+      "Holding your breath instead of breathing and relaxing into the roller"
+    ],
+    "benefits": [
+      "Eases tight chest muscles from desk work or pushing",
+      "Helps the shoulders sit back more easily"
+    ]
+  },
+  {
+    "id": "5e2f0c89-5139-4a8c-930c-d60468ae2bdd",
+    "name": "Foam Roller Back Bend",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "shoulder",
+      "lower_back"
+    ],
+    "muscles": {
+      "primary": [
+        "upper_back"
+      ],
+      "secondary": [
+        "chest"
+      ]
+    },
+    "instructions": [
+      "Sit on a mat with your knees bent and feet flat. Place a foam roller across the floor behind you and lie back so it sits under your upper back, below the shoulder blades.",
+      "Lace your fingers behind your head to support it, elbows pointing forward.",
+      "Keep your hips down on the mat. As you breathe out, slowly let your upper back arch over the roller, head and elbows dropping back.",
+      "Pause, come back up, then shift the roller a little higher or lower and repeat.",
+      "Work slowly over the upper back for about 30 seconds."
+    ],
+    "equipment": "foam roll",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Lifting the hips instead of keeping them on the floor",
+      "Putting the roller under the lower back instead of the upper back",
+      "Letting the head hang instead of supporting it with your hands"
+    ],
+    "benefits": [
+      "Loosens the upper back so it can arch",
+      "Helps posture and overhead reach"
+    ]
+  },
+  {
+    "id": "4e1c91f2-4180-481c-8778-4870256796fe",
+    "name": "All-Fours Side Bend",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "lower_back"
+    ],
+    "muscles": {
+      "primary": [
+        "obliques"
+      ],
+      "secondary": [
+        "lower_back"
+      ]
+    },
+    "instructions": [
+      "Get on your hands and knees on a mat, hands under your shoulders and knees under your hips.",
+      "Keep your hands and knees in place and curve your body to the right, so your head and right hip move toward each other. Look back at your hip.",
+      "Come back through the middle and curve to the left.",
+      "Keep swapping sides at a slow, even pace and breathe steadily. Each bend counts as one rep."
+    ],
+    "equipment": "none",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Shifting the hips or hands around instead of keeping them still and bending through the middle",
+      "Twisting the chest toward the floor instead of curving straight to the side",
+      "Bending the elbows instead of keeping the arms straight",
+      "Holding your breath instead of breathing evenly"
+    ],
+    "benefits": [
+      "Loosens the sides of the waist and the spine",
+      "A gentle back warm-up after long sitting"
+    ],
+    "warmup": true
+  },
+  {
+    "id": "8db34c00-a5a4-4581-99e7-97b274127134",
+    "name": "Kneeling Spine Wave",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "lower_back"
+    ],
+    "muscles": {
+      "primary": [
+        "lower_back"
+      ],
+      "secondary": [
+        "abs",
+        "upper_back"
+      ]
+    },
+    "instructions": [
+      "Kneel on a mat with your knees hip width apart and sit back on your heels. Put a cushion under your knees if the floor is hard.",
+      "Round your back forward and let your head hang, hands resting on your thighs.",
+      "Start the wave from your hips: push them forward and up off your heels, then let your lower back, middle back and chest follow one after another.",
+      "Finish kneeling tall with your chest lifted and your eyes looking slightly up.",
+      "Round forward again from the head down and sit back on your heels. That is one rep; keep the waves smooth."
+    ],
+    "equipment": "none",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Jerking the hips forward instead of rolling up one part of the back at a time",
+      "Throwing the head back at the top instead of looking slightly up",
+      "Rushing instead of keeping a smooth, even pace"
+    ],
+    "benefits": [
+      "Moves each part of the spine in turn",
+      "Opens the front of the hips and the chest",
+      "Eases a stiff back after sitting"
+    ],
+    "warmup": true
+  },
+  {
+    "id": "a514a27c-b1a0-49f2-963c-cbb587080fe2",
+    "name": "Face-Down Overhead Pull",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "shoulder",
+      "lower_back"
+    ],
+    "muscles": {
+      "primary": [
+        "upper_back",
+        "lats"
+      ],
+      "secondary": [
+        "lower_back",
+        "shoulders"
+      ]
+    },
+    "instructions": [
+      "Lie face down on a mat with your legs straight and your arms stretched out past your head, thumbs up. Rest your forehead on the mat.",
+      "Pull your shoulders down, away from your ears, keep your feet on the floor and look at the mat so your neck stays long.",
+      "Breathe out and lift your chest and arms a little off the floor while you bend your elbows and pull them down toward your ribs.",
+      "Squeeze your shoulder blades together for a moment, then reach your arms forward again and lower your chest to the mat."
+    ],
+    "equipment": "none",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Shrugging the shoulders up toward the ears instead of pulling them down",
+      "Tipping the head back to look forward instead of looking at the floor",
+      "Arching the lower back to lift high instead of making a small lift from the upper back",
+      "Holding your breath instead of breathing out as you pull"
+    ],
+    "benefits": [
+      "Strengthens the upper back and the muscles that pull the shoulders down",
+      "Helps against a rounded, hunched posture",
+      "Works the back with no equipment"
+    ],
+    "warmup": true
+  },
+  {
+    "id": "efb917fb-2919-426f-ae19-2415453b645b",
+    "name": "Seated Spine Wave",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "lower_back"
+    ],
+    "muscles": {
+      "primary": [
+        "lower_back"
+      ],
+      "secondary": [
+        "upper_back",
+        "abs"
+      ]
+    },
+    "instructions": [
+      "Sit near the front edge of a sturdy chair with your feet flat and hip width apart, hands on your knees.",
+      "Breathe in, lift your chest and arch your back, letting your eyes go up toward the ceiling.",
+      "Breathe out and roll forward, rounding your back and letting your head and arms hang toward the floor between your knees.",
+      "Roll back up starting from the lower back, with the chest and head coming last. Keep it flowing like a wave; each round counts as one rep."
+    ],
+    "equipment": "other",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Moving only the neck instead of the whole spine",
+      "Sliding forward on the seat instead of keeping both feet planted and your weight on the chair",
+      "Rushing instead of moving with your breath"
+    ],
+    "benefits": [
+      "Loosens the back without getting down on the floor",
+      "An easy break during long sitting"
+    ],
+    "warmup": true
+  },
+  {
+    "id": "c5adb92f-2b36-44d5-a4e3-b4d6e98628fa",
+    "name": "Standing Back and Forward Bend",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "lower_back"
+    ],
+    "muscles": {
+      "primary": [
+        "lower_back",
+        "hamstrings"
+      ],
+      "secondary": [
+        "abs",
+        "glutes"
+      ]
+    },
+    "instructions": [
+      "Stand tall with your feet hip width apart and your hands on your lower back, fingers pointing down.",
+      "Engage your core and breathe in as you lean back slowly, lifting your chest toward the ceiling. Go only as far as feels easy.",
+      "Come back to standing, then breathe out and fold forward from the hips with soft knees, letting your arms hang toward the floor.",
+      "Rise slowly back to standing. One bend back and one fold forward count as one rep."
+    ],
+    "equipment": "none",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Bending from the lower back on the fold instead of from the hips",
+      "Dropping the head far back on the back bend instead of keeping your neck long",
+      "Swinging fast into the bends instead of moving slowly",
+      "Locking the knees on the fold instead of keeping them soft"
+    ],
+    "benefits": [
+      "Moves the spine both ways after sitting",
+      "Stretches the backs of the legs and the front of the body"
+    ],
+    "warmup": true
+  },
+  {
+    "id": "fb738b28-498d-461f-a97f-823bfd211b58",
+    "name": "Wall Spine Wave",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "lower_back"
+    ],
+    "muscles": {
+      "primary": [
+        "lower_back"
+      ],
+      "secondary": [
+        "abs",
+        "upper_back"
+      ]
+    },
+    "instructions": [
+      "Stand with your back to a wall, heels about a foot's length away from it, knees soft.",
+      "Lean back so your bottom, shoulders and head touch the wall.",
+      "Start a wave from the hips: tuck your tailbone under and press your lower back into the wall, then your middle back, then your upper back.",
+      "Reverse it: let your lower back curve away from the wall first, then your middle back, keeping your head and shoulders on the wall.",
+      "Keep the waves slow and smooth with steady breathing. Each full wave counts as one rep."
+    ],
+    "equipment": "other",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Moving the whole body at once instead of one part of the back at a time",
+      "Bending the knees deeply instead of keeping them soft",
+      "Holding your breath instead of breathing steadily"
+    ],
+    "benefits": [
+      "Teaches you to move each part of the spine on its own",
+      "Loosens the lower back after standing or sitting"
+    ],
+    "warmup": true
+  },
+  {
+    "id": "4eef8d38-2a4a-4058-bce8-c84ccd087956",
+    "name": "Rolling on the Back",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "lower_back"
+    ],
+    "muscles": {
+      "primary": [
+        "abs"
+      ],
+      "secondary": [
+        "lower_back"
+      ]
+    },
+    "instructions": [
+      "Sit on a soft mat with your knees bent and feet flat. Hug your shins and tuck your chin toward your chest.",
+      "Round your back into a C shape, then rock backward, rolling along your spine until your shoulder blades touch the mat.",
+      "Use the swing to roll forward again until you are sitting with your feet back on the floor.",
+      "Keep your back rounded and your chin tucked the whole time. Roll at an easy, steady pace."
+    ],
+    "equipment": "none",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Flattening the back instead of keeping it rounded, so you thump onto the floor",
+      "Rolling onto the neck instead of stopping at the shoulder blades",
+      "Throwing the head back instead of keeping the chin tucked",
+      "Rolling on a hard floor instead of a soft mat"
+    ],
+    "benefits": [
+      "Massages the muscles along the spine",
+      "Loosens the back gently",
+      "Builds control of the core"
+    ],
+    "warmup": true
+  },
+  {
+    "id": "0c735fcf-32e0-4282-af3b-7538d81139bc",
+    "name": "Hip Hinge",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "lower_back"
+    ],
+    "muscles": {
+      "primary": [
+        "hamstrings",
+        "glutes"
+      ],
+      "secondary": [
+        "lower_back"
+      ]
+    },
+    "instructions": [
+      "Stand with your feet hip width apart and your knees slightly bent. Cross your hands over your chest.",
+      "Keep your back flat and your shoulders pulled down, away from your ears.",
+      "Push your hips straight back and let your upper body tip forward, keeping the knees at the same slight bend.",
+      "Stop when you feel a stretch in the backs of your thighs, or just before your back starts to round.",
+      "Squeeze your glutes and drive the hips forward to stand tall again."
+    ],
+    "equipment": "none",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Rounding the back to go lower instead of stopping while it is still flat",
+      "Bending the knees into a squat instead of keeping only a slight bend",
+      "Looking up instead of keeping your neck in line with your back",
+      "Leaning back at the top instead of finishing straight"
+    ],
+    "benefits": [
+      "Teaches the hip movement behind deadlifts and lifting things from the floor",
+      "Stretches the backs of the thighs",
+      "Warms up the hips and lower back"
+    ],
+    "warmup": true
+  },
+  {
+    "id": "8cf8cb61-d287-47fe-bf85-b1a9df4aa597",
+    "name": "Hip Hike",
+    "kind": "reps",
+    "perSide": true,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [],
+    "muscles": {
+      "primary": [
+        "glutes"
+      ],
+      "secondary": [
+        "obliques"
+      ]
+    },
+    "instructions": [
+      "Stand tall with your feet hip width apart and your hands on your hips, or stand on a step with one foot hanging off the edge for more room. Hold a wall with one hand if you need balance.",
+      "Keep both legs straight and lift your left hip up toward your ribs, so the left foot comes off the floor.",
+      "Hold for a moment, then lower the hip slowly until the foot touches down.",
+      "Do all your reps, then switch sides."
+    ],
+    "equipment": "none",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Leaning the upper body to the side instead of keeping it straight and moving only the hip",
+      "Bending the knee to lift the foot instead of keeping the leg straight",
+      "Dropping the hip fast instead of lowering it slowly",
+      "Shrugging the shoulders instead of keeping them pulled down"
+    ],
+    "benefits": [
+      "Strengthens the side of the hip on the standing leg",
+      "Helps keep the hips level when you walk and run",
+      "Easy to do anywhere"
+    ],
+    "warmup": true
+  },
+  {
+    "id": "1f4eeafa-99d2-4f8e-b728-33fee489f3b5",
+    "name": "Pancake Roll",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "lower_back"
+    ],
+    "muscles": {
+      "primary": [
+        "adductors",
+        "hamstrings"
+      ],
+      "secondary": [
+        "lower_back",
+        "abs"
+      ]
+    },
+    "instructions": [
+      "Sit on a soft mat with your legs straight and spread wide apart, toes pointing up.",
+      "Fold forward from the hips with a long back and reach your hands toward the floor in front of you. Pause in the stretch.",
+      "Round your back, hold your shins or ankles, and roll backward onto your upper back, letting your wide legs swing up over you.",
+      "Roll forward again with a rounded back, land in the wide seat, and fold forward into the next stretch."
+    ],
+    "equipment": "none",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Rolling onto the neck instead of stopping at the upper back",
+      "Rounding the back in the forward stretch instead of folding from the hips with a long back",
+      "Bending the knees instead of keeping the legs straight",
+      "Rolling on a hard floor instead of a soft mat"
+    ],
+    "benefits": [
+      "Stretches the inner and back thighs",
+      "Massages the back as you roll",
+      "A livelier way to work on the Pancake Stretch"
+    ],
+    "warmup": true
+  },
+  {
+    "id": "dfe71db9-5ef5-4d06-a75d-3d59ef7da1bc",
+    "name": "Wall Straddle and Butterfly",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [],
+    "muscles": {
+      "primary": [
+        "adductors"
+      ],
+      "secondary": [
+        "hamstrings",
+        "glutes"
+      ]
+    },
+    "instructions": [
+      "Sit sideways next to a wall, then lie back and swing your legs up it so your bottom is close to the wall and your legs point straight up. Rest your arms out to the sides.",
+      "Let your straight legs slide open to the sides along the wall until you feel a stretch in your inner thighs, not pain.",
+      "Bend your knees and bring the soles of your feet together, sliding them down the wall so your knees fall out to the sides.",
+      "Straighten your legs back up the wall and open them again. Each wide stretch and butterfly counts as one rep.",
+      "To finish, bring your legs together, bend your knees and roll to one side."
+    ],
+    "equipment": "other",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Letting the hips drift away from the wall instead of keeping them close",
+      "Forcing the legs wide instead of letting them open slowly",
+      "Arching the lower back off the floor instead of keeping it relaxed",
+      "Shrugging the shoulders instead of keeping them pulled down"
+    ],
+    "benefits": [
+      "Stretches the inner thighs without weight on the hips",
+      "Gravity does most of the work",
+      "A calm way to end a session"
     ],
     "warmup": true
   }

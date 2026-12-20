@@ -591,5 +591,11 @@
     "definition": "A short handle with a rope tied to its middle and a weight on the rope's end. Turning the handle winds the weight up.",
     "variants": [],
     "exercise": "d8e9029d-c4ae-440f-a80d-715255967d36"
+  },
+  "Massage ball": {
+    "definition": "A small, firm ball, about the size of a tennis ball, that you lie or lean on to press into one tight spot.",
+    "variants": [
+      "small massage ball"
+    ]
   }
 }
