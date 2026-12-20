@@ -781,7 +781,7 @@
     "instructions": [
       "Hang the rings high enough that your feet are off the floor, then hang from them with straight arms and palms facing each other.",
       "Pull your shoulders down, away from your ears, and engage your core.",
-      "Keeping your arms straight, fold at the hips and lift your hips and legs toward the rings until your back is about level with the floor. Bending your knees makes it easier.",
+      "Keeping your arms straight, fold at the hips and lift your hips and legs toward the rings, aiming to bring your hips up to them. Bending your knees makes it easier.",
       "Pause for a moment, then lower slowly back to the hang."
     ],
     "equipment": "body only",
@@ -833,7 +833,7 @@
     "instructions": [
       "Hang from a pull-up bar high enough that your feet are off the floor, with an overhand grip at shoulder width and straight arms.",
       "Pull your shoulders down, away from your ears, and engage your core.",
-      "Keeping your arms straight, fold at the hips and lift your hips and legs toward the bar until your back is about level with the floor, face up. Bending your knees makes it easier.",
+      "Keeping your arms straight, fold at the hips and lift your hips and legs toward the bar, aiming to bring your hips up to it, face up. Bending your knees makes it easier.",
       "Pause for a moment, then lower slowly back to the hang. A resistance band hung from above and wrapped around your hips takes some of your weight while you build up."
     ],
     "equipment": "body only",
@@ -2128,21 +2128,21 @@
       "secondary": []
     },
     "instructions": [
-      "Stand tall with a dumbbell in each hand, arms straight by your sides, palms facing behind you.",
-      "Keep your upper arms against your sides and your wrists straight, in line with your forearms.",
-      "Bend both elbows to curl the weights up to your shoulders, knuckles leading, without turning your hands.",
+      "Hold a barbell or thick bar with an overhand grip, hands shoulder width apart, arms straight and the bar against your thighs.",
+      "Stand tall, keep your upper arms against your sides and your wrists straight, in line with your forearms.",
+      "Bend your elbows to curl the bar up to your shoulders, knuckles leading.",
       "Lower slowly until your arms are straight again."
     ],
-    "equipment": "dumbbell",
+    "equipment": "barbell",
     "level": "beginner",
     "source": null,
     "batch": 1,
     "priority": 1,
-    "checked": false,
+    "checked": true,
     "loadStepKg": 0.5,
     "mistakes": [
       "Letting the wrists bend down instead of keeping them in line with the forearms",
-      "Leaning back to swing the weights up instead of keeping the body still",
+      "Leaning back to swing the bar up instead of keeping the body still",
       "Using the weight from normal curls instead of a lighter one",
       "Letting the elbows drift forward instead of keeping them at your sides"
     ],
@@ -2215,7 +2215,7 @@
     "name": "Skull crusher",
     "kind": "reps",
     "perSide": false,
-    "loadStyle": "bodyweight",
+    "loadStyle": "external",
     "pattern": "arms",
     "areas": [
       "elbow"
@@ -2224,52 +2224,33 @@
       "primary": [
         "triceps"
       ],
-      "secondary": [
-        "abs"
-      ]
+      "secondary": []
     },
     "instructions": [
-      "Set the rings or a bar at about hip height. Grip with your hands at shoulder width, palms facing down.",
-      "Walk your feet back and lean forward, face down, arms straight in front of you and body straight from head to heels. Engage your core.",
-      "Bend only at the elbows to lower your forehead toward your hands, elbows pointing forward.",
-      "Straighten your arms to push back up to the start.",
-      "Raise the rings or bar to make it easier, lower them to make it harder."
+      "Lie face up on a flat bench, feet flat on the floor. Hold a barbell or EZ bar over your chest with straight arms, hands a little narrower than shoulder width, palms facing your feet.",
+      "Tilt your arms back slightly so the bar sits over your forehead. Keep your upper arms still from here on.",
+      "Bend only at the elbows to lower the bar slowly toward your forehead, elbows pointing at the ceiling.",
+      "Stop just above your forehead, then straighten your arms to press the bar back up.",
+      "Start light. To get out, bring the bar back over your chest and lower it to your thighs or hand it to a spotter."
     ],
-    "equipment": "body only",
+    "equipment": "barbell",
     "level": "intermediate",
     "source": null,
     "batch": 1,
     "priority": 1,
-    "checked": false,
+    "checked": true,
     "calisthenics": true,
-    "photos": [
-      {
-        "source": "wger",
-        "url": "https://wger.de/media/exercise-images/84/Lying-close-grip-triceps-press-to-chin-1.png",
-        "page": "https://wger.de/en/exercise/246/view",
-        "license": "CC-BY-SA 3",
-        "author": "Everkinetic",
-        "ai": false
-      },
-      {
-        "source": "wger",
-        "url": "https://wger.de/media/exercise-images/84/Lying-close-grip-triceps-press-to-chin-2.png",
-        "page": "https://wger.de/en/exercise/246/view",
-        "license": "CC-BY-SA 3",
-        "author": "Everkinetic",
-        "ai": false
-      }
-    ],
+    "photos": [],
     "mistakes": [
-      "Letting the hips sag instead of keeping the body straight",
-      "Letting the elbows flare out to the sides instead of pointing them forward",
-      "Starting with the rings too low instead of at a height where every rep is clean",
-      "Dropping into the bottom fast instead of lowering slowly"
+      "Letting the elbows flare out to the sides instead of pointing them at the ceiling",
+      "Moving the upper arms to help instead of bending only at the elbows",
+      "Dropping the bar fast toward your head instead of lowering it slowly",
+      "Arching the lower back off the bench instead of keeping it down"
     ],
     "benefits": [
-      "Builds the triceps with only your bodyweight",
-      "Trains the core to keep the body straight",
-      "Easy to scale by changing the ring or bar height"
+      "Builds the triceps, especially the long head",
+      "Strengthens the elbows for pressing",
+      "Easy to load in small steps"
     ]
   },
   {
@@ -3184,7 +3165,8 @@
       "Sit on the floor with your legs straight and together in front of you, toes pointed.",
       "Put your hands flat on the floor beside your knees and lean your chest forward over your legs.",
       "Engage your core and lift both straight legs off the floor toward your face. Hold for a second or two at the top.",
-      "Lower your heels to the floor slowly and repeat."
+      "Lower your heels to the floor slowly and repeat.",
+      "To make it easier, sit under a bar with two bands hung from it and looped under your legs. The bands help lift them. Hold 2 s at the top."
     ],
     "equipment": "body only",
     "level": "intermediate",
@@ -4056,7 +4038,7 @@
     "source": null,
     "batch": 1,
     "priority": 1,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Bending the elbow to get the object up instead of lifting with a straight arm",
       "Lifting the chest and arching the lower back instead of keeping the chest on the floor",
@@ -4142,7 +4124,7 @@
     "source": null,
     "batch": 1,
     "priority": 1,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Holding the end position like a stretch instead of moving in and out",
       "Pushing into strong tingling or numbness instead of stopping at the first light pull",
@@ -4702,7 +4684,7 @@
     "source": "free-exercise-db:All_Fours_Quad_Stretch",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Arching the lower back instead of pushing the hips forward",
       "Pulling the foot hard instead of easing it in",
@@ -5201,7 +5183,7 @@
     "source": "free-exercise-db:Ankle_On_The_Knee",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Lifting the head and shoulders instead of resting them on the mat",
       "Letting the crossed foot go floppy instead of pulling the toes up a little to protect the knee",
@@ -5627,7 +5609,7 @@
       "Load a sled with a light weight and tie a rope or straps to it.",
       "Face the sled, hold the rope with both hands and walk backward until it is tight. Check that the path behind you is clear.",
       "Lean back, bend your knees and keep your arms straight.",
-      "Take short, quick steps backward, pushing through the front of your feet, for the planned distance."
+      "Take short, quick steps backward, pushing through the front of your feet, for one length."
     ],
     "equipment": "other",
     "level": "beginner",
@@ -6076,8 +6058,8 @@
       "secondary": []
     },
     "instructions": [
-      "Set an incline bench to about 45 degrees and sit leaning back against it with your feet flat on the floor.",
-      "Question for user: is it face down? If so: i0 'Set an incline bench to about 45 degrees and lie face down on it, chest on the pad and feet on the floor.'; i1 'Hold a light barbell with your palms facing forward, away from the bench, arms hanging straight down in front of the pad.'; m2 'Lifting your chest off the pad instead of keeping it down'; b0 'Works the biceps hardest at the top of the curl'.",
+      "Set an incline bench to about 45 degrees and lie face down on it, chest on the pad and feet on the floor.",
+      "Hold a light barbell with your palms facing forward, away from the bench, arms hanging straight down in front of the pad.",
       "Keeping your upper arms still, bend your elbows to curl the bar up as high as you can.",
       "Lower it slowly until your arms are fully straight again, then repeat."
     ],
@@ -6086,15 +6068,15 @@
     "source": "free-exercise-db:Barbell_Curls_Lying_Against_An_Incline",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Swinging the arms forward instead of keeping the upper arms still",
       "Stopping short at the bottom instead of straightening the arms fully",
-      "Lifting your back off the bench instead of keeping it against the pad",
+      "Lifting your chest off the pad instead of keeping it down",
       "Using too heavy a bar instead of one you can lower slowly"
     ],
     "benefits": [
-      "Works the biceps while they are stretched",
+      "Works the biceps hardest at the top of the curl",
       "The bench stops you from swinging",
       "Gives the biceps a different angle than standing curls"
     ]
@@ -6160,7 +6142,7 @@
     "name": "Glute bridge",
     "kind": "reps",
     "perSide": false,
-    "loadStyle": "external",
+    "loadStyle": "bodyweight",
     "pattern": "legs",
     "areas": [
       "knee",
@@ -6179,18 +6161,18 @@
       "max"
     ],
     "instructions": [
-      "Sit on the floor with your legs straight and roll a barbell over your legs until it sits in the crease of your hips. A pad or a folded towel under the bar makes it comfortable.",
-      "Lie back, bend your knees, and put your feet flat on the floor about hip-width apart, close to your bottom.",
-      "Hold the bar in place with both hands and push through your heels to lift your hips until your body is straight from shoulders to knees.",
-      "Squeeze your bottom at the top, then lower your hips slowly to the floor and repeat.",
-      "Start with no bar until you can do 15 easy reps."
+      "Lie on your back with your knees bent and your feet flat on the floor, hip width apart and close to your bottom. Arms rest by your sides.",
+      "Engage your core and push through your heels to lift your hips until your body is straight from shoulders to knees.",
+      "Squeeze your bottom at the top for a second.",
+      "Lower your hips slowly to the floor and repeat.",
+      "Once 15 reps are easy, rest a barbell or a weight across your hips to make it harder."
     ],
-    "equipment": "barbell",
+    "equipment": "body only",
     "level": "beginner",
     "source": "free-exercise-db:Barbell_Glute_Bridge",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "warmup": true,
     "mistakes": [
       "Arching the lower back at the top instead of stopping when the body is straight",
@@ -6201,7 +6183,7 @@
     "benefits": [
       "Strengthens the bottom",
       "Easy on the lower back",
-      "Easy to make harder by adding weight"
+      "Wakes up the glutes before squats and deadlifts"
     ]
   },
   {
@@ -6898,7 +6880,7 @@
     "name": "Bear Crawl Sled Drags",
     "kind": "distance",
     "perSide": false,
-    "loadStyle": "bodyweight",
+    "loadStyle": "external",
     "pattern": "legs",
     "areas": [
       "knee",
@@ -7136,7 +7118,7 @@
     "kind": "reps",
     "perSide": false,
     "loadStyle": "external",
-    "pattern": "horizontal_push",
+    "pattern": "straight_arm",
     "areas": [
       "shoulder",
       "elbow",
@@ -7144,10 +7126,10 @@
     ],
     "muscles": {
       "primary": [
-        "chest"
+        "lats"
       ],
       "secondary": [
-        "lats",
+        "chest",
         "shoulders",
         "triceps"
       ]
@@ -8319,7 +8301,7 @@
     "source": "free-exercise-db:Cable_Chest_Press",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Flaring the elbows straight out to the sides instead of keeping them at about 45 degrees",
       "Letting the shoulders roll forward instead of keeping them back on the pad",
@@ -8404,7 +8386,7 @@
     "source": "free-exercise-db:Cable_Crunch",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Sitting back on the heels to move the weight instead of curling the spine",
       "Pulling with the arms instead of keeping your hands by your face",
@@ -8622,7 +8604,7 @@
     "source": "free-exercise-db:Cable_Incline_Triceps_Extension",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Letting the elbows flare out instead of keeping them by your sides",
       "Moving the upper arms instead of only the forearms",
@@ -9309,7 +9291,7 @@
     "source": "free-exercise-db:Cable_Wrist_Curl",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "loadStepKg": 0.5,
     "mistakes": [
       "Lifting the forearms off the thighs instead of moving only the wrists",
@@ -9451,7 +9433,7 @@
     "id": "99d33e2a-9127-5f57-a7e0-abf1565a85d3",
     "name": "Calf Raise On A Dumbbell",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "external",
     "pattern": "legs",
     "areas": [
@@ -9476,7 +9458,7 @@
     "source": "free-exercise-db:Calf_Raise_On_A_Dumbbell",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Using a dumbbell with flat-sided plates that won't roll instead of round ones",
       "Bouncing out of the bottom instead of lowering slowly",
@@ -9743,7 +9725,7 @@
     "source": "free-exercise-db:Carioca_Quick_Step",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Turning your feet and hips to the side instead of keeping them facing forward",
       "Looking down at your feet instead of looking ahead",
@@ -10016,7 +9998,7 @@
     "name": "Chair Squat",
     "kind": "reps",
     "perSide": false,
-    "loadStyle": "external",
+    "loadStyle": "bodyweight",
     "pattern": "legs",
     "areas": [
       "knee",
@@ -10037,28 +10019,28 @@
       "max"
     ],
     "instructions": [
-      "Set the bar of a Smith machine just below shoulder height, and the safety bars just below where the bar will be at the bottom. Choose a weight.",
-      "Step under the bar, rest it across the back of your shoulders and hold it with hands just wider than shoulder width. Stand up and turn your wrists to unhook it.",
-      "Walk your feet about half a metre forward of the bar, shoulder width apart, toes turned out a little. Engage your core and look ahead.",
-      "Push your hips back and bend your knees as if sitting into a chair, until your thighs are a little below level with the floor.",
-      "Push the floor away through your heels to stand back up. When done, turn the bar to hook it back on the machine."
+      "Stand in front of a sturdy chair, facing away from it, feet shoulder width apart and toes turned out a little.",
+      "Hold your arms straight out in front of you for balance and engage your core.",
+      "Push your hips back and bend your knees to sit down slowly until your bottom lightly touches the seat.",
+      "Without resting, push the floor away through your heels to stand back up.",
+      "Use a higher seat to make it easier, a lower one to make it harder."
     ],
-    "equipment": "machine",
+    "equipment": "other",
     "level": "beginner",
     "source": "free-exercise-db:Chair_Squat",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
-      "Rounding the lower back at the bottom instead of keeping it flat",
+      "Dropping onto the seat instead of touching it lightly",
       "Rising onto the toes instead of keeping the weight in the heels",
       "Letting the knees fall inward instead of keeping them over the toes",
-      "Dropping into the bottom fast instead of lowering slowly"
+      "Rocking forward to stand instead of pushing through the legs"
     ],
     "benefits": [
       "Builds the thighs and glutes",
-      "The fixed bar path lets you sit back further than a free squat",
-      "The machine's hooks let you stop safely at any rep"
+      "The chair shows how deep to go and catches you",
+      "A safe first step toward a full bodyweight squat"
     ]
   },
   {
@@ -10463,7 +10445,7 @@
     "name": "Circus Bell",
     "kind": "reps",
     "perSide": false,
-    "loadStyle": "bodyweight",
+    "loadStyle": "external",
     "pattern": "vertical_push",
     "areas": [
       "shoulder",
@@ -11297,7 +11279,7 @@
     "name": "Conan's Wheel",
     "kind": "reps",
     "perSide": false,
-    "loadStyle": "bodyweight",
+    "loadStyle": "external",
     "pattern": "legs",
     "areas": [
       "knee",
@@ -11531,7 +11513,7 @@
     "name": "Crucifix",
     "kind": "time",
     "perSide": false,
-    "loadStyle": "bodyweight",
+    "loadStyle": "external",
     "pattern": "vertical_push",
     "areas": [
       "shoulder",
@@ -11776,7 +11758,7 @@
     "source": "free-exercise-db:Dancers_Stretch",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Slumping instead of sitting tall before you twist",
       "Cranking the neck around instead of turning from the chest",
@@ -12368,7 +12350,7 @@
     "source": "free-exercise-db:Depth_Jump_Leap",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Jumping off the low box instead of stepping off it",
       "Pausing on the ground instead of jumping straight away",
@@ -12510,7 +12492,7 @@
     "source": "free-exercise-db:Double_Kettlebell_Alternating_Hang_Clean",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Lifting with the arm instead of driving the hips forward",
       "Letting the bell swing wide and bang your forearm instead of keeping it close and turning the hand around it",
@@ -14353,7 +14335,7 @@
     "source": "free-exercise-db:Extended_Range_One-Arm_Kettlebell_Floor_Press",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Letting the wrist bend back instead of keeping it straight under the bell",
       "Dropping the elbow onto the floor hard instead of touching down softly",
@@ -14499,7 +14481,7 @@
   {
     "id": "18e6f364-7dbd-53f8-aa72-2b6b70c5458a",
     "name": "Farmer's Walk",
-    "kind": "reps",
+    "kind": "distance",
     "perSide": false,
     "loadStyle": "external",
     "pattern": "wrist_forearm",
@@ -14536,7 +14518,7 @@
     "source": "free-exercise-db:Farmers_Walk",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Rounding the back to pick up or set down the weights instead of keeping it straight",
       "Leaning to one side instead of walking upright",
@@ -14805,7 +14787,7 @@
     "source": "free-exercise-db:Flexor_Incline_Dumbbell_Curls",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Letting the wrists curl forward instead of keeping them bent back",
       "Swinging the arms forward instead of keeping the upper arms still",
@@ -14897,7 +14879,7 @@
     "source": "free-exercise-db:Flutter_Kicks",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Swinging the legs fast instead of keeping each kick controlled",
       "Bending the knees instead of keeping the legs straight",
@@ -14955,7 +14937,7 @@
     "name": "Forward Drag with Press",
     "kind": "reps",
     "perSide": false,
-    "loadStyle": "bodyweight",
+    "loadStyle": "external",
     "pattern": "horizontal_push",
     "areas": [
       "shoulder",
@@ -15502,7 +15484,7 @@
     "source": "free-exercise-db:Front_Leg_Raises",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Leaning back to get the leg higher instead of keeping your upper body tall",
       "Swinging hard from the first rep instead of starting small",
@@ -16274,7 +16256,7 @@
     "source": "free-exercise-db:Hamstring_Stretch",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Bending the knee a lot to get the leg closer instead of keeping it nearly straight",
       "Lifting the hips or head off the floor instead of keeping them down",
@@ -16328,7 +16310,7 @@
     "source": "free-exercise-db:Hang_Clean",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Pulling with the arms early instead of driving the hips first, then pulling yourself under",
       "Letting the bar swing away from you instead of keeping it close to your body",
@@ -16385,7 +16367,7 @@
     "source": "free-exercise-db:Hang_Clean_-_Below_the_Knees",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Jumping as soon as you start instead of letting the bar pass the knees first",
       "Letting the bar drift forward around the knees instead of keeping it close",
@@ -16442,7 +16424,7 @@
     "source": "free-exercise-db:Hang_Snatch",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Pulling with the arms early instead of driving the hips first",
       "Catching with bent arms instead of locking them straight overhead",
@@ -16500,7 +16482,7 @@
     "source": "free-exercise-db:Hang_Snatch_-_Below_Knees",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Jumping as soon as you start instead of letting the bar pass the knees first",
       "Letting the bar drift forward around the knees instead of keeping it close",
@@ -16551,7 +16533,7 @@
     "source": "free-exercise-db:Hanging_Bar_Good_Morning",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Rounding your back to get under the bar instead of bending forward with it flat",
       "Hanging the bar so low you can't reach it with a flat back instead of at a height you can",
@@ -16785,7 +16767,7 @@
     "source": "free-exercise-db:Hip_Circles_prone",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Leaning the whole body to the side instead of keeping the hips level",
       "Making tiny, fast circles instead of big, slow ones",
@@ -17015,7 +16997,7 @@
     "source": "free-exercise-db:Hurdle_Hops",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Landing with straight legs instead of bending the knees to soften it",
       "Pausing between hurdles instead of springing straight into the next jump",
@@ -17810,7 +17792,7 @@
     "source": "free-exercise-db:Incline_Push-Up_Depth_Jump",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Landing with locked arms instead of bending the elbows to soak up the landing",
       "Letting the hips sag instead of keeping the body straight",
@@ -18035,7 +18017,7 @@
     "source": "free-exercise-db:Iron_Cross",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Using heavy dumbbells instead of light ones you can hold out at shoulder height",
       "Rounding the back in the squat instead of keeping the chest up",
@@ -18081,7 +18063,7 @@
     "source": "free-exercise-db:Iron_Crosses_stretch",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Lifting the chest and arms off the floor instead of keeping them down",
       "Flinging the leg over fast instead of moving smoothly",
@@ -18634,7 +18616,7 @@
     "source": "free-exercise-db:Keg_Load",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Lifting with a rounded back instead of bending the knees and keeping the back flat",
       "Holding the keg low at the waist instead of high on the chest, where it is easier to carry",
@@ -18925,7 +18907,7 @@
     "source": "free-exercise-db:Kettlebell_Hang_Clean",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
       "Lifting with the arm instead of driving the hips forward",
       "Letting the bell swing wide and bang your forearm instead of keeping it close and turning the hand around it",
@@ -20741,7 +20723,7 @@
     "name": "Log Lift",
     "kind": "reps",
     "perSide": false,
-    "loadStyle": "bodyweight",
+    "loadStyle": "external",
     "pattern": "vertical_push",
     "areas": [
       "shoulder",
@@ -24979,7 +24961,7 @@
     "name": "Prowler Sprint",
     "kind": "duration",
     "perSide": false,
-    "loadStyle": "bodyweight",
+    "loadStyle": "external",
     "pattern": "cardio",
     "areas": [
       "knee",
@@ -26017,7 +25999,7 @@
     "name": "Rickshaw Carry",
     "kind": "reps",
     "perSide": false,
-    "loadStyle": "bodyweight",
+    "loadStyle": "external",
     "pattern": "wrist_forearm",
     "areas": [
       "wrist",
@@ -26057,7 +26039,7 @@
     "name": "Rickshaw Deadlift",
     "kind": "reps",
     "perSide": false,
-    "loadStyle": "bodyweight",
+    "loadStyle": "external",
     "pattern": "legs",
     "areas": [
       "knee",
@@ -26510,7 +26492,7 @@
     "name": "Sandbag Load",
     "kind": "reps",
     "perSide": false,
-    "loadStyle": "bodyweight",
+    "loadStyle": "external",
     "pattern": "legs",
     "areas": [
       "knee",
@@ -27551,23 +27533,29 @@
       "secondary": []
     },
     "instructions": [
-      "Put a bench in front of a low pulley machine that has a barbell or EZ Curl attachment on it.",
-      "Move the bench far enough away so that when you bring the handle to the top of your thighs tension is created on the cable due to the weight stack being moved up.",
-      "Now hold the handle with both hands, palms up, using a shoulder-width grip.",
-      "Step back and sit on the bench with your feet about shoulder width apart, firmly on the floor.",
-      "Lean forward and place the forearms on your thighs with the back of your wrists over your knees. This will be your starting position.",
-      "Lower the bar as far as possible, while inhaling and keeping a tight grip.",
-      "Now curl the bar up as high as possible while contracting the forearms. Tip: Only the wrist should move; not the forearms.",
-      "After a second contraction at the top go back to the starting position as you inhale.",
-      "Repeat for the recommended amount of repetitions."
+      "Clip a straight bar to a low pulley and choose a light weight. Place a flat bench in front of the machine.",
+      "Hold the bar with your palms facing up, hands about shoulder width apart, and sit on the bench facing the machine.",
+      "Rest your forearms on the top of your thighs so your wrists hang just past your knees.",
+      "Keep your forearms still and curl your wrists up as far as they go. Hold for a second.",
+      "Lower your wrists slowly until you feel a light stretch in your forearms."
     ],
     "equipment": "cable",
     "level": "beginner",
     "source": "free-exercise-db:Seated_Two-Arm_Palms-Up_Low-Pulley_Wrist_Curl",
     "batch": 2,
     "priority": 2,
-    "checked": false,
-    "loadStepKg": 0.5
+    "checked": true,
+    "loadStepKg": 0.5,
+    "mistakes": [
+      "Lifting the forearms off the thighs instead of moving only the wrists",
+      "Dropping the bar fast instead of lowering it slowly",
+      "Using a heavy weight and stopping halfway instead of using a lighter one through the full range"
+    ],
+    "benefits": [
+      "Strengthens the forearms and grip",
+      "Builds sturdier wrists for hanging and pulling",
+      "Easy to raise the weight in small steps"
+    ]
   },
   {
     "id": "1df80529-a96c-5243-a829-c17fe716bab1",
@@ -28710,7 +28698,7 @@
     "name": "Sled Drag - Harness",
     "kind": "reps",
     "perSide": false,
-    "loadStyle": "bodyweight",
+    "loadStyle": "external",
     "pattern": "legs",
     "areas": [
       "knee",
@@ -28745,7 +28733,7 @@
     "name": "Sled Overhead Backward Walk",
     "kind": "reps",
     "perSide": false,
-    "loadStyle": "bodyweight",
+    "loadStyle": "external",
     "pattern": "vertical_push",
     "areas": [
       "shoulder",
@@ -28779,7 +28767,7 @@
     "name": "Sled Overhead Triceps Extension",
     "kind": "reps",
     "perSide": false,
-    "loadStyle": "bodyweight",
+    "loadStyle": "external",
     "pattern": "arms",
     "areas": [
       "elbow",
@@ -28809,7 +28797,7 @@
     "name": "Sled Push",
     "kind": "reps",
     "perSide": false,
-    "loadStyle": "bodyweight",
+    "loadStyle": "external",
     "pattern": "legs",
     "areas": [
       "knee",
@@ -28846,7 +28834,7 @@
     "name": "Sled Reverse Flye",
     "kind": "reps",
     "perSide": false,
-    "loadStyle": "bodyweight",
+    "loadStyle": "external",
     "pattern": "horizontal_pull",
     "areas": [
       "shoulder",
@@ -28876,7 +28864,7 @@
     "name": "Sled Row",
     "kind": "reps",
     "perSide": false,
-    "loadStyle": "bodyweight",
+    "loadStyle": "external",
     "pattern": "horizontal_pull",
     "areas": [
       "shoulder",
@@ -28909,7 +28897,7 @@
     "name": "Sledgehammer Swings",
     "kind": "reps",
     "perSide": false,
-    "loadStyle": "bodyweight",
+    "loadStyle": "external",
     "pattern": "core",
     "areas": [
       "lower_back"
@@ -32716,7 +32704,7 @@
     "name": "Tire Flip",
     "kind": "reps",
     "perSide": false,
-    "loadStyle": "bodyweight",
+    "loadStyle": "external",
     "pattern": "legs",
     "areas": [
       "knee",
@@ -34253,7 +34241,7 @@
     "name": "Yoke Walk",
     "kind": "reps",
     "perSide": false,
-    "loadStyle": "bodyweight",
+    "loadStyle": "external",
     "pattern": "legs",
     "areas": [
       "knee",
@@ -51879,5 +51867,137 @@
       "Teaches you to bring the head back over the shoulders"
     ],
     "warmup": true
+  },
+  {
+    "id": "6880539f-e879-46d1-9c00-87271b9d884c",
+    "name": "Median nerve glide",
+    "kind": "reps",
+    "perSide": true,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "elbow",
+      "wrist"
+    ],
+    "muscles": {
+      "primary": [
+        "forearms"
+      ],
+      "secondary": [
+        "triceps"
+      ]
+    },
+    "instructions": [
+      "Stand tall with your arm relaxed at your side and your shoulder down, away from your ear.",
+      "Lift the arm out to the side at shoulder height, palm up, elbow straight.",
+      "Bend the wrist back so the fingers point at the floor.",
+      "Tilt your head away from the arm until you feel a light pull or tingle, then tilt it back toward the arm.",
+      "Move in and out slowly. Finish your reps, then switch arms."
+    ],
+    "equipment": "body only",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Holding the end position like a stretch instead of moving in and out",
+      "Pushing into strong tingling or numbness instead of stopping at the first light pull",
+      "Moving fast instead of slowly and smoothly",
+      "Shrugging the shoulder up instead of keeping it relaxed and down"
+    ],
+    "benefits": [
+      "Helps the median nerve slide freely through the arm and wrist",
+      "Can ease nerve-type arm pain",
+      "Needs no equipment"
+    ]
+  },
+  {
+    "id": "fe8db68d-80cb-4331-994d-6eb34a5e22b3",
+    "name": "Radial nerve glide",
+    "kind": "reps",
+    "perSide": true,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "elbow",
+      "wrist"
+    ],
+    "muscles": {
+      "primary": [
+        "forearms"
+      ],
+      "secondary": [
+        "triceps"
+      ]
+    },
+    "instructions": [
+      "Stand tall with your arm relaxed at your side and your shoulder down, away from your ear.",
+      "Turn the arm in so the palm faces behind you, then move it a little behind your body, elbow straight.",
+      "Curl the wrist and fingers so the fingers point up behind you.",
+      "Tilt your head away from the arm until you feel a light pull or tingle, then tilt it back.",
+      "Move in and out slowly. Finish your reps, then switch arms."
+    ],
+    "equipment": "body only",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Holding the end position like a stretch instead of moving in and out",
+      "Pushing into strong tingling or numbness instead of stopping at the first light pull",
+      "Moving fast instead of slowly and smoothly",
+      "Shrugging the shoulder up instead of keeping it relaxed and down"
+    ],
+    "benefits": [
+      "Helps the radial nerve slide freely along the back of the arm",
+      "Can ease nerve-type arm pain",
+      "Needs no equipment"
+    ]
+  },
+  {
+    "id": "d667b871-2d6d-40e9-a2ff-11d5906f5299",
+    "name": "Ulnar nerve glide",
+    "kind": "reps",
+    "perSide": true,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "elbow",
+      "wrist"
+    ],
+    "muscles": {
+      "primary": [
+        "forearms"
+      ],
+      "secondary": [
+        "triceps"
+      ]
+    },
+    "instructions": [
+      "Stand tall with your arm relaxed at your side and your shoulder down, away from your ear.",
+      "Make an OK sign with your thumb and index finger.",
+      "Lift the arm out to the side, bend the elbow and turn the hand upside down.",
+      "Bring the circle of your fingers over your eye like a mask, elbow pointing out, until you feel a light pull or tingle.",
+      "Ease back out. Move in and out slowly, then switch arms."
+    ],
+    "equipment": "body only",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Holding the end position like a stretch instead of moving in and out",
+      "Pushing into strong tingling or numbness instead of stopping at the first light pull",
+      "Moving fast instead of slowly and smoothly",
+      "Shrugging the shoulder up instead of keeping it relaxed and down"
+    ],
+    "benefits": [
+      "Helps the ulnar nerve slide freely around the inside of the elbow",
+      "Can ease nerve-type arm pain",
+      "Needs no equipment"
+    ]
   }
 ]
