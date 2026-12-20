@@ -4,6 +4,7 @@ import { SITES, type SiteKey } from "../../measure/sites";
 import { setSelectedSites } from "../../settings/measureSettings";
 import { P } from "../P";
 import { Icon } from "../ui/Icon";
+import { DateField } from "../ui/DateField";
 import { RealButton } from "../ui/RealButton";
 import { MeasureFigure } from "./MeasureFigure";
 import { StepBody } from "./StepBody";
@@ -19,10 +20,15 @@ const Box = ({ on }: { on: boolean }) => (
 
 /** Step 1: the spots to measure, on the figure or in the list. The choice is kept for next time. */
 export const PickStep = ({
+  day,
+  onDay,
   picked,
   onToggle,
   onNext,
 }: {
+  /** The day measured: today, or a past day to add an old measurement */
+  day: Date;
+  onDay: (d: Date) => void;
   picked: SiteKey[];
   onToggle: (k: SiteKey) => void;
   onNext: () => void;
@@ -42,6 +48,7 @@ export const PickStep = ({
         />
       }
     >
+      <DateField value={day} onChange={onDay} />
       <View className="flex-row items-center gap-3">
         <MeasureFigure mode="pick" height={260} picked={picked} onToggle={onToggle} />
         <View className="flex-1">

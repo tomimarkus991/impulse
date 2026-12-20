@@ -3,13 +3,15 @@ import React, { useMemo, useState } from "react";
 import { Alert, View } from "react-native";
 import {
   deleteWeighIn,
-  loadLatestWeighIn,
   loadSessions,
+  loadWeighIns,
   saveWeighIn,
   updateWeighIn,
 } from "../../db/measurements";
 import { changeSince, dayAndTime, dueLabel, lastMeasured } from "../../measure/display";
+import { before, entryAt } from "../../measure/backdate";
 import { measureDue } from "../../measure/rules";
+import { DateField } from "../ui/DateField";
 import { P } from "../P";
 import { RealButton } from "../ui/RealButton";
 import { Sheet } from "../ui/Sheet";
@@ -33,16 +35,21 @@ export const WeighInSheet = ({
   at?: string;
 }) => {
   const now = useMemo(() => new Date(), []);
-  const latest = useMemo(() => (id ? null : loadLatestWeighIn()), [id]);
+  // The day it's for: today, or an earlier day picked to add a weigh-in from the past
+  const [day, setDay] = useState(now);
+  const when = entryAt(day, now);
+  const weighIns = useMemo(() => (id ? [] : loadWeighIns()), [id]);
+  // Compared with the weigh-in before it: the newest for today, the one before a past day
+  const latest = id ? null : before(weighIns, when);
   const sessions = useMemo(() => (id ? [] : loadSessions()), [id]);
   const lastCalm = sessions.find(s => !s.pumped);
   const due = !!lastCalm && measureDue(sessions, now);
-  const [kg, setKg] = useState<number | null>(initialKg ?? latest?.kg ?? null);
+  const [kg, setKg] = useState<number | null>(initialKg ?? weighIns[0]?.kg ?? null);
 
   const save = () => {
     if (kg == null) return;
     if (id) updateWeighIn(id, kg);
-    else saveWeighIn(kg);
+    else saveWeighIn(kg, when);
     onClose();
   };
 
@@ -65,7 +72,7 @@ export const WeighInSheet = ({
     <Sheet visible onClose={onClose}>
       <View className="gap-1">
         <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">
-          {`Weigh-in · ${dayAndTime(at ?? now, now)}`}
+          {`Weigh-in · ${dayAndTime(at ?? when, now)}`}
         </P>
         <P className="text-xl" fontFamily="Rubik-SemiBold" accessibilityRole="header">
           {id ? "Edit weight" : "Your weight"}
@@ -76,6 +83,7 @@ export const WeighInSheet = ({
           </P>
         )}
       </View>
+      {!id && <DateField value={day} onChange={setDay} />}
       <KgField value={kg} onChange={setKg} />
       {latest && kg != null && (
         <P className="text-center text-[15px] text-[#a1a1a6]">{changeSince(kg, latest, now)}</P>
@@ -89,7 +97,8 @@ export const WeighInSheet = ({
             title="Measure body"
             onPress={() => {
               onClose();
-              router.push("/measure");
+              // A picked past day carries over to the measurement
+              router.push({ pathname: "/measure", params: { day: when.toISOString() } });
             }}
           />
           {due && lastCalm ? (

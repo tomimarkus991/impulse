@@ -18,7 +18,10 @@ import { deleteResult } from "../../db/logResult";
 import type { LoadStyle } from "../../db/types";
 import { useProgress } from "../../hooks/useProgress";
 import { getChartRange, setChartRange } from "../../settings/chartRange";
-import { formatSetParts, readoutSet } from "../../workout/formatSet";
+import { formatSetParts, readoutSet, splitLeadingReps } from "../../workout/formatSet";
+import { formatSeconds } from "../../workout/formatTarget";
+import { vsPrevious, type SetVs } from "../../workout/progress/historyCompare";
+import { trendStyle } from "../ui/trend";
 import {
   historySessions,
   illnessStarts,
@@ -96,20 +99,47 @@ const Card = ({
 
 type SetParts = { what: string; load: string };
 
-/** A session's sets, one per line: grey number, what was done, the load in its own column. */
-const SetLines = ({ sets }: { sets: SetParts[] }) => (
+/**
+ * A session's sets, one per line: grey number, what was done, the load in its own column. With
+ * `vs` (History), each set is coloured against the session before, as on the workout screen, and
+ * the rest before it shows above it.
+ */
+const SetLines = ({ sets, vs }: { sets: SetParts[]; vs?: SetVs[] }) => (
   <View>
-    {sets.map((set, i) => (
-      <View key={i} className="flex-row items-baseline gap-2.5 py-1">
-        <P className="w-4 text-[13px] text-[#8e8e93]">{i + 1}</P>
-        <P className="flex-1 text-[14px]">{set.what}</P>
-        {!!set.load && (
-          <P className="text-[14px]" fontFamily="Rubik-Medium">
-            {set.load}
-          </P>
-        )}
-      </View>
-    ))}
+    {sets.map((set, i) => {
+      const v = vs?.[i];
+      const lead = v?.reps ? splitLeadingReps(set.what) : null;
+      return (
+        <View key={i}>
+          {v?.rest != null && (
+            <P className="text-[12px] text-[#8e8e93] pl-[26px] pt-0.5">
+              <P style={trendStyle(v.restTrend)}>rested {formatSeconds(v.rest)}</P>
+              {v.restLast != null ? ` · last time ${formatSeconds(v.restLast)}` : ""}
+            </P>
+          )}
+          <View className="flex-row items-baseline gap-2.5 py-1">
+            <P className="w-4 text-[13px] text-[#8e8e93]">{i + 1}</P>
+            <P className="flex-1 text-[14px]">
+              {lead ? (
+                <>
+                  <P style={trendStyle(v?.reps)} fontFamily="Rubik-SemiBold">
+                    {lead.count}
+                  </P>
+                  {lead.rest}
+                </>
+              ) : (
+                set.what
+              )}
+            </P>
+            {!!set.load && (
+              <P className="text-[14px]" style={trendStyle(v?.load)} fontFamily="Rubik-Medium">
+                {set.load}
+              </P>
+            )}
+          </View>
+        </View>
+      );
+    })}
   </View>
 );
 
@@ -199,6 +229,7 @@ export const ExerciseProgress = ({
     const best = data.best.get(exerciseId);
     const kinds = best ? PR_ORDER.filter(k => bestAt(k, best)) : [];
     const sessions = historySessions(sets);
+    const vs = vsPrevious(sessions, exercise.kind);
     const setParts = (s: (typeof sessions)[number]) =>
       s.sets.map(segs => formatSetParts(segs, exercise.kind, exercise.loadStyle, data.bandNames));
     const last = sessions.find(s => s.source !== "log");
@@ -348,7 +379,7 @@ export const ExerciseProgress = ({
                   <P className="text-[11px] text-[#6b6b6e]">{s.source}</P>
                 </View>
               </View>
-              <SetLines sets={setParts(s)} />
+              <SetLines sets={setParts(s)} vs={vs.get(s.workoutId)} />
             </Pressable>
           ))}
         </View>

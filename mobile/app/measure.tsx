@@ -1,5 +1,5 @@
 import * as Haptics from "expo-haptics";
-import { router, usePreventRemove } from "expo-router";
+import { router, useLocalSearchParams, usePreventRemove } from "expo-router";
 import React, { useEffect, useMemo, useReducer, useState } from "react";
 import { Alert, BackHandler, KeyboardAvoidingView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -33,37 +33,57 @@ import {
 import { pumpStatus, round1 } from "../src/measure/rules";
 import { siteOf, sidesOf } from "../src/measure/sites";
 import { getSelectedSites } from "../src/settings/measureSettings";
+import { entryAt } from "../src/measure/backdate";
 
 /** "Upper arm (flexed)" → "Upper arm · flexed", the site step's title */
 const titleOf = (label: string) => label.replace(/ \((.+)\)$/, " · $1");
 
-/** What the flow compares against, read once when it opens: nothing changes them mid-flow */
-const useStartData = () =>
+/**
+ * What the flow compares against, read for the day measured: today, or a past day picked on the
+ * first step. A past day sees only what came before it and has no pump check.
+ */
+const useStartData = (day: Date) =>
   useMemo(() => {
-    const now = new Date();
-    const lastCalmSession = loadSessions().find(s => !s.pumped) ?? null;
+    const realNow = new Date();
+    const now = entryAt(day, realNow);
+    const past = now !== realNow;
+    const sessions = loadSessions();
+    const lastCalmSession = sessions.find(s => !s.pumped && s.at < now.toISOString()) ?? null;
+    const weighIns = loadWeighIns();
     return {
       now,
+      past,
       today: loadTodayWeighIn(now),
-      pump: pumpStatus(loadLastFinishedAt(), now),
-      entries: loadSiteEntries(),
+      pump: past ? { pumped: false, hours: null } : pumpStatus(loadLastFinishedAt(), now),
+      entries: loadSiteEntries().filter(e => e.at < now.toISOString()),
       lastCalmSession,
       // The bodyweight at that session: its own weigh-in, else the latest before it
       lastCalmKg: lastCalmSession
-        ? (loadWeighIns().find(w => w.at <= lastCalmSession.at)?.kg ?? null)
+        ? (weighIns.find(w => w.at <= lastCalmSession.at)?.kg ?? null)
         : null,
+      // The next check counts from the newest measurement, which a past one may not be
+      newestAt: sessions[0] ? new Date(Math.max(Date.parse(sessions[0].at), now.getTime())) : now,
     };
-  }, []);
+    // Keyed by the day, not the Date object
+  }, [day.toDateString()]);
 
 /**
  * The measurement session (spec 8 §3.3): pick spots, pump check, bodyweight, one step per spot,
  * summary. Nothing is written before Save, so leaving with anything typed asks first.
  */
 export default function MeasureScreen() {
-  const start = useStartData();
+  // From the weigh-in sheet, a past day picked there carries over
+  const params = useLocalSearchParams<{ day?: string }>();
+  const [day, setDay] = useState(() => (params.day ? new Date(params.day) : new Date()));
+  const start = useStartData(day);
   const [state, dispatch] = useReducer(flowReducer, undefined, () =>
     initialFlow(getSelectedSites(), start.today?.kg ?? null)
   );
+  // A new day reads its own weigh-in and decides the pump check (only on the first step)
+  useEffect(() => {
+    dispatch({ type: "setDay", past: start.past, kg: start.today?.kg ?? null });
+  }, [start]);
+
   // Set when the flow ends on purpose (Save, a reminder), so leaving doesn't ask
   const [closing, setClosing] = useState(false);
   // Set when the user confirms Discard, so the blocked back can go through
@@ -114,7 +134,7 @@ export default function MeasureScreen() {
 
   const save = () => {
     saveSession({
-      at: new Date(),
+      at: start.past ? start.now : new Date(),
       pumped: state.pumped,
       hoursSinceWorkout: start.pump.hours == null ? null : round1(start.pump.hours),
       weighInKg: state.weighInKg,
@@ -144,7 +164,7 @@ export default function MeasureScreen() {
             biggest={biggestChange(rows, start.entries, state.pumped)}
             weightChange={state.pumped ? null : weightChange}
             pumped={state.pumped}
-            next={nextCheck(start.now)}
+            next={nextCheck(start.newestAt)}
             onDone={() => setClosing(true)}
           />
         ) : (
@@ -157,6 +177,8 @@ export default function MeasureScreen() {
             />
             {step === "pick" && (
               <PickStep
+                day={day}
+                onDay={setDay}
                 picked={state.picked}
                 onToggle={k => dispatch({ type: "toggle", site: k })}
                 onNext={() => dispatch({ type: "next" })}

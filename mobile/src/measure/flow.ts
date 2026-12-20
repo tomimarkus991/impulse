@@ -21,6 +21,8 @@ export type FlowState = {
   pass2: boolean;
   /** Something was typed, so leaving asks first */
   dirty: boolean;
+  /** Measured on a past day: no pump check, since it only knows about today */
+  past?: boolean;
 };
 
 export type FlowAction =
@@ -32,7 +34,9 @@ export type FlowAction =
   | { type: "setValue"; site: SiteKey; side: Side; cm: number | null }
   | { type: "skipSite" }
   | { type: "measureAgain" }
-  | { type: "redo"; site: SiteKey };
+  | { type: "redo"; site: SiteKey }
+  /** The day picked on the first step: past or not, and that day's weigh-in to start from */
+  | { type: "setDay"; past: boolean; kg: number | null };
 
 export const STEP_COUNT = 5;
 
@@ -94,7 +98,8 @@ export const flowReducer = (s: FlowState, a: FlowAction): FlowState => {
       return { ...s, picked };
     }
     case "next":
-      if (s.step === "pick") return s.picked.length ? { ...s, step: "pump" } : s;
+      if (s.step === "pick")
+        return s.picked.length ? { ...s, step: s.past ? "weight" : "pump" } : s;
       if (s.step === "pump") return { ...s, step: "weight" };
       if (s.step === "weight") return { ...s, step: { site: 0, pass: 1 } };
       return forward(s);
@@ -102,7 +107,7 @@ export const flowReducer = (s: FlowState, a: FlowAction): FlowState => {
       return s.step === "pump" ? { ...s, pumped: true, step: "weight" } : s;
     case "back": {
       if (s.step === "pump") return { ...s, step: "pick" };
-      if (s.step === "weight") return { ...s, step: "pump" };
+      if (s.step === "weight") return { ...s, step: s.past ? "pick" : "pump" };
       if (s.step === "summary")
         return { ...s, step: { site: s.picked.length - 1, pass: s.pass2 ? 2 : 1 } };
       const at = siteStep(s);
@@ -114,6 +119,8 @@ export const flowReducer = (s: FlowState, a: FlowAction): FlowState => {
       const anyCm2 = Object.values(s.values).some(r => r?.cm2 != null);
       return { ...s, step: "summary", pass2: anyCm2 };
     }
+    case "setDay":
+      return s.step === "pick" ? { ...s, past: a.past, pumped: false, weighInKg: a.kg } : s;
     case "setWeight":
       // Skipping clears the weight but types nothing, so leaving still needs no question
       return { ...s, weighInKg: a.kg, dirty: s.dirty || a.kg != null };

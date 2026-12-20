@@ -180,6 +180,9 @@ export const historySessions = (sets: ProgressSet[]) => {
       startedAt: group[0].startedAt,
       source: group[0].source,
       sets: group.map(s => s.segments),
+      /** Each set's style tags JSON and the rest before it, to compare sets across sessions */
+      tags: group.map(s => s.tags ?? null),
+      rests: group.map(s => s.restSec ?? null),
     }))
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 };

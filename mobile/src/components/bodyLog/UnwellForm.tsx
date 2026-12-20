@@ -1,7 +1,6 @@
-import DateTimePicker from "@react-native-community/datetimepicker";
 import { addDays, differenceInCalendarDays } from "date-fns";
 import React, { useState } from "react";
-import { Platform, View } from "react-native";
+import { View } from "react-native";
 import type { UnwellInput } from "../../db/bodyLog";
 import type { SelectBodyLog } from "../../db/types";
 import {
@@ -20,6 +19,7 @@ import { fromYmd, ymd } from "../../workout/guardrails/history";
 import { useEndPick } from "../../hooks/EndPickContext";
 import { EndsRow } from "../calendar/EndsRow";
 import { P } from "../P";
+import { DayCalendar } from "../ui/DayCalendar";
 import { Chips } from "./Chips";
 
 /** Unwell's accent, the blanket's teal */
@@ -126,15 +126,12 @@ export const UnwellForm = ({ draft }: { draft: UnwellDraft }) => {
           }}
         />
         {picking && (
-          <DateTimePicker
+          <DayCalendar
             value={fromYmd(draft.earlier)}
-            mode="date"
-            maximumDate={fromYmd(draft.day)}
-            display={Platform.OS === "ios" ? "spinner" : "default"}
-            themeVariant="dark"
-            onChange={(event, picked) => {
-              if (Platform.OS === "android") setPicking(false);
-              if (event.type === "set" && picked) draft.setEarlier(ymd(picked));
+            max={fromYmd(draft.day)}
+            onPick={picked => {
+              setPicking(false);
+              draft.setEarlier(ymd(picked));
             }}
           />
         )}
