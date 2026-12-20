@@ -399,3 +399,17 @@ describe("nextCheck", () => {
     expect(nextCheck(NOW).toISOString()).toBe("2027-01-13T08:00:00.000Z");
   });
 });
+
+describe("a past day", () => {
+  it("skips the pump check both ways and starts from that day's weigh-in", () => {
+    let s = flowReducer(initialFlow(["waist"], 80), { type: "setDay", past: true, kg: 78.5 });
+    expect(s).toMatchObject({ past: true, weighInKg: 78.5, dirty: false });
+    s = flowReducer(s, { type: "next" });
+    expect(s.step).toBe("weight");
+    expect(flowReducer(s, { type: "back" }).step).toBe("pick");
+  });
+  it("only changes on the first step", () => {
+    const s = { ...initialFlow(["waist"], 80), step: "weight" as const };
+    expect(flowReducer(s, { type: "setDay", past: true, kg: null })).toBe(s);
+  });
+});
