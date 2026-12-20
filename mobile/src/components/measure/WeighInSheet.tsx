@@ -1,6 +1,8 @@
 import { router } from "expo-router";
-import React, { useMemo, useState } from "react";
+import { format } from "date-fns";
+import React, { useEffect, useMemo, useState } from "react";
 import { Alert, View } from "react-native";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import {
   deleteWeighIn,
   loadSessions,
@@ -12,14 +14,20 @@ import { changeSince, dayAndTime, dueLabel, lastMeasured } from "../../measure/d
 import { before, entryAt } from "../../measure/backdate";
 import { measureDue } from "../../measure/rules";
 import { DateField } from "../ui/DateField";
+import { Icon } from "../ui/Icon";
 import { P } from "../P";
 import { RealButton } from "../ui/RealButton";
 import { Sheet } from "../ui/Sheet";
 import { KgField } from "./KgField";
 
+/** How long the "Saved" line shows after a save */
+const SAVED_MS = 2000;
+
 /**
  * The quick weigh-in (spec 8 §3.2): one kg field prefilled with the latest weigh-in, and Save.
- * Given an `id`, it edits that weigh-in instead (history, §3.8) and can delete it.
+ * Saving a new one keeps the sheet open with a short "Saved" line, so a run of past days can be
+ * entered one after another. Given an `id`, it edits that weigh-in instead (history, §3.8), can
+ * delete it, and closes on either.
  */
 export const WeighInSheet = ({
   onClose,
@@ -38,7 +46,17 @@ export const WeighInSheet = ({
   // The day it's for: today, or an earlier day picked to add a weigh-in from the past
   const [day, setDay] = useState(now);
   const when = entryAt(day, now);
-  const weighIns = useMemo(() => (id ? [] : loadWeighIns()), [id]);
+  // Bumped on each save, so the comparison sees the weigh-ins just added
+  const [saves, setSaves] = useState(0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const weighIns = useMemo(() => (id ? [] : loadWeighIns()), [id, saves]);
+  const oldest = weighIns.at(-1);
+  const [saved, setSaved] = useState<{ kg: number; at: Date } | null>(null);
+  useEffect(() => {
+    if (!saved) return;
+    const t = setTimeout(() => setSaved(null), SAVED_MS);
+    return () => clearTimeout(t);
+  }, [saved]);
   // Compared with the weigh-in before it: the newest for today, the one before a past day
   const latest = id ? null : before(weighIns, when);
   const sessions = useMemo(() => (id ? [] : loadSessions()), [id]);
@@ -48,9 +66,14 @@ export const WeighInSheet = ({
 
   const save = () => {
     if (kg == null) return;
-    if (id) updateWeighIn(id, kg);
-    else saveWeighIn(kg, when);
-    onClose();
+    if (id) {
+      updateWeighIn(id, kg);
+      onClose();
+      return;
+    }
+    saveWeighIn(kg, when);
+    setSaves(n => n + 1);
+    setSaved({ kg, at: when });
   };
 
   const askDelete = () => {
@@ -83,10 +106,30 @@ export const WeighInSheet = ({
           </P>
         )}
       </View>
-      {!id && <DateField value={day} onChange={setDay} />}
+      {!id && (
+        <DateField
+          value={day}
+          onChange={setDay}
+          minYear={oldest ? new Date(oldest.at).getFullYear() : undefined}
+        />
+      )}
       <KgField value={kg} onChange={setKg} />
       {latest && kg != null && (
         <P className="text-center text-[15px] text-[#a1a1a6]">{changeSince(kg, latest, now)}</P>
+      )}
+      {saved && (
+        <Animated.View
+          key={saves}
+          entering={FadeIn.duration(150)}
+          exiting={FadeOut.duration(300)}
+          className="flex-row items-center justify-center gap-1"
+          accessibilityLiveRegion="polite"
+        >
+          <Icon name="check" size={16} color="#30D158" />
+          <P className="text-[15px]" style={{ color: "#30D158" }} fontFamily="Rubik-Medium">
+            {`Saved ${saved.kg.toFixed(1)} kg · ${format(saved.at, "d MMM yyyy")}`}
+          </P>
+        </Animated.View>
       )}
       <RealButton title={id ? "Save" : "Save weight"} disabled={kg == null} onPress={save} />
       {!id && (

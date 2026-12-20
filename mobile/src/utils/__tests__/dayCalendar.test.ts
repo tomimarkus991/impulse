@@ -1,5 +1,12 @@
 import { describe, expect, it } from "@jest/globals";
-import { dayTone, monthWeeks } from "../dayCalendar";
+import {
+  dayTone,
+  firstYear,
+  monthIsFuture,
+  monthWeeks,
+  pageEndFor,
+  yearPage,
+} from "../dayCalendar";
 
 const d = (y: number, m: number, day: number) => new Date(y, m - 1, day);
 
@@ -47,5 +54,45 @@ describe("dayTone", () => {
     expect(dayTone(d(2026, 12, 10), month, today, max)).toBe("plain");
     expect(dayTone(d(2026, 12, 11), month, today, max)).toBe("future");
     expect(dayTone(d(2026, 12, 20), month, today, max)).toBe("future");
+  });
+});
+
+describe("yearPage", () => {
+  it("gives the 12 years ending at the page's last year", () => {
+    expect(yearPage(2026)).toEqual([
+      2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026,
+    ]);
+  });
+});
+
+describe("pageEndFor", () => {
+  it("puts a year on the page counted back in twelves from this year", () => {
+    expect(pageEndFor(2024, 2026)).toBe(2026);
+    expect(pageEndFor(2015, 2026)).toBe(2026);
+    expect(pageEndFor(2014, 2026)).toBe(2014);
+    expect(pageEndFor(2003, 2026)).toBe(2014);
+    expect(pageEndFor(2002, 2026)).toBe(2002);
+  });
+});
+
+describe("firstYear", () => {
+  it("goes back 11 years, so the first page is full", () => {
+    expect(firstYear(2026)).toBe(2015);
+  });
+
+  it("goes back further when there is older data", () => {
+    expect(firstYear(2026, 2009)).toBe(2009);
+    expect(firstYear(2026, 2020)).toBe(2015);
+  });
+});
+
+describe("monthIsFuture", () => {
+  it("is true for months after the one holding max", () => {
+    const max = d(2026, 12, 20);
+    expect(monthIsFuture(2026, 11, max)).toBe(false);
+    expect(monthIsFuture(2027, 0, max)).toBe(true);
+    const mid = d(2026, 6, 1);
+    expect(monthIsFuture(2026, 5, mid)).toBe(false);
+    expect(monthIsFuture(2026, 6, mid)).toBe(true);
   });
 });

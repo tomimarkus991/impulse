@@ -31,3 +31,22 @@ export const dayTone = (day: Date, month: Date, today: Date, max: Date = today):
   if (!isSameMonth(day, month)) return "outside";
   return "plain";
 };
+
+/** How many years the year grid shows at once: 4 rows of 3 */
+export const YEARS_PER_PAGE = 12;
+
+/** The years on the page whose last year is `end`, oldest first. */
+export const yearPage = (end: number): number[] =>
+  Array.from({ length: YEARS_PER_PAGE }, (_, i) => end - YEARS_PER_PAGE + 1 + i);
+
+/** The last year of the page holding `year`; pages count back in twelves from `thisYear`. */
+export const pageEndFor = (year: number, thisYear: number) =>
+  thisYear - Math.floor((thisYear - year) / YEARS_PER_PAGE) * YEARS_PER_PAGE;
+
+/** The oldest year the picker offers: a full first page back, or the oldest data's year if older. */
+export const firstYear = (thisYear: number, oldest?: number) =>
+  Math.min(thisYear - YEARS_PER_PAGE + 1, oldest ?? thisYear);
+
+/** Whether a month (0-based) starts after the month holding `max`, so it can't be picked. */
+export const monthIsFuture = (year: number, month: number, max: Date) =>
+  year * 12 + month > max.getFullYear() * 12 + max.getMonth();

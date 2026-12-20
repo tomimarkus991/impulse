@@ -4,7 +4,16 @@ import { FieldRow } from "../progress/LogResultSheet";
 import { DayCalendar } from "./DayCalendar";
 
 /** A "Date · Today ›" row that opens a calendar under it; today or earlier only. */
-export const DateField = ({ value, onChange }: { value: Date; onChange: (d: Date) => void }) => {
+export const DateField = ({
+  value,
+  onChange,
+  minYear,
+}: {
+  value: Date;
+  onChange: (d: Date) => void;
+  /** The oldest year the calendar's year jump offers, when data goes back further than usual */
+  minYear?: number;
+}) => {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -16,6 +25,7 @@ export const DateField = ({ value, onChange }: { value: Date; onChange: (d: Date
       {open && (
         <DayCalendar
           value={value}
+          minYear={minYear}
           onPick={d => {
             setOpen(false);
             onChange(d);
