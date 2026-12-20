@@ -141,6 +141,7 @@ export const SetNoteSheet = ({
   initialPain,
   initialNote,
   perSide = false,
+  onBar = false,
   onSave,
   onClose,
 }: {
@@ -148,6 +149,8 @@ export const SetNoteSheet = ({
   subtitle: string;
   /** Left and right logged apart: "Used assistance" can then name a side */
   perSide?: boolean;
+  /** A loaded bar: offers the Thick grip chip (see styleTagsFor) */
+  onBar?: boolean;
   initialTags: string;
   initialPain: PainEntry[];
   initialNote: string | null;
@@ -191,7 +194,7 @@ export const SetNoteSheet = ({
       {(
         [
           ["How it felt", FEEL_TAGS],
-          ["How you did it", styleTagsFor(title, tags.tags)],
+          ["How you did it", styleTagsFor(title, tags.tags, { onBar })],
         ] as const
       ).map(([heading, list]) => (
         <View key={heading} className="gap-2">

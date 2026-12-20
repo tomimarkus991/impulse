@@ -651,7 +651,7 @@ export const SetEditor = ({
         <View className="gap-2">
           <TagHeading>How you did it</TagHeading>
           <View className="flex-row flex-wrap gap-2">
-            {styleTagsFor(title, style).map(tag => (
+            {styleTagsFor(title, style, { onBar }).map(tag => (
               <TagChip
                 key={tag}
                 small

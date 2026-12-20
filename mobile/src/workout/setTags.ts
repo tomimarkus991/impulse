@@ -18,6 +18,8 @@ export const STYLE_TAGS = [
   "paused",
   "partialRange",
   "kipping",
+  // Gripped a thick bar or fat grips; offered on bar exercises only
+  "thickGrip",
   // Held a bar or door frame. One chip; the side is part of the name, so it travels as one tag
   "assisted",
   "assistedLeft",
@@ -54,6 +56,7 @@ export const TAG_LABEL: Record<Tag, string> = {
   paused: "Paused",
   partialRange: "Partial range",
   kipping: "Kipping",
+  thickGrip: "Thick grip",
   assisted: "Used assistance",
   assistedLeft: "Used assistance (L)",
   assistedRight: "Used assistance (R)",
@@ -71,6 +74,7 @@ export const TAG_COLOR: Record<Tag, string> = {
   paused: "#64D2FF",
   partialRange: "#AC8E68",
   kipping: "#FF6482",
+  thickGrip: "#A2845E",
   assisted: "#30B0C7",
   assistedLeft: "#30B0C7",
   assistedRight: "#30B0C7",
@@ -86,6 +90,7 @@ export const STYLE_HINT: Record<StyleTag, string> = {
   paused: "Held still 1–2 s at the bottom or hardest point of each rep.",
   partialRange: "Didn't use the full range, e.g. half reps.",
   kipping: "Swung or drove with the hips to help the rep, e.g. kipping pull-ups.",
+  thickGrip: "Held a thick bar or fat grips, which works the grip harder.",
   assisted: ASSIST_HINT,
   assistedLeft: ASSIST_HINT,
   assistedRight: ASSIST_HINT,
@@ -118,15 +123,26 @@ const isAssist = (tag: string): tag is AssistTag =>
 // Moves you can do holding on with a hand: every pistol squat variation and the dragon squat
 const ASSISTABLE = /pistol|dragon squat/i;
 
+// Moves done holding a bar, by name: "Bar triceps extension", "Straight bar dip", pull-ups
+const BAR_NAME = /\bbars?\b|barbell|\bez[- ]?bar|\bpull-?ups?\b|\bchin-?ups?\b/i;
+
 /**
  * The "How you did it" chips for an exercise: the side variants of "Used assistance" never get a
- * chip of their own, and the chip shows only on moves you can hold on through (or when the set
- * already has it, so it can be turned off).
+ * chip of their own, and the chip shows only on moves you can hold on through. Thick grip shows
+ * only on bar exercises: a loaded bar (`onBar`) or a bar in the name. Either shows anyway when the
+ * set already has it, so it can be turned off.
  */
-export const styleTagsFor = (exerciseName: string, on: readonly Tag[] = []): StyleTag[] =>
-  STYLE_TAGS.filter(
-    t => !isAssist(t) || (t === "assisted" && (ASSISTABLE.test(exerciseName) || on.some(isAssist)))
-  );
+export const styleTagsFor = (
+  exerciseName: string,
+  on: readonly Tag[] = [],
+  { onBar = false }: { onBar?: boolean } = {}
+): StyleTag[] =>
+  STYLE_TAGS.filter(t => {
+    if (t === "thickGrip") return onBar || BAR_NAME.test(exerciseName) || on.includes("thickGrip");
+    return (
+      !isAssist(t) || (t === "assisted" && (ASSISTABLE.test(exerciseName) || on.some(isAssist)))
+    );
+  });
 
 /** Which side "Used assistance" is on, null when it is off */
 export const assistSide = (tags: readonly Tag[]): AssistSide | null => {

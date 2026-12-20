@@ -180,6 +180,27 @@ describe("hintedStyle", () => {
   });
 });
 
+describe("Thick grip", () => {
+  it("shows the chip on bar exercises: a loaded bar, or a bar in the name", () => {
+    expect(styleTagsFor("Deadlift", [], { onBar: true })).toContain("thickGrip");
+    expect(styleTagsFor("Reverse grip curl", [], { onBar: true })).toContain("thickGrip");
+    expect(styleTagsFor("Bar triceps extension")).toContain("thickGrip");
+    expect(styleTagsFor("Straight bar dip")).toContain("thickGrip");
+    expect(styleTagsFor("Pull-up")).toContain("thickGrip");
+    expect(styleTagsFor("Chin-up")).toContain("thickGrip");
+  });
+
+  it("leaves it off everything else", () => {
+    expect(styleTagsFor("Push-up")).not.toContain("thickGrip");
+    expect(styleTagsFor("Bicep curl")).not.toContain("thickGrip");
+    expect(styleTagsFor("Barbarian squat")).not.toContain("thickGrip");
+  });
+
+  it("keeps the chip on any exercise whose set already has it, so it can be turned off", () => {
+    expect(styleTagsFor("Push-up", ["thickGrip"])).toContain("thickGrip");
+  });
+});
+
 describe("Used assistance", () => {
   it("shows the chip only on pistol variations and the dragon squat", () => {
     expect(styleTagsFor("Box pistol squat")).toContain("assisted");

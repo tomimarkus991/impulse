@@ -2669,6 +2669,10 @@ const Loaded = ({
         <SetNoteSheet
           title={notingPlanned.we.exercise.name}
           perSide={notingPlanned.we.exercise.perSide}
+          onBar={usesBar(
+            notingPlanned.we.exercise.loadStyle as LoadStyle,
+            exerciseInfo(notingPlanned.we.exercise).equipment
+          )}
           subtitle={formatSet(
             notingPlanned.draft.segments,
             notingPlanned.we.exercise.kind as ExerciseKind,
@@ -2701,6 +2705,10 @@ const Loaded = ({
         <SetNoteSheet
           title={noting.we.exercise.name}
           perSide={noting.we.exercise.perSide}
+          onBar={usesBar(
+            noting.we.exercise.loadStyle as LoadStyle,
+            exerciseInfo(noting.we.exercise).equipment
+          )}
           subtitle={formatSet(
             toDraft(noting.set).segments,
             noting.we.exercise.kind as ExerciseKind,
