@@ -32,6 +32,7 @@ import {
   modifierMatches,
   type Modifiers,
   searchExercises,
+  searchWithModifiers,
   spellOut,
 } from "../../workout/exerciseSearch";
 import { TAG_LABEL, type StyleTag } from "../../workout/setTags";
@@ -111,6 +112,7 @@ export type AddPreset = { bands?: string[]; styles?: StyleTag[] };
 
 const BAND_TINT = { bg: "#0A84FF26", text: "#5eb0ff" };
 const STYLE_TINT = { bg: "#FF9F0A26", text: "#ffc266" };
+const WEIGHT_TINT = { bg: "#30D15826", text: "#7ee29a" };
 
 const PresetTag = ({ label, tint }: { label: string; tint: { bg: string; text: string } }) => (
   <View className="rounded-[6px] px-1.5 py-0.5" style={{ backgroundColor: tint.bg }}>
@@ -152,6 +154,7 @@ const PresetRow = ({
           </P>
           <View className="flex-row flex-wrap gap-1">
             {modifiers.band && <PresetTag label="+ band" tint={BAND_TINT} />}
+            {modifiers.weighted && <PresetTag label="+ weighted" tint={WEIGHT_TINT} />}
             {modifiers.styles.map(t => (
               <PresetTag key={t} label={TAG_LABEL[t]} tint={STYLE_TINT} />
             ))}
@@ -525,16 +528,6 @@ const ExerciseList = ({
     if (on) added.add(id);
     else added.delete(id);
   }
-  const searched = useMemo(() => searchExercises(exercises, query, null), [exercises, query]);
-  const matches = useMemo(
-    () => searched.filter(e => matchesFilter(e, filter, exerciseInfo, undefined, toFilm)),
-    [searched, filter]
-  );
-  const filterCount = activeFilterCount(filter);
-  const trimmed = query.trim();
-  // "fl" could be many things; the user picks "front lever" instead of the search guessing
-  const shortForms = abbreviationsIn(query);
-  const exact = matches.some(e => e.name.toLowerCase() === trimmed.toLowerCase());
   // "banded pull up": Pull-up and the like, to add with a band
   const offerPresets = !!addWith;
   const offerStyles = !!addWith?.styles;
@@ -547,6 +540,22 @@ const ExerciseList = ({
       .slice(0, PRESET_ROWS);
     return shown.length ? { modifiers, items: shown } : null;
   }, [offerPresets, offerStyles, exercises, query, filter]);
+  // Without those rows, "band shoulder press" still lists Shoulder press: the search drops the
+  // modifier words when the whole query finds nothing
+  const searched = useMemo(
+    () =>
+      preset ? searchExercises(exercises, query, null) : searchWithModifiers(exercises, query),
+    [exercises, query, preset]
+  );
+  const matches = useMemo(
+    () => searched.filter(e => matchesFilter(e, filter, exerciseInfo, undefined, toFilm)),
+    [searched, filter]
+  );
+  const filterCount = activeFilterCount(filter);
+  const trimmed = query.trim();
+  // "fl" could be many things; the user picks "front lever" instead of the search guessing
+  const shortForms = abbreviationsIn(query);
+  const exact = matches.some(e => e.name.toLowerCase() === trimmed.toLowerCase());
   // Rows added with their preset, by search and exercise, so ＋ turns ✓
   const [presetAdded, setPresetAdded] = useState<ReadonlySet<string>>(new Set());
   const presetKey = (e: SelectExercise) => `${trimmed.toLowerCase()}:${e.id}`;

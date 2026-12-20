@@ -200,9 +200,10 @@ export const groupByPattern = (exercises: SelectExercise[]) =>
 
 /**
  * Words that say how an exercise is done rather than which one it is: "banded pull up" is a
- * pull-up with a band, "explosive push up" a push-up with the Explosive style tag.
+ * pull-up with a band, "weighted dip" a dip with added weight, "explosive push up" a push-up with
+ * the Explosive style tag.
  */
-export const MODIFIERS: Record<string, "band" | StyleTag> = {
+export const MODIFIERS: Record<string, "band" | "weighted" | StyleTag> = {
   band: "band",
   banded: "band",
   bands: "band",
@@ -218,13 +219,16 @@ export const MODIFIERS: Record<string, "band" | StyleTag> = {
   pause: "paused",
   partial: "partialRange",
   kipping: "kipping",
+  // A bodyweight exercise with weight added: the set's added-weight card holds the kg
+  weighted: "weighted",
+  loaded: "weighted",
 };
 
-export type Modifiers = { band: boolean; styles: StyleTag[] };
+export type Modifiers = { band: boolean; weighted: boolean; styles: StyleTag[] };
 
 /** The query without its modifier words, and what those words asked for (styles in tag order). */
 export const splitModifiers = (query: string): Modifiers & { rest: string } => {
-  const found = new Set<"band" | StyleTag>();
+  const found = new Set<"band" | "weighted" | StyleTag>();
   const rest = query
     .trim()
     .split(/\s+/)
@@ -234,12 +238,21 @@ export const splitModifiers = (query: string): Modifiers & { rest: string } => {
       return !m;
     })
     .join(" ");
-  return { rest, band: found.has("band"), styles: STYLE_TAGS.filter(t => found.has(t)) };
+  return {
+    rest,
+    band: found.has("band"),
+    weighted: found.has("weighted"),
+    styles: STYLE_TAGS.filter(t => found.has(t)),
+  };
 };
 
-/** "With a band", "Explosive", "Slow, paused, with a band" */
-export const modifierLabel = ({ band, styles }: Modifiers) => {
-  const parts = [...styles.map(t => TAG_LABEL[t].toLowerCase()), ...(band ? ["with a band"] : [])];
+/** "With a band", "Weighted", "Slow, paused, with a band" */
+export const modifierLabel = ({ band, weighted, styles }: Modifiers) => {
+  const parts = [
+    ...styles.map(t => TAG_LABEL[t].toLowerCase()),
+    ...(weighted ? ["weighted"] : []),
+    ...(band ? ["with a band"] : []),
+  ];
   const text = parts.join(", ");
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
@@ -248,15 +261,21 @@ export const modifierLabel = ({ band, styles }: Modifiers) => {
  * For a query with modifier words: the exercises its other words name, to add with the band or
  * style preset. Closest name first (the exact name, then names starting with it). Leaves out what
  * the whole query already finds ("Explosive pull-up") and names that already carry a word for the
- * same modifier ("Band pull-apart" for "banded pull apart").
+ * same modifier ("Band pull-apart" for "banded pull apart"). Weighted offers only bodyweight
+ * exercises: the others already carry a weight.
  */
 export const modifierMatches = (
   exercises: SelectExercise[],
   query: string
 ): { modifiers: Modifiers | null; items: SelectExercise[] } => {
-  const { rest, band, styles } = splitModifiers(query);
-  if ((!band && !styles.length) || !compact(rest)) return { modifiers: null, items: [] };
-  const asked = new Set<string>([...(band ? ["band"] : []), ...styles]);
+  const { rest, band, weighted, styles } = splitModifiers(query);
+  if ((!band && !weighted && !styles.length) || !compact(rest))
+    return { modifiers: null, items: [] };
+  const asked = new Set<string>([
+    ...(band ? ["band"] : []),
+    ...(weighted ? ["weighted"] : []),
+    ...styles,
+  ]);
   const needle = compact(rest);
   const closeness = (name: string) => {
     const key = compact(name);
@@ -265,6 +284,19 @@ export const modifierMatches = (
   const items = searchExercises(exercises, rest, null)
     .filter(e => !matchesQuery(e.name, query))
     .filter(e => !words(e.name).some(w => asked.has(MODIFIERS[w])))
+    .filter(e => !weighted || e.loadStyle === "bodyweight")
     .sort((a, b) => closeness(a.name) - closeness(b.name));
-  return { modifiers: { band, styles }, items };
+  return { modifiers: { band, weighted, styles }, items };
+};
+
+/**
+ * The search, or when the whole query finds nothing, the search without its modifier words: so
+ * "band shoulder press" still finds Shoulder press where no band can be added with it.
+ */
+export const searchWithModifiers = (exercises: SelectExercise[], query: string) => {
+  const hits = searchExercises(exercises, query, null);
+  if (hits.length) return hits;
+  const { rest, band, weighted, styles } = splitModifiers(query);
+  if ((!band && !weighted && !styles.length) || !compact(rest)) return hits;
+  return searchExercises(exercises, rest, null);
 };

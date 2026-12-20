@@ -10,6 +10,7 @@ import {
   modifierLabel,
   modifierMatches,
   searchExercises,
+  searchWithModifiers,
   spellOut,
   splitModifiers,
 } from "../exerciseSearch";
@@ -189,10 +190,16 @@ describe("groupByPattern", () => {
 
 describe("splitModifiers", () => {
   it("takes band and style words out of the query", () => {
-    expect(splitModifiers("banded pull up")).toEqual({ rest: "pull up", band: true, styles: [] });
+    expect(splitModifiers("banded pull up")).toEqual({
+      rest: "pull up",
+      band: true,
+      weighted: false,
+      styles: [],
+    });
     expect(splitModifiers("Explosive push-up")).toEqual({
       rest: "push-up",
       band: false,
+      weighted: false,
       styles: ["explosive"],
     });
   });
@@ -210,10 +217,13 @@ describe("splitModifiers", () => {
     ["paused", { styles: ["paused"] }],
     ["partial", { styles: ["partialRange"] }],
     ["kipping", { styles: ["kipping"] }],
+    ["weighted", { weighted: true }],
+    ["loaded", { weighted: true }],
   ])("knows %s", (word, expected) => {
     expect(splitModifiers(`${word} dip`)).toEqual({
       rest: "dip",
       band: false,
+      weighted: false,
       styles: [],
       ...expected,
     });
@@ -223,6 +233,7 @@ describe("splitModifiers", () => {
     expect(splitModifiers("slow tempo banded negative chin up")).toEqual({
       rest: "chin up",
       band: true,
+      weighted: false,
       styles: ["slow", "slowEccentric"],
     });
   });
@@ -231,6 +242,7 @@ describe("splitModifiers", () => {
     expect(splitModifiers("  front lever ")).toEqual({
       rest: "front lever",
       band: false,
+      weighted: false,
       styles: [],
     });
   });
@@ -238,10 +250,16 @@ describe("splitModifiers", () => {
 
 describe("modifierLabel", () => {
   it("names the band, the styles, or both", () => {
-    expect(modifierLabel({ band: true, styles: [] })).toBe("With a band");
-    expect(modifierLabel({ band: false, styles: ["explosive"] })).toBe("Explosive");
-    expect(modifierLabel({ band: true, styles: ["slow", "paused"] })).toBe(
+    expect(modifierLabel({ band: true, weighted: false, styles: [] })).toBe("With a band");
+    expect(modifierLabel({ band: false, weighted: false, styles: ["explosive"] })).toBe(
+      "Explosive"
+    );
+    expect(modifierLabel({ band: true, weighted: false, styles: ["slow", "paused"] })).toBe(
       "Slow, paused, with a band"
+    );
+    expect(modifierLabel({ band: false, weighted: true, styles: [] })).toBe("Weighted");
+    expect(modifierLabel({ band: true, weighted: true, styles: ["slow"] })).toBe(
+      "Slow, weighted, with a band"
     );
   });
 });
@@ -258,7 +276,7 @@ describe("modifierMatches", () => {
 
   it("finds the exercises the query names without its modifiers, the closest first", () => {
     const { modifiers, items } = modifierMatches(lib, "banded pull up");
-    expect(modifiers).toEqual({ band: true, styles: [] });
+    expect(modifiers).toEqual({ band: true, weighted: false, styles: [] });
     expect(items.map(e => e.name)).toEqual(["Pull-up", "Explosive pull-up", "Wide pull-up"]);
   });
 
@@ -273,5 +291,38 @@ describe("modifierMatches", () => {
   it("is empty without a modifier or anything left to search", () => {
     expect(modifierMatches(lib, "pull up")).toEqual({ modifiers: null, items: [] });
     expect(modifierMatches(lib, "banded")).toEqual({ modifiers: null, items: [] });
+  });
+
+  it("offers only bodyweight exercises as weighted, since the others already carry a weight", () => {
+    const withBarbell = [
+      ...lib,
+      { ...ex("7", "Barbell pull-up row", "horizontal_pull"), loadStyle: "external" as const },
+    ];
+    const { modifiers, items } = modifierMatches(withBarbell, "weighted pull up");
+    expect(modifiers).toEqual({ band: false, weighted: true, styles: [] });
+    expect(items.map(e => e.name)).toEqual(["Pull-up", "Explosive pull-up", "Wide pull-up"]);
+  });
+});
+
+describe("searchWithModifiers", () => {
+  const lib = [
+    ex("1", "Shoulder press", "vertical_push"),
+    ex("2", "Band pull-apart", "horizontal_pull"),
+  ];
+
+  it("searches without the modifier words when the whole query finds nothing", () => {
+    expect(searchWithModifiers(lib, "band shoulder press").map(e => e.name)).toEqual([
+      "Shoulder press",
+    ]);
+    expect(searchWithModifiers(lib, "weighted shoulder press").map(e => e.name)).toEqual([
+      "Shoulder press",
+    ]);
+  });
+
+  it("keeps what the whole query finds", () => {
+    expect(searchWithModifiers(lib, "band pull apart").map(e => e.name)).toEqual([
+      "Band pull-apart",
+    ]);
+    expect(searchWithModifiers(lib, "band").map(e => e.name)).toEqual(["Band pull-apart"]);
   });
 });
