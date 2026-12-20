@@ -1,9 +1,8 @@
 import { Icon } from "../ui/Icon";
-import DateTimePicker from "@react-native-community/datetimepicker";
 import { format, isToday } from "date-fns";
 import { router } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Platform, Pressable, TextInput, View } from "react-native";
+import { Pressable, TextInput, View } from "react-native";
 import Animated, { Easing, FadeIn } from "react-native-reanimated";
 import { exerciseInfo } from "../../db/exerciseInfo";
 import { loadEquipment } from "../../db/equipment";
@@ -22,6 +21,7 @@ import { RealButton } from "../ui/RealButton";
 import { useStepNudge } from "../ui/RollingNumber";
 import { Sheet } from "../ui/Sheet";
 import { StepButton } from "../ui/StepButton";
+import { DayCalendar } from "../ui/DayCalendar";
 
 const atNoon = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12);
 const startFor = (kind: string) => (kind === "time" ? 10 : 1);
@@ -251,15 +251,11 @@ export const LogResultSheet = ({
             onPress={() => setPickingDate(open => !open)}
           />
           {pickingDate && (
-            <DateTimePicker
+            <DayCalendar
               value={date}
-              mode="date"
-              maximumDate={new Date()}
-              display={Platform.OS === "ios" ? "spinner" : "default"}
-              themeVariant="dark"
-              onChange={(event, picked) => {
-                if (Platform.OS === "android") setPickingDate(false);
-                if (event.type === "set" && picked) setDate(picked);
+              onPick={picked => {
+                setPickingDate(false);
+                setDate(picked);
               }}
             />
           )}

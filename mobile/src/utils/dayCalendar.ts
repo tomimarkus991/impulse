@@ -22,12 +22,12 @@ export const monthWeeks = (month: Date): Date[][] => {
   return weeks;
 };
 
-/** How a day in the picker looks: today blue, days after today disabled, other months dimmed. */
+/** How a day in the picker looks: today blue, days after `max` (default today) disabled, other months dimmed. */
 export type DayTone = "today" | "future" | "outside" | "plain";
 
-export const dayTone = (day: Date, month: Date, today: Date): DayTone => {
+export const dayTone = (day: Date, month: Date, today: Date, max: Date = today): DayTone => {
+  if (isAfter(day, startOfDay(max))) return "future";
   if (isSameDay(day, today)) return "today";
-  if (isAfter(day, startOfDay(today))) return "future";
   if (!isSameMonth(day, month)) return "outside";
   return "plain";
 };

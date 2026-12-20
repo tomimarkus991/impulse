@@ -1,4 +1,4 @@
-import { addMonths, format, isSameDay, isSameMonth, startOfMonth } from "date-fns";
+import { addMonths, format, isAfter, isSameDay, startOfMonth } from "date-fns";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import Animated, {
@@ -85,6 +85,7 @@ const Day = ({
   day,
   month,
   today,
+  max,
   picked,
   still,
   onPick,
@@ -92,11 +93,12 @@ const Day = ({
   day: Date;
   month: Date;
   today: Date;
+  max?: Date;
   picked: boolean;
   still: boolean;
   onPick: (d: Date) => void;
 }) => {
-  const tone = dayTone(day, month, today);
+  const tone = dayTone(day, month, today, max);
   const disabled = tone === "future";
   const grow = useSharedValue(picked ? 1 : 0);
   useEffect(() => {
@@ -133,11 +135,21 @@ const Day = ({
 };
 
 /**
- * A month calendar for picking one day, today or earlier. Ported from gatherr's create-page
- * calendar (single-pick mode), with impulse's colours and future days disabled instead of past.
+ * A month calendar for picking one day, `max` (default today) or earlier. Ported from gatherr's
+ * create-page calendar (single-pick mode), with impulse's colours and later days disabled
+ * instead of earlier ones.
  */
-export const DayCalendar = ({ value, onPick }: { value: Date; onPick: (d: Date) => void }) => {
+export const DayCalendar = ({
+  value,
+  max,
+  onPick,
+}: {
+  value: Date;
+  max?: Date;
+  onPick: (d: Date) => void;
+}) => {
   const today = new Date();
+  const last = max ?? today;
   const still = useReducedMotion();
   const [month, setMonth] = useState(() => startOfMonth(value));
   const dir = useRef(0);
@@ -164,7 +176,7 @@ export const DayCalendar = ({ value, onPick }: { value: Date; onPick: (d: Date) 
             {format(month, "MMMM yyyy")}
           </P>
         </Animated.View>
-        <Arrow dir={1} disabled={isSameMonth(month, today)} onPress={() => go(1)} />
+        <Arrow dir={1} disabled={!isAfter(startOfMonth(last), month)} onPress={() => go(1)} />
       </View>
       <View className="flex-row mb-2">
         {WEEKDAYS.map((w, i) => (
@@ -187,6 +199,7 @@ export const DayCalendar = ({ value, onPick }: { value: Date; onPick: (d: Date) 
                 day={day}
                 month={month}
                 today={today}
+                max={last}
                 picked={isSameDay(day, value)}
                 still={still}
                 onPick={onPick}

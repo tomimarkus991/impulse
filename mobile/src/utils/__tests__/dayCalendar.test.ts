@@ -41,4 +41,11 @@ describe("dayTone", () => {
   it("leaves other past days in the month plain", () => {
     expect(dayTone(d(2026, 12, 3), month, today)).toBe("plain");
   });
+
+  it("disables days after an earlier last day, today included", () => {
+    const max = d(2026, 12, 10);
+    expect(dayTone(d(2026, 12, 10), month, today, max)).toBe("plain");
+    expect(dayTone(d(2026, 12, 11), month, today, max)).toBe("future");
+    expect(dayTone(d(2026, 12, 20), month, today, max)).toBe("future");
+  });
 });
