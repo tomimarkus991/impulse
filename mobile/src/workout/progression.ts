@@ -2,6 +2,8 @@ import type { ExerciseKind, SelectExercise } from "../db/types";
 import { ghostSets, replaceLoad, withBands } from "./ghostValues";
 import { bandAssist } from "./progress/assist";
 import { laddersFor } from "./progressions";
+import { parseSetBands } from "./setBands";
+import { parseSetLoads } from "./setLoads";
 import type { BandInfo } from "./progress/types";
 import type { HistoryEntry, SegmentDraft, SetDraft } from "./types";
 
@@ -67,7 +69,8 @@ const round = (n: number) => Math.round(n * 100) / 100;
  * The bump (spec 2.5): when last time's every work set reached its targetMax, with at least its
  * planned count, the starting rows go one step on. Each row steps by its own kind: a kg row gets
  * heavier, a band row a lighter band, a hold with neither more seconds; a kg or band bump sets reps
- * (seconds for a hold) to targetMin. Null when no row can step up.
+ * (seconds for a hold) to targetMin; a kg or band row only when last time's set had that load too.
+ * Null when no row can step up.
  */
 export const bumpRows = ({
   last,
@@ -96,10 +99,15 @@ export const bumpRows = ({
   if (!work.length || work.length < (last.plannedSets ?? 0)) return null;
   if (!work.every(s => reached(s, kind) >= last.targetMax!)) return null;
 
-  /** How a row steps up, or null when it can't */
-  const kindOf = (r: SetDraft | null): BumpKind | null => {
+  /**
+   * How a row steps up, or null when it can't. A kg or band row steps only when last time's set
+   * had that load too: kg planned over last time's bodyweight sets (Use on add weight) is already
+   * the step up, and another kg on top would double it.
+   */
+  const kindOf = (r: SetDraft | null, i: number): BumpKind | null => {
     if (!r) return null;
     const shape = shapeOf(r);
+    if (shape !== "none" && shapeOf(work[Math.min(i, work.length - 1)]) !== shape) return null;
     if (shape === "kg") return "kg";
     // A band no longer owned (archived) has no known lighter step
     if (shape === "band") return r.segments[0].bands.every(b => bands.some(o => o.id === b.equipmentId)) ? "band" : null;
@@ -188,6 +196,15 @@ export type StepSuggestion<T extends Laddered = Laddered> =
     }
   | { kind: "weight"; kg: number; targetMax: number; seenAt: string };
 
+/** What a routine row or a card plans: its kg (one for all, or per set) and its bands */
+export type PlannedLoad = { loadKg: number | null; setLoadsKg: string | null; bands: string | null };
+
+/** True when the plan already has kg or a band on some set: Use on add weight did this already */
+export const plansLoad = ({ loadKg, setLoadsKg, bands }: PlannedLoad) =>
+  (loadKg ?? 0) > 0 ||
+  (parseSetLoads(setLoadsKg) ?? []).some(kg => kg != null) ||
+  (parseSetBands(bands) ?? []).some(set => set.length > 0);
+
 /** A set with no added kg and no band on any segment */
 const plain = (set: SetDraft) => set.segments.every(s => !((s.loadKg ?? 0) > 0) && !s.bands.length);
 
@@ -197,7 +214,8 @@ const plain = (set: SetDraft) => set.segments.every(s => !((s.loadKg ?? 0) > 0) 
  * or more, at least the planned count, and no kg or band. Then: the next harder step on each of
  * its ladders (archived steps skipped), else + the kg step for reps. A hold with no harder step
  * gets nothing (the bump's + seconds covers it). Not yet (`stepSeenAt`) hides it until 2 newer
- * qualifying workouts; `blocked` (the bump's guardrail block) hides it too.
+ * qualifying workouts; `blocked` (the bump's guardrail block) hides it too, and so does a plan
+ * that already has kg or a band (`planned`: Use was pressed, the history just doesn't show it yet).
  */
 export const stepSuggestion = <T extends Laddered>({
   exercise,
@@ -207,6 +225,7 @@ export const stepSuggestion = <T extends Laddered>({
   loadStepKg,
   stepSeenAt,
   blocked,
+  planned,
 }: {
   exercise: T & { kind: ExerciseKind | string };
   /** Every exercise, for its ladders */
@@ -221,9 +240,11 @@ export const stepSuggestion = <T extends Laddered>({
   stepSeenAt: string | null;
   /** The bump's block: a guardrail fix with noBump not undone, or the light version */
   blocked: boolean;
+  /** The routine row's or the card's planned kg and bands */
+  planned: PlannedLoad;
 }): StepSuggestion<T> | null => {
   const kind = exercise.kind;
-  if (blocked || presetId == null || (kind !== "reps" && kind !== "time")) return null;
+  if (blocked || plansLoad(planned) || presetId == null || (kind !== "reps" && kind !== "time")) return null;
   // A skipped card has no work sets: it neither counts nor resets the run
   const runs = history
     .filter(e => e.source === "app" && e.presetId === presetId)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { stepSuggestion } from "../progression";
+import { type PlannedLoad, stepSuggestion } from "../progression";
 import type { HistoryEntry, SegmentDraft, SetDraft } from "../types";
 
 const ex = (id: string, links: [string, number][] | null = null, archived = false) => ({
@@ -41,6 +41,7 @@ const base = {
   loadStepKg: null,
   stepSeenAt: null,
   blocked: false,
+  planned: { loadKg: null, setLoadsKg: null, bands: null } as PlannedLoad,
 };
 
 describe("stepSuggestion", () => {
@@ -132,6 +133,16 @@ describe("stepSuggestion", () => {
     expect(
       stepSuggestion({ ...base, exercise: { ...pike, kind: "duration" }, history: history(hit(), hit()) })
     ).toBeNull();
+  });
+
+  it("is gone once the plan has kg or a band (Use on add weight was pressed)", () => {
+    const h = history(hit(), hit());
+    const plan = (p: Partial<PlannedLoad>) => ({ ...base, history: h, planned: { ...base.planned, ...p } });
+    expect(stepSuggestion(plan({ loadKg: 1 }))).toBeNull();
+    expect(stepSuggestion(plan({ setLoadsKg: "[null,2.5]" }))).toBeNull();
+    expect(stepSuggestion(plan({ bands: '[["red"]]' }))).toBeNull();
+    // A zero kg and empty band lists still suggest
+    expect(stepSuggestion(plan({ loadKg: 0, setLoadsKg: "[null]", bands: "[[]]" }))?.kind).toBe("step");
   });
 
   it("is blocked by the same guardrail check that blocks the bump", () => {

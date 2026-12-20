@@ -47,6 +47,16 @@ describe("bumpRows", () => {
     expect(out?.kinds).toEqual(["kg"]);
     expect(out?.rows.map(r => [r?.segments[0].loadKg, r?.segments[0].reps])).toEqual([[17.5, 6], [17.5, 6], [17.5, 6]]);
   });
+  it("doesn't step kg planned over last time's bodyweight sets (Use on add weight did)", () => {
+    const bodyweight = [row({ reps: 10 }), row({ reps: 10 }), row({ reps: 10 })];
+    const planned = [row({ reps: 10, loadKg: 1 }), row({ reps: 10, loadKg: 1 }), row({ reps: 10, loadKg: 1 })];
+    expect(bumpRows({ ...base, last: entry(bodyweight), rows: planned })).toBeNull();
+  });
+  it("doesn't step a band planned over last time's sets without one", () => {
+    const bodyweight = [row({ reps: 10 }), row({ reps: 10 }), row({ reps: 10 })];
+    const planned = bodyweight.map(() => row({ reps: 10, bands: band("mid") }));
+    expect(bumpRows({ ...base, last: entry(bodyweight), rows: planned })).toBeNull();
+  });
   it("doesn't bump when one set missed targetMax", () => {
     const missed = [...hit.slice(0, 2), row({ reps: 9, loadKg: 15 })];
     expect(bumpRows({ ...base, last: entry(missed), rows: missed })).toBeNull();

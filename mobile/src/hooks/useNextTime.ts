@@ -94,6 +94,7 @@ export const useNextTime = (detail: SessionDetail, tick = 0) => {
                   loadStepKg: start.loadStepKg,
                   stepSeenAt: row.stepSeenAt,
                   blocked: false,
+                  planned: { loadKg: row.loadKg, setLoadsKg: row.setLoadsKg, bands: row.bands },
                 })
               : null,
           };

@@ -1001,6 +1001,7 @@ export default function TemplateEditorScreen() {
         loadStepKg: loadStepFor(exercise.loadStepKg, libraryLoadStep(exercise.id)),
         stepSeenAt: item.stepSeenAt,
         blocked: guarded.has(item.exerciseId),
+        planned: { loadKg: item.loadKg, setLoadsKg: item.setLoadsKg, bands: item.bands },
       });
       if (s) out.set(item.id, s);
     }

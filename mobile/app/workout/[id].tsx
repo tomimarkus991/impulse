@@ -699,6 +699,11 @@ const Loaded = ({
             loadStepKg: loadStepFor(we.exercise.loadStepKg, libraryLoadStep(we.exerciseId)),
             stepSeenAt: seenByWe.get(we.id) ?? null,
             blocked: bumpBlocked(startByWe.get(we.id)!),
+            planned: {
+              loadKg: we.targetLoadKg,
+              setLoadsKg: we.targetSetLoadsKg,
+              bands: we.targetBands,
+            },
           });
           return suggestion ? [[we.id, suggestion] as const] : [];
         })
