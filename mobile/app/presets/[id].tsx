@@ -101,7 +101,7 @@ import { Storage } from "expo-sqlite/kv-store";
 import { isPrepBefore, PrepSuggestion, prepSuggestions } from "../../src/workout/prepExercises";
 import { ReadyWarmupCard, ReadyWarmupInRow } from "../../src/components/warmups/ReadyWarmupCard";
 import { ReadyWarmupSheet } from "../../src/components/warmups/ReadyWarmupSheet";
-import { askGroupOverlap } from "../../src/components/groups/askGroupOverlap";
+import { useGroupOverlapAsk } from "../../src/components/groups/useGroupOverlapAsk";
 import { SpotWarmupCard, useSpotWarmupHidden } from "../../src/components/warmups/SpotWarmupCard";
 import { useBodyRows } from "../../src/hooks/useBodyRows";
 import { soreAgo, soreSpots } from "../../src/workout/spotWarmups";
@@ -299,6 +299,7 @@ export default function TemplateEditorScreen() {
   };
   const toggleOpen = (id: string) => (openIds.includes(id) ? setOpenIds([]) : open(id));
   const [picking, setPicking] = useState(false);
+  const overlapAsk = useGroupOverlapAsk();
   /** The section the picker adds to: Warm-up from its own add button, else the usual one */
   const [pickTo, setPickTo] = useState<Section | null>(null);
   // Closes the picker's open info or filter panel; set by the picker
@@ -731,7 +732,7 @@ export default function TemplateEditorScreen() {
   const pickGroup = async (groupId: string) => {
     const name = loadGroups().find(g => g.id === groupId)?.name ?? "Group";
     // The routine already has some of its exercises: join the group, or keep both
-    const choice = await askGroupOverlap(groupId, [presetId]);
+    const choice = await overlapAsk.ask(groupId, [presetId]);
     if (!choice) return;
     if (!addGroupToRoutines(groupId, [presetId], choice).length) {
       setToast({
@@ -1620,6 +1621,7 @@ export default function TemplateEditorScreen() {
             warmupOnly={pickTo === "warmup"}
           />
         )}
+        {overlapAsk.sheet}
       </Sheet>
 
       <Sheet visible={editing} onClose={() => setEditing(false)}>

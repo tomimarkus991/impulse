@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import { addGroupToRoutines } from "../../db/exerciseGroups";
-import { askGroupOverlap } from "./askGroupOverlap";
+import { useGroupOverlapAsk } from "./useGroupOverlapAsk";
 import type { Section } from "../../db/types";
 import { SECTION_LABEL } from "../../workout/labels";
 import { P } from "../P";
@@ -30,6 +30,7 @@ export const AddToRoutinesSheet = ({
   onDone: (added: number[]) => void;
 }) => {
   const [chosen, setChosen] = useState<number[]>([]);
+  const overlapAsk = useGroupOverlapAsk();
   const toggle = (id: number) =>
     setChosen(c => (c.includes(id) ? c.filter(x => x !== id) : [...c, id]));
 
@@ -94,10 +95,11 @@ export const AddToRoutinesSheet = ({
         title={chosen.length ? `Add to ${routinesText(chosen.length)}` : "Add to routines"}
         onPress={async () => {
           // Some routines already have its exercises: join the group, or keep both
-          const choice = await askGroupOverlap(group.id, chosen);
+          const choice = await overlapAsk.ask(group.id, chosen);
           if (choice) onDone(addGroupToRoutines(group.id, chosen, choice));
         }}
       />
+      {overlapAsk.sheet}
     </View>
   );
 };
