@@ -129,8 +129,7 @@
   },
   "Iron cross": {
     "definition": "A ring hold with arms straight out to the sides and the body hanging straight.",
-    "variants": [],
-    "exercise": "4ee173f5-31e4-5ee4-b3f8-c3d0861365f1"
+    "variants": []
   },
   "Kipping": {
     "definition": "Swinging the legs or hips to throw the body up, so momentum does part of the work. Strict reps use no swing.",
@@ -597,5 +596,52 @@
     "variants": [
       "small massage ball"
     ]
+  },
+  "Bumper plates": {
+    "definition": "Thick rubber weight plates made to be dropped from overhead without damaging the bar or the floor.",
+    "variants": [
+      "bumper plate",
+      "bumpers"
+    ]
+  },
+  "Decline bench": {
+    "definition": "A bench tilted so your head is lower than your hips, with pads at the high end to hook your feet under so you don't slide.",
+    "variants": [
+      "decline benches"
+    ]
+  },
+  "V-bar": {
+    "definition": "A short cable handle with two parallel grips, so your palms face each other as you pull.",
+    "variants": [
+      "V-bar handle",
+      "V-handle"
+    ]
+  },
+  "Hack squat machine": {
+    "definition": "A leg machine with a sloped sled. You stand on its platform with your back on a pad and your shoulders under pads, and the sled slides as you squat.",
+    "variants": [
+      "hack squat machines",
+      "hack machine"
+    ],
+    "exercise": "64687a9c-a9a8-58ac-a2f6-6bafdba3e446"
+  },
+  "Front rack": {
+    "definition": "Holding a barbell across the front of your shoulders, close to the throat, with the elbows pointing forward.",
+    "variants": [
+      "front rack position"
+    ]
+  },
+  "Horns": {
+    "definition": "The two upright sides of a kettlebell handle. Holding by the horns means one hand on each side.",
+    "variants": [
+      "by the horns"
+    ]
+  },
+  "Full split": {
+    "definition": "In the jerk, landing with one foot well forward and the other well back, both knees slightly bent, to catch the bar overhead. A short split is the same stance with the feet closer together.",
+    "variants": [
+      "short split"
+    ],
+    "exercise": "15ee17bf-c089-5213-9b0f-10f7658def8b"
   }
 }
