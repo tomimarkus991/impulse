@@ -643,5 +643,28 @@
       "short split"
     ],
     "exercise": "15ee17bf-c089-5213-9b0f-10f7658def8b"
+  },
+  "Landmine": {
+    "definition": "A holder that pins one end of a barbell to the floor, so you can lift and move the other end in an arc. Wedging the bar end into a corner works too.",
+    "variants": [
+      "landmines"
+    ]
+  },
+  "Strongman log": {
+    "definition": "A thick metal bar shaped like a log, with handles inside it so your palms face each other. Strongman athletes clean it to the chest and press it overhead.",
+    "variants": [
+      "log"
+    ],
+    "exercise": "65618409-4043-5342-83d2-173109209569"
+  },
+  "Cambered bar": {
+    "definition": "A barbell bent in the middle, so the bar can travel further, for example up past the bench in a lying row.",
+    "variants": [
+      "cambered barbell"
+    ]
+  },
+  "Long head": {
+    "definition": "The part of the triceps that runs up the back of the arm and attaches above the shoulder. Exercises with the arms overhead stretch it most.",
+    "variants": []
   }
 }
