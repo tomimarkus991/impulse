@@ -2238,6 +2238,9 @@ const Loaded = ({
                       </P>
                       {editable &&
                         isActive &&
+                        // Only Warm-up plays: Play makes a section's rows timed, today and in the
+                        // routine, with no way back, which would turn Main's rep exercises into seconds
+                        header === "warmup" &&
                         // Last time's sets set the card's row count, so wait for them
                         historyReady &&
                         (timerSections[header as Section]?.steps.length ?? 0) > 0 &&

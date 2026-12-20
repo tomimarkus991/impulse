@@ -25,7 +25,10 @@ describe("the warm-up clock", () => {
   });
 
   it("a 0 s break goes straight on", () => {
-    expect(tick(start(steps, 0), steps, 0, 10 * S).state).toMatchObject({ phase: "step", key: "a:2" });
+    expect(tick(start(steps, 0), steps, 0, 10 * S).state).toMatchObject({
+      phase: "step",
+      key: "a:2",
+    });
   });
 
   it("pause freezes, resume carries on where it was", () => {
@@ -45,9 +48,9 @@ describe("the warm-up clock", () => {
 
   it("a per-side step: left half, the switch, right half, logged once at the end", () => {
     const onPlank = tick(start(steps, 0), steps, 5, PLANK * S).state;
-    expect(partAt(onPlank, 4)).toMatchObject({ part: "left", left: 6, ring: 0.2, split: 0.5 });
-    expect(partAt(onPlank, 11)).toMatchObject({ part: "switch", left: 2, ring: 0.5 });
-    expect(partAt(onPlank, 16)).toMatchObject({ part: "right", left: 7, ring: 0.65 });
+    expect(partAt(onPlank, 4)).toMatchObject({ part: "left", left: 6, ring: 0.4 });
+    expect(partAt(onPlank, 11)).toMatchObject({ part: "switch", left: 2, ring: 1 });
+    expect(partAt(onPlank, 16)).toMatchObject({ part: "right", left: 7, ring: 0.3 });
     const mid = tick(onPlank, steps, 5, (PLANK + 15) * S);
     expect(mid.logs).toEqual([]);
     const t = tick(onPlank, steps, 5, (PLANK + 23) * S);
@@ -75,8 +78,8 @@ describe("the warm-up clock", () => {
     ]);
   });
 
-  it("a step that isn't per side is one part with no split", () => {
-    expect(partAt(start(steps, 0), 2.5)).toMatchObject({ part: "both", left: 8, ring: 0.25, split: null });
+  it("a step that isn't per side is one part", () => {
+    expect(partAt(start(steps, 0), 2.5)).toMatchObject({ part: "both", left: 8, ring: 0.25 });
   });
 
   it("skip on a per-side step skips the whole set", () => {
@@ -130,8 +133,16 @@ describe("the warm-up clock", () => {
   it("⏮ more than 3 s in restarts the step; in the first 3 s it goes to the step before", () => {
     const second = tick(start(steps, 0), steps, 5, 15 * S).state;
     expect(second).toMatchObject({ phase: "step", key: "a:2" });
-    expect(back(second, steps, 19 * S)).toMatchObject({ phase: "step", key: "a:2", phaseStart: 19 * S });
-    expect(back(second, steps, 17 * S)).toMatchObject({ phase: "step", key: "a:1", phaseStart: 17 * S });
+    expect(back(second, steps, 19 * S)).toMatchObject({
+      phase: "step",
+      key: "a:2",
+      phaseStart: 19 * S,
+    });
+    expect(back(second, steps, 17 * S)).toMatchObject({
+      phase: "step",
+      key: "a:1",
+      phaseStart: 17 * S,
+    });
   });
 
   it("⏮ in a break replays the step that just ended; on the first step it restarts", () => {
@@ -156,4 +167,3 @@ describe("the warm-up clock", () => {
     expect(getReadyLeft(1000, 9000)).toBe(0);
   });
 });
-

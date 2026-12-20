@@ -68,24 +68,32 @@ export const elapsedMs = (c: ClockState, now: number) => (c.pausedAt ?? now) - c
 
 /**
  * Where a step is `elapsed` seconds in: its part ("both", or a per-side step's "left", "switch",
- * "right"), that part's whole seconds left, and for the ring how much of the step's own time ran
- * (0–1, the switch not counted) and where the halves meet (null when it isn't per side).
+ * "right"), that part's whole seconds left, and for the ring how much of the part has run (0–1).
+ * Each side runs its own ring, so the right side starts full again; the switch shows it run out.
  */
 export const partAt = (c: ClockState, elapsed: number) => {
   const left = (end: number) => Math.max(0, Math.ceil(end - elapsed));
-  if (c.phase !== "step") return { part: "rest" as const, left: left(c.length), ring: 0, split: null };
-  const ring = (ran: number) => (c.length ? Math.min(1, Math.max(0, ran / c.length)) : 0);
-  if (!c.gap) return { part: "both" as const, left: left(c.length), ring: ring(elapsed), split: null };
+  const ring = (ran: number, of: number) => (of ? Math.min(1, Math.max(0, ran / of)) : 0);
+  if (c.phase !== "step")
+    return { part: "rest" as const, left: left(c.length), ring: 0, length: 0 };
+  if (!c.gap)
+    return {
+      part: "both" as const,
+      left: left(c.length),
+      ring: ring(elapsed, c.length),
+      length: c.length,
+    };
   const half = leftHalf(c);
-  const split = half / c.length;
-  if (elapsed < half) return { part: "left" as const, left: left(half), ring: ring(elapsed), split };
+  if (elapsed < half)
+    return { part: "left" as const, left: left(half), ring: ring(elapsed, half), length: half };
   if (elapsed < half + c.gap)
-    return { part: "switch" as const, left: left(half + c.gap), ring: split, split };
+    return { part: "switch" as const, left: left(half + c.gap), ring: 1, length: 0 };
+  const right = c.length - half;
   return {
     part: "right" as const,
     left: left(phaseSec(c)),
-    ring: ring(elapsed - c.gap),
-    split,
+    ring: ring(elapsed - half - c.gap, right),
+    length: right,
   };
 };
 export type StepPart = ReturnType<typeof partAt>["part"];

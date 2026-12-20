@@ -283,10 +283,6 @@ export const WarmupPlayer = ({
                       progress={part?.ring ?? 0}
                       at={motion.at}
                       rate={motion.ringRate}
-                      cap={motion.ringCap}
-                      split={part?.split ?? null}
-                      color={WARMUP_ORANGE}
-                      rightColor={RIGHT_BLUE}
                     />
                   </View>
                 )}

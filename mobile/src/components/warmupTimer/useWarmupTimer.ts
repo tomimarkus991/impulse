@@ -405,10 +405,7 @@ export const useWarmupTimer = ({
   const part = clock ? partAt(clock, elapsed) : null;
   // How the ring and the header bar move on from this tick, per second of running clock, so the
   // UI thread can move them without waiting for the next tick (logging a set can hold JS up)
-  const ringRate =
-    running && clock && clock.length && part && part.part !== "switch" && part.part !== "rest"
-      ? 1 / clock.length
-      : 0;
+  const ringRate = running && part?.length ? 1 / part.length : 0;
 
   return {
     view: !active
@@ -435,18 +432,17 @@ export const useWarmupTimer = ({
     total: allSteps.length,
     left,
     /** Where the step is: its part (a per-side step's left, switch, right), that part's seconds
-     * left, and the ring's fill and split */
+     * left, and how much of its ring has run */
     part,
     totalLeft,
     /** How much of the whole section has run, 0–1, by time (breaks included) */
     sectionProgress: sectionSec ? Math.min(1, Math.max(0, 1 - exactLeft / sectionSec)) : 0,
     /** When `part` and `sectionProgress` were read (ms since epoch), and how fast each moves on
-     * from there while the clock runs: the ring's fill per second (0 in the switch) up to `ringCap`
-     * (a per-side step's left half stops at the split), and the section's per second */
+     * from there while the clock runs: the ring's per second (0 in the switch; each side runs its
+     * own ring) and the section's per second */
     motion: {
       at: clock ? clock.phaseStart + elapsed * 1000 : 0,
       ringRate,
-      ringCap: part?.part === "left" && part.split != null ? part.split : 1,
       sectionRate: running && sectionSec ? 1 / sectionSec : 0,
     },
     breakSec,
