@@ -17559,21 +17559,37 @@
     ],
     "muscles": {
       "primary": [
-        "quads",
         "hip_flexors"
       ],
-      "secondary": []
+      "secondary": [
+        "quads",
+        "obliques"
+      ]
     },
     "instructions": [
-      "Kneel on a mat and bring your right knee up so the bottom of your foot is on the floor and extend your left leg out behind you so the top of your foot is on the floor.",
-      "Shift your weight forward until you feel a stretch in your hip. Hold for 15 seconds, then repeat for your other side."
+      "Kneel on a mat on your right knee with your left foot flat in front, both knees bent at right angles. Put a cushion under the back knee.",
+      "Tuck your tailbone under and squeeze your right buttock, then shift your hips slightly forward until you feel a stretch at the front of the right hip.",
+      "Breathe out and reach your right arm up and over to the left on a diagonal, keeping your hips facing forward.",
+      "Bring the arm down and ease the hips back. Keep repeating for the set time, then switch sides."
     ],
     "equipment": "none",
     "level": "beginner",
     "source": "free-exercise-db:Kneeling_Hip_Flexor",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "warmup": true,
+    "mistakes": [
+      "Arching the lower back instead of keeping the tailbone tucked under",
+      "Pushing the hips far forward instead of making a small shift",
+      "Letting the front knee fall inward instead of keeping it over the ankle",
+      "Twisting the hips instead of keeping them facing forward"
+    ],
+    "benefits": [
+      "Loosens hips that get tight from sitting",
+      "Stretches the front of the hip and the side of the waist together",
+      "Can ease lower back strain from tight hips"
+    ]
   },
   {
     "id": "cc6a0f22-5322-570d-8929-d5bc880a1c78",
@@ -49393,6 +49409,176 @@
       "Stretches the inner thighs without weight on the hips",
       "Gravity does most of the work",
       "A calm way to end a session"
+    ],
+    "warmup": true
+  },
+  {
+    "id": "44fae81a-0db6-4d69-8cb4-c5d8318f0e84",
+    "name": "Overhead Shrugs",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "shoulder",
+      "trapezius_neck"
+    ],
+    "muscles": {
+      "primary": [
+        "traps",
+        "shoulders"
+      ],
+      "secondary": [
+        "upper_back"
+      ]
+    },
+    "instructions": [
+      "Stand tall with your feet hip width apart and reach both arms straight up, palms facing forward.",
+      "Keep the arms straight and breathe in as you lift your shoulders up toward your ears, so your hands reach even higher.",
+      "Breathe out and pull your shoulders down, away from your ears, so your hands drop a little while the arms stay straight.",
+      "Move slowly between the top and the bottom and count each full lift as one rep."
+    ],
+    "equipment": "body only",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Bending the elbows instead of keeping the arms straight the whole time",
+      "Leaning back and arching the lower back instead of keeping your core engaged",
+      "Making tiny bounces instead of moving the shoulders all the way up and all the way down"
+    ],
+    "benefits": [
+      "Teaches you to move the shoulder blades up and down with your arms overhead",
+      "Gets the shoulders ready for hanging, handstands and overhead pressing"
+    ],
+    "warmup": true
+  },
+  {
+    "id": "b91fc0f7-6956-4628-91a6-b135cfdac7e1",
+    "name": "Forward Reach Shrugs",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "shoulder"
+    ],
+    "muscles": {
+      "primary": [
+        "upper_back",
+        "shoulders"
+      ],
+      "secondary": [
+        "chest"
+      ]
+    },
+    "instructions": [
+      "Stand tall and lift both arms straight out in front of you at shoulder height, palms facing each other.",
+      "Keep your shoulders pulled down, away from your ears, for the whole set.",
+      "Breathe out and push your hands forward without bending the elbows, so your shoulder blades spread apart.",
+      "Breathe in and pull your hands back toward you, still with straight arms, so your shoulder blades squeeze together.",
+      "Keep the movement in the shoulder blades and count each push forward as one rep."
+    ],
+    "equipment": "body only",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Bending the elbows to pull back instead of moving only the shoulder blades",
+      "Leaning the upper body forward and back instead of standing still",
+      "Shrugging up toward the ears instead of keeping the shoulders down"
+    ],
+    "benefits": [
+      "Wakes up the muscles that move the shoulder blades forward and back",
+      "Easy standing drill you can do anywhere, no floor or wall needed"
+    ],
+    "warmup": true
+  },
+  {
+    "id": "02da99f7-aacd-4615-8788-1a1f1d19c1df",
+    "name": "Chair Back Bend",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "shoulder",
+      "lower_back"
+    ],
+    "muscles": {
+      "primary": [
+        "upper_back",
+        "chest"
+      ],
+      "secondary": [
+        "shoulders"
+      ]
+    },
+    "instructions": [
+      "Push a sturdy chair back against a wall so it can't slide. Sit on the floor facing away from it, knees bent and feet flat, with your upper back against the front edge of the seat.",
+      "Lace your fingers behind your head and point your elbows forward.",
+      "Breathe out and slowly lean your upper back over the edge of the seat, letting your head and elbows go back.",
+      "Stop where you feel a stretch in the chest and upper back, not pain, and stay there, breathing slowly.",
+      "Come back up slowly when the time is up."
+    ],
+    "equipment": "other",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Bending over the chair from the lower back instead of from the upper back",
+      "Dropping back fast instead of leaning back a little at a time",
+      "Letting the head hang without support instead of keeping your hands behind it"
+    ],
+    "benefits": [
+      "Loosens the upper back so it can arch",
+      "Opens the chest after long sitting"
+    ]
+  },
+  {
+    "id": "0cc40a37-ccef-4cc7-8eaf-aca0b5aac717",
+    "name": "Chin Circles",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "trapezius_neck"
+    ],
+    "muscles": {
+      "primary": [
+        "traps"
+      ],
+      "secondary": [
+        "upper_back"
+      ]
+    },
+    "instructions": [
+      "Sit tall on a chair with your feet flat and your shoulders relaxed and pulled down, away from your ears.",
+      "Breathe in and slide your chin forward, letting it rise a little so you look slightly up.",
+      "Breathe out and draw your chin down and back toward your throat, as if making a double chin.",
+      "Join the two halves into one smooth circle led by the chin. Each circle counts as one rep."
+    ],
+    "equipment": "none",
+    "level": "beginner",
+    "source": null,
+    "batch": 9,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Moving the shoulders or chest instead of only the head and neck",
+      "Tipping the head far back instead of keeping the circle small",
+      "Rushing instead of matching each half to a breath"
+    ],
+    "benefits": [
+      "Loosens a stiff neck after screen time",
+      "Teaches you to bring the head back over the shoulders"
     ],
     "warmup": true
   }
