@@ -7,33 +7,43 @@ const HOLD_DELAY = 400;
 const REPEAT_EVERY = 80;
 
 /**
- * Hold-to-repeat: fires once on press-in, then keeps firing while held.
+ * Hold-to-repeat: a tap fires once on release, a hold keeps firing until let go.
+ * Nothing fires on touch-down, so a finger that lands on the button to scroll the list
+ * doesn't step it (the scroll cancels the press before release).
  * `onStep` is read through a ref, so a held button steps from the latest value.
  */
 export const useRepeatPress = (onStep: () => void) => {
   const step = useRef(onStep);
   step.current = onStep;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // A hold already stepped, so the release that ends it isn't also a tap
+  const held = useRef(false);
 
   const stop = () => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
   };
   const tick = () => {
+    held.current = true;
     step.current();
     timer.current = setTimeout(tick, REPEAT_EVERY);
   };
   const start = () => {
     stop();
-    step.current();
+    held.current = false;
     timer.current = setTimeout(tick, HOLD_DELAY);
   };
+  const tap = () => {
+    if (!held.current) step.current();
+    held.current = false;
+  };
   useEffect(() => stop, []);
-  return { onPressIn: start, onPressOut: stop };
+  return { onPressIn: start, onPressOut: stop, onPress: tap };
 };
 
 /**
- * A rounded-square − / + button with a RealButton lip that sinks on press, and hold to repeat.
+ * A rounded-square − / + button with a RealButton lip that sinks on press: tap steps once on
+ * release, hold repeats.
  * Static styles plus a pressed state (a function `style` lost its background on Android).
  */
 export const StepButton = ({
@@ -67,6 +77,7 @@ export const StepButton = ({
         setPressed(false);
         repeat.onPressOut();
       }}
+      onPress={repeat.onPress}
     >
       {/* Square like the week arrows; a lip on a circle looks off */}
       <Lip

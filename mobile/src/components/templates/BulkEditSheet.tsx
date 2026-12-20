@@ -1,5 +1,5 @@
 import * as Haptics from "expo-haptics";
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import type { ExerciseKind, SelectTemplateItem } from "../../db/types";
 import {
@@ -40,7 +40,8 @@ const kgText = (delta: number) =>
 
 /**
  * The "Edit N exercises" form. Each field starts at the value the selection shares, or Mixed;
- * only touched fields are handed to `onApply`.
+ * only touched fields are handed to `onApply`. `pending` holds the apply while anything is
+ * touched, so closing the sheet saves too.
  */
 const BulkEditForm = ({
   items,
@@ -48,6 +49,7 @@ const BulkEditForm = ({
   nameOf,
   kgMaxOf,
   onApply,
+  pending,
 }: {
   items: SelectTemplateItem[];
   kindOf: (item: SelectTemplateItem) => ExerciseKind;
@@ -55,6 +57,7 @@ const BulkEditForm = ({
   /** The most kg the exercise takes (bodyweight or weighted) */
   kgMaxOf: (item: SelectTemplateItem) => number;
   onApply: (fields: BulkFields) => void;
+  pending: React.MutableRefObject<(() => void) | null>;
 }) => {
   const kinds = items.map(kindOf);
   const unit = targetUnit(kinds);
@@ -142,6 +145,7 @@ const BulkEditForm = ({
     if (kgDelta) fields.kgDelta = kgDelta;
     onApply(fields);
   };
+  pending.current = anything ? apply : null;
 
   const minV = numeric(targets.min);
   const maxV = numeric(targets.max);
@@ -309,7 +313,7 @@ const BulkEditForm = ({
   );
 };
 
-/** "Edit N exercises": a fresh form each time it opens. */
+/** "Edit N exercises": a fresh form each time it opens. Closing it applies what was changed. */
 export const BulkEditSheet = ({
   visible,
   openCount,
@@ -329,20 +333,34 @@ export const BulkEditSheet = ({
   kgMaxOf: (item: SelectTemplateItem) => number;
   onClose: () => void;
   onApply: (fields: BulkFields) => void;
-}) => (
-  <Sheet visible={visible} onClose={onClose}>
-    {items.length > 0 && (
-      <BulkEditForm
-        key={openCount}
-        items={items}
-        kindOf={kindOf}
-        nameOf={nameOf}
-        kgMaxOf={kgMaxOf}
-        onApply={onApply}
-      />
-    )}
-  </Sheet>
-);
+}) => {
+  const pending = useRef<(() => void) | null>(null);
+  const close = () => {
+    const apply = pending.current;
+    pending.current = null;
+    // Applying closes the sheet too (with Undo)
+    if (apply) apply();
+    else onClose();
+  };
+  return (
+    <Sheet visible={visible} onClose={close}>
+      {items.length > 0 && (
+        <BulkEditForm
+          key={openCount}
+          items={items}
+          kindOf={kindOf}
+          nameOf={nameOf}
+          kgMaxOf={kgMaxOf}
+          onApply={fields => {
+            pending.current = null;
+            onApply(fields);
+          }}
+          pending={pending}
+        />
+      )}
+    </Sheet>
+  );
+};
 
 /** "Rest for all exercises": the rest wheels, applied to every item but warm-ups and runs. */
 export const RestForAllSheet = ({
