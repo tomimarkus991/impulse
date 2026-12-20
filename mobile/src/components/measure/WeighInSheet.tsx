@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { format } from "date-fns";
 import React, { useEffect, useMemo, useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import {
   deleteWeighIn,
@@ -13,6 +13,7 @@ import {
 import { changeSince, dayAndTime, dueLabel, lastMeasured } from "../../measure/display";
 import { before, entryAt } from "../../measure/backdate";
 import { measureDue } from "../../measure/rules";
+import { AskSheet } from "../ui/AskSheet";
 import { DateField } from "../ui/DateField";
 import { Icon } from "../ui/Icon";
 import { P } from "../P";
@@ -76,19 +77,12 @@ export const WeighInSheet = ({
     setSaved({ kg, at: when });
   };
 
-  const askDelete = () => {
+  const [askDelete, setAskDelete] = useState(false);
+  const remove = () => {
     if (!id) return;
-    Alert.alert("Delete this weigh-in?", "It can't be brought back.", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: () => {
-          deleteWeighIn(id);
-          onClose();
-        },
-      },
-    ]);
+    deleteWeighIn(id);
+    setAskDelete(false);
+    onClose();
   };
 
   return (
@@ -161,7 +155,17 @@ export const WeighInSheet = ({
           )}
         </>
       )}
-      {id && <RealButton variant="danger" title="Delete" onPress={askDelete} />}
+      {id && <RealButton variant="danger" title="Delete" onPress={() => setAskDelete(true)} />}
+      {askDelete && (
+        <AskSheet
+          title="Delete this weigh-in?"
+          body="It can't be brought back."
+          onCancel={() => setAskDelete(false)}
+        >
+          <RealButton variant="danger" icon="trash" title="Delete" onPress={remove} />
+          <RealButton variant="neutral" title="Keep it" onPress={() => setAskDelete(false)} />
+        </AskSheet>
+      )}
     </Sheet>
   );
 };

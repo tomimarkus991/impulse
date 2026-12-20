@@ -50,3 +50,10 @@ export const firstYear = (thisYear: number, oldest?: number) =>
 /** Whether a month (0-based) starts after the month holding `max`, so it can't be picked. */
 export const monthIsFuture = (year: number, month: number, max: Date) =>
   year * 12 + month > max.getFullYear() * 12 + max.getMonth();
+
+/**
+ * The day picked when the calendar moves to `month`: its 1st, so browsing to January 2022 means
+ * January 2022, or `max` (today) itself when back in its month.
+ */
+export const monthPick = (month: Date, max: Date) =>
+  isSameMonth(month, max) ? startOfDay(max) : startOfMonth(month);

@@ -1,13 +1,15 @@
 import { format } from "date-fns";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
-import { Alert, Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WeightChart } from "../src/components/measure/WeightChart";
 import { WeighInSheet } from "../src/components/measure/WeighInSheet";
 import { P } from "../src/components/P";
 import { Chevron, Label } from "../src/components/progress/parts";
+import { AskSheet } from "../src/components/ui/AskSheet";
 import { Icon } from "../src/components/ui/Icon";
+import { RealButton } from "../src/components/ui/RealButton";
 import { ScreenHeader } from "../src/components/ui/ScreenHeader";
 import { deleteSession } from "../src/db/measurements";
 import type { SelectWeighIn } from "../src/db/types";
@@ -53,17 +55,27 @@ const Footnote = ({ text }: { text: string }) => (
 );
 
 /** Deleting a session keeps its weigh-in, because it is still a real bodyweight (spec 8 §1) */
-const askDeleteSession = (id: string) =>
-  Alert.alert("Delete this measurement?", "Its weigh-in stays.", [
-    { text: "Cancel", style: "cancel" },
-    { text: "Delete", style: "destructive", onPress: () => deleteSession(id) },
-  ]);
+const DeleteSessionAsk = ({ id, onDone }: { id: string; onDone: () => void }) => (
+  <AskSheet title="Delete this measurement?" body="Its weigh-in stays." onCancel={onDone}>
+    <RealButton
+      variant="danger"
+      icon="trash"
+      title="Delete"
+      onPress={() => {
+        deleteSession(id);
+        onDone();
+      }}
+    />
+    <RealButton variant="neutral" title="Keep it" onPress={onDone} />
+  </AskSheet>
+);
 
 /** The overview: the weight chart, one row per spot, the sessions and the latest weigh-ins */
 const Overview = ({ data }: { data: MeasureData }) => {
   const { weighIns, sessions, entries, now } = data;
   const [width, setWidth] = useState(0);
   const [editing, setEditing] = useState<SelectWeighIn | null>(null);
+  const [askDelete, setAskDelete] = useState<string | null>(null);
   const rows = cardRows(entries);
   const lastCalm = sessions.find(s => !s.pumped);
   const due = !!lastCalm && measureDue(sessions, now);
@@ -160,7 +172,7 @@ const Overview = ({ data }: { data: MeasureData }) => {
                 return (
                   <Pressable
                     key={s.id}
-                    onLongPress={() => askDeleteSession(s.id)}
+                    onLongPress={() => setAskDelete(s.id)}
                     className={`flex-row items-center gap-2.5 ${rowBorder(i)}`}
                   >
                     <P className="text-[15px]">{format(new Date(s.at), "EEE d MMM yyyy")}</P>
@@ -172,7 +184,7 @@ const Overview = ({ data }: { data: MeasureData }) => {
                       accessibilityRole="button"
                       accessibilityLabel="Delete this measurement"
                       hitSlop={8}
-                      onPress={() => askDeleteSession(s.id)}
+                      onPress={() => setAskDelete(s.id)}
                       className="active:opacity-60"
                     >
                       <Icon name="more" size={20} color={GREY} />
@@ -235,6 +247,7 @@ const Overview = ({ data }: { data: MeasureData }) => {
           onClose={() => setEditing(null)}
         />
       )}
+      {askDelete && <DeleteSessionAsk id={askDelete} onDone={() => setAskDelete(null)} />}
     </>
   );
 };
@@ -287,33 +300,37 @@ const WeighIns = ({ weighIns }: { weighIns: SelectWeighIn[] }) => {
 /** Every entry for one site, newest first; pumped ones tagged and greyed */
 const SiteEntries = ({ data, site }: { data: MeasureData; site: SiteKey }) => {
   const rows = siteHistory(data.entries, site);
+  const [askDelete, setAskDelete] = useState<string | null>(null);
   return (
-    <ScrollView contentContainerClassName="px-4 pt-2 pb-10 gap-3">
-      <View className="rounded-[18px] bg-[#222221] p-3">
-        {rows.length === 0 && <P className="text-[15px] text-[#a1a1a6]">Not measured yet</P>}
-        {rows.map((r, i) => (
-          <Pressable
-            key={r.sessionId}
-            accessibilityHint="Long press to delete this measurement"
-            onLongPress={() => askDeleteSession(r.sessionId)}
-            className={`flex-row items-center gap-2.5 ${rowBorder(i)}`}
-          >
-            <P className="text-[15px]" style={r.pumped ? { color: GREY } : undefined}>
-              {format(new Date(r.at), "EEE d MMM yyyy")}
-            </P>
-            {r.pumped && <PumpedTag />}
-            <P
-              className="flex-1 text-right text-[15px]"
-              fontFamily="Rubik-SemiBold"
-              style={{ fontVariant: ["tabular-nums"], color: r.pumped ? GREY : undefined }}
+    <>
+      <ScrollView contentContainerClassName="px-4 pt-2 pb-10 gap-3">
+        <View className="rounded-[18px] bg-[#222221] p-3">
+          {rows.length === 0 && <P className="text-[15px] text-[#a1a1a6]">Not measured yet</P>}
+          {rows.map((r, i) => (
+            <Pressable
+              key={r.sessionId}
+              accessibilityHint="Long press to delete this measurement"
+              onLongPress={() => setAskDelete(r.sessionId)}
+              className={`flex-row items-center gap-2.5 ${rowBorder(i)}`}
             >
-              {r.value}
-            </P>
-          </Pressable>
-        ))}
-      </View>
-      <Footnote text={siteOf(site).sided ? "L / R in cm" : "in cm"} />
-    </ScrollView>
+              <P className="text-[15px]" style={r.pumped ? { color: GREY } : undefined}>
+                {format(new Date(r.at), "EEE d MMM yyyy")}
+              </P>
+              {r.pumped && <PumpedTag />}
+              <P
+                className="flex-1 text-right text-[15px]"
+                fontFamily="Rubik-SemiBold"
+                style={{ fontVariant: ["tabular-nums"], color: r.pumped ? GREY : undefined }}
+              >
+                {r.value}
+              </P>
+            </Pressable>
+          ))}
+        </View>
+        <Footnote text={siteOf(site).sided ? "L / R in cm" : "in cm"} />
+      </ScrollView>
+      {askDelete && <DeleteSessionAsk id={askDelete} onDone={() => setAskDelete(null)} />}
+    </>
   );
 };
 

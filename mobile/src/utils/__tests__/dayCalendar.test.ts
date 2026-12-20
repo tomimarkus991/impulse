@@ -3,12 +3,13 @@ import {
   dayTone,
   firstYear,
   monthIsFuture,
+  monthPick,
   monthWeeks,
   pageEndFor,
   yearPage,
 } from "../dayCalendar";
 
-const d = (y: number, m: number, day: number) => new Date(y, m - 1, day);
+const d = (y: number, m: number, day: number, h = 0) => new Date(y, m - 1, day, h);
 
 describe("monthWeeks", () => {
   it("lays December 2026 out in Monday weeks, padded with the months around it", () => {
@@ -94,5 +95,15 @@ describe("monthIsFuture", () => {
     const mid = d(2026, 6, 1);
     expect(monthIsFuture(2026, 5, mid)).toBe(false);
     expect(monthIsFuture(2026, 6, mid)).toBe(true);
+  });
+});
+
+describe("monthPick", () => {
+  it("picks the 1st of a month you move to", () => {
+    expect(monthPick(d(2022, 1, 1), d(2026, 12, 20))).toEqual(d(2022, 1, 1));
+  });
+
+  it("picks max (today) when you come back to its month", () => {
+    expect(monthPick(d(2026, 12, 1), d(2026, 12, 20, 14))).toEqual(d(2026, 12, 20));
   });
 });

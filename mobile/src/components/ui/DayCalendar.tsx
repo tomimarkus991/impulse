@@ -17,6 +17,7 @@ import {
   dayTone,
   firstYear,
   monthIsFuture,
+  monthPick,
   monthWeeks,
   pageEndFor,
   yearPage,
@@ -230,12 +231,15 @@ export const DayCalendar = ({
   max,
   minYear,
   onPick,
+  onMonth,
 }: {
   value: Date;
   max?: Date;
   /** The oldest year to offer when jumping; it goes back at least a full page of years anyway */
   minYear?: number;
   onPick: (d: Date) => void;
+  /** Moving to another month picks a day in it (see monthPick) without closing anything */
+  onMonth?: (d: Date) => void;
 }) => {
   const today = new Date();
   const last = max ?? today;
@@ -252,7 +256,9 @@ export const DayCalendar = ({
   const go = (step: -1 | 1) => {
     dir.current = step;
     dirNow.value = step;
-    setMonth(m => addMonths(m, step));
+    const next = addMonths(month, step);
+    setMonth(next);
+    onMonth?.(monthPick(next, last));
   };
   const key = month.toISOString();
   const moving = !still && dir.current !== 0;
@@ -266,8 +272,10 @@ export const DayCalendar = ({
     // Jumping in place: no slide
     dir.current = 0;
     dirNow.value = 0;
-    setMonth(new Date(year, m, 1));
+    const next = new Date(year, m, 1);
+    setMonth(next);
     setMode("days");
+    onMonth?.(monthPick(next, last));
   };
 
   const header =

@@ -3,7 +3,10 @@ import React, { useState } from "react";
 import { FieldRow } from "../progress/LogResultSheet";
 import { DayCalendar } from "./DayCalendar";
 
-/** A "Date · Today ›" row that opens a calendar under it; today or earlier only. */
+/**
+ * A "Date · Today ›" row that opens a calendar under it; today or earlier only. Picking a day
+ * closes it; moving to another month picks that month's 1st and keeps it open.
+ */
 export const DateField = ({
   value,
   onChange,
@@ -26,6 +29,7 @@ export const DateField = ({
         <DayCalendar
           value={value}
           minYear={minYear}
+          onMonth={onChange}
           onPick={d => {
             setOpen(false);
             onChange(d);
