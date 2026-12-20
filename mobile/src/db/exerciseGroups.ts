@@ -103,7 +103,8 @@ const writePositions = (tx: Tx, rows: { id: string; position: number }[]) =>
  * Rewrites one routine's copy of the group to match it. The copy stays where its first row was;
  * a routine without the group gets it at the end of the group's section when `add` is set, as
  * does a copy whose section the group left. Rows of the group's exercises keep their id, kg,
- * bands and hint stamps; rows the group dropped go, new ones come without kg or bands.
+ * bands and hint stamps; rows the group dropped go, new ones come without kg or bands. Added to a
+ * routine, the group takes in the routine's own rows of its exercises in its section.
  */
 const syncPresetTx = (
   tx: Tx,
@@ -121,8 +122,20 @@ const syncPresetTx = (
     .all();
   const block = rows.filter(r => r.groupId === group.id);
   if (!block.length && !add) return;
-  const others = rows.filter(r => r.groupId !== group.id);
   const section = group.section;
+  // Adding: the routine's own rows of the group's exercises in its section become the copy's
+  // rows, keeping their kg, bands and stamps, so no exercise shows up twice
+  const adopted = new Map<string, SelectTemplateItem>();
+  if (!block.length)
+    for (const item of items) {
+      const taken = new Set([...adopted.values()]);
+      const row = rows.find(
+        r =>
+          !r.groupId && r.section === section && r.exerciseId === item.exerciseId && !taken.has(r)
+      );
+      if (row) adopted.set(item.id, row);
+    }
+  const others = rows.filter(r => r.groupId !== group.id && ![...adopted.values()].includes(r));
 
   // A copy left behind in another section closes its gap there
   const left = block.find(r => r.section !== section);
@@ -155,7 +168,8 @@ const syncPresetTx = (
 
   const kept = new Set<string>();
   const copy = items.map(item => {
-    const row = block.find(r => r.groupItemId === item.id && !kept.has(r.id));
+    const row =
+      block.find(r => r.groupItemId === item.id && !kept.has(r.id)) ?? adopted.get(item.id);
     if (row) kept.add(row.id);
     return { item, row };
   });

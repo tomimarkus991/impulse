@@ -205,6 +205,53 @@ describe("adding to routines", () => {
     expect(names(LEGS)).toEqual(["accessory:glide", "accessory:clam"]);
     expect(loadGroup(groupId)!.routines.map(r => r.id)).toEqual([PUSH, PULL, LEGS]);
   });
+
+  it("takes in the routine's own rows of its exercises in its section, instead of a second copy", () => {
+    // Push has curl in accessories with kg, and dips in warm-up; the group is dips + curl + clam
+    db.update(templateItemsTable)
+      .set({ loadKg: 5, stepSeenAt: "2026-12-01T08:00:00.000Z" })
+      .where(eq(templateItemsTable.id, "p-curl"))
+      .run();
+    db.insert(templateItemsTable)
+      .values(plain(PUSH, "p-warm-dips", "dips", "warmup", 0))
+      .run();
+    db.update(templateItemsTable)
+      .set({ section: "main", position: 1 })
+      .where(eq(templateItemsTable.id, "p-dips"))
+      .run();
+    const groupId = createGroup("Arms", "accessory", [
+      planned("dips"),
+      planned("curl"),
+      planned("clam"),
+    ]);
+    addGroupToRoutines(groupId, [PUSH]);
+
+    // Dips in main and in warm-up stay; curl moves into the block with its kg and stamp
+    expect(names(PUSH)).toEqual([
+      "warmup:dips",
+      "main:bench",
+      "main:dips",
+      "accessory:dips",
+      "accessory:curl",
+      "accessory:clam",
+    ]);
+    const curl = routine(PUSH).filter(r => r.exerciseId === "curl");
+    expect(curl).toEqual([
+      expect.objectContaining({
+        id: "p-curl",
+        groupId,
+        sets: 2,
+        targetMin: 10,
+        loadKg: 5,
+        stepSeenAt: "2026-12-01T08:00:00.000Z",
+      }),
+    ]);
+    expect(
+      routine(PUSH)
+        .filter(r => r.groupId)
+        .map(r => r.position)
+    ).toEqual([0, 1, 2]);
+  });
 });
 
 describe("editing a group", () => {
