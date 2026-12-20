@@ -101,6 +101,7 @@ import { Storage } from "expo-sqlite/kv-store";
 import { isPrepBefore, PrepSuggestion, prepSuggestions } from "../../src/workout/prepExercises";
 import { ReadyWarmupCard, ReadyWarmupInRow } from "../../src/components/warmups/ReadyWarmupCard";
 import { ReadyWarmupSheet } from "../../src/components/warmups/ReadyWarmupSheet";
+import { askGroupOverlap } from "../../src/components/groups/askGroupOverlap";
 import { SpotWarmupCard, useSpotWarmupHidden } from "../../src/components/warmups/SpotWarmupCard";
 import { useBodyRows } from "../../src/hooks/useBodyRows";
 import { soreAgo, soreSpots } from "../../src/workout/spotWarmups";
@@ -729,7 +730,10 @@ export default function TemplateEditorScreen() {
   /** The picker's Groups side (spec 20): the group's block goes in this routine as one unit */
   const pickGroup = async (groupId: string) => {
     const name = loadGroups().find(g => g.id === groupId)?.name ?? "Group";
-    if (!addGroupToRoutines(groupId, [presetId]).length) {
+    // The routine already has some of its exercises: join the group, or keep both
+    const choice = await askGroupOverlap(groupId, [presetId]);
+    if (!choice) return;
+    if (!addGroupToRoutines(groupId, [presetId], choice).length) {
       setToast({
         id: toastId.current++,
         title: routineGroups.has(groupId) ? "Already in this routine" : `${name} is empty`,

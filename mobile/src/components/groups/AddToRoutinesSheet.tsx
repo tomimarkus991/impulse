@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import { addGroupToRoutines } from "../../db/exerciseGroups";
+import { askGroupOverlap } from "./askGroupOverlap";
 import type { Section } from "../../db/types";
 import { SECTION_LABEL } from "../../workout/labels";
 import { P } from "../P";
@@ -91,7 +92,11 @@ export const AddToRoutinesSheet = ({
         color={PURPLE}
         disabled={!chosen.length}
         title={chosen.length ? `Add to ${routinesText(chosen.length)}` : "Add to routines"}
-        onPress={() => onDone(addGroupToRoutines(group.id, chosen))}
+        onPress={async () => {
+          // Some routines already have its exercises: join the group, or keep both
+          const choice = await askGroupOverlap(group.id, chosen);
+          if (choice) onDone(addGroupToRoutines(group.id, chosen, choice));
+        }}
       />
     </View>
   );

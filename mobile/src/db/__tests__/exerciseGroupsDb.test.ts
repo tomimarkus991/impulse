@@ -7,6 +7,7 @@ import {
   createGroup,
   createGroupFromRows,
   deleteGroup,
+  groupOverlaps,
   loadGroup,
   loadGroups,
   removeGroupFromRoutine,
@@ -206,8 +207,8 @@ describe("adding to routines", () => {
     expect(loadGroup(groupId)!.routines.map(r => r.id)).toEqual([PUSH, PULL, LEGS]);
   });
 
-  it("takes in the routine's own rows of its exercises in its section, instead of a second copy", () => {
-    // Push has curl in accessories with kg, and dips in warm-up; the group is dips + curl + clam
+  /** Push: curl in accessories with kg, dips moved to main and again in warm-up; Arms: dips, curl, clam */
+  const armsOverPush = () => {
     db.update(templateItemsTable)
       .set({ loadKg: 5, stepSeenAt: "2026-12-01T08:00:00.000Z" })
       .where(eq(templateItemsTable.id, "p-curl"))
@@ -219,12 +220,26 @@ describe("adding to routines", () => {
       .set({ section: "main", position: 1 })
       .where(eq(templateItemsTable.id, "p-dips"))
       .run();
-    const groupId = createGroup("Arms", "accessory", [
-      planned("dips"),
-      planned("curl"),
-      planned("clam"),
+    return createGroup("Arms", "accessory", [planned("dips"), planned("curl"), planned("clam")]);
+  };
+
+  it("groupOverlaps lists what each routine already has in the group's section", () => {
+    const groupId = armsOverPush();
+    // Push's dips are in main and warm-up, so only curl; Pull has curl; Legs has none
+    expect(groupOverlaps(groupId, [PUSH, PULL, LEGS, PUSH])).toEqual([
+      { presetId: PUSH, title: "Push", exercises: ["curl"] },
+      { presetId: PULL, title: "Pull", exercises: ["curl"] },
     ]);
-    addGroupToRoutines(groupId, [PUSH]);
+    // A routine that has the group already isn't asked about
+    addGroupToRoutines(groupId, [PULL]);
+    expect(groupOverlaps(groupId, [PUSH, PULL])).toEqual([
+      { presetId: PUSH, title: "Push", exercises: ["curl"] },
+    ]);
+  });
+
+  it("with adopt, takes in the routine's own rows of its exercises in its section", () => {
+    const groupId = armsOverPush();
+    addGroupToRoutines(groupId, [PUSH], { adopt: true });
 
     // Dips in main and in warm-up stay; curl moves into the block with its kg and stamp
     expect(names(PUSH)).toEqual([
@@ -235,8 +250,7 @@ describe("adding to routines", () => {
       "accessory:curl",
       "accessory:clam",
     ]);
-    const curl = routine(PUSH).filter(r => r.exerciseId === "curl");
-    expect(curl).toEqual([
+    expect(routine(PUSH).filter(r => r.exerciseId === "curl")).toEqual([
       expect.objectContaining({
         id: "p-curl",
         groupId,
@@ -251,6 +265,23 @@ describe("adding to routines", () => {
         .filter(r => r.groupId)
         .map(r => r.position)
     ).toEqual([0, 1, 2]);
+  });
+
+  it("without adopt (Keep both), the routine's own row stays as it was beside the group's", () => {
+    const groupId = armsOverPush();
+    addGroupToRoutines(groupId, [PUSH]);
+    expect(names(PUSH).filter(n => n.startsWith("accessory"))).toEqual([
+      "accessory:curl",
+      "accessory:dips",
+      "accessory:curl",
+      "accessory:clam",
+    ]);
+    expect(routine(PUSH).find(r => r.id === "p-curl")).toMatchObject({
+      groupId: null,
+      sets: 3,
+      targetMin: 8,
+      loadKg: 5,
+    });
   });
 });
 

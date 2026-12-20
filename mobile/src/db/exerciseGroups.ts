@@ -7,6 +7,7 @@ import { endLoneSupersets } from "./supersets";
 import {
   exerciseGroupItemTable,
   exerciseGroupTable,
+  exercisesTable,
   presetsTable,
   templateItemsTable,
 } from "./schema";
@@ -100,11 +101,31 @@ const writePositions = (tx: Tx, rows: { id: string; position: number }[]) =>
   });
 
 /**
+ * The routine's own rows (in no group) of the group's exercises in `section`, per group row: the
+ * first free one of the same exercise, so a group with an exercise twice takes two rows.
+ */
+const matchOwnRows = (
+  rows: SelectTemplateItem[],
+  items: SelectExerciseGroupItem[],
+  section: string
+) => {
+  const out = new Map<string, SelectTemplateItem>();
+  for (const item of items) {
+    const taken = new Set(out.values());
+    const row = rows.find(
+      r => !r.groupId && r.section === section && r.exerciseId === item.exerciseId && !taken.has(r)
+    );
+    if (row) out.set(item.id, row);
+  }
+  return out;
+};
+
+/**
  * Rewrites one routine's copy of the group to match it. The copy stays where its first row was;
  * a routine without the group gets it at the end of the group's section when `add` is set, as
  * does a copy whose section the group left. Rows of the group's exercises keep their id, kg,
- * bands and hint stamps; rows the group dropped go, new ones come without kg or bands. Added to a
- * routine, the group takes in the routine's own rows of its exercises in its section.
+ * bands and hint stamps; rows the group dropped go, new ones come without kg or bands. Added with
+ * `adopt`, the group takes in the routine's own rows of its exercises in its section.
  */
 const syncPresetTx = (
   tx: Tx,
@@ -112,7 +133,8 @@ const syncPresetTx = (
   items: SelectExerciseGroupItem[],
   presetId: number,
   stamp: string,
-  add = false
+  add = false,
+  adopt = false
 ) => {
   const rows = tx
     .select()
@@ -123,18 +145,12 @@ const syncPresetTx = (
   const block = rows.filter(r => r.groupId === group.id);
   if (!block.length && !add) return;
   const section = group.section;
-  // Adding: the routine's own rows of the group's exercises in its section become the copy's
-  // rows, keeping their kg, bands and stamps, so no exercise shows up twice
-  const adopted = new Map<string, SelectTemplateItem>();
-  if (!block.length)
-    for (const item of items) {
-      const taken = new Set([...adopted.values()]);
-      const row = rows.find(
-        r =>
-          !r.groupId && r.section === section && r.exerciseId === item.exerciseId && !taken.has(r)
-      );
-      if (row) adopted.set(item.id, row);
-    }
+  // Adding with `adopt`: the routine's own rows of the group's exercises in its section become
+  // the copy's rows, keeping their kg, bands and stamps, so no exercise shows up twice
+  const adopted =
+    adopt && !block.length
+      ? matchOwnRows(rows, items, section)
+      : new Map<string, SelectTemplateItem>();
   const others = rows.filter(r => r.groupId !== group.id && ![...adopted.values()].includes(r));
 
   // A copy left behind in another section closes its gap there
@@ -225,14 +241,17 @@ const syncPresetTx = (
   });
 };
 
-/** Rewrites every routine's copy of the group (and `add` routines without one get it). */
-const syncGroupTx = (tx: Tx, groupId: string, add: number[] = []) => {
+/**
+ * Rewrites every routine's copy of the group (and `add` routines without one get it, taking in
+ * their own rows of its exercises with `adopt`).
+ */
+const syncGroupTx = (tx: Tx, groupId: string, add: number[] = [], adopt = false) => {
   const group = loadGroupTx(tx, groupId);
   if (!group) return;
   const items = loadItemsTx(tx, groupId);
   const stamp = new Date().toISOString();
   for (const presetId of new Set([...presetsWithTx(tx, groupId), ...add]))
-    syncPresetTx(tx, group, items, presetId, stamp, add.includes(presetId));
+    syncPresetTx(tx, group, items, presetId, stamp, add.includes(presetId), adopt);
   endLoneSupersets(tx);
 };
 
@@ -453,16 +472,67 @@ export const updateGroupItem = (groupItemId: string, patch: GroupItemPatch) =>
   });
 
 /**
- * Adds the group to each routine that doesn't have it yet, at the end of its section. Returns the
+ * Adds the group to each routine that doesn't have it yet, at the end of its section. With
+ * `adopt`, a routine's own rows of the group's exercises in that section join the group (see
+ * groupOverlaps); without it they stay and the group's rows come in beside them. Returns the
  * routines it was added to.
  */
-export const addGroupToRoutines = (groupId: string, presetIds: number[]) =>
+export const addGroupToRoutines = (
+  groupId: string,
+  presetIds: number[],
+  { adopt = false }: { adopt?: boolean } = {}
+) =>
   write(tx => {
     if (!loadGroupTx(tx, groupId) || !loadItemsTx(tx, groupId).length) return [];
     const has = new Set(presetsWithTx(tx, groupId));
     const add = [...new Set(presetIds)].filter(id => !has.has(id));
-    syncGroupTx(tx, groupId, add);
+    syncGroupTx(tx, groupId, add, adopt);
     return add;
+  });
+
+/** A routine that already has some of a group's exercises in its section */
+export type GroupOverlap = { presetId: number; title: string; exercises: string[] };
+
+/**
+ * For the routines the group would be added to (those without it), the exercises they already
+ * have in its section: the rows `adopt` would take in. Routines with none are left out, in the
+ * order given.
+ */
+export const groupOverlaps = (groupId: string, presetIds: number[]): GroupOverlap[] =>
+  // One read transaction, for the helpers the writes share
+  db.transaction(tx => {
+    const group = loadGroupTx(tx, groupId);
+    if (!group) return [];
+    const items = loadItemsTx(tx, groupId);
+    const has = new Set(presetsWithTx(tx, groupId));
+    const names = new Map(
+      tx
+        .select({ id: exercisesTable.id, name: exercisesTable.name })
+        .from(exercisesTable)
+        .all()
+        .map(e => [e.id, e.name])
+    );
+    const titles = new Map(
+      tx
+        .select({ id: presetsTable.id, title: presetsTable.title })
+        .from(presetsTable)
+        .all()
+        .map(p => [p.id, p.title])
+    );
+    return [...new Set(presetIds)].flatMap(presetId => {
+      if (has.has(presetId)) return [];
+      const rows = tx
+        .select()
+        .from(templateItemsTable)
+        .where(eq(templateItemsTable.presetId, presetId))
+        .orderBy(asc(templateItemsTable.position))
+        .all();
+      const ids = [...matchOwnRows(rows, items, group.section).values()].map(r => r.exerciseId);
+      const exercises = [...new Set(ids)].map(id => names.get(id) ?? "An exercise");
+      return exercises.length
+        ? [{ presetId, title: titles.get(presetId) ?? "A routine", exercises }]
+        : [];
+    });
   });
 
 /** Takes the group's copy out of one routine; the group and the other routines keep it. */
