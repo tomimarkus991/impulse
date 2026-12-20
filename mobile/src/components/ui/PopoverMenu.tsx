@@ -1,6 +1,6 @@
 import { Icon, isControlIcon, type IconName } from "./Icon";
 import React from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, useReducedMotion, ZoomIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { P } from "../P";
@@ -23,8 +23,19 @@ export type PopoverMenuItem = {
   onPress: () => void;
 };
 
+/** The window rectangle of the button that opened the menu (measureInWindow) */
+export type MenuAnchor = { x: number; y: number; width: number; height: number };
+
+const GAP = 6;
+const EDGE = 8;
+
+/** Rough card height, to tell whether it fits under its button: rows plus the padding */
+const cardHeight = (items: PopoverMenuItem[]) =>
+  12 + items.reduce((h, i) => h + (i.control ? 96 : i.description ? 66 : 48), 0);
+
 /**
- * A small menu card anchored under a top-right header button. It renders in the screen
+ * A small menu card anchored under a top-right header button, or with `anchor` next to the
+ * button that opened it: right-aligned to it, below it, or above it when there's no room below. It renders in the screen
  * (not a Modal), so an Alert opened from an item never races a modal dismissal.
  */
 export const PopoverMenu = ({
@@ -33,6 +44,7 @@ export const PopoverMenu = ({
   items,
   top = 56,
   safeArea = true,
+  anchor,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -41,10 +53,22 @@ export const PopoverMenu = ({
   top?: number;
   /** Off inside a sheet, where `top` counts from the sheet's top, not the safe area's */
   safeArea?: boolean;
+  /** A button in the content (not the header): the card opens next to it, `top` is ignored */
+  anchor?: MenuAnchor | null;
 }) => {
   const insets = useSafeAreaInsets();
+  const window = useWindowDimensions();
   const reduceMotion = useReducedMotion();
   if (!visible) return null;
+  const place = (() => {
+    if (!anchor)
+      return { right: 16, top: (safeArea ? insets.top : 0) + top, transformOrigin: "top right" };
+    const right = Math.max(EDGE, window.width - (anchor.x + anchor.width));
+    const below = anchor.y + anchor.height + GAP;
+    return below + cardHeight(items) <= window.height - insets.bottom - EDGE
+      ? { right, top: below, transformOrigin: "top right" }
+      : { right, bottom: window.height - anchor.y + GAP, transformOrigin: "bottom right" };
+  })();
   return (
     // Above anything the screen raises, like the routine hero (zIndex 10)
     <View style={[StyleSheet.absoluteFill, { zIndex: 100, elevation: 100 }]}>
@@ -70,15 +94,13 @@ export const PopoverMenu = ({
           cardLift,
           {
             position: "absolute",
-            right: 16,
-            top: (safeArea ? insets.top : 0) + top,
+            ...place,
             minWidth: 220,
             // Room for a description to wrap rather than stretch the card across the screen
             maxWidth: 300,
             borderRadius: 18,
             backgroundColor: "#2c2c2b",
             paddingVertical: 6,
-            transformOrigin: "top right",
           },
         ]}
       >

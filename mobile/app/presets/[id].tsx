@@ -23,7 +23,11 @@ import { ExercisePicker } from "../../src/components/exercises/ExercisePicker";
 import { P } from "../../src/components/P";
 import { HERO_BAR, PresetHero, useHeroCollapse } from "../../src/components/presets/PresetHero";
 import { PresetEditForm } from "../../src/components/presets/PresetEditForm";
-import { PopoverMenu, type PopoverMenuItem } from "../../src/components/ui/PopoverMenu";
+import {
+  type MenuAnchor,
+  PopoverMenu,
+  type PopoverMenuItem,
+} from "../../src/components/ui/PopoverMenu";
 import { RealButton, type RealButtonVariant } from "../../src/components/ui/RealButton";
 import { AskSheet } from "../../src/components/ui/AskSheet";
 import { BulkEditSheet, RestForAllSheet } from "../../src/components/templates/BulkEditSheet";
@@ -303,7 +307,9 @@ export default function TemplateEditorScreen() {
   const starting = useRef(false);
   const [menuOpen, setMenuOpen] = useState(false);
   // The group block whose ⋯ menu is open
-  const [groupMenuFor, setGroupMenuFor] = useState<string | null>(null);
+  const [groupMenuFor, setGroupMenuFor] = useState<{ id: string; anchor: MenuAnchor } | null>(
+    null
+  );
   // The name and colour sheet
   const [editing, setEditing] = useState(false);
   const reduceMotion = useReducedMotion();
@@ -1204,7 +1210,7 @@ export default function TemplateEditorScreen() {
           canMoveUp={canMoveBlock(items, groupId, -1)}
           canMoveDown={canMoveBlock(items, groupId, 1)}
           onMove={d => applyLayout(moveBlock(items, groupId, d))}
-          onMenu={() => setGroupMenuFor(groupId)}
+          onMenu={anchor => setGroupMenuFor({ id: groupId, anchor })}
         >
           {run.map(itemCard)}
         </GroupBlock>
@@ -1782,6 +1788,7 @@ export default function TemplateEditorScreen() {
       <PopoverMenu
         visible={groupMenuFor != null}
         onClose={() => setGroupMenuFor(null)}
+        anchor={groupMenuFor?.anchor}
         items={
           groupMenuFor
             ? [
@@ -1789,14 +1796,14 @@ export default function TemplateEditorScreen() {
                   key: "edit",
                   label: "Edit group",
                   icon: "edit",
-                  onPress: () => router.push(`/groups/${groupMenuFor}`),
+                  onPress: () => router.push(`/groups/${groupMenuFor.id}`),
                 },
                 {
                   key: "remove",
                   label: "Remove from routine",
                   icon: "trash",
                   destructive: true,
-                  onPress: () => removeGroup(groupMenuFor),
+                  onPress: () => removeGroup(groupMenuFor.id),
                 },
               ]
             : []
