@@ -46,6 +46,18 @@ const ShinyStar = () => (
 );
 
 /** The text's engraving: the light edge 1.5 under the ink, or a glow for materials with a halo. */
+/**
+ * The card's big title: 0.18 of the card wide, smaller when its longest word wouldn't fit on one
+ * line. Android breaks a too-long word mid-word ("Wall han / dstand") and adjustsFontSizeToFit
+ * doesn't shrink it, since the pieces still fit in two lines.
+ */
+export const titleStyle = (width: number, text: string): TextStyle => {
+  const longest = Math.max(1, ...text.split(/\s+/).map(w => w.length));
+  // Inside the 0.08 side padding; Rubik Black averages about 0.62 em a letter
+  const fontSize = Math.min(width * 0.18, (width * 0.84) / (longest * 0.62));
+  return { fontSize, lineHeight: fontSize * 1.17, marginTop: width * 0.02 };
+};
+
 const engraveOf = (mat: Material): TextStyle =>
   mat.halo
     ? { textShadowColor: mat.halo, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8 }
@@ -164,9 +176,7 @@ const UnlockedCard = ({
               adjustsFontSizeToFit
               style={{
                 color: mat.ink,
-                fontSize: width * 0.18,
-                lineHeight: width * 0.21,
-                marginTop: width * 0.02,
+                ...titleStyle(width, badge.mark.main),
                 ...engrave,
               }}
             >
@@ -260,9 +270,7 @@ const StartedCard = ({ state, size, width, height }: CardProps) => {
             adjustsFontSizeToFit
             style={{
               color: STARTED_INK,
-              fontSize: width * 0.18,
-              lineHeight: width * 0.21,
-              marginTop: width * 0.02,
+              ...titleStyle(width, badge.mark.main),
             }}
           >
             {badge.mark.main}
@@ -327,9 +335,7 @@ const LockedCard = ({ state, size, width, height }: CardProps) => {
             adjustsFontSizeToFit
             style={{
               color: LOCKED_INK,
-              fontSize: width * 0.18,
-              lineHeight: width * 0.21,
-              marginTop: width * 0.02,
+              ...titleStyle(width, badge.mark.main),
             }}
           >
             {badge.mark.main}

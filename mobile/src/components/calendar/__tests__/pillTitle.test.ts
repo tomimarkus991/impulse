@@ -8,7 +8,10 @@ describe("fitTitle", () => {
   it("shrinks when the widest word is a letter or so too wide", () => {
     expect(fitTitle(52, 48)).toEqual({ scale: 48 / 52, hyphens: false });
   });
-  it("hyphenates a word far too wide, at full size", () => {
-    expect(fitTitle(70, 48)).toEqual({ scale: 1, hyphens: true });
+  it("shrinks a long word like handstand whole instead of breaking it", () => {
+    expect(fitTitle(70, 48)).toEqual({ scale: 48 / 70, hyphens: false });
+  });
+  it("hyphenates only a word too wide even at the smallest size", () => {
+    expect(fitTitle(100, 48)).toEqual({ scale: 0.5, hyphens: true });
   });
 });

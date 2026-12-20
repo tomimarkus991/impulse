@@ -52,7 +52,7 @@ export const CalendarEvent = ({ onPress, atEdge = false, ...event }: Props) => {
           radius={6}
           style={missed ? { opacity: 0.45 } : undefined}
           faceClassName={clsx(
-            "px-[0.3rem] justify-center items-center flex-row gap-0.5",
+            "px-[2px] justify-center items-center flex-row gap-0.5",
             hasMarks && "pt-2 pb-1"
           )}
         >

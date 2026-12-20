@@ -4,24 +4,27 @@ import { P } from "../P";
 
 const SIZE = 14;
 const LINE = 20;
-/** A word up to this much wider than the pill shrinks to fit instead of breaking */
-const SHRINK_UP_TO = 1.15;
+/** A too-wide word shrinks the title down to this scale (7 px) before it breaks */
+const MIN_SCALE = 0.5;
 
 /** How a title whose widest word is `widest` px sits in `room` px: its scale and hyphens. */
 export const fitTitle = (widest: number, room: number) => {
   if (widest <= room) return { scale: 1, hyphens: false };
-  if (widest <= room * SHRINK_UP_TO) return { scale: room / widest, hyphens: false };
-  return { scale: 1, hyphens: true };
+  const scale = room / widest;
+  if (scale >= MIN_SCALE) return { scale, hyphens: false };
+  return { scale: MIN_SCALE, hyphens: true };
 };
 
 /**
- * A month pill's title. It wraps between words; a word a letter or so too wide for the pill
- * shrinks the title to fit, and a longer one breaks with a hyphen ("swim-ming", Android only).
+ * A month pill's title. It wraps between words; a word too wide for the pill shrinks the title
+ * until it fits ("handstand" whole, never "ha-nd-stand"), and only one too long even at the
+ * smallest size breaks with a hyphen (Android only).
  */
 export const PillTitle = ({ text, style }: { text: string; style: TextStyle }) => {
   const [room, setRoom] = useState(0);
   const [widest, setWidest] = useState(0);
-  const { scale, hyphens } = fitTitle(widest, room || Infinity);
+  // A little slack: small text renders slightly wider than measured and would drop a letter
+  const { scale, hyphens } = fitTitle(widest, room ? room - 3 : Infinity);
 
   return (
     <View className="flex-1" onLayout={e => setRoom(e.nativeEvent.layout.width)}>

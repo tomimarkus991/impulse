@@ -612,9 +612,8 @@ export const OpenCardHeader = ({
       </View>
     )}
     <View className="flex-1">
-      <P className="text-[17px]" numberOfLines={1}>
-        {name}
-      </P>
+      {/* The full name, wrapping, so long ones ("Handstand mobility shoulder stretch") read whole */}
+      <P className="text-[17px]">{name}</P>
       <P className="text-sm text-[#a1a1a6]" numberOfLines={2}>
         {summary}
       </P>
@@ -752,7 +751,7 @@ export const TemplateItemCard = ({
             className="flex-row items-center flex-1 gap-2 py-2"
           >
             <View className="flex-1">
-              <P className="text-[17px]" numberOfLines={1}>
+              <P className="text-[17px]">
                 {prep && (
                   <>
                     <Icon
