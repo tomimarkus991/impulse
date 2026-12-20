@@ -102,9 +102,6 @@ import { isPrepBefore, PrepSuggestion, prepSuggestions } from "../../src/workout
 import { ReadyWarmupCard, ReadyWarmupInRow } from "../../src/components/warmups/ReadyWarmupCard";
 import { ReadyWarmupSheet } from "../../src/components/warmups/ReadyWarmupSheet";
 import { useGroupOverlapAsk } from "../../src/components/groups/useGroupOverlapAsk";
-import { SpotWarmupCard, useSpotWarmupHidden } from "../../src/components/warmups/SpotWarmupCard";
-import { useBodyRows } from "../../src/hooks/useBodyRows";
-import { soreAgo, soreSpots } from "../../src/workout/spotWarmups";
 import {
   missingDrills,
   pickWarmup,
@@ -550,23 +547,12 @@ export default function TemplateEditorScreen() {
     byId
   );
   const canSuggest = !readyHidden && matchItems.some(i => i.section !== "warmup");
-  // Gentle drills for spots sore lately, at most two cards; Not now hides one for this routine
-  const body = useBodyRows();
-  const spotHidden = useSpotWarmupHidden(`spotWarmupHidden:${presetId}`);
-  const sore =
-    body && matchItems.some(i => i.section !== "warmup")
-      ? soreSpots(body.rows, body.now, {
-          library: byId,
-          haveIds: items.map(i => i.exerciseId),
-          hidden: spotHidden.isHidden,
-        }).slice(0, 2)
-      : [];
   // Once the routine has exercises to warm up for, until a warm-up is in or it's hidden
   const showReady = canSuggest && !readyIn.length && readyMissing.length > 0;
   const showReadyIn = canSuggest && readyIn.length > 0;
 
   // At the start of Warm-up, before the routine's own warm-up exercises: one set each and no
-  // rest, with Undo (which also moves those back). For a ready warm-up and a sore spot's drills
+  // rest, with Undo (which also moves those back). For a ready warm-up's drills
   const addReady = (title: string, drills: WarmupDrill[]) => {
     if (!drills.length) return;
     dismissUndo();
@@ -1296,19 +1282,6 @@ export default function TemplateEditorScreen() {
                   ? groupBlock(run, run[0].groupId)
                   : run.flatMap(item => [...prepRowFor(item), itemCard(item)])
               ),
-              ...(addWarmup
-                ? sore.map(spot => (
-                    <Animated.View key={`sore-${spot.warmup.key}`} {...motion}>
-                      <SpotWarmupCard
-                        spot={spot}
-                        ago={soreAgo(spot, body!.now)}
-                        exerciseById={byId}
-                        onAdd={() => addReady(`${spot.warmup.label} drills`, spot.warmup.drills)}
-                        onHide={() => spotHidden.hide(spot.warmup.key)}
-                      />
-                    </Animated.View>
-                  ))
-                : []),
               ...(addWarmup && showReady
                 ? [
                     <Animated.View key="ready-warmup" {...motion}>
