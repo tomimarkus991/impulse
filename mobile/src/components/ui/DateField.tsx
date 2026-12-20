@@ -1,10 +1,9 @@
-import DateTimePicker from "@react-native-community/datetimepicker";
 import { format, isToday } from "date-fns";
 import React, { useState } from "react";
-import { Platform } from "react-native";
 import { FieldRow } from "../progress/LogResultSheet";
+import { DayCalendar } from "./DayCalendar";
 
-/** A "Date · Today ›" row that opens the date picker; today or earlier only. */
+/** A "Date · Today ›" row that opens a calendar under it; today or earlier only. */
 export const DateField = ({ value, onChange }: { value: Date; onChange: (d: Date) => void }) => {
   const [open, setOpen] = useState(false);
   return (
@@ -15,15 +14,11 @@ export const DateField = ({ value, onChange }: { value: Date; onChange: (d: Date
         onPress={() => setOpen(o => !o)}
       />
       {open && (
-        <DateTimePicker
+        <DayCalendar
           value={value}
-          mode="date"
-          maximumDate={new Date()}
-          display={Platform.OS === "ios" ? "spinner" : "default"}
-          themeVariant="dark"
-          onChange={(event, picked) => {
-            if (Platform.OS === "android") setOpen(false);
-            if (event.type === "set" && picked) onChange(picked);
+          onPick={d => {
+            setOpen(false);
+            onChange(d);
           }}
         />
       )}
