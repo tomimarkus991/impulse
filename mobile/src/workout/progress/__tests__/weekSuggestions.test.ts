@@ -3,9 +3,9 @@ import type { ProgressExercise, ProgressSet } from "../types";
 import type { PatternRow } from "../weeklyVolume";
 import {
   actionText,
-  streakText,
   weekSuggestions,
-  whyText,
+  weeksCaption,
+  whyParts,
   type Suggestion,
   type SuggestionRoutine,
 } from "../weekSuggestions";
@@ -86,6 +86,7 @@ describe("weekSuggestions", () => {
       exercise: { id: "ringrow", name: "ringrow", lastDone: "2026-12-12T10:00:00Z" },
       routine: { id: 1, title: "Pull" },
       inRoutine: false,
+      mode: "normal",
     });
   });
 
@@ -146,6 +147,40 @@ describe("weekSuggestions", () => {
       weekSuggestions({ ...base, rows: [row("core", 1, 2, [0, 5, 2, 3])], sets: [], routines })
     );
     expect(card.underWeeks).toBe(3);
+  });
+
+  it("keeps the 4 weeks before, oldest first, for the mini chart", () => {
+    const [card] = cards(
+      weekSuggestions({ ...base, rows: [row("core", 1, 2.5, [0, 5, 2, 3])], sets: [], routines })
+    );
+    expect(card.weeks).toEqual([0, 5, 2, 3]);
+  });
+
+  it("measures the gap and the weeks before against the mode's range", () => {
+    const [card] = cards(
+      weekSuggestions({
+        ...base,
+        rows: [row("horizontal_push", 0, 2, [0, 3, 1, 5])],
+        sets: [],
+        routines,
+        modes: { horizontal_push: "maintain" },
+      })
+    );
+    expect(card).toMatchObject({ gap: 2, n: 2, range: "2–4", mode: "maintain", underWeeks: 2 });
+  });
+
+  it("drops a pattern that the mode's range already covers", () => {
+    const rows = [row("horizontal_push", 3)];
+    expect(cards(weekSuggestions({ ...base, rows, sets: [], routines }))).toHaveLength(1);
+    expect(
+      weekSuggestions({
+        ...base,
+        rows,
+        sets: [],
+        routines,
+        modes: { horizontal_push: "maintain" },
+      })
+    ).toEqual([]);
   });
 
   describe("routine", () => {
@@ -223,33 +258,66 @@ describe("texts", () => {
     gap: 4,
     avg: 8,
     underWeeks: 0,
+    weeks: [8, 8, 8, 8],
     range: "6–10",
     n: 4,
     exercise: { id: "ringrow", name: "Ring row", lastDone: null },
     routine: { id: 1, title: "Pull" },
     inRoutine: false,
+    mode: "normal",
     ...over,
   });
 
-  it("explains against the usual and the range", () => {
-    expect(whyText(card({}))).toBe("Your usual is 8 a week (last 4 weeks) and the range is 6–10.");
-    expect(whyText(card({ avg: 3.8 }))).toBe(
-      "Your usual is 4 a week (last 4 weeks) and the range is 6–10."
+  const text = (parts: { text: string }[]) => parts.map(p => p.text).join("");
+
+  it("colours the gap and the range on a normal card", () => {
+    expect(whyParts(card({}), "your goal")).toEqual([
+      { text: "4 short", tone: "short" },
+      { text: " of its ", tone: "plain" },
+      { text: "6–10", tone: "range" },
+      { text: " range", tone: "plain" },
+    ]);
+  });
+
+  it("names the mode and the goals on a focus or maintain card", () => {
+    const parts = whyParts(
+      card({ mode: "maintain", range: "2–4", gap: 2 }),
+      "Handstand push-up and Legs / running"
     );
-    expect(whyText(card({ avg: 3.4 }))).toBe(
-      "Your usual is 3 a week (last 4 weeks) and the range is 6–10."
-    );
-    expect(whyText(card({ avg: 0.25 }))).toBe(
-      "Your usual is under 1 a week (last 4 weeks) and the range is 6–10."
-    );
-    expect(whyText(card({ avg: 0 }))).toMatch(
-      /^You had no .* sets in the 4 weeks before either\. The range is 6–10\.$/
+    expect(parts).toEqual([
+      { text: "2 short", tone: "short" },
+      { text: " of its ", tone: "plain" },
+      { text: "2–4", tone: "range" },
+      { text: " maintain range for Handstand push-up and Legs / running", tone: "plain" },
+    ]);
+    expect(text(whyParts(card({ mode: "focus", range: "9–15", gap: 7 }), "your goal"))).toBe(
+      "7 short of its 9–15 focus range for your goal"
     );
   });
 
-  it("adds a streak line only for 3 or 4 weeks under", () => {
-    expect(streakText(card({ underWeeks: 2 }))).toBeNull();
-    expect(streakText(card({ underWeeks: 3 }))).toBe("Under the range 3 of the last 4 weeks.");
+  it("captions the weeks before with the usual and the weeks under", () => {
+    expect(weeksCaption(card({ avg: 3.8, underWeeks: 4 }))).toEqual([
+      { text: "Usually ", tone: "plain" },
+      { text: "4", tone: "strong" },
+      { text: ", under the range every week", tone: "plain" },
+    ]);
+    expect(weeksCaption(card({ avg: 3.4, underWeeks: 2 }))).toEqual([
+      { text: "Usually ", tone: "plain" },
+      { text: "3", tone: "strong" },
+      { text: ", under it 2 of 4 weeks", tone: "plain" },
+    ]);
+    expect(text(weeksCaption(card({ avg: 8, underWeeks: 0 })))).toBe(
+      "Usually 8, in the range the 4 weeks before"
+    );
+  });
+
+  it("reads under 1 for a little above 0, and none for 0", () => {
+    expect(text(weeksCaption(card({ avg: 0.25, underWeeks: 4 })))).toBe(
+      "Usually under 1, under the range every week"
+    );
+    expect(weeksCaption(card({ avg: 0, underWeeks: 4 }))).toEqual([
+      { text: "None the 4 weeks before", tone: "plain" },
+    ]);
   });
 
   it("words the action for a new row and for more sets", () => {

@@ -1,9 +1,9 @@
 import { isWarmup } from "../../db/seed/library";
 import type { Pattern } from "../../db/types";
 import { suggestedPatterns } from "../exerciseSuggestions";
-import { PATTERN_LABEL } from "../labels";
+import type { Mode } from "./patternModes";
 import type { ProgressExercise, ProgressSet } from "./types";
-import { adviceItems, rangeText, targetOf } from "./weeklyGuide";
+import { adviceItems, rangeText, targetOf, type PatternModes } from "./weeklyGuide";
 import type { PatternRow } from "./weeklyVolume";
 
 /** A routine Add can write to (not archived, not Rest, not a warm-up routine), with its rows. */
@@ -25,8 +25,10 @@ export type Suggestion = {
   gap: number;
   /** The mean of the 4 weeks before */
   avg: number;
-  /** How many of the 4 weeks before were also under the minimum */
+  /** How many of the 4 weeks before were also under the mode range's minimum */
   underWeeks: number;
+  /** The working sets of the 4 weeks before, oldest first, for the card's mini chart */
+  weeks: number[];
   range: string;
   /** Sets to add: the gap, at most 4 */
   n: number;
@@ -34,6 +36,8 @@ export type Suggestion = {
   routine: { id: number; title: string } | null;
   /** The exercise is already a plain row of the routine, so Add raises its sets */
   inRoutine: boolean;
+  /** The pattern's mode, whose range the gap and range are measured against */
+  mode: Mode;
 };
 
 export type WeekItem = { kind: "card"; card: Suggestion } | { kind: "line"; text: string };
@@ -60,7 +64,6 @@ const usual = (avg: number) => {
   const sets = Math.round(avg);
   return sets === 0 ? "under 1" : `${sets}`;
 };
-const label = (p: string) => PATTERN_LABEL[p as Pattern] ?? p;
 
 /** The exercise of the pattern logged last (log results don't count), else the library's first. */
 const pickExercise = (
@@ -115,7 +118,7 @@ const pickRoutine = (
 /**
  * Last week's suggestion cards (spec §1-3): a card per pattern under its range, in weekAdvice's
  * order, with the over-range lines as text; at most 3 items. `picked` holds the routine the user
- * chose with "change", by pattern.
+ * chose with "change", by pattern. `modes` sets each pattern's range; without it, all are normal.
  */
 export const weekSuggestions = ({
   rows,
@@ -126,6 +129,7 @@ export const weekSuggestions = ({
   routines,
   seedOrder,
   picked,
+  modes,
 }: {
   rows: PatternRow[];
   push: number;
@@ -135,11 +139,12 @@ export const weekSuggestions = ({
   routines: SuggestionRoutine[];
   seedOrder: ReadonlyMap<string, number>;
   picked: ReadonlyMap<string, number>;
+  modes?: PatternModes;
 }): WeekItem[] =>
-  adviceItems(rows, push, pull, true).map((item): WeekItem => {
+  adviceItems(rows, push, pull, true, undefined, modes).map((item): WeekItem => {
     if (item.status === "over") return { kind: "line", text: item.text };
     const row = rows.find(r => r.pattern === item.pattern)!;
-    const t = targetOf(item.pattern)!;
+    const t = targetOf(item.pattern, modes)!;
     const gap = Math.ceil(t.min - row.thisWeek);
     const exercise = pickExercise(item.pattern, sets, exercises, seedOrder);
     const chosen = routines.find(r => r.id === picked.get(item.pattern));
@@ -156,22 +161,52 @@ export const weekSuggestions = ({
         gap,
         avg: row.avg,
         underWeeks: row.weeks.filter(w => w < t.min).length,
+        weeks: row.weeks,
         range: rangeText(t),
         n: Math.min(gap, MAX_SETS),
         exercise,
         routine: routine && { id: routine.id, title: routine.title },
         inRoutine,
+        mode: modes?.[item.pattern as Pattern] ?? "normal",
       },
     };
   });
 
-export const whyText = (c: Suggestion) =>
-  c.avg > 0
-    ? `Your usual is ${usual(c.avg)} a week (last 4 weeks) and the range is ${c.range}.`
-    : `You had no ${label(c.pattern).toLowerCase()} sets in the 4 weeks before either. The range is ${c.range}.`;
+/** A piece of the card's why text, with a tone the card turns into a colour. */
+export type TextPart = { text: string; tone: "plain" | "short" | "range" | "strong" };
 
-export const streakText = (c: Suggestion) =>
-  c.underWeeks >= 3 ? `Under the range ${c.underWeeks} of the last 4 weeks.` : null;
+/**
+ * The card's why line (spec §9.2): how far short it is and of which range. A focus or maintain
+ * range was set for a goal, so it names the goals (`goalForWhy`'s text).
+ */
+export const whyParts = (c: Suggestion, goals: string): TextPart[] => [
+  { text: `${c.gap} short`, tone: "short" },
+  { text: " of its ", tone: "plain" },
+  { text: c.range, tone: "range" },
+  {
+    text: c.mode === "normal" ? " range" : ` ${c.mode} range for ${goals}`,
+    tone: "plain",
+  },
+];
+
+/** The caption beside the mini chart: the usual of the 4 weeks before, and how often it was short. */
+export const weeksCaption = (c: Suggestion): TextPart[] => {
+  if (c.avg === 0) return [{ text: "None the 4 weeks before", tone: "plain" }];
+  return [
+    { text: "Usually ", tone: "plain" },
+    { text: usual(c.avg), tone: "strong" },
+    {
+      text:
+        c.underWeeks === 4
+          ? ", under the range every week"
+          : // "under it 0 of 4 weeks" reads oddly: say the weeks before were fine
+            c.underWeeks === 0
+            ? ", in the range the 4 weeks before"
+            : `, under it ${c.underWeeks} of 4 weeks`,
+      tone: "plain",
+    },
+  ];
+};
 
 /** Only for a card with an exercise and a routine. */
 export const actionText = (c: Suggestion) => {

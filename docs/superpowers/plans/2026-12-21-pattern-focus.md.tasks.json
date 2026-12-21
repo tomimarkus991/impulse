@@ -1,0 +1,27 @@
+{
+  "planPath": "docs/superpowers/plans/2026-12-21-pattern-focus.md",
+  "tasks": [
+    {
+      "id": 1,
+      "subject": "Task 1: patternModes and the goal setting",
+      "status": "completed"
+    },
+    {
+      "id": 2,
+      "subject": "Task 2: Modes in weeklyGuide and weekSuggestions",
+      "status": "completed",
+      "blockedBy": [
+        1
+      ]
+    },
+    {
+      "id": 3,
+      "subject": "Task 3: The UI",
+      "status": "completed",
+      "blockedBy": [
+        2
+      ]
+    }
+  ],
+  "lastUpdated": "2026-12-21T19:56:10.220838Z"
+}

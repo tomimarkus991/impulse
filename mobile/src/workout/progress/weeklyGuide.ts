@@ -1,34 +1,40 @@
 import { PATTERNS, type Pattern } from "../../db/types";
 import { PATTERN_LABEL } from "../labels";
+import { modeRange, WEEK_TARGET, type Mode, type WeekTarget } from "./patternModes";
 import type { PatternRow } from "./weeklyVolume";
 
-/** A suggested range of working sets a week; no max means "at least". */
-export type WeekTarget = { min: number; max: number | null };
+export { WEEK_TARGET, type WeekTarget } from "./patternModes";
 
-/**
- * Suggested working sets a week per pattern for a calisthenics routine. A first guess, not from
- * research: change freely. Patterns without one (arms, cardio) get no band and no advice.
- */
-export const WEEK_TARGET: Record<Pattern, WeekTarget | null> = {
-  vertical_pull: { min: 6, max: 10 },
-  horizontal_pull: { min: 6, max: 10 },
-  vertical_push: { min: 6, max: 10 },
-  horizontal_push: { min: 6, max: 10 },
-  straight_arm: { min: 3, max: 6 },
-  arms: null,
-  legs: { min: 8, max: 15 },
-  core: { min: 4, max: 8 },
-  wrist_forearm: { min: 2, max: 6 },
-  mobility: { min: 3, max: null },
-  cardio: null,
+/** Each pattern's mode, from the training goal. A missing map or pattern counts as normal. */
+export type PatternModes = Partial<Record<Pattern, Mode>>;
+
+const modeOf = (pattern: string, modes?: PatternModes): Mode =>
+  modes?.[pattern as Pattern] ?? "normal";
+
+/** The pattern's range in its mode; without modes, the normal range, as before goals existed. */
+export const targetOf = (pattern: string, modes?: PatternModes) => {
+  const t = WEEK_TARGET[pattern as Pattern];
+  return t ? modeRange(t, modeOf(pattern, modes)) : null;
 };
-
-export const targetOf = (pattern: string) => WEEK_TARGET[pattern as Pattern] ?? null;
 
 export type TargetStatus = "under" | "in" | "over";
 
-export const targetStatus = (sets: number, t: WeekTarget | null): TargetStatus | null =>
-  !t ? null : sets < t.min ? "under" : t.max != null && sets > t.max ? "over" : "in";
+/**
+ * Where the sets sit against the range. In maintain, more than the max is still "in": the range is
+ * the least dose that holds strength, and doing more is never a problem.
+ */
+export const targetStatus = (
+  sets: number,
+  t: WeekTarget | null,
+  mode?: Mode
+): TargetStatus | null =>
+  !t
+    ? null
+    : sets < t.min
+      ? "under"
+      : t.max != null && sets > t.max && mode !== "maintain"
+        ? "over"
+        : "in";
 
 export const rangeText = (t: WeekTarget) => (t.max == null ? `${t.min}+` : `${t.min}–${t.max}`);
 
@@ -48,19 +54,21 @@ export type AdviceItem = { pattern: string; status: "under" | "over"; text: stri
 
 /**
  * Up to `max` lines on what the week needs: patterns with no sets first, then the furthest under
- * their range, then any over it. `past` words them for a week that's over.
+ * their range, then any over it. `past` words them for a week that's over. `modes` sets each
+ * pattern's range.
  */
 export const adviceItems = (
   rows: PatternRow[],
   push: number,
   pull: number,
   past: boolean,
-  max = 3
+  max = 3,
+  modes?: PatternModes
 ): AdviceItem[] => {
   const lines: (AdviceItem & { rank: number })[] = [];
   for (const r of rows) {
-    const t = targetOf(r.pattern);
-    const status = targetStatus(r.thisWeek, t);
+    const t = targetOf(r.pattern, modes);
+    const status = targetStatus(r.thisWeek, t, modeOf(r.pattern, modes));
     if (!t || !status || status === "in") continue;
     if (status === "under") {
       const gap = Math.ceil(t.min - r.thisWeek);
@@ -98,8 +106,9 @@ export const weekAdvice = (
   push: number,
   pull: number,
   past: boolean,
-  max = 3
-) => adviceItems(rows, push, pull, past, max).map(i => i.text);
+  max = 3,
+  modes?: PatternModes
+) => adviceItems(rows, push, pull, past, max, modes).map(i => i.text);
 
 /** Under the push / pull bar: how far pull is from matching push. Null with no push or pull sets. */
 export const balanceAdvice = (push: number, pull: number, past: boolean) => {

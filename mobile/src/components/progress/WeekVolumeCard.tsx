@@ -1,10 +1,17 @@
 import { Icon } from "../ui/Icon";
 import { addWeeks, differenceInCalendarWeeks, format, startOfWeek } from "date-fns";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import type { Pattern } from "../../db/types";
+import { getTrainingGoal, setTrainingGoal } from "../../settings/trainingGoal";
 import { SEED_ORDER } from "../../workout/exerciseSuggestions";
-import { PATTERN_LABEL } from "../../workout/labels";
+import {
+  goalForWhy,
+  goalLabel,
+  modesOf,
+  withMode,
+  type GoalSetting,
+} from "../../workout/progress/patternModes";
 import type { ProgressExercise, ProgressSet } from "../../workout/progress/types";
 import type { TimerCredit } from "../../workout/progress/timerCredits";
 import { weeklyVolume } from "../../workout/progress/weeklyVolume";
@@ -13,21 +20,14 @@ import {
   type Suggestion,
   type SuggestionRoutine,
 } from "../../workout/progress/weekSuggestions";
-import {
-  rangeText,
-  targetOf,
-  targetStatus,
-  weekAdvice,
-  withTargets,
-  type TargetStatus,
-} from "../../workout/progress/weeklyGuide";
+import { targetOf, weekAdvice, withTargets } from "../../workout/progress/weeklyGuide";
 import { P } from "../P";
 import { BalanceBar } from "./BalanceBar";
+import { GoalSheet } from "./GoalSheet";
+import { ModeSheet } from "./ModeSheet";
+import { BAND, PatternRow } from "./PatternRow";
 import { RoutinePickSheet } from "./RoutinePickSheet";
 import { SuggestionCard } from "./SuggestionCard";
-
-const patternName = (p: string) =>
-  PATTERN_LABEL[p as Pattern] ?? p.charAt(0).toUpperCase() + p.slice(1).replace(/_/g, " ");
 
 const Arrow = ({
   icon,
@@ -52,12 +52,6 @@ const Arrow = ({
     <Icon name={icon} size={16} color="#E5E5E7" />
   </Pressable>
 );
-
-const STATUS_COLOR: Record<TargetStatus, string> = {
-  under: "#FF9F0A",
-  in: "#30D158",
-  over: "#FF9F0A",
-};
 
 const weekTitle = (offset: number, start: Date) =>
   offset === 0
@@ -90,11 +84,23 @@ export const WeekVolumeCard = ({
   const [offset, setOffset] = useState(0);
   // The routine picked with "change", by pattern; forgotten when the week is paged away
   const [picked, setPicked] = useState<Map<string, number>>(new Map());
-  // Adds by `${pattern}:${routineId}`, so a reload that changes the card's text can't show a stale
+  // Adds by `${pattern}:${routineId}:${mode}`, so a reload that changes the card's text can't show a stale
   // "Added"; kept across paging for as long as the tab stays mounted
   const [added, setAdded] = useState<Set<string>>(new Set());
   // The pattern whose routine is being changed
   const [changing, setChanging] = useState<string | null>(null);
+  // The training goal sets each pattern's mode, and so its range; saved as soon as it changes
+  const [goal, setGoalState] = useState<GoalSetting>(getTrainingGoal);
+  const setGoal = (s: GoalSetting) => {
+    setGoalState(s);
+    setTrainingGoal(s);
+  };
+  const modes = useMemo(() => modesOf(goal), [goal]);
+  const [goalOpen, setGoalOpen] = useState(false);
+  // The pattern whose mode a card's ⋯ is changing
+  const [modeFor, setModeFor] = useState<Pattern | null>(null);
+  // The last opened pattern, so the ⋯ sheet keeps its title and check while it slides closed
+  const [modeShown, setModeShown] = useState<Pattern | null>(null);
   const page = (to: number) => {
     setOffset(to);
     setPicked(new Map());
@@ -108,7 +114,7 @@ export const WeekVolumeCard = ({
   const { push, pull } = week;
   // Every pattern with a suggested range shows, at 0 too, so a missing one stands out
   const rows = week.rows.length ? withTargets(week.rows) : [];
-  const advice = weekAdvice(rows, push, pull, offset < 0);
+  const advice = weekAdvice(rows, push, pull, offset < 0, 3, modes);
   // Built from every pattern with a range even for an empty week, so a skipped week gets cards too
   const items =
     offset === -1
@@ -121,9 +127,11 @@ export const WeekVolumeCard = ({
           routines,
           seedOrder: SEED_ORDER,
           picked,
+          modes,
         })
       : null;
-  const keyOf = (card: Suggestion) => `${card.pattern}:${card.routine?.id}`;
+  // The mode is part of the key: a new mode asks for a different number of sets, so it's a new card
+  const keyOf = (card: Suggestion) => `${card.pattern}:${card.routine?.id}:${card.mode}`;
   const setAddedKey = (key: string, on: boolean) =>
     setAdded(prev => {
       const next = new Set(prev);
@@ -133,11 +141,12 @@ export const WeekVolumeCard = ({
     });
   const scale = Math.max(
     ...rows.flatMap(r => {
-      const t = targetOf(r.pattern);
+      const t = targetOf(r.pattern, modes);
       return [r.thisWeek, r.avg, t ? (t.max ?? t.min * 1.5) : 0];
     }),
     1
   );
+  const anyMaintain = rows.some(r => modes[r.pattern as Pattern] === "maintain");
   return (
     <View className="bg-[#2c2c2b] rounded-2xl p-3.5">
       <View className="flex-row items-center gap-2 mb-2.5">
@@ -161,59 +170,36 @@ export const WeekVolumeCard = ({
           onPress={() => page(offset + 1)}
         />
       </View>
+      {/* Under the header, whose one line has no room for it */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Goal: ${goalLabel(goal)}. Change`}
+        onPress={() => setGoalOpen(true)}
+        hitSlop={6}
+        className="self-center -mt-1 mb-2.5 active:opacity-70"
+      >
+        {/* Several goals can wrap, so a second line stays centred under the first */}
+        <P className="text-[12px] text-center" style={{ color: "#8E8E93" }}>
+          Goal:{" "}
+          <P className="text-[12px]" style={{ color: "#64D2FF" }}>
+            {goalLabel(goal)}
+          </P>{" "}
+          ›
+        </P>
+      </Pressable>
       {!rows.length && (
         <P className="text-[14px] text-[#8e8e93] text-center py-3">No sets that week</P>
       )}
       <View className="gap-2">
-        {rows.map(r => {
-          const t = targetOf(r.pattern);
-          const status = targetStatus(r.thisWeek, t);
-          const bandEnd = t ? (t.max ?? scale) : 0;
-          return (
-            <View key={r.pattern} className="flex-row items-center gap-2">
-              <P className="w-[112px] text-[14px] text-[#c7c7cc]" numberOfLines={1}>
-                {patternName(r.pattern)}
-              </P>
-              <View className="flex-1 h-2.5 rounded-full bg-[#3a3a39]">
-                {t && (
-                  // The suggested range, behind the bar
-                  <View
-                    className="absolute"
-                    style={{
-                      top: -4,
-                      bottom: -4,
-                      left: `${(t.min / scale) * 100}%`,
-                      width: `${((bandEnd - t.min) / scale) * 100}%`,
-                      backgroundColor: "#30D1582E",
-                      borderLeftWidth: 1,
-                      borderRightWidth: t.max == null ? 0 : 1,
-                      borderStyle: "dashed",
-                      borderColor: "#30D15899",
-                    }}
-                  />
-                )}
-                <View
-                  className="absolute top-0 bottom-0 left-0 rounded-full bg-[#0A84FF]"
-                  style={{ width: `${(r.thisWeek / scale) * 100}%` }}
-                />
-                <View
-                  className="absolute w-0.5 bg-[#E5E5E7]"
-                  style={{ top: -3, bottom: -3, left: `${(r.avg / scale) * 100}%`, marginLeft: -1 }}
-                />
-              </View>
-              <P
-                className="w-[26px] text-[14px] text-right"
-                fontFamily="Rubik-Medium"
-                style={status ? { color: STATUS_COLOR[status] } : undefined}
-              >
-                {Number.isInteger(r.thisWeek) ? r.thisWeek : r.thisWeek.toFixed(1)}
-              </P>
-              <P className="w-[34px] text-[11px] text-[#6b6b6e] text-right">
-                {t ? rangeText(t) : ""}
-              </P>
-            </View>
-          );
-        })}
+        {rows.map(r => (
+          <PatternRow
+            key={r.pattern}
+            row={r}
+            target={targetOf(r.pattern, modes)}
+            mode={modes[r.pattern as Pattern]}
+            scale={scale}
+          />
+        ))}
       </View>
       {rows.length > 0 && (
         <View className="flex-row items-center mt-2.5">
@@ -230,6 +216,23 @@ export const WeekVolumeCard = ({
             }}
           />
           <P className="text-[12px] text-[#6b6b6e]">suggested</P>
+          {anyMaintain && (
+            <>
+              <View
+                style={{
+                  width: 14,
+                  height: 8,
+                  marginLeft: 8,
+                  marginRight: 4,
+                  backgroundColor: BAND.grey.fill,
+                  borderWidth: 1,
+                  borderStyle: "dashed",
+                  borderColor: BAND.grey.border,
+                }}
+              />
+              <P className="text-[12px] text-[#6b6b6e]">maintain</P>
+            </>
+          )}
         </View>
       )}
       {items
@@ -244,6 +247,12 @@ export const WeekVolumeCard = ({
                     card={item.card}
                     exercise={exercises.get(item.card.exercise?.id ?? "")}
                     added={!!item.card.routine && added.has(keyOf(item.card))}
+                    mode={item.card.mode}
+                    goal={goalForWhy(goal, item.card.pattern as Pattern)}
+                    onMore={() => {
+                      setModeFor(item.card.pattern as Pattern);
+                      setModeShown(item.card.pattern as Pattern);
+                    }}
                     onAdd={() => {
                       const key = keyOf(item.card);
                       setAddedKey(key, true);
@@ -283,6 +292,22 @@ export const WeekVolumeCard = ({
           setChanging(null);
         }}
         onClose={() => setChanging(null)}
+      />
+      <GoalSheet
+        visible={goalOpen}
+        goal={goal}
+        onChange={setGoal}
+        onClose={() => setGoalOpen(false)}
+      />
+      <ModeSheet
+        open={modeFor !== null}
+        pattern={modeShown}
+        mode={(modeShown && modes[modeShown]) ?? "normal"}
+        onPick={m => {
+          if (modeFor) setGoal(withMode(goal, modeFor, m));
+          setModeFor(null);
+        }}
+        onClose={() => setModeFor(null)}
       />
     </View>
   );

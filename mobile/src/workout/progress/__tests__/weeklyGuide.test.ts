@@ -1,5 +1,12 @@
 import { describe, expect, it } from "@jest/globals";
-import { adviceItems, balanceAdvice, targetStatus, weekAdvice, withTargets } from "../weeklyGuide";
+import {
+  adviceItems,
+  balanceAdvice,
+  targetOf,
+  targetStatus,
+  weekAdvice,
+  withTargets,
+} from "../weeklyGuide";
 import type { PatternRow } from "../weeklyVolume";
 
 const row = (pattern: string, thisWeek: number): PatternRow => ({
@@ -16,6 +23,36 @@ describe("targetStatus", () => {
     expect(targetStatus(13, { min: 6, max: 10 })).toBe("over");
     expect(targetStatus(30, { min: 3, max: null })).toBe("in");
     expect(targetStatus(3, null)).toBeNull();
+  });
+});
+
+describe("modes", () => {
+  it("gives the mode's range, and the normal range without modes", () => {
+    expect(targetOf("horizontal_push", { horizontal_push: "maintain" })).toEqual({
+      min: 2,
+      max: 4,
+    });
+    expect(targetOf("horizontal_push")).toEqual({ min: 6, max: 10 });
+    expect(targetOf("cardio", { horizontal_push: "maintain" })).toBeNull();
+  });
+  it("counts above the max as in for maintain only", () => {
+    expect(targetStatus(5, { min: 2, max: 4 }, "maintain")).toBe("in");
+    expect(targetStatus(5, { min: 2, max: 4 })).toBe("over");
+    expect(targetStatus(1, { min: 2, max: 4 }, "maintain")).toBe("under");
+  });
+  it("advises against the maintain range, with no over line", () => {
+    const modes = { horizontal_push: "maintain" } as const;
+    expect(adviceItems([row("horizontal_push", 0)], 0, 0, true, 3, modes)).toEqual([
+      {
+        pattern: "horizontal_push",
+        status: "under",
+        text: "Horizontal push: 0 sets, 2 short of the range",
+      },
+    ]);
+    expect(adviceItems([row("horizontal_push", 6)], 6, 0, true, 3, modes)).toEqual([]);
+    expect(weekAdvice([row("horizontal_push", 1)], 1, 0, true, 3, modes)).toEqual([
+      "Horizontal push: 1 sets, 1 short of 2",
+    ]);
   });
 });
 
