@@ -16,7 +16,8 @@
     "drizzle": "npx drizzle-kit generate",
     "impulse:preview": "eas build --profile preview --platform android",
     "format": "prettier --write \"src/**/*.{ts,tsx}\" \"app/**/*.{ts,tsx}\"",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"app/**/*.{ts,tsx}\""
+    "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"app/**/*.{ts,tsx}\"",
+    "lint": "expo lint"
   },
   "jest": {
     "preset": "jest-expo"
@@ -82,6 +83,8 @@
     "@types/react": "~19.3.0",
     "better-sqlite3": "^12.11.1",
     "drizzle-kit": "^0.30.5",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.16",
     "prettier": "3.10.1",
