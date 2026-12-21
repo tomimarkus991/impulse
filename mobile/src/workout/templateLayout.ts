@@ -166,9 +166,10 @@ export type CrossChange = LayoutChange & { restSec?: null };
 
 /**
  * Changes for an item's ↑ / ↓ arrow: it swaps with its neighbour in the section (see moveItem);
- * at a section's edge it crosses into the next section that has items, in SECTIONS order, as its
- * first item going down or its last going up. Leaving a section takes it out of its superset (one
- * left alone stops being one), and moving into Warm-up drops its rest. [] at the very top or end.
+ * at a section's edge it crosses into the section next to it in SECTIONS order (an empty one too),
+ * as its first item going down or its last going up. Leaving a section takes it out of its
+ * superset (one left alone stops being one), and moving into Warm-up drops its rest. [] at the
+ * very top or end.
  */
 export const moveAcross = (items: LayoutItem[], id: string, direction: -1 | 1): CrossChange[] => {
   const target = items.find(i => i.id === id);
@@ -177,10 +178,9 @@ export const moveAcross = (items: LayoutItem[], id: string, direction: -1 | 1): 
   if (within.length) return within;
   const order = SECTIONS.map(String);
   const from = order.indexOf(target.section);
-  const section = (
-    direction > 0 ? order.slice(from + 1) : order.slice(0, Math.max(0, from)).reverse()
-  ).find(s => items.some(i => i.section === s));
-  if (from === -1 || !section) return [];
+  // The section next to it, even an empty one, so an arrow can start Warm-up or Accessory
+  const section = from === -1 ? undefined : order[from + direction];
+  if (!section) return [];
   const others = sortLayout(items.filter(i => i.section === section));
   const moved: CrossChange = {
     ...pick(target),

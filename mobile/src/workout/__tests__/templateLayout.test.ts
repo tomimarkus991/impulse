@@ -273,10 +273,17 @@ describe("moveAcross", () => {
     ]);
   });
 
-  it("skips an empty section", () => {
+  it("moves into an empty section next to it", () => {
     const two = [item("w1", 0, "warmup"), item("x1", 0, "accessory")];
-    expect(layoutAfter(two, moveAcross(two, "w1", 1))).toEqual(["accessory:w1", "accessory:x1"]);
-    expect(layoutAfter(two, moveAcross(two, "x1", -1))).toEqual(["warmup:w1", "warmup:x1"]);
+    expect(layoutAfter(two, moveAcross(two, "w1", 1))).toEqual(["main:w1", "accessory:x1"]);
+    expect(layoutAfter(two, moveAcross(two, "x1", -1))).toEqual(["warmup:w1", "main:x1"]);
+    const mainOnly = [item("m1", 0, "main"), item("m2", 1, "main")];
+    expect(layoutAfter(mainOnly, moveAcross(mainOnly, "m1", -1))).toEqual(["warmup:m1", "main:m2"]);
+    expect(layoutAfter(mainOnly, moveAcross(mainOnly, "m2", 1))).toEqual([
+      "main:m1",
+      "accessory:m2",
+    ]);
+    expect(canMove(mainOnly, "m1", -1)).toBe(true);
   });
 
   it("drops the rest of an item moved into Warm-up, and only then", () => {
