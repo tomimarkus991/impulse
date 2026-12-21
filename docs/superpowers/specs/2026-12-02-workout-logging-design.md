@@ -159,7 +159,7 @@ The app doesn't rely on SQLite foreign-key enforcement. Each data function below
 
 ## 3. Building workouts
 
-### Exercise library (Settings → Exercises)
+### Exercise library (Training → Exercises)
 
 - List grouped by `pattern`, with search.
 - Create or edit: name, kind, per side, load style, pattern, areas. Archive replaces delete once the exercise has history.

@@ -1,19 +1,36 @@
 import { format, isToday } from "date-fns";
 import { router, useFocusEffect } from "expo-router";
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { NewPresetForm } from "../../src/components/calendar/addSheet/AllPresetsView";
 import { P } from "../../src/components/P";
+import { ExerciseLibrary } from "../../src/components/training/ExerciseLibrary";
+import { GroupsPart } from "../../src/components/training/GroupsPart";
 import { RealButton } from "../../src/components/ui/RealButton";
+import type { IconName } from "../../src/components/ui/Icon";
+import { SlidingTabs } from "../../src/components/ui/SlidingTabs";
+import { loadExercises } from "../../src/db/exercises";
 import { createPreset, loadPresets } from "../../src/db/presets";
 import { loadTemplateCounts } from "../../src/db/templates";
 import { loadWeekActivity } from "../../src/db/workouts";
-import { SelectPreset } from "../../src/db/types";
+import type { SelectExercise, SelectPreset } from "../../src/db/types";
 import { useEvent } from "../../src/hooks/EventContext";
 import { otherPresets, pinnedPresets, visiblePresets } from "../../src/utils/presets";
 import { DayMark, presetWeek } from "../../src/utils/presetWeek";
 import { weekDays } from "../../src/utils/week";
+
+type Part = "presets" | "exercises" | "groups";
+const PARTS: { value: Part; label: string; icon: IconName }[] = [
+  { value: "presets", label: "Presets", icon: "presets" },
+  { value: "exercises", label: "Exercises", icon: "exercise" },
+  { value: "groups", label: "Groups", icon: "group" },
+];
+const NEW_LABEL: Record<Part, string> = {
+  presets: "New preset",
+  exercises: "New exercise",
+  groups: "New group",
+};
 
 const exerciseCount = (total: number) => `${total} exercise${total === 1 ? "" : "s"}`;
 
@@ -164,6 +181,24 @@ export default function PresetsScreen() {
     }, [reload])
   );
 
+  const [part, setPart] = useState<Part>("presets");
+  const [exercises, setExercises] = useState<SelectExercise[]>([]);
+  const reloadExercises = useCallback(async () => setExercises(await loadExercises()), []);
+  // Routine pages, group pages and workouts create exercises too
+  useFocusEffect(
+    useCallback(() => {
+      reloadExercises();
+    }, [reloadExercises])
+  );
+  const names = useMemo(() => new Map(exercises.map(e => [e.id, e.name])), [exercises]);
+  const newExercise = useRef<(() => void) | null>(null);
+  const newGroup = useRef<(() => void) | null>(null);
+  const onNew = () => {
+    if (part === "presets") setIsCreating(true);
+    else if (part === "exercises") newExercise.current?.();
+    else newGroup.current?.();
+  };
+
   const visible = visiblePresets(presets);
   const ordered = [...pinnedPresets(visible), ...otherPresets(visible)];
   const week = presetWeek(days, ordered, activity.events, activity.workouts, new Date());
@@ -172,54 +207,69 @@ export default function PresetsScreen() {
     <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
       <View className="flex-row items-center justify-between px-5 pt-4 pb-2">
         <P className="text-2xl" fontFamily="Rubik-SemiBold">
-          Presets
+          Training
         </P>
-        {!isCreating && (
+        {!(part === "presets" && isCreating) && (
           <RealButton
             size="pill"
             icon="add"
             title="New"
-            accessibilityLabel="New preset"
-            onPress={() => setIsCreating(true)}
+            accessibilityLabel={NEW_LABEL[part]}
+            onPress={onNew}
           />
         )}
       </View>
+      <View className="px-5 pt-1 pb-2">
+        <SlidingTabs options={PARTS} value={part} onChange={setPart} />
+      </View>
 
-      <ScrollView className="flex-1 px-5" keyboardShouldPersistTaps="handled">
-        {isCreating && (
-          <View className="pt-2 pb-4">
-            <NewPresetForm
-              initialTitle=""
-              onCancel={() => setIsCreating(false)}
-              onCreate={async (title, color) => {
-                // All presets, archived too, so the new id never reuses an archived one
-                const preset = await createPreset(presets, { title, color });
-                setIsCreating(false);
-                await reload();
-                router.push(`/presets/${preset.id}`);
-              }}
+      {part === "presets" && (
+        <ScrollView className="flex-1 px-5" keyboardShouldPersistTaps="handled">
+          {isCreating && (
+            <View className="pt-2 pb-4">
+              <NewPresetForm
+                initialTitle=""
+                onCancel={() => setIsCreating(false)}
+                onCreate={async (title, color) => {
+                  // All presets, archived too, so the new id never reuses an archived one
+                  const preset = await createPreset(presets, { title, color });
+                  setIsCreating(false);
+                  await reload();
+                  router.push(`/presets/${preset.id}`);
+                }}
+              />
+            </View>
+          )}
+
+          {ordered.length > 0 && <DayHeader days={days} todayIndex={todayIndex} />}
+          {ordered.map(preset => (
+            <PresetRow
+              key={preset.id}
+              preset={preset}
+              total={counts.get(preset.id) ?? 0}
+              marks={week.get(preset.id) ?? []}
+              days={days}
+              todayIndex={todayIndex}
             />
-          </View>
-        )}
+          ))}
 
-        {ordered.length > 0 && <DayHeader days={days} todayIndex={todayIndex} />}
-        {ordered.map(preset => (
-          <PresetRow
-            key={preset.id}
-            preset={preset}
-            total={counts.get(preset.id) ?? 0}
-            marks={week.get(preset.id) ?? []}
-            days={days}
-            todayIndex={todayIndex}
-          />
-        ))}
-
-        {ordered.length === 0 && !isCreating && (
-          <P className="pt-6 text-base text-center text-[#a1a1a6]">
-            No presets yet. Tap New to make one.
-          </P>
-        )}
-      </ScrollView>
+          {ordered.length === 0 && !isCreating && (
+            <P className="pt-6 text-base text-center text-[#a1a1a6]">
+              No presets yet. Tap New to make one.
+            </P>
+          )}
+        </ScrollView>
+      )}
+      {part === "exercises" && (
+        <View className="flex-1 px-5 pt-1">
+          <ExerciseLibrary exercises={exercises} reload={reloadExercises} newRef={newExercise} />
+        </View>
+      )}
+      {part === "groups" && (
+        <View className="flex-1 px-5 pt-1">
+          <GroupsPart names={names} newRef={newGroup} />
+        </View>
+      )}
     </SafeAreaView>
   );
 }

@@ -420,6 +420,34 @@ const OBJECTS = {
       </G>
     ),
   },
+  /** A clipboard with a plan on it: the presets (routines) */
+  presets: {
+    tones: [...RED],
+    draw: ({ a, b, c }) => (
+      <G>
+        <Rect x={6} y={6} width={20} height={23} rx={3.5} fill={a} />
+        <Rect x={11} y={3.5} width={10} height={5} rx={2} fill={b} />
+        <Rect x={10} y={13} width={12} height={2.6} rx={1.3} fill={c} />
+        <Rect x={10} y={18} width={12} height={2.6} rx={1.3} fill={c} />
+        <Rect x={10} y={23} width={8} height={2.6} rx={1.3} fill={c} />
+      </G>
+    ),
+  },
+  /** A figure mid-lunge: the exercise library */
+  exercise: {
+    tones: [...GREEN],
+    draw: ({ a }) => (
+      <G>
+        <Circle cx={17} cy={6.5} r={3.2} fill={a} />
+        <Path
+          d="M16 11l-2 7M14 18l-6 3v6M14 18l7 4 4 5M16 12l6 3M16 12l-6 2"
+          stroke={a}
+          strokeWidth={3.4}
+          {...S}
+        />
+      </G>
+    ),
+  },
   /** A 2×2 grid of rounded squares: an exercise group (spec 20) */
   group: {
     tones: [...PURPLE],

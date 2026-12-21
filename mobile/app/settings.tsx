@@ -281,13 +281,6 @@ export default function SettingsScreen() {
 
         <Section title="Training">
           <Row
-            icon="barbell"
-            title="Exercises"
-            subtitle="Your exercise library"
-            onPress={() => router.push("/exercises")}
-          />
-          <Divider />
-          <Row
             icon="commit"
             title="Equipment"
             subtitle="Your bands"

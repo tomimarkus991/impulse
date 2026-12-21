@@ -211,7 +211,6 @@ function RootLayoutNav() {
                     <Stack.Screen name="measure" options={{ headerShown: false }} />
                     <Stack.Screen name="measurements" options={{ headerShown: false }} />
                     <Stack.Screen name="equipment" options={{ headerShown: false }} />
-                    <Stack.Screen name="exercises" options={{ headerShown: false }} />
                     <Stack.Screen name="presets/[id]" options={{ headerShown: false }} />
                     <Stack.Screen name="groups/[id]" options={{ headerShown: false }} />
                     <Stack.Screen

@@ -1,0 +1,13 @@
+{
+  "planPath": "docs/superpowers/plans/2026-12-21-training-tab.md",
+  "tasks": [
+    {"id": 1, "subject": "Task 1: Picker back listener only while focused", "status": "completed"},
+    {"id": 2, "subject": "Task 2: ExerciseLibrary component", "status": "completed"},
+    {"id": 3, "subject": "Task 3: GroupsPart component", "status": "completed"},
+    {"id": 4, "subject": "Task 4: The Training screen", "status": "completed", "blockedBy": [1, 2, 3]},
+    {"id": 5, "subject": "Task 5: Create an exercise inside the workout", "status": "completed"},
+    {"id": 6, "subject": "Task 6: Remove the Exercises screen", "status": "completed", "blockedBy": [4, 5]},
+    {"id": 7, "subject": "Task 7: Verify", "status": "completed", "blockedBy": [6]}
+  ],
+  "lastUpdated": "2026-12-21T18:10:00Z"
+}

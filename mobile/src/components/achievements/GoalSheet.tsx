@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import React, { useMemo, useRef, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import Animated, { Easing, FadeIn } from "react-native-reanimated";
@@ -12,12 +11,14 @@ import {
   goalLevel,
 } from "../../achievements/goals";
 import type { GoalMetric, GoalSpec } from "../../achievements/types";
+import { createExercise } from "../../db/exercises";
 import { createGoal } from "../../db/goals";
 import { libraryLoadStep } from "../../db/seed/library";
 import type { SelectExercise } from "../../db/types";
 import { loadStepFor, timeStepFor } from "../../workout/loadCard";
 import type { BandInfo, ProgressSet } from "../../workout/progress/types";
 import { inputTextStyle } from "../calendar/addSheet/ColorSwatches";
+import { ExerciseForm } from "../exercises/ExerciseForm";
 import { ExercisePicker } from "../exercises/ExercisePicker";
 import { P } from "../P";
 import { FieldRow } from "../progress/LogResultSheet";
@@ -140,13 +141,20 @@ export const GoalSheet = ({
   onClose: () => void;
   onAdded: () => void;
 }) => {
+  // Made in this sheet: the parent's list doesn't have them until it reloads
+  const [made, setMade] = useState<SelectExercise[]>([]);
   const choices = useMemo(
-    () => exercises.filter(e => !e.archived && goalMetricsFor(e).length > 0),
-    [exercises]
+    () =>
+      // Once the parent reloads, it has them too
+      [...exercises, ...made.filter(m => !exercises.some(e => e.id === m.id))].filter(
+        e => !e.archived && goalMetricsFor(e).length > 0
+      ),
+    [exercises, made]
   );
   const [exercise, setExercise] = useState<SelectExercise | null>(null);
   const [picking, setPicking] = useState(true);
   const pickerBack = useRef<(() => boolean) | null>(null);
+  const [creatingName, setCreatingName] = useState<string | null>(null);
   const [metric, setMetric] = useState<GoalMetric | null>(null);
   const [text, setText] = useState("1");
   const [repsText, setRepsText] = useState("1");
@@ -209,14 +217,33 @@ export const GoalSheet = ({
       visible
       onClose={onClose}
       tall
-      fill={picking}
+      // The picker list scrolls itself; the create form needs the sheet's scroll
+      fill={picking && creatingName === null}
       stepBack={() => {
+        // Back on the form returns to the picker instead of closing the sheet
+        if (creatingName !== null) {
+          setCreatingName(null);
+          return true;
+        }
         if (!picking || !exercise) return false;
         if (!pickerBack.current?.()) setPicking(false);
         return true;
       }}
     >
-      {picking ? (
+      {picking && creatingName !== null ? (
+        <ExerciseForm
+          initialName={creatingName}
+          onCancel={() => setCreatingName(null)}
+          onSave={async input => {
+            const created = await createExercise(input);
+            setCreatingName(null);
+            // A kind with no goal metric (a timed hold with a load) isn't a goal choice
+            if (goalMetricsFor(created).length === 0) return;
+            setMade(m => [...m, created]);
+            pick(created);
+          }}
+        />
+      ) : picking ? (
         <Animated.View entering={enter} style={{ flex: 1 }}>
           <ExercisePicker
             backRef={pickerBack}
@@ -228,10 +255,7 @@ export const GoalSheet = ({
               </P>
             }
             onToggle={(e, adding) => (adding ? pick(e) : setPicking(false))}
-            onCreate={() => {
-              onClose();
-              router.push("/exercises");
-            }}
+            onCreate={setCreatingName}
           />
         </Animated.View>
       ) : (

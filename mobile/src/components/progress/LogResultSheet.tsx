@@ -6,12 +6,13 @@ import { Pressable, TextInput, View } from "react-native";
 import Animated, { Easing, FadeIn } from "react-native-reanimated";
 import { exerciseInfo } from "../../db/exerciseInfo";
 import { loadEquipment } from "../../db/equipment";
-import { loadExercises } from "../../db/exercises";
+import { createExercise, loadExercises } from "../../db/exercises";
 import { saveResult } from "../../db/logResult";
 import type { LoadStyle, SelectEquipment, SelectExercise } from "../../db/types";
 import { timeStepFor } from "../../workout/loadCard";
 import { usesBar } from "../../workout/plates";
 import { inputTextStyle } from "../calendar/addSheet/ColorSwatches";
+import { ExerciseForm } from "../exercises/ExerciseForm";
 import { ExercisePicker } from "../exercises/ExercisePicker";
 import { KgPicker } from "../templates/KgPicker";
 import { BandChips } from "../workout/LoadPanel";
@@ -24,6 +25,8 @@ import { StepButton } from "../ui/StepButton";
 import { DayCalendar } from "../ui/DayCalendar";
 
 const atNoon = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12);
+// Only reps and time results can be logged
+const loggable = (all: SelectExercise[]) => all.filter(e => e.kind === "reps" || e.kind === "time");
 const startFor = (kind: string) => (kind === "time" ? 10 : 1);
 const enter = FadeIn.duration(180).easing(Easing.out(Easing.cubic));
 
@@ -118,13 +121,14 @@ export const LogResultSheet = ({
   const [exercise, setExercise] = useState<SelectExercise | null>(null);
   const [picking, setPicking] = useState(false);
   const pickerBack = useRef<(() => boolean) | null>(null);
+  const [creatingName, setCreatingName] = useState<string | null>(null);
   const [date, setDate] = useState(() => new Date());
   const [pickingDate, setPickingDate] = useState(false);
   const kind = exercise?.kind ?? "reps";
   const [text, setText] = useState(String(startFor(kind)));
   useEffect(() => {
     loadExercises().then(all => {
-      const usable = all.filter(e => e.kind === "reps" || e.kind === "time");
+      const usable = loggable(all);
       setExercises(usable);
       const given = exerciseId ? usable.find(e => e.id === exerciseId) : undefined;
       if (given) {
@@ -208,15 +212,32 @@ export const LogResultSheet = ({
       visible
       onClose={onClose}
       tall
-      fill={picking}
-      // Back or a drag down leaves the picker for the form, after closing its own panel
+      // The picker list scrolls itself; the create form needs the sheet's scroll
+      fill={picking && creatingName === null}
+      // Back or a drag down leaves the create form for the picker, then the picker for the form
       stepBack={() => {
         if (!picking) return false;
+        if (creatingName !== null) {
+          setCreatingName(null);
+          return true;
+        }
         if (!pickerBack.current?.()) setPicking(false);
         return true;
       }}
     >
-      {picking ? (
+      {picking && creatingName !== null ? (
+        <ExerciseForm
+          initialName={creatingName}
+          onCancel={() => setCreatingName(null)}
+          onSave={async input => {
+            const created = await createExercise(input);
+            setCreatingName(null);
+            setExercises(loggable(await loadExercises()));
+            // A kind that can't be logged stays out of the picker, so it isn't picked either
+            if (loggable([created]).length) pick(created);
+          }}
+        />
+      ) : picking ? (
         <Animated.View entering={enter} style={{ flex: 1 }}>
           <ExercisePicker
             backRef={pickerBack}
@@ -229,10 +250,7 @@ export const LogResultSheet = ({
             }
             // One pick: tapping the picked one again keeps it
             onToggle={(e, adding) => (adding ? pick(e) : setPicking(false))}
-            onCreate={() => {
-              onClose();
-              router.push("/exercises");
-            }}
+            onCreate={setCreatingName}
           />
         </Animated.View>
       ) : (

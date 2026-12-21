@@ -1,3 +1,4 @@
+import { useIsFocused } from "expo-router";
 import { Icon } from "../ui/Icon";
 import React, {
   type MutableRefObject,
@@ -502,7 +503,11 @@ const ExerciseList = ({
     else return false;
     return true;
   }, [infoId, filterOpen, closeInfo]);
+  // Only while its screen is in front: a tab stays mounted under a pushed page, and its picker
+  // mustn't swallow that page's back
+  const focused = useIsFocused();
   useEffect(() => {
+    if (!focused) return;
     if (backRef) backRef.current = closePanel;
     const sub = BackHandler.addEventListener("hardwareBackPress", closePanel);
     return () => {
@@ -510,7 +515,7 @@ const ExerciseList = ({
       // Unmounted (the Groups tab): a closed panel can't swallow the screen's back
       if (backRef?.current === closePanel) backRef.current = null;
     };
-  }, [backRef, closePanel]);
+  }, [backRef, closePanel, focused]);
 
   // A tap shows ✓ (or +) at once; the save and the screen's reload catch up after
   const [pending, setPending] = useState<ReadonlyMap<string, boolean>>(new Map());

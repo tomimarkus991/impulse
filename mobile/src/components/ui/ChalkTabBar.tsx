@@ -17,7 +17,7 @@ const TABS: Record<string, { label: string; icon: IconName }> = {
   index: { label: "Calendar", icon: "calendar" },
   progress: { label: "Progress", icon: "trend" },
   coach: { label: "Coach", icon: "sparkles" },
-  presets: { label: "Presets", icon: "barbell" },
+  presets: { label: "Training", icon: "barbell" },
 };
 
 const BAR_HEIGHT = 50;

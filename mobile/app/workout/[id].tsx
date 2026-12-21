@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 // Cards and rows below glide into place when a card collapses or the header resizes
 const GLIDE = LinearTransition.duration(450).easing(Easing.inOut(Easing.cubic));
 import { EquipmentForm } from "../../src/components/equipment/EquipmentForm";
+import { ExerciseForm } from "../../src/components/exercises/ExerciseForm";
 import { ExercisePicker } from "../../src/components/exercises/ExercisePicker";
 import { P } from "../../src/components/P";
 import { Field } from "../../src/components/ui/Field";
@@ -123,6 +124,7 @@ import { ExerciseInfoSheet } from "../../src/components/workout/ExerciseInfoShee
 import { SLIM_BAR_HEIGHT, SlimBar, WorkoutHero } from "../../src/components/workout/WorkoutHero";
 import { createEquipment, loadEquipment } from "../../src/db/equipment";
 import {
+  createExercise,
   loadExercises,
   setExerciseStep,
   setExerciseWarmupStep,
@@ -504,6 +506,9 @@ const Loaded = ({
   };
   // Names added while the picker is open: one toast for them all once it closes
   const addedNames = useRef<string[]>([]);
+  // The create form in the add or swap sheet: the typed search text is its starting name
+  const [creatingName, setCreatingName] = useState<string | null>(null);
+  const [swapCreatingName, setSwapCreatingName] = useState<string | null>(null);
   const closePicker = () => {
     setPicking(false);
     const summary = addedToast(addedNames.current, setsEach);
@@ -583,7 +588,7 @@ const Loaded = ({
     // Once per set of cards (an added or moved card), not with each confirmed set
   }, [cardKeys, workout.presetId]);
 
-  // Also after coming back from the library, where "+ Exercise → Create" sends the user
+  // On focus: bands or exercises may have changed on another screen
   useFocusEffect(
     useCallback(() => {
       loadEquipment().then(setBands);
@@ -1993,6 +1998,22 @@ const Loaded = ({
       />
     );
 
+  /** A picked (or just created) exercise goes to the end of Main, with "Sets for each" sets */
+  const addPicked = async (
+    e: Pick<SelectExercise, "id" | "kind" | "name">,
+    preset?: Parameters<typeof addSessionExercise>[4]
+  ) => {
+    await addSessionExercise(
+      workout.id,
+      { id: e.id, kind: e.kind as ExerciseKind },
+      Math.max(-1, ...detail.exercises.filter(x => x.section === "main").map(x => x.position)) + 1,
+      setsEach,
+      preset
+    );
+    reload();
+    addedNames.current.push(e.name);
+  };
+
   return (
     <View className="flex-1 bg-background">
       {/* Shrinks the list above the keyboard, so the session note isn't typed blind */}
@@ -3074,114 +3095,128 @@ const Loaded = ({
 
       <Sheet
         visible={picking}
-        onClose={closePicker}
-        stepBack={() => pickerBack.current?.() ?? false}
+        onClose={() => {
+          setCreatingName(null);
+          closePicker();
+        }}
+        // Back on the form returns to the picker instead of closing the sheet
+        stepBack={() =>
+          creatingName !== null ? (setCreatingName(null), true) : (pickerBack.current?.() ?? false)
+        }
         tall
-        fill
+        // The picker list scrolls itself; the create form needs the sheet's scroll
+        fill={creatingName === null}
         front={toastAt()}
       >
-        <ExercisePicker
-          backRef={pickerBack}
-          exercises={exercises}
-          addedIds={detail.exercises.map(x => x.exerciseId)}
-          allowRepeat
-          header={
-            <StepRow
-              label="Sets for each"
-              text={String(setsEach)}
-              empty={false}
-              onStep={dir => setSetsEach(n => Math.min(10, Math.max(1, n + dir)))}
-              canLess={setsEach > 1}
-              canMore={setsEach < 10}
-            />
-          }
-          // "banded pull up": the base exercise with a band on every set, or a style on its rows
-          addWith={{
-            styles: true,
-            bands,
-            onAdd: async (e, preset) => {
-              await addSessionExercise(
-                workout.id,
-                { id: e.id, kind: e.kind as ExerciseKind },
-                Math.max(
-                  -1,
-                  ...detail.exercises.filter(x => x.section === "main").map(x => x.position)
-                ) + 1,
-                setsEach,
-                preset
-              );
-              reload();
-              addedNames.current.push(e.name);
-            },
-          }}
-          onToggle={async (e, adding) => {
-            if (adding) {
-              await addSessionExercise(
-                workout.id,
-                { id: e.id, kind: e.kind as ExerciseKind },
-                Math.max(
-                  -1,
-                  ...detail.exercises.filter(x => x.section === "main").map(x => x.position)
-                ) + 1,
-                setsEach
-              );
-              reload();
-              addedNames.current.push(e.name);
-              return;
+        {creatingName !== null ? (
+          <ExerciseForm
+            initialName={creatingName}
+            onCancel={() => setCreatingName(null)}
+            onSave={async input => {
+              const created = await createExercise(input);
+              setCreatingName(null);
+              setExercises(await loadExercises());
+              // Joins addedNames: the toast when the picker closes names it with the rest
+              await addPicked(created);
+            }}
+          />
+        ) : (
+          <ExercisePicker
+            backRef={pickerBack}
+            exercises={exercises}
+            addedIds={detail.exercises.map(x => x.exerciseId)}
+            allowRepeat
+            header={
+              <StepRow
+                label="Sets for each"
+                text={String(setsEach)}
+                empty={false}
+                onStep={dir => setSetsEach(n => Math.min(10, Math.max(1, n + dir)))}
+                canLess={setsEach > 1}
+                canMore={setsEach < 10}
+              />
             }
-            // The newest copy goes; logged sets would go with it, so those ask first
-            const latest = detail.exercises.filter(x => x.exerciseId === e.id).at(-1);
-            if (!latest) return;
-            const drop = () => {
-              removeSessionExercise(latest.id);
-              // Taken back out before the picker closed: not in its toast
-              const i = addedNames.current.lastIndexOf(e.name);
-              if (i >= 0) addedNames.current.splice(i, 1);
-              reload();
-            };
-            if (!latest.sets.length) return drop();
-            Alert.alert(
-              `Remove ${e.name}?`,
-              `Its ${latest.sets.length} logged ${latest.sets.length === 1 ? "set is" : "sets are"} deleted too.`,
-              [
-                { text: "Cancel", style: "cancel" },
-                { text: "Remove", style: "destructive", onPress: drop },
-              ]
-            );
-          }}
-          onCreate={() => {
-            closePicker();
-            router.push("/exercises");
-          }}
-        />
+            // "banded pull up": the base exercise with a band on every set, or a style on its rows
+            addWith={{
+              styles: true,
+              bands,
+              onAdd: (e, preset) => addPicked(e, preset),
+            }}
+            onToggle={async (e, adding) => {
+              if (adding) {
+                await addPicked(e);
+                return;
+              }
+              // The newest copy goes; logged sets would go with it, so those ask first
+              const latest = detail.exercises.filter(x => x.exerciseId === e.id).at(-1);
+              if (!latest) return;
+              const drop = () => {
+                removeSessionExercise(latest.id);
+                // Taken back out before the picker closed: not in its toast
+                const i = addedNames.current.lastIndexOf(e.name);
+                if (i >= 0) addedNames.current.splice(i, 1);
+                reload();
+              };
+              if (!latest.sets.length) return drop();
+              Alert.alert(
+                `Remove ${e.name}?`,
+                `Its ${latest.sets.length} logged ${latest.sets.length === 1 ? "set is" : "sets are"} deleted too.`,
+                [
+                  { text: "Cancel", style: "cancel" },
+                  { text: "Remove", style: "destructive", onPress: drop },
+                ]
+              );
+            }}
+            onCreate={setCreatingName}
+          />
+        )}
       </Sheet>
 
       <Sheet
         visible={!!swapping && !swapping.picked}
-        onClose={() => setSwapping(null)}
-        stepBack={() => pickerBack.current?.() ?? false}
+        onClose={() => {
+          setSwapCreatingName(null);
+          setSwapping(null);
+        }}
+        // Back on the form returns to the picker instead of closing the sheet
+        stepBack={() =>
+          swapCreatingName !== null
+            ? (setSwapCreatingName(null), true)
+            : (pickerBack.current?.() ?? false)
+        }
         tall
-        fill
+        // The picker list scrolls itself; the create form needs the sheet's scroll
+        fill={swapCreatingName === null}
       >
-        {swapping && (
-          <ExercisePicker
-            backRef={pickerBack}
-            exercises={exercises}
-            addedIds={[]}
-            header={
-              <P className="text-xl" fontFamily="Rubik-SemiBold" numberOfLines={2}>
-                Swap {swapping.we.exercise.name} for…
-              </P>
-            }
-            suggested={swapSuggested}
-            // One pick: it opens how many sets to swap
-            onToggle={(e, adding) => adding && setSwapping(s => s && { ...s, picked: e })}
-            onCreate={() => {
-              setSwapping(null);
-              router.push("/exercises");
-            }}
-          />
-        )}
+        {swapping &&
+          (swapCreatingName !== null ? (
+            <ExerciseForm
+              initialName={swapCreatingName}
+              onCancel={() => setSwapCreatingName(null)}
+              onSave={async input => {
+                const created = await createExercise(input);
+                setSwapCreatingName(null);
+                setExercises(await loadExercises());
+                // As a pick: the sheet that asks how many sets to swap opens next
+                setSwapping(s => s && { ...s, picked: created });
+              }}
+            />
+          ) : (
+            <ExercisePicker
+              backRef={pickerBack}
+              exercises={exercises}
+              addedIds={[]}
+              header={
+                <P className="text-xl" fontFamily="Rubik-SemiBold" numberOfLines={2}>
+                  Swap {swapping.we.exercise.name} for…
+                </P>
+              }
+              suggested={swapSuggested}
+              // One pick: it opens how many sets to swap
+              onToggle={(e, adding) => adding && setSwapping(s => s && { ...s, picked: e })}
+              onCreate={setSwapCreatingName}
+            />
+          ))}
       </Sheet>
       {swapWe && swapping?.picked && (
         <SwapSetsSheet
