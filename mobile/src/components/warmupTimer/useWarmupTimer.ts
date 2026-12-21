@@ -4,7 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { skipSet } from "../../db/workoutSession";
 import { logTimedSet, makeSectionTimed } from "../../db/warmupTimer";
 import type { LoadStyle, Section } from "../../db/types";
-import { COUNTDOWN_LEAD_SEC, playRestCountdown, startsCountdown } from "../../workout/restSound";
+import {
+  COUNTDOWN_LEAD_SEC,
+  playRestCountdown,
+  startsCountdown,
+  stopRestCountdown,
+} from "../../workout/restSound";
 import {
   adjust as adjustClock,
   back as backClock,
@@ -300,6 +305,20 @@ export const useWarmupTimer = ({
     setMinimized(false);
     setReadyFrom(Date.now());
   };
+  /** Ends Get ready and runs the clock from where it was */
+  const playNow = () => {
+    setReadyFrom(null);
+    const c = current();
+    if (!c) return commit(null);
+    prevPart.current = null;
+    commit(resumeClock(c, Date.now()));
+  };
+  /** Get ready's Skip: plays straight away, without the rest of the 3 · 2 · 1 or its beeps */
+  const skipGetReady = () => {
+    if (readyFrom == null) return;
+    stopRestCountdown();
+    playNow();
+  };
   // The Get ready countdown: a tap and its number each second, the beeps landing on 2 · 1 · go
   // (playRestCountdown's lead), then the clock runs from where it was
   useEffect(() => {
@@ -318,11 +337,7 @@ export const useWarmupTimer = ({
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
         return;
       }
-      setReadyFrom(null);
-      const c = current();
-      if (!c) return commit(null);
-      prevPart.current = null;
-      commit(resumeClock(c, Date.now()));
+      playNow();
     };
     step();
     const id = setInterval(step, 100);
@@ -421,6 +436,7 @@ export const useWarmupTimer = ({
     paused: clock?.pausedAt != null && getReady == null,
     /** The Get ready 3 · 2 · 1 before a resume, or null */
     getReady,
+    skipGetReady,
     /** The section playing (or last played) */
     section,
     phase: clock?.phase ?? null,

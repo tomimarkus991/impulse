@@ -104,7 +104,7 @@ const BigControl = ({
  * exercise's round picture in a ring of the step's time (two halves for a per-side step), ⓘ for
  * its info; the centred name and side; a big countdown with small −5 s / +5 s; ⏮ ❚❚ ⏭; and, in a step's last 15 s, a Next
  * card with the break length. On a break the middle says Rest. Every resume starts with a
- * "Get ready" 3 · 2 · 1. Hardware back does nothing, so a
+ * "Get ready" 3 · 2 · 1, with Skip to start at once. Hardware back does nothing, so a
  * stray swipe can't throw the user out. The done screen stays until Finish workout or Back to list.
  */
 export const WarmupPlayer = ({
@@ -120,6 +120,7 @@ export const WarmupPlayer = ({
   part,
   paused,
   getReady,
+  skipGetReady,
   totalLeft,
   sectionProgress,
   motion,
@@ -431,7 +432,7 @@ export const WarmupPlayer = ({
         <Animated.View
           entering={FadeIn.duration(200).easing(ease)}
           exiting={FadeOut.duration(200).easing(ease)}
-          pointerEvents="none"
+          pointerEvents="box-none"
           className="absolute inset-0 items-center justify-center"
           style={{ backgroundColor: "rgba(0,0,0,0.72)" }}
           accessibilityLiveRegion="assertive"
@@ -456,6 +457,13 @@ export const WarmupPlayer = ({
               </P>
             </Animated.View>
           </View>
+          <RealButton
+            size="pill"
+            variant="neutral"
+            title="Skip"
+            accessibilityLabel="Skip the countdown"
+            onPress={skipGetReady}
+          />
         </Animated.View>
       )}
       {info && (

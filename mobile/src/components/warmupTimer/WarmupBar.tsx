@@ -1,8 +1,9 @@
-import React from "react";
-import { Alert, Pressable, View } from "react-native";
+import React, { useState } from "react";
+import { Pressable, View } from "react-native";
 import Animated, { Easing, FadeIn, FadeOut } from "react-native-reanimated";
 import { Picture } from "../exercises/ExercisePicture";
 import { P } from "../P";
+import { AskSheet } from "../ui/AskSheet";
 import { Icon } from "../ui/Icon";
 import { RealButton } from "../ui/RealButton";
 import { WARMUP_ORANGE } from "../warmups/ReadyWarmupCard";
@@ -38,11 +39,8 @@ export const WarmupBar = ({
   const sub = [inBreak ? "Break" : null, side, `${position} of ${total}`]
     .filter(Boolean)
     .join(" · ");
-  const confirmStop = () =>
-    Alert.alert(`Stop the ${title.toLowerCase()} timer?`, "Sets you've done stay logged.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Stop", style: "destructive", onPress: stop },
-    ]);
+  const [askStop, setAskStop] = useState(false);
+  const confirmStop = () => setAskStop(true);
   const close = (
     <Pressable
       accessibilityRole="button"
@@ -143,6 +141,24 @@ export const WarmupBar = ({
           />
         )}
       </View>
+      {askStop && (
+        <AskSheet
+          title={`Stop the ${title.toLowerCase()} timer?`}
+          body="Sets you've done stay logged."
+          onCancel={() => setAskStop(false)}
+        >
+          <RealButton
+            variant="danger"
+            icon="stop"
+            title="Stop timer"
+            onPress={() => {
+              setAskStop(false);
+              stop();
+            }}
+          />
+          <RealButton variant="neutral" title="Cancel" onPress={() => setAskStop(false)} />
+        </AskSheet>
+      )}
     </Animated.View>
   );
 };

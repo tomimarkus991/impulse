@@ -475,6 +475,8 @@ const Loaded = ({
   const [unlocked, setUnlocked] = useState(false);
   // The change waiting on "This workout is finished": run once the user says Change
   const [askChange, setAskChange] = useState<(() => void) | null>(null);
+  // "Skip the warm-up?" for a locked exercise: its spot warm-up and why it is locked
+  const [askSkip, setAskSkip] = useState<{ actionId: string; body: string } | null>(null);
   // Cards the user opened or closed by hand, against their default (done/skipped = collapsed)
   const [toggled, setToggled] = useState<Set<string>>(new Set());
   const [celebrating, setCelebrating] = useState<Set<string>>(new Set());
@@ -1693,23 +1695,12 @@ const Loaded = ({
     const what = lock.drills.includes(we.id)
       ? `This drill warms up your ${lock.spot}, which is easing back in after pain.`
       : `${we.exercise.name} is easing your ${lock.spot} back in after pain.`;
-    Alert.alert(
-      "Skip the warm-up?",
-      `${what} The drills get it ready; skipping marks the ones left as skipped and opens the ` +
+    setAskSkip({
+      actionId: lock.actionId,
+      body:
+        `${what} The drills get it ready; skipping marks the ones left as skipped and opens the ` +
         "eased exercises.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Skip warm-up",
-          style: "destructive",
-          onPress: () =>
-            guard(() => {
-              skipSpotWarmup(workout.id, lock.actionId);
-              reload();
-            }),
-        },
-      ]
-    );
+    });
   };
   /** A handler that logs a set, asking first while the exercise is locked */
   const whenOpen =
@@ -2648,6 +2639,24 @@ const Loaded = ({
             />
           );
         })()}
+      {askSkip && (
+        <AskSheet title="Skip the warm-up?" body={askSkip.body} onCancel={() => setAskSkip(null)}>
+          <RealButton
+            variant="danger"
+            icon="skip"
+            title="Skip warm-up"
+            onPress={() => {
+              const { actionId } = askSkip;
+              setAskSkip(null);
+              guard(() => {
+                skipSpotWarmup(workout.id, actionId);
+                reload();
+              });
+            }}
+          />
+          <RealButton variant="neutral" title="Cancel" onPress={() => setAskSkip(null)} />
+        </AskSheet>
+      )}
       {askChange && (
         <AskSheet
           title="This workout is finished"

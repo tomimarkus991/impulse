@@ -34,3 +34,12 @@ export const playRestCountdown = async () => {
     console.warn("Failed to play the rest countdown", error);
   }
 };
+
+/** Stops the beeps early, e.g. when the Get ready 3 · 2 · 1 is skipped. */
+export const stopRestCountdown = () => {
+  try {
+    player?.pause();
+  } catch {
+    // Nothing to stop
+  }
+};

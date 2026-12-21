@@ -5,8 +5,8 @@ import { useLiveProgress } from "./useLiveProgress";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-/** The ring's colour by how much is left: blue, then yellow at half, then red near the end */
-const PLENTY = "#2A2B88";
+/** The ring's colour by how much is left: light green, then yellow at half, then red near the end */
+const PLENTY = "#4ADE80";
 const HALF = "#F7B801";
 const LOW = "#A30000";
 const HALF_AT = 0.5;
@@ -20,7 +20,7 @@ export const ringColor = (left: number) => {
 
 /**
  * The ring around the player's picture: the time left, drained from full. It starts as a whole
- * ring and its end draws back to the top as the part runs, blue while more than half is left,
+ * ring and its end draws back to the top as the part runs, light green while more than half is left,
  * yellow after, red near the end. A per-side step runs one ring per side. It moves by itself
  * between the timer's ticks (`at`, `rate`: see useLiveProgress) and fills up again when a step or
  * side starts over.
