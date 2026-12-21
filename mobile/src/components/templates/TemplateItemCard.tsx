@@ -648,6 +648,7 @@ export const TemplateItemCard = ({
   stepHint,
   groupRow = false,
   planningOnly = false,
+  onInfo,
 }: {
   item: SelectTemplateItem;
   exercise: SelectExercise | undefined;
@@ -691,6 +692,8 @@ export const TemplateItemCard = ({
    * routine, the section belongs to the group, and Copy to… and Remove have no routine to act in
    */
   planningOnly?: boolean;
+  /** Opens the library's info page for the exercise: how to do it, mistakes, benefits */
+  onInfo?: () => void;
 }) => {
   const kind = (exercise?.kind ?? "reps") as ExerciseKind;
   const unit =
@@ -854,6 +857,19 @@ export const TemplateItemCard = ({
         </View>
         {open && (
           <View className="gap-4 px-4 pb-4">
+            {onInfo && exercise && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`About ${exercise.name}`}
+                onPress={onInfo}
+                hitSlop={6}
+                className="self-start active:opacity-60"
+              >
+                <P className="text-[15px] text-primary" fontFamily="Rubik-Medium">
+                  About this exercise ›
+                </P>
+              </Pressable>
+            )}
             {!groupRow && !planningOnly && (
               <SlidingTabs
                 tone="primary"

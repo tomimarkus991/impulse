@@ -464,6 +464,17 @@ export const reorderGroupItems = (groupId: string, orderedIds: string[]) =>
     syncGroupTx(tx, groupId);
   });
 
+/** Changes several group rows at once (bulk edit), syncing each group they belong to once. */
+export const updateGroupItems = (patches: { id: string; patch: GroupItemPatch }[]) =>
+  write(tx => {
+    const groups = new Set<string>();
+    for (const { id, patch } of patches) {
+      const groupId = patchItemTx(tx, id, patch);
+      if (groupId) groups.add(groupId);
+    }
+    for (const groupId of groups) syncGroupTx(tx, groupId);
+  });
+
 /** Changes one group row's sets, targets, rest, note, timed, superset letter or exercise. */
 export const updateGroupItem = (groupItemId: string, patch: GroupItemPatch) =>
   write(tx => {

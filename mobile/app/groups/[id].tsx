@@ -3,10 +3,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { KeyboardAvoidingView, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { ExerciseForm } from "../../src/components/exercises/ExerciseForm";
+import { ExerciseInfoSheet } from "../../src/components/workout/ExerciseInfoSheet";
 import { ExercisePicker } from "../../src/components/exercises/ExercisePicker";
 import { AddToRoutinesSheet } from "../../src/components/groups/AddToRoutinesSheet";
 import { NameSheet } from "../../src/components/groups/NameSheet";
 import { P } from "../../src/components/P";
+import { BulkEditSheet } from "../../src/components/templates/BulkEditSheet";
 import { TemplateItemCard } from "../../src/components/templates/TemplateItemCard";
 import { AskSheet } from "../../src/components/ui/AskSheet";
 import { Icon } from "../../src/components/ui/Icon";
@@ -27,6 +29,7 @@ import {
   reorderGroupItems,
   setGroupSection,
   updateGroupItem,
+  updateGroupItems,
 } from "../../src/db/exerciseGroups";
 import { createExercise, loadExercises } from "../../src/db/exercises";
 import { loadPresets } from "../../src/db/presets";
@@ -38,7 +41,9 @@ import type {
   SelectTemplateItem,
 } from "../../src/db/types";
 import { isRestPreset, otherPresets, pinnedPresets, visiblePresets } from "../../src/utils/presets";
+import { bulkPatch, type BulkFields } from "../../src/workout/bulkEdit";
 import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
+import { rowKind } from "../../src/workout/timedRows";
 
 const PURPLE = "#BF5AF2";
 const LABEL = "text-[13px] uppercase tracking-wider text-[#a1a1a6]";
@@ -88,6 +93,8 @@ const planningFieldsOnly = (changes: Partial<SelectTemplateItem>): GroupItemPatc
 const timedExercise = (e: SelectExercise | undefined, timed: boolean) =>
   e && timed ? { ...e, kind: "time" } : e;
 
+const exercisesText = (n: number) => `${n} ${n === 1 ? "exercise" : "exercises"}`;
+
 const routinesText = (n: number) => `${n} ${n === 1 ? "routine" : "routines"}`;
 
 const NO_BANDS = new Map<string, string>();
@@ -110,6 +117,13 @@ export default function GroupScreen() {
   );
   const [toast, setToast] = useState<Toast | null>(null);
   const toastId = useRef(0);
+  // Select mode: tick several rows, then Edit changes them together (as in a routine)
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [bulkEditing, setBulkEditing] = useState(false);
+  const [bulkOpens, setBulkOpens] = useState(0);
+  // The exercise whose info page is open (a card's "About this exercise")
+  const [infoFor, setInfoFor] = useState<SelectExercise | null>(null);
   // The toast rises from the bottom, clear of the header's back button
   const insets = useSafeAreaInsets();
   // Leaves once: a reload after the group is gone and Delete's own back would go back twice
@@ -149,6 +163,29 @@ export default function GroupScreen() {
     [ids[index], ids[index + dir]] = [ids[index + dir], ids[index]];
     reorderGroupItems(group.id, ids);
     reload();
+  };
+
+  const endSelect = () => {
+    setSelecting(false);
+    setSelected([]);
+  };
+  const cardItems = items.map(i => asCardItem(i, group));
+  const selectedCards = cardItems.filter(i => selected.includes(i.id));
+  const kindOf = (item: SelectTemplateItem) =>
+    rowKind(byId.get(item.exerciseId)?.kind ?? "reps", item.timed);
+  const applyBulk = (fields: BulkFields) => {
+    const list = selectedCards;
+    setBulkEditing(false);
+    updateGroupItems(
+      list.map(i => ({ id: i.id, patch: planningFieldsOnly(bulkPatch(i, kindOf(i), fields)) }))
+    );
+    endSelect();
+    reload();
+    setToast({
+      id: toastId.current++,
+      title: `${exercisesText(list.length)} updated`,
+      detail: routines.length ? `In ${routinesText(routines.length)}` : group.name,
+    });
   };
 
   const remove = (itemId: string) => {
@@ -225,9 +262,20 @@ export default function GroupScreen() {
             </Pressable>
           </View>
 
-          <P className={`${LABEL} pt-2`} accessibilityRole="header">
-            Exercises
-          </P>
+          <View className="flex-row items-end justify-between pt-2">
+            <P className={LABEL} accessibilityRole="header">
+              Exercises
+            </P>
+            {items.length >= 2 && (
+              <RealButton
+                variant={selecting ? "primary" : "neutral"}
+                size="pillSm"
+                icon={selecting ? "close" : "select"}
+                title={selecting ? "Cancel" : "Select"}
+                onPress={() => (selecting ? endSelect() : setSelecting(true))}
+              />
+            )}
+          </View>
           {items.length === 0 && (
             <P className="text-[15px] text-[#a1a1a6]">No exercises yet. Add the first one below.</P>
           )}
@@ -236,13 +284,17 @@ export default function GroupScreen() {
             return (
               <View key={item.id} className="gap-2">
                 <TemplateItemCard
-                  item={asCardItem(item, group)}
+                  item={cardItems[i]}
                   exercise={timedExercise(byId.get(item.exerciseId), item.timed)}
-                  selected={false}
-                  selecting={false}
-                  open={open}
+                  selected={selected.includes(item.id)}
+                  selecting={selecting}
+                  open={open && !selecting}
                   onToggleOpen={() => setOpenId(open ? null : item.id)}
-                  onToggleSelect={() => {}}
+                  onToggleSelect={() =>
+                    setSelected(s =>
+                      s.includes(item.id) ? s.filter(x => x !== item.id) : [...s, item.id]
+                    )
+                  }
                   onChange={changes => {
                     const patch = planningFieldsOnly(changes);
                     if (!Object.keys(patch).length) return;
@@ -258,9 +310,13 @@ export default function GroupScreen() {
                   bandNames={NO_BANDS}
                   onAddBands={() => {}}
                   planningOnly
+                  onInfo={() => {
+                    const e = byId.get(item.exerciseId);
+                    if (e) setInfoFor(e);
+                  }}
                 />
                 {/* The card leaves Remove out for group rows; on the group's own page it goes here */}
-                {open && (
+                {open && !selecting && (
                   <View className="flex-row">
                     <RealButton
                       variant="danger"
@@ -344,6 +400,32 @@ export default function GroupScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      {selecting && (
+        <View className="flex-row gap-2 px-5 pt-2 pb-3">
+          <RealButton variant="neutral" icon="close" title="Cancel" onPress={endSelect} />
+          <RealButton
+            className="flex-1"
+            icon="edit"
+            title={selected.length ? `Edit ${exercisesText(selected.length)}` : "Edit"}
+            disabled={selected.length === 0}
+            onPress={() => {
+              setBulkOpens(n => n + 1);
+              setBulkEditing(true);
+            }}
+          />
+        </View>
+      )}
+      <BulkEditSheet
+        visible={bulkEditing}
+        openCount={bulkOpens}
+        items={selectedCards}
+        kindOf={kindOf}
+        nameOf={i => byId.get(i.exerciseId)?.name ?? "Exercise"}
+        kgMaxOf={() => 0}
+        noKg
+        onClose={() => setBulkEditing(false)}
+        onApply={applyBulk}
+      />
 
       <Sheet
         visible={picking}
@@ -468,6 +550,14 @@ export default function GroupScreen() {
         ]}
       />
 
+      {infoFor && (
+        <ExerciseInfoSheet
+          exercise={infoFor}
+          all={exercises}
+          color={PURPLE}
+          onClose={() => setInfoFor(null)}
+        />
+      )}
       {!picking && toastView}
     </SafeAreaView>
   );

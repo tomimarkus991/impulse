@@ -50,6 +50,7 @@ const BulkEditForm = ({
   kgMaxOf,
   onApply,
   pending,
+  noKg = false,
 }: {
   items: SelectTemplateItem[];
   kindOf: (item: SelectTemplateItem) => ExerciseKind;
@@ -58,6 +59,8 @@ const BulkEditForm = ({
   kgMaxOf: (item: SelectTemplateItem) => number;
   onApply: (fields: BulkFields) => void;
   pending: React.MutableRefObject<(() => void) | null>;
+  /** A group plans no kg (kg stays per routine), so its form leaves the Kg section out */
+  noKg?: boolean;
 }) => {
   const kinds = items.map(kindOf);
   const unit = targetUnit(kinds);
@@ -273,34 +276,36 @@ const BulkEditForm = ({
         )}
       </CardSection>
 
-      <CardSection title="Kg">
-        <StepRow
-          label="Change kg by"
-          text={kgText(kgDelta)}
-          empty={kgDelta === 0}
-          // "No change" is a grey placeholder in the smaller Mixed size, so it fits the slot
-          tone={kgDelta ? "touched" : "mixed"}
-          width={92}
-          onStep={dir => {
-            tick();
-            setKgDelta(d => Math.round((d + dir * kgStep) * 100) / 100);
-          }}
-          canLess={kgCount > 0 && kgDelta > -KG_MAX.external}
-          canMore={kgCount > 0 && kgDelta < KG_MAX.external}
-        />
-        <KgStepChips value={kgStep} onChange={setKgStep} />
-        <P className={NOTE}>
-          {kgCount === items.length
-            ? "Changes every set's kg; an exercise without kg starts from 0."
-            : `Changes every set's kg; band-only sets stay as they are: ${kgCount} of ${items.length} change.`}
-        </P>
-        {capNotes.length > 0 && (
-          <P className={NOTE} style={{ color: "#FFD60A" }}>
-            {capNotes.slice(0, 3).join(". ")}
-            {capNotes.length > 3 ? `, and ${capNotes.length - 3} more.` : "."}
+      {!noKg && (
+        <CardSection title="Kg">
+          <StepRow
+            label="Change kg by"
+            text={kgText(kgDelta)}
+            empty={kgDelta === 0}
+            // "No change" is a grey placeholder in the smaller Mixed size, so it fits the slot
+            tone={kgDelta ? "touched" : "mixed"}
+            width={92}
+            onStep={dir => {
+              tick();
+              setKgDelta(d => Math.round((d + dir * kgStep) * 100) / 100);
+            }}
+            canLess={kgCount > 0 && kgDelta > -KG_MAX.external}
+            canMore={kgCount > 0 && kgDelta < KG_MAX.external}
+          />
+          <KgStepChips value={kgStep} onChange={setKgStep} />
+          <P className={NOTE}>
+            {kgCount === items.length
+              ? "Changes every set's kg; an exercise without kg starts from 0."
+              : `Changes every set's kg; band-only sets stay as they are: ${kgCount} of ${items.length} change.`}
           </P>
-        )}
-      </CardSection>
+          {capNotes.length > 0 && (
+            <P className={NOTE} style={{ color: "#FFD60A" }}>
+              {capNotes.slice(0, 3).join(". ")}
+              {capNotes.length > 3 ? `, and ${capNotes.length - 3} more.` : "."}
+            </P>
+          )}
+        </CardSection>
+      )}
 
       <RealButton
         variant="success"
@@ -323,6 +328,7 @@ export const BulkEditSheet = ({
   kgMaxOf,
   onClose,
   onApply,
+  noKg,
 }: {
   visible: boolean;
   /** Bumped on every open, so the form starts over from the selection */
@@ -333,6 +339,8 @@ export const BulkEditSheet = ({
   kgMaxOf: (item: SelectTemplateItem) => number;
   onClose: () => void;
   onApply: (fields: BulkFields) => void;
+  /** Leave out the Kg section (a group's rows) */
+  noKg?: boolean;
 }) => {
   const pending = useRef<(() => void) | null>(null);
   const close = () => {
@@ -351,6 +359,7 @@ export const BulkEditSheet = ({
           kindOf={kindOf}
           nameOf={nameOf}
           kgMaxOf={kgMaxOf}
+          noKg={noKg}
           onApply={fields => {
             pending.current = null;
             onApply(fields);

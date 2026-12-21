@@ -138,8 +138,11 @@ const InfoList = ({
   onTerm: (term: string) => void;
 }) =>
   items.length === 0 ? null : (
-    <View className="gap-1.5">
-      <InfoHeading>{title}</InfoHeading>
+    <View className="gap-2">
+      {/* Bigger than the small caps labels: these are what people open the page to read */}
+      <P className="text-xl" fontFamily="Rubik-SemiBold" accessibilityRole="header">
+        {title}
+      </P>
       <Bullets items={items} numbered={numbered} onTerm={onTerm} />
     </View>
   );
@@ -274,6 +277,8 @@ export const ExerciseDetails = ({
         ))}
       </View>
       <WatchOut items={lists.mistakes} onTerm={setTerm} />
+      <InfoList title="How to do it" items={lists.instructions} numbered onTerm={setTerm} />
+      <InfoList title="Benefits" items={lists.benefits} onTerm={setTerm} />
       {(muscles.primary.length > 0 || areas.length > 0) && (
         <BodyMap selected={muscles.primary} secondary={muscles.secondary} stressed={areas} />
       )}
@@ -307,8 +312,6 @@ export const ExerciseDetails = ({
           </View>
         </View>
       )}
-      <InfoList title="How to do it" items={lists.instructions} numbered onTerm={setTerm} />
-      <InfoList title="Benefits" items={lists.benefits} onTerm={setTerm} />
       <TermSheet
         term={term}
         all={all}

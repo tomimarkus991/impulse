@@ -18,6 +18,7 @@ import {
   setGroupSection,
   updateGroupItem,
   updateGroupItemForRow,
+  updateGroupItems,
   updateRoutineRow,
 } from "../exerciseGroups";
 import { removeExercise } from "../exercises";
@@ -317,6 +318,21 @@ describe("editing a group", () => {
       });
     // The plain rows keep their own values
     expect(routine(PUSH).find(r => r.id === "p-curl")).toMatchObject({ sets: 3, position: 4 });
+  });
+
+  it("bulk-edits several rows at once and every routine gets them", () => {
+    const groupId = physioInTwo();
+    const [glide, clam] = groupItems(groupId);
+    updateGroupItems([
+      { id: glide.id, patch: { sets: 2, restSec: 30 } },
+      { id: clam.id, patch: { sets: 2, restSec: 30 } },
+    ]);
+    for (const presetId of [PUSH, PULL])
+      for (const exerciseId of ["glide", "clam"])
+        expect(routine(presetId).find(r => r.exerciseId === exerciseId)).toMatchObject({
+          sets: 2,
+          restSec: 30,
+        });
   });
 
   it("keeps kg and bands on rows through a reorder; a new row starts with none", () => {

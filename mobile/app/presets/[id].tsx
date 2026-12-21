@@ -19,6 +19,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { ExerciseForm } from "../../src/components/exercises/ExerciseForm";
+import { ExerciseInfoSheet } from "../../src/components/workout/ExerciseInfoSheet";
 import { ExercisePicker } from "../../src/components/exercises/ExercisePicker";
 import { P } from "../../src/components/P";
 import { HERO_BAR, PresetHero, useHeroCollapse } from "../../src/components/presets/PresetHero";
@@ -275,6 +276,8 @@ export default function TemplateEditorScreen() {
   const [naming, setNaming] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
   const toastId = useRef(0);
+  // The exercise whose info page is open (a card's "About this exercise")
+  const [infoFor, setInfoFor] = useState<SelectExercise | null>(null);
   // The id of the toast whose Undo still applies; any other edit ends it (see dismissUndo)
   const undoToast = useRef<number | null>(null);
   /** Any edit after a bulk change: Undo would put old rows back over it, so the toast goes. */
@@ -1178,6 +1181,10 @@ export default function TemplateEditorScreen() {
           prep={isPrepBefore(items, item.id)}
           targetHint={targetHintFor(item)}
           stepHint={stepHintFor(item)}
+          onInfo={() => {
+            const e = byId.get(item.exerciseId);
+            if (e) setInfoFor(e);
+          }}
         />
       </ReanimatedSwipeable>
     </Animated.View>
@@ -1793,6 +1800,14 @@ export default function TemplateEditorScreen() {
       />
 
       {/* While the picker is open the toast goes inside its sheet, or the sheet would cover it */}
+      {infoFor && (
+        <ExerciseInfoSheet
+          exercise={infoFor}
+          all={exercises}
+          color={preset?.color ?? "#0A84FF"}
+          onClose={() => setInfoFor(null)}
+        />
+      )}
       {!picking && toastView}
     </SafeAreaView>
   );
