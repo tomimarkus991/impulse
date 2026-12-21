@@ -31,6 +31,7 @@ import {
   AddExerciseRow,
   CardHandlers,
   ExerciseCard,
+  WarmupAddRow,
   type TargetLine,
 } from "../../src/components/workout/ExerciseCard";
 import {
@@ -195,6 +196,8 @@ import {
   routineRowFor,
   stepNotYet,
 } from "../../src/db/stepSuggestions";
+import { loadRoutineGroups } from "../../src/db/exerciseGroups";
+import { groupRuns } from "../../src/workout/groupRuns";
 import { stepReason, stepTarget } from "../../src/workout/stepText";
 import { startRowsFor } from "../../src/workout/startRows";
 import {
@@ -368,6 +371,8 @@ const Loaded = ({
   const [editing, setEditing] = useState<Editing | null>(null);
   const [addingBands, setAddingBands] = useState(false);
   const [picking, setPicking] = useState(false);
+  /** The section the picker adds to: Main, or Warm-up from its own + Exercise */
+  const pickSection = useRef<"main" | "warmup">("main");
   // How many sets each exercise added from the picker plans; kept for the visit
   const [setsEach, setSetsEach] = useState(3);
   // "Swap exercise": the card some sets are swapped on, and the exercise picked for them
@@ -588,6 +593,24 @@ const Loaded = ({
     }
     setSeenByWe(out);
     // Once per set of cards (an added or moved card), not with each confirmed set
+  }, [cardKeys, workout.presetId]);
+
+  // Each card's exercise group (spec 20), from its routine row: workout rows don't keep it. A card
+  // added today is in none, even when the routine's group has its exercise
+  const groupByWe = useMemo(() => {
+    const presetId = workout.presetId;
+    const out = new Map<string, { id: string; name: string }>();
+    if (presetId == null) return out;
+    const names = loadRoutineGroups(presetId);
+    if (names.size)
+      for (const we of detail.exercises) {
+        if (we.status === "added") continue;
+        const row = routineRowFor({ presetId, exerciseId: we.exerciseId, section: we.section });
+        const name = row?.groupId && names.get(row.groupId)?.name;
+        if (name) out.set(we.id, { id: row.groupId!, name });
+      }
+    return out;
+    // Once per set of cards, as above
   }, [cardKeys, workout.presetId]);
 
   // On focus: bands or exercises may have changed on another screen
@@ -1172,6 +1195,7 @@ const Loaded = ({
   }, [swapping?.we.exerciseId, exercises]);
 
   const cards = useMemo(() => toCards(sortLayout(detail.exercises)), [detail.exercises]);
+  const groupByCard = useMemo(() => groupRuns(cards, id => groupByWe.get(id)), [cards, groupByWe]);
   const states = new Map(cards.map(c => [c[0].id, cardState(c)]));
   const progress = workoutProgress(detail.exercises);
 
@@ -2000,17 +2024,22 @@ const Loaded = ({
       />
     );
 
-  /** A picked (or just created) exercise goes to the end of Main, with "Sets for each" sets */
+  /**
+   * A picked (or just created) exercise goes to the end of Main, or of Warm-up when its own
+   * + Exercise opened the picker, with "Sets for each" sets
+   */
   const addPicked = async (
     e: Pick<SelectExercise, "id" | "kind" | "name">,
     preset?: Parameters<typeof addSessionExercise>[4]
   ) => {
+    const section = pickSection.current;
     await addSessionExercise(
       workout.id,
       { id: e.id, kind: e.kind as ExerciseKind },
-      Math.max(-1, ...detail.exercises.filter(x => x.section === "main").map(x => x.position)) + 1,
+      Math.max(-1, ...detail.exercises.filter(x => x.section === section).map(x => x.position)) + 1,
       setsEach,
-      preset
+      preset,
+      section
     );
     reload();
     addedNames.current.push(e.name);
@@ -2199,7 +2228,7 @@ const Loaded = ({
                 />
               </View>
             )}
-            {cards.map(members => {
+            {cards.map((members, cardIndex) => {
               const id = members[0].id;
               const state = states.get(id) ?? "open";
               const header = members[0].section !== lastSection ? members[0].section : null;
@@ -2306,6 +2335,7 @@ const Loaded = ({
                     onToggle={() => toggle(id)}
                     freshId={freshId}
                     activityClock={activityClock}
+                    exerciseGroup={groupByCard.get(id)}
                     onCelebrated={() =>
                       setCelebrating(c => {
                         const next = new Set(c);
@@ -2314,11 +2344,33 @@ const Loaded = ({
                       })
                     }
                   />
+                  {editable &&
+                    members[0].section === "warmup" &&
+                    cards[cardIndex + 1]?.[0].section !== "warmup" && (
+                      <WarmupAddRow
+                        onExercise={() =>
+                          guard(() => {
+                            pickSection.current = "warmup";
+                            setPicking(true);
+                          })
+                        }
+                        onReady={() => setReadySheet(true)}
+                      />
+                    )}
                 </Animated.View>
               );
             })}
             <Animated.View layout={GLIDE}>
-              {editable && <AddExerciseRow onPress={() => guard(() => setPicking(true))} />}
+              {editable && (
+                <AddExerciseRow
+                  onPress={() =>
+                    guard(() => {
+                      pickSection.current = "main";
+                      setPicking(true);
+                    })
+                  }
+                />
+              )}
             </Animated.View>
 
             <Animated.View layout={GLIDE} className="mt-6">

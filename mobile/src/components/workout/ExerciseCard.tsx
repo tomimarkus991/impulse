@@ -34,9 +34,10 @@ const SWIPE = {
 import type { ExerciseKind, LoadStyle, SelectEquipment } from "../../db/types";
 import type { SessionExercise } from "../../db/workoutSession";
 import { toDraft } from "../../db/workoutSession";
-import { formatSet, splitLeadingReps, splitSideReps } from "../../workout/formatSet";
+import { formatSet, splitLeadingReps, splitSideReps, splitSideTime } from "../../workout/formatSet";
 import { formatSeconds, formatTarget } from "../../workout/formatTarget";
 import { goalBar, goalText } from "../../workout/goalBar";
+import type { CardGroup } from "../../workout/groupRuns";
 import { skipLabel, type SkipLabel } from "../../workout/pain";
 import {
   EMPTY_TAGS,
@@ -509,6 +510,8 @@ const SetRow = ({
   const reps = kind === "reps" ? splitLeadingReps(text) : null;
   // A per-side set ("15L 12R · 6.5 kg") colours each side's count on its own
   const sideReps = kind === "reps" && !reps ? splitSideReps(text) : null;
+  // A per-side time ("2 min each side", "L 30 s · R 45 s") greys its side words, like "reps"
+  const sideTime = !reps && !sideReps ? splitSideTime(text) : null;
   const warmupRow = row.label === "W";
 
   // A logged work set against the same set number last time
@@ -686,6 +689,24 @@ const SetRow = ({
                   </P>
                   <KgText text={sideReps[2]} trend={loadTrend} />
                 </>
+              ) : sideTime ? (
+                sideTime.map((p, i) =>
+                  p.dim ? (
+                    <P key={i} className="text-[13px] text-[#8e8e93]">
+                      {p.text}
+                    </P>
+                  ) : i === sideTime.length - 1 ? (
+                    <KgText key={i} text={p.text} trend={loadTrend} />
+                  ) : (
+                    <P
+                      key={i}
+                      style={greenNumber ? { color: GREEN } : undefined}
+                      fontFamily="Arimo-Bold"
+                    >
+                      {p.text}
+                    </P>
+                  )
+                )
               ) : greenNumber ? (
                 <P style={{ color: GREEN }} fontFamily="Arimo-Bold">
                   {text}
@@ -1485,6 +1506,7 @@ export const ExerciseCard = ({
   freshId = null,
   warmupByExercise,
   activityClock = null,
+  exerciseGroup,
 }: {
   members: SessionExercise[];
   state: CardState;
@@ -1524,6 +1546,8 @@ export const ExerciseCard = ({
   freshId?: string | null;
   /** The running activity clock, whichever card it belongs to */
   activityClock?: ActivityClock | null;
+  /** The exercise group frame this card sits in (spec 20); none for a card outside a group */
+  exerciseGroup?: CardGroup;
 }) => {
   /** The row − Set is sliding out, as "memberId:rowIndex" */
   const [leaving, setLeaving] = useState<string | null>(null);
@@ -1619,257 +1643,323 @@ export const ExerciseCard = ({
   };
 
   return (
-    <View className="flex-row">
-      <Gutter state={state} color={color} celebrate={celebrate} onCelebrated={onCelebrated} />
-      <Animated.View layout={CARD_GLIDE} className="flex-1 pb-3 pl-1">
-        {collapsed ? (
-          // Each state fades in while the list glides to the new height (see the workout screen)
-          <Animated.View
-            key="collapsed"
-            entering={FadeIn.duration(300).delay(120)}
-            exiting={FadeOut.duration(180)}
-          >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityHint="Opens the exercise"
-              onPress={onToggle}
-              className="flex-row items-center gap-2 px-4 h-12 rounded-[18px] bg-[#222221]"
+    <View>
+      {exerciseGroup?.first && (
+        <GroupFrameTop name={exerciseGroup.name} count={exerciseGroup.count} />
+      )}
+      <View className="flex-row">
+        <Gutter state={state} color={color} celebrate={celebrate} onCelebrated={onCelebrated} />
+        <Animated.View
+          layout={CARD_GLIDE}
+          className={exerciseGroup ? "flex-1 ml-1" : "flex-1 pb-3 pl-1"}
+          style={exerciseGroup && groupFrameSide(exerciseGroup.last)}
+        >
+          {collapsed ? (
+            // Each state fades in while the list glides to the new height (see the workout screen)
+            <Animated.View
+              key="collapsed"
+              entering={FadeIn.duration(300).delay(120)}
+              exiting={FadeOut.duration(180)}
             >
-              <P
-                className={state === "skipped" ? "flex-1 text-[#8e8e93]" : "flex-1 text-[16px]"}
-                fontFamily="Rubik-Medium"
-                numberOfLines={1}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityHint="Opens the exercise"
+                onPress={onToggle}
+                className="flex-row items-center gap-2 px-4 h-12 rounded-[18px] bg-[#222221]"
               >
-                {summaryLine(
-                  members.map(m => ({
-                    name: m.exercise.name,
-                    kind: m.exercise.kind as ExerciseKind,
-                    status: m.status,
-                    sets: m.sets.map(s => ({ ...toDraft(s), skipped: s.skipped })),
-                    skip: skipLabel(m.skipPain)?.text,
-                  }))
-                )}
-              </P>
-              {/* A guardrail's skip can be undone without opening the card (the line gets cut short) */}
-              {editable && guardSkipped && (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Undo skipping ${guardSkipped.exercise.name}`}
-                  onPress={() => handlers.onUndoGuardrail(guardSkipped)}
-                  hitSlop={8}
+                <P
+                  className={state === "skipped" ? "flex-1 text-[#8e8e93]" : "flex-1 text-[16px]"}
+                  fontFamily="Rubik-Medium"
+                  numberOfLines={1}
                 >
-                  <P className="text-sm text-primary" fontFamily="Rubik-Medium">
-                    Undo
-                  </P>
-                </Pressable>
+                  {summaryLine(
+                    members.map(m => ({
+                      name: m.exercise.name,
+                      kind: m.exercise.kind as ExerciseKind,
+                      status: m.status,
+                      sets: m.sets.map(s => ({ ...toDraft(s), skipped: s.skipped })),
+                      skip: skipLabel(m.skipPain)?.text,
+                    }))
+                  )}
+                </P>
+                {/* A guardrail's skip can be undone without opening the card (the line gets cut short) */}
+                {editable && guardSkipped && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Undo skipping ${guardSkipped.exercise.name}`}
+                    onPress={() => handlers.onUndoGuardrail(guardSkipped)}
+                    hitSlop={8}
+                  >
+                    <P className="text-sm text-primary" fontFamily="Rubik-Medium">
+                      Undo
+                    </P>
+                  </Pressable>
+                )}
+                <Icon name="chevron-down" size={18} color="#8e8e93" />
+              </Pressable>
+            </Animated.View>
+          ) : (
+            <Animated.View
+              key="open"
+              entering={FadeIn.duration(300).delay(120)}
+              exiting={FadeOut.duration(180)}
+              layout={CARD_GLIDE}
+              onLayout={e => (cardHeight.current = e.nativeEvent.layout.height)}
+              className="gap-3 p-4 rounded-[18px] bg-[#222221]"
+              style={[
+                cardLift,
+                hold != null && { minHeight: hold },
+                // A running activity's card is outlined in green
+                clock && { borderWidth: 2, borderColor: ACTIVITY_GREEN, padding: 14 },
+              ]}
+            >
+              {members.map((we, i) => {
+                const box =
+                  editable && we.status !== "skipped" ? warmupByExercise.get(we.id) : null;
+                return (
+                  <React.Fragment key={we.id}>
+                    <MemberHeader
+                      we={we}
+                      tag={tagOf(we)}
+                      editable={editable}
+                      h={handlers}
+                      bump={bumpByExercise.get(we.id)}
+                      step={stepByExercise?.get(we.id)}
+                      guard={guardLineByExercise.get(we.id)}
+                      lock={lockLineByExercise?.get(we.id)}
+                      target={editable ? targetLineByExercise.get(we.id) : undefined}
+                      onCollapse={state !== "open" && i === 0 ? onToggle : undefined}
+                      activity={!!activity}
+                      going={!clock ? false : clock.pausedAt != null ? "paused" : true}
+                    />
+                    {box && <WarmupBoxView we={we} box={box} bandNames={bandNames} h={handlers} />}
+                  </React.Fragment>
+                );
+              })}
+              {activity && activity.status !== "skipped" && (
+                <ActivityPanel
+                  we={activity}
+                  clock={clock}
+                  editable={editable}
+                  onStart={startedAt => handlers.onActivityStart(activity, startedAt)}
+                  onPause={() => handlers.onActivityPause(activity)}
+                  onResume={() => handlers.onActivityResume(activity)}
+                  onEnd={() => handlers.onActivityEnd(activity)}
+                  onEdit={(setId, draft) => handlers.onOpenRow(activity, { setId, draft })}
+                />
               )}
-              <Icon name="chevron-down" size={18} color="#8e8e93" />
-            </Pressable>
-          </Animated.View>
-        ) : (
-          <Animated.View
-            key="open"
-            entering={FadeIn.duration(300).delay(120)}
-            exiting={FadeOut.duration(180)}
-            layout={CARD_GLIDE}
-            onLayout={e => (cardHeight.current = e.nativeEvent.layout.height)}
-            className="gap-3 p-4 rounded-[18px] bg-[#222221]"
-            style={[
-              cardLift,
-              hold != null && { minHeight: hold },
-              // A running activity's card is outlined in green
-              clock && { borderWidth: 2, borderColor: ACTIVITY_GREEN, padding: 14 },
-            ]}
-          >
-            {members.map((we, i) => {
-              const box = editable && we.status !== "skipped" ? warmupByExercise.get(we.id) : null;
-              return (
-                <React.Fragment key={we.id}>
-                  <MemberHeader
-                    we={we}
-                    tag={tagOf(we)}
-                    editable={editable}
-                    h={handlers}
-                    bump={bumpByExercise.get(we.id)}
-                    step={stepByExercise?.get(we.id)}
-                    guard={guardLineByExercise.get(we.id)}
-                    lock={lockLineByExercise?.get(we.id)}
-                    target={editable ? targetLineByExercise.get(we.id) : undefined}
-                    onCollapse={state !== "open" && i === 0 ? onToggle : undefined}
-                    activity={!!activity}
-                    going={!clock ? false : clock.pausedAt != null ? "paused" : true}
-                  />
-                  {box && <WarmupBoxView we={we} box={box} bandNames={bandNames} h={handlers} />}
-                </React.Fragment>
-              );
-            })}
-            {activity && activity.status !== "skipped" && (
-              <ActivityPanel
-                we={activity}
-                clock={clock}
-                editable={editable}
-                onStart={startedAt => handlers.onActivityStart(activity, startedAt)}
-                onPause={() => handlers.onActivityPause(activity)}
-                onResume={() => handlers.onActivityResume(activity)}
-                onEnd={() => handlers.onActivityEnd(activity)}
-                onEdit={(setId, draft) => handlers.onOpenRow(activity, { setId, draft })}
-              />
-            )}
-            {/* Rows already there when the card opens or closes don't animate; added and removed ones do */}
-            {!activity && (
-              <LayoutAnimationConfig skipEntering skipExiting>
-                <View className="gap-1.5">
-                  {order
-                    ? roundGroups.map(({ round, rows }, i) => {
-                        const open = isRoundOpen(rounds, round);
-                        return (
-                          // Each round glides into place while one above opens or folds
-                          <Animated.View
-                            key={`round-${round}`}
-                            layout={CARD_GLIDE}
-                            className="gap-1.5"
-                          >
-                            {/* A round whose only row is leaving takes its heading along */}
-                            <RowMotion
-                              fresh={false}
-                              leaving={rows.every(o => leaving === keyOf(o.memberId, o.row))}
+              {/* Rows already there when the card opens or closes don't animate; added and removed ones do */}
+              {!activity && (
+                <LayoutAnimationConfig skipEntering skipExiting>
+                  <View className="gap-1.5">
+                    {order
+                      ? roundGroups.map(({ round, rows }, i) => {
+                          const open = isRoundOpen(rounds, round);
+                          return (
+                            // Each round glides into place while one above opens or folds
+                            <Animated.View
+                              key={`round-${round}`}
+                              layout={CARD_GLIDE}
+                              className="gap-1.5"
                             >
-                              <RoundHeader
-                                round={round + 1}
-                                first={i === 0}
-                                done={rows.every(o => {
-                                  const m = members.find(x => x.id === o.memberId)!;
-                                  return m.status === "skipped" || o.row < m.sets.length;
-                                })}
-                                current={round === currentRound}
-                                open={open}
-                                onToggle={() => setRoundsState(toggleRound(rounds, round))}
-                              />
-                            </RowMotion>
-                            {open && (
-                              <Animated.View
-                                entering={ROUND_IN}
-                                exiting={ROUND_OUT}
-                                className="gap-1.5"
+                              {/* A round whose only row is leaving takes its heading along */}
+                              <RowMotion
+                                fresh={false}
+                                leaving={rows.every(o => leaving === keyOf(o.memberId, o.row))}
                               >
-                                {rows.map(r => {
-                                  const we = members.find(m => m.id === r.memberId)!;
-                                  const row = rowsCache.get(we.id)![r.row];
-                                  return (
-                                    <RowMotion
-                                      key={`${r.memberId}-${r.row}`}
-                                      fresh={isFresh(we, row)}
-                                      leaving={isLeaving(we, row)}
-                                    >
-                                      <SetRow
-                                        we={we}
-                                        row={row}
-                                        ghost={ghostFor(we, row)}
-                                        target={targetFor(we, row)}
-                                        lastWork={lastByExercise.get(we.id) ?? []}
-                                        lastRests={lastRestsByExercise.get(we.id) ?? []}
-                                        tag={r.tag}
-                                        name={we.exercise.name}
-                                        outlined={editable && next === r}
-                                        color={color}
-                                        bandNames={bandNames}
-                                        bandsById={bandsById}
-                                        exerciseNames={exerciseNames}
-                                        editable={editable && we.status !== "skipped"}
-                                        bumped={bumpedFor(we, row)}
-                                        h={handlers}
-                                      />
-                                    </RowMotion>
-                                  );
-                                })}
-                              </Animated.View>
-                            )}
-                          </Animated.View>
-                        );
-                      })
-                    : rowsCache.get(members[0].id)!.map(row => (
-                        <RowMotion
-                          key={row.index}
-                          fresh={isFresh(members[0], row)}
-                          leaving={isLeaving(members[0], row)}
-                        >
-                          <SetRow
-                            we={members[0]}
-                            row={row}
-                            ghost={ghostFor(members[0], row)}
-                            target={targetFor(members[0], row)}
-                            lastWork={lastByExercise.get(members[0].id) ?? []}
-                            lastRests={lastRestsByExercise.get(members[0].id) ?? []}
-                            outlined={false}
-                            color={color}
-                            bandNames={bandNames}
-                            bandsById={bandsById}
-                            exerciseNames={exerciseNames}
-                            editable={editable && members[0].status !== "skipped"}
-                            bumped={bumpedFor(members[0], row)}
-                            h={handlers}
-                          />
-                        </RowMotion>
-                      ))}
-                </View>
-              </LayoutAnimationConfig>
-            )}
-            {editable && group && (
-              <View className="flex-row flex-wrap gap-1.5">
-                {members
-                  .filter(m => m.status !== "skipped")
-                  .map(m => {
-                    const ghostCount = ghostsOf(m).length;
-                    return (
-                      <SupersetSetTile
-                        key={m.id}
-                        we={m}
-                        tag={tagOf(m)!}
-                        removable={
-                          ghostCount > 1 && (rowsCache.get(m.id) ?? []).some(r => !r.confirmed)
-                        }
-                        onAdd={() => handlers.onAddSet(m)}
-                        onRemove={() => removeSet(m, ghostCount - 1)}
-                      />
-                    );
-                  })}
-              </View>
-            )}
-            {editable && !group && !activity && (
-              <View className="flex-row items-start gap-4">
-                {members
-                  .filter(m => m.status !== "skipped")
-                  .map(m => {
-                    const ghostCount = ghostsOf(m).length;
-                    // Only with an unlogged set to take off, and never the last planned one
-                    const removable =
-                      ghostCount > 1 && (rowsCache.get(m.id) ?? []).some(r => !r.confirmed);
-                    return (
-                      <React.Fragment key={m.id}>
-                        <AddSetLink we={m} h={handlers} />
-                        {removable && (
-                          <RemoveSetLink we={m} onRemove={() => removeSet(m, ghostCount - 1)} />
-                        )}
-                        {m.timed && (
-                          <>
-                            <View className="flex-1" />
-                            <TimeStepper
-                              name={m.exercise.name}
-                              onShift={delta => handlers.onShiftSeconds(m, delta)}
+                                <RoundHeader
+                                  round={round + 1}
+                                  first={i === 0}
+                                  done={rows.every(o => {
+                                    const m = members.find(x => x.id === o.memberId)!;
+                                    return m.status === "skipped" || o.row < m.sets.length;
+                                  })}
+                                  current={round === currentRound}
+                                  open={open}
+                                  onToggle={() => setRoundsState(toggleRound(rounds, round))}
+                                />
+                              </RowMotion>
+                              {open && (
+                                <Animated.View
+                                  entering={ROUND_IN}
+                                  exiting={ROUND_OUT}
+                                  className="gap-1.5"
+                                >
+                                  {rows.map(r => {
+                                    const we = members.find(m => m.id === r.memberId)!;
+                                    const row = rowsCache.get(we.id)![r.row];
+                                    return (
+                                      <RowMotion
+                                        key={`${r.memberId}-${r.row}`}
+                                        fresh={isFresh(we, row)}
+                                        leaving={isLeaving(we, row)}
+                                      >
+                                        <SetRow
+                                          we={we}
+                                          row={row}
+                                          ghost={ghostFor(we, row)}
+                                          target={targetFor(we, row)}
+                                          lastWork={lastByExercise.get(we.id) ?? []}
+                                          lastRests={lastRestsByExercise.get(we.id) ?? []}
+                                          tag={r.tag}
+                                          name={we.exercise.name}
+                                          outlined={editable && next === r}
+                                          color={color}
+                                          bandNames={bandNames}
+                                          bandsById={bandsById}
+                                          exerciseNames={exerciseNames}
+                                          editable={editable && we.status !== "skipped"}
+                                          bumped={bumpedFor(we, row)}
+                                          h={handlers}
+                                        />
+                                      </RowMotion>
+                                    );
+                                  })}
+                                </Animated.View>
+                              )}
+                            </Animated.View>
+                          );
+                        })
+                      : rowsCache.get(members[0].id)!.map(row => (
+                          <RowMotion
+                            key={row.index}
+                            fresh={isFresh(members[0], row)}
+                            leaving={isLeaving(members[0], row)}
+                          >
+                            <SetRow
+                              we={members[0]}
+                              row={row}
+                              ghost={ghostFor(members[0], row)}
+                              target={targetFor(members[0], row)}
+                              lastWork={lastByExercise.get(members[0].id) ?? []}
+                              lastRests={lastRestsByExercise.get(members[0].id) ?? []}
+                              outlined={false}
+                              color={color}
+                              bandNames={bandNames}
+                              bandsById={bandsById}
+                              exerciseNames={exerciseNames}
+                              editable={editable && members[0].status !== "skipped"}
+                              bumped={bumpedFor(members[0], row)}
+                              h={handlers}
                             />
-                          </>
-                        )}
-                      </React.Fragment>
-                    );
-                  })}
-              </View>
-            )}
-          </Animated.View>
-        )}
-      </Animated.View>
+                          </RowMotion>
+                        ))}
+                  </View>
+                </LayoutAnimationConfig>
+              )}
+              {editable && group && (
+                <View className="flex-row flex-wrap gap-1.5">
+                  {members
+                    .filter(m => m.status !== "skipped")
+                    .map(m => {
+                      const ghostCount = ghostsOf(m).length;
+                      return (
+                        <SupersetSetTile
+                          key={m.id}
+                          we={m}
+                          tag={tagOf(m)!}
+                          removable={
+                            ghostCount > 1 && (rowsCache.get(m.id) ?? []).some(r => !r.confirmed)
+                          }
+                          onAdd={() => handlers.onAddSet(m)}
+                          onRemove={() => removeSet(m, ghostCount - 1)}
+                        />
+                      );
+                    })}
+                </View>
+              )}
+              {editable && !group && !activity && (
+                <View className="flex-row items-start gap-4">
+                  {members
+                    .filter(m => m.status !== "skipped")
+                    .map(m => {
+                      const ghostCount = ghostsOf(m).length;
+                      // Only with an unlogged set to take off, and never the last planned one
+                      const removable =
+                        ghostCount > 1 && (rowsCache.get(m.id) ?? []).some(r => !r.confirmed);
+                      return (
+                        <React.Fragment key={m.id}>
+                          <AddSetLink we={m} h={handlers} />
+                          {removable && (
+                            <RemoveSetLink we={m} onRemove={() => removeSet(m, ghostCount - 1)} />
+                          )}
+                          {m.timed && (
+                            <>
+                              <View className="flex-1" />
+                              <TimeStepper
+                                name={m.exercise.name}
+                                onShift={delta => handlers.onShiftSeconds(m, delta)}
+                              />
+                            </>
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
+                </View>
+              )}
+            </Animated.View>
+          )}
+        </Animated.View>
+      </View>
     </View>
   );
 };
+
+const GROUP_BORDER = "rgba(191,90,242,0.45)";
+const GROUP_TINT = "rgba(191,90,242,0.07)";
+
+/** A group frame's sides around one card; the frame's last card closes it below */
+const groupFrameSide = (last: boolean) => ({
+  backgroundColor: GROUP_TINT,
+  borderColor: GROUP_BORDER,
+  borderLeftWidth: 1.5,
+  borderRightWidth: 1.5,
+  borderBottomWidth: last ? 1.5 : 0,
+  borderBottomLeftRadius: last ? 22 : 0,
+  borderBottomRightRadius: last ? 22 : 0,
+  paddingHorizontal: 6,
+  paddingBottom: last ? 6 : 12,
+  marginBottom: last ? 12 : 0,
+});
+
+/**
+ * The top of an exercise group's frame (spec 20), above its first card: the routine editor's
+ * purple frame (templates/GroupBlock) with only the name, since a workout doesn't edit groups.
+ * The timeline runs on past it in the gutter.
+ */
+const GroupFrameTop = ({ name, count }: { name: string; count: number }) => (
+  <View className="flex-row">
+    <View style={{ width: GUTTER }}>
+      <View
+        className="absolute bottom-0 top-0 bg-[#3a3a39]"
+        style={{ left: GUTTER / 2 - 1, width: 2 }}
+      />
+    </View>
+    <View
+      className="flex-1 flex-row items-center gap-2 ml-1"
+      style={{
+        backgroundColor: GROUP_TINT,
+        borderColor: GROUP_BORDER,
+        borderTopWidth: 1.5,
+        borderLeftWidth: 1.5,
+        borderRightWidth: 1.5,
+        borderTopLeftRadius: 22,
+        borderTopRightRadius: 22,
+        paddingHorizontal: 12,
+        paddingTop: 10,
+        paddingBottom: 8,
+      }}
+    >
+      <Icon name="group" size={18} />
+      <P className="flex-1 text-[13px] text-[#a1a1a6]" numberOfLines={1}>
+        <P className="text-[15px] text-white" fontFamily="Rubik-SemiBold">
+          {name}
+        </P>
+        {` · ${count} ${count === 1 ? "exercise" : "exercises"}`}
+      </P>
+    </View>
+  </View>
+);
 
 /** The dashed "+ Exercise" row at the end of the timeline. */
 export const AddExerciseRow = ({ onPress }: { onPress: () => void }) => (
@@ -1890,5 +1980,53 @@ export const AddExerciseRow = ({ onPress }: { onPress: () => void }) => (
         Exercise
       </P>
     </Pressable>
+  </View>
+);
+
+/** A small dashed key for the Warm-up's add row */
+const WarmupAddKey = ({
+  title,
+  label,
+  onPress,
+}: {
+  title: string;
+  label: string;
+  onPress: () => void;
+}) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel={label}
+    onPress={onPress}
+    className="flex-row items-center gap-1.5 px-3 h-9 rounded-[14px] border-[1.5px] border-dashed border-[#48484a]"
+  >
+    <Icon name="add" size={16} color="#FF9F0A" />
+    <P className="text-[14px] text-[#d1d1d6]" fontFamily="Rubik-Medium">
+      {title}
+    </P>
+  </Pressable>
+);
+
+/**
+ * The end of the Warm-up section: + Exercise (the picker, into Warm-up) and + Ready warm-ups
+ * (their sheet), there however full the Warm-up is.
+ */
+export const WarmupAddRow = ({
+  onExercise,
+  onReady,
+}: {
+  onExercise: () => void;
+  onReady: () => void;
+}) => (
+  <View className="flex-row pb-3">
+    <View style={{ width: GUTTER }}>
+      <View
+        className="absolute bottom-0 top-0 bg-[#3a3a39]"
+        style={{ left: GUTTER / 2 - 1, width: 2 }}
+      />
+    </View>
+    <View className="flex-row flex-wrap flex-1 gap-2 ml-1">
+      <WarmupAddKey title="Exercise" label="Add an exercise to the warm-up" onPress={onExercise} />
+      <WarmupAddKey title="Ready warm-ups" label="Add a ready warm-up" onPress={onReady} />
+    </View>
   </View>
 );

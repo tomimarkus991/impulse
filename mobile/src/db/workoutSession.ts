@@ -645,21 +645,23 @@ export const deleteSet = (setId: string) => {
 /**
  * `plannedSets` 0 plans as many sets as last time. A rep exercise starts at 8–12 reps.
  * `preset`, from a search like "banded pull up": `bands` (equipment ids) on every set, and
- * `styles` on every planned row, so ✓ saves the sets with those style tags.
+ * `styles` on every planned row, so ✓ saves the sets with those style tags. `section` is Main
+ * unless the Warm-up's own + Exercise added it.
  */
 export const addSessionExercise = async (
   workoutId: string,
   exercise: { id: string; kind: ExerciseKind },
   position: number,
   plannedSets = 0,
-  preset: { bands?: string[]; styles?: StyleTag[] } = {}
+  preset: { bands?: string[]; styles?: StyleTag[] } = {},
+  section: "main" | "warmup" = "main"
 ) => {
   await db.insert(workoutExercisesTable).values({
     id: newId(),
     workoutId,
     exerciseId: exercise.id,
     position,
-    section: "main",
+    section,
     supersetGroup: null,
     plannedSets,
     ...startTarget(exercise.kind),
