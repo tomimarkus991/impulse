@@ -80,7 +80,7 @@ export const formatTarget = (
       : `${sets} × ${range}${unit}${side}`
     : sets === 1 && kind === "distance"
       ? "1 run"
-      : `${sets} sets`;
+      : `${sets} ${sets === 1 ? "set" : "sets"}`;
   const kgText = load ? formatLoads(load.kg, load.perSet ?? null) : null;
   const kg = kgText ? ` · ${load!.style === "bodyweight" ? "+" : ""}${kgText} kg` : "";
   const bandText = load?.bandNames ? formatBands(load.bands ?? null, load.bandNames) : null;

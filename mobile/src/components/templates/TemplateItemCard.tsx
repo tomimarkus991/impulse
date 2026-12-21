@@ -12,6 +12,7 @@ import type {
 } from "../../db/types";
 import Animated from "react-native-reanimated";
 import { exerciseInfo } from "../../db/exerciseInfo";
+import { plansLoad } from "../../workout/addSetup";
 import { formatTarget, MAX_TARGET } from "../../workout/formatTarget";
 import { SECTION_LABEL } from "../../workout/labels";
 import { KG_STEP, usesBar } from "../../workout/plates";
@@ -698,7 +699,6 @@ export const TemplateItemCard = ({
   const kind = (exercise?.kind ?? "reps") as ExerciseKind;
   const unit =
     kind === "reps" ? "reps" : kind === "time" ? "seconds" : kind === "distance" ? "km" : "minutes";
-  const distance = kind === "distance";
   const loadStyle = (exercise?.loadStyle ?? "bodyweight") as LoadStyle;
   const onBar = !!exercise && usesBar(loadStyle, exerciseInfo(exercise).equipment);
   const warmup = item.section === "warmup";
@@ -882,7 +882,7 @@ export const TemplateItemCard = ({
               />
             )}
             <SetsRepsFields item={item} kind={kind} unit={unit} onChange={onChange} />
-            {!distance && !planningOnly && (
+            {plansLoad(kind, loadStyle) && !planningOnly && (
               <LoadFields
                 item={item}
                 loadStyle={loadStyle}

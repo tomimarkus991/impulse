@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { startSetup, type RoutineSetup } from "../addSetup";
+import { plansLoad, startSetup, type RoutineSetup } from "../addSetup";
 import { DEFAULT_REST_SEC } from "../restInput";
 import type { HistoryEntry, SetDraft } from "../types";
 
@@ -109,6 +109,18 @@ describe("startSetup", () => {
     });
   });
 
+  it("starts a duration exercise (a sport in minutes) at one set without rest, like distance", () => {
+    for (const kind of ["duration", "distance"] as const) {
+      expect(startSetup({ ...base, kind })).toMatchObject({ sets: 1, restSec: null });
+    }
+  });
+
+  it("keeps no rest for a duration exercise from last time's sets", () => {
+    expect(
+      startSetup({ ...base, kind: "duration", last: entry([set(null, null), set(null, null)]) })
+    ).toMatchObject({ sets: 2, restSec: null });
+  });
+
   it("into Warm-up: only a Warm-up row counts, and no rest", () => {
     const warm = { ...base, section: "warmup" };
     expect(startSetup({ ...warm, routines: [routine({})], last: entry([set(8, 10)]) })).toEqual({
@@ -126,5 +138,21 @@ describe("startSetup", () => {
         routines: [routine({ section: "warmup", sets: 2, targetMin: 10, targetMax: 10 })],
       })
     ).toMatchObject({ sets: 2, targetMin: 10, restSec: null });
+  });
+});
+
+describe("plansLoad", () => {
+  it("plans kg for reps and holds, bodyweight or not", () => {
+    expect(plansLoad("reps", "bodyweight")).toBe(true);
+    expect(plansLoad("time", "external")).toBe(true);
+  });
+
+  it("plans no kg for a distance, or a bodyweight duration like a sport", () => {
+    expect(plansLoad("distance", "external")).toBe(false);
+    expect(plansLoad("duration", "bodyweight")).toBe(false);
+  });
+
+  it("keeps kg for a weighted duration (a sled push)", () => {
+    expect(plansLoad("duration", "external")).toBe(true);
   });
 });

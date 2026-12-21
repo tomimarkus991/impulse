@@ -11,6 +11,7 @@ describe("formatTarget", () => {
   it("formats duration in minutes and no targets", () => {
     expect(formatTarget("duration", 1, 30, null, null)).toBe("1 × 30 min");
     expect(formatTarget("reps", 3, null, null, null)).toBe("3 sets");
+    expect(formatTarget("duration", 1, null, null, null)).toBe("1 set");
   });
   it("reads a max of 999 as max", () => {
     expect(formatTarget("reps", 3, 8, 999, 120)).toBe("3 × 8–max · rest 2 min");
