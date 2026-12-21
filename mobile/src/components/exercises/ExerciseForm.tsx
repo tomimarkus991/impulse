@@ -367,8 +367,9 @@ export const ExerciseForm = ({
   };
 
   const [page, setPage] = useState<FormPage>("name");
-  // The name field is focused only when the form first opens, not when Back returns to page 1
-  const focusName = useRef(!initial);
+  // The name field is focused only when the form first opens empty: a name typed into the
+  // picker's search is already there, and Back returning to page 1 needs no keyboard either
+  const focusName = useRef(!initial && !initialName.trim());
   useEffect(() => {
     focusName.current = false;
   }, []);
