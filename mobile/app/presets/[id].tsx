@@ -306,9 +306,7 @@ export default function TemplateEditorScreen() {
   const starting = useRef(false);
   const [menuOpen, setMenuOpen] = useState(false);
   // The group block whose ⋯ menu is open
-  const [groupMenuFor, setGroupMenuFor] = useState<{ id: string; anchor: MenuAnchor } | null>(
-    null
-  );
+  const [groupMenuFor, setGroupMenuFor] = useState<{ id: string; anchor: MenuAnchor } | null>(null);
   // The name and colour sheet
   const [editing, setEditing] = useState(false);
   const reduceMotion = useReducedMotion();
@@ -1574,6 +1572,11 @@ export default function TemplateEditorScreen() {
               setCreatingName(null);
               await reloadExercises();
               await add(created);
+              setToast({
+                id: toastId.current++,
+                title: `${created.name} created`,
+                detail: `Added to ${preset?.title ?? "the routine"}`,
+              });
             }}
           />
         ) : (

@@ -1,7 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { KeyboardAvoidingView, Pressable, ScrollView, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { ExerciseForm } from "../../src/components/exercises/ExerciseForm";
 import { ExercisePicker } from "../../src/components/exercises/ExercisePicker";
 import { AddToRoutinesSheet } from "../../src/components/groups/AddToRoutinesSheet";
@@ -110,6 +110,8 @@ export default function GroupScreen() {
   );
   const [toast, setToast] = useState<Toast | null>(null);
   const toastId = useRef(0);
+  // The toast rises from the bottom, clear of the header's back button
+  const insets = useSafeAreaInsets();
   // Leaves once: a reload after the group is gone and Delete's own back would go back twice
   const left = useRef(false);
 
@@ -131,6 +133,15 @@ export default function GroupScreen() {
   const byId = useMemo(() => new Map(exercises.map(e => [e.id, e])), [exercises]);
 
   if (!detail) return <SafeAreaView className="flex-1 bg-background" />;
+  // Over the picker while it is open, so "created" shows there
+  const toastView = toast && (
+    <WorkoutToast
+      key={toast.id}
+      toast={toast}
+      bottom={insets.bottom + 16}
+      onDone={() => setToast(t => (t?.id === toast.id ? null : t))}
+    />
+  );
   const { group, items, routines } = detail;
 
   const move = (index: number, dir: -1 | 1) => {
@@ -336,6 +347,7 @@ export default function GroupScreen() {
 
       <Sheet
         visible={picking}
+        front={toastView}
         onClose={closePicker}
         stepBack={() => pickerBack.current?.() ?? false}
         tall
@@ -351,6 +363,11 @@ export default function GroupScreen() {
               setCreatingName(null);
               await reloadExercises();
               add(created);
+              setToast({
+                id: toastId.current++,
+                title: `${created.name} created`,
+                detail: `Added to ${group.name}`,
+              });
             }}
           />
         ) : (
@@ -451,13 +468,7 @@ export default function GroupScreen() {
         ]}
       />
 
-      {toast && (
-        <WorkoutToast
-          key={toast.id}
-          toast={toast}
-          onDone={() => setToast(t => (t?.id === toast.id ? null : t))}
-        />
-      )}
+      {!picking && toastView}
     </SafeAreaView>
   );
 }

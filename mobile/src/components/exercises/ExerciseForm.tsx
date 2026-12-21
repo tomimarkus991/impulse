@@ -1,5 +1,5 @@
 import React, { ReactNode, useMemo, useState } from "react";
-import { Alert, Pressable, View } from "react-native";
+import { Alert, Keyboard, Pressable, View } from "react-native";
 import { exerciseInfo } from "../../db/exerciseInfo";
 import { pickExerciseImage, removeExerciseImage } from "../../db/exerciseImages";
 import type { ExerciseInput } from "../../db/exercises";
@@ -525,8 +525,10 @@ export const ExerciseForm = ({
           }
           className="flex-1"
           disabled={!valid || (editing && changes === 0)}
-          onPress={() =>
-            pattern &&
+          onPress={() => {
+            if (!pattern) return;
+            // The name field's keyboard would otherwise stay up over the next screen
+            Keyboard.dismiss();
             onSave({
               name: trimmed,
               kind,
@@ -538,8 +540,8 @@ export const ExerciseForm = ({
               gluteParts,
               equipment: equipment === start.equipment ? start.equipmentName : equipment,
               level,
-            })
-          }
+            });
+          }}
         />
       </View>
     </View>
