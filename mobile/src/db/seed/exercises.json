@@ -47149,7 +47149,7 @@
     "id": "bb281ddf-beb4-4cbb-b503-85c358752198",
     "name": "Knee Hugs",
     "kind": "reps",
-    "perSide": false,
+    "perSide": true,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -47170,7 +47170,7 @@
       "Stand tall with your feet hip-width apart. Hold a wall if you need balance.",
       "Lift one knee toward your chest, wrap your hands around the shin and pull it in close until you feel a stretch in the glute, not pain.",
       "Rise a little onto the toes of the standing foot and keep your upper body upright for a moment.",
-      "Lower the foot and repeat with the other leg, alternating on the spot or as you walk."
+      "Lower the foot and repeat. Do all reps on one leg, then switch to the other."
     ],
     "equipment": "none",
     "level": "beginner",

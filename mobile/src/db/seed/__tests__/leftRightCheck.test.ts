@@ -27,4 +27,11 @@ describe("syncLeftRightCheck", () => {
     syncLeftRightCheck();
     expect(marked).toHaveBeenCalledTimes(1);
   });
+
+  it("marks it once more on a phone that flagged 0069, for migration 0070", () => {
+    Storage.setItemSync("exercises.leftRightCheckSynced", "2");
+    syncLeftRightCheck();
+    syncLeftRightCheck();
+    expect(marked).toHaveBeenCalledTimes(1);
+  });
 });

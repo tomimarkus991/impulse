@@ -27,14 +27,13 @@ const migrate = (last: string, before: (db: Database.Database) => void) => {
   return db;
 };
 
-/** The ids of `last`'s UPDATE that sets `perSide` to `to` */
+/** The ids of `last`'s UPDATE that sets `perSide` to `to`, none when it has no such UPDATE */
 const idsSetTo = (last: string, to: 0 | 1) => {
   const sql = fs.readFileSync(path.join(DIR, `${last}.sql`), "utf8");
   const stmt = sql
     .split("--> statement-breakpoint")
     .find(s => s.includes(`SET \`perSide\` = ${to} WHERE \`perSide\` = ${1 - to}`));
-  if (!stmt) throw new Error(`No UPDATE to ${to}`);
-  return [...stmt.matchAll(/'([0-9a-f-]{36})'/g)].map(m => m[1]);
+  return stmt ? [...stmt.matchAll(/'([0-9a-f-]{36})'/g)].map(m => m[1]) : [];
 };
 
 const insert = (db: Database.Database, id: string, perSide: 0 | 1) =>
@@ -47,7 +46,9 @@ const insert = (db: Database.Database, id: string, perSide: 0 | 1) =>
 const perSideOf = (db: Database.Database, id: string) =>
   (db.prepare("SELECT perSide FROM exercise WHERE id = ?").get(id) as { perSide: number }).perSide;
 
-describe.each(["0066_left_right_check", "0069_left_right_recheck"])("%s", LAST => {
+const PASSES = ["0066_left_right_check", "0069_left_right_recheck", "0070_knee_hugs_per_side"];
+
+describe.each(PASSES)("%s", LAST => {
   const nowPerSide = idsSetTo(LAST, 1);
   const noLongerPerSide = idsSetTo(LAST, 0);
 
@@ -56,10 +57,10 @@ describe.each(["0066_left_right_check", "0069_left_right_recheck"])("%s", LAST =
     const [off] = noLongerPerSide;
     const db = migrate(LAST, d => {
       insert(d, on, 0);
-      insert(d, off, 1);
+      if (off) insert(d, off, 1);
     });
     expect(perSideOf(db, on)).toBe(1);
-    expect(perSideOf(db, off)).toBe(0);
+    if (off) expect(perSideOf(db, off)).toBe(0);
   });
 
   it("keeps a row the user already changed, and leaves other exercises alone", () => {
@@ -67,11 +68,11 @@ describe.each(["0066_left_right_check", "0069_left_right_recheck"])("%s", LAST =
     const [off] = noLongerPerSide;
     const db = migrate(LAST, d => {
       insert(d, on, 1);
-      insert(d, off, 0);
+      if (off) insert(d, off, 0);
       insert(d, "own-exercise", 1);
     });
     expect(perSideOf(db, on)).toBe(1);
-    expect(perSideOf(db, off)).toBe(0);
+    if (off) expect(perSideOf(db, off)).toBe(0);
     expect(perSideOf(db, "own-exercise")).toBe(1);
   });
 
