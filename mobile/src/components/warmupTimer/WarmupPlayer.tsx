@@ -102,10 +102,11 @@ const BigControl = ({
 /**
  * The full-screen section timer: "MAIN · 3 of 15", the time left and ⌄ (to the bar, paused); the
  * exercise's round picture in a ring of the step's time (two halves for a per-side step), ⓘ for
- * its info; the centred name and side; a big countdown with small −5 s / +5 s; ⏮ ❚❚ ⏭; and, in a step's last 15 s, a Next
- * card with the break length. On a break the middle says Rest. Every resume starts with a
- * "Get ready" 3 · 2 · 1, with Skip to start at once. Hardware back does nothing, so a
- * stray swipe can't throw the user out. The done screen stays until Finish workout or Back to list.
+ * its info; the centred name and side; a big countdown with small −5 s / +5 s; ⏮ ❚❚ ⏭; and a
+ * Next card. A break shows the exercise it leads to, big, under "Rest · up next". Every resume
+ * starts with a "Get ready" 3 · 2 · 1, with Skip to start at once. Hardware back does nothing, so
+ * a stray swipe can't throw the user out. The done screen stays until Finish workout or Back to
+ * list.
  */
 export const WarmupPlayer = ({
   title,
@@ -296,7 +297,8 @@ export const WarmupPlayer = ({
                     backgroundColor: "#2c2c2b",
                   }}
                 >
-                  {exercise && <Picture exercise={exercise} shape="square" />}
+                  {/* In a break, the exercise it leads to, so the break already shows what's next */}
+                  {infoFor && <Picture exercise={infoFor} shape="square" />}
                 </View>
               </View>
               {infoFor && (
@@ -322,9 +324,24 @@ export const WarmupPlayer = ({
             {/* Everything under the ring, measured so the ring can fit what's left */}
             <View className="gap-3" onLayout={e => setRestH(e.nativeEvent.layout.height)}>
               {inBreak ? (
-                <P className="text-center text-[34px] text-white" fontFamily="Rubik-ExtraBold">
-                  Rest
-                </P>
+                <View className="items-center gap-1">
+                  <P
+                    className="text-center text-[15px] uppercase tracking-wider text-[#a1a1a6]"
+                    fontFamily="Rubik-Bold"
+                  >
+                    Rest · up next
+                  </P>
+                  <P
+                    className="text-center text-[28px] leading-[34px] text-white"
+                    fontFamily="Rubik-Bold"
+                    numberOfLines={2}
+                  >
+                    {upExercise?.name ?? "Next exercise"}
+                  </P>
+                  {upDetail !== "" && (
+                    <P className="text-center text-[15px] text-[#a1a1a6]">{upDetail}</P>
+                  )}
+                </View>
               ) : (
                 <View className="items-center gap-1">
                   <P
@@ -401,8 +418,9 @@ export const WarmupPlayer = ({
             </View>
           </View>
 
-          {/* Next card: the upcoming exercise with its picture and full name */}
-          {upNext && (
+          {/* Next card: the upcoming exercise with its picture and full name; a break already
+              shows it big */}
+          {upNext && !inBreak && (
             <View className="mx-4 mb-3 rounded-2xl p-3" style={{ backgroundColor: "#2c2c2b" }}>
               <View className="flex-row items-center gap-4">
                 {upExercise && (
