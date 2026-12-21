@@ -132,3 +132,13 @@ The 115 kept changes are below. `exercises.json` has the new values, and migrati
 | Side to Side Box Shuffle | Sides alternate on every jump across the box with 'continue shuffling back and forth' (instructions lines 60-61), so it is alternating, not per-side. | Instructions: shuffle back and forth across the box, sides alternate within the set |
 | Single-Arm Cable Crossover | Right then left arm within one set with 'Continue alternating back and forth for the prescribed number of repetitions' (instructions line 75). | Instructions: arms extend left and right alternately within the set |
 | Standing Alternating Dumbbell Press | Alternating press: the arms switch within one set, not one side at a time | Name Alternating; instructions press one arm then the opposite side each rep |
+
+## Third pass (2026-12-21)
+
+Three Sonnet agents rechecked the 887 exercises still marked two-sided. The user decided one exception to the rule: a warm-up or mobility drill where alternating is only one way to do it goes one side, then the other, so it is per-side, and its instructions now say "Do all reps on one leg, then switch". Knee Hugs came first (migration `0070_knee_hugs_per_side.sql`); the rest are in `0071_left_right_third_pass.sql`.
+
+Missed under the rule (9): Runner's Stretch, Side Neck Stretch, Seated Glute, Side Leg Raises, Platform Hamstring Slides, Prone Manual Hamstring, Oblique Crunches - On The Floor, Sledgehammer Swings, Shotgun Row.
+
+Drills now done one side at a time (9, instructions reworded): Controlled Butt Kicks, Dynamic Quad Stretch, Gate Openers, Hamstring Scoops, Dynamic Side Bend, Chair Neck Side Tilts, All-Fours Side Bend, Windmills, Scorpion.
+
+Left two-sided as borderline: Glute Kickback, Front Dumbbell Raise, Bird Dogs, Side Lunges, Iron Crosses (stretch), Mixed Grip Chin, Jefferson Squats, Commando pull-up, Single-Arm Cable Crossover, Side Jackknife (no instructions).

@@ -46,7 +46,12 @@ const insert = (db: Database.Database, id: string, perSide: 0 | 1) =>
 const perSideOf = (db: Database.Database, id: string) =>
   (db.prepare("SELECT perSide FROM exercise WHERE id = ?").get(id) as { perSide: number }).perSide;
 
-const PASSES = ["0066_left_right_check", "0069_left_right_recheck", "0070_knee_hugs_per_side"];
+const PASSES = [
+  "0066_left_right_check",
+  "0069_left_right_recheck",
+  "0070_knee_hugs_per_side",
+  "0071_left_right_third_pass",
+];
 
 describe.each(PASSES)("%s", LAST => {
   const nowPerSide = idsSetTo(LAST, 1);
