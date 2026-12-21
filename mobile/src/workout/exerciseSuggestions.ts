@@ -23,7 +23,7 @@ export const suggestedPatterns = (presetTitle: string): Pattern[] | null =>
   BY_NAME[presetTitle.trim().toLowerCase()] ?? null;
 
 // The seed file lists exercises in a sensible order (Pull-up before its harder variations)
-const SEED_ORDER = new Map(seed.map((e, i) => [e.id, i]));
+export const SEED_ORDER = new Map(seed.map((e, i) => [e.id, i]));
 
 /**
  * Up to `max` exercises for the preset, skipping ones already in it and archived ones.

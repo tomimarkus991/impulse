@@ -11,12 +11,15 @@ import { NewPrCard } from "../../src/components/progress/NewPrCard";
 import { StreakCard } from "../../src/components/progress/StreakCard";
 import { RecordCards } from "../../src/components/progress/RecordCards";
 import { WeekVolumeCard } from "../../src/components/progress/WeekVolumeCard";
+import { type Toast, UNDO_MS, WorkoutToast } from "../../src/components/workout/WorkoutToast";
+import { addSuggestedSets, undoSuggestedSets } from "../../src/db/weekSuggestions";
 import { useBodyRows } from "../../src/hooks/useBodyRows";
 import { useGuardrails } from "../../src/hooks/useGuardrails";
 import { useNewPrContext } from "../../src/hooks/useNewPr";
 import { useProgress } from "../../src/hooks/useProgress";
 import { ymd } from "../../src/workout/guardrails/history";
 import { mainLifts } from "../../src/workout/progress/mainLifts";
+import type { Suggestion } from "../../src/workout/progress/weekSuggestions";
 
 export default function ProgressScreen() {
   const { data } = useProgress();
@@ -42,6 +45,46 @@ export default function ProgressScreen() {
     const id = requestAnimationFrame(() => setReady(true));
     return () => cancelAnimationFrame(id);
   }, [data, ready]);
+  const [toast, setToast] = useState<Toast | null>(null);
+  const toastId = useRef(0);
+  // A second tap before the first Add has written would read the same template and add twice
+  const adding = useRef(false);
+  // Stable, so the memoised cards below don't rebuild when a toast shows
+  const addSuggestion = useCallback(async (card: Suggestion, onUndone: () => void) => {
+    if (!card.exercise || !card.routine || adding.current) return;
+    adding.current = true;
+    const { exercise, routine, n } = card;
+    let undo: Awaited<ReturnType<typeof addSuggestedSets>>;
+    try {
+      undo = await addSuggestedSets(routine.id, exercise.id, n);
+    } catch {
+      // Bring the Add button back, so the user can try again
+      onUndone();
+      setToast({ id: toastId.current++, title: "Couldn't add", detail: "Try again" });
+      return;
+    } finally {
+      adding.current = false;
+    }
+    setToast({
+      id: toastId.current++,
+      title: `Added ${n} × ${exercise.name}`,
+      detail: `to ${routine.title}`,
+      ms: UNDO_MS,
+      action: {
+        label: "Undo",
+        onPress: () => {
+          try {
+            undoSuggestedSets(undo);
+          } catch {
+            setToast({ id: toastId.current++, title: "Couldn't undo", detail: "The sets stay" });
+            return;
+          }
+          onUndone();
+          setToast({ id: toastId.current++, title: "Undone", detail: "Back as it was" });
+        },
+      },
+    });
+  }, []);
   const watchOut = (
     <WatchOutCard
       watched={guardrails.data?.watched ?? []}
@@ -102,6 +145,8 @@ export default function ProgressScreen() {
             exercises={data.exercises}
             credits={data.credits}
             now={now}
+            routines={data.routines}
+            onAdd={addSuggestion}
           />
           <ProgressTabCard />
           <View onLayout={e => (listY.current = e.nativeEvent.layout.y)}>
@@ -119,7 +164,7 @@ export default function ProgressScreen() {
           </View>
         </>
       ),
-    [data, now, ready]
+    [data, now, ready, addSuggestion]
   );
 
   return (
@@ -159,6 +204,13 @@ export default function ProgressScreen() {
           {below}
         </ScrollView>
       ) : null}
+      {toast && (
+        <WorkoutToast
+          key={toast.id}
+          toast={toast}
+          onDone={() => setToast(t => (t?.id === toast.id ? null : t))}
+        />
+      )}
     </SafeAreaView>
   );
 }

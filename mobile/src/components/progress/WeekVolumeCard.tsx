@@ -3,10 +3,16 @@ import { addWeeks, differenceInCalendarWeeks, format, startOfWeek } from "date-f
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import type { Pattern } from "../../db/types";
+import { SEED_ORDER } from "../../workout/exerciseSuggestions";
 import { PATTERN_LABEL } from "../../workout/labels";
 import type { ProgressExercise, ProgressSet } from "../../workout/progress/types";
 import type { TimerCredit } from "../../workout/progress/timerCredits";
 import { weeklyVolume } from "../../workout/progress/weeklyVolume";
+import {
+  weekSuggestions,
+  type Suggestion,
+  type SuggestionRoutine,
+} from "../../workout/progress/weekSuggestions";
 import {
   rangeText,
   targetOf,
@@ -17,6 +23,8 @@ import {
 } from "../../workout/progress/weeklyGuide";
 import { P } from "../P";
 import { BalanceBar } from "./BalanceBar";
+import { RoutinePickSheet } from "./RoutinePickSheet";
+import { SuggestionCard } from "./SuggestionCard";
 
 const patternName = (p: string) =>
   PATTERN_LABEL[p as Pattern] ?? p.charAt(0).toUpperCase() + p.slice(1).replace(/_/g, " ");
@@ -60,20 +68,37 @@ const weekTitle = (offset: number, start: Date) =>
 
 /**
  * A week's working sets per pattern, with a white tick at the 4-week average before it, then
- * that week's push / pull. Arrows page back to earlier weeks, as far as the first set.
+ * that week's push / pull. Arrows page back to earlier weeks, as far as the first set. Last week
+ * turns its short patterns into suggestion cards whose Add goes through `onAdd`, which writes,
+ * shows the toast and calls `onUndone` if the user taps Undo.
  */
 export const WeekVolumeCard = ({
   sets,
   exercises,
   credits,
   now,
+  routines,
+  onAdd,
 }: {
   sets: ProgressSet[];
   exercises: Map<string, ProgressExercise>;
   credits: TimerCredit[];
   now: Date;
+  routines: SuggestionRoutine[];
+  onAdd: (card: Suggestion, onUndone: () => void) => void;
 }) => {
   const [offset, setOffset] = useState(0);
+  // The routine picked with "change", by pattern; forgotten when the week is paged away
+  const [picked, setPicked] = useState<Map<string, number>>(new Map());
+  // Adds by `${pattern}:${routineId}`, so a reload that changes the card's text can't show a stale
+  // "Added"; kept across paging for as long as the tab stays mounted
+  const [added, setAdded] = useState<Set<string>>(new Set());
+  // The pattern whose routine is being changed
+  const [changing, setChanging] = useState<string | null>(null);
+  const page = (to: number) => {
+    setOffset(to);
+    setPicked(new Map());
+  };
   const first = sets.find(s => s.source !== "log");
   if (!first) return null;
   const shown = addWeeks(now, offset);
@@ -84,6 +109,28 @@ export const WeekVolumeCard = ({
   // Every pattern with a suggested range shows, at 0 too, so a missing one stands out
   const rows = week.rows.length ? withTargets(week.rows) : [];
   const advice = weekAdvice(rows, push, pull, offset < 0);
+  // Built from every pattern with a range even for an empty week, so a skipped week gets cards too
+  const items =
+    offset === -1
+      ? weekSuggestions({
+          rows: withTargets(week.rows),
+          push,
+          pull,
+          sets,
+          exercises,
+          routines,
+          seedOrder: SEED_ORDER,
+          picked,
+        })
+      : null;
+  const keyOf = (card: Suggestion) => `${card.pattern}:${card.routine?.id}`;
+  const setAddedKey = (key: string, on: boolean) =>
+    setAdded(prev => {
+      const next = new Set(prev);
+      if (on) next.add(key);
+      else next.delete(key);
+      return next;
+    });
   const scale = Math.max(
     ...rows.flatMap(r => {
       const t = targetOf(r.pattern);
@@ -98,7 +145,7 @@ export const WeekVolumeCard = ({
           icon="chevron-left"
           label="Earlier week"
           enabled={offset > oldest}
-          onPress={() => setOffset(offset - 1)}
+          onPress={() => page(offset - 1)}
         />
         <P
           className="flex-1 text-[13px] text-[#8e8e93] uppercase text-center"
@@ -111,7 +158,7 @@ export const WeekVolumeCard = ({
           icon="chevron-right"
           label="Later week"
           enabled={offset < 0}
-          onPress={() => setOffset(offset + 1)}
+          onPress={() => page(offset + 1)}
         />
       </View>
       {!rows.length && (
@@ -185,17 +232,65 @@ export const WeekVolumeCard = ({
           <P className="text-[12px] text-[#6b6b6e]">suggested</P>
         </View>
       )}
-      {advice.length > 0 && (
-        <View className="mt-3 pt-3 border-t border-[#3a3a39] gap-1.5">
-          {advice.map(line => (
-            <View key={line} className="flex-row gap-2">
-              <View className="size-1.5 rounded-full bg-[#FF9F0A] mt-[7px]" />
-              <P className="flex-1 text-[13px] text-[#e5e5e7]">{line}</P>
+      {items
+        ? items.length > 0 && (
+            <View className="mt-3 pt-3 border-t border-[#3a3a39] gap-2">
+              {items.map(item =>
+                item.kind === "line" ? (
+                  <AdviceLine key={item.text} text={item.text} />
+                ) : (
+                  <SuggestionCard
+                    key={item.card.pattern}
+                    card={item.card}
+                    exercise={exercises.get(item.card.exercise?.id ?? "")}
+                    added={!!item.card.routine && added.has(keyOf(item.card))}
+                    onAdd={() => {
+                      const key = keyOf(item.card);
+                      setAddedKey(key, true);
+                      onAdd(item.card, () => setAddedKey(key, false));
+                    }}
+                    onChange={() => setChanging(item.card.pattern)}
+                  />
+                )
+              )}
             </View>
-          ))}
-        </View>
+          )
+        : advice.length > 0 && (
+            <View className="mt-3 pt-3 border-t border-[#3a3a39] gap-1.5">
+              {advice.map(line => (
+                <AdviceLine key={line} text={line} />
+              ))}
+            </View>
+          )}
+      {offset === 0 && oldest <= -1 && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => page(-1)}
+          hitSlop={6}
+          className={advice.length ? undefined : "mt-3 pt-3 border-t border-[#3a3a39]"}
+        >
+          <P className={`text-[12px] text-[#8e8e93] ${advice.length ? "mt-2" : ""}`}>
+            Suggestions for next week are on Last week
+          </P>
+        </Pressable>
       )}
       {rows.length > 0 && <BalanceBar push={push} pull={pull} past={offset < 0} />}
+      <RoutinePickSheet
+        visible={changing !== null}
+        routines={routines}
+        onPick={id => {
+          if (changing) setPicked(prev => new Map(prev).set(changing, id));
+          setChanging(null);
+        }}
+        onClose={() => setChanging(null)}
+      />
     </View>
   );
 };
+
+const AdviceLine = ({ text }: { text: string }) => (
+  <View className="flex-row gap-2">
+    <View className="size-1.5 rounded-full bg-[#FF9F0A] mt-[7px]" />
+    <P className="flex-1 text-[13px] text-[#e5e5e7]">{text}</P>
+  </View>
+);

@@ -6,6 +6,7 @@ import {
   cachedFirstWorkoutAt,
   cachedIllness,
   cachedProgressSets,
+  cachedSuggestionRoutines,
   cachedTimerCredits,
   cachedPausedDays,
   cachedWorkoutDays,
@@ -15,6 +16,7 @@ import type { Outcome } from "../workout/progress/chart";
 import { sharedRecords } from "../workout/progress/records";
 import { bestOneRms, fillBodyweight } from "../workout/progress/strength";
 import type { BandInfo, ProgressExercise, ProgressSet } from "../workout/progress/types";
+import type { SuggestionRoutine } from "../workout/progress/weekSuggestions";
 import type { TimerCredit } from "../workout/progress/timerCredits";
 import { weeklyVolume } from "../workout/progress/weeklyVolume";
 
@@ -33,6 +35,8 @@ type Raw = {
   firstWorkoutAt: string | null;
   /** Every finished workout's start but log results, for the overview */
   workoutStarts: string[];
+  /** Routines a Last week suggestion can add to */
+  routines: SuggestionRoutine[];
 };
 
 /**
@@ -58,13 +62,23 @@ export const useProgress = () => {
         cachedWorkoutDays(),
         cachedTimerCredits(),
         cachedPausedDays(),
+        cachedSuggestionRoutines(),
       ]).then(loaded => {
         if (!live) return;
         if (loaded.length === last.current.length && loaded.every((v, i) => v === last.current[i]))
           return;
         last.current = loaded;
-        const [sets, exercises, equipment, illness, firstWorkoutAt, workoutStarts, credits, away] =
-          loaded;
+        const [
+          sets,
+          exercises,
+          equipment,
+          illness,
+          firstWorkoutAt,
+          workoutStarts,
+          credits,
+          away,
+          routines,
+        ] = loaded;
         setRaw({
           sets: fillBodyweight(sets),
           loadedSets: sets,
@@ -96,6 +110,7 @@ export const useProgress = () => {
           away,
           firstWorkoutAt,
           workoutStarts,
+          routines,
         });
       });
       return () => {

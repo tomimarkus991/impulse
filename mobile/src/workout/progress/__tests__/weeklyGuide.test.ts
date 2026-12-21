@@ -1,9 +1,12 @@
 import { describe, expect, it } from "@jest/globals";
-import { balanceAdvice, targetStatus, weekAdvice, withTargets } from "../weeklyGuide";
+import { adviceItems, balanceAdvice, targetStatus, weekAdvice, withTargets } from "../weeklyGuide";
 import type { PatternRow } from "../weeklyVolume";
 
 const row = (pattern: string, thisWeek: number): PatternRow => ({
-  pattern, thisWeek, avg: 0, weeks: [0, 0, 0, 0],
+  pattern,
+  thisWeek,
+  avg: 0,
+  weeks: [0, 0, 0, 0],
 });
 
 describe("targetStatus", () => {
@@ -50,9 +53,24 @@ describe("weekAdvice", () => {
   });
 });
 
+describe("adviceItems", () => {
+  it("gives each line's pattern and status, in weekAdvice's order", () => {
+    const rows = [row("vertical_pull", 3), row("core", 0), row("legs", 20)];
+    expect(adviceItems(rows, 0, 3, true)).toEqual([
+      { pattern: "core", status: "under", text: "Core: 0 sets, 4 short of the range" },
+      { pattern: "vertical_pull", status: "under", text: expect.stringContaining("3 short of 6") },
+      { pattern: "legs", status: "over", text: expect.stringContaining("was above 15") },
+    ]);
+    expect(adviceItems(rows, 0, 3, true).map(i => i.text)).toEqual(weekAdvice(rows, 0, 3, true));
+  });
+});
+
 describe("balanceAdvice", () => {
   it("counts the pull sets that would even push", () => {
-    expect(balanceAdvice(13, 3, false)).toEqual({ even: false, text: "10 more pull sets to even it" });
+    expect(balanceAdvice(13, 3, false)).toEqual({
+      even: false,
+      text: "10 more pull sets to even it",
+    });
     expect(balanceAdvice(4, 6, false)?.even).toBe(true);
     expect(balanceAdvice(0, 0, false)).toBeNull();
   });

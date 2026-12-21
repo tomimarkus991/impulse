@@ -1,0 +1,12 @@
+{
+  "planPath": "docs/superpowers/plans/2026-12-21-week-suggestions.md",
+  "tasks": [
+    {"id": 1, "subject": "Task 1: adviceItems in weeklyGuide", "status": "completed"},
+    {"id": 2, "subject": "Task 2: The pure weekSuggestions module", "status": "completed", "blockedBy": [1]},
+    {"id": 3, "subject": "Task 3: Load the candidate routines into useProgress", "status": "completed", "blockedBy": [2]},
+    {"id": 4, "subject": "Task 4: Add and undo the suggested sets", "status": "completed", "blockedBy": [3]},
+    {"id": 5, "subject": "Task 5: Cards in WeekVolumeCard", "status": "completed", "blockedBy": [2, 3]},
+    {"id": 6, "subject": "Task 6: The toast in the Progress screen, then a full check", "status": "completed", "blockedBy": [4, 5]}
+  ],
+  "lastUpdated": "2026-12-21T18:00:00Z"
+}

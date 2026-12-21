@@ -44,18 +44,20 @@ const num = (n: number) => (Number.isInteger(n) ? `${n}` : n.toFixed(1));
 const name = (p: string) => PATTERN_LABEL[p as Pattern] ?? p;
 const PUSH = ["vertical_push", "horizontal_push"];
 
+export type AdviceItem = { pattern: string; status: "under" | "over"; text: string };
+
 /**
  * Up to `max` lines on what the week needs: patterns with no sets first, then the furthest under
  * their range, then any over it. `past` words them for a week that's over.
  */
-export const weekAdvice = (
+export const adviceItems = (
   rows: PatternRow[],
   push: number,
   pull: number,
   past: boolean,
   max = 3
-) => {
-  const lines: { text: string; rank: number }[] = [];
+): AdviceItem[] => {
+  const lines: (AdviceItem & { rank: number })[] = [];
   for (const r of rows) {
     const t = targetOf(r.pattern);
     const status = targetStatus(r.thisWeek, t);
@@ -70,20 +72,34 @@ export const weekAdvice = (
           : past
             ? `${name(r.pattern)}: ${num(r.thisWeek)} sets, ${gap} short of ${t.min}`
             : `${name(r.pattern)}: ${gap} more ${gap === 1 ? "set" : "sets"} to reach ${t.min}`;
-      lines.push({ text, rank: (r.thisWeek === 0 ? 1000 : 0) + gap });
+      lines.push({
+        pattern: r.pattern,
+        status: "under",
+        text,
+        rank: (r.thisWeek === 0 ? 1000 : 0) + gap,
+      });
     } else {
       const pullShort = PUSH.includes(r.pattern) && push > pull;
       const text = `${name(r.pattern)}: ${num(r.thisWeek)} ${past ? "was" : "is"} above ${t.max}${
         pullShort ? ". Pulling needs the sets more" : ""
       }`;
-      lines.push({ text, rank: -1 });
+      lines.push({ pattern: r.pattern, status: "over", text, rank: -1 });
     }
   }
   return lines
     .sort((a, b) => b.rank - a.rank)
     .slice(0, max)
-    .map(l => l.text);
+    .map(({ pattern, status, text }) => ({ pattern, status, text }));
 };
+
+/** The lines' text alone */
+export const weekAdvice = (
+  rows: PatternRow[],
+  push: number,
+  pull: number,
+  past: boolean,
+  max = 3
+) => adviceItems(rows, push, pull, past, max).map(i => i.text);
 
 /** Under the push / pull bar: how far pull is from matching push. Null with no push or pull sets. */
 export const balanceAdvice = (push: number, pull: number, past: boolean) => {

@@ -9,6 +9,7 @@ import {
   loadTimerCredits,
   loadWorkoutDays,
 } from "./progressHistory";
+import { loadSuggestionRoutines } from "./weekSuggestions";
 
 /**
  * The history the Progress tab's hooks (progress, guardrails, achievements) share: read once after
@@ -22,3 +23,4 @@ export const cachedFirstWorkoutAt = cachedUntilChange(loadFirstWorkoutAt);
 export const cachedWorkoutDays = cachedUntilChange(loadWorkoutDays);
 export const cachedTimerCredits = cachedUntilChange(loadTimerCredits);
 export const cachedPausedDays = cachedUntilChange(loadPausedDays);
+export const cachedSuggestionRoutines = cachedUntilChange(loadSuggestionRoutines);
