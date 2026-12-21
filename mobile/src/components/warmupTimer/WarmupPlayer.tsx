@@ -119,6 +119,7 @@ export const WarmupPlayer = ({
   total,
   left,
   part,
+  rightSec,
   paused,
   getReady,
   skipGetReady,
@@ -159,6 +160,9 @@ export const WarmupPlayer = ({
         .join(" · ")
     : "";
   const shownLeft = part?.left ?? left;
+  // On the left side (and in the switch) the right side comes next, not the next exercise
+  const switchNext =
+    !inBreak && rightSec != null && (part?.part === "left" || part?.part === "switch");
   // What ⓘ opens: the step's exercise, or in a break the next one, read while the break runs
   const infoFor = inBreak ? upExercise : exercise;
 
@@ -420,7 +424,37 @@ export const WarmupPlayer = ({
 
           {/* Next card: the upcoming exercise with its picture and full name; a break already
               shows it big */}
-          {upNext && !inBreak && (
+          {switchNext && (
+            <View className="mx-4 mb-3 rounded-2xl p-3" style={{ backgroundColor: "#2c2c2b" }}>
+              <View className="flex-row items-center gap-4">
+                <View
+                  className="items-center justify-center rounded-2xl"
+                  style={{ width: 72, height: 72, backgroundColor: "#3a3a39" }}
+                >
+                  <P className="text-[30px]" style={{ color: RIGHT_BLUE }} fontFamily="Rubik-Bold">
+                    ⇄
+                  </P>
+                </View>
+                <View className="flex-1 gap-1">
+                  <P
+                    className="text-[13px] uppercase tracking-wider text-[#a1a1a6]"
+                    fontFamily="Rubik-Bold"
+                  >
+                    Next
+                  </P>
+                  <P
+                    className="text-[18px] leading-[23px]"
+                    style={{ color: RIGHT_BLUE }}
+                    fontFamily="Rubik-Bold"
+                  >
+                    Switch sides
+                  </P>
+                  <P className="text-[14px] text-[#a1a1a6]">{`Right side · ${clockText(rightSec!)}`}</P>
+                </View>
+              </View>
+            </View>
+          )}
+          {upNext && !inBreak && !switchNext && (
             <View className="mx-4 mb-3 rounded-2xl p-3" style={{ backgroundColor: "#2c2c2b" }}>
               <View className="flex-row items-center gap-4">
                 {upExercise && (

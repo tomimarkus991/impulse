@@ -3,8 +3,8 @@ import { formatSeconds } from "./formatTarget";
 import { formatRun } from "./run";
 import type { SegmentDraft } from "./types";
 
-const value = (s: SegmentDraft, kind: ExerciseKind) => {
-  const side = s.side === "left" ? "L" : s.side === "right" ? "R" : "";
+/** A segment's number with its unit, without the side: "8", "30 s", "2 min" */
+const amount = (s: SegmentDraft, kind: ExerciseKind) => {
   // A warm-up timer set has seconds and no reps, whatever the exercise's kind
   const secondsOnly = s.reps == null && (s.seconds ?? 0) > 0 && s.kind === "full";
   const n =
@@ -17,8 +17,26 @@ const value = (s: SegmentDraft, kind: ExerciseKind) => {
         : kind === "time"
           ? formatSeconds(s.seconds ?? 0)
           : `${Math.round((s.seconds ?? 0) / 60)} min`;
+  return n;
+};
+
+const value = (s: SegmentDraft, kind: ExerciseKind) => {
+  const side = s.side === "left" ? "L" : s.side === "right" ? "R" : "";
   const suffix = s.kind === "partial" ? " partial" : s.kind === "negative" ? " negative" : "";
-  return `${n}${side}${suffix}`;
+  return `${amount(s, kind)}${side}${suffix}`;
+};
+
+/**
+ * Full per-side segments, all of them. Counts read "5L 5R"; a time has a unit, so the side goes
+ * in front ("L 30 s · R 45 s"), and the same time on one left and one right is "30 s each side".
+ */
+const sideValues = (segments: SegmentDraft[], kind: ExerciseKind) => {
+  const amounts = segments.map(s => amount(s, kind));
+  if (amounts.every(a => /^\d+$/.test(a))) return segments.map(s => value(s, kind)).join(" ");
+  const [a, b] = segments;
+  if (segments.length === 2 && a.side !== b.side && amounts[0] === amounts[1])
+    return `${amounts[0]} each side`;
+  return segments.map((s, i) => `${s.side === "left" ? "L" : "R"} ${amounts[i]}`).join(" · ");
 };
 
 const loadParts = (
@@ -79,9 +97,12 @@ export const formatSetParts = (
     segments.every(s => s.side !== "both") && segments.every(s => s.kind === "full");
 
   if (sameLoad)
-    return { what: segments.map(s => value(s, kind)).join(sideBySide ? " " : " + "), load: loads[0] ?? "" };
+    return {
+      what: sideBySide ? sideValues(segments, kind) : segments.map(s => value(s, kind)).join(" + "),
+      load: loads[0] ?? "",
+    };
   const sides = sideBySide ? sideLoads(segments, loadStyle, bandNames) : null;
-  if (sides) return { what: segments.map(s => value(s, kind)).join(" "), load: sides };
+  if (sides) return { what: sideValues(segments, kind), load: sides };
   return {
     what: segments
       .map((s, i) => (loads[i] ? `${value(s, kind)} (${loads[i]})` : value(s, kind)))
@@ -136,6 +157,33 @@ export const splitSideReps = (text: string) => {
     text: `${count}${s}`,
   });
   return [part(m[1], m[2]), part(m[3], m[4]), text.slice(m[0].length)] as const;
+};
+
+/** One run of a per-side time's text; `dim` is the small grey part ("each side", "L ", "R ") */
+export type TimePart = { text: string; dim: boolean };
+
+/**
+ * Splits a per-side time's text so the row can grey the side words: "2 min each side · 10 kg",
+ * "L 30 s · R 45 s". The last part is whatever follows (a load), maybe "". Null for anything else.
+ */
+export const splitSideTime = (text: string): TimePart[] | null => {
+  const each = text.match(/^(.+?)( each side)(?=$| ·)/);
+  if (each)
+    return [
+      { text: each[1], dim: false },
+      { text: each[2], dim: true },
+      { text: text.slice(each[0].length), dim: false },
+    ];
+  const lr = text.match(/^([LR] )(.+?)( · )([LR] )(.+?)(?=$| · )/);
+  if (!lr) return null;
+  return [
+    { text: lr[1], dim: true },
+    { text: lr[2], dim: false },
+    { text: lr[3], dim: false },
+    { text: lr[4], dim: true },
+    { text: lr[5], dim: false },
+    { text: text.slice(lr[0].length), dim: false },
+  ];
 };
 
 /**

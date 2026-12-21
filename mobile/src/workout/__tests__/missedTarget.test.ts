@@ -88,6 +88,18 @@ describe("missedTargetText", () => {
     );
   });
 
+  it("says missed time in minutes once it reaches one", () => {
+    expect(missedTargetText(timed(240), timed(60), "time", "bodyweight", names)).toBe(
+      "Target was 4 min · −3 min"
+    );
+    expect(missedTargetText(timed(120), timed(30), "time", "bodyweight", names)).toBe(
+      "Target was 2 min · −1:30"
+    );
+    expect(missedTargetText(timed(40), timed(30), "time", "bodyweight", names)).toBe(
+      "Target was 40 s · −10 s"
+    );
+  });
+
   it("names one rep in the singular and reads well without a load", () => {
     expect(missedTargetText(set(8), set(7), "reps", "bodyweight", names)).toBe(
       "Target was 8 reps · −1 rep"

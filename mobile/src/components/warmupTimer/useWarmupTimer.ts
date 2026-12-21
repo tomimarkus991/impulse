@@ -19,6 +19,7 @@ import {
   partAt,
   pause as pauseClock,
   resume as resumeClock,
+  rightSeconds,
   skip as skipClock,
   start,
   tick,
@@ -251,7 +252,10 @@ export const useWarmupTimer = ({
     onDoneRef.current(sectionRef.current);
   };
 
-  /** A section's Play: its rows become timed the first time, then its first step runs */
+  /**
+   * A section's Play: its rows become timed the first time, then "Get ready" 3 · 2 · 1 and its
+   * first step left runs. The clock waits paused on that step through the countdown, as on a resume
+   */
   const startTimer = (play: Section) => {
     makeSectionTimed(workoutId, play);
     reloadRef.current();
@@ -262,9 +266,17 @@ export const useWarmupTimer = ({
     prevPart.current = null;
     setReplay(new Set());
     setMinimized(false);
-    const c = start(stepsRef.current, Date.now());
-    display(c);
-    commit(c);
+    const now = Date.now();
+    const c = start(stepsRef.current, now);
+    if (c.phase === "done") {
+      display(c);
+      return commit(c);
+    }
+    const waiting = pauseClock(c, now);
+    pausedSteps.current = stepsRef.current;
+    display(waiting);
+    commit(waiting);
+    setReadyFrom(now);
   };
   /** ❚❚ (and ⓘ): the clock stops, the player stays full screen. It also calls off a Get ready. */
   const pause = () => {
@@ -450,6 +462,8 @@ export const useWarmupTimer = ({
     /** Where the step is: its part (a per-side step's left, switch, right), that part's seconds
      * left, and how much of its ring has run */
     part,
+    /** A per-side step's right side in seconds, for the Next card's "Switch sides" */
+    rightSec: clock ? rightSeconds(clock) : null,
     totalLeft,
     /** How much of the whole section has run, 0–1, by time (breaks included) */
     sectionProgress: sectionSec ? Math.min(1, Math.max(0, 1 - exactLeft / sectionSec)) : 0,

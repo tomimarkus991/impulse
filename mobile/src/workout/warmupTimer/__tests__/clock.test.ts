@@ -1,6 +1,17 @@
 import { describe, expect, it } from "@jest/globals";
 import { buildSteps } from "../queue";
-import { adjust, back, getReadyLeft, partAt, pause, resume, skip, start, tick } from "../clock";
+import {
+  adjust,
+  back,
+  getReadyLeft,
+  partAt,
+  pause,
+  resume,
+  rightSeconds,
+  skip,
+  start,
+  tick,
+} from "../clock";
 
 const S = 1000;
 // Füsio 2 × 10 s, then a side plank of 20 s in all: 10 s left, 3 s switch, 10 s right
@@ -124,6 +135,16 @@ describe("the warm-up clock", () => {
       { side: "left", seconds: 10 },
       { side: "right", seconds: 15 },
     ]);
+  });
+
+  it("a per-side step's right side, for the Next card's Switch sides", () => {
+    const onPlank = tick(start(steps, 0), steps, 5, PLANK * S).state;
+    expect(rightSeconds(onPlank)).toBe(10);
+    // +5 s on the right side goes to the right
+    expect(rightSeconds(adjust(onPlank, 5, (PLANK + 18) * S))).toBe(15);
+    // A one-sided step and a break have none
+    expect(rightSeconds(start(steps, 0))).toBeNull();
+    expect(rightSeconds(tick(start(steps, 0), steps, 5, 10 * S).state)).toBeNull();
   });
 
   it("the end", () => {

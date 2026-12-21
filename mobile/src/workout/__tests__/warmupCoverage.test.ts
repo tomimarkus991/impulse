@@ -10,6 +10,8 @@ const joints: Record<string, string[]> = {
   wristRocks: ["wrist"],
   catCow: ["lower_back", "trapezius_neck"],
   ankles: ["ankle"],
+  jumpingJacks: ["ankle", "knee", "shoulder"],
+  dislocates: ["shoulder"],
 };
 const jointsOf = (id: string) => joints[id] ?? [];
 const pool = ["wristRocks", "armCircles", "catCow", "ankles"];
@@ -21,6 +23,13 @@ describe("warmupGap", () => {
       missing: ["shoulder", "trapezius_neck"],
       drillIds: ["armCircles"],
     });
+  });
+
+  it("picks the drill aimed at the joint, not a pulse raiser that touches it", () => {
+    // Jumping jacks come first in the list and count as shoulders, but dislocates are for them
+    expect(
+      warmupGap(["dip"], ["fysio", "igor"], ["jumpingJacks", "dislocates", "armCircles"], jointsOf)
+    ).toEqual({ missing: ["shoulder"], drillIds: ["dislocates"] });
   });
 
   it("is null once the warm-up covers what the work loads", () => {

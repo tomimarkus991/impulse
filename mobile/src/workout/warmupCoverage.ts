@@ -28,9 +28,10 @@ const JOINT_WORDS: Record<string, string> = {
 
 /**
  * The joints the work (`workIds`) loads that the Warm-up (`warmupIds`) doesn't move, and the
- * drills from `pool` (in order, one per joint, a drill covering several counting for all) that
- * cover them. A joint no drill in the pool covers isn't named, and a drill already in the workout
- * is never offered. Null for an empty Warm-up or nothing missing.
+ * drills from `pool` that cover them: one per joint, the one with the fewest joints (then pool
+ * order), a drill covering several counting for all. A joint no drill in the pool covers isn't
+ * named, and a drill already in the workout is never offered. Null for an empty Warm-up or
+ * nothing missing.
  */
 export const warmupGap = (
   workIds: string[],
@@ -47,9 +48,14 @@ export const warmupGap = (
   const fixed = new Set<string>();
   for (const joint of gaps) {
     if (fixed.has(joint)) continue;
-    const drill = pool.find(
-      id => !have.has(id) && !drillIds.includes(id) && jointsOf(id).includes(joint)
-    );
+    // The drill aimed at the joint: the fewest joints wins, then the pool's order. Jumping jacks
+    // touch the shoulders, but band dislocates are the shoulder drill
+    const drill = pool
+      .filter(id => !have.has(id) && !drillIds.includes(id) && jointsOf(id).includes(joint))
+      .reduce<string | undefined>(
+        (best, id) => (!best || jointsOf(id).length < jointsOf(best).length ? id : best),
+        undefined
+      );
     if (!drill) continue;
     drillIds.push(drill);
     jointsOf(drill).forEach(j => fixed.add(j));

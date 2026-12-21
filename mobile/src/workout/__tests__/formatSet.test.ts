@@ -1,5 +1,13 @@
 import { describe, expect, it } from "@jest/globals";
-import { formatLoad, formatSet, formatSetParts, readoutSet, splitLeadingReps, splitSideReps } from "../formatSet";
+import {
+  formatLoad,
+  formatSet,
+  formatSetParts,
+  readoutSet,
+  splitLeadingReps,
+  splitSideReps,
+  splitSideTime,
+} from "../formatSet";
 import type { SegmentDraft } from "../types";
 
 const seg = (s: Partial<SegmentDraft>): SegmentDraft => ({
@@ -166,15 +174,28 @@ describe("formatSet for a distance", () => {
 describe("formatSetParts", () => {
   it("splits one shared load off the values", () => {
     expect(
-      formatSetParts([seg({ reps: 5, loadKg: 60 }), seg({ kind: "negative", reps: 1, seconds: 4, loadKg: 60 })], "reps", "bodyweight", names)
+      formatSetParts(
+        [seg({ reps: 5, loadKg: 60 }), seg({ kind: "negative", reps: 1, seconds: 4, loadKg: 60 })],
+        "reps",
+        "bodyweight",
+        names
+      )
     ).toEqual({ what: "5 + 1 × 4 s negative", load: "+60 kg" });
   });
   it("has no load for a bodyweight set", () => {
-    expect(formatSetParts([seg({ reps: 7 })], "reps", "bodyweight", names)).toEqual({ what: "7", load: "" });
+    expect(formatSetParts([seg({ reps: 7 })], "reps", "bodyweight", names)).toEqual({
+      what: "7",
+      load: "",
+    });
   });
   it("splits per-side loads off", () => {
     expect(
-      formatSetParts([seg({ reps: 5, side: "left", loadKg: 10 }), seg({ reps: 5, side: "right", loadKg: 12 })], "reps", "bodyweight", names)
+      formatSetParts(
+        [seg({ reps: 5, side: "left", loadKg: 10 }), seg({ reps: 5, side: "right", loadKg: 12 })],
+        "reps",
+        "bodyweight",
+        names
+      )
     ).toEqual({ what: "5L 5R", load: "+10/12 kg" });
   });
   it("keeps differing loads inside the values", () => {
@@ -186,13 +207,83 @@ describe("formatSetParts", () => {
 
 describe("readoutSet", () => {
   it("names plain reps and keeps the load", () => {
-    expect(readoutSet([seg({ reps: 10, loadKg: 6 })], "reps", "bodyweight", names)).toBe("10 reps · +6 kg");
+    expect(readoutSet([seg({ reps: 10, loadKg: 6 })], "reps", "bodyweight", names)).toBe(
+      "10 reps · +6 kg"
+    );
     expect(readoutSet([seg({ reps: 1 })], "reps", "bodyweight", names)).toBe("1 rep");
-    expect(readoutSet([seg({ reps: 8, loadKg: 7 })], "reps", "external", names)).toBe("8 reps · 7 kg");
+    expect(readoutSet([seg({ reps: 8, loadKg: 7 })], "reps", "external", names)).toBe(
+      "8 reps · 7 kg"
+    );
   });
   it("leaves anything more than a count as History writes it", () => {
     expect(readoutSet([seg({ seconds: 40 })], "time", "bodyweight", names)).toBe("40 s");
-    expect(readoutSet([seg({ reps: 5, side: "left" }), seg({ reps: 5, side: "right" })], "reps", "bodyweight", names)).toBe("5L 5R");
+    expect(
+      readoutSet(
+        [seg({ reps: 5, side: "left" }), seg({ reps: 5, side: "right" })],
+        "reps",
+        "bodyweight",
+        names
+      )
+    ).toBe("5L 5R");
+  });
+});
+
+describe("per-side timed sets", () => {
+  const sides = (l: number, r: number) => [
+    seg({ seconds: l, side: "left" }),
+    seg({ seconds: r, side: "right" }),
+  ];
+  it("says each side when both sides match", () => {
+    expect(formatSet(sides(30, 30), "time", "bodyweight", names)).toBe("30 s each side");
+    expect(formatSet(sides(120, 120), "time", "bodyweight", names)).toBe("2 min each side");
+    // A warm-up timer set of a reps exercise
+    expect(formatSet(sides(30, 30), "reps", "bodyweight", names)).toBe("30 s each side");
+  });
+  it("puts the side first when the sides differ", () => {
+    expect(formatSet(sides(30, 45), "time", "bodyweight", names)).toBe("L 30 s · R 45 s");
+    expect(
+      formatSet(
+        [
+          seg({ seconds: 30, side: "left", loadKg: 10 }),
+          seg({ seconds: 30, side: "right", loadKg: 12 }),
+        ],
+        "time",
+        "external",
+        names
+      )
+    ).toBe("30 s each side · 10/12 kg");
+  });
+  it("keeps reps sets as they are", () => {
+    expect(
+      formatSet(
+        [seg({ reps: 5, side: "left" }), seg({ reps: 5, side: "right" })],
+        "reps",
+        "bodyweight",
+        names
+      )
+    ).toBe("5L 5R");
+  });
+});
+
+describe("splitSideTime", () => {
+  it("splits each side's words from the time", () => {
+    expect(splitSideTime("2 min each side · 10 kg")).toEqual([
+      { text: "2 min", dim: false },
+      { text: " each side", dim: true },
+      { text: " · 10 kg", dim: false },
+    ]);
+    expect(splitSideTime("L 30 s · R 45 s")).toEqual([
+      { text: "L ", dim: true },
+      { text: "30 s", dim: false },
+      { text: " · ", dim: false },
+      { text: "R ", dim: true },
+      { text: "45 s", dim: false },
+      { text: "", dim: false },
+    ]);
+  });
+  it("leaves anything else alone", () => {
+    expect(splitSideTime("5L 5R")).toBeNull();
+    expect(splitSideTime("40 s")).toBeNull();
   });
 });
 

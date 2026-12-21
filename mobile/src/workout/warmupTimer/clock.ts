@@ -53,6 +53,10 @@ const phaseSec = (c: ClockState) => c.length + (c.gap ?? 0);
 /** A per-side step's left half: fixed, or half the total with an odd second on the left */
 const leftHalf = (c: ClockState) => c.leftSeconds ?? Math.ceil(c.length / 2);
 
+/** A per-side step's right side in seconds (−5 s / +5 s included); null for any other phase */
+export const rightSeconds = (c: ClockState) =>
+  c.phase === "step" && c.gap ? c.length - leftHalf(c) : null;
+
 /** After a step (or a skip) ends at `at`: the break before `next`, `next` itself, or the end */
 const toNext = (next: Step | undefined, at: number, breakSec: number): ClockState =>
   !next

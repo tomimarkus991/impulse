@@ -1,5 +1,6 @@
 import type { ExerciseKind, LoadStyle } from "../db/types";
 import { formatSetParts } from "./formatSet";
+import { formatSeconds } from "./formatTarget";
 import type { SetDraft } from "./types";
 
 /** How far a logged set fell short of its row's target; each is 0 where it didn't. */
@@ -29,7 +30,8 @@ export const missedTarget = (target: SetDraft, done: SetDraft, kind: ExerciseKin
 };
 
 /**
- * "Target was 12 × 6 kg · −2 kg", "… · −3 reps", "… · missed both"; null when nothing was missed.
+ * "Target was 12 × 6 kg · −2 kg", "… · −3 reps", "… · −3 min", "… · missed both"; null when
+ * nothing was missed.
  */
 export const missedTargetText = (
   target: SetDraft,
@@ -47,7 +49,7 @@ export const missedTargetText = (
   const count = miss.reps
     ? `−${miss.reps} ${miss.reps === 1 ? "rep" : "reps"}`
     : miss.seconds
-      ? `−${miss.seconds} s`
+      ? `−${formatSeconds(miss.seconds)}`
       : null;
   const kg = miss.kg ? `−${miss.kg} kg` : null;
   return `Target was ${shown} · ${count && kg ? "missed both" : (count ?? kg)}`;
