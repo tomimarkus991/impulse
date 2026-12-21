@@ -22091,19 +22091,29 @@
       "max"
     ],
     "instructions": [
-      "Adjust the leg machine to a height that will allow you to get inside it with your knees bent and the thighs slightly below parallel.",
-      "Once you select the weight, position yourself inside the machine face up with the knees bent and thighs slightly below parallel to the platform. Make sure that the knees do not go past the toes. The angle created between the hamstrings and the calves should be one that is slightly less than 90 degrees (since your starting position requires you to start slightly below parallel). Your back and your head should be resting on the machine while your shoulders are pressed under the shoulder pads.",
-      "Place your hands by the handles and position your feet slightly pointing out at a shoulder width position. This will be your starting position.",
-      "While pressing with the balls of the feet as you breathe out, make your whole body erect as you squeeze the quads. Hold the contracted position for a second. Tip: Since you are starting below parallel, you can opt to use your hands to help you up by pressing on your thighs only on the first repetition.",
-      "Slowly squat down as you inhale but instead of going all the way down to the starting position, just stop once your thighs are parallel to the platform. The angle between your hamstrings and calves should be a 90-degree angle.",
-      "Repeat for the recommended amount of repetitions."
+      "Pick the weight and set the machine so that, lying on it, your knees start bent a little more than a right angle.",
+      "Lie back on the pad, face up, with your head and back on it and your shoulders under the shoulder pads. Put your feet shoulder-width apart on the platform, toes turned slightly out, and hold the handles.",
+      "Push through your whole foot to straighten your legs, stopping just short of locking the knees. On the first rep you can push on your thighs with your hands to help.",
+      "Bend your knees and lower slowly until they are bent to a right angle, then push back up. Don't go back down to the deeper starting point until the set is done.",
+      "After the last rep, lower all the way to the start and slide out from under the pads."
     ],
     "equipment": "machine",
     "level": "beginner",
     "source": "free-exercise-db:Lying_Machine_Squat",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Lifting the heels instead of pushing through the whole foot",
+      "Letting the knees fall inward instead of keeping them over the toes",
+      "Snapping the knees straight at the top instead of stopping just short",
+      "Lifting the head or back off the pad instead of keeping them pressed against it"
+    ],
+    "benefits": [
+      "Builds the front of the thighs",
+      "The pad supports your back, so the legs do the work",
+      "Easier to learn than a barbell squat"
+    ]
   },
   {
     "id": "40ec7f8b-ffa5-5da0-896b-22f257694502",
@@ -22120,22 +22130,34 @@
       "primary": [
         "shoulders"
       ],
-      "secondary": []
+      "secondary": [
+        "upper_back"
+      ]
     },
     "instructions": [
-      "While holding a dumbbell in one hand, lay with your chest down on a flat bench. The other hand can be used to hold to the leg of the bench for stability.",
-      "Position the palm of the hand that is holding the dumbbell in a neutral manner (palms facing your torso) as you keep the arm extended with the elbow slightly bent. This will be your starting position.",
-      "Now raise the arm with the dumbbell to the side until your elbow is at shoulder height and your arm is roughly parallel to the floor as you exhale. Tip: Maintain your arm perpendicular to the torso while keeping your arm extended throughout the movement. Also, keep the contraction at the top for a second.",
-      "Slowly lower the dumbbell to the starting position as you inhale.",
-      "Repeat for the recommended amount of repetitions."
+      "Lie face down on a flat bench with a light dumbbell in one hand and your chest on the pad. The bench must be high enough that the dumbbell hangs clear of the floor.",
+      "Hold a leg of the bench with your free hand. Let the working arm hang straight down, palm facing the bench, elbow slightly bent.",
+      "Raise the arm out to the side until the elbow is level with your shoulder and the arm is about level with the floor. Hold for a second.",
+      "Lower slowly back to hanging. Finish the set, then switch arms."
     ],
     "equipment": "dumbbell",
     "level": "beginner",
     "source": "free-exercise-db:Lying_One-Arm_Lateral_Raise",
     "batch": 2,
     "priority": 2,
-    "checked": false,
-    "loadStepKg": 0.5
+    "checked": true,
+    "loadStepKg": 0.5,
+    "mistakes": [
+      "Twisting the body to swing the weight up instead of keeping your chest flat on the bench",
+      "Drifting the arm back toward the hip instead of raising it straight out to the side",
+      "Bending the elbow more as you lift instead of keeping the same slight bend",
+      "Picking a heavy dumbbell instead of a light one you can raise slowly"
+    ],
+    "benefits": [
+      "Builds the back of the shoulder",
+      "Lying on the bench keeps the body still, so the shoulder does the work",
+      "One arm at a time shows a weaker side"
+    ]
   },
   {
     "id": "67767e53-55f4-5c31-8a27-a0b3ae805c49",
@@ -22154,17 +22176,29 @@
       "secondary": []
     },
     "instructions": [
-      "Lay face down on the floor with your partner kneeling beside you. Flex one knee and raise that leg off the ground, attempting to touch your glutes with your foot. Your partner should hold the knee and ankle. This will be your starting position.",
-      "Attempt to extend your knee while your partner prevents any actual movement.",
-      "After 10-20 seconds, relax your muscles as your partner gently pushes the foot towards your glutes, further stretching the quadriceps and hip flexors.",
-      "After 10-20 seconds, switch sides."
+      "Lie face down on a mat with a partner kneeling beside you.",
+      "Bend one knee to bring that foot up toward your glutes. Your partner holds your ankle with one hand and puts the other on the back of your thigh, just above the knee.",
+      "Push your foot back into your partner's hand, as if to straighten the knee, at about half effort. Your partner keeps the leg still. Hold the push for 10 to 20 seconds.",
+      "Relax and breathe out. Your partner slowly eases your heel toward your glutes until you feel a stretch in the front of the thigh, not pain. Hold 10 to 20 seconds and say stop if it is too much.",
+      "Your partner lowers the leg slowly. Switch sides."
     ],
     "equipment": "body only",
     "level": "beginner",
     "source": "free-exercise-db:Lying_Prone_Quadriceps",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Pushing back as hard as you can instead of at about half effort",
+      "The partner pushing fast or bouncing instead of easing the heel in slowly",
+      "Lifting the hips off the mat instead of keeping them pressed down",
+      "Holding your breath instead of breathing out as you relax"
+    ],
+    "benefits": [
+      "Gives a deeper thigh stretch than you can get alone",
+      "Stretches the front of the hip as well",
+      "Helps the knee bend fully after hard leg days"
+    ]
   },
   {
     "id": "058f70ad-f5c1-5907-ba9e-55c1a95d752b",
@@ -22184,18 +22218,28 @@
       "secondary": []
     },
     "instructions": [
-      "Lie down on a flat bench face up while holding a dumbbell in each arm on top of your thighs.",
-      "Bring the dumbbells to the sides with the arms extended and the palms of the hands facing your thighs (neutral grip).",
-      "While keeping the arms close to your torso and elbows in, slowly lower your arms (as you keep them extended with a slight bend at the elbows) as far down towards the floor as you can go. Once you cannot go down any further, lock your upper arms in that position and that will be your starting position.",
-      "As you breathe out, slowly begin to curl the weights up as you simultaneously rotate your wrists so that the palms of the hands face up. Continue curling the weight until your biceps are fully contracted and squeeze hard at the top position for a second. Tip: Only the forearms should move. Upper arms should remain stationary and elbows should stay in throughout the movement.",
-      "Return back to the starting position very slowly."
+      "Lie face up on a flat bench with a dumbbell in each hand, head on the bench and feet flat on the floor.",
+      "Let your arms hang straight down beside the bench, palms facing your body and elbows close to your sides. Let them sink back toward the floor only as far as feels comfortable, and keep your upper arms in that spot.",
+      "Curl the dumbbells up, turning your palms to face up as you lift, until your biceps are fully squeezed. Hold for a second. Only the forearms move.",
+      "Lower slowly until your arms are straight again."
     ],
     "equipment": "dumbbell",
     "level": "beginner",
     "source": "free-exercise-db:Lying_Supine_Dumbbell_Curl",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Swinging the upper arms forward instead of keeping them still beside the bench",
+      "Starting with a heavy weight instead of a light one, since the start stretches the front of the shoulder",
+      "Keeping the palms facing in instead of turning them up as you curl",
+      "Dropping the weights fast instead of lowering slowly"
+    ],
+    "benefits": [
+      "Works the biceps from a long, stretched start, especially the long head",
+      "The bench stops you from leaning back to cheat",
+      "Turning the palms trains both jobs of the biceps"
+    ]
   },
   {
     "id": "788817a5-7645-58f1-8f43-94299329dadc",
@@ -22218,19 +22262,29 @@
       ]
     },
     "instructions": [
-      "Load up the T-bar Row Machine with the desired weight and adjust the leg height so that your upper chest is at the top of the pad. Tip: In some machines all you can do is stand on the appropriate step that allows you to be at a height that has the upper chest at the top of the pad.",
-      "Lay face down on the pad and grab the handles. You can either use a palms down, palms up, or palms in position depending on what part of your back you want to emphasize.",
-      "Lift the bar off the rack and extend your arms in front of you. This will be your starting position.",
-      "As you exhale slowly pull the weight up and squeeze your back at the top of the movement. Tip: Keep the upper arms as close to the torso as possible throughout the movement in order to better engage the back muscles. Also, do not lift your body off of the pad at any time and refrain from using the biceps to lift the weight.",
-      "After a second contraction at the top of the movement, as you inhale, slowly go back down to the starting position.",
-      "Repeat for the recommended amount of repetitions."
+      "Load plates on the T-bar row machine. Set the foot step or leg height so the top of your chest sits at the top of the pad.",
+      "Lie face down on the pad with your feet on the foot plates and take the handles. Palms down, palms up or palms facing in all work.",
+      "Lift the bar off its rack and let your arms hang straight. This is the start.",
+      "Pull the handles up toward your chest, elbows close to your sides, and squeeze your shoulder blades together at the top. Hold for a second.",
+      "Lower slowly to straight arms. After the last rep, set the bar back on its rack."
     ],
     "equipment": "machine",
     "level": "beginner",
     "source": "free-exercise-db:Lying_T-Bar_Row",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Lifting your chest off the pad to heave the weight instead of keeping it pressed down",
+      "Flaring the elbows wide instead of keeping them close to your sides",
+      "Pulling with the arms only instead of squeezing the shoulder blades together",
+      "Dropping the weight fast instead of lowering slowly"
+    ],
+    "benefits": [
+      "Builds the upper and middle back",
+      "The chest pad takes load off the lower back",
+      "Three grips let you change the feel"
+    ]
   },
   {
     "id": "44b97525-82cb-5129-9149-9d0c7f5490f1",
@@ -22254,20 +22308,30 @@
       ]
     },
     "instructions": [
-      "Sit down on the Chest Press Machine and select the weight.",
-      "Step on the lever provided by the machine since it will help you to bring the handles forward so that you can grab the handles and fully extend the arms.",
-      "Grab the handles with a palms-down grip and lift your elbows so that your upper arms are parallel to the floor to the sides of your torso. Tip: Your forearms will be pointing forward since you are grabbing the handles. Once you bring the handles forward and extend the arms you will be at the starting position.",
-      "Now bring the handles back towards you as you breathe in.",
-      "Push the handles away from you as you flex your pecs and you breathe out. Hold the contraction for a second before going back to the starting position.",
-      "Repeat for the recommended amount of reps.",
-      "When finished step on the lever again and slowly get the handles back to their original place."
+      "Set the seat so the handles are level with the middle of your chest, pick the weight and sit with your back against the pad, feet flat.",
+      "Press the foot lever to bring the handles forward, grab them with palms facing down, and straighten your arms. Then take your foot off the lever.",
+      "Keep your elbows out to the sides, a little below shoulder height. This is the start.",
+      "Let the handles come back toward you slowly until your hands are near your chest.",
+      "Push them away until your arms are straight, without locking the elbows hard, and squeeze your chest for a second.",
+      "After the last rep, press the foot lever again and let the handles back slowly."
     ],
     "equipment": "machine",
     "level": "beginner",
     "source": "free-exercise-db:Machine_Bench_Press",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Lifting your back off the pad instead of keeping it pressed against it",
+      "Raising the elbows above the shoulders instead of keeping them a little below",
+      "Shrugging the shoulders up instead of keeping them pulled down, away from your ears",
+      "Letting go of the handles without the foot lever instead of using it to return them"
+    ],
+    "benefits": [
+      "Builds the chest, shoulders and triceps",
+      "No bar to balance, so it is safe to train alone",
+      "Easy to change the weight"
+    ]
   },
   {
     "id": "7f0f3763-eec1-50a0-94fc-339865545767",
@@ -22287,17 +22351,28 @@
       "secondary": []
     },
     "instructions": [
-      "Adjust the seat to the appropriate height and make your weight selection. Place your upper arms against the pads and grasp the handles. This will be your starting position.",
-      "Perform the movement by flexing the elbow, pulling your lower arm towards your upper arm.",
-      "Pause at the top of the movement, and then slowly return the weight to the starting position.",
-      "Avoid returning the weight all the way to the stops until the set is complete to keep tension on the muscles being worked."
+      "Set the seat so your upper arms lie flat on the pad and your elbows line up with the machine's pivot. Pick the weight.",
+      "Grab the handles with palms facing up, arms almost straight. This is the start.",
+      "Curl the handles toward your shoulders and squeeze your biceps. Pause for a second.",
+      "Lower slowly, stopping just before the weights touch, so the muscle keeps working until the set is done."
     ],
     "equipment": "machine",
     "level": "beginner",
     "source": "free-exercise-db:Machine_Bicep_Curl",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Lifting the elbows off the pad instead of keeping the upper arms flat on it",
+      "Setting the seat so the elbows sit away from the pivot instead of in line with it",
+      "Leaning back to help the handles up instead of keeping your chest still",
+      "Resting the weights on the stack between reps instead of stopping just above it"
+    ],
+    "benefits": [
+      "Isolates the biceps",
+      "The machine guides the path, so it is easy to learn",
+      "Keeps tension on the muscle through the whole set"
+    ]
   },
   {
     "id": "b8782d84-81c2-59a7-a236-7fdf41d483f5",
@@ -22317,18 +22392,28 @@
       "secondary": []
     },
     "instructions": [
-      "Sit down on the Preacher Curl Machine and select the weight.",
-      "Place the back of your upper arms (your triceps) on the preacher pad provided and grab the handles using an underhand grip (palms facing up). Tip: Make sure that when you place the arms on the pad you keep the elbows in. This will be your starting position.",
-      "Now lift the handles as you exhale and you contract the biceps. At the top of the position make sure that you hold the contraction for a second. Tip: Only the forearms should move. The upper arms should remain stationary and on the pad at all times.",
-      "Lower the handles slowly back to the starting position as you inhale.",
-      "Repeat for the recommended amount of repetitions."
+      "Sit at the preacher curl machine, pick the weight, and set the seat so your armpits are near the top of the slanted pad.",
+      "Rest the backs of your upper arms flat on the preacher pad, elbows in, and take the handles with palms facing up. This is the start.",
+      "Curl the handles up and squeeze your biceps. Hold for a second. Only the forearms move.",
+      "Lower slowly until your arms are almost straight, then curl again."
     ],
     "equipment": "machine",
     "level": "beginner",
     "source": "free-exercise-db:Machine_Preacher_Curls",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Lifting the elbows off the pad instead of keeping the upper arms flat on it",
+      "Letting the elbows drift wide instead of keeping them in",
+      "Dropping into a straight arm at the bottom instead of lowering slowly and stopping just short",
+      "Leaning back to help the handles up instead of keeping your chest on the pad"
+    ],
+    "benefits": [
+      "Isolates the biceps",
+      "The pad stops swinging and cheating",
+      "The machine keeps tension at the top, where a free weight goes light"
+    ]
   },
   {
     "id": "061d95f8-5f60-50cf-adc0-bd0f396bc17d",
@@ -22351,18 +22436,28 @@
       ]
     },
     "instructions": [
-      "Sit down on the Shoulder Press Machine and select the weight.",
-      "Grab the handles to your sides as you keep the elbows bent and in line with your torso. This will be your starting position.",
-      "Now lift the handles as you exhale and you extend the arms fully. At the top of the position make sure that you hold the contraction for a second.",
-      "Lower the handles slowly back to the starting position as you inhale.",
-      "Repeat for the recommended amount of repetitions."
+      "Set the seat so the handles start at about shoulder height. Pick the weight and sit with your back against the pad, feet flat.",
+      "Take the handles beside your shoulders, elbows bent and below your hands. This is the start.",
+      "Press the handles up until your arms are straight, without locking the elbows hard. Pause for a second.",
+      "Lower slowly back to shoulder height."
     ],
     "equipment": "machine",
     "level": "beginner",
     "source": "free-exercise-db:Machine_Shoulder_Military_Press",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Arching the lower back off the pad instead of keeping it pressed against it",
+      "Shrugging the shoulders up toward the ears instead of keeping them pulled down",
+      "Stopping the handles high instead of lowering them all the way to shoulder height",
+      "Setting the seat so low the handles start above your head instead of at shoulder height"
+    ],
+    "benefits": [
+      "Builds the shoulders and triceps",
+      "The pad supports your back, which is easier on the lower back than a standing press",
+      "No balancing, so you can train hard alone"
+    ]
   },
   {
     "id": "2aa418e8-aeeb-5702-9a85-29ab81f8e165",
@@ -22382,17 +22477,28 @@
       "secondary": []
     },
     "instructions": [
-      "Adjust the seat to the appropriate height and make your weight selection. Place your upper arms against the pads and grasp the handles. This will be your starting position.",
-      "Perform the movement by extending the elbow, pulling your lower arm away from your upper arm.",
-      "Pause at the completion of the movement, and then slowly return the weight to the starting position.",
-      "Avoid returning the weight all the way to the stops until the set is complete to keep tension on the muscles being worked."
+      "Set the seat so your upper arms rest on the pad and your elbows line up with the machine's pivot. Pick the weight.",
+      "Take the handles with your elbows bent. This is the start.",
+      "Push the handles until your arms are straight and squeeze your triceps. Pause for a second.",
+      "Let the handles come back slowly, stopping just before the weights touch, so the muscle keeps working until the set is done."
     ],
     "equipment": "machine",
     "level": "beginner",
     "source": "free-exercise-db:Machine_Triceps_Extension",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Letting the elbows lift or flare out instead of keeping them on the pad",
+      "Leaning the body into the push instead of moving only the forearms",
+      "Stopping short of straight arms instead of finishing the push",
+      "Resting the weights on the stack between reps instead of stopping just above it"
+    ],
+    "benefits": [
+      "Isolates the triceps",
+      "The pad keeps the upper arms still, so the elbows do the work",
+      "Easy to learn and to change the weight"
+    ]
   },
   {
     "id": "fbce3898-9954-5491-8eec-3177cf6c37a5",
@@ -22416,18 +22522,29 @@
       ]
     },
     "instructions": [
-      "You will need a partner for this exercise. Lacking one, this movement can be performed against a wall.",
-      "Begin facing your partner holding the medicine ball at your torso with both hands.",
-      "Pull the ball to your chest, and reverse the motion by extending through the elbows. For sports applications, you can take a step as you throw.",
-      "Your partner should catch the ball, and throw it back to you.",
-      "Receive the throw with both hands at chest height."
+      "Stand facing a partner about 3 meters away, or a solid wall, feet shoulder-width apart and knees slightly bent.",
+      "Hold the medicine ball in both hands at your chest, elbows bent and out to the sides.",
+      "Push the ball straight out from your chest, explosively, until your arms are straight. For sport, you can step forward as you throw.",
+      "Your partner catches it and throws it back, or the ball bounces back off the wall.",
+      "Catch it with both hands at chest height, bending your arms to soften the catch, and go into the next throw."
     ],
     "equipment": "medicine ball",
     "level": "beginner",
     "source": "free-exercise-db:Medicine_Ball_Chest_Pass",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Throwing with bent arms at the end instead of pushing until they are straight",
+      "Catching with stiff arms instead of bending them to soften the catch",
+      "Throwing against a window or a weak wall instead of a solid one",
+      "Leaning back as you throw instead of keeping your chest over your feet"
+    ],
+    "benefits": [
+      "Builds fast pushing power in the chest, shoulders and triceps",
+      "Trains catching and timing",
+      "Useful for sports with pushing or passing"
+    ]
   },
   {
     "id": "5717e7a8-50d0-547d-b240-115c43177194",
@@ -22449,17 +22566,29 @@
       ]
     },
     "instructions": [
-      "For this exercise you will need a medicine ball and a partner. Stand back to back with your partner, spaced 2-3 feet apart. This will be your starting position.",
-      "Hold the ball in front of the trunk. Open the hips and turn the shoulders at the same time as your partner.",
-      "For full rotation, you and your partner should twist in the same direction, i.e. counter-clockwise.",
-      "Pass the ball to your partner, and both of you can now twist in the opposite direction to repeat the procedure."
+      "Stand back to back with a partner, about 60 to 90 cm apart, feet shoulder-width apart and knees slightly bent.",
+      "Hold the medicine ball in both hands in front of your stomach.",
+      "Turn your shoulders and hips to your right while your partner turns to their left, so you meet on the same side, and hand them the ball.",
+      "Your partner turns all the way round to their other side, and you turn to meet them there and take the ball back.",
+      "Keep passing in a circle. Halfway through the set, change direction."
     ],
     "equipment": "medicine ball",
     "level": "beginner",
     "source": "free-exercise-db:Medicine_Ball_Full_Twist",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Moving only the arms instead of turning the shoulders and hips",
+      "Lifting or moving the feet instead of keeping them planted",
+      "Rounding the back to reach the ball instead of standing tall",
+      "Starting with a heavy ball instead of a light one while you learn the rhythm"
+    ],
+    "benefits": [
+      "Works the obliques and abs through a full turn",
+      "Trains turning the body under control",
+      "Fun and quick with a partner"
+    ]
   },
   {
     "id": "5ea06c6a-74c7-5c2e-a661-71e2a1158683",
@@ -22467,32 +22596,47 @@
     "kind": "reps",
     "perSide": false,
     "loadStyle": "external",
-    "pattern": "horizontal_pull",
+    "pattern": "legs",
     "areas": [
-      "shoulder",
-      "elbow"
+      "knee",
+      "lower_back",
+      "shoulder"
     ],
     "muscles": {
       "primary": [
-        "shoulders"
+        "glutes",
+        "hamstrings"
       ],
       "secondary": [
-        "abs",
-        "hamstrings",
-        "quads"
+        "quads",
+        "lower_back",
+        "shoulders"
       ]
     },
     "instructions": [
-      "Assume a semisquat stance with a medicine ball in your hands. Your arms should hang so the ball is near your feet.",
-      "Begin by thrusting the hips forward as you extend through the legs, jumping up.",
-      "As you do, swing your arms up and over your head, keeping them extended, releasing the ball at the peak of your movement. The goal is to throw the ball the greatest distance behind you."
+      "Stand in an open space with your back to where you will throw, feet shoulder-width apart, holding a medicine ball in both hands. Check the space behind you is empty.",
+      "Bend into a half squat with your chest up and let the ball hang on straight arms near your feet.",
+      "Jump up hard by straightening your knees and hips at once.",
+      "As you jump, swing your straight arms up and over your head and let go of the ball at the top, so it flies as far behind you as it can.",
+      "Get the ball back, set your feet, and repeat."
     ],
     "equipment": "medicine ball",
     "level": "beginner",
     "source": "free-exercise-db:Medicine_Ball_Scoop_Throw",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Throwing with the arms instead of with the push of the legs and hips",
+      "Bending the arms instead of swinging them straight",
+      "Rounding the back at the bottom instead of keeping the chest up",
+      "Letting go too early, so the ball flies up instead of back"
+    ],
+    "benefits": [
+      "Builds jumping power in the hips and legs",
+      "Teaches the hips, knees and ankles to straighten together",
+      "A safe way to train power without a barbell"
+    ]
   },
   {
     "id": "d56dd224-5eea-5277-a1d4-2a998f5fb71c",
@@ -22512,17 +22656,28 @@
       "secondary": []
     },
     "instructions": [
-      "Lie facedown on an incline bench while holding a dumbbell in each hand. Your arms should be fully extended hanging down and pointing towards the floor. The palms of your hands should be facing each other. This will be your starting position.",
-      "As you exhale, squeeze your shoulder blades together and hold the contraction for a full second. Tip: This movement is just like the reverse action of a hug, or trying to perform rear laterals as if you had no arms.",
-      "As you inhale go back to the starting position.",
-      "Repeat for the recommended amount of repetitions."
+      "Set a bench to an incline of about 30 to 45 degrees. Lie on it face down with your chest on the pad and a dumbbell in each hand.",
+      "Let your arms hang straight down toward the floor, palms facing each other. This is the start.",
+      "Squeeze your shoulder blades together without bending your arms, as if hugging in reverse. Hold for a full second.",
+      "Let the shoulder blades slowly spread apart again."
     ],
     "equipment": "dumbbell",
     "level": "beginner",
     "source": "free-exercise-db:Middle_Back_Shrug",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Bending the elbows into a row instead of keeping the arms straight",
+      "Shrugging the shoulders up toward the ears instead of squeezing the shoulder blades together",
+      "Lifting the chest off the pad instead of keeping it down",
+      "Letting the shoulder blades snap apart instead of releasing slowly"
+    ],
+    "benefits": [
+      "Strengthens the muscles between the shoulder blades",
+      "Helps posture after a lot of sitting or pressing",
+      "Teaches how to retract the shoulder blades for rows and pull-ups"
+    ]
   },
   {
     "id": "2462bff6-0e86-584e-85f0-8398fe0d3e1f",
@@ -22537,7 +22692,8 @@
     ],
     "muscles": {
       "primary": [
-        "upper_back"
+        "upper_back",
+        "obliques"
       ],
       "secondary": [
         "abs",
@@ -22546,15 +22702,28 @@
       ]
     },
     "instructions": [
-      "Stand so your feet are shoulder width apart and your hands are on your hips.",
-      "Twist at your waist until you feel a stretch. Hold for 10 to 15 seconds, then twist to the other side."
+      "Stand with your feet shoulder-width apart, knees slightly bent and hands on your hips.",
+      "Keeping your hips facing forward, turn your chest and shoulders to one side until you feel a stretch in your middle back, not pain.",
+      "Stand tall, breathe and hold for 10 to 15 seconds.",
+      "Turn back to the middle, then twist to the other side."
     ],
     "equipment": "none",
     "level": "beginner",
     "source": "free-exercise-db:Middle_Back_Stretch",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Turning the hips and knees too instead of keeping them facing forward",
+      "Bouncing into the twist instead of turning slowly and holding",
+      "Leaning back or to the side instead of standing tall",
+      "Holding your breath instead of breathing slowly"
+    ],
+    "benefits": [
+      "Loosens the middle back and the sides of the waist",
+      "Needs no space or equipment, so it fits into any break",
+      "Eases stiffness from sitting"
+    ]
   },
   {
     "id": "7722ac70-7da9-5aba-acbb-8b0d409b6178",
@@ -22569,26 +22738,38 @@
     ],
     "muscles": {
       "primary": [
-        "upper_back"
+        "lats",
+        "biceps"
       ],
       "secondary": [
-        "biceps",
-        "lats"
+        "upper_back",
+        "forearms"
       ]
     },
     "instructions": [
-      "Using a spacing that is just about 1 inch wider than shoulder width, grab a pull-up bar with the palms of one hand facing forward and the palms of the other hand facing towards you. This will be your starting position.",
-      "Now start to pull yourself up as you exhale. Tip: With the arm that has the palms facing up concentrate on using the back muscles in order to perform the movement. The elbow of that arm should remain close to the torso. With the other arm that has the palms facing forward, the elbows will be away but in line with the torso. You will concentrate on using the lats to pull your body up.",
-      "After a second contraction at the top, start to slowly come down as you inhale.",
-      "Repeat for the recommended amount of repetitions.",
-      "On the following set, switch grips; so if you had the right hand with the palms facing you and the left one with the palms facing forward, on the next set you will have the palms facing forward for the right hand and facing you for the left."
+      "Hang from a pull-up bar with straight arms, hands a little wider than your shoulders, one palm facing you and the other facing away.",
+      "Pull your shoulders down, away from your ears, and engage your core so your legs stay still.",
+      "Pull until your chin is over the bar, keeping the body facing the bar. The elbow of the palm-facing arm stays close to your side.",
+      "Lower slowly until your arms are straight again.",
+      "On the next set, swap which palm faces you so both sides get the same work."
     ],
-    "equipment": "other",
+    "equipment": "body only",
     "level": "intermediate",
     "source": "free-exercise-db:Mixed_Grip_Chin",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Letting the body twist toward one side instead of pulling straight up",
+      "Always keeping the same palm facing you instead of swapping every set",
+      "Swinging the legs to get up instead of pulling with the arms and back",
+      "Dropping down fast instead of lowering slowly"
+    ],
+    "benefits": [
+      "Works the lats and biceps together",
+      "The mixed grip is harder to slip from, so it suits heavy or long sets",
+      "A change from regular pull-ups and chin-ups"
+    ]
   },
   {
     "id": "aeb3d817-89e3-5f0e-acef-1e9ac2a18e9a",
@@ -22611,16 +22792,28 @@
       "side"
     ],
     "instructions": [
-      "Place a band around both ankles and another around both knees. There should be enough tension that they are tight when your feet are shoulder width apart.",
-      "To begin, take short steps forward alternating your left and right foot.",
-      "After several steps, do just the opposite and walk backward to where you started."
+      "Put a mini band around both legs just above the knees. For more resistance, add a second one around the ankles. The bands should be tight when your feet are shoulder-width apart.",
+      "Stand with your feet shoulder-width apart and bend into a shallow squat, hips slightly back, chest up, hands on your hips.",
+      "Take a short step forward and a little out to the side with one foot, then the other, keeping your feet wide so the bands stay tight. Push your knees out over your toes.",
+      "After 10 to 15 steps, walk backward the same way to where you started."
     ],
     "equipment": "bands",
     "level": "beginner",
     "source": "free-exercise-db:Monster_Walk",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Letting the knees fall inward instead of pushing them out over the toes",
+      "Bringing the feet together so the band goes slack instead of keeping them wide",
+      "Standing up tall instead of staying in the shallow squat",
+      "Rocking the upper body side to side instead of keeping it still"
+    ],
+    "benefits": [
+      "Strengthens the side of the glutes",
+      "Helps keep the knees in line when you squat, run or jump",
+      "A good warm-up before leg training"
+    ]
   },
   {
     "id": "4d8e7ce0-0a39-53c1-afa9-9a93cab28dfd",
@@ -22690,16 +22883,30 @@
       ]
     },
     "instructions": [
-      "This move helps prepare your running form to help you excel at sprinting. As you run, be sure to flex the knee, aiming to kick your glutes as the hip extends.",
-      "Reload the quad as the leg moves back forward, attacking the ground on the next step.",
-      "Ensure that as you run, you block with the arms, punching through in a rapid 1-2 motion."
+      "Find a flat stretch of about 20 to 30 meters.",
+      "Run at an easy to medium pace, standing tall on the balls of your feet.",
+      "As each leg swings back, bend the knee and kick the heel up toward your glutes.",
+      "Bring the knee forward, then sweep the foot down and back so it lands under your hips, as if clawing the ground toward you.",
+      "Pump your arms quickly forward and back from the shoulders, elbows bent at about a right angle.",
+      "Walk back to the start and repeat."
     ],
     "equipment": "none",
     "level": "beginner",
     "source": "free-exercise-db:Moving_Claw_Series",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Reaching the foot out in front and landing on the heel instead of landing under your hips",
+      "Leaning back instead of standing tall or tipping slightly forward",
+      "Swinging the arms across the body instead of straight forward and back",
+      "Speeding up before the movement is smooth instead of starting easy"
+    ],
+    "benefits": [
+      "Teaches a quick, efficient sprinting stride",
+      "Warms up the hamstrings before fast running",
+      "Trains arm and leg timing"
+    ]
   },
   {
     "id": "1921416d-4acf-5eb7-9ce1-955a367d3cc3",
@@ -22711,7 +22918,9 @@
     "areas": [
       "knee",
       "ankle",
-      "lower_back"
+      "lower_back",
+      "shoulder",
+      "wrist"
     ],
     "muscles": {
       "primary": [
@@ -22729,16 +22938,30 @@
       "max"
     ],
     "instructions": [
-      "Begin with a loaded barbell held at the mid thigh position with a wide grip. The feet should be directly below the hips, with the feet turned out as needed. Lower the hips, with the chest up and the head looking forward. The shoulders should be just in front of the bar. This will be the starting position.",
-      "Begin the pull by driving through the front of the heels, raising the bar. Transition into the second pull by extending through the hips knees and ankles, driving the bar up as quickly as possible. The bar should be close to the body.",
-      "Continue raising the bar to the overhead position, without rebending the knees."
+      "Stand with your feet under your hips, toes turned slightly out. Hold a barbell with a wide overhand grip, so wide that the bar rests in the crease of your hips when you stand tall.",
+      "Push your hips back with a flat back and knees slightly bent, so the bar sits at mid-thigh and your shoulders are just in front of it. This is the start.",
+      "Drive your hips forward and push the floor away hard to stand up fast, keeping the bar close to your body.",
+      "As the bar rises, shrug and pull your elbows up and out. Once it passes your chest, turn your elbows under and punch it up to straight arms overhead, all in one move, without bending your knees again.",
+      "Lower the bar back to your hips with control. If you lose the bar overhead, let go and step forward so it falls behind you."
     ],
     "equipment": "barbell",
     "level": "intermediate",
     "source": "free-exercise-db:Muscle_Snatch",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": true,
+    "mistakes": [
+      "Bending the knees to catch the bar instead of keeping the legs straight once you stand up",
+      "Pulling with the arms early instead of driving the hips first",
+      "Letting the bar swing out in front instead of keeping it close to your body",
+      "Stopping at the shoulders and pressing slowly instead of one smooth move overhead",
+      "Starting heavy instead of with a light bar or a broomstick while you learn"
+    ],
+    "benefits": [
+      "Teaches the arm path of the snatch",
+      "Builds strength in the upper back and shoulders for catching the bar overhead",
+      "A light warm-up drill before full snatches"
+    ]
   },
   {
     "id": "d7e02983-ec71-507a-bf31-bc113a341727",
@@ -22750,6 +22973,7 @@
     "areas": [
       "shoulder",
       "elbow",
+      "wrist",
       "trapezius_neck"
     ],
     "muscles": {
@@ -22767,29 +22991,31 @@
       ]
     },
     "instructions": [
-      "Grip the rings using a false grip, with the base of your palms on top of the rings. Initiate a pull up by pulling the elbows down to your side, flexing the elbows.",
-      "As you reach the top position of the pull-up, pull the rings to your armpits as you roll your shoulders forward, allowing your elbows to move straight back behind you. This puts you into the proper position to continue into the dip portion of the movement.",
-      "Maintaining control and stability, extend through the elbow to complete the motion.",
-      "Use care when lowering yourself to the ground."
+      "Learn the Explosive pull-up first.",
+      "Set the rings high enough that your feet clear the floor when you hang, with a mat underneath. Jump up and take them with a false grip, wrists on top of the rings, palms facing each other.",
+      "Hang with straight arms, shoulders pulled down away from your ears, legs together and core engaged. To make it easier, tie a long resistance band from one ring strap to the other so it hangs in a loop below you, and rest your knees in it.",
+      "Pull hard without swinging, keeping the rings close, until they reach your lower chest.",
+      "Lean your chest forward over the rings and pull both elbows back behind you at the same time, so you end in the bottom of a dip.",
+      "Push down until your arms are straight above the rings. Lower slowly back through the dip and the pull to a hang."
     ],
     "equipment": "body only",
     "level": "expert",
     "source": "free-exercise-db:Muscle_Up",
     "batch": 2,
     "priority": 2,
-    "checked": false,
+    "checked": true,
     "mistakes": [
-      "Using excessive swing instead of strict strength",
-      "Bringing one elbow up before the other",
-      "Pulling straight up instead of in a curve",
-      "Loose core causing swing and wasted energy",
-      "Skipping transition practice for the wrist roll and elbow shift"
+      "Swinging the legs to get up instead of pulling strictly",
+      "Losing the false grip on the way up instead of keeping the wrists on top of the rings",
+      "Letting the rings drift away from your body instead of keeping them close to your chest",
+      "Stopping the pull at chin height instead of bringing the rings to your lower chest",
+      "Bringing one elbow over before the other instead of both together"
     ],
     "benefits": [
-      "Builds explosive pulling and pushing strength together",
-      "Improves coordination, timing and body awareness",
-      "Enhances grip and shoulder stability",
-      "Lays groundwork for advanced bar skills and transitions"
+      "Joins a pull-up and a dip into one move",
+      "Builds pulling and pushing strength together",
+      "Strengthens the grip and wrists through the false grip",
+      "Opens the way to harder ring and bar skills"
     ],
     "progressions": [
       {

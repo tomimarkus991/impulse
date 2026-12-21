@@ -666,5 +666,18 @@
   "Long head": {
     "definition": "The part of the triceps that runs up the back of the arm and attaches above the shoulder. Exercises with the arms overhead stretch it most.",
     "variants": []
+  },
+  "Mini band": {
+    "definition": "A small, short elastic loop worn around the legs, above the knees or at the ankles, to add resistance to walking and side-stepping moves.",
+    "variants": [
+      "mini bands",
+      "mini-band"
+    ],
+    "exercise": "aeb3d817-89e3-5f0e-acef-1e9ac2a18e9a"
+  },
+  "T-bar row machine": {
+    "definition": "A machine with a slanted chest pad and a lever bar with handles. You lie face down on the pad and row the handles up toward your chest.",
+    "variants": [],
+    "exercise": "788817a5-7645-58f1-8f43-94299329dadc"
   }
 }
