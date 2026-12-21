@@ -11,8 +11,11 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-/** `icon` sits left of the label: in colour on the picked tab, one dimmed colour on the rest */
-type Option<T extends string> = { value: T; label: string; icon?: IconName };
+/**
+ * `icon` sits left of the label: in colour on the picked tab, one dimmed colour on the rest.
+ * `dot` is a small circle in that colour after the label (the edit form's changed tabs).
+ */
+type Option<T extends string> = { value: T; label: string; icon?: IconName; dot?: string };
 /** default: grey pill, blue label. primary: blue pill with a lip and glow, white label. */
 type Tone = "default" | "primary";
 
@@ -22,6 +25,7 @@ const SLIDE = { duration: 220, easing: Easing.out(Easing.cubic) };
 const Item = ({
   label,
   icon,
+  dot,
   index,
   x,
   pillWidth,
@@ -32,6 +36,7 @@ const Item = ({
 }: {
   label: string;
   icon?: IconName;
+  dot?: string;
   index: number;
   /** Where the pill is, so the label lights up as the pill arrives rather than after a render */
   x: SharedValue<number>;
@@ -62,6 +67,7 @@ const Item = ({
   return (
     <Pressable
       accessibilityRole="tab"
+      accessibilityLabel={dot ? `${label}, changed` : undefined}
       accessibilityState={{ selected }}
       onPress={onPress}
       onPressIn={() => (scale.value = withTiming(0.9, { duration: 100 }))}
@@ -100,6 +106,7 @@ const Item = ({
         >
           {label}
         </Animated.Text>
+        {dot && <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: dot }} />}
       </Animated.View>
     </Pressable>
   );
@@ -207,6 +214,7 @@ export const SlidingTabs = <T extends string>({
           key={o.value}
           label={o.label}
           icon={o.icon}
+          dot={o.dot}
           index={i}
           x={x}
           pillWidth={pillWidth}

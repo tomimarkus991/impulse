@@ -1,7 +1,12 @@
-import React, { ReactNode, useMemo, useState } from "react";
+import React, { MutableRefObject, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Keyboard, Pressable, View } from "react-native";
 import { exerciseInfo } from "../../db/exerciseInfo";
-import { pickExerciseImage, removeExerciseImage } from "../../db/exerciseImages";
+import {
+  deleteImageFile,
+  pickExerciseImage,
+  pickImageFile,
+  removeExerciseImage,
+} from "../../db/exerciseImages";
 import type { ExerciseInput } from "../../db/exercises";
 import { parseAreas } from "../../db/exercises";
 import {
@@ -22,6 +27,16 @@ import {
   type Level,
 } from "../../workout/exerciseFilter";
 import {
+  canGoOn,
+  changedPages,
+  type FormPage,
+  PAGE_TITLE,
+  PAGES,
+  pageAfter,
+  pageBefore,
+  TAB_LABEL,
+} from "../../workout/exerciseFormSteps";
+import {
   AREA_LABEL,
   GLUTE_PART_LABEL,
   KIND_SHORT,
@@ -31,7 +46,9 @@ import {
 import { P } from "../P";
 import { ChoiceChips, MultiChips, optionsOf } from "../ui/Chips";
 import { Field } from "../ui/Field";
+import { Icon } from "../ui/Icon";
 import { cardLift, RealButton } from "../ui/RealButton";
+import { SheetScrollView } from "../ui/Sheet";
 import { SlidingTabs } from "../ui/SlidingTabs";
 import { ALSO_COLOR, BodyMap, MAIN_COLOR } from "./BodyMap";
 import { EquipmentIcon } from "./EquipmentIcon";
@@ -226,6 +243,49 @@ const EquipmentChoice = ({
   </Pressable>
 );
 
+/** Page 1's photo while creating: a dashed box, or the picked photo with a cross to remove it */
+const NewPhotoBox = ({
+  preview,
+  onPick,
+  onClear,
+}: {
+  preview: SelectExercise;
+  onPick: () => void;
+  onClear: () => void;
+}) =>
+  preview.image ? (
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Change photo"
+        onPress={onPick}
+        className="overflow-hidden rounded-2xl"
+      >
+        <Picture exercise={preview} shape="card" />
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Remove photo"
+        onPress={onClear}
+        hitSlop={8}
+        className="absolute right-2 top-2 h-8 w-8 items-center justify-center rounded-full bg-black/60"
+      >
+        <Icon name="close" size={16} color="#fff" />
+      </Pressable>
+    </View>
+  ) : (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Add photo"
+      onPress={onPick}
+      className="h-36 items-center justify-center gap-1 rounded-2xl bg-[#2a2a29]"
+      style={{ borderWidth: 1.5, borderStyle: "dashed", borderColor: "#555" }}
+    >
+      <Icon name="add" size={26} color="#0A84FF" />
+      <P className="text-[13px] text-[#a1a1a6]">Add photo</P>
+    </Pressable>
+  );
+
 export const ExerciseForm = ({
   initial,
   initialName = "",
@@ -233,14 +293,17 @@ export const ExerciseForm = ({
   onCancel,
   onRemove,
   onPhotoChanged,
+  backRef,
 }: {
   initial?: SelectExercise;
   initialName?: string;
-  onSave: (input: ExerciseInput) => void;
+  onSave: (input: ExerciseInput, image: string | null) => void | Promise<void>;
   onCancel: () => void;
   onRemove?: () => void;
   /** After a photo is added or removed, so the caller reloads the exercises */
   onPhotoChanged?: () => void;
+  /** Back steps through the pages first: true when it went back, false on page 1 or editing */
+  backRef?: MutableRefObject<(() => boolean) | null>;
 }) => {
   // What the form starts from, to tell what an edit changed and to undo it
   const start = useMemo(() => {
@@ -303,56 +366,149 @@ export const ExerciseForm = ({
     if (!next.primary.includes("glutes") && !next.secondary.includes("glutes")) setGluteParts([]);
   };
 
+  const [page, setPage] = useState<FormPage>("name");
+  // The name field is focused only when the form first opens, not when Back returns to page 1
+  const focusName = useRef(!initial);
+  useEffect(() => {
+    focusName.current = false;
+  }, []);
+
+  useEffect(() => {
+    if (!backRef) return;
+    const back = () => {
+      if (editing) return false;
+      const prev = pageBefore(page);
+      if (!prev) return false;
+      setPage(prev);
+      return true;
+    };
+    backRef.current = back;
+    return () => {
+      if (backRef.current === back) backRef.current = null;
+    };
+  }, [backRef, page, editing]);
+
+  // A photo picked while creating: copied into the images folder, saved with the exercise
+  const [newImage, setNewImage] = useState<string | null>(null);
+  const pendingImage = useRef<string | null>(null);
+  pendingImage.current = newImage;
+  // Set just before onSave, so the unmount that follows a save keeps the photo
+  const kept = useRef(false);
+  useEffect(
+    () => () => {
+      if (!kept.current) deleteImageFile(pendingImage.current);
+    },
+    []
+  );
+
+  // The sheet can close while the system photo picker is still open
+  const mounted = useRef(true);
+  useEffect(
+    () => () => {
+      mounted.current = false;
+    },
+    []
+  );
+
+  const pickNewImage = async () => {
+    try {
+      const name = await pickImageFile();
+      if (!name) return;
+      if (!mounted.current) return deleteImageFile(name);
+      deleteImageFile(pendingImage.current);
+      setNewImage(name);
+    } catch (e) {
+      Alert.alert("Couldn't add the photo", e instanceof Error ? e.message : String(e));
+    }
+  };
+  const clearNewImage = () => {
+    deleteImageFile(newImage);
+    setNewImage(null);
+  };
+
+  // A second tap while saving would create the exercise twice, both rows on one photo file
+  const saving = useRef(false);
+  const save = async () => {
+    if (!pattern || saving.current) return;
+    saving.current = true;
+    // The name field's keyboard would otherwise stay up over the next screen
+    Keyboard.dismiss();
+    kept.current = true;
+    try {
+      await onSave(
+        {
+          name: trimmed,
+          kind,
+          perSide,
+          loadStyle,
+          pattern,
+          areas,
+          muscles,
+          gluteParts,
+          equipment: equipment === start.equipment ? start.equipmentName : equipment,
+          level,
+        },
+        // An edit's photo already saved when it was picked
+        editing ? null : newImage
+      );
+    } catch (e) {
+      // Not saved: the form stays open, and its photo goes again if it closes without a save
+      kept.current = false;
+      throw e;
+    } finally {
+      saving.current = false;
+    }
+  };
+
   const preview = {
     ...(initial ?? ({ id: "", archived: false } as SelectExercise)),
     name: trimmed,
     pattern: pattern ?? "",
-    image,
+    image: editing ? image : newImage,
   };
-  const meta = [
-    pattern && PATTERN_LABEL[pattern],
-    KIND_SHORT[kind],
-    loadStyle === "external" ? "Weighted" : "Bodyweight",
-    perSide && "Per side",
-  ].filter(Boolean);
 
-  return (
-    <View className="gap-4 pb-2">
-      <P className="text-2xl" fontFamily="Rubik-SemiBold">
-        {editing ? "Edit exercise" : "New exercise"}
-      </P>
+  const canNext = canGoOn(page, { name, pattern });
+  const tabs = changed ? changedPages(changed) : null;
+  const step = PAGES.indexOf(page) + 1;
 
-      {/* The card as it will look in the library, filling in as you choose */}
-      <View className="overflow-hidden rounded-2xl bg-[#262625]" style={cardLift}>
-        <Picture exercise={preview} shape={editing ? "square" : "card"} />
-        <View className="gap-0.5 px-3 py-2.5">
-          <P className="text-[16px]" fontFamily="Rubik-SemiBold" numberOfLines={1}>
-            {trimmed || "Name it below"}
-          </P>
-          <P className="text-[12px] text-[#8e8e93]" numberOfLines={1}>
-            {meta.join(" · ")}
-          </P>
-        </View>
-      </View>
-      {initial && (
-        <PhotoButtons
-          exercise={initial}
-          image={image}
-          onImage={setImage}
-          onChanged={onPhotoChanged}
-        />
+  const namePage = (
+    <>
+      {initial ? (
+        <>
+          <View className="overflow-hidden rounded-2xl">
+            <Picture exercise={preview} shape="square" />
+          </View>
+          <PhotoButtons
+            exercise={initial}
+            image={image}
+            onImage={setImage}
+            onChanged={onPhotoChanged}
+          />
+        </>
+      ) : (
+        <NewPhotoBox preview={preview} onPick={pickNewImage} onClear={clearNewImage} />
       )}
-
       <Field
         label="Name"
         value={name}
         onChangeText={setName}
         placeholder="e.g. Ring dip"
-        autoFocus={!initial}
+        autoFocus={focusName.current}
       />
-
       <Section
-        title="How you log it"
+        title="Movement pattern"
+        help="Groups it in your library. Pick the closest one."
+        changed={changed?.pattern}
+        onUndo={() => setPattern(start.pattern)}
+      >
+        <ChoiceChips options={optionsOf(PATTERN_LABEL)} value={pattern} onChange={setPattern} />
+      </Section>
+    </>
+  );
+  const loggingPage = (
+    <>
+      <Section
+        title="Logged as"
         help={KIND_HELP[kind]}
         changed={changed?.kind}
         onUndo={() => setKind(start.kind)}
@@ -364,7 +520,6 @@ export const ExerciseForm = ({
           onChange={setKind}
         />
       </Section>
-
       <Section
         title="Sides"
         help={perSide ? SIDE_HELP.per : SIDE_HELP.both}
@@ -381,7 +536,6 @@ export const ExerciseForm = ({
           onChange={v => setPerSide(v === "per")}
         />
       </Section>
-
       <Section
         title="Load"
         help={LOAD_HELP[loadStyle]}
@@ -398,16 +552,10 @@ export const ExerciseForm = ({
           onChange={setLoadStyle}
         />
       </Section>
-
-      <Section
-        title="Movement pattern"
-        help="Groups it in your library. Pick the closest one."
-        changed={changed?.pattern}
-        onUndo={() => setPattern(start.pattern)}
-      >
-        <ChoiceChips options={optionsOf(PATTERN_LABEL)} value={pattern} onChange={setPattern} />
-      </Section>
-
+    </>
+  );
+  const musclesPage = (
+    <>
       <Section
         title="Muscles"
         help="Tap a muscle once for main, again for also works, a third time to clear."
@@ -469,7 +617,6 @@ export const ExerciseForm = ({
           </View>
         )}
       </Section>
-
       <Section
         title="Equipment"
         changed={changed?.equipment}
@@ -487,7 +634,6 @@ export const ExerciseForm = ({
           ))}
         </View>
       </Section>
-
       <Section title="Level" changed={changed?.level} onUndo={() => setLevel(start.level)}>
         <ChoiceChips
           options={LEVELS.map(l => ({ value: l, label: LEVEL_LABEL[l] }))}
@@ -495,7 +641,6 @@ export const ExerciseForm = ({
           onChange={l => setLevel(level === l ? null : l)}
         />
       </Section>
-
       <Section
         title="Stressed areas"
         help="Joints it loads hard. Pick any that apply, or none."
@@ -504,45 +649,107 @@ export const ExerciseForm = ({
       >
         <MultiChips options={optionsOf(AREA_LABEL)} values={areas} onChange={setAreas} />
       </Section>
+    </>
+  );
 
-      <View className="flex-row gap-2.5 pt-1">
-        {onRemove && (
-          <RealButton
-            variant="danger"
-            icon="trash"
-            accessibilityLabel="Remove exercise"
-            onPress={onRemove}
-          />
+  return (
+    <View className="flex-1">
+      {/* The header stays put above the scroller, so the tabs are always in reach */}
+      <View className="gap-3 pb-3">
+        {editing ? (
+          <>
+            <P className="text-2xl" fontFamily="Rubik-SemiBold">
+              Edit exercise
+            </P>
+            <SlidingTabs
+              options={PAGES.map(p => ({
+                value: p,
+                label: TAB_LABEL[p],
+                dot: tabs?.[p] ? CHANGED : undefined,
+              }))}
+              value={page}
+              onChange={setPage}
+            />
+          </>
+        ) : (
+          <View className="gap-1">
+            <View className="mb-2 flex-row justify-center gap-1.5">
+              {PAGES.map((p, i) => (
+                <View
+                  key={p}
+                  className="h-1 w-8 rounded-full"
+                  style={{ backgroundColor: i < step ? "#0A84FF" : "#444" }}
+                />
+              ))}
+            </View>
+            <P className="text-2xl" fontFamily="Rubik-SemiBold">
+              {page === "name" ? "New exercise" : PAGE_TITLE[page]}
+            </P>
+            <P className="text-[13px] text-[#8e8e93]">
+              {`Step ${step} of 3`}
+              {page !== "name" && trimmed ? ` · ${trimmed}` : ""}
+              {page === "muscles" ? " · optional" : ""}
+            </P>
+          </View>
         )}
-        <RealButton variant="neutral" title="Cancel" onPress={onCancel} className="flex-1" />
-        <RealButton
-          title={
-            !editing
-              ? "Save"
-              : changes
-                ? `Save ${changes} ${changes === 1 ? "change" : "changes"}`
-                : "No changes"
-          }
-          className="flex-1"
-          disabled={!valid || (editing && changes === 0)}
-          onPress={() => {
-            if (!pattern) return;
-            // The name field's keyboard would otherwise stay up over the next screen
-            Keyboard.dismiss();
-            onSave({
-              name: trimmed,
-              kind,
-              perSide,
-              loadStyle,
-              pattern,
-              areas,
-              muscles,
-              gluteParts,
-              equipment: equipment === start.equipment ? start.equipmentName : equipment,
-              level,
-            });
-          }}
-        />
+      </View>
+      <SheetScrollView
+        // A new scroller per page, so a page always opens at its top
+        key={page}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ gap: 16, paddingBottom: 16 }}
+      >
+        {page === "name" ? namePage : page === "logging" ? loggingPage : musclesPage}
+      </SheetScrollView>
+
+      <View className="flex-row gap-2.5 pt-3">
+        {editing ? (
+          <>
+            {onRemove && (
+              <RealButton
+                variant="danger"
+                icon="trash"
+                accessibilityLabel="Remove exercise"
+                onPress={onRemove}
+              />
+            )}
+            <RealButton variant="neutral" title="Cancel" onPress={onCancel} className="flex-1" />
+            <RealButton
+              title={
+                changes ? `Save ${changes} ${changes === 1 ? "change" : "changes"}` : "No changes"
+              }
+              className="flex-1"
+              disabled={!valid || changes === 0}
+              onPress={save}
+            />
+          </>
+        ) : (
+          <>
+            <RealButton
+              variant="neutral"
+              title={page === "name" ? "Cancel" : "Back"}
+              onPress={() => {
+                const prev = pageBefore(page);
+                if (prev) setPage(prev);
+                else onCancel();
+              }}
+              className="flex-1"
+            />
+            {pageAfter(page) ? (
+              <RealButton
+                title="Next"
+                className="flex-1"
+                disabled={!canNext}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setPage(pageAfter(page)!);
+                }}
+              />
+            ) : (
+              <RealButton title="Save" className="flex-1" disabled={!valid} onPress={save} />
+            )}
+          </>
+        )}
       </View>
     </View>
   );

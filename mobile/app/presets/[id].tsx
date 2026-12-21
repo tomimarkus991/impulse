@@ -304,6 +304,7 @@ export default function TemplateEditorScreen() {
   const [pickTo, setPickTo] = useState<Section | null>(null);
   // Closes the picker's open info or filter panel; set by the picker
   const pickerBack = useRef<(() => boolean) | null>(null);
+  const formBack = useRef<(() => boolean) | null>(null);
   const [creatingName, setCreatingName] = useState<string | null>(null);
   // Guards a double tap: the first tap already created the session
   const starting = useRef(false);
@@ -1565,17 +1566,23 @@ export default function TemplateEditorScreen() {
           setPickTo(null);
           setCreatingName(null);
         }}
-        stepBack={() => pickerBack.current?.() ?? false}
+        // Back on the form steps through its pages, then returns to the picker
+        stepBack={() =>
+          creatingName !== null
+            ? (formBack.current?.() ?? false) || (setCreatingName(null), true)
+            : (pickerBack.current?.() ?? false)
+        }
         tall
-        // The picker list scrolls itself; the create form needs the sheet's scroll
-        fill={creatingName === null}
+        // The picker and the form each scroll themselves
+        fill
       >
         {creatingName !== null ? (
           <ExerciseForm
             initialName={creatingName}
+            backRef={formBack}
             onCancel={() => setCreatingName(null)}
-            onSave={async input => {
-              const created = await createExercise(input);
+            onSave={async (input, image) => {
+              const created = await createExercise(input, image);
               setCreatingName(null);
               await reloadExercises();
               await add(created);

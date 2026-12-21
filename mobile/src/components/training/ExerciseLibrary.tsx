@@ -1,4 +1,4 @@
-import React, { MutableRefObject, useEffect, useState } from "react";
+import React, { MutableRefObject, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { createExercise, ExerciseInput, removeExercise, updateExercise } from "../../db/exercises";
 import { isPersonal } from "../../db/seed/library";
@@ -36,10 +36,12 @@ export const ExerciseLibrary = ({
     };
   }, [newRef]);
 
-  const save = async (input: ExerciseInput) => {
+  const formBack = useRef<(() => boolean) | null>(null);
+
+  const save = async (input: ExerciseInput, image: string | null) => {
     if (!editing) return;
     // Narrow in the condition itself; a separate boolean doesn't narrow `editing`
-    if ("newName" in editing) await createExercise(input);
+    if ("newName" in editing) await createExercise(input, image);
     else await updateExercise(editing.id, { ...input, archived: false });
     setEditing(null);
     reload();
@@ -63,7 +65,14 @@ export const ExerciseLibrary = ({
         canEdit={e => __DEV__ || isPersonal(e.id)}
         onCreate={name => setEditing({ newName: name })}
       />
-      <Sheet visible={editing !== null} onClose={() => setEditing(null)} tall>
+      <Sheet
+        visible={editing !== null}
+        onClose={() => setEditing(null)}
+        tall
+        // The form scrolls itself and pins its buttons
+        fill
+        stepBack={() => formBack.current?.() ?? false}
+      >
         {editing !== null && (
           <ExerciseForm
             initial={isNew ? undefined : (editing as SelectExercise)}
@@ -72,6 +81,7 @@ export const ExerciseLibrary = ({
             onCancel={() => setEditing(null)}
             onRemove={isNew ? undefined : () => setAskRemove(editing as SelectExercise)}
             onPhotoChanged={reload}
+            backRef={formBack}
           />
         )}
       </Sheet>

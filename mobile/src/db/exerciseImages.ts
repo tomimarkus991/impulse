@@ -27,8 +27,12 @@ const deleteFile = (name: string | null) => {
 
 const MAX_PHOTO_BYTES = 10_000_000;
 
-/** Lets the user pick a photo from the phone and stores a copy for the exercise. */
-export const pickExerciseImage = async (exercise: Pick<SelectExercise, "id" | "image">) => {
+/**
+ * Lets the user pick a photo and copies it into the images folder. Returns the file name, or null
+ * when nothing was picked. Nothing is written to the database. The name starts with `new-`, not
+ * the exercise id: nothing reads that prefix, and the file never syncs (it stays on the phone).
+ */
+export const pickImageFile = async () => {
   // Loaded on use: a dev build made before expo-image-picker was added has no native module,
   // and a top-level import would crash every screen that shows the picker
   const ImagePicker = await import("expo-image-picker");
@@ -50,9 +54,18 @@ export const pickExerciseImage = async (exercise: Pick<SelectExercise, "id" | "i
   const dir = imageDir();
   if (!dir.exists) dir.create({ intermediates: true });
   // A new name per pick, so cached images of the old photo don't stick around
-  const name = `${exercise.id}-${Date.now()}.${ext}`;
+  const name = `new-${Date.now()}.${ext}`;
   picked.copy(new File(dir, name));
+  return name;
+};
 
+/** Deletes a copied photo that was never saved to an exercise */
+export const deleteImageFile = (name: string | null) => deleteFile(name);
+
+/** Lets the user pick a photo and saves it to an exercise that already exists. */
+export const pickExerciseImage = async (exercise: Pick<SelectExercise, "id" | "image">) => {
+  const name = await pickImageFile();
+  if (!name) return null;
   await db.update(exercisesTable).set({ image: name }).where(eq(exercisesTable.id, exercise.id));
   deleteFile(exercise.image);
   markDataChanged();

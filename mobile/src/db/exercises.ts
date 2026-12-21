@@ -45,7 +45,8 @@ export const parseAreas = (exercise: Pick<SelectExercise, "areas">): Area[] => {
   }
 };
 
-export const createExercise = async (input: ExerciseInput) => {
+/** `image` is a photo picked while creating, already copied into the images folder */
+export const createExercise = async (input: ExerciseInput, image: string | null = null) => {
   const [row] = await db
     .insert(exercisesTable)
     .values({
@@ -54,6 +55,7 @@ export const createExercise = async (input: ExerciseInput) => {
       name: input.name,
       kind: input.kind,
       pattern: input.pattern,
+      image,
     })
     .returning();
   markDataChanged();

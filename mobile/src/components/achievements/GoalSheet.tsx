@@ -154,6 +154,7 @@ export const GoalSheet = ({
   const [exercise, setExercise] = useState<SelectExercise | null>(null);
   const [picking, setPicking] = useState(true);
   const pickerBack = useRef<(() => boolean) | null>(null);
+  const formBack = useRef<(() => boolean) | null>(null);
   const [creatingName, setCreatingName] = useState<string | null>(null);
   const [metric, setMetric] = useState<GoalMetric | null>(null);
   const [text, setText] = useState("1");
@@ -217,12 +218,12 @@ export const GoalSheet = ({
       visible
       onClose={onClose}
       tall
-      // The picker list scrolls itself; the create form needs the sheet's scroll
-      fill={picking && creatingName === null}
+      // The picker and the form each scroll themselves
+      fill={picking}
       stepBack={() => {
-        // Back on the form returns to the picker instead of closing the sheet
+        // Back on the form steps through its pages, then returns to the picker
         if (creatingName !== null) {
-          setCreatingName(null);
+          if (!formBack.current?.()) setCreatingName(null);
           return true;
         }
         if (!picking || !exercise) return false;
@@ -233,9 +234,10 @@ export const GoalSheet = ({
       {picking && creatingName !== null ? (
         <ExerciseForm
           initialName={creatingName}
+          backRef={formBack}
           onCancel={() => setCreatingName(null)}
-          onSave={async input => {
-            const created = await createExercise(input);
+          onSave={async (input, image) => {
+            const created = await createExercise(input, image);
             setCreatingName(null);
             // A kind with no goal metric (a timed hold with a load) isn't a goal choice
             if (goalMetricsFor(created).length === 0) return;

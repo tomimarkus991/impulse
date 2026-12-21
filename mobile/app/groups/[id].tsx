@@ -111,6 +111,7 @@ export default function GroupScreen() {
   const [picking, setPicking] = useState(false);
   const [creatingName, setCreatingName] = useState<string | null>(null);
   const pickerBack = useRef<(() => boolean) | null>(null);
+  const formBack = useRef<(() => boolean) | null>(null);
   // The routines to pick from while the Add to routines sheet is open
   const [addingTo, setAddingTo] = useState<{ id: number; title: string; color: string }[] | null>(
     null
@@ -431,17 +432,23 @@ export default function GroupScreen() {
         visible={picking}
         front={toastView}
         onClose={closePicker}
-        stepBack={() => pickerBack.current?.() ?? false}
+        // Back on the form steps through its pages, then returns to the picker
+        stepBack={() =>
+          creatingName !== null
+            ? (formBack.current?.() ?? false) || (setCreatingName(null), true)
+            : (pickerBack.current?.() ?? false)
+        }
         tall
-        // The picker list scrolls itself; the create form needs the sheet's scroll
-        fill={creatingName === null}
+        // The picker and the form each scroll themselves
+        fill
       >
         {creatingName !== null ? (
           <ExerciseForm
             initialName={creatingName}
+            backRef={formBack}
             onCancel={() => setCreatingName(null)}
-            onSave={async input => {
-              const created = await createExercise(input);
+            onSave={async (input, image) => {
+              const created = await createExercise(input, image);
               setCreatingName(null);
               await reloadExercises();
               add(created);

@@ -121,6 +121,7 @@ export const LogResultSheet = ({
   const [exercise, setExercise] = useState<SelectExercise | null>(null);
   const [picking, setPicking] = useState(false);
   const pickerBack = useRef<(() => boolean) | null>(null);
+  const formBack = useRef<(() => boolean) | null>(null);
   const [creatingName, setCreatingName] = useState<string | null>(null);
   const [date, setDate] = useState(() => new Date());
   const [pickingDate, setPickingDate] = useState(false);
@@ -212,13 +213,14 @@ export const LogResultSheet = ({
       visible
       onClose={onClose}
       tall
-      // The picker list scrolls itself; the create form needs the sheet's scroll
-      fill={picking && creatingName === null}
-      // Back or a drag down leaves the create form for the picker, then the picker for the form
+      // The picker and the form each scroll themselves
+      fill={picking}
+      // Back or a drag down steps through the create form's pages, then leaves it for the picker,
+      // then the picker for the form
       stepBack={() => {
         if (!picking) return false;
         if (creatingName !== null) {
-          setCreatingName(null);
+          if (!formBack.current?.()) setCreatingName(null);
           return true;
         }
         if (!pickerBack.current?.()) setPicking(false);
@@ -228,9 +230,10 @@ export const LogResultSheet = ({
       {picking && creatingName !== null ? (
         <ExerciseForm
           initialName={creatingName}
+          backRef={formBack}
           onCancel={() => setCreatingName(null)}
-          onSave={async input => {
-            const created = await createExercise(input);
+          onSave={async (input, image) => {
+            const created = await createExercise(input, image);
             setCreatingName(null);
             setExercises(loggable(await loadExercises()));
             // A kind that can't be logged stays out of the picker, so it isn't picked either

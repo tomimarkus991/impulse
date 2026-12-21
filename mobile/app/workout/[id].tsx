@@ -377,6 +377,8 @@ const Loaded = ({
   } | null>(null);
   // Closes the picker's open info or filter panel; set by the picker
   const pickerBack = useRef<(() => boolean) | null>(null);
+  // One for the add and swap sheets: only one form is mounted at a time
+  const formBack = useRef<(() => boolean) | null>(null);
   // Opened with ?results=1 (the calendar's "See results"): the finish page is up from the start
   const { results } = useLocalSearchParams<{ results?: string }>();
   const canReopenResults = workout.status === "finished" && workout.source === "app";
@@ -3099,21 +3101,24 @@ const Loaded = ({
           setCreatingName(null);
           closePicker();
         }}
-        // Back on the form returns to the picker instead of closing the sheet
+        // Back on the form steps through its pages, then returns to the picker
         stepBack={() =>
-          creatingName !== null ? (setCreatingName(null), true) : (pickerBack.current?.() ?? false)
+          creatingName !== null
+            ? (formBack.current?.() ?? false) || (setCreatingName(null), true)
+            : (pickerBack.current?.() ?? false)
         }
         tall
-        // The picker list scrolls itself; the create form needs the sheet's scroll
-        fill={creatingName === null}
+        // The picker and the form each scroll themselves
+        fill
         front={toastAt()}
       >
         {creatingName !== null ? (
           <ExerciseForm
             initialName={creatingName}
+            backRef={formBack}
             onCancel={() => setCreatingName(null)}
-            onSave={async input => {
-              const created = await createExercise(input);
+            onSave={async (input, image) => {
+              const created = await createExercise(input, image);
               setCreatingName(null);
               setExercises(await loadExercises());
               // Joins addedNames: the toast when the picker closes names it with the rest
@@ -3178,23 +3183,24 @@ const Loaded = ({
           setSwapCreatingName(null);
           setSwapping(null);
         }}
-        // Back on the form returns to the picker instead of closing the sheet
+        // Back on the form steps through its pages, then returns to the picker
         stepBack={() =>
           swapCreatingName !== null
-            ? (setSwapCreatingName(null), true)
+            ? (formBack.current?.() ?? false) || (setSwapCreatingName(null), true)
             : (pickerBack.current?.() ?? false)
         }
         tall
-        // The picker list scrolls itself; the create form needs the sheet's scroll
-        fill={swapCreatingName === null}
+        // The picker and the form each scroll themselves
+        fill
       >
         {swapping &&
           (swapCreatingName !== null ? (
             <ExerciseForm
               initialName={swapCreatingName}
+              backRef={formBack}
               onCancel={() => setSwapCreatingName(null)}
-              onSave={async input => {
-                const created = await createExercise(input);
+              onSave={async (input, image) => {
+                const created = await createExercise(input, image);
                 setSwapCreatingName(null);
                 setExercises(await loadExercises());
                 // As a pick: the sheet that asks how many sets to swap opens next
