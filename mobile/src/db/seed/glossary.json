@@ -679,5 +679,43 @@
     "definition": "A machine with a slanted chest pad and a lever bar with handles. You lie face down on the pad and row the handles up toward your chest.",
     "variants": [],
     "exercise": "788817a5-7645-58f1-8f43-94299329dadc"
+  },
+  "Skier's tuck": {
+    "definition": "The low, compact skiing position: knees well bent, hips back, chest forward close to the thighs, hands in front of the chin.",
+    "variants": [
+      "skier's tuck hold"
+    ],
+    "exercise": "48bc1f6e-1452-498f-b234-71549a308937"
+  },
+  "Off the run": {
+    "definition": "Off the marked slope, on the flat snow beside it, where you are out of other skiers' and riders' way.",
+    "variants": []
+  },
+  "Tap out": {
+    "definition": "Slapping your partner or the mat with your hand, twice, to say stop. The other person must let go at once.",
+    "variants": [
+      "tapping out",
+      "tapped out"
+    ]
+  },
+  "Spar": {
+    "definition": "Practising a fight with a partner at light, controlled power, with a coach watching.",
+    "variants": [
+      "sparring"
+    ]
+  },
+  "Avalanche transceiver": {
+    "definition": "A small device worn on the body that sends a signal, so partners can find you if an avalanche buries you, and that can switch over to search for a buried partner.",
+    "variants": [
+      "transceiver",
+      "avalanche beacon",
+      "beacon"
+    ]
+  },
+  "Avalanche probe": {
+    "definition": "A long folding pole you push down into the snow to find exactly where a buried person lies.",
+    "variants": [
+      "probe"
+    ]
   }
 }

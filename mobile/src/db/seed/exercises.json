@@ -5130,7 +5130,7 @@
       "secondary": []
     },
     "instructions": [
-      "Stand tall next to a wall or something sturdy and hold it with one hand.",
+      "Stand tall and hold a wall, a ski pole or your board with one hand.",
       "Lift one foot a few centimetres off the floor.",
       "Draw big, slow circles with your big toe, moving only the ankle.",
       "Do your circles one way, then the other way, then switch feet."
@@ -31852,7 +31852,7 @@
       "side"
     ],
     "instructions": [
-      "Stand tall on your left leg next to a chair or wall. Hold it with one hand, or hold your arms out to the sides once your balance is steady.",
+      "Stand tall on your left leg and hold a chair, a wall, a ski pole or your board with one hand, or hold your arms out to the sides once your balance is steady.",
       "Lift your right knee up in front of you to hip height.",
       "Draw a big, slow circle with the knee: out to the side, back behind you, then down and forward to the start.",
       "Circle for half the time, then switch direction. Then switch legs."
@@ -41160,7 +41160,7 @@
     },
     "gluteParts": [],
     "instructions": [
-      "Stand tall and hold a light band or a broomstick in front of your hips, hands much wider than your shoulders, arms straight.",
+      "Stand tall and hold a light band, a broomstick or a ski pole in front of your hips, hands much wider than your shoulders, arms straight.",
       "Engage your core and lift the band up in front of you and over your head.",
       "Keep the arms straight and carry it on behind you until it touches your lower back or bottom.",
       "Bring it back over your head to the front the same way.",
@@ -41317,8 +41317,8 @@
       "max"
     ],
     "instructions": [
-      "Stand side-on to a wall or post and hold it with your near hand for balance.",
-      "Stand tall on the leg nearer the wall, with that knee slightly bent.",
+      "Stand side-on to a wall or post, or next to a planted ski pole, and hold it with your near hand for balance.",
+      "Stand tall on the leg nearer your support, with that knee slightly bent.",
       "Swing the outside leg forward and back like a pendulum, keeping it fairly straight.",
       "Start with small swings and let each one get a little higher.",
       "Keep your upper body tall. Finish the reps, then turn around and switch legs."
@@ -52802,6 +52802,1678 @@
       "Helps the ulnar nerve slide freely around the inside of the elbow",
       "Can ease nerve-type arm pain",
       "Needs no equipment"
+    ]
+  },
+  {
+    "id": "161bcb1d-1143-487b-b6bd-f855fc12f427",
+    "name": "Snowboarding",
+    "kind": "duration",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "knee",
+      "ankle",
+      "wrist"
+    ],
+    "muscles": {
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "calves",
+        "abs",
+        "hamstrings"
+      ]
+    },
+    "instructions": [
+      "Snowboarding is riding down a snow slope standing sideways on one board.",
+      "Log the minutes of the session.",
+      "Wear a helmet and wrist guards, and warm up your legs before the first run."
+    ],
+    "equipment": "other",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Skipping the warm-up instead of loosening the legs first",
+      "Catching a fall on straight arms instead of making fists and landing on your forearms or bottom",
+      "Riding without wrist guards or a helmet",
+      "Riding on after your legs are tired instead of stopping for the day"
+    ],
+    "benefits": [
+      "Builds strong legs and balance",
+      "Trains core control on a moving board",
+      "Gets you outdoors in the cold"
+    ]
+  },
+  {
+    "id": "37843d07-4cab-4048-9d50-ad3f40ac4de1",
+    "name": "Downhill skiing",
+    "kind": "duration",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "knee",
+      "ankle"
+    ],
+    "muscles": {
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "hamstrings",
+        "calves",
+        "abs"
+      ]
+    },
+    "instructions": [
+      "Downhill skiing is gliding down a snow slope on two skis.",
+      "Log the minutes of the session.",
+      "Wear a helmet, check your bindings (the clips that hold your boots on the skis) and warm up your legs before the first run."
+    ],
+    "equipment": "other",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Skipping the warm-up instead of loosening the legs first",
+      "Skiing on slopes too steep for your level instead of practising on easy ones",
+      "Skiing on with tired legs instead of stopping for the day",
+      "Leaving the bindings (the clips that hold your boots to the skis) unchecked instead of having a ski shop set them for your weight and level"
+    ],
+    "benefits": [
+      "Builds leg strength and endurance",
+      "Trains balance and body control",
+      "Gets you outdoors in the cold"
+    ]
+  },
+  {
+    "id": "718dac41-8f4a-46a1-99e6-4d21d1735e77",
+    "name": "Cross-country skiing",
+    "kind": "duration",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "knee",
+      "shoulder",
+      "elbow"
+    ],
+    "muscles": {
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "lats",
+        "triceps",
+        "hamstrings",
+        "calves",
+        "abs"
+      ]
+    },
+    "instructions": [
+      "Cross-country skiing is gliding over snow on skis, pushing yourself along with your legs and poles.",
+      "Log the minutes of the session.",
+      "Dress in layers you can open, and warm up before you start."
+    ],
+    "equipment": "other",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Starting at a hard pace instead of an easy one you can talk at",
+      "Dressing too warm instead of in layers, so you sweat then get cold",
+      "Gripping the poles tightly instead of keeping the hands loose",
+      "Skipping water and food on long outings"
+    ],
+    "benefits": [
+      "Trains the whole body with little impact on the joints",
+      "Builds stamina and a strong heart",
+      "Gets you outdoors in winter"
+    ]
+  },
+  {
+    "id": "69f939b6-9e17-45fe-8de1-03f6cb90d237",
+    "name": "Ski touring",
+    "kind": "duration",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "knee",
+      "ankle"
+    ],
+    "muscles": {
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "calves",
+        "hamstrings",
+        "abs"
+      ]
+    },
+    "instructions": [
+      "Ski touring is climbing a snowy slope on skis with skins (strips stuck under the skis so they don't slide back), then skiing back down.",
+      "Log the minutes of the session.",
+      "Check the weather and the avalanche forecast, never go alone, and carry an avalanche transceiver, shovel and probe you know how to use."
+    ],
+    "equipment": "other",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Setting out without checking the weather and the avalanche forecast",
+      "Going alone instead of with a partner",
+      "Climbing too fast instead of a steady pace you can talk at",
+      "Not packing water, food and warm layers"
+    ],
+    "benefits": [
+      "Builds stamina and leg strength",
+      "Combines a long climb with a ski run",
+      "Takes you into quiet nature"
+    ]
+  },
+  {
+    "id": "b78d46da-84bd-4618-bb75-73d8aa0247d4",
+    "name": "Basketball",
+    "kind": "duration",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "knee",
+      "ankle",
+      "fingers"
+    ],
+    "muscles": {
+      "primary": [
+        "quads",
+        "calves"
+      ],
+      "secondary": [
+        "glutes",
+        "hamstrings",
+        "shoulders"
+      ]
+    },
+    "instructions": [
+      "Basketball is a team game of running, jumping and throwing a ball into a hoop.",
+      "Log the minutes of the session.",
+      "Warm up your ankles and knees first and wear shoes with good grip."
+    ],
+    "equipment": "other",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Skipping the warm-up instead of loosening ankles and knees",
+      "Landing stiff-legged from a jump instead of with bent knees",
+      "Playing in worn-out shoes instead of ones with grip and support",
+      "Playing on after a rolled ankle instead of resting it"
+    ],
+    "benefits": [
+      "Builds stamina through short sprints",
+      "Trains jumping and quick direction changes",
+      "Fun team play that makes minutes pass quickly"
+    ]
+  },
+  {
+    "id": "7fcd64b7-bca9-4e05-afc8-9eee68182030",
+    "name": "Football",
+    "kind": "duration",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "knee",
+      "ankle"
+    ],
+    "muscles": {
+      "primary": [
+        "quads",
+        "hamstrings"
+      ],
+      "secondary": [
+        "calves",
+        "glutes",
+        "hip_flexors"
+      ]
+    },
+    "instructions": [
+      "Football is a team game of running and kicking a ball into a goal.",
+      "Log the minutes of the session.",
+      "Warm up your legs first and wear shin guards and boots that suit the pitch."
+    ],
+    "equipment": "other",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Skipping the warm-up instead of loosening legs and hips",
+      "Playing without shin guards",
+      "Sprinting at full speed from the first minute instead of building up",
+      "Playing on through a sore hamstring instead of resting it"
+    ],
+    "benefits": [
+      "Builds stamina through running",
+      "Strengthens the legs",
+      "Trains quick feet and teamwork"
+    ]
+  },
+  {
+    "id": "3154e19d-5f4f-4a73-b1d4-f485875fb321",
+    "name": "Volleyball",
+    "kind": "duration",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "shoulder",
+      "knee",
+      "fingers"
+    ],
+    "muscles": {
+      "primary": [
+        "shoulders",
+        "quads"
+      ],
+      "secondary": [
+        "calves",
+        "abs",
+        "triceps"
+      ]
+    },
+    "instructions": [
+      "Volleyball is a team game of hitting a ball over a net with your hands.",
+      "Log the minutes of the session.",
+      "Warm up your shoulders, knees and fingers first, and land on both feet with bent knees."
+    ],
+    "equipment": "other",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Skipping the warm-up instead of loosening shoulders and knees",
+      "Landing on one stiff leg instead of two feet with bent knees",
+      "Landing across the centre line under the net, where you can come down on another player's foot, instead of on your own side",
+      "Hitting hard with a tired shoulder instead of resting it"
+    ],
+    "benefits": [
+      "Trains jumping and quick reactions",
+      "Builds shoulder and leg power",
+      "Fun team play with short bursts of effort"
+    ]
+  },
+  {
+    "id": "4b8a0609-0bb8-49cd-9480-f9e59c8279e8",
+    "name": "Floorball",
+    "kind": "duration",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "knee",
+      "ankle",
+      "wrist"
+    ],
+    "muscles": {
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "hamstrings",
+        "calves",
+        "abs"
+      ]
+    },
+    "instructions": [
+      "Floorball is an indoor team game of running and hitting a light ball with a stick into a goal.",
+      "Log the minutes of the session.",
+      "Warm up your legs and wrists first and wear indoor shoes with good grip."
+    ],
+    "equipment": "other",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Skipping the warm-up instead of loosening legs and hips",
+      "Swinging the stick high instead of keeping it low",
+      "Playing without eye protection when it is required in your league",
+      "Playing on after a rolled ankle instead of resting it"
+    ],
+    "benefits": [
+      "Builds stamina through quick sprints",
+      "Trains quick direction changes",
+      "Fun team play that makes minutes pass quickly"
+    ]
+  },
+  {
+    "id": "02a2c306-7be8-4075-9189-994caf4c9e7c",
+    "name": "Ice hockey",
+    "kind": "duration",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "knee",
+      "ankle",
+      "wrist"
+    ],
+    "muscles": {
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "adductors",
+        "hamstrings",
+        "abs"
+      ]
+    },
+    "instructions": [
+      "Ice hockey is a team game of skating and hitting a puck into a goal with a stick.",
+      "Log the minutes of the session.",
+      "Wear a helmet, gloves, pads and skates that fit, and warm up your legs and hips before you go on the ice."
+    ],
+    "equipment": "other",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Skipping the warm-up instead of loosening hips and legs",
+      "Playing without the full protective gear",
+      "Skating on loose or dull skates instead of fitted, sharpened ones",
+      "Skating on with tired legs instead of swapping with a teammate and resting on the bench"
+    ],
+    "benefits": [
+      "Builds leg strength and stamina",
+      "Trains balance and quick turns",
+      "Fun team play in short, hard shifts"
+    ]
+  },
+  {
+    "id": "bfbaeb7e-638a-4acc-acba-bd75b61db67f",
+    "name": "Tennis",
+    "kind": "duration",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "shoulder",
+      "elbow",
+      "wrist"
+    ],
+    "muscles": {
+      "primary": [
+        "quads",
+        "shoulders"
+      ],
+      "secondary": [
+        "calves",
+        "forearms",
+        "abs",
+        "obliques"
+      ]
+    },
+    "instructions": [
+      "Tennis is a racket game where you hit a ball back and forth over a net.",
+      "Log the minutes of the session.",
+      "Warm up your shoulders, wrist and legs first and wear court shoes that grip."
+    ],
+    "equipment": "other",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Skipping the warm-up instead of loosening shoulders and legs",
+      "Gripping the racket too tightly instead of holding it firmly but relaxed",
+      "Playing in running shoes instead of court shoes",
+      "Playing on with a sore elbow instead of resting it"
+    ],
+    "benefits": [
+      "Trains quick feet and reactions",
+      "Builds stamina in short sprints",
+      "Fun to play with one partner or in doubles"
+    ]
+  },
+  {
+    "id": "ee017337-a217-4927-92d8-9e3050a90cfe",
+    "name": "Padel",
+    "kind": "duration",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "shoulder",
+      "elbow",
+      "wrist"
+    ],
+    "muscles": {
+      "primary": [
+        "quads",
+        "shoulders"
+      ],
+      "secondary": [
+        "calves",
+        "forearms",
+        "abs",
+        "obliques"
+      ]
+    },
+    "instructions": [
+      "Padel is a racket game played in pairs on a small court with glass walls, where the ball can bounce off the walls.",
+      "Log the minutes of the session.",
+      "Warm up your shoulders, wrist and legs first and wear shoes made for padel."
+    ],
+    "equipment": "other",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Skipping the warm-up instead of loosening shoulders and legs",
+      "Gripping the racket too tightly instead of holding it relaxed",
+      "Running backwards onto the glass instead of turning sideways",
+      "Playing on with a sore elbow instead of resting it"
+    ],
+    "benefits": [
+      "Easy to learn and quick to enjoy",
+      "Trains quick feet and reactions",
+      "Fun social play in pairs"
+    ]
+  },
+  {
+    "id": "32811169-a467-479f-a831-bab209ba5669",
+    "name": "Badminton",
+    "kind": "duration",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "shoulder",
+      "knee",
+      "ankle"
+    ],
+    "muscles": {
+      "primary": [
+        "quads",
+        "shoulders"
+      ],
+      "secondary": [
+        "calves",
+        "forearms",
+        "abs"
+      ]
+    },
+    "instructions": [
+      "Badminton is a racket game where you hit a light shuttlecock back and forth over a net.",
+      "Log the minutes of the session.",
+      "Warm up your shoulders, knees and ankles first and wear indoor court shoes."
+    ],
+    "equipment": "other",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Skipping the warm-up instead of loosening shoulders and legs",
+      "Lunging with the knee collapsing in instead of in line with the toes",
+      "Playing in shoes without grip",
+      "Hitting hard with a tired shoulder instead of resting it"
+    ],
+    "benefits": [
+      "Trains quick feet and reactions",
+      "Builds stamina through short rallies",
+      "Easy to start at a relaxed pace"
+    ]
+  },
+  {
+    "id": "9ccd28e6-d9ce-4544-b898-76dfd0e8e767",
+    "name": "Karate",
+    "kind": "duration",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "knee",
+      "ankle",
+      "wrist"
+    ],
+    "muscles": {
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "abs",
+        "hamstrings",
+        "calves",
+        "shoulders"
+      ]
+    },
+    "instructions": [
+      "Karate is a martial art of strikes, kicks and blocks, practised in a class with a teacher.",
+      "Log the minutes of the session.",
+      "Train with a qualified teacher, warm up and stretch your hips and legs first, and control your strikes against a partner."
+    ],
+    "equipment": "other",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Skipping the warm-up instead of loosening hips and legs",
+      "Kicking at full height cold instead of building up gradually",
+      "Hitting a partner at full power instead of controlling the strike",
+      "Training on through pain instead of telling your teacher"
+    ],
+    "benefits": [
+      "Builds balance, flexibility and control",
+      "Trains both legs and arms",
+      "Teaches focus and discipline"
+    ]
+  },
+  {
+    "id": "3cd5b579-5b79-4e90-b013-a0a3ac8539a3",
+    "name": "Judo",
+    "kind": "duration",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "shoulder",
+      "elbow",
+      "knee"
+    ],
+    "muscles": {
+      "primary": [
+        "quads",
+        "lats"
+      ],
+      "secondary": [
+        "forearms",
+        "glutes",
+        "abs",
+        "hamstrings"
+      ]
+    },
+    "instructions": [
+      "Judo is a martial art of gripping, throwing and holding an opponent, practised on mats in a class.",
+      "Log the minutes of the session.",
+      "Train with a qualified teacher, learn how to fall first, and tap out (slap your partner or the mat twice) as soon as a hold hurts."
+    ],
+    "equipment": "other",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Skipping the warm-up instead of loosening neck, hips and legs",
+      "Falling on a straight arm instead of slapping the mat and tucking the chin",
+      "Fighting a hold instead of tapping out when it hurts",
+      "Throwing a partner hard before learning to fall safely"
+    ],
+    "benefits": [
+      "Builds full-body strength and grip",
+      "Teaches safe falling and balance",
+      "Trains focus against a live partner"
+    ]
+  },
+  {
+    "id": "e7ab9c61-546a-4098-8f4f-c65d7a6918a9",
+    "name": "Boxing",
+    "kind": "duration",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "shoulder",
+      "wrist",
+      "elbow"
+    ],
+    "muscles": {
+      "primary": [
+        "shoulders",
+        "triceps"
+      ],
+      "secondary": [
+        "abs",
+        "obliques",
+        "quads",
+        "calves"
+      ]
+    },
+    "instructions": [
+      "Boxing is punching practice on bags, pads or a partner, in rounds with rests.",
+      "Log the minutes of the session.",
+      "Wrap your hands in hand wraps (long cloth strips) and wear gloves, warm up your shoulders and wrists first, and spar (practise fighting at light power) only with a coach and a mouthguard."
+    ],
+    "equipment": "other",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Punching a bag without wrapping the hands",
+      "Skipping the warm-up instead of loosening shoulders and wrists",
+      "Throwing every punch with the arm alone instead of turning the whole body",
+      "Sparring hard without a coach or mouthguard"
+    ],
+    "benefits": [
+      "Builds stamina in short, hard rounds",
+      "Trains the shoulders, core and legs together",
+      "Great for releasing stress"
+    ]
+  },
+  {
+    "id": "f5a7f349-1e9f-4a28-a11a-dd1e81aebe8f",
+    "name": "Kickboxing",
+    "kind": "duration",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "knee",
+      "ankle",
+      "wrist"
+    ],
+    "muscles": {
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "shoulders",
+        "abs",
+        "obliques",
+        "calves"
+      ]
+    },
+    "instructions": [
+      "Kickboxing is a mix of punches and kicks, practised on bags, pads or a partner, in rounds.",
+      "Log the minutes of the session.",
+      "Wrap your hands in hand wraps (long cloth strips), warm up your hips and legs first, and spar (practise fighting at light power) only with a coach and protection."
+    ],
+    "equipment": "other",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Skipping the warm-up instead of loosening hips and legs",
+      "Kicking high cold instead of building up gradually",
+      "Snapping the knee fully straight at the end of a kick instead of stopping just before it locks",
+      "Punching a bag without wrapping the hands"
+    ],
+    "benefits": [
+      "Builds stamina in short, hard rounds",
+      "Trains legs, arms and core together",
+      "Great for releasing stress"
+    ]
+  },
+  {
+    "id": "5435af1b-ba0c-4893-845e-cbeb11af85f4",
+    "name": "Brazilian jiu-jitsu",
+    "kind": "duration",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "shoulder",
+      "elbow",
+      "knee"
+    ],
+    "muscles": {
+      "primary": [
+        "lats",
+        "forearms"
+      ],
+      "secondary": [
+        "abs",
+        "hip_flexors",
+        "quads",
+        "glutes"
+      ]
+    },
+    "instructions": [
+      "Brazilian jiu-jitsu is a grappling sport where you control a partner on the ground with holds and chokes.",
+      "Log the minutes of the session.",
+      "Train with a qualified teacher, keep your nails short, and tap out (slap your partner or the mat twice) as soon as a hold hurts."
+    ],
+    "equipment": "other",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Waiting too long to tap instead of tapping early",
+      "Skipping the warm-up instead of loosening hips and shoulders",
+      "Fighting with strength alone instead of using position and leverage",
+      "Training with a sore joint instead of telling your partner and teacher"
+    ],
+    "benefits": [
+      "Builds grip, core and hip strength",
+      "Trains problem solving against a live partner",
+      "Builds stamina without running or jumping"
+    ]
+  },
+  {
+    "id": "736980fe-ad17-4709-a34b-487f3f430043",
+    "name": "Wrestling",
+    "kind": "duration",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "shoulder",
+      "knee",
+      "trapezius_neck"
+    ],
+    "muscles": {
+      "primary": [
+        "quads",
+        "lats"
+      ],
+      "secondary": [
+        "glutes",
+        "abs",
+        "hamstrings",
+        "forearms"
+      ]
+    },
+    "instructions": [
+      "Wrestling is a contact sport where you take down and pin an opponent on a mat.",
+      "Log the minutes of the session.",
+      "Train with a qualified coach on mats, warm up your neck, shoulders and hips first, and tell your partner to stop as soon as a hold hurts."
+    ],
+    "equipment": "other",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Skipping the warm-up instead of loosening neck and shoulders",
+      "Landing on a straight arm instead of tucking and rolling",
+      "Fighting through a painful hold instead of telling your partner to stop",
+      "Training hard with a sore neck instead of resting"
+    ],
+    "benefits": [
+      "Builds full-body strength and stamina",
+      "Trains balance and body control",
+      "Teaches how to push through hard effort"
+    ]
+  },
+  {
+    "id": "e970056c-8c39-44e8-a637-0df313753943",
+    "name": "Swimming",
+    "kind": "duration",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "shoulder",
+      "knee"
+    ],
+    "muscles": {
+      "primary": [
+        "lats",
+        "shoulders"
+      ],
+      "secondary": [
+        "abs",
+        "quads",
+        "hamstrings",
+        "triceps",
+        "glutes"
+      ]
+    },
+    "instructions": [
+      "Swimming is moving through water using arm and leg strokes.",
+      "Log the minutes of the session.",
+      "Swim where a lifeguard is nearby or with a partner, and warm up your shoulders first."
+    ],
+    "equipment": "other",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Swimming alone in open water instead of with a partner or at a guarded beach",
+      "Skipping the warm-up instead of loosening shoulders",
+      "Lifting the head high every stroke instead of keeping it low",
+      "Starting too fast instead of an easy pace you can keep up"
+    ],
+    "benefits": [
+      "Trains the whole body with little impact on the joints",
+      "Builds stamina and a strong heart",
+      "Feels good on tired or sore joints"
+    ]
+  },
+  {
+    "id": "4fda644b-4524-4f03-8de6-467ccd9185e7",
+    "name": "Hiking",
+    "kind": "duration",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "knee",
+      "ankle"
+    ],
+    "muscles": {
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "calves",
+        "hamstrings",
+        "hip_flexors"
+      ]
+    },
+    "instructions": [
+      "Hiking is a long walk on trails, often uphill.",
+      "Log the minutes of the session.",
+      "Wear shoes with good grip, bring water and check the weather and route before you go."
+    ],
+    "equipment": "none",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Setting out without water or food",
+      "Wearing worn shoes instead of ones with grip",
+      "Heading out without checking the weather and route",
+      "Going downhill with straight, stiff knees instead of short steps with the knees slightly bent"
+    ],
+    "benefits": [
+      "Builds stamina and leg strength",
+      "Easy on the joints at a steady pace",
+      "Gets you out in nature"
+    ]
+  },
+  {
+    "id": "dd7ee13b-df12-41e9-955c-be56cb4361c6",
+    "name": "Yoga class",
+    "kind": "duration",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "wrist",
+      "lower_back",
+      "knee"
+    ],
+    "muscles": {
+      "primary": [
+        "abs",
+        "hamstrings"
+      ],
+      "secondary": [
+        "shoulders",
+        "quads",
+        "glutes",
+        "lower_back"
+      ]
+    },
+    "instructions": [
+      "A yoga class is a guided session of poses and breathing, held on a mat.",
+      "Log the minutes of the session.",
+      "Warm up gently, and ease out of any pose that hurts instead of pushing through."
+    ],
+    "equipment": "other",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Pushing into a deep pose cold instead of warming up first",
+      "Forcing a pose to look like others instead of working at your own range",
+      "Holding your breath instead of breathing steadily",
+      "Skipping the final rest at the end of the class"
+    ],
+    "benefits": [
+      "Improves flexibility and balance",
+      "Builds light strength in core and legs",
+      "Calms the mind and eases stress"
+    ]
+  },
+  {
+    "id": "fbff340e-d816-4f80-a93e-2d593b97794e",
+    "name": "Dancing",
+    "kind": "duration",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "knee",
+      "ankle"
+    ],
+    "muscles": {
+      "primary": [
+        "quads",
+        "calves"
+      ],
+      "secondary": [
+        "glutes",
+        "hamstrings",
+        "abs"
+      ]
+    },
+    "instructions": [
+      "Dancing is moving to music, alone or with others, in any style you enjoy.",
+      "Log the minutes of the session.",
+      "Warm up your legs and ankles first and wear shoes that suit the floor."
+    ],
+    "equipment": "none",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Skipping the warm-up instead of loosening legs and ankles",
+      "Dancing in slippery or unsupportive shoes",
+      "Twisting from the knee instead of turning the whole foot",
+      "Pushing on through pain instead of slowing down"
+    ],
+    "benefits": [
+      "Builds stamina while having fun",
+      "Trains balance and coordination",
+      "Lifts your mood"
+    ]
+  },
+  {
+    "id": "f9256c26-1856-43bd-9f83-4f4d16df930d",
+    "name": "Ankle Bounces",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "ankle",
+      "knee"
+    ],
+    "muscles": {
+      "primary": [
+        "calves"
+      ],
+      "secondary": [
+        "shins",
+        "quads"
+      ]
+    },
+    "instructions": [
+      "Stand on a flat spot off the run with your feet hip-width apart, knees slightly bent (a small bend, not a squat) and arms relaxed.",
+      "Shift your weight slightly forward so your shins lean into the front of your boots, without bending at the waist.",
+      "Bounce in small, quick moves, only a couple of centimetres, by bending your ankles and knees a little and springing back up. Keep both feet on the snow.",
+      "Keep a small bend in the knees so each landing is quiet and springy.",
+      "Keep bouncing for 20 to 40 seconds, breathing evenly."
+    ],
+    "equipment": "none",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Hopping off the snow instead of keeping the feet down and the bounces small",
+      "Locking the knees straight instead of keeping a small bend",
+      "Bending deep at the knees and hips instead of moving mostly from the ankles",
+      "Stiffening the legs instead of keeping each bounce soft and springy"
+    ],
+    "benefits": [
+      "Warms up the calves and ankles before riding or skiing",
+      "Gets the legs ready to soak up bumps",
+      "Raises the heart rate gently"
+    ],
+    "warmup": true
+  },
+  {
+    "id": "ca0fd2c5-7680-4bdd-9b91-78d0b7c50691",
+    "name": "Side Shuffles",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "cardio",
+    "areas": [
+      "knee",
+      "ankle"
+    ],
+    "muscles": {
+      "primary": [
+        "adductors",
+        "glutes"
+      ],
+      "secondary": [
+        "quads",
+        "calves"
+      ]
+    },
+    "instructions": [
+      "Find a flat, clear patch of snow off the run, a few metres wide. Stand with your feet a bit wider than your hips, knees bent in a shallow squat, hips back, chest up and hands in front of you.",
+      "Step sideways to the right with the right foot, then bring the left foot in after it without letting the feet touch.",
+      "Keep shuffling quickly for a few metres, staying low and facing forward the whole time, the way you started.",
+      "Stop, then shuffle back to the left the same way.",
+      "Keep going back and forth for 20 to 40 seconds."
+    ],
+    "equipment": "none",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Clicking the feet together instead of keeping them apart",
+      "Standing up tall between steps instead of staying low",
+      "Turning to face where you are going instead of facing the same way the whole time",
+      "Letting the knees cave inward instead of keeping them over the toes"
+    ],
+    "benefits": [
+      "Warms up the inner and outer thighs and the hips",
+      "Trains quick sideways footwork",
+      "Raises the heart rate before riding or skiing"
+    ],
+    "warmup": true
+  },
+  {
+    "id": "48bc1f6e-1452-498f-b234-71549a308937",
+    "name": "Skier's Tuck Hold",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "legs",
+    "areas": [
+      "knee",
+      "ankle",
+      "lower_back"
+    ],
+    "muscles": {
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "hamstrings",
+        "lower_back",
+        "calves"
+      ]
+    },
+    "instructions": [
+      "Stand on a flat spot off the run with your feet hip-width apart, toes pointing forward.",
+      "Bend your knees and push your hips back behind you, as if sitting into a low chair, until your thighs are about halfway to level with the ground. Go only as low as you can hold without knee pain.",
+      "Lean your chest forward until it is close to your thighs, keeping your back flat.",
+      "Hold your hands together in front of your chin, elbows just in front of your knees, and lift your eyes to look a few metres ahead without craning your neck.",
+      "Keep your weight over the middle of your feet. Breathe and hold for 20 to 40 seconds, then push through your feet to stand."
+    ],
+    "equipment": "none",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Rounding the back instead of keeping it flat",
+      "Rising up as the legs tire instead of holding the same depth",
+      "Shifting the weight back onto the heels instead of keeping it over the middle of the feet",
+      "Letting the knees fall inward instead of keeping them over the toes"
+    ],
+    "benefits": [
+      "Builds the thigh endurance that long ski runs need",
+      "Teaches the low, compact position skiers use for speed",
+      "Strengthens the glutes and lower back together"
+    ]
+  },
+  {
+    "id": "98251e9e-2a89-4fd7-8dd1-c8fe4d99c37a",
+    "name": "Single-Leg Tuck Hold",
+    "kind": "time",
+    "perSide": true,
+    "loadStyle": "bodyweight",
+    "pattern": "legs",
+    "areas": [
+      "knee",
+      "ankle",
+      "lower_back"
+    ],
+    "muscles": {
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "hamstrings",
+        "calves",
+        "abs"
+      ]
+    },
+    "instructions": [
+      "Learn the Skier's Tuck Hold first.",
+      "Stand on a flat spot off the run with your feet hip-width apart. Stand a ski pole in the snow beside you, or hold your board upright, and touch it for balance if you need it.",
+      "Bend into the skier's tuck: knees bent, hips back, chest forward and hands in front.",
+      "Shift your weight onto your right foot and lift the left foot just off the snow. Keep the right knee over the toes.",
+      "Keep your hips level and your back flat. Breathe and hold for 15 to 30 seconds.",
+      "Put the left foot down, stand up, then switch legs."
+    ],
+    "equipment": "none",
+    "level": "intermediate",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Letting the standing knee cave inward instead of keeping it over the toes",
+      "Letting the hip of the lifted leg drop instead of keeping both hips level",
+      "Standing up taller to make it easier instead of keeping the tuck low",
+      "Leaning hard on the pole instead of touching it only when you wobble"
+    ],
+    "benefits": [
+      "Strengthens each leg on its own, like the outside ski in a turn",
+      "Improves balance in a low position",
+      "Shows and fixes a weaker side"
+    ]
+  },
+  {
+    "id": "f69f7106-50c0-4236-9664-1c3f4d009362",
+    "name": "Eyes-Closed Single-Leg Balance",
+    "kind": "time",
+    "perSide": true,
+    "loadStyle": "bodyweight",
+    "pattern": "legs",
+    "areas": [
+      "ankle",
+      "knee"
+    ],
+    "muscles": {
+      "primary": [
+        "glutes",
+        "calves"
+      ],
+      "secondary": [
+        "abs",
+        "shins"
+      ]
+    },
+    "instructions": [
+      "Learn the Single Leg Stand first.",
+      "Stand on a flat, even spot off the run, with a ski pole or your board close enough to grab if you wobble.",
+      "Shift your weight onto your right foot and lift the left foot a few centimetres off the snow. Keep the standing knee slightly bent.",
+      "Once you feel steady, close your eyes.",
+      "Keep your hips level and breathe. Hold for 15 to 30 seconds, or open your eyes and put the foot down if you start to tip.",
+      "Switch legs."
+    ],
+    "equipment": "none",
+    "level": "intermediate",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Locking the standing knee instead of keeping it slightly bent",
+      "Closing the eyes before you are steady instead of finding your balance first",
+      "Fighting a big wobble instead of opening your eyes and starting again",
+      "Letting the hip of the lifted leg drop instead of keeping both hips level"
+    ],
+    "benefits": [
+      "Trains balance by feel, which helps in flat light or fog on the slope",
+      "Strengthens the ankle and the side of the hip",
+      "Helps prevent ankle sprains and falls"
+    ]
+  },
+  {
+    "id": "beeffaed-351e-4438-9490-2d05dd597477",
+    "name": "Riding Stance Squat Hold",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "legs",
+    "areas": [
+      "knee",
+      "ankle"
+    ],
+    "muscles": {
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "adductors",
+        "calves",
+        "abs"
+      ]
+    },
+    "instructions": [
+      "Stand on a flat spot off the run with your feet a bit wider than your shoulders. Choose a front foot: the one you would step forward with to catch yourself if someone pushed you from behind. Imagine a snowboard under your feet, running from your back foot to your front foot, with its nose just past the front foot.",
+      "Turn your front toes a little toward the way you would ride, and keep the back toes straight across or turned slightly out. Turn only your head to look over your front-foot shoulder, as if looking down the slope.",
+      "Bend both knees over your toes and lower your hips about a quarter to halfway down, as if starting to sit on a high stool, keeping your back upright.",
+      "Keep your weight even between both feet and let your arms hang relaxed.",
+      "Breathe and hold for 20 to 40 seconds, then stand up."
+    ],
+    "equipment": "none",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Leaning onto the front or back foot instead of keeping your weight centred",
+      "Bending at the waist instead of bending the knees with an upright back",
+      "Taking a very wide stance with toes turned out and a deep squat instead of feet just a bit wider than your shoulders",
+      "Stiffening the arms and shoulders instead of letting them relax"
+    ],
+    "benefits": [
+      "Builds leg endurance in the stance you ride a snowboard in",
+      "Teaches you to keep your weight centred between both feet",
+      "Warms up the thighs and hips before riding"
+    ]
+  },
+  {
+    "id": "fbf75403-0442-448a-beb5-d4d211b7abe4",
+    "name": "Standing Cross-Body Knee Pull",
+    "kind": "time",
+    "perSide": true,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "knee"
+    ],
+    "muscles": {
+      "primary": [
+        "glutes"
+      ],
+      "secondary": [
+        "hamstrings",
+        "lower_back"
+      ]
+    },
+    "instructions": [
+      "Stand on a flat spot off the run. Plant a ski pole or hold your board with your right hand for balance.",
+      "Shift your weight onto your left leg and keep the knee slightly bent.",
+      "Lift your right knee up in front of you and hold the outside of it with your left hand.",
+      "Pull the knee across your body toward your left shoulder until you feel a stretch in the outside of the right hip and buttock. Keep your chest up.",
+      "Breathe and hold for 20 to 40 seconds, then switch legs."
+    ],
+    "equipment": "none",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Rounding the back to reach the knee instead of keeping the chest up",
+      "Yanking the knee across instead of pulling it slowly until you feel the stretch",
+      "Locking the standing knee instead of keeping a slight bend",
+      "Holding your breath instead of breathing slowly"
+    ],
+    "benefits": [
+      "Stretches the glutes and outer hips",
+      "Eases tight hips after a day of riding or skiing",
+      "Works in ski or snowboard boots",
+      "Practises balance on one leg"
+    ]
+  },
+  {
+    "id": "58abd953-b3eb-4ef8-b4ad-2bc28f180eba",
+    "name": "Pogo Hops",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "legs",
+    "areas": [
+      "ankle",
+      "knee"
+    ],
+    "muscles": {
+      "primary": [
+        "calves"
+      ],
+      "secondary": [
+        "shins",
+        "quads"
+      ]
+    },
+    "instructions": [
+      "Stand on a flat, firm spot off the run with your feet hip-width apart, knees slightly bent and arms relaxed at your sides.",
+      "Hop straight up a few centimetres, pushing mostly with your ankles. Keep only a small bend in your knees.",
+      "Land softly on the balls of your feet and spring straight back up, as if the ground were hot. In stiff ski boots, land on the whole sole and keep the hops tiny.",
+      "Keep the hops quick and even on the same spot. Count each landing as one rep."
+    ],
+    "equipment": "none",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Bending the knees deeply on each landing instead of letting the ankles do the springing",
+      "Jumping high and slow instead of low and quick",
+      "Landing on the heels instead of the balls of the feet",
+      "Drifting around instead of staying on one spot"
+    ],
+    "benefits": [
+      "Builds springy calves and ankles",
+      "Trains quick reactions in the legs for bumps and landings",
+      "Strengthens the tendons around the ankle"
+    ]
+  },
+  {
+    "id": "511f4a95-8f22-4ede-a155-e754ffbfd323",
+    "name": "180 Jump Squats",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "legs",
+    "areas": [
+      "knee",
+      "ankle",
+      "lower_back"
+    ],
+    "muscles": {
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "calves",
+        "hamstrings",
+        "obliques"
+      ]
+    },
+    "instructions": [
+      "Learn the Freehand Jump Squat first.",
+      "Find a flat, firm spot off the run, not icy. Stand with your feet shoulder-width apart, toes slightly out and arms in front of your chest.",
+      "Push your hips back and down into a squat, chest up.",
+      "Swing your arms and jump up a little, turning your whole body half a turn (180°) in the air, either direction.",
+      "Land softly on both feet facing the other way, knees bent over the toes. Steady yourself, then squat again.",
+      "Jump and turn back the opposite way to face where you started. Each jump counts as one rep."
+    ],
+    "equipment": "none",
+    "level": "intermediate",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Landing with straight legs instead of bending the knees to soften it",
+      "Letting the knees cave inward on landing instead of keeping them over the toes",
+      "Turning only the shoulders instead of the whole body together",
+      "Jumping again from a wobbly landing instead of steadying yourself first"
+    ],
+    "benefits": [
+      "Builds explosive leg power",
+      "Trains steady landings after a turn in the air, as on park jumps",
+      "Raises the heart rate fast"
+    ]
+  },
+  {
+    "id": "6f53ecd4-7210-4a0a-9327-9ac9a0719dbc",
+    "name": "Lateral Squat Walk",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "legs",
+    "areas": [
+      "knee",
+      "ankle"
+    ],
+    "muscles": {
+      "primary": [
+        "glutes",
+        "quads"
+      ],
+      "secondary": [
+        "adductors",
+        "calves"
+      ]
+    },
+    "instructions": [
+      "Find a flat strip of snow off the run, a few metres wide. Stand with your feet hip-width apart and bend into a half squat, hips back, chest up and hands together in front of your chest.",
+      "Step your right foot out to the right, about a shoulder-width, then bring the left foot after it until your feet are hip-width apart again. Keep facing forward.",
+      "Stay at the same squat height the whole time, without standing up between steps.",
+      "Take the set number of steps to the right, then the same number back to the left."
+    ],
+    "equipment": "none",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Standing up between steps instead of staying low",
+      "Letting the knees fall inward instead of keeping them over the toes",
+      "Dragging the feet instead of lifting them a little each step",
+      "Leaning the chest far forward instead of keeping it up"
+    ],
+    "benefits": [
+      "Strengthens the outer hips that keep your knees steady when you ski or ride",
+      "Builds thigh endurance in a low position",
+      "Warms up the hips for sideways movement"
+    ]
+  },
+  {
+    "id": "1347b5b2-2936-434a-aeeb-1d96e9f4fb92",
+    "name": "Curtsy Lunge",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "legs",
+    "areas": [
+      "knee",
+      "ankle"
+    ],
+    "muscles": {
+      "primary": [
+        "glutes",
+        "quads"
+      ],
+      "secondary": [
+        "adductors",
+        "hamstrings"
+      ]
+    },
+    "instructions": [
+      "Stand tall on a flat spot off the run with your feet hip-width apart, toes forward. Hold a ski pole or your board for balance if you need it.",
+      "Step your right foot back and across behind the left, so it lands about one foot-length to the outside of your left foot, on the ball of the foot, like a curtsy.",
+      "Bend both knees and lower your hips until the front thigh is close to level with the snow, or as low as stiff boots allow. Keep the front knee over the front foot and your hips facing forward.",
+      "Push through the front foot to bring the right foot back to the start.",
+      "Repeat with the left foot and keep alternating sides. Count each lunge."
+    ],
+    "equipment": "none",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Letting the front knee cave inward instead of keeping it over the toes",
+      "Twisting the hips to the side instead of keeping them facing forward",
+      "Crossing the back foot so far that you wobble instead of taking a moderate step",
+      "Leaning forward instead of keeping the chest up"
+    ],
+    "benefits": [
+      "Strengthens the glutes and the front of the thighs",
+      "Works the outer hip that keeps the knee steady in turns",
+      "Trains balance as you change sides"
+    ]
+  },
+  {
+    "id": "376ef712-626c-4150-9c55-4d48c4283abf",
+    "name": "Single-Leg Romanian Deadlift",
+    "kind": "reps",
+    "perSide": true,
+    "loadStyle": "bodyweight",
+    "pattern": "legs",
+    "areas": [
+      "knee",
+      "ankle",
+      "lower_back"
+    ],
+    "muscles": {
+      "primary": [
+        "hamstrings",
+        "glutes"
+      ],
+      "secondary": [
+        "lower_back",
+        "calves"
+      ]
+    },
+    "instructions": [
+      "Stand on a flat spot off the run on your right leg, knee slightly bent, left foot just off the snow. Plant a ski pole beside you and hold it for balance if you need it.",
+      "Hinge forward from the hips while your left leg reaches straight back behind you. Let your free arm hang down.",
+      "Keep your back flat and both hips level, facing the snow. Lower until your body is nearly level with the snow, or until you feel a stretch in the back of the right leg.",
+      "Squeeze the right buttock and push the hip forward to stand back up.",
+      "Do all reps on the right leg, then switch to the left. Put the free foot down if you lose balance."
+    ],
+    "equipment": "none",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Rounding the back to reach lower instead of keeping it flat",
+      "Letting the lifted hip turn open to the side instead of keeping both hips facing the snow",
+      "Bending the standing knee deeply into a squat instead of hinging from the hips",
+      "Locking the standing knee instead of keeping a small bend"
+    ],
+    "benefits": [
+      "Strengthens the hamstrings and glutes one leg at a time",
+      "Builds the balance and steady ankles and hips that skiing and riding need",
+      "Helps protect the knees by strengthening the back of the thigh"
+    ]
+  },
+  {
+    "id": "83d27c85-6c71-43d9-a1ad-5941c0b09639",
+    "name": "Reverse Lunge to Knee Drive",
+    "kind": "reps",
+    "perSide": true,
+    "loadStyle": "bodyweight",
+    "pattern": "legs",
+    "areas": [
+      "knee",
+      "ankle"
+    ],
+    "muscles": {
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "hip_flexors",
+        "hamstrings",
+        "calves"
+      ]
+    },
+    "instructions": [
+      "Stand tall on a flat spot off the run with your feet hip-width apart. Hold a ski pole or your board for balance if you need it.",
+      "Take a long step back with your left foot and lower into a lunge until both knees are bent to about a right angle, or as low as stiff boots allow, stopping the back knee above the snow. Keep the front knee over the front foot.",
+      "Push through the right foot to stand up, driving the left knee forward and up to hip height in one move.",
+      "Balance on the right leg for a moment, then step the left foot straight back into the next lunge.",
+      "Do all reps on one side, then switch legs."
+    ],
+    "equipment": "none",
+    "level": "beginner",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Letting the back knee thump into the snow instead of stopping just above it",
+      "Letting the front knee cave inward instead of keeping it over the toes",
+      "Leaning back as the knee comes up instead of standing tall",
+      "Rushing past the balance instead of pausing on one leg"
+    ],
+    "benefits": [
+      "Strengthens the thighs and glutes",
+      "Builds balance and control on one leg",
+      "Warms up the hips and knees before riding or skiing"
+    ]
+  },
+  {
+    "id": "8f75c224-1dfc-4470-aba5-32516511ce63",
+    "name": "Single-Leg Hops in Place",
+    "kind": "reps",
+    "perSide": true,
+    "loadStyle": "bodyweight",
+    "pattern": "legs",
+    "areas": [
+      "ankle",
+      "knee"
+    ],
+    "muscles": {
+      "primary": [
+        "calves",
+        "quads"
+      ],
+      "secondary": [
+        "glutes",
+        "shins"
+      ]
+    },
+    "instructions": [
+      "Learn the Pogo Hops first.",
+      "Stand on a flat, firm spot off the run on your right foot, knee slightly bent, left foot just off the snow. Keep a ski pole or your board within reach.",
+      "Hop a few centimetres straight up off the right foot.",
+      "Land softly on the ball of the foot with the knee bending a little, then hop again on the same spot. In stiff ski boots, land on the whole sole.",
+      "Keep the hops small and steady. Do all reps on the right foot, then switch."
+    ],
+    "equipment": "none",
+    "level": "intermediate",
+    "source": null,
+    "batch": 10,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Landing with a locked knee instead of a slight bend",
+      "Letting the knee cave inward on landing instead of keeping it over the toes",
+      "Hopping high instead of keeping the hops small and controlled",
+      "Drifting around instead of landing on the same spot"
+    ],
+    "benefits": [
+      "Strengthens the ankle and knee for landing on one leg",
+      "Builds springy calves",
+      "Shows and fixes a weaker side"
     ]
   }
 ]

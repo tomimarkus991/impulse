@@ -230,3 +230,53 @@ describe("Impulse's own photos", () => {
     ).toBe(true);
   });
 });
+
+describe("batch 10: sports and snow sports", () => {
+  const batch = seed.filter(e => e.batch === 10);
+  const SPORTS = [
+    "Snowboarding",
+    "Downhill skiing",
+    "Cross-country skiing",
+    "Ski touring",
+    "Basketball",
+    "Football",
+    "Volleyball",
+    "Floorball",
+    "Ice hockey",
+    "Tennis",
+    "Padel",
+    "Badminton",
+    "Karate",
+    "Judo",
+    "Boxing",
+    "Kickboxing",
+    "Brazilian jiu-jitsu",
+    "Wrestling",
+    "Swimming",
+    "Hiking",
+    "Yoga class",
+    "Dancing",
+  ];
+
+  it("gives every new entry its own uuid4 id", () => {
+    const uuid4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+    expect(batch.filter(e => !uuid4.test(e.id)).map(e => e.name)).toEqual([]);
+    expect(new Set(seed.map(e => e.id)).size).toBe(seed.length);
+  });
+
+  it("is reviewed", () => {
+    expect(batch.filter(e => e.checked !== true).map(e => e.name)).toEqual([]);
+  });
+
+  it("logs every sport in minutes as bodyweight cardio", () => {
+    for (const name of SPORTS) {
+      const e = batch.find(x => x.name === name);
+      expect([name, e?.kind, e?.pattern, e?.loadStyle]).toEqual([
+        name,
+        "duration",
+        "cardio",
+        "bodyweight",
+      ]);
+    }
+  });
+});

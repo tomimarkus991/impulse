@@ -6,7 +6,8 @@
  */
 import { repsToSeconds } from "./timedRows";
 
-export type ReadyWarmupKey = "general" | "legs" | "push" | "pull" | "handstand" | "core";
+export type ReadyWarmupKey =
+  "general" | "legs" | "push" | "pull" | "handstand" | "core" | "snowboard" | "ski";
 
 export type WarmupDrill = {
   exerciseId: string;
@@ -54,6 +55,9 @@ const ID = {
   kneeHugs: "bb281ddf-beb4-4cbb-b503-85c358752198",
   hipCircles: "07992995-01bf-5139-ba84-483b93b4e842",
   sideBend: "cb2d4814-ddf0-4195-bca1-ca2ce3254f60",
+  sideLunges: "53ddced0-3e15-4810-8bab-b767c302e095",
+  ankleBounces: "f9256c26-1856-43bd-9f83-4f4d16df930d",
+  sideShuffles: "ca0fd2c5-7680-4bdd-9b91-78d0b7c50691",
 };
 
 const d = (exerciseId: string, target: number): WarmupDrill => ({ exerciseId, target });
@@ -152,6 +156,38 @@ export const READY_WARMUPS: ReadyWarmup[] = [
       d(ID.birdDogs, 12),
     ],
   },
+  {
+    key: "snowboard",
+    title: "Snowboard warm-up",
+    focus: "Hips, ankles and wrists, all standing",
+    drills: [
+      d(ID.runInPlace, 60),
+      // One foot, then the other
+      d(ID.ankleCircles, 40),
+      d(ID.ankleBounces, 30),
+      // One leg, then the other
+      d(ID.hipCircles, 40),
+      d(ID.trunkTwists, 10),
+      // Falls land on the hands
+      d(ID.wristCircles, 30),
+      d(ID.bodyweightSquat, 10),
+    ],
+  },
+  {
+    key: "ski",
+    title: "Ski warm-up",
+    focus: "Knees, hips and both legs, all standing",
+    drills: [
+      d(ID.jumpingJacks, 45),
+      d(ID.ankleCircles, 40),
+      d(ID.legSwingsFront, 10),
+      // Alternating, so 4 a side
+      d(ID.sideLunges, 8),
+      d(ID.trunkTwists, 10),
+      d(ID.sideShuffles, 30),
+      d(ID.bodyweightSquat, 10),
+    ],
+  },
 ];
 
 /**
@@ -177,9 +213,15 @@ const GROUP: Partial<Record<string, ReadyWarmupKey>> = {
   core: "core",
 };
 
-/** A handstand hold or drill counts for Handstand, not Push; "Wall HSPU" stays a push */
-const groupOf = (item: WarmupMatchItem): ReadyWarmupKey | undefined =>
-  /handstand/i.test(item.name) ? "handstand" : GROUP[item.pattern];
+/**
+ * Snow sports name their warm-up ("Skipping" is not skiing); a handstand hold or drill counts for
+ * Handstand, not Push; "Wall HSPU" stays a push
+ */
+const groupOf = (item: WarmupMatchItem): ReadyWarmupKey | undefined => {
+  if (/snowboard/i.test(item.name)) return "snowboard";
+  if (/\bskiing\b|\bski touring\b/i.test(item.name)) return "ski";
+  return /handstand/i.test(item.name) ? "handstand" : GROUP[item.pattern];
+};
 
 /**
  * The warm-up that fits a routine: Main exercises count twice, Accessory once. The group with the
@@ -290,6 +332,8 @@ const GROUP_NOUN: Record<Exclude<ReadyWarmupKey, "general">, string> = {
   pull: "pulling",
   handstand: "handstands",
   core: "core",
+  snowboard: "snowboarding",
+  ski: "skiing",
 };
 
 /**

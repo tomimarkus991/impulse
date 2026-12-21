@@ -73,6 +73,22 @@ describe("READY_WARMUPS", () => {
     }
   });
 
+  it("keeps the snow warm-ups standing, with no wall needed", () => {
+    const needsSupport = /\b(wall|chair|bench|post)\b/i;
+    const offersSlope = /\b(pole|board)\b/i;
+    const offFeet =
+      /\b(kneel|kneeling|lie down|lie on|lying|sit on|seated|on all fours|hands and knees|plank|face down|face up|on your back)\b/i;
+    for (const key of ["snowboard", "ski"] as const)
+      for (const { exerciseId } of readyWarmup(key).drills) {
+        const e = seed.find(x => x.id === exerciseId)!;
+        for (const line of e.instructions) {
+          expect([e.name, line, offFeet.test(line)]).toEqual([e.name, line, false]);
+          if (needsSupport.test(line))
+            expect([e.name, line, offersSlope.test(line)]).toEqual([e.name, line, true]);
+        }
+      }
+  });
+
   it("counts a reps drill as its timed seconds, each side, plus 10 s to change over", () => {
     // 20 drills of 8 reps: 25 s each (3 s a rep would give 24 s)
     const drills = Array.from({ length: 20 }, () => ({ exerciseId: "x", target: 8 }));
@@ -101,6 +117,19 @@ describe("pickWarmup", () => {
     ).toBe("general");
     expect(pickWarmup([])).toBe("general");
     expect(pickWarmup([item("Stretch", "mobility")])).toBe("general");
+  });
+
+  it("suggests the snow warm-ups for snow sports, by name", () => {
+    expect(pickWarmup([item("Snowboarding", "cardio")])).toBe("snowboard");
+    expect(pickWarmup([item("Downhill skiing", "cardio")])).toBe("ski");
+    expect(pickWarmup([item("Cross-country skiing", "cardio")])).toBe("ski");
+    expect(pickWarmup([item("Ski touring", "cardio")])).toBe("ski");
+    expect(pickWarmup([item("Basketball", "cardio")])).toBe("general");
+  });
+
+  it("doesn't take skipping for skiing", () => {
+    expect(pickWarmup([item("Skipping", "cardio")])).toBe("general");
+    expect(pickWarmup([item("Fast Skipping", "legs")])).toBe("legs");
   });
 
   it("ignores the Warm-up section", () => {
@@ -213,6 +242,12 @@ describe("suggestReason", () => {
   it("says which group most of the routine is, with its exercises", () => {
     expect(suggestReason(PULL, "pull")).toBe(
       "Suggested: most of this routine is pulling (Reverse deadlift, Explosive pull-up and 1 more)"
+    );
+  });
+
+  it("names snowboarding", () => {
+    expect(suggestReason([item("Snowboarding", "cardio")], "snowboard")).toBe(
+      "Suggested: most of this routine is snowboarding (Snowboarding)"
     );
   });
 
