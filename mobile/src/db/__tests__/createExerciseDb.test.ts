@@ -1,13 +1,16 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { eq } from "drizzle-orm";
 import { db } from "../../../app/_layout";
-import { createExercise, type ExerciseInput } from "../exercises";
+import { deleteImageFile } from "../exerciseImages";
+import { createExercise, removeExercise, type ExerciseInput } from "../exercises";
 import { exercisesTable } from "../schema";
 
 // The app's database, swapped for an in-memory one with every migration run
 jest.mock("../../../app/_layout", () => ({ db: require("../testing/memoryDb").memoryDb() }));
 jest.mock("../../sync/upload", () => ({ markDataChanged: () => {} }));
 jest.mock("expo-crypto", () => ({ randomUUID: () => require("crypto").randomUUID() }));
+// The photo files live on the phone; here only which file goes is checked
+jest.mock("../exerciseImages", () => ({ deleteImageFile: jest.fn() }));
 
 const input: ExerciseInput = {
   name: "Ring dip",
@@ -35,5 +38,14 @@ describe("createExercise", () => {
   it("has no photo without one", async () => {
     const row = await createExercise(input);
     expect(stored(row.id)?.image).toBeNull();
+  });
+});
+
+describe("removeExercise", () => {
+  it("deletes the photo copy along with an exercise that has no history", async () => {
+    const row = await createExercise(input, "new-456.jpg");
+    expect(await removeExercise(row.id)).toBe("deleted");
+    expect(stored(row.id)).toBeUndefined();
+    expect(deleteImageFile).toHaveBeenCalledWith("new-456.jpg");
   });
 });

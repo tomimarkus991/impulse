@@ -1,5 +1,6 @@
 import { asc, eq } from "drizzle-orm";
 import { db } from "../../app/_layout";
+import { deleteImageFile } from "./exerciseImages";
 import { endLoneSupersets } from "./supersets";
 import { markDataChanged } from "../sync/upload";
 import { newId } from "./ids";
@@ -109,12 +110,18 @@ export const removeExercise = async (id: string): Promise<"archived" | "deleted"
     await updateExercise(id, { archived: true });
     return "archived";
   }
+  const [row] = await db
+    .select({ image: exercisesTable.image })
+    .from(exercisesTable)
+    .where(eq(exercisesTable.id, id));
   db.transaction(tx => {
     tx.delete(templateItemsTable).where(eq(templateItemsTable.exerciseId, id)).run();
     tx.delete(exerciseGroupItemTable).where(eq(exerciseGroupItemTable.exerciseId, id)).run();
     tx.delete(exercisesTable).where(eq(exercisesTable.id, id)).run();
     endLoneSupersets(tx);
   });
+  // The app's own copy of the photo; an archived exercise above keeps it for old workouts
+  deleteImageFile(row?.image ?? null);
   markDataChanged();
   return "deleted";
 };
