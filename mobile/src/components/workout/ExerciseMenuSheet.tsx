@@ -5,6 +5,7 @@ import * as Haptics from "expo-haptics";
 import type { ExerciseKind, SelectExercise } from "../../db/types";
 import type { SessionExercise } from "../../db/workoutSession";
 import { laddersFor } from "../../workout/progressions";
+import { SECTION_LABEL, SECTIONS } from "../../workout/labels";
 import { ProgressionLadder } from "../exercises/ProgressionLadder";
 import { P } from "../P";
 import { formatClock } from "../../workout/formatClock";
@@ -265,6 +266,7 @@ export const ExerciseMenuSheet = ({
   onGoal,
   order,
   onMove,
+  onMoveSection,
   superset,
   joinName,
   onSuperset,
@@ -300,6 +302,8 @@ export const ExerciseMenuSheet = ({
   order: { ids: string[]; name: string }[];
   /** Moves its card one place; the sheet stays open for the next tap */
   onMove: (direction: -1 | 1) => void;
+  /** Moves its card to the end of another section, for this workout */
+  onMoveSection: (section: (typeof SECTIONS)[number]) => void;
   /** Its superset's letter and size; null when it is on its own */
   superset: { letter: string; size: number } | null;
   /** On its own: the exercise (or superset) on the card above, to join; null at the top */
@@ -740,6 +744,20 @@ export const ExerciseMenuSheet = ({
                 </View>
               );
             })}
+          </View>
+          <P className="pt-2 text-[15px] text-[#a1a1a6]">Or move it to another section:</P>
+          <View className="flex-row gap-2">
+            {SECTIONS.filter(section => section !== we.section).map(section => (
+              <RealButton
+                key={section}
+                className="flex-1"
+                variant="neutral"
+                size="pillSm"
+                title={SECTION_LABEL[section]}
+                accessibilityLabel={`Move to ${SECTION_LABEL[section]}`}
+                onPress={() => onMoveSection(section)}
+              />
+            ))}
           </View>
           <RealButton title="Done" onPress={onClose} />
         </>

@@ -276,6 +276,7 @@ import {
   cardAbove,
   joinCardAbove,
   moveCard,
+  moveToSection,
   sortLayout,
   takeOutOfSuperset,
   ungroup,
@@ -1227,11 +1228,12 @@ const Loaded = ({
       animated: true,
     });
   /** After a move in the ••• menu: scroll so the moved card sits just under the slim bar */
-  const scrollToCard = (exerciseId: string) =>
+  const scrollToCard = (exerciseId: string, ownCard = false) =>
     // After the cards have glided to their new places (GLIDE is 450 ms)
     setTimeout(() => {
-      const card = cards.find(c => c.some(m => m.id === exerciseId));
-      const top = card && cardTops.current.get(card[0].id);
+      // A section move leaves it on its own card; this render's cards still show the old layout
+      const head = ownCard ? exerciseId : cards.find(c => c.some(m => m.id === exerciseId))?.[0].id;
+      const top = head ? cardTops.current.get(head) : undefined;
       if (top == null) return;
       scrollRef.current?.scrollTo({
         y: Math.max(0, heroHeight + top - insets.top - SLIM_BAR_HEIGHT - 12),
@@ -2879,6 +2881,19 @@ const Loaded = ({
             saveSessionLayout(moveCard(detail.exercises, menuFor.id, direction));
             moved.current = true;
             reload();
+          }}
+          onMoveSection={async section => {
+            // To the end of that section, out of its superset; into Warm-up without rest
+            saveSessionLayout(moveToSection(detail.exercises, [menuFor.id], section));
+            moved.current = false;
+            setMenuFor(null);
+            // The scroll reads the card's new place, so it waits for the reload
+            await reload();
+            offerUndo(
+              `Moved ${menuFor.exercise.name} to ${SECTION_LABEL[section]}`,
+              menuFor.exercise.name
+            );
+            scrollToCard(menuFor.id, true);
           }}
           superset={
             menuFor.supersetGroup

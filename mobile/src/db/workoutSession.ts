@@ -1101,12 +1101,25 @@ export const routineHasExercise = async (presetId: number, exerciseId: string, s
 
 /** "Move" during a workout: new positions for this workout's exercises; the routine stays. */
 export const saveSessionLayout = (
-  changes: { id: string; position: number; supersetGroup?: string | null }[]
+  changes: {
+    id: string;
+    position: number;
+    supersetGroup?: string | null;
+    /** A move to another section (Move's section buttons) */
+    section?: string;
+    /** null when a move into Warm-up drops the rest */
+    restSec?: null;
+  }[]
 ) => {
   db.transaction(tx => {
-    for (const { id, position, supersetGroup } of changes)
+    for (const { id, position, supersetGroup, section, restSec } of changes)
       tx.update(workoutExercisesTable)
-        .set(supersetGroup === undefined ? { position } : { position, supersetGroup })
+        .set({
+          position,
+          ...(supersetGroup !== undefined && { supersetGroup }),
+          ...(section !== undefined && { section }),
+          ...(restSec !== undefined && { restSec }),
+        })
         .where(eq(workoutExercisesTable.id, id))
         .run();
   });
