@@ -41,7 +41,8 @@ export default function WarningScreen() {
   const plan = useMemo(() => {
     if (!data || !warning) return { day: null, later: null };
     const fix = warning.action?.fix ?? warning.fix;
-    const date = fix ? fixDay(fix, planDays, data.input.now) : null;
+    const since = warning.action ? new Date(warning.action.createdAt) : data.input.now;
+    const date = fix ? fixDay(fix, planDays, data.input.now, since) : null;
     const day = date ? dayName(date, data.input.now) : null;
     const later = laterLine(
       warning.rule,

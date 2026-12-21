@@ -37,6 +37,8 @@ const g = (extra: Partial<WeGuardrail> = {}): WeGuardrail => ({
 });
 const none = new Map<string, number>();
 const NOW = new Date(2025, 11, 10, 12);
+/** The cap's week ends after NOW: its sets left still count */
+const WEEK_END = new Date(2025, 11, 15).toISOString();
 
 describe("planFixWrites", () => {
   it("eases in: 60% of the sets rounded up, load at 60%, no bump, next step", () => {
@@ -109,7 +111,7 @@ describe("planFixWrites", () => {
       kind: "cap",
       pattern: "vertical_pull",
       maxSets,
-      weekEnd: "x",
+      weekEnd: WEEK_END,
     });
     const two = [
       we("a", { plannedSets: 3 }),
@@ -125,8 +127,20 @@ describe("planFixWrites", () => {
       { weId: "b", plannedSets: 1, guardrail: g({ actionIds: ["c"], plannedSetsBefore: 3 }) },
     ]);
   });
+  it("cuts a cap used after its week to 1 set per exercise: its sets left were that week's", () => {
+    const cap: Fix = {
+      kind: "cap",
+      pattern: "vertical_pull",
+      maxSets: 4,
+      weekEnd: new Date(NOW.getTime() - 3_600_000).toISOString(),
+    };
+    const two = [we("a", { plannedSets: 3 }), we("b", { plannedSets: 3 })];
+    expect(planFixWrites(two, [act("c", cap)], none, NOW).updates.map(u => u.plannedSets)).toEqual([
+      1, 1,
+    ]);
+  });
   it("leaves a cap unapplied when no exercise has its pattern", () => {
-    const cap: Fix = { kind: "cap", pattern: "squat", maxSets: 2, weekEnd: "x" };
+    const cap: Fix = { kind: "cap", pattern: "squat", maxSets: 2, weekEnd: WEEK_END };
     expect(planFixWrites([we("a")], [act("c", cap)], none, NOW)).toEqual({
       updates: [],
       adds: [],
@@ -250,7 +264,7 @@ describe("planFixWrites", () => {
     const undone = g({ actionIds: ["old"], loadPct: 0.6, noBump: true, undone: true });
     const out = planFixWrites(
       [we("a", { guardrail: undone })],
-      [act("c", { kind: "cap", pattern: "vertical_pull", maxSets: 2, weekEnd: "x" })],
+      [act("c", { kind: "cap", pattern: "vertical_pull", maxSets: 2, weekEnd: WEEK_END })],
       none,
       NOW
     );
@@ -261,7 +275,7 @@ describe("planFixWrites", () => {
     const only = g({ undone: true, plannedSetsBefore: 4, version });
     const out = planFixWrites(
       [we("a", { plannedSets: 2, guardrail: only })],
-      [act("c", { kind: "cap", pattern: "vertical_pull", maxSets: 1, weekEnd: "x" })],
+      [act("c", { kind: "cap", pattern: "vertical_pull", maxSets: 1, weekEnd: WEEK_END })],
       none,
       NOW
     );
@@ -284,7 +298,7 @@ describe("planFixWrites", () => {
     expect(later.applied).toEqual([{ id: "d", fix }]);
   });
   it("counts a cap already under its limit as applied without touching an exercise", () => {
-    const cap: Fix = { kind: "cap", pattern: "vertical_pull", maxSets: 10, weekEnd: "x" };
+    const cap: Fix = { kind: "cap", pattern: "vertical_pull", maxSets: 10, weekEnd: WEEK_END };
     const out = planFixWrites(
       [we("a", { plannedSets: 3 }), we("b", { plannedSets: 3 })],
       [act("c", cap)],

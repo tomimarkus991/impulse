@@ -31,15 +31,12 @@ describe("fixDay", () => {
     expect(fixDay({ kind: "easeIn", step: 0 }, days, NOW)).toBe("2026-12-10");
   });
 
-  it("finds a cap's pattern only within its week", () => {
-    const cap = (weekEnd: string) => ({
-      kind: "cap" as const,
-      pattern: "squat",
-      maxSets: 3,
-      weekEnd,
-    });
-    expect(fixDay(cap("2026-12-21T00:00:00"), days, NOW)).toBe("2026-12-15");
-    expect(fixDay(cap("2026-12-14T00:00:00"), days, NOW)).toBeNull();
+  it("finds a cap's pattern within 7 days of when it was queued, past its week", () => {
+    const cap = { kind: "cap" as const, pattern: "squat", maxSets: 3, weekEnd: "2026-12-14" };
+    // Tuesday 15 Dec is next week, 6 days after today
+    expect(fixDay(cap, days, NOW)).toBe("2026-12-15");
+    // Queued on 7 Dec: it lapses on the 14th
+    expect(fixDay(cap, days, NOW, new Date(2026, 11, 7, 10))).toBeNull();
   });
 
   it("is null for a deload and when nothing planned fits", () => {

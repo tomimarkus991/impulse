@@ -62,10 +62,12 @@ describe("isLive", () => {
     expect(isLive(action("k"), NOW)).toBe(true);
     expect(isLive(action("k", { undoneAt: days(-1) }), NOW)).toBe(false);
   });
-  it("a queued cap is live only until its week ends", () => {
-    const cap = (weekEnd: string): Fix => ({ kind: "cap", pattern: "p", maxSets: 3, weekEnd });
-    expect(isLive(action("k", { fix: cap(days(2)) }), NOW)).toBe(true);
-    expect(isLive(action("k", { fix: cap(days(-1)) }), NOW)).toBe(false);
+  it("a queued cap is live for 7 days after it was queued, past its week's end", () => {
+    // Tapped on a Sunday evening, its week ends that midnight: Monday's workout still gets it
+    const cap: Fix = { kind: "cap", pattern: "p", maxSets: 3, weekEnd: days(-1) };
+    expect(isLive(action("k", { fix: cap, createdAt: days(-1.2) }), NOW)).toBe(true);
+    expect(isLive(action("k", { fix: cap, createdAt: days(-6) }), NOW)).toBe(true);
+    expect(isLive(action("k", { fix: cap, createdAt: days(-8) }), NOW)).toBe(false);
   });
   it("a queued pain skip is live for 14 days after it was queued", () => {
     const skip: Fix = {

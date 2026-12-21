@@ -71,6 +71,21 @@ export type Fix =
 
 export const EASE_STEPS = [0.6, 0.8] as const; // the third workout is back at 100%
 
+/**
+ * How long a queued cap waits for a workout with its pattern. Not just until its week ends: a cap
+ * tapped on a Sunday would lapse at midnight, before the next workout could take it.
+ */
+export const CAP_QUEUE_DAYS = 7;
+export const capLapses = (createdAt: string | Date) =>
+  new Date(createdAt).getTime() + CAP_QUEUE_DAYS * 86_400_000;
+
+/**
+ * A cap's sets left for the pattern in a workout at `at`. They were that week's: a workout after
+ * the week ends keeps 1 set per exercise of the pattern (0, as when the week is already over).
+ */
+export const capSets = (fix: Extract<Fix, { kind: "cap" }>, at: Date) =>
+  at.getTime() < Date.parse(fix.weekEnd) ? fix.maxSets : 0;
+
 export type Warning = {
   rule: Rule;
   key: string;

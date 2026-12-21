@@ -1,18 +1,18 @@
 import { differenceInCalendarDays, format } from "date-fns";
 import { allWarnings } from "./index";
 import { fromYmd, ymd } from "./history";
-import type { Fix, GuardrailInput, Rule } from "./types";
+import { capLapses, type Fix, type GuardrailInput, type Rule } from "./types";
 
 /** A calendar day planned with a routine and not started yet: its date and what the routine has */
 export type PlanDay = { date: string; exerciseIds: string[]; patterns: string[] };
 
 /**
  * The first planned day a fix would land on, as yyyy-MM-dd: a skip waits for a workout with one of
- * its exercises and a cap for one with its pattern in its week (applyFix), the rest take the next
- * workout. Days without exercises (rest) don't count. Null when nothing planned fits, and for a
+ * its exercises and a cap for one with its pattern within 7 days of `since`, when it was queued
+ * (isLive), the rest take the next workout. Days without exercises (rest) don't count. Null when nothing planned fits, and for a
  * deload, which is a week rather than a workout.
  */
-export const fixDay = (fix: Fix, days: PlanDay[], now: Date): string | null => {
+export const fixDay = (fix: Fix, days: PlanDay[], now: Date, since: Date = now): string | null => {
   if (fix.kind === "deload") return null;
   const today = ymd(now);
   const day = days
@@ -21,9 +21,7 @@ export const fixDay = (fix: Fix, days: PlanDay[], now: Date): string | null => {
     .find(d => {
       if (fix.kind === "skip") return d.exerciseIds.some(id => fix.exerciseIds.includes(id));
       if (fix.kind === "cap")
-        return (
-          d.patterns.includes(fix.pattern) && fromYmd(d.date).getTime() < Date.parse(fix.weekEnd)
-        );
+        return d.patterns.includes(fix.pattern) && fromYmd(d.date).getTime() < capLapses(since);
       return true;
     });
   return day?.date ?? null;

@@ -2,7 +2,7 @@ import { addDays } from "date-fns";
 import type { BandInfo } from "../progress/types";
 import type { SetDraft } from "../types";
 import { easeSpotPct } from "./easeSpot";
-import { EASE_STEPS, type Fix, type GuardrailAction, type WeGuardrail } from "./types";
+import { capSets, EASE_STEPS, type Fix, type GuardrailAction, type WeGuardrail } from "./types";
 
 /** A workout_exercise row of the just-started workout, as the planner needs it */
 export type PlanExercise = {
@@ -145,7 +145,7 @@ export const planFixWrites = (
         if (!mine.length) break; // stays queued for a workout that has the pattern
         // Below one set per exercise, each keeps 1 (spec 2.1)
         let over =
-          mine.reduce((n, e) => n + sets.get(e.id)!, 0) - Math.max(fix.maxSets, mine.length);
+          mine.reduce((n, e) => n + sets.get(e.id)!, 0) - Math.max(capSets(fix, now), mine.length);
         for (const e of [...mine].reverse()) {
           const cut = Math.min(over, sets.get(e.id)! - 1);
           if (cut > 0) {
