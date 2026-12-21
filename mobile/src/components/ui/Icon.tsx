@@ -110,6 +110,8 @@ const CONTROLS = {
       <Circle cx={21} cy={22} r={3.8} fill={c} />
     </G>
   ),
+  /** Three bars rising to the right: an exercise's progress. A control, so it fits a grey button */
+  chart: (c: string) => <Path d="M9 25v-7M16 25V8M23 25V13" stroke={c} strokeWidth={3.4} {...S} />,
 };
 
 type Obj = {

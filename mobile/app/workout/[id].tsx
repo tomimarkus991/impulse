@@ -122,6 +122,8 @@ import { easierSteps } from "../../src/workout/guardrails/easeSpot";
 import { RpePicker } from "../../src/components/workout/RpePicker";
 import { isMediaMuted } from "../../modules/workout-notification";
 import { ExerciseInfoSheet } from "../../src/components/workout/ExerciseInfoSheet";
+import { ExerciseProgressSheet } from "../../src/components/progress/ExerciseProgressSheet";
+import { cachedProgressSets } from "../../src/db/historyCache";
 import { SLIM_BAR_HEIGHT, SlimBar, WorkoutHero } from "../../src/components/workout/WorkoutHero";
 import { createEquipment, loadEquipment } from "../../src/db/equipment";
 import {
@@ -468,6 +470,13 @@ const Loaded = ({
   const [weighing, setWeighing] = useState(false);
   /** The exercise whose info page is open (its name was tapped) */
   const [infoFor, setInfoFor] = useState<SelectExercise | null>(null);
+  /**
+   * The workout_exercise whose progress sheet is open (its chart button was tapped). An id, so
+   * the sheet's Today row follows the sets logged while it's open
+   */
+  const [progressFor, setProgressFor] = useState<string | null>(null);
+  /** Exercise ids with an earlier logged session; only those get the chart button */
+  const [progressIds, setProgressIds] = useState<ReadonlySet<string>>(new Set());
   const [notingSetId, setNotingSetId] = useState<string | null>(null);
   /** The set just swiped away, while "Why skip this set?" is open */
   const [skipWhy, setSkipWhy] = useState<string | null>(null);
@@ -575,6 +584,19 @@ const Loaded = ({
     });
     // History only changes with the set of exercises, not with each confirmed set
   }, [exerciseIds, workout.id, workout.presetId]);
+  useEffect(() => {
+    let live = true;
+    // The Progress tab's cached history, so the sheet has data for every button that shows. It
+    // holds finished workouts only; this one is left out too, so a finished workout opened again
+    // shows no button for an exercise first done in it
+    cachedProgressSets().then(sets => {
+      if (live)
+        setProgressIds(new Set(sets.filter(s => s.workoutId !== workout.id).map(s => s.exerciseId)));
+    });
+    return () => {
+      live = false;
+    };
+  }, [exerciseIds, workout.id]);
   const cardKeys = useMemo(
     () => detail.exercises.map(we => `${we.id}:${we.exerciseId}:${we.section}`).join(","),
     [detail.exercises]
@@ -1491,6 +1513,14 @@ const Loaded = ({
     return newId;
   };
 
+  /** One more planned row under the card's rows (logged or not); ✓ logs it like any other */
+  const addPlannedSet = async (we: SessionExercise) => {
+    const work = we.sets.filter(s => !s.warmup).length;
+    const rows = Math.max(ghostsByExercise.get(we.id)?.length ?? 0, work) + 1;
+    await setSessionExerciseSets(we.id, rows);
+    return rows;
+  };
+
   const guard = (action: () => void) => {
     // A new change ends the chance to undo the last one: its snapshot doesn't hold this change
     setToast(t => (t?.action ? null : t));
@@ -1741,6 +1771,8 @@ const Loaded = ({
     (we: SessionExercise, ...args: A) =>
       locks.has(we.id) ? askSkipWarmup(we) : run(we, ...args);
 
+  const progressWe = progressFor ? detail.exercises.find(e => e.id === progressFor) : undefined;
+
   const handlers: CardHandlers = {
     onLocked: askSkipWarmup,
     onActivityStart: whenOpen((we, startedAt?: number) =>
@@ -1772,6 +1804,8 @@ const Loaded = ({
     onActivityEnd: we => guard(() => activityClock && endActivity(we, activityClock)),
     // Read only, so no guard: it works on a finished or paused workout as is
     onInfo: we => setInfoFor(we.exercise),
+    // Read only too, like the info page
+    onProgress: we => setProgressFor(we.id),
     onConfirmGhost: whenOpen((we, ghost: SetDraft) => guard(() => save(we, ghost))),
     onAddWarmups: (we, sets) =>
       guard(() => {
@@ -1810,17 +1844,29 @@ const Loaded = ({
           ),
     onAddSet: we =>
       guard(async () => {
-        // One more planned row under the card's rows (logged or not); ✓ logs it like any other
-        const work = we.sets.filter(s => !s.warmup).length;
-        const rows = Math.max(ghostsByExercise.get(we.id)?.length ?? 0, work);
-        await setSessionExerciseSets(we.id, rows + 1);
+        const rows = await addPlannedSet(we);
         await reload();
         setFreshId(we.id);
-        cheer(`Set ${rows + 1} added · ${we.exercise.name}`);
+        cheer(`Set ${rows} added · ${we.exercise.name}`);
       }),
     onRemoveSet: (we, sets) =>
       guard(async () => {
         await setSessionExerciseSets(we.id, sets);
+        reload();
+      }),
+    // One guard for the whole round: two guards in a row would ask twice on a finished workout
+    // (the second ask replacing the first) and resume a paused one twice
+    onAddRound: members =>
+      guard(async () => {
+        let round = 0;
+        for (const we of members) round = Math.max(round, await addPlannedSet(we));
+        await reload();
+        setFreshId(members.at(-1)?.id ?? null);
+        cheer(`Round ${round} added`);
+      }),
+    onRemoveRound: removals =>
+      guard(async () => {
+        for (const r of removals) await setSessionExerciseSets(r.we.id, r.sets);
         reload();
       }),
     onMenu: we =>
@@ -2336,6 +2382,7 @@ const Loaded = ({
                     freshId={freshId}
                     activityClock={activityClock}
                     exerciseGroup={groupByCard.get(id)}
+                    progressIds={progressIds}
                     onCelebrated={() =>
                       setCelebrating(c => {
                         const next = new Set(c);
@@ -2848,6 +2895,10 @@ const Loaded = ({
           color={color}
           onClose={() => setInfoFor(null)}
         />
+      )}
+
+      {progressWe && (
+        <ExerciseProgressSheet we={progressWe} color={color} onClose={() => setProgressFor(null)} />
       )}
 
       {skipWhy && (
