@@ -1,13 +1,21 @@
-import { format } from "date-fns";
+import { addYears, format } from "date-fns";
 import * as Haptics from "expo-haptics";
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Svg, { Circle, Line, Polyline, Text as SvgText } from "react-native-svg";
+import { Directions, Gesture, GestureDetector } from "react-native-gesture-handler";
+import Svg, { Circle, Line, Polyline, Rect, Text as SvgText } from "react-native-svg";
+import { loadIllness } from "../../db/progressHistory";
 import type { SelectWeighIn } from "../../db/types";
 import {
   availableWeightRanges,
+  bandLabel,
   isWeeklyRange,
+  weighInStats,
+  lineEdge,
+  lineExit,
+  weighInYears,
+  yearSpan,
+  timeOffBands,
   WEIGHT_RANGES,
   weightAverageLine,
   weightRangeChange,
@@ -17,11 +25,29 @@ import {
 } from "../../measure/chart";
 import { changeColor, signed } from "../../measure/display";
 import { isAfternoon } from "../../measure/rules";
-import { getWeightRange, setWeightRange } from "../../settings/chartRange";
-import { dateTicks, gridLines, nearestIndex } from "../../workout/progress/chart";
+import {
+  getWeightRange,
+  getWeightYear,
+  setWeightRange,
+  setWeightYear,
+} from "../../settings/chartRange";
+import { Icon } from "../ui/Icon";
+import {
+  dateTicks,
+  gridLines,
+  illnessStarts,
+  nearestIndex,
+  type IllnessRun,
+} from "../../workout/progress/chart";
 import { P } from "../P";
 
 const BLUE = "#0A84FF";
+const GREY = "#8e8e93";
+/** Readout text for a held band: lighter than the band colours so it reads on black */
+const SICK_TEXT = "#FFB340";
+const INJURED_TEXT = "#FF6961";
+const RED = "#FF453A";
+const ORANGE = "#FF9F0A";
 const H = 170;
 const TOP = 10;
 const BOTTOM = 20;
@@ -29,6 +55,140 @@ const GUTTER = 30;
 const SIDE = 6;
 /** About the widest x-axis label, "Dec 2026" at 10 px */
 const LABEL_W = 48;
+
+/** A legend key for the time-off bands */
+const Swatch = ({ color, label }: { color: string; label: string }) => (
+  <View className="flex-row items-center gap-1.5">
+    <View className="w-3 h-2.5 rounded-sm" style={{ backgroundColor: color, opacity: 0.5 }} />
+    <P className="text-[12px] text-[#8e8e93]">{label}</P>
+  </View>
+);
+
+/** One of the year summary tiles under the stepper */
+const Tile = ({ label, value }: { label: string; value: string }) => (
+  <View className="flex-1 items-center rounded-[10px] bg-[#222221] py-1.5">
+    <P className="text-[10px] uppercase tracking-wider text-[#8e8e93]">{label}</P>
+    <P
+      className="text-[14px]"
+      fontFamily="Rubik-SemiBold"
+      style={{ fontVariant: ["tabular-nums"] }}
+    >
+      {value}
+    </P>
+  </View>
+);
+
+type Pt = { day: Date; average: number };
+
+/** The average line over a span, carried in from the left edge and, for a past span, out to the right */
+const spanLine = (
+  oldestFirst: SelectWeighIn[],
+  start: Date,
+  end: Date,
+  weekly: boolean,
+  exitRight: boolean
+): Pt[] => {
+  const own = weightAverageLine(oldestFirst, start, end, weekly);
+  const edge = lineEdge(oldestFirst, own, start);
+  const exit = exitRight ? lineExit(oldestFirst, own, end) : null;
+  const withEdge = edge && (!own[0] || edge.day < own[0].day) ? [edge, ...own] : own;
+  return exit && (!withEdge.at(-1) || exit.day > withEdge.at(-1)!.day)
+    ? [...withEdge, exit]
+    : withEdge;
+};
+
+/** One button in the range row */
+const RangeButton = ({
+  label,
+  on,
+  enabled,
+  onPress,
+}: {
+  label: string;
+  on: boolean;
+  enabled: boolean;
+  onPress: () => void;
+}) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityState={{ selected: on, disabled: !enabled }}
+    disabled={!enabled}
+    onPress={onPress}
+    className="flex-1 items-center justify-center rounded-lg"
+    style={{ backgroundColor: on ? "#3a3a39" : "#222221", opacity: enabled ? 1 : 0.35 }}
+  >
+    <P
+      className="text-[13px]"
+      fontFamily="Rubik-Medium"
+      style={{ color: on ? "#FFFFFF" : "#a1a1a6" }}
+    >
+      {label}
+    </P>
+  </Pressable>
+);
+
+/** In place of the range row while a year shows: ‹ 2024 › steps through years with weigh-ins */
+const YearStepper = ({
+  year,
+  years,
+  onYear,
+  onRanges,
+}: {
+  year: number;
+  years: number[];
+  onYear: (y: number) => void;
+  onRanges: () => void;
+}) => {
+  const i = years.indexOf(year);
+  const step = (dir: -1 | 1) => {
+    const to = years[i + dir];
+    if (to != null) onYear(to);
+  };
+  const arrow = (dir: -1 | 1) => {
+    const disabled = years[i + dir] == null;
+    return (
+      <Pressable
+        onPress={() => step(dir)}
+        disabled={disabled}
+        hitSlop={12}
+        accessibilityRole="button"
+        accessibilityLabel={dir < 0 ? "Earlier year" : "Later year"}
+        style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.8 : 1 }] })}
+      >
+        <Icon
+          name={dir < 0 ? "chevron-left" : "chevron-right"}
+          size={22}
+          color={disabled ? "#48484a" : "#E5E5E7"}
+        />
+      </Pressable>
+    );
+  };
+  return (
+    <View className="flex-row items-center h-7 my-2 px-1">
+      <View className="flex-1 flex-row items-center justify-center gap-6">
+        {arrow(-1)}
+        <P
+          className="text-[16px] w-14 text-center"
+          fontFamily="Rubik-SemiBold"
+          accessibilityRole="header"
+        >
+          {year}
+        </P>
+        {arrow(1)}
+      </View>
+      <Pressable
+        onPress={onRanges}
+        hitSlop={10}
+        accessibilityRole="button"
+        className="active:opacity-60"
+      >
+        <P className="text-[13px]" style={{ color: BLUE }} fontFamily="Rubik-Medium">
+          Ranges
+        </P>
+      </Pressable>
+    </View>
+  );
+};
 
 /** The weight screen's top (spec 1.3): latest weight, change over the range, range row, chart */
 export const WeightChart = ({
@@ -44,39 +204,124 @@ export const WeightChart = ({
   const ranges = useMemo(() => availableWeightRanges(oldestFirst, now), [oldestFirst, now]);
   const [picked, setPicked] = useState<WeightRange>(getWeightRange);
   const range = ranges.includes(picked) ? picked : "All";
-  const points = useMemo(() => weighInsInRange(oldestFirst, range, now), [oldestFirst, range, now]);
-  const start = weightRangeStart(range, now) ?? (points[0] ? new Date(points[0].at) : now);
-  const line = useMemo(
-    () => weightAverageLine(oldestFirst, start, now, isWeeklyRange(range)),
+  // A calendar year shown instead of the range; only a year with weigh-ins
+  const years = useMemo(() => weighInYears(oldestFirst), [oldestFirst]);
+  const [pickedYear, setPickedYear] = useState<number | null>(getWeightYear);
+  const year = pickedYear != null && years.includes(pickedYear) ? pickedYear : null;
+  const pickYear = (y: number | null) => {
+    setPickedYear(y);
+    setWeightYear(y);
+  };
+  const span = year != null ? yearSpan(year, now) : null;
+  const points = useMemo(
+    () =>
+      span
+        ? oldestFirst.filter(p => {
+            const t = Date.parse(p.at);
+            return t >= span.from.getTime() && t <= span.to.getTime();
+          })
+        : weighInsInRange(oldestFirst, range, now),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [oldestFirst, start.getTime(), now, range]
+    [oldestFirst, range, now, year]
   );
-  const [held, setHeld] = useState<number | null>(null);
+  const start =
+    span?.from ?? weightRangeStart(range, now) ?? (points[0] ? new Date(points[0].at) : now);
+  const end = span?.to ?? now;
+  // Weigh-ins before the span carry the line in from the left edge, and after a past year out
+  // to its right edge
+  const line = useMemo(
+    () => spanLine(oldestFirst, start, end, !span && isWeeklyRange(range), !!span),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [oldestFirst, start.getTime(), end.getTime(), range, year]
+  );
+  // In a year, the year before it moved forward a year, faint behind this one, and its weigh-ins
+  const prevYear = year != null && years.includes(year - 1) ? year - 1 : null;
+  const prev = useMemo(() => {
+    if (prevYear == null) return null;
+    const ps = yearSpan(prevYear, now);
+    const pts = oldestFirst.filter(p => {
+      const t = Date.parse(p.at);
+      return t >= ps.from.getTime() && t <= ps.to.getTime();
+    });
+    // Only its own weigh-ins: a line carried in or out would be made up
+    const shifted = weightAverageLine(oldestFirst, ps.from, ps.to)
+      .map(p => ({ day: addYears(p.day, 1), average: p.average }))
+      .filter(p => p.day.getTime() <= end.getTime());
+    return { line: shifted, stats: weighInStats(pts) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [oldestFirst, prevYear, end.getTime()]);
+  const stats = span ? weighInStats(points) : null;
+  const vsPrev =
+    stats && prev?.stats ? Math.round((stats.average - prev.stats.average) * 10) / 10 : null;
+  // A held weigh-in (index into points) or time-off band (index into bands)
+  const [held, setHeld] = useState<{ kind: "point" | "band"; i: number } | null>(null);
+  // Sick and injured days, drawn as on the exercise charts
+  const [illness, setIllness] = useState<IllnessRun[]>([]);
+  useEffect(() => {
+    let live = true;
+    loadIllness()
+      .then(o => live && setIllness(illnessStarts(o)))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
 
   const latest = weighIns[0];
   const change = weightRangeChange(points);
   const t0 = start.getTime();
-  const t1 = now.getTime();
-  const values = [...points.map(p => p.kg), ...line.map(p => p.average)];
+  const t1 = end.getTime();
+  const values = [
+    ...points.map(p => p.kg),
+    ...line.map(p => p.average),
+    ...(prev?.line.map(p => p.average) ?? []),
+  ];
   const lo = Math.min(...values) - 0.5;
   const hi = Math.max(...values) + 0.5;
   const x = (t: number) =>
     t1 === t0 ? width / 2 : GUTTER + SIDE + ((t - t0) / (t1 - t0)) * (width - GUTTER - SIDE * 2);
   const y = (v: number) => TOP + ((hi - v) / (hi - lo)) * (H - BOTTOM - TOP);
   const xs = points.map(p => x(Date.parse(p.at)));
+  const plotBottom = H - BOTTOM;
+  // Sick and injured time off as soft bands, nearby runs joined so many short ones stay calm
+  const bands =
+    t1 > t0
+      ? timeOffBands(illness)
+          .filter(b => b.from.getTime() <= t1 && b.to.getTime() >= t0)
+          .map(b => {
+            const lx = x(Math.max(b.from.getTime(), t0));
+            const w = Math.max(x(Math.min(b.to.getTime(), t1)) - lx, 2);
+            return { lx, w, mid: lx + w / 2, band: b };
+          })
+      : [];
+  const anySick = bands.some(b => b.band.sick);
+  const anyInjured = bands.some(b => b.band.injured);
 
-  const xsRef = useRef(xs);
-  xsRef.current = xs;
+  // Hold targets: the weigh-ins, then the middle of each band
+  const targets = [...xs, ...bands.map(b => b.mid)];
+  const targetsRef = useRef(targets);
+  targetsRef.current = targets;
+  const pointCount = useRef(xs.length);
+  pointCount.current = xs.length;
   const heldRef = useRef<number | null>(null);
+  const swipeRef = useRef((_dir: -1 | 1) => {});
+  swipeRef.current = dir => {
+    if (year == null) return;
+    const to = years[years.indexOf(year) + dir];
+    if (to == null) return;
+    pickYear(to);
+    Haptics.selectionAsync().catch(() => {});
+  };
   const gesture = useMemo(() => {
     const snap = (fx: number) => {
-      const k = nearestIndex(xsRef.current, fx);
+      const k = nearestIndex(targetsRef.current, fx);
       if (k < 0 || k === heldRef.current) return;
       heldRef.current = k;
-      setHeld(k);
+      const n = pointCount.current;
+      setHeld(k < n ? { kind: "point", i: k } : { kind: "band", i: k - n });
       Haptics.selectionAsync().catch(() => {});
     };
-    return Gesture.Pan()
+    const hold = Gesture.Pan()
       .activateAfterLongPress(200)
       .runOnJS(true)
       .onStart(e => snap(e.x))
@@ -85,21 +330,38 @@ export const WeightChart = ({
         heldRef.current = null;
         setHeld(null);
       });
+    // In a year, a quick swipe steps to the next year with weigh-ins: left for later, right for earlier
+    const swipe = (direction: number, dir: -1 | 1) =>
+      Gesture.Fling()
+        .direction(direction)
+        .runOnJS(true)
+        .onEnd(() => swipeRef.current(dir));
+    return Gesture.Race(hold, swipe(Directions.LEFT, 1), swipe(Directions.RIGHT, -1));
   }, []);
 
   if (!latest) return <P className="px-1 text-[15px] text-[#a1a1a6]">No weigh-ins yet</P>;
-  const h = held != null ? points[held] : null;
+  const h = held?.kind === "point" ? points[held.i] : null;
+  const hb = held?.kind === "band" ? bands[held.i]?.band : null;
 
   return (
     <View>
       <View className="flex-row items-baseline gap-1.5 px-1">
         <P className="text-[34px]" fontFamily="Rubik-SemiBold">
-          {(h ?? latest).kg.toFixed(1)}
+          {(h ?? (span ? points.at(-1) : undefined) ?? latest).kg.toFixed(1)}
         </P>
         <P className="text-[15px] text-[#a1a1a6]">kg</P>
         {h ? (
           <P className="text-[14px] ml-1.5 text-[#a1a1a6]">
             {`${format(new Date(h.at), "EEE d MMM yyyy · HH:mm")}${isAfternoon(h.at) ? " · afternoon" : ""}`}
+          </P>
+        ) : hb ? (
+          <P
+            className="text-[13px] ml-1.5 flex-1"
+            fontFamily="Rubik-Medium"
+            style={{ color: hb.injured ? INJURED_TEXT : SICK_TEXT }}
+            numberOfLines={2}
+          >
+            {bandLabel(hb)}
           </P>
         ) : (
           change != null && (
@@ -108,39 +370,52 @@ export const WeightChart = ({
               fontFamily="Rubik-Medium"
               style={{ color: changeColor(change) }}
             >
-              {`${signed(change)} kg since ${format(new Date(points[0].at), isWeeklyRange(range) ? "MMM yyyy" : "d MMM")}`}
+              {year != null
+                ? `${signed(change)} kg in ${year}`
+                : `${signed(change)} kg since ${format(new Date(points[0].at), isWeeklyRange(range) ? "MMM yyyy" : "d MMM")}`}
             </P>
           )
         )}
       </View>
-      <View className="flex-row gap-1 h-7 my-2">
-        {WEIGHT_RANGES.map(r => {
-          const enabled = ranges.includes(r);
-          const on = r === range;
-          return (
-            <Pressable
+      {year != null ? (
+        <>
+          <YearStepper
+            year={year}
+            years={years}
+            onYear={pickYear}
+            onRanges={() => pickYear(null)}
+          />
+          {stats && (
+            <View className="flex-row gap-1.5 mb-2">
+              <Tile label="Low" value={stats.low.toFixed(1)} />
+              <Tile label="High" value={stats.high.toFixed(1)} />
+              <Tile label="Average" value={stats.average.toFixed(1)} />
+              <Tile label="Weigh-ins" value={String(stats.count)} />
+            </View>
+          )}
+        </>
+      ) : (
+        <View className="flex-row gap-1 h-7 my-2">
+          {WEIGHT_RANGES.map(r => (
+            <RangeButton
               key={r}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on, disabled: !enabled }}
-              disabled={!enabled}
+              label={r}
+              on={r === range}
+              enabled={ranges.includes(r)}
               onPress={() => {
                 setPicked(r);
                 setWeightRange(r);
               }}
-              className="flex-1 items-center justify-center rounded-lg"
-              style={{ backgroundColor: on ? "#3a3a39" : "#222221", opacity: enabled ? 1 : 0.35 }}
-            >
-              <P
-                className="text-[13px]"
-                fontFamily="Rubik-Medium"
-                style={{ color: on ? "#FFFFFF" : "#a1a1a6" }}
-              >
-                {r}
-              </P>
-            </Pressable>
-          );
-        })}
-      </View>
+            />
+          ))}
+          <RangeButton
+            label="Year"
+            on={false}
+            enabled={years.length > 0}
+            onPress={() => pickYear(years.at(-1) ?? null)}
+          />
+        </View>
+      )}
       {width > 0 && (
         <GestureDetector gesture={gesture}>
           <View>
@@ -153,14 +428,42 @@ export const WeightChart = ({
                   </SvgText>
                 </React.Fragment>
               ))}
+              {/* Under the line: orange for sick, red when an injury is part of it */}
+              {bands.map((b, n) => {
+                const on = held?.kind === "band" && held.i === n;
+                return (
+                  <React.Fragment key={n}>
+                    <Rect
+                      x={b.lx}
+                      y={TOP}
+                      width={b.w}
+                      height={plotBottom - TOP}
+                      fill={b.band.injured ? RED : ORANGE}
+                      fillOpacity={on ? 0.35 : 0.13}
+                    />
+                    {on && <Line x1={b.mid} x2={b.mid} y1={0} y2={plotBottom} stroke="#E5E5E7" />}
+                  </React.Fragment>
+                );
+              })}
+              {/* Last year, a year on, faint behind this one */}
+              {prev && prev.line.length > 1 && (
+                <Polyline
+                  points={prev.line.map(p => `${x(p.day.getTime())},${y(p.average)}`).join(" ")}
+                  fill="none"
+                  stroke={GREY}
+                  strokeOpacity={0.45}
+                  strokeWidth={2}
+                  strokeLinejoin="round"
+                />
+              )}
               {points.map((p, i) => (
                 <Circle
                   key={p.id}
                   cx={xs[i]}
                   cy={y(p.kg)}
-                  r={i === held ? 4 : 1.8}
+                  r={h === p ? 4 : 1.8}
                   fill={BLUE}
-                  opacity={i === held ? 1 : 0.7}
+                  opacity={h === p ? 1 : 0.7}
                 />
               ))}
               {line.length > 1 && (
@@ -172,7 +475,8 @@ export const WeightChart = ({
                   strokeLinejoin="round"
                 />
               )}
-              {line.length > 0 && (
+              {/* The latest weight: not on a past year, whose line ends at 31 Dec, not a weigh-in */}
+              {line.length > 0 && end === now && (
                 <Circle
                   cx={x(line.at(-1)!.day.getTime())}
                   cy={y(line.at(-1)!.average)}
@@ -200,9 +504,38 @@ export const WeightChart = ({
           </View>
         </GestureDetector>
       )}
-      <P className="text-[12px] text-[#8e8e93] px-1 mt-1">
-        ● weigh-in ━ 7-day average · hold to read a day
-      </P>
+      <View className="px-1 mt-1 gap-1">
+        <P className="text-[12px] text-[#8e8e93]">
+          {`● weigh-in ━ 7-day average · hold to read a ${bands.length ? "day or a band" : "day"}`}
+        </P>
+        {prevYear != null && prev && prev.line.length > 1 && (
+          <P className="text-[12px] text-[#8e8e93]">
+            <P className="text-[12px]" style={{ color: GREY, opacity: 0.7 }}>
+              ━
+            </P>
+            {` ${prevYear}`}
+            {vsPrev != null && (
+              <>
+                {` · vs ${prevYear}: `}
+                <P
+                  className="text-[12px]"
+                  fontFamily="Rubik-SemiBold"
+                  style={{ color: changeColor(vsPrev) }}
+                >
+                  {`${signed(vsPrev)} kg`}
+                </P>
+                {" on average"}
+              </>
+            )}
+          </P>
+        )}
+        {(anySick || anyInjured) && (
+          <View className="flex-row items-center gap-3.5">
+            {anySick && <Swatch color={ORANGE} label="Sick" />}
+            {anyInjured && <Swatch color={RED} label="Injured" />}
+          </View>
+        )}
+      </View>
     </View>
   );
 };

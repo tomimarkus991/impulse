@@ -4,6 +4,7 @@ import React, { useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Svg, { Circle, Line, Path, Polyline, Text as SvgText, Rect } from "react-native-svg";
+import { timeOffBands } from "../../measure/chart";
 import { getAverageOnly, setAverageOnly } from "../../settings/chartRange";
 import { outcomeText } from "../../workout/eventOutcome";
 import {
@@ -41,6 +42,8 @@ const BOTTOM = 20;
 /** Keeps the end dots inside the edges */
 const SIDE = 6;
 const FLAG = 26;
+const SICK = "#FF9F0A";
+const INJURED = "#FF453A";
 /** A date label this close to an edge is anchored to it, so it isn't cut off */
 const EDGE = 24;
 /** Width of one character of the 10 px axis numbers, for the gutter they sit in */
@@ -181,6 +184,17 @@ export const ProgressChart = ({
       // The hold snaps to a band's middle, so anywhere across it finds it
       return { ...r, lx, rx, startShown: from >= t0, hx: rx == null ? lx : (lx + rx) / 2 };
     });
+  // What's drawn: soft bands over the time off, runs less than a week apart joined, so many short
+  // runs don't stack into a wall of lines. The hold still reads each run (lines above)
+  const bands =
+    t1 > t0
+      ? timeOffBands(allIllness)
+          .filter(b => b.from.getTime() <= t1 && b.to.getTime() >= t0)
+          .map(b => {
+            const lx = x(Math.max(b.from.getTime(), t0));
+            return { lx, w: Math.max(x(Math.min(b.to.getTime(), t1)) - lx, 2), injured: b.injured };
+          })
+      : [];
 
   // Hold: snap to the nearest session or illness line, with a tick on each new one. The gesture is
   // made once, so it reads the current targets through a ref
@@ -253,7 +267,9 @@ export const ProgressChart = ({
     change == null || !formatChange
       ? null
       : `${formatChange(change)} ${
-          range === "All" ? `since ${formatDate(new Date(points[0].at), "MMM yyyy")}` : `in ${range}`
+          range === "All"
+            ? `since ${formatDate(new Date(points[0].at), "MMM yyyy")}`
+            : `in ${range}`
         }`;
   const ticks =
     t1 === t0 ? [{ t: t0, label: formatDate(new Date(t0), "d MMM yyyy") }] : dateTicks(t0, t1);
@@ -279,22 +295,24 @@ export const ProgressChart = ({
       onPress: toggleAverage,
       on: averageOnly,
     },
-    lines.some(l => l.rx != null) && {
-      label: "Time off injured",
-      mark: <View className="w-3 h-2.5 rounded-sm" style={{ backgroundColor: "rgba(255,69,58,0.3)" }} />,
-    },
-    lines.some(l => l.rx == null) && {
-      label: "Sick or injured",
-      // A dashed line, as drawn on the chart
+    bands.some(b => !b.injured) && {
+      label: "Sick",
       mark: (
-        <View className="flex-row gap-0.5">
-          {[0, 1, 2].map(i => (
-            <View key={i} className="w-1 h-0.5" style={{ backgroundColor: "#FF453A" }} />
-          ))}
-        </View>
+        <View className="w-3 h-2.5 rounded-sm" style={{ backgroundColor: SICK, opacity: 0.5 }} />
       ),
     },
-  ].filter(Boolean) as { label: string; mark: React.ReactNode; onPress?: () => void; on?: boolean }[];
+    bands.some(b => b.injured) && {
+      label: "Injured",
+      mark: (
+        <View className="w-3 h-2.5 rounded-sm" style={{ backgroundColor: INJURED, opacity: 0.5 }} />
+      ),
+    },
+  ].filter(Boolean) as {
+    label: string;
+    mark: React.ReactNode;
+    onPress?: () => void;
+    on?: boolean;
+  }[];
 
   // The held target, if it's still on the chart
   const heldPoint = held?.kind === "point" ? xy[held.i] : undefined;
@@ -371,7 +389,13 @@ export const ProgressChart = ({
             {grid.map(v => (
               <React.Fragment key={v}>
                 <Line x1={gutter} y1={y(v)} x2={width} y2={y(v)} stroke="#3a3a39" strokeWidth={1} />
-                <SvgText x={0} y={y(v) + 3.5} fill="#6b6b6e" fontSize={10} fontFamily="Rubik-Regular">
+                <SvgText
+                  x={0}
+                  y={y(v) + 3.5}
+                  fill="#6b6b6e"
+                  fontSize={10}
+                  fontFamily="Rubik-Regular"
+                >
                   {format(v)}
                 </SvgText>
               </React.Fragment>
@@ -393,35 +417,18 @@ export const ProgressChart = ({
                 </SvgText>
               );
             })}
-            {/* No label on the lines: close days made them overlap, and the legend says what they are */}
-            {lines.map((l, n) =>
-              l.rx != null ? (
-                // A long injury: its whole time off shaded, with a solid line where it began
-                <React.Fragment key={n}>
-                  <Rect
-                    x={l.lx}
-                    y={TOP}
-                    width={Math.max(l.rx - l.lx, 2)}
-                    height={plotBottom - TOP}
-                    fill="#FF453A"
-                    fillOpacity={0.16}
-                  />
-                  {l.startShown && (
-                    <Line x1={l.lx} y1={TOP} x2={l.lx} y2={plotBottom} stroke="#FF453A" strokeWidth={2} />
-                  )}
-                </React.Fragment>
-              ) : (
-                <Line
-                  key={n}
-                  x1={l.lx}
-                  y1={TOP}
-                  x2={l.lx}
-                  y2={plotBottom}
-                  stroke="#FF453A"
-                  strokeDasharray="3 3"
-                />
-              )
-            )}
+            {/* Orange for sick, red when an injury is part of it; under the line */}
+            {bands.map((b, n) => (
+              <Rect
+                key={n}
+                x={b.lx}
+                y={TOP}
+                width={b.w}
+                height={plotBottom - TOP}
+                fill={b.injured ? INJURED : SICK}
+                fillOpacity={0.13}
+              />
+            ))}
             {trend && (
               <Polyline
                 points={xy.map((p, i) => `${p.cx},${y(trend[i])}`).join(" ")}
@@ -463,7 +470,14 @@ export const ProgressChart = ({
             )}
             {heldX != null && (
               <>
-                <Line x1={heldX} y1={0} x2={heldX} y2={plotBottom} stroke="#E5E5E7" strokeWidth={1} />
+                <Line
+                  x1={heldX}
+                  y1={0}
+                  x2={heldX}
+                  y2={plotBottom}
+                  stroke="#E5E5E7"
+                  strokeWidth={1}
+                />
                 {heldPoint && (
                   <Circle
                     cx={heldPoint.cx}

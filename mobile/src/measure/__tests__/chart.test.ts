@@ -2,6 +2,15 @@ import { describe, expect, it } from "@jest/globals";
 import { startOfDay } from "date-fns";
 import {
   availableWeightRanges,
+  lineEdge,
+  lineExit,
+  weighInYears,
+  yearSpan,
+  timeOffBands,
+  bandLabel,
+  dayRange,
+  weighInStats,
+  type TimeOffBand,
   weightAverageLine,
   weightRangeChange,
   weightRangeStart,
@@ -109,5 +118,158 @@ describe("weight chart", () => {
         expect([...line].sort((a, b) => a - b)).toEqual(line);
       }
     });
+  });
+});
+
+describe("lineEdge", () => {
+  it("is null when nothing was weighed before the range", () => {
+    const start = new Date("2023-12-16T12:00:00");
+    const line = weightAverageLine(list, start, now, true);
+    expect(lineEdge(list, line, start)).toBeNull();
+  });
+
+  it("carries the line in from the weigh-in before the range, at the value where it crosses the edge", () => {
+    // 3M from 16 Dec: 2024-03-01 (91) lies before it, 2026-10-01 (86) inside it
+    const start = new Date("2026-09-16T12:00:00");
+    const line = weightAverageLine(list, start, now);
+    expect(line[0]).toEqual({ day: startOfDay(new Date("2026-10-01")), average: 86 });
+    const edge = lineEdge(list, line, start)!;
+    expect(edge.day).toEqual(startOfDay(start));
+    // 15 days before 1 Oct on a straight line from 91 on 1 Mar 2024 (944 days): just above 86
+    expect(edge.average).toBeCloseTo(86 + (5 * 15) / 944, 1);
+  });
+
+  it("holds the old value flat when the range has no line of its own", () => {
+    const start = new Date("2026-09-16T12:00:00");
+    expect(lineEdge(list, [], start)).toEqual({ day: startOfDay(start), average: 91 });
+  });
+});
+
+describe("timeOffBands", () => {
+  const run = (at: string, status: "sick" | "injured", days = 1, until: string | null = null) => ({
+    at: `${at}T10:00:00`,
+    status,
+    note: null,
+    days,
+    until: until && `${until}T10:00:00`,
+  });
+
+  it("covers a run's days, from the start of its first to the end of its last", () => {
+    expect(timeOffBands([run("2025-06-02", "sick", 10)])).toEqual([
+      {
+        from: new Date("2025-06-02T00:00:00"),
+        to: new Date("2025-06-12T00:00:00"),
+        injured: false,
+        sick: true,
+        runs: 1,
+        days: 10,
+      },
+    ]);
+  });
+
+  it("joins runs less than a week apart, injured if any of them was", () => {
+    const bands = timeOffBands([
+      run("2025-08-06", "injured", 4),
+      run("2025-08-14", "injured", 3),
+      run("2025-08-27", "sick", 4),
+    ]);
+    expect(bands).toHaveLength(2);
+    expect(bands[0]).toEqual({
+      from: new Date("2025-08-06T00:00:00"),
+      to: new Date("2025-08-17T00:00:00"),
+      injured: true,
+      sick: false,
+      runs: 2,
+      days: 7,
+    });
+    expect(bands[1].injured).toBe(false);
+  });
+
+  it("takes a long injury's last day from until, and sorts what it gets", () => {
+    const bands = timeOffBands([
+      run("2025-10-20", "sick"),
+      run("2025-09-12", "injured", 36, "2025-10-17"),
+    ]);
+    expect(bands).toEqual([
+      {
+        from: new Date("2025-09-12T00:00:00"),
+        to: new Date("2025-10-21T00:00:00"),
+        injured: true,
+        sick: true,
+        runs: 2,
+        days: 37,
+      },
+    ]);
+  });
+});
+
+describe("bandLabel", () => {
+  const band = (from: string, to: string, more: Partial<TimeOffBand> = {}): TimeOffBand => ({
+    from: new Date(`${from}T00:00:00`),
+    to: new Date(`${to}T00:00:00`),
+    injured: false,
+    sick: true,
+    runs: 1,
+    days: 19,
+    ...more,
+  });
+
+  it("names what it was, its days and how many", () => {
+    expect(bandLabel(band("2024-12-03", "2024-12-22"))).toBe("Sick · 3–21 Dec 2024 · 19 days");
+    expect(
+      bandLabel(band("2024-12-03", "2024-12-04", { days: 1, injured: true, sick: false }))
+    ).toBe("Injured · 3 Dec 2024 · 1 day");
+  });
+
+  it("says a joined band's stretches, across months and years", () => {
+    expect(bandLabel(band("2024-12-28", "2025-01-10", { injured: true, runs: 3, days: 9 }))).toBe(
+      "Sick & injured · 28 Dec 2024–9 Jan 2025 · 3 stretches · 9 days"
+    );
+    expect(dayRange(new Date(2024, 10, 28), new Date(2024, 11, 3))).toBe("28 Nov–3 Dec 2024");
+  });
+});
+
+describe("weighInStats", () => {
+  it("gives the low, high, mean and count", () => {
+    expect(
+      weighInStats([w("2024-01-01", 80), w("2024-02-01", 81.5), w("2024-03-01", 79.2)])
+    ).toEqual({ low: 79.2, high: 81.5, average: 80.2, count: 3 });
+    expect(weighInStats([])).toBeNull();
+  });
+});
+
+describe("weighInYears", () => {
+  it("lists the years with weigh-ins, oldest first, once each", () => {
+    expect(weighInYears([...list].reverse())).toEqual([2024, 2026]);
+  });
+});
+
+describe("yearSpan", () => {
+  it("runs a past year from 1 Jan to the end of 31 Dec", () => {
+    expect(yearSpan(2024, now)).toEqual({
+      from: new Date(2024, 0, 1),
+      to: new Date(2024, 11, 31, 23, 59, 59, 999),
+    });
+  });
+
+  it("stops this year at now", () => {
+    expect(yearSpan(2026, now)).toEqual({ from: new Date(2026, 0, 1), to: now });
+  });
+});
+
+describe("lineExit", () => {
+  it("carries the line out to the year's end toward the next weigh-in", () => {
+    const { from, to } = yearSpan(2024, now);
+    const line = weightAverageLine(list, from, to);
+    expect(line.at(-1)).toEqual({ day: startOfDay(new Date("2024-03-01")), average: 91 });
+    const exit = lineExit(list, line, to)!;
+    expect(exit.day).toEqual(startOfDay(to));
+    // 305 of the 944 days from 1 Mar 2024 (91) to 1 Oct 2026 (86)
+    expect(exit.average).toBeCloseTo(91 - (5 * 305) / 944, 1);
+  });
+
+  it("is null with nothing weighed after the span", () => {
+    const { from, to } = yearSpan(2026, now);
+    expect(lineExit(list, weightAverageLine(list, from, to), to)).toBeNull();
   });
 });

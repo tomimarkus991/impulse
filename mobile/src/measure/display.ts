@@ -2,12 +2,13 @@ import { differenceInCalendarDays, format } from "date-fns";
 import { changeSinceLast, measuredCm, round1, type SiteEntry } from "./rules";
 import { SITES, sidesOf, type Side, type SiteKey } from "./sites";
 
-/** "today", "yesterday", or "Sat 13 Dec" */
+/** "today", "yesterday", "Sat 13 Dec", or "Tue 8 Feb 2022" outside this year */
 export const relativeDay = (at: string | Date, now: Date) => {
   const days = differenceInCalendarDays(now, new Date(at));
   if (days === 0) return "today";
   if (days === 1) return "yesterday";
-  return format(new Date(at), "EEE d MMM");
+  const d = new Date(at);
+  return format(d, d.getFullYear() === now.getFullYear() ? "EEE d MMM" : "EEE d MMM yyyy");
 };
 
 /** "today 08:12": the card's weight line and the sheet's overline */

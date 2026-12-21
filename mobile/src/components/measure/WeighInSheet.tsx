@@ -1,7 +1,7 @@
 import { router } from "expo-router";
-import { format } from "date-fns";
+import { format, isSameDay } from "date-fns";
 import React, { useEffect, useMemo, useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import {
   deleteWeighIn,
@@ -18,8 +18,12 @@ import { DateField } from "../ui/DateField";
 import { Icon } from "../ui/Icon";
 import { P } from "../P";
 import { RealButton } from "../ui/RealButton";
+import { SlidingTabs } from "../ui/SlidingTabs";
 import { Sheet } from "../ui/Sheet";
 import { KgField } from "./KgField";
+import { PasteWeighInsSheet } from "./PasteWeighInsSheet";
+
+const AMBER = "#FFB340";
 
 /** How long the "Saved" line shows after a save */
 const SAVED_MS = 2000;
@@ -52,7 +56,8 @@ export const WeighInSheet = ({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const weighIns = useMemo(() => (id ? [] : loadWeighIns()), [id, saves]);
   const oldest = weighIns.at(-1);
-  const [saved, setSaved] = useState<{ kg: number; at: Date } | null>(null);
+  // The green line after a save, e.g. "Saved 78.4 kg · 14 Jan 2022"
+  const [saved, setSaved] = useState<string | null>(null);
   useEffect(() => {
     if (!saved) return;
     const t = setTimeout(() => setSaved(null), SAVED_MS);
@@ -60,6 +65,15 @@ export const WeighInSheet = ({
   }, [saved]);
   // Compared with the weigh-in before it: the newest for today, the one before a past day
   const latest = id ? null : before(weighIns, when);
+  // A weigh-in already on the picked day: the new one replaces it unless "Keep both" is picked
+  const sameDay = id ? null : (weighIns.find(w => isSameDay(new Date(w.at), day)) ?? null);
+  const [keep, setKeep] = useState<"replace" | "both">("replace");
+  const replacing = !!sameDay && keep === "replace";
+  const pickDay = (d: Date) => {
+    setDay(d);
+    setKeep("replace");
+  };
+  const [pasting, setPasting] = useState(false);
   const sessions = useMemo(() => (id ? [] : loadSessions()), [id]);
   const lastCalm = sessions.find(s => !s.pumped);
   const due = !!lastCalm && measureDue(sessions, now);
@@ -72,9 +86,12 @@ export const WeighInSheet = ({
       onClose();
       return;
     }
-    saveWeighIn(kg, when);
+    if (replacing && sameDay) updateWeighIn(sameDay.id, kg);
+    else saveWeighIn(kg, when);
     setSaves(n => n + 1);
-    setSaved({ kg, at: when });
+    setSaved(
+      `${replacing ? "Replaced with" : "Saved"} ${kg.toFixed(1)} kg · ${format(when, "d MMM yyyy")}`
+    );
   };
 
   const [askDelete, setAskDelete] = useState(false);
@@ -101,13 +118,47 @@ export const WeighInSheet = ({
         )}
       </View>
       {!id && (
-        <DateField
-          value={day}
-          onChange={setDay}
-          minYear={oldest ? new Date(oldest.at).getFullYear() : undefined}
-        />
+        <>
+          <DateField
+            value={day}
+            onChange={pickDay}
+            minYear={oldest ? new Date(oldest.at).getFullYear() : undefined}
+          />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setPasting(true)}
+            className="self-center active:opacity-60"
+            hitSlop={8}
+          >
+            <P className="text-[14px]" style={{ color: "#0A84FF" }} fontFamily="Rubik-Medium">
+              Paste a list of weigh-ins
+            </P>
+          </Pressable>
+        </>
       )}
       <KgField value={kg} onChange={setKg} />
+      {sameDay && (
+        <>
+          <View className="rounded-[12px] px-3 py-2.5" style={{ backgroundColor: "#FF9F0A1f" }}>
+            <P className="text-[14px]" style={{ color: AMBER }}>
+              {"You already have "}
+              <P className="text-[14px]" style={{ color: AMBER }} fontFamily="Rubik-SemiBold">
+                {`${sameDay.kg.toFixed(1)} kg`}
+              </P>
+              {` on this day (${format(new Date(sameDay.at), "HH:mm")}).`}
+            </P>
+          </View>
+          <SlidingTabs
+            options={[
+              { value: "replace", label: "Replace it" },
+              { value: "both", label: "Keep both" },
+            ]}
+            value={keep}
+            onChange={setKeep}
+            fontSize={14}
+          />
+        </>
+      )}
       {latest && kg != null && (
         <P className="text-center text-[15px] text-[#a1a1a6]">{changeSince(kg, latest, now)}</P>
       )}
@@ -121,11 +172,15 @@ export const WeighInSheet = ({
         >
           <Icon name="check" size={16} color="#30D158" />
           <P className="text-[15px]" style={{ color: "#30D158" }} fontFamily="Rubik-Medium">
-            {`Saved ${saved.kg.toFixed(1)} kg · ${format(saved.at, "d MMM yyyy")}`}
+            {saved}
           </P>
         </Animated.View>
       )}
-      <RealButton title={id ? "Save" : "Save weight"} disabled={kg == null} onPress={save} />
+      <RealButton
+        title={id ? "Save" : replacing ? "Replace weight" : "Save weight"}
+        disabled={kg == null}
+        onPress={save}
+      />
       {!id && (
         <>
           <P className="text-center text-[13px] text-[#8e8e93]">or</P>
@@ -156,6 +211,15 @@ export const WeighInSheet = ({
         </>
       )}
       {id && <RealButton variant="danger" title="Delete" onPress={() => setAskDelete(true)} />}
+      {pasting && (
+        <PasteWeighInsSheet
+          onClose={() => setPasting(false)}
+          onSaved={n => {
+            setSaves(c => c + 1);
+            setSaved(`Saved ${n} weigh-in${n === 1 ? "" : "s"}`);
+          }}
+        />
+      )}
       {askDelete && (
         <AskSheet
           title="Delete this weigh-in?"

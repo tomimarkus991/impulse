@@ -60,3 +60,23 @@ export const setWeightRange = (range: WeightRange) => {
     // Not saved: the chart opens on All next time
   }
 };
+
+const WEIGHT_YEAR_KEY = "progress.weightYear";
+
+/** The year the weight chart shows instead of a range, or null for the range */
+export const getWeightYear = (): number | null => {
+  try {
+    const year = Number(Storage.getItemSync(WEIGHT_YEAR_KEY));
+    return Number.isInteger(year) && year > 0 ? year : null;
+  } catch {
+    return null;
+  }
+};
+
+export const setWeightYear = (year: number | null) => {
+  try {
+    Storage.setItemSync(WEIGHT_YEAR_KEY, year == null ? "" : String(year));
+  } catch {
+    // Not saved: the chart opens on its range next time
+  }
+};

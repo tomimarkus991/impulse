@@ -28,6 +28,8 @@ describe("relativeDay and dayAndTime", () => {
   it("today", () => expect(dayAndTime(local(14, 8, 12), now)).toBe("today 08:12"));
   it("yesterday", () => expect(relativeDay(local(13), now)).toBe("yesterday"));
   it("older days by name", () => expect(relativeDay(local(12), now)).toBe("Sat 12 Dec"));
+  it("adds the year outside this one", () =>
+    expect(relativeDay(new Date(2022, 1, 8, 8), now)).toBe("Tue 8 Feb 2022"));
 });
 
 describe("signed", () => {

@@ -40,6 +40,25 @@ export const loadLatestWeighIn = (): SelectWeighIn | null =>
 export const loadTodayWeighIn = (now = new Date()): SelectWeighIn | null =>
   loadWeighIns().find(w => ymd(new Date(w.at)) === ymd(now)) ?? null;
 
+/** Saves many weigh-ins at once (a pasted list), with one change signal for the lot */
+export const saveWeighIns = (list: { kg: number; at: Date }[]) => {
+  if (list.length === 0) return;
+  db.transaction(tx => {
+    for (const { kg, at } of list) {
+      tx.insert(weighInTable)
+        .values({
+          id: newId(),
+          at: at.toISOString(),
+          kg,
+          source: "quick",
+          measurementSessionId: null,
+        })
+        .run();
+    }
+  });
+  changed();
+};
+
 export const saveWeighIn = (kg: number, at = new Date()) => {
   const id = newId();
   db.insert(weighInTable)

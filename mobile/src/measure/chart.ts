@@ -1,4 +1,5 @@
-import { addDays, differenceInCalendarDays, startOfDay, subMonths } from "date-fns";
+import { addDays, differenceInCalendarDays, format, startOfDay, subMonths } from "date-fns";
+import type { IllnessRun } from "../workout/progress/chart";
 import { isAfternoon, round1, TREND_DAYS, weightTrend } from "./rules";
 
 export const WEIGHT_RANGES = ["1M", "3M", "6M", "1Y", "3Y", "All"] as const;
@@ -76,3 +77,141 @@ export const weightAverageLine = (list: Weigh[], from: Date, to: Date, weekly = 
 
 /** 3Y and All draw a weekly line */
 export const isWeeklyRange = (range: WeightRange) => range === "3Y" || range === "All";
+
+/**
+ * Where the line enters at the left edge when there were weigh-ins before the range: on a straight
+ * line from the last one before it (its average) to the range's first line point, so the line
+ * starts at the edge instead of looking like nothing came before. Null with nothing before.
+ */
+export const lineEdge = (
+  list: Weigh[],
+  line: { day: Date; average: number }[],
+  from: Date
+): { day: Date; average: number } | null => {
+  const t = from.getTime();
+  const before = list.filter(x => Date.parse(x.at) < t);
+  if (!before.length) return null;
+  const last = before.reduce((a, b) => (Date.parse(b.at) > Date.parse(a.at) ? b : a));
+  const lastAt = new Date(last.at);
+  const prev = weightAverageLine(list, lastAt, lastAt)[0] ?? {
+    day: startOfDay(lastAt),
+    average: last.kg,
+  };
+  const day = startOfDay(from);
+  const next = line[0];
+  if (!next || next.day <= prev.day) return { day, average: prev.average };
+  const share = (day.getTime() - prev.day.getTime()) / (next.day.getTime() - prev.day.getTime());
+  return { day, average: round1(prev.average + (next.average - prev.average) * share) };
+};
+
+/** Time off less than this many days apart reads as one stretch on the weight chart */
+const BAND_GAP_DAYS = 7;
+
+export type TimeOffBand = {
+  from: Date;
+  /** The start of the day after the last one off */
+  to: Date;
+  injured: boolean;
+  sick: boolean;
+  /** How many runs of time off it joins */
+  runs: number;
+  /** Days off in all, gaps between joined runs left out */
+  days: number;
+};
+
+/**
+ * The weight chart's sick and injured marks: each run covers its days (start of the first to the
+ * end of the last, `until` for a long injury), and runs less than a week apart join into one band,
+ * injured if any part was. Many short runs read as a few soft bands instead of a wall of lines.
+ */
+export const timeOffBands = (runs: IllnessRun[]): TimeOffBand[] => {
+  const sorted = [...runs].sort((a, b) => a.at.localeCompare(b.at));
+  const bands: TimeOffBand[] = [];
+  for (const r of sorted) {
+    const from = startOfDay(new Date(r.at));
+    const last = r.until ? startOfDay(new Date(r.until)) : addDays(from, r.days - 1);
+    const to = addDays(last, 1);
+    const injured = r.status === "injured";
+    const prev = bands.at(-1);
+    const days = differenceInCalendarDays(to, from);
+    if (prev && differenceInCalendarDays(from, prev.to) < BAND_GAP_DAYS) {
+      // Days that overlap the band so far count once
+      prev.days += Math.max(0, differenceInCalendarDays(to, from < prev.to ? prev.to : from));
+      if (to > prev.to) prev.to = to;
+      prev.injured ||= injured;
+      prev.sick ||= !injured;
+      prev.runs += 1;
+    } else bands.push({ from, to, injured, sick: !injured, runs: 1, days });
+  }
+  return bands;
+};
+
+/** A first-to-last day range, as short as reads clearly: 3–21 Dec 2024, 28 Nov–3 Dec 2024 */
+export const dayRange = (from: Date, last: Date) => {
+  if (differenceInCalendarDays(last, from) <= 0) return format(from, "d MMM yyyy");
+  if (from.getFullYear() !== last.getFullYear()) {
+    return `${format(from, "d MMM yyyy")}–${format(last, "d MMM yyyy")}`;
+  }
+  if (from.getMonth() !== last.getMonth()) {
+    return `${format(from, "d MMM")}–${format(last, "d MMM yyyy")}`;
+  }
+  return `${format(from, "d")}–${format(last, "d MMM yyyy")}`;
+};
+
+/** A held band read out: "Sick · 3–21 Dec 2024 · 17 days", a joined one with its stretches */
+export const bandLabel = (b: TimeOffBand) => {
+  const what = b.sick && b.injured ? "Sick & injured" : b.injured ? "Injured" : "Sick";
+  const parts = [what, dayRange(b.from, addDays(b.to, -1))];
+  if (b.runs > 1) parts.push(`${b.runs} stretches`);
+  parts.push(`${b.days} day${b.days === 1 ? "" : "s"}`);
+  return parts.join(" · ");
+};
+
+/** A year's weigh-ins summed up: lowest, highest, mean (to 0.1 kg) and how many */
+export const weighInStats = (list: Weigh[]) => {
+  if (!list.length) return null;
+  const kgs = list.map(x => x.kg);
+  return {
+    low: Math.min(...kgs),
+    high: Math.max(...kgs),
+    average: round1(kgs.reduce((a, b) => a + b, 0) / kgs.length),
+    count: kgs.length,
+  };
+};
+
+/** The years that have weigh-ins, oldest first */
+export const weighInYears = (list: Weigh[]): number[] =>
+  [...new Set(list.map(x => new Date(x.at).getFullYear()))].sort((a, b) => a - b);
+
+/** One calendar year on the weight chart: 1 Jan to the end of 31 Dec, or to now this year */
+export const yearSpan = (year: number, now: Date) => {
+  const from = new Date(year, 0, 1);
+  const end = new Date(year, 11, 31, 23, 59, 59, 999);
+  return { from, to: end < now ? end : now };
+};
+
+/**
+ * Where the line leaves at the right edge of a past span: on a straight line from its last point
+ * to the next weigh-in after it (that one's average), so a past year runs out to 31 Dec. Null
+ * with nothing weighed after `to`.
+ */
+export const lineExit = (
+  list: Weigh[],
+  line: { day: Date; average: number }[],
+  to: Date
+): { day: Date; average: number } | null => {
+  const t = to.getTime();
+  const after = list.filter(x => Date.parse(x.at) > t);
+  if (!after.length) return null;
+  const first = after.reduce((a, b) => (Date.parse(b.at) < Date.parse(a.at) ? b : a));
+  const firstAt = new Date(first.at);
+  const next = weightAverageLine(list, firstAt, firstAt)[0] ?? {
+    day: startOfDay(firstAt),
+    average: first.kg,
+  };
+  const day = startOfDay(to);
+  const prev = line.at(-1);
+  if (!prev || prev.day >= day) return prev ? null : { day, average: next.average };
+  const share = (day.getTime() - prev.day.getTime()) / (next.day.getTime() - prev.day.getTime());
+  return { day, average: round1(prev.average + (next.average - prev.average) * share) };
+};

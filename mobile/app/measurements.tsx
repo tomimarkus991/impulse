@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WeightChart } from "../src/components/measure/WeightChart";
+import { PasteWeighInsSheet } from "../src/components/measure/PasteWeighInsSheet";
 import { WeighInSheet } from "../src/components/measure/WeighInSheet";
 import { P } from "../src/components/P";
 import { Chevron, Label } from "../src/components/progress/parts";
@@ -209,7 +210,9 @@ const Overview = ({ data }: { data: MeasureData }) => {
                   className={`flex-row items-center gap-2 active:opacity-60 ${rowBorder(i)}`}
                 >
                   <View className="flex-1 flex-row flex-wrap items-center gap-2">
-                    <P className="text-[15px]">{format(new Date(w.at), "EEE d MMM · HH:mm")}</P>
+                    <P className="text-[15px]">
+                      {format(new Date(w.at), "EEE d MMM yyyy · HH:mm")}
+                    </P>
                     {isAfternoon(w.at) && <Tag label="afternoon" />}
                   </View>
                   <P
@@ -255,9 +258,20 @@ const Overview = ({ data }: { data: MeasureData }) => {
 /** Every weigh-in, newest first; a tap edits or deletes it */
 const WeighIns = ({ weighIns }: { weighIns: SelectWeighIn[] }) => {
   const [editing, setEditing] = useState<SelectWeighIn | null>(null);
+  const [pasting, setPasting] = useState(false);
   return (
     <>
-      <ScrollView contentContainerClassName="px-4 pt-2 pb-10">
+      <ScrollView contentContainerClassName="px-4 pt-2 pb-10 gap-3">
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setPasting(true)}
+          className="self-end active:opacity-60"
+          hitSlop={8}
+        >
+          <P className="text-[14px]" style={{ color: "#0A84FF" }} fontFamily="Rubik-Medium">
+            Paste a list
+          </P>
+        </Pressable>
         <View className="rounded-[18px] bg-[#222221] p-3">
           {weighIns.length === 0 && <P className="text-[15px] text-[#a1a1a6]">No weigh-ins yet</P>}
           {weighIns.map((w, i) => (
@@ -269,7 +283,7 @@ const WeighIns = ({ weighIns }: { weighIns: SelectWeighIn[] }) => {
               className={`flex-row items-center gap-2 active:opacity-60 ${rowBorder(i)}`}
             >
               <View className="flex-1 flex-row flex-wrap items-center gap-2">
-                <P className="text-[15px]">{format(new Date(w.at), "EEE d MMM · HH:mm")}</P>
+                <P className="text-[15px]">{format(new Date(w.at), "EEE d MMM yyyy · HH:mm")}</P>
                 {isAfternoon(w.at) && <Tag label="afternoon" />}
                 {w.source === "session" && <Tag label="from a measurement" />}
               </View>
@@ -293,6 +307,7 @@ const WeighIns = ({ weighIns }: { weighIns: SelectWeighIn[] }) => {
           onClose={() => setEditing(null)}
         />
       )}
+      {pasting && <PasteWeighInsSheet onClose={() => setPasting(false)} />}
     </>
   );
 };
@@ -320,7 +335,7 @@ const SiteEntries = ({ data, site }: { data: MeasureData; site: SiteKey }) => {
               <P
                 className="flex-1 text-right text-[15px]"
                 fontFamily="Rubik-SemiBold"
-                style={{ fontVariant: ["tabular-nums"], color: r.pumped ? GREY : undefined }}
+                style={{ fontVariant: ["tabular-nums"], ...(r.pumped && { color: GREY }) }}
               >
                 {r.value}
               </P>
