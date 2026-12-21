@@ -227,8 +227,14 @@ describe("warmupBox", () => {
   const a = set(5, 32.5);
   const b = set(3, 47.5);
 
-  it("suggests until ＋ or ✕", () => {
-    expect(warmupBox(null, [], () => [a])).toEqual({ kind: "suggest", sets: [a] });
+  it("has the suggested sets ready to do with no plan saved", () => {
+    expect(warmupBox(null, [], () => [a, b])).toEqual({ kind: "planned", sets: [a, b], total: 2 });
+    expect(warmupBox(null, [{ warmup: true }], () => [a, b])).toEqual({
+      kind: "planned",
+      sets: [b],
+      total: 2,
+    });
+    expect(warmupBox(null, [{ warmup: true }, { warmup: true }], () => [a, b])).toBeNull();
     expect(warmupBox(null, [], () => [])).toBeNull();
   });
 

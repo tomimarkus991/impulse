@@ -290,11 +290,12 @@ export const parseWarmupPlan = (text: string | null): SetDraft[] | null => {
   }
 };
 
-export type WarmupBox = (
-  | { kind: "suggest"; sets: SetDraft[] }
-  /** ＋ was tapped: the sets still to do, and how many there were */
-  | { kind: "planned"; sets: SetDraft[]; total: number }
-) & {
+export type WarmupBox = {
+  kind: "planned";
+  /** The sets still to do, and how many there were */
+  sets: SetDraft[];
+  total: number;
+} & {
   /** The easier ladder step the sets are done as (Pike push-up before Wall HSPU), and the others to pick from */
   step?: { exercise: StepChoice; choices: StepChoice[] };
 };
@@ -309,8 +310,9 @@ export type StepChoice = {
 };
 
 /**
- * What the warm-up box shows on an exercise: a suggestion until ＋ or ✕, then the planned sets
- * not logged yet. Nothing once a working set is logged, or when there is nothing to suggest.
+ * What the warm-up box shows on an exercise: the sets not logged yet, from the saved plan or, with
+ * none saved, from the suggestion, so they are ready to ✓ without a ＋ first. Skip saves an empty
+ * plan and hides it. Nothing once a working set is logged, or when there is nothing to suggest.
  */
 export const warmupBox = (
   plan: SetDraft[] | null,
@@ -318,10 +320,8 @@ export const warmupBox = (
   suggest: () => SetDraft[]
 ): WarmupBox | null => {
   if (loggedSets.some(s => !s.warmup)) return null;
-  if (plan == null) {
-    const sets = suggest();
-    return sets.length ? { kind: "suggest", sets } : null;
-  }
-  const left = plan.slice(loggedSets.filter(s => s.warmup).length);
-  return left.length ? { kind: "planned", sets: left, total: plan.length } : null;
+  // The suggestion only changes with working sets, so its count holds while warm-ups are logged
+  const sets = plan ?? suggest();
+  const left = sets.slice(loggedSets.filter(s => s.warmup).length);
+  return left.length ? { kind: "planned", sets: left, total: sets.length } : null;
 };
