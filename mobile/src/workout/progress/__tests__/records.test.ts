@@ -222,6 +222,12 @@ describe("records with settings", () => {
     expect(best.get("pull")!.setting?.values).toEqual({ notch: 2 });
   });
 
+  it("makes the first time from its hardest set, so it reads like the best", () => {
+    const sets = [at("2025-12-01", 7, 8), { ...at("2025-12-01", 8, 8), workoutId: "w-2025-12-01" }];
+    const first = records(sets, bands, null, settingsOf).events.find(e => e.type === "first")!;
+    expect(first.settings).toEqual({ notch: 8 });
+  });
+
   it("still gives load PRs", () => {
     const sets = [
       set("2025-12-01", [{ reps: 5, loadKg: 5 }], { settings: { notch: 7 } }),

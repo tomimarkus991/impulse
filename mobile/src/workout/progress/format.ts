@@ -1,6 +1,6 @@
 import { differenceInCalendarDays, format } from "date-fns";
 import type { LoadStyle } from "../../db/types";
-import { capitalized, settingsText, type ExerciseSetting } from "../settings";
+import { capitalized, hasAnyValue, settingsText, type ExerciseSetting } from "../settings";
 import type { SegmentDraft } from "../types";
 import { PR_ORDER, type Best, type PrKind, type ProgressEvent } from "./records";
 
@@ -89,5 +89,11 @@ export const eventValue = (
   if (e.type === "pr" && e.kind === "band") return `${bandLabel(e.values.bandIds, names)}${times(full.find(sameBands))}`;
   if (e.type === "pr" && e.kind === "hold" && e.values.seconds != null) return `${e.values.seconds} s`;
   if (e.type === "pr" && e.kind === "reps" && e.values.reps != null) return reps(e.values.reps);
-  return top?.reps != null ? reps(top.reps) : count;
+  const plain = top?.reps != null ? reps(top.reps) : count;
+  // A first time with settings leads with them, like the best: "Notch 8 × 8 reps"
+  if (e.type === "first" && hasAnyValue(e.settings, settings)) {
+    const values = capitalized(settingsText(settings, e.settings));
+    return top?.reps != null ? `${values} × ${plain}` : plain ? `${values} ${plain}` : values;
+  }
+  return plain;
 };

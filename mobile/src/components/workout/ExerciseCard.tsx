@@ -477,6 +477,7 @@ const SetRow = ({
   bumped = null,
   target = null,
   settings = [],
+  stripValues,
   h,
 }: {
   we: SessionExercise;
@@ -484,6 +485,8 @@ const SetRow = ({
   ghost: SetDraft | null;
   /** The exercise's settings (spec 26): the row shows its values as chips before the numbers */
   settings?: ExerciseSetting[];
+  /** The strip's values: a row with no ghost shows them, as ✓ saves them */
+  stripValues?: SetSettings;
   /** A logged work set's planned row as it showed before ✓, for the missed-target line */
   target?: SetDraft | null;
   /** Last time's work sets (each with its style tags) and the rest before each, to colour this set against */
@@ -521,7 +524,12 @@ const SetRow = ({
   // Without history, show (in grey) the target that ✓ would save
   const shown =
     draft ??
-    (editable ? confirmDraft(null, kind, we.exercise.perSide, we.targetMin, we.targetMax) : null);
+    (editable
+      ? withStripValues(
+          confirmDraft(null, kind, we.exercise.perSide, we.targetMin, we.targetMax),
+          stripValues
+        )
+      : null);
   // The bands show as chips after the text, so the text leaves them out
   const text = shown
     ? formatSet(
@@ -1673,6 +1681,7 @@ export const ExerciseCard = ({
               editable={editable && we.status !== "skipped"}
               bumped={bumpedFor(we, row)}
               settings={settingsByExercise.get(we.id)?.settings}
+              stripValues={settingsByExercise.get(we.id)?.values}
               h={handlers}
             />
           </RowMotion>
@@ -1919,6 +1928,10 @@ const GroupFrameTop = ({ name, count }: { name: string; count: number }) => (
 );
 
 /** The dashed "+ Exercise" row at the end of the timeline. */
+/** A row with no ghost shows the strip's values, as ✓ saves them on a new work set */
+const withStripValues = (draft: SetDraft, values: SetSettings | undefined): SetDraft =>
+  values && Object.keys(values).length ? { ...draft, settings: values } : draft;
+
 export const AddExerciseRow = ({ onPress }: { onPress: () => void }) => (
   <View className="flex-row">
     <View style={{ width: GUTTER }}>

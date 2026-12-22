@@ -181,7 +181,8 @@ export const records = (
     });
     const hidden = Date.parse(startedAt) < hideUntil;
     if (!prev) {
-      if (!hidden) events.push({ ...base(all[0]), type: "first" });
+      // With settings, the first time shows its hardest set, so it reads like the best
+      if (!hidden) events.push({ ...base(st ?? all[0]), type: "first" });
     } else if (noBandFirst) {
       if (!hidden)
         events.push({ ...base(noBandSet!), type: "no_band", prev: prevOf(before, "band") });

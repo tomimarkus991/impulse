@@ -47,6 +47,14 @@ describe("eventValue", () => {
     const e = { type: "pr", kind: "setting", values: { anyReps: 5, anySeconds: null }, settings: { notch: 9 }, segments: [] };
     expect(eventValue(e as never, names, [notch])).toBe("Notch 9 × 5 reps");
   });
+  it("shows a first time's settings with its reps or seconds", () => {
+    const notch: ExerciseSetting = { id: "notch", name: "Notch", type: "number", unit: "notch", step: 1, harder: "higher" };
+    const segments = [{ kind: "full", side: "both", reps: 8, seconds: null, loadKg: null, bands: [] }];
+    const first = { type: "first", values: { anyReps: 8, anySeconds: null }, settings: { notch: 8 }, segments };
+    expect(eventValue(first as never, names, [notch])).toBe("Notch 8 × 8 reps");
+    // Without values it stays the plain count
+    expect(eventValue({ ...first, settings: {} } as never, names, [notch])).toBe("8 reps");
+  });
   it("shows the PR's own value", () => {
     expect(eventValue({ type: "pr", kind: "load", values: { kg: 22.5 }, segments: [{ kind: "full", side: "both", reps: 3, seconds: null, loadKg: 22.5, bands: [] }] } as never, names, [])).toBe("+22.5 kg × 3");
   });
