@@ -193,6 +193,22 @@ describe("toPainRow", () => {
     );
     expect([r.ongoing, r.cause]).toEqual([false, null]);
   });
+  it("carries a gone log's goneOn, and none for an ongoing one", () => {
+    const row = {
+      date: "2025-12-01",
+      kind: "joint",
+      part: "elbow",
+      side: "left",
+      score: 4,
+      reason: null,
+      workoutId: null,
+    };
+    const ids = { exerciseId: null, stepExerciseId: null };
+    const gone = toPainRow(row, ids, { status: "gone", cause: null, goneOn: "2025-12-09" });
+    expect([gone.gone, gone.goneOn]).toEqual([true, "2025-12-09"]);
+    expect(toPainRow(row, ids, { status: "gone", cause: null, goneOn: null }).goneOn).toBeNull();
+    expect(toPainRow(row, ids, { status: "ongoing", cause: null, goneOn: null }).goneOn).toBeUndefined();
+  });
 });
 
 describe("undoStep", () => {

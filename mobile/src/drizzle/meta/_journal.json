@@ -512,6 +512,13 @@
       "when": 1797937380493,
       "tag": "0072_exercise_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "6",
+      "when": 1797944598725,
+      "tag": "0073_load_plan",
+      "breakpoints": true
     }
   ]
 }

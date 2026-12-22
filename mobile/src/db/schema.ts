@@ -275,6 +275,32 @@ export const goalTable = sqliteTable("goal", {
   archivedAt: text(),
 });
 
+/** A tendon plan (spec 30): the exercise's load rises a small step at a time; archivedAt when stopped or reached */
+export const loadPlanTable = sqliteTable("load_plan", {
+  id: text().primaryKey(),
+  exerciseId: text().notNull(),
+  loadKg: real().notNull(),
+  targetKg: real().notNull(),
+  stepKg: real().notNull(),
+  weeksPerStep: int().notNull(),
+  /** Local day the current load began, yyyy-MM-dd */
+  loadSince: text().notNull(),
+  createdAt: text().notNull(),
+  archivedAt: text(),
+});
+
+/** A tendon plan's history line, or a dismissed plan offer (planId null) */
+export const loadPlanEventTable = sqliteTable("load_plan_event", {
+  id: text().primaryKey(),
+  exerciseId: text().notNull(),
+  planId: text(),
+  /** Local day, yyyy-MM-dd */
+  date: text().notNull(),
+  kind: text().notNull(), // started | restarted | stepped | reached | stopped | offer_dismissed
+  loadKg: real(),
+  offer: text(), // flag | pain; only for offer_dismissed
+});
+
 /**
  * Pain, a feeling, a massage or feeling unwell logged outside a workout (body log spec). Its
  * spots are pain rows with this logId; deleting or editing a log replaces them in the same

@@ -48,6 +48,11 @@ const WARMUP = new Set(seed.flatMap(e => ("warmup" in e && e.warmup ? [e.id] : [
 /** Whether the library suggests it for warming up (light cardio, joint circles, activation). */
 export const isWarmup = (exerciseId: string) => WARMUP.has(exerciseId);
 
+const TENDON = new Set(seed.flatMap(e => ("tendonHeavy" in e && e.tendonHeavy ? [e.id] : [])));
+
+/** Whether the library marks it as tendon-heavy: a tendon plan is offered on it (spec 30) */
+export const isTendonHeavy = (exerciseId: string) => TENDON.has(exerciseId);
+
 /** Muscles, equipment, level and instructions of a library exercise; null for one made in the app. */
 export const libraryInfo = (exerciseId: string): LibraryInfo | null => INFO.get(exerciseId) ?? null;
 

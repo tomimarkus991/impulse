@@ -65,6 +65,8 @@ export const toPainRow = (
     kind?: string;
     status: string;
     cause: string | null;
+    /** A gone log's last day, yyyy-MM-dd */
+    goneOn?: string | null;
     massageType?: string | null;
     intensity?: number | null;
   } | null
@@ -80,7 +82,7 @@ export const toPainRow = (
   stepExerciseId: ids.stepExerciseId,
   ongoing: log?.status === "ongoing",
   cause: log?.cause ?? null,
-  ...(log?.status === "gone" && { gone: true as const }),
+  ...(log?.status === "gone" && { gone: true as const, goneOn: log.goneOn ?? null }),
   ...(log?.kind === "massage" && {
     logId: log.id ?? null,
     massage: { type: log.massageType ?? null, intensity: log.intensity ?? null },

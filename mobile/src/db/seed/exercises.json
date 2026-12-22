@@ -708,7 +708,8 @@
       "Builds lat and ab strength through the whole lever range",
       "Teaches you to control the body on straight arms",
       "Leads on to the full front lever raise"
-    ]
+    ],
+    "tendonHeavy": true
   },
   {
     "id": "3854ea4d-e749-4fd1-85c2-5a64591f65e4",
@@ -952,7 +953,8 @@
       "The first step toward the planche",
       "Gets the wrists and shoulders used to straight-arm pushing",
       "Strengthens the front of the shoulders and the abs"
-    ]
+    ],
+    "tendonHeavy": true
   },
   {
     "id": "a491ba92-bda8-4cfc-aa71-3ce117dcefe0",
@@ -1048,7 +1050,8 @@
       "Trains keeping the shoulder blades protracted, as planche work needs",
       "Light weights are enough, so it is easy on the joints"
     ],
-    "calisthenics": true
+    "calisthenics": true,
+    "tendonHeavy": true
   },
   {
     "id": "91d82bf7-0271-4618-9343-c17e6b1c1c45",
@@ -2361,7 +2364,8 @@
       "Strengthens the forearm muscles that close the hand and bend the wrist",
       "Builds grip for hanging and pulling",
       "Prepares the wrists for weight-bearing work like the planche"
-    ]
+    ],
+    "tendonHeavy": true
   },
   {
     "id": "95c9c0bd-bbba-4d87-b679-9a4361bf9145",
@@ -2420,7 +2424,8 @@
       "Strengthens the muscles on the top of the forearm that lift the hand",
       "Balances the wrist curl so both sides of the forearm are strong",
       "Helps protect the elbows and wrists in pushing and hanging work"
-    ]
+    ],
+    "tendonHeavy": true
   },
   {
     "id": "a0c1c000-bd43-4d7a-8123-279fdbc46d17",
@@ -2463,7 +2468,8 @@
       "Strengthens the wrist for side-to-side movement, which normal wrist curls miss",
       "Helps the wrists stay steady on parallettes and in handstands",
       "Easy to make harder by holding the handle further from the weight"
-    ]
+    ],
+    "tendonHeavy": true
   },
   {
     "id": "9949a80a-1409-4b7a-a85c-0bad89125ce0",
@@ -2505,7 +2511,8 @@
       "Strengthens the wrist for side-to-side movement",
       "Usually takes a heavier load than the seated version",
       "Helps protect the wrists in handstands and parallette work"
-    ]
+    ],
+    "tendonHeavy": true
   },
   {
     "id": "49cf488e-2e55-40a8-aa32-a69035b0cb95",
@@ -2547,7 +2554,8 @@
       "Strengthens the forearm muscles that turn the hand",
       "Helps the elbows and wrists handle twisting, like on rings",
       "Easy to scale by moving your hand along the handle"
-    ]
+    ],
+    "tendonHeavy": true
   },
   {
     "id": "d8e9029d-c4ae-440f-a80d-715255967d36",
@@ -2588,7 +2596,8 @@
       "Strengthens the whole forearm and the grip",
       "Trains the top or the palm side of the forearm, depending on which way you wind",
       "Builds shoulder stamina too, from holding the arms out"
-    ]
+    ],
+    "tendonHeavy": true
   },
   {
     "id": "560bf655-201f-4ecc-8ae0-11cb9bb6da5a",
@@ -9302,7 +9311,8 @@
       "Strengthens the forearms and grip",
       "Builds sturdier wrists for hanging and pulling",
       "Easy to raise the weight in small steps"
-    ]
+    ],
+    "tendonHeavy": true
   },
   {
     "id": "a913f54b-48c5-5f0f-b761-d1387c9c47c7",
@@ -24915,7 +24925,8 @@
     "batch": 2,
     "priority": 2,
     "checked": false,
-    "loadStepKg": 0.5
+    "loadStepKg": 0.5,
+    "tendonHeavy": true
   },
   {
     "id": "d5d2f506-1ebc-5c24-9d45-ac4ea8a05220",
@@ -24949,7 +24960,8 @@
     "batch": 2,
     "priority": 2,
     "checked": false,
-    "loadStepKg": 0.5
+    "loadStepKg": 0.5,
+    "tendonHeavy": true
   },
   {
     "id": "6ce7f5de-ef3f-51e3-b56d-ba367c18683d",
@@ -28224,7 +28236,8 @@
     "batch": 2,
     "priority": 2,
     "checked": false,
-    "loadStepKg": 0.5
+    "loadStepKg": 0.5,
+    "tendonHeavy": true
   },
   {
     "id": "2dbf0e3f-ea81-52b3-b2c4-269465213740",
@@ -28256,7 +28269,8 @@
     "batch": 2,
     "priority": 2,
     "checked": false,
-    "loadStepKg": 0.5
+    "loadStepKg": 0.5,
+    "tendonHeavy": true
   },
   {
     "id": "f3498260-f14e-5a51-8686-7305d18c352e",
@@ -28359,7 +28373,8 @@
       "Strengthens the forearms and grip",
       "Builds sturdier wrists for hanging and pulling",
       "Easy to raise the weight in small steps"
-    ]
+    ],
+    "tendonHeavy": true
   },
   {
     "id": "1df80529-a96c-5243-a829-c17fe716bab1",
@@ -31646,7 +31661,8 @@
     "batch": 2,
     "priority": 2,
     "checked": false,
-    "loadStepKg": 0.5
+    "loadStepKg": 0.5,
+    "tendonHeavy": true
   },
   {
     "id": "4f51fc98-bdb4-50ef-8241-583b5469fc22",
@@ -32364,7 +32380,8 @@
     "batch": 2,
     "priority": 2,
     "checked": false,
-    "loadStepKg": 0.5
+    "loadStepKg": 0.5,
+    "tendonHeavy": true
   },
   {
     "id": "79e51f45-c7b0-57d8-90e0-3a1f64548e77",
@@ -32833,7 +32850,8 @@
     "source": "free-exercise-db:Straight-Arm_Dumbbell_Pullover",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": false,
+    "tendonHeavy": true
   },
   {
     "id": "caf42e98-ddf8-506d-8619-88b09008c93d",
@@ -32864,7 +32882,8 @@
     "source": "free-exercise-db:Straight-Arm_Pulldown",
     "batch": 2,
     "priority": 2,
-    "checked": false
+    "checked": false,
+    "tendonHeavy": true
   },
   {
     "id": "cd4599ef-77b4-54e5-87df-656033760878",
@@ -38615,7 +38634,8 @@
     "batch": 4,
     "priority": null,
     "checked": true,
-    "calisthenics": true
+    "calisthenics": true,
+    "tendonHeavy": true
   },
   {
     "id": "b1685310-4d7a-4306-b757-b0221ed43633",
@@ -38667,7 +38687,8 @@
     "batch": 4,
     "priority": null,
     "checked": true,
-    "calisthenics": true
+    "calisthenics": true,
+    "tendonHeavy": true
   },
   {
     "id": "9b1234c9-d42b-4a7e-ac57-8ef8b2dfa034",
