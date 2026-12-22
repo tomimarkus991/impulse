@@ -22,4 +22,9 @@ describe("isChanged", () => {
     expect(isChanged(start, { ...draft, warmup: true })).toBe(true);
     expect(isChanged(start, { ...draft, style: ["slow"] })).toBe(true);
   });
+  it("sees a change to an exercise setting alone (spec 26)", () => {
+    const start = draftSnapshot({ ...draft, settings: { feet: "chair" } });
+    expect(isChanged(start, { ...draft, settings: { feet: "chair" } })).toBe(false);
+    expect(isChanged(start, { ...draft, settings: { feet: "step" } })).toBe(true);
+  });
 });

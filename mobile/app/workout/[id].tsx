@@ -12,6 +12,8 @@ import Animated, {
   useSharedValue,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { startSettings, type SetSettings } from "../../src/workout/settings";
+import { exerciseSettings } from "../../src/db/exerciseSettings";
 
 // Cards and rows below glide into place when a card collapses or the header resizes
 const GLIDE = LinearTransition.duration(450).easing(Easing.inOut(Easing.cubic));
@@ -183,6 +185,7 @@ import {
   setSessionExerciseSets,
   setSessionPlannedDraft,
   setSessionPlannedRows,
+  setSessionPlannedSettings,
   restoreSessionPlannedRows,
   resumeWorkout,
   setBumpUndone,
@@ -226,7 +229,11 @@ import { discardCopy } from "../../src/workout/discardCopy";
 import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
 import { samePattern } from "../../src/workout/exerciseSuggestions";
 import { laddersFor } from "../../src/workout/progressions";
-import { applyPlannedDrafts, parsePlannedDrafts } from "../../src/workout/plannedDrafts";
+import {
+  applyPlannedDrafts,
+  parsePlannedDrafts,
+  plannedSettingsAt,
+} from "../../src/workout/plannedDrafts";
 import { isPaused } from "../../src/workout/pause";
 import { WelcomeBackSheet } from "../../src/components/workout/WelcomeBackSheet";
 import { rewarmSpotDrills } from "../../src/db/guardrails";
@@ -793,6 +800,39 @@ const Loaded = ({
       });
     });
   };
+  /** Spec 26: each exercise's settings and where its strip starts */
+  const settingsByWe = useMemo(
+    () =>
+      new Map(
+        detail.exercises.flatMap(we => {
+          const settings = exerciseSettings(we.exercise);
+          if (!settings.length) return [];
+          const done = we.sets.filter(s => !s.warmup && !s.skipped).map(s => toDraft(s).settings);
+          const last = (lastToCompare.get(we.id) ?? []).map(d => d.settings);
+          return [[we.id, { settings, start: startSettings(settings, done, last) }] as const];
+        })
+      ),
+    [detail.exercises, lastToCompare]
+  );
+  /**
+   * The strip's values: the first unticked row's stored settings, else where it starts. The first
+   * unticked row is row `ghostIndex` = the logged work sets, skipped ones included (sessionFlow).
+   */
+  const stripValues = (we: SessionExercise): SetSettings | null => {
+    const strip = settingsByWe.get(we.id);
+    if (!strip) return null;
+    const from = we.sets.filter(s => !s.warmup).length;
+    return plannedSettingsAt(we.plannedDrafts, from) ?? strip.start;
+  };
+  /** What each card's strip shows, so it matches what ✓ saves */
+  const settingsByExercise = new Map(
+    detail.exercises.flatMap(we => {
+      const strip = settingsByWe.get(we.id);
+      return strip
+        ? [[we.id, { settings: strip.settings, values: stripValues(we)! }] as const]
+        : [];
+    })
+  );
   const ghostsByExercise = useMemo(
     () =>
       new Map(
@@ -801,13 +841,14 @@ const Loaded = ({
           // Rows changed in the set editor but not logged yet replace their ghosts
           const rows = applyPlannedDrafts(
             bump ? bump.rows : startByWe.get(we.id)!.rows,
-            we.plannedDrafts
+            we.plannedDrafts,
+            settingsByWe.get(we.id)?.start ?? null
           );
           // An activity logs one set when its clock ends, so the rest timer sees one row
           return [we.id, isActivity(we.exercise.kind, we.timed) ? rows.slice(0, 1) : rows];
         })
       ),
-    [detail.exercises, startByWe, activeBumpByWe]
+    [detail.exercises, startByWe, activeBumpByWe, settingsByWe]
   );
 
   /**
@@ -1480,12 +1521,18 @@ const Loaded = ({
    */
   const save = async (
     we: SessionExercise,
-    draft: SetDraft,
+    given: SetDraft,
     setId?: string,
     warmupRest?: number,
     noRest = false
   ) => {
     const loadStyle = we.exercise.loadStyle as LoadStyle;
+    let draft = given;
+    // A new work set without settings (✓ on a row with no ghost) takes the strip's values
+    if (!setId && !draft.warmup && !draft.settings) {
+      const values = stripValues(we);
+      if (values) draft = { ...draft, settings: values };
+    }
     let newId: string | undefined;
     if (setId) {
       updateSet(setId, draft, loadStyle, workout.bodyweightKg);
@@ -1951,6 +1998,15 @@ const Loaded = ({
         }
         reload();
       }),
+    onSettings: whenOpen((we: SessionExercise, values: SetSettings) =>
+      guard(() => {
+        // From the first unticked row (the logged work sets, skipped included) to the last
+        const from = we.sets.filter(s => !s.warmup).length;
+        const count = ghostsByExercise.get(we.id)?.length ?? from + 1;
+        setSessionPlannedSettings(we.id, from, Math.max(count, from + 1), values);
+        reload();
+      })
+    ),
     onShiftSeconds: (we, delta) =>
       guard(() => {
         const done = we.sets.filter(x => !x.warmup).length;
@@ -2364,6 +2420,7 @@ const Loaded = ({
                     celebrate={celebrating.has(id)}
                     color={color}
                     ghostsByExercise={ghostsByExercise}
+                    settingsByExercise={settingsByExercise}
                     bumpByExercise={bumpByWe}
                     stepByExercise={stepByWe}
                     bumpedByExercise={bumpedByWe}
@@ -2597,6 +2654,13 @@ const Loaded = ({
           targetMin={editing.we.targetMin}
           targetMax={editing.we.targetMax}
           initial={editing.draft}
+          settings={settingsByWe.get(editing.we.id)?.settings}
+          // A logged set starts from its own settings: one from before they existed stays empty
+          startSettings={
+            editing.setId
+              ? (editing.draft?.settings ?? {})
+              : (editing.draft?.settings ?? stripValues(editing.we) ?? undefined)
+          }
           bands={activeBands}
           bandNames={bandNames}
           // A warm-up from a row not logged yet is logged, so a row for set 1 comes in under it

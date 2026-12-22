@@ -36,6 +36,8 @@ import {
   withAssist,
 } from "../../workout/setTags";
 import type { SetDraft } from "../../workout/types";
+import type { ExerciseSetting, SetSettings } from "../../workout/settings";
+import { SettingsStrip } from "./SettingsStrip";
 import { AssistSides, StyleHint, TagChip, TagHeading } from "./SetNoteSheet";
 import { P } from "../P";
 import { Lip } from "../ui/Lip";
@@ -404,6 +406,8 @@ export const SetEditor = ({
   targetMin,
   targetMax,
   initial,
+  settings,
+  startSettings,
   bands,
   bandNames,
   onSave,
@@ -429,6 +433,10 @@ export const SetEditor = ({
   targetMax: number | null;
   /** The ghost or the confirmed set being edited; null starts from the target. */
   initial: SetDraft | null;
+  /** The exercise's settings (spec 26): the same controls as the card's strip, for this set */
+  settings?: ExerciseSetting[];
+  /** Where those controls start when `initial` has no settings */
+  startSettings?: SetSettings;
   bands: SelectEquipment[];
   bandNames: Map<string, string>;
   onSave: (draft: SetDraft) => void;
@@ -470,7 +478,15 @@ export const SetEditor = ({
   // How the reps were done; saved with the set as its tags
   const [style, setStyle] = useState<StyleTag[]>(() => initial?.style ?? []);
   const [pickedStyle, setPickedStyle] = useState<StyleTag | null>(null);
-  const draft = (): SetDraft => ({ ...toDraft(state), ...(kind === "reps" ? { style } : {}) });
+  const [settingValues, setSettingValues] = useState<SetSettings>(
+    () => initial?.settings ?? startSettings ?? {}
+  );
+  // The settings go in every exit's draft, so a change to a setting alone is kept on swipe-close
+  const draft = (): SetDraft => ({
+    ...toDraft(state),
+    ...(kind === "reps" ? { style } : {}),
+    ...(settings?.length ? { settings: settingValues } : {}),
+  });
   // Swiping the sheet away keeps what was changed, even with a side not viewed yet
   const [opened] = useState(() => draftSnapshot(draft()));
   const dismiss = () => (isChanged(opened, draft()) ? onSave(draft()) : onClose());
@@ -559,6 +575,10 @@ export const SetEditor = ({
       </View>
       {/* Up top too: the sheet is often closed from the top without scrolling to the bottom */}
       {onLog && <View className="flex-row justify-end">{logButton("pillSm")}</View>}
+
+      {!!settings?.length && (
+        <SettingsStrip settings={settings} values={settingValues} onChange={setSettingValues} />
+      )}
 
       <MixBar state={state} />
 

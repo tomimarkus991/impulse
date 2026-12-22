@@ -15,6 +15,14 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { SettingsStrip } from "./SettingsStrip";
+import {
+  lastTimeText,
+  settingRank,
+  valueText,
+  type ExerciseSetting,
+  type SetSettings,
+} from "../../workout/settings";
 
 // The card's height glides between open and collapsed while its content cross-fades
 const CARD_GLIDE = LinearTransition.duration(450).easing(Easing.inOut(Easing.cubic));
@@ -137,6 +145,8 @@ export type CardHandlers = {
   onLocked: (we: SessionExercise) => void;
   /** − / + on a timed card: its sets not done yet move by `delta` seconds, today and in the routine */
   onShiftSeconds: (we: SessionExercise, delta: number) => void;
+  /** The settings strip (spec 26): every set not ticked yet takes these values */
+  onSettings: (we: SessionExercise, values: SetSettings) => void;
   /** "Use 20" on the target box: today and the routine take the other routine's target */
   onUseTarget: (we: SessionExercise) => void;
   /** "Keep 6" on the target box: hides it until the other routine changes again */
@@ -466,11 +476,14 @@ const SetRow = ({
   editable,
   bumped = null,
   target = null,
+  settings = [],
   h,
 }: {
   we: SessionExercise;
   row: CardRow;
   ghost: SetDraft | null;
+  /** The exercise's settings (spec 26): the row shows its values as chips before the numbers */
+  settings?: ExerciseSetting[];
   /** A logged work set's planned row as it showed before ✓, for the missed-target line */
   target?: SetDraft | null;
   /** Last time's work sets (each with its style tags) and the rest before each, to colour this set against */
@@ -518,7 +531,17 @@ const SetRow = ({
         bandNames
       )
     : "—";
-  const fullText = shown ? formatSet(shown.segments, kind, loadStyle, bandNames) : "—";
+  // One chip per setting value ("notch 8", "Chair"), only once the row has any value
+  const settingChips =
+    settings.length && settings.some(s => settingRank(s, shown?.settings?.[s.id]) != null)
+      ? settings.map(s => ({ id: s.id, text: valueText(s, shown?.settings?.[s.id]) }))
+      : [];
+  const fullText = shown
+    ? [
+        ...settingChips.map(c => c.text),
+        formatSet(shown.segments, kind, loadStyle, bandNames),
+      ].join(" · ")
+    : "—";
   // A drop set's later bands stay off the row: only its first segment's bands get chips
   const chips = (shown?.segments[0]?.bands ?? []).flatMap(b => {
     const band = bandsById.get(b.equipmentId);
@@ -679,6 +702,16 @@ const SetRow = ({
             </P>
           )}
           <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
+            {settingChips.map(c => (
+              <View key={c.id} className="justify-center h-6 px-1.5 rounded-md bg-[#3a3a39]">
+                <P
+                  className={set ? "text-[13px] text-white" : "text-[13px] text-[#a1a1a6]"}
+                  fontFamily="Rubik-SemiBold"
+                >
+                  {c.text}
+                </P>
+              </View>
+            ))}
             <P
               className={
                 set
@@ -1057,8 +1090,14 @@ const MemberHeader = ({
   activity = false,
   going = false,
   progress = false,
+  strip,
+  lastSettings = null,
 }: {
   we: SessionExercise;
+  /** The settings strip (spec 26): the exercise's settings and the values it shows */
+  strip?: { settings: ExerciseSetting[]; values: SetSettings };
+  /** "last time notch 7", after the target line */
+  lastSettings?: string | null;
   tag?: string;
   /** A superset lane's colour: the tag badge takes its tint */
   lane?: LaneColor;
@@ -1170,7 +1209,16 @@ const MemberHeader = ({
             we.timed && we.exercise.perSide
           )
         )}
+        {lastSettings ? ` · ${lastSettings}` : null}
       </P>
+    )}
+    {strip && we.status !== "skipped" && (
+      <SettingsStrip
+        settings={strip.settings}
+        values={strip.values}
+        onChange={v => h.onSettings(we, v)}
+        disabled={!editable}
+      />
     )}
     {step && (
       <StepStrip
@@ -1390,6 +1438,7 @@ export const ExerciseCard = ({
   celebrate,
   color,
   ghostsByExercise,
+  settingsByExercise,
   bumpByExercise,
   stepByExercise,
   bumpedByExercise,
@@ -1419,6 +1468,8 @@ export const ExerciseCard = ({
   /** The planned rows per workout_exercise id: its starting rows, or the bumped ones while the
    * bump applies, with the user's unlogged edits in place */
   ghostsByExercise: Map<string, (SetDraft | null)[]>;
+  /** Per workout_exercise id with settings (spec 26): its settings and the strip's values */
+  settingsByExercise: Map<string, { settings: ExerciseSetting[]; values: SetSettings }>;
   /** The bump line per workout_exercise id */
   bumpByExercise: Map<string, string>;
   /** The step strip per workout_exercise id, while a progression suggestion stands (spec 22) */
@@ -1566,6 +1617,14 @@ export const ExerciseCard = ({
     handlers.onAddRound(adds.map(byId));
   };
 
+  const lastSettingsOf = (we: SessionExercise) => {
+    const strip = settingsByExercise.get(we.id);
+    if (!strip) return null;
+    return lastTimeText(
+      strip.settings,
+      (lastByExercise.get(we.id) ?? []).map(d => d.settings)
+    );
+  };
   const header = (we: SessionExercise, i: number, lane?: LaneColor) => (
     <MemberHeader
       we={we}
@@ -1582,6 +1641,8 @@ export const ExerciseCard = ({
       activity={!!activity}
       going={!clock ? false : clock.pausedAt != null ? "paused" : true}
       progress={!!progressIds?.has(we.exerciseId)}
+      strip={settingsByExercise.get(we.id)}
+      lastSettings={lastSettingsOf(we)}
     />
   );
   const warmup = (we: SessionExercise) => {
@@ -1611,6 +1672,7 @@ export const ExerciseCard = ({
               exerciseNames={exerciseNames}
               editable={editable && we.status !== "skipped"}
               bumped={bumpedFor(we, row)}
+              settings={settingsByExercise.get(we.id)?.settings}
               h={handlers}
             />
           </RowMotion>
