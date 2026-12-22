@@ -9,8 +9,10 @@ import {
   exercisesTable,
   templateItemsTable,
   workoutExercisesTable,
+  workoutSetsTable,
 } from "./schema";
 import type { Area, GlutePart, Muscle, SelectExercise } from "./types";
+import type { ExerciseSetting } from "../workout/settings";
 
 export type ExerciseInput = Pick<
   SelectExercise,
@@ -22,18 +24,35 @@ export type ExerciseInput = Pick<
   /** A filter group (bodyweight, dumbbell…), or the library's own name when left as it was */
   equipment: string | null;
   level: string | null;
+  /** Spec 26: stored only when given, so an untouched library exercise keeps using the library's */
+  settings?: ExerciseSetting[];
 };
 
 /** The form's values as columns: the lists stored as JSON */
 const toColumns = (input: Partial<ExerciseInput>) => {
-  const { areas, muscles, gluteParts, ...rest } = input;
+  const { areas, muscles, gluteParts, settings, ...rest } = input;
   return {
     ...rest,
     ...(areas && { areas: JSON.stringify(areas) }),
     ...(muscles && { muscles: JSON.stringify(muscles) }),
     ...(gluteParts && { gluteParts: JSON.stringify(gluteParts) }),
+    ...(settings && { settings: JSON.stringify(settings) }),
   };
 };
+
+/** Whether any set was ever logged for the exercise: removing a setting asks first then */
+export const hasLoggedSets = async (exerciseId: string) =>
+  (
+    await db
+      .select({ id: workoutSetsTable.id })
+      .from(workoutSetsTable)
+      .innerJoin(
+        workoutExercisesTable,
+        eq(workoutExercisesTable.id, workoutSetsTable.workoutExerciseId)
+      )
+      .where(eq(workoutExercisesTable.exerciseId, exerciseId))
+      .limit(1)
+  ).length > 0;
 
 export const loadExercises = () =>
   db.select().from(exercisesTable).orderBy(asc(exercisesTable.name));

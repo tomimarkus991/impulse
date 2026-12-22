@@ -1,5 +1,6 @@
 import React, { MutableRefObject, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Keyboard, Pressable, View } from "react-native";
+import Sortable from "react-native-sortables";
 import { exerciseInfo } from "../../db/exerciseInfo";
 import {
   deleteImageFile,
@@ -8,7 +9,8 @@ import {
   removeExerciseImage,
 } from "../../db/exerciseImages";
 import type { ExerciseInput } from "../../db/exercises";
-import { parseAreas } from "../../db/exercises";
+import { hasLoggedSets, parseAreas } from "../../db/exercises";
+import { exerciseSettings } from "../../db/exerciseSettings";
 import {
   GLUTE_PARTS,
   type Area,
@@ -43,6 +45,7 @@ import {
   MUSCLE_LABEL,
   PATTERN_LABEL,
 } from "../../workout/labels";
+import { MAX_SETTINGS, settingSummary, type ExerciseSetting } from "../../workout/settings";
 import { P } from "../P";
 import { ChoiceChips, MultiChips, optionsOf } from "../ui/Chips";
 import { Field } from "../ui/Field";
@@ -54,6 +57,7 @@ import { ALSO_COLOR, BodyMap, MAIN_COLOR } from "./BodyMap";
 import { EquipmentIcon } from "./EquipmentIcon";
 import { EQUIPMENT_LABEL, LEVEL_LABEL } from "./ExerciseFilterPanel";
 import { Picture } from "./ExercisePicture";
+import { SettingSheet } from "./SettingSheet";
 
 const KIND_HELP: Record<ExerciseKind, string> = {
   reps: "You count repetitions each set, like pull-ups.",
@@ -180,6 +184,29 @@ const Section = ({
     </View>
     {children}
   </View>
+);
+
+/** A setting in the Settings section: tap to edit it, hold and drag to reorder */
+const SettingRow = ({ setting, onPress }: { setting: ExerciseSetting; onPress: () => void }) => (
+  <Sortable.Touchable onTap={onPress}>
+    <View
+      accessible
+      accessibilityRole="button"
+      accessibilityLabel={`${setting.name}, ${settingSummary(setting)}`}
+      accessibilityHint="Opens the setting. Hold and drag to reorder"
+      className="flex-row items-center gap-3 rounded-[14px] bg-[#3a3a39] px-4 py-3"
+    >
+      <View className="flex-1 gap-0.5">
+        <P className="text-[15px]" fontFamily="Rubik-Medium" numberOfLines={1}>
+          {setting.name}
+        </P>
+        <P className="text-[13px] text-[#a1a1a6]" numberOfLines={2}>
+          {settingSummary(setting)}
+        </P>
+      </View>
+      <Icon name="chevron-right" size={18} color="#8e8e93" />
+    </View>
+  </Sortable.Touchable>
 );
 
 /** A muscle pill under the body; tapping it takes the muscle off */
@@ -321,6 +348,9 @@ export const ExerciseForm = ({
       equipmentName: info?.equipment ?? null,
       equipment: equipmentGroup(info?.equipment ?? null),
       level: (info?.level as Level | null) ?? null,
+      // The exercise's own, else the library's; only saved when changed, so an untouched library
+      // exercise keeps following the library
+      settings: initial ? exerciseSettings(initial) : ([] as ExerciseSetting[]),
     };
   }, [initial, initialName]);
 
@@ -335,6 +365,11 @@ export const ExerciseForm = ({
   const [equipment, setEquipment] = useState<Equipment | null>(start.equipment);
   const [level, setLevel] = useState<Level | null>(start.level);
   const [image, setImage] = useState(initial?.image ?? null);
+  const [settings, setSettings] = useState<ExerciseSetting[]>(start.settings);
+  // The setting sheet: the setting being edited, or null while adding one
+  const [settingSheet, setSettingSheet] = useState<{ setting: ExerciseSetting | null } | null>(
+    null
+  );
 
   const trimmed = name.trim();
   const valid = !!trimmed && !!pattern;
@@ -356,6 +391,7 @@ export const ExerciseForm = ({
           !sameSet(gluteParts, start.gluteParts),
         equipment: equipment !== start.equipment,
         level: level !== start.level,
+        settings: JSON.stringify(settings) !== JSON.stringify(start.settings),
       }
     : null;
   const changes = changed ? Object.values(changed).filter(Boolean).length : 0;
@@ -448,6 +484,8 @@ export const ExerciseForm = ({
           gluteParts,
           equipment: equipment === start.equipment ? start.equipmentName : equipment,
           level,
+          // Only when there is something to store, so a library exercise keeps the library's
+          ...((editing ? changed!.settings : settings.length > 0) && { settings }),
         },
         // An edit's photo already saved when it was picked
         editing ? null : newImage
@@ -459,6 +497,26 @@ export const ExerciseForm = ({
     } finally {
       saving.current = false;
     }
+  };
+
+  const doneSetting = (next: ExerciseSetting) => {
+    setSettings(list =>
+      list.some(s => s.id === next.id)
+        ? list.map(s => (s.id === next.id ? next : s))
+        : [...list, next]
+    );
+    setSettingSheet(null);
+  };
+  const removeSetting = async (id: string) => {
+    const drop = () => {
+      setSettings(list => list.filter(s => s.id !== id));
+      setSettingSheet(null);
+    };
+    if (!editing || !(await hasLoggedSets(initial.id))) return drop();
+    Alert.alert("Remove this setting?", "Old sets keep their values but won't show them.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Remove", style: "destructive", onPress: drop },
+    ]);
   };
 
   const preview = {
@@ -552,6 +610,34 @@ export const ExerciseForm = ({
           value={loadStyle}
           onChange={setLoadStyle}
         />
+      </Section>
+      <Section
+        title="Settings"
+        help="Something else you change to make it harder, like a belt notch or a box height. Up to 2."
+        changed={changed?.settings}
+        onUndo={() => setSettings(start.settings)}
+      >
+        {settings.length > 0 && (
+          <Sortable.Grid
+            columns={1}
+            rowGap={8}
+            data={settings}
+            keyExtractor={s => s.id}
+            onDragEnd={({ data }) => setSettings(data)}
+            renderItem={({ item }) => (
+              <SettingRow setting={item} onPress={() => setSettingSheet({ setting: item })} />
+            )}
+          />
+        )}
+        {settings.length < MAX_SETTINGS && (
+          <RealButton
+            variant="neutral"
+            size="pill"
+            icon="add"
+            title="Add a setting"
+            onPress={() => setSettingSheet({ setting: null })}
+          />
+        )}
       </Section>
     </>
   );
@@ -752,6 +838,16 @@ export const ExerciseForm = ({
           </>
         )}
       </View>
+      {settingSheet && (
+        <SettingSheet
+          setting={settingSheet.setting}
+          onDone={doneSetting}
+          onRemove={
+            settingSheet.setting ? () => removeSetting(settingSheet.setting!.id) : undefined
+          }
+          onClose={() => setSettingSheet(null)}
+        />
+      )}
     </View>
   );
 };

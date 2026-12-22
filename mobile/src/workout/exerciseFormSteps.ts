@@ -41,11 +41,12 @@ export type ChangedFields = {
   muscles: boolean;
   equipment: boolean;
   level: boolean;
+  settings: boolean;
 };
 
 /** Which edit tabs get the changed dot */
 export const changedPages = (c: ChangedFields): Record<FormPage, boolean> => ({
   name: c.name || c.pattern,
-  logging: c.kind || c.perSide || c.loadStyle,
+  logging: c.kind || c.perSide || c.loadStyle || c.settings,
   muscles: c.muscles || c.equipment || c.level || c.areas,
 });

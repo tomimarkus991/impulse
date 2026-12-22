@@ -4,6 +4,7 @@ import { db } from "../../../app/_layout";
 import { deleteImageFile } from "../exerciseImages";
 import { createExercise, removeExercise, type ExerciseInput } from "../exercises";
 import { exercisesTable } from "../schema";
+import type { NumberSetting } from "../../workout/settings";
 
 // The app's database, swapped for an in-memory one with every migration run
 jest.mock("../../../app/_layout", () => ({ db: require("../testing/memoryDb").memoryDb() }));
@@ -38,6 +39,21 @@ describe("createExercise", () => {
   it("has no photo without one", async () => {
     const row = await createExercise(input);
     expect(stored(row.id)?.image).toBeNull();
+  });
+
+  it("stores settings only when given", async () => {
+    const notch: NumberSetting = {
+      id: "notch",
+      name: "Notch",
+      type: "number",
+      unit: "notch",
+      step: 1,
+      harder: "higher",
+    };
+    const withSettings = await createExercise({ ...input, settings: [notch] });
+    expect(stored(withSettings.id)?.settings).toBe(JSON.stringify([notch]));
+    const without = await createExercise(input);
+    expect(stored(without.id)?.settings).toBeNull();
   });
 });
 

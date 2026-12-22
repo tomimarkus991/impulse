@@ -11,6 +11,7 @@ const none = {
   muscles: false,
   equipment: false,
   level: false,
+  settings: false,
 };
 
 describe("exercise form pages", () => {
@@ -44,6 +45,7 @@ describe("exercise form pages", () => {
     expect(changedPages({ ...none, perSide: true }).logging).toBe(true);
     expect(changedPages({ ...none, loadStyle: true }).logging).toBe(true);
     expect(changedPages({ ...none, kind: true }).logging).toBe(true);
+    expect(changedPages({ ...none, settings: true }).logging).toBe(true);
     expect(changedPages({ ...none, name: true }).name).toBe(true);
     for (const k of ["areas", "muscles", "equipment", "level"] as const)
       expect(changedPages({ ...none, [k]: true }).muscles).toBe(true);
