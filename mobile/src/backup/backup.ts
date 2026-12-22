@@ -24,7 +24,7 @@ import { MASSAGE_TYPES } from "../workout/massage";
 import { sourceByDate } from "../workout/source";
 
 export const BACKUP_APP = "impulse";
-export const BACKUP_VERSION = 10;
+export const BACKUP_VERSION = 11;
 
 export type WorkoutData = {
   equipment: SelectEquipment[];
@@ -49,7 +49,7 @@ export type Backup = WorkoutData & {
   app: typeof BACKUP_APP;
   version: typeof BACKUP_VERSION;
   /** Version of the parsed file. Restore reseeds exercises after a v1 file. Not serialised meaningfully. */
-  sourceVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+  sourceVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
   exportedAt: string;
   events: SelectEvent[];
   presets: SelectPreset[];
@@ -230,8 +230,8 @@ const parseExercise = (value: unknown, i: number): SelectExercise => {
     warmups: r.warmups !== false,
     // Absent in backups made before warm-ups on easier ladder steps: the default step
     warmupExerciseId: str(r.warmupExerciseId),
-    // Task 3 reads this column
-    settings: null,
+    // Absent from backups made before exercise settings (spec 26)
+    settings: str(r.settings),
   };
 };
 
@@ -403,8 +403,8 @@ const parseWorkoutSet = (value: unknown, i: number): SelectWorkoutSet => {
     restSec: num(r.restSec),
     // Absent from backups made before warm-ups on easier ladder steps: the card's own exercise
     exerciseId: str(r.exerciseId),
-    // Task 3 reads this column
-    settings: null,
+    // Absent from backups made before exercise settings (spec 26)
+    settings: str(r.settings),
   };
 };
 
@@ -642,7 +642,8 @@ export const parseBackup = (text: string): Backup => {
     data.version !== 7 &&
     data.version !== 8 &&
     data.version !== 9 &&
-    data.version !== 10
+    data.version !== 10 &&
+    data.version !== 11
   ) {
     return fail(`Unsupported backup version ${data.version}`);
   }

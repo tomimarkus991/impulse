@@ -259,7 +259,7 @@ describe("backup v2", () => {
   it("round-trips all workout tables", () => {
     const backup = createBackup([event], [preset], now, workoutData);
 
-    expect(backup.version).toBe(10);
+    expect(backup.version).toBe(11);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -482,7 +482,7 @@ describe("backup v3", () => {
       ],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(10);
+    expect(backup.version).toBe(11);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -544,7 +544,7 @@ describe("backup v4", () => {
       goals: [goalRow, { ...goalRow, id: "g2", archivedAt: "2026-12-08T10:00:00.000Z" }],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(10);
+    expect(backup.version).toBe(11);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -649,7 +649,7 @@ describe("backup v5", () => {
       ],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(10);
+    expect(backup.version).toBe(11);
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed).toEqual(backup);
     expect(parsed.workoutExercises[0].guardrail).toBe('{"key":"k"}');
@@ -734,7 +734,7 @@ describe("backup v6", () => {
       pain: [logPain],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(10);
+    expect(backup.version).toBe(11);
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed).toEqual(backup);
     expect(parsed.pain[0].logId).toBe("bl1");
@@ -801,7 +801,7 @@ describe("backup v7", () => {
       bodyLogs: [logRow, massage],
       pain: [logPain, massaged],
     });
-    expect(backup.version).toBe(10);
+    expect(backup.version).toBe(11);
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed).toEqual(backup);
     expect(parsed.bodyLogs[1]).toMatchObject({ massageType: "deep_tissue", intensity: 4 });
@@ -849,7 +849,7 @@ describe("backup v8", () => {
       bodyLogs: [logRow, unwell],
       pain: [logPain],
     });
-    expect(backup.version).toBe(10);
+    expect(backup.version).toBe(11);
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed).toEqual(backup);
     expect(parsed.bodyLogs[1]).toMatchObject({ kind: "unwell", severity: "coming_down" });
@@ -909,7 +909,7 @@ describe("backup v9", () => {
       measurementSessions: [session],
       measurements: [girth],
     });
-    expect(backup.version).toBe(10);
+    expect(backup.version).toBe(11);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -978,7 +978,7 @@ describe("backup v10", () => {
 
   it("round-trips exercise groups and the routine rows' links", () => {
     const backup = withGroups();
-    expect(backup.version).toBe(10);
+    expect(backup.version).toBe(11);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -1008,5 +1008,36 @@ describe("backup v10", () => {
   it("rejects a group in an unknown section", () => {
     const backup = { ...withGroups(), exerciseGroups: [{ ...group, section: "cooldown" }] };
     expect(() => parseBackup(JSON.stringify(backup))).toThrow(BackupError);
+  });
+});
+
+describe("backup v11", () => {
+  const settings =
+    '[{"id":"notch","name":"Notch","type":"number","unit":"notch","step":1,"harder":"higher"}]';
+  const withSettings = () => {
+    const data = {
+      ...workoutData,
+      exercises: workoutData.exercises.map(e => ({ ...e, settings })),
+      workoutSets: workoutData.workoutSets.map(s => ({ ...s, settings: '{"notch":8}' })),
+    };
+    return createBackup([event], [preset], now, data);
+  };
+
+  it("round-trips exercise and set settings", () => {
+    const parsed = parseBackup(JSON.stringify(withSettings()));
+    expect(parsed.exercises[0].settings).toBe(settings);
+    expect(parsed.workoutSets[0].settings).toBe('{"notch":8}');
+  });
+
+  it("reads a v10 backup's exercises and sets with no settings", () => {
+    const v10 = JSON.parse(
+      JSON.stringify({ ...createBackup([event], [preset], now, workoutData), version: 10 })
+    );
+    for (const e of v10.exercises) delete e.settings;
+    for (const s of v10.workoutSets) delete s.settings;
+    const parsed = parseBackup(JSON.stringify(v10));
+    expect(parsed.sourceVersion).toBe(10);
+    expect(parsed.exercises[0].settings).toBeNull();
+    expect(parsed.workoutSets[0].settings).toBeNull();
   });
 });
