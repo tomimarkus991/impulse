@@ -192,7 +192,7 @@ export const hasTemplate = async (presetId: number) =>
       .limit(1)
   ).length > 0;
 
-const loadSets = async (workoutExerciseIds: string[]): Promise<Map<string, LoggedSet[]>> => {
+export const loadSets = async (workoutExerciseIds: string[]): Promise<Map<string, LoggedSet[]>> => {
   const result = new Map<string, LoggedSet[]>();
   if (!workoutExerciseIds.length) return result;
 

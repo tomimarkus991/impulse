@@ -33,7 +33,7 @@ export const regionsOf = ({
   ]),
 ];
 
-const parseAreas = (json: string): string[] => {
+export const parseAreas = (json: string): string[] => {
   try {
     const v: unknown = JSON.parse(json);
     return Array.isArray(v) ? v.filter((a): a is string => typeof a === "string") : [];

@@ -47,7 +47,7 @@ export const startingRows = (
 };
 
 /** A work set's reps (or seconds for a hold): the best full segment, a per-side set's weaker side. */
-const reached = (set: SetDraft, kind: ExerciseKind) => {
+export const reached = (set: SetDraft, kind: ExerciseKind) => {
   const full = set.segments.filter(s => s.kind === "full");
   const value = (side: string) =>
     Math.max(0, ...full.filter(s => s.side === side || s.side === "both").map(s => (kind === "time" ? s.seconds : s.reps) ?? 0));
