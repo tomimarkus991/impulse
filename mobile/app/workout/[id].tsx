@@ -2149,6 +2149,7 @@ const Loaded = ({
           });
       });
     },
+    onPlanChip: we => guard(() => setPlanSheetFor(we)),
     onPlanLater: we => {
       const banner = planBannerByWe.get(we.id);
       if (!banner) return;

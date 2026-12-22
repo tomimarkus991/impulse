@@ -143,6 +143,8 @@ export type CardHandlers = {
   onStepNotYet: (we: SessionExercise) => void;
   /** "Set up plan" or "Use 9 kg" on the tendon plan banner */
   onPlanUse?: (we: SessionExercise) => void;
+  /** The "Tendon plan" chip: opens the plan's sheet to change or stop it */
+  onPlanChip?: (we: SessionExercise) => void;
   /** "Not now" or "Not yet" on the tendon plan banner */
   onPlanLater?: (we: SessionExercise) => void;
   /** Undo on a guardrail fix's line: this exercise's part of the fixes goes (spec 2.2) */
@@ -1174,14 +1176,20 @@ const MemberHeader = ({
         </P>
       </Pressable>
       {planChip && (
-        <View
-          className="items-center justify-center px-1.5 h-6 rounded-md"
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Edit the tendon plan of ${we.exercise.name}`}
+          disabled={!(editable && h.onPlanChip)}
+          onPress={() => h.onPlanChip?.(we)}
+          hitSlop={8}
+          className="flex-row items-center justify-center gap-0.5 px-1.5 h-6 rounded-md active:opacity-70"
           style={{ backgroundColor: "rgba(100,210,255,0.15)" }}
         >
           <P className="text-[12px]" fontFamily="Rubik-SemiBold" style={{ color: "#64d2ff" }}>
             Tendon plan
           </P>
-        </View>
+          {editable && h.onPlanChip && <Icon name="chevron-right" size={12} color="#64d2ff" />}
+        </Pressable>
       )}
       {onCollapse && (
         <Pressable

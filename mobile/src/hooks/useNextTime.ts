@@ -1,12 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
 import { loadEquipment } from "../db/equipment";
 import { loadExercises } from "../db/exercises";
-import { loadActivePlans } from "../db/loadPlans";
+import { loadGuardrailPain } from "../db/guardrails";
+import {
+  exercisePlanRegions,
+  loadActivePlans,
+  loadPlanSessions,
+  loadReachedPlans,
+} from "../db/loadPlans";
 import { routineRowFor } from "../db/stepSuggestions";
 import type { SelectExercise } from "../db/types";
 import { loadHistory, type SessionDetail } from "../db/workoutSession";
+import { ymd } from "../workout/guardrails/history";
 import { guardedExerciseIds } from "../workout/guardrails/guarded";
 import { exerciseRegions } from "../workout/guardrails/regions";
+import { planNextTime, planStatus, type LoadPlan, type PlanSession } from "../workout/loadPlan";
 import { nextBump, nextTimeLines, type NextTimeExercise } from "../workout/nextTime";
 import { stepSuggestion } from "../workout/progression";
 import type { BandInfo } from "../workout/progress/types";
@@ -19,8 +27,9 @@ import { useGuardrails } from "./useGuardrails";
  * start with (bumpRows with this workout as last time) or a step suggestion, which wins. A free
  * workout has no routine to plan for, so it gets none. An exercise on a tendon plan starts at the
  * plan's kg, so it gets neither a bump nor a suggestion, while this workout is still its latest:
- * today's plans aren't the "next time" of a page reopened after later workouts. `tick` reloads,
- * after a Use.
+ * today's plans aren't the "next time" of a page reopened after later workouts. Such an exercise
+ * gets the plan's line instead (planNextTime), as does one whose plan reached its target in this
+ * workout. `tick` reloads, after a Use.
  */
 export const useNextTime = (detail: SessionDetail, tick = 0) => {
   const { workout } = detail;
@@ -37,11 +46,13 @@ export const useNextTime = (detail: SessionDetail, tick = 0) => {
     let live = true;
     (async () => {
       const ids = [...new Set(detail.exercises.map(we => we.exerciseId))];
-      const [history, all, equipment, plans] = await Promise.all([
+      const [history, all, equipment, plans, reachedHere, pain] = await Promise.all([
         loadHistory(ids, ""),
         loadExercises(),
         loadEquipment(),
         loadActivePlans(),
+        loadReachedPlans(new Date(workout.startedAt).toISOString()),
+        loadGuardrailPain(),
       ]);
       // A finish page reopened later: what came after this workout isn't its "next time", and the
       // plans of now only pace the exercises it is still the latest workout of
@@ -53,6 +64,20 @@ export const useNextTime = (detail: SessionDetail, tick = 0) => {
       const planKg = new Map(
         plans.filter(p => !later.has(p.exerciseId)).map(p => [p.exerciseId, p.loadKg])
       );
+      // The plans a line is said for, with the sessions their status counts (this one included)
+      const planned = new Map<string, LoadPlan>(
+        [...reachedHere, ...plans]
+          .filter(p => ids.includes(p.exerciseId) && !later.has(p.exerciseId))
+          .map(p => [p.exerciseId, p])
+      );
+      const planSessions = new Map<string, PlanSession[]>(
+        await Promise.all(
+          [...planned.values()].map(
+            async p => [p.exerciseId, await loadPlanSessions(p.exerciseId, p.loadSince)] as const
+          )
+        )
+      );
+      const today = ymd(new Date());
       for (const [id, list] of history)
         history.set(
           id,
@@ -103,6 +128,13 @@ export const useNextTime = (detail: SessionDetail, tick = 0) => {
             section: we.section,
             kind: we.exercise.kind,
             bump,
+            plan: (() => {
+              const p = planned.get(we.exerciseId);
+              if (!p) return null;
+              const sessions = planSessions.get(we.exerciseId) ?? [];
+              const status = planStatus(p, sessions, pain, exercisePlanRegions(we.exercise), today);
+              return planNextTime(p, status, sessions, workout.id, today);
+            })(),
             // No row in the routine: Use would have nothing to change; a tendon plan paces it
             suggestion:
               row && planLoadKg == null

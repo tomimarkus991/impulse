@@ -66,12 +66,21 @@ import { withoutRewarm } from "../../workout/rewarm";
 import { readinessLevel } from "../../workout/readiness";
 import { applyAddedWeight, applyHarderStep } from "../../db/stepSuggestions";
 import { useNextTime } from "../../hooks/useNextTime";
+import type { PlanNextTime } from "../../workout/loadPlan";
 import type { NextTimeLine } from "../../workout/nextTime";
 import { PopoverMenu } from "../ui/PopoverMenu";
 
 const GREEN = "#30D158";
 const RED = "#FF6961";
 const MUTED = "#8e8e93";
+const GREEN_BG = "rgba(48,209,88,0.15)";
+/** A tendon plan's "Next time" line: waiting, ready to step, held by pain, target reached */
+const PLAN_LOOK: Record<PlanNextTime["tone"], { icon: IconName; color: string; bg: string }> = {
+  waiting: { icon: "hourglass", color: "#64d2ff", bg: "rgba(100,210,255,0.15)" },
+  due: { icon: "arrow-up", color: GREEN, bg: GREEN_BG },
+  held: { icon: "pause", color: "#FF9F0A", bg: "rgba(255,159,10,0.15)" },
+  done: { icon: "check", color: GREEN, bg: GREEN_BG },
+};
 const CARD = "#2c2c2b";
 
 /** The checklist's icon tile per line kind: what it shows, in which colour, on which tint */
@@ -469,7 +478,7 @@ export const FinishPage = ({
 
   /** Use: the routine only (the workout is done); before Head back applies the ticked lines */
   const takeNext = (line: NextTimeLine, stepId?: string) => {
-    if (workout.presetId == null || line.kind === "bump") return;
+    if (workout.presetId == null || line.kind === "bump" || line.kind === "plan") return;
     const routine = {
       presetId: workout.presetId,
       exerciseId: line.exerciseId,
@@ -497,9 +506,15 @@ export const FinishPage = ({
         const change =
           line.kind === "bump"
             ? ` next time ${line.text}`
-            : line.kind === "weight"
-              ? ` ready for +${line.kg} kg`
-              : ` ready for ${line.steps.map(x => x.name).join(" or ")}`;
+            : line.kind === "plan"
+              ? ` ${line.change}`
+              : line.kind === "weight"
+                ? ` ready for +${line.kg} kg`
+                : ` ready for ${line.steps.map(x => x.name).join(" or ")}`;
+        const look =
+          line.kind === "plan"
+            ? PLAN_LOOK[line.tone]
+            : { icon: (line.kind === "bump" ? "add" : "arrow-up") as IconName, color: GREEN, bg: GREEN_BG };
         return (
           <View
             key={line.weId}
@@ -508,14 +523,14 @@ export const FinishPage = ({
           >
             <View
               className="items-center justify-center size-6 rounded-[7px]"
-              style={{ backgroundColor: "rgba(48,209,88,0.15)" }}
+              style={{ backgroundColor: look.bg }}
             >
-              <Icon name={line.kind === "bump" ? "add" : "arrow-up"} size={16} color={GREEN} />
+              <Icon name={look.icon} size={16} color={look.color} />
             </View>
             <View className="flex-1 gap-0.5">
               <P className="text-[15px] text-white" fontFamily="Rubik-Medium" numberOfLines={2}>
                 {line.name}
-                <P fontFamily="Rubik-Bold" style={{ color: GREEN }}>
+                <P fontFamily="Rubik-Bold" style={{ color: look.color }}>
                   {change}
                 </P>
               </P>
@@ -523,7 +538,7 @@ export const FinishPage = ({
                 {used ? `✓ ${used}` : line.reason}
               </P>
             </View>
-            {line.kind !== "bump" && !used && (
+            {line.kind !== "bump" && line.kind !== "plan" && !used && (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Use${change} in ${title}`}

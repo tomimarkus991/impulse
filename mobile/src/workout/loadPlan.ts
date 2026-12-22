@@ -327,6 +327,58 @@ export const planBlockText = (plan: LoadPlan, status: PlanStatus, today: string)
           `${Math.min(status.cleanSessions, CLEAN_SESSIONS)} of ${CLEAN_SESSIONS} clean sessions`,
 });
 
+/** The finish page's "Next time" line for a plan's exercise: its look, the change and why */
+export type PlanNextTime = { tone: "waiting" | "due" | "held" | "done"; change: string; reason: string };
+
+/**
+ * A plan's "Next time" line after a workout (`workoutId`), its status counting that workout. The
+ * workout is named clean or not only when it counts (on or after countFrom, not on the day the load
+ * changed, as a step taken in it leaves its sets at the old kg). A reached plan says so: normal
+ * progression comes back.
+ */
+export const planNextTime = (
+  plan: LoadPlan,
+  status: PlanStatus,
+  sessions: PlanSession[],
+  workoutId: string,
+  today: string
+): PlanNextTime => {
+  const load = `${kgText(plan.loadKg)} kg`;
+  if (status.kind === "done" || plan.loadKg >= plan.targetKg)
+    return {
+      tone: "done",
+      change: "target reached",
+      reason: `Tendon plan done at ${load} · normal progression from next time`,
+    };
+  const next = `${kgText(stepUp(plan, today).loadKg)} kg`;
+  if (status.kind === "due")
+    return {
+      tone: "due",
+      change: `ready for ${next}`,
+      reason: `Tendon plan · ${load} clean for ${plan.weeksPerStep} weeks. Step up on its card next workout`,
+    };
+  if (status.kind === "held")
+    return {
+      tone: "held",
+      change: `stays at ${load}`,
+      reason: `Tendon plan · ${status.reason}. Counting starts again once it's clean`,
+    };
+  const session = sessions.find(x => x.workoutId === workoutId);
+  const counts = session && session.date >= status.countFrom && session.date !== plan.loadSince;
+  const workoutText = counts
+    ? cleanSession(session, plan.loadKg)
+      ? " · this workout was clean"
+      : " · this workout didn't count"
+    : "";
+  return {
+    tone: "waiting",
+    change: `stays at ${load}`,
+    reason:
+      `Tendon plan${workoutText} · step to ${next}: week ${status.weeksDone} of ${plan.weeksPerStep}, ` +
+      `${Math.min(status.cleanSessions, CLEAN_SESSIONS)} of ${CLEAN_SESSIONS} clean sessions`,
+  };
+};
+
 /** One plan history event as stored (load_plan_event) */
 export type PlanEventRow = { id: string; date: string; kind: string; loadKg: number | null };
 
