@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-18
 **Roadmap:** spec 22 (`2026-12-02-roadmap.md`)
-**Status:** Designed with the user, not built. Mockups picked on 2026-12-18
+**Status:** Built (logic merged in `db223f7f`, then the UI). Mockups picked on 2026-12-18
 
 ## Goal
 

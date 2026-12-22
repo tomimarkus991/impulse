@@ -1,6 +1,6 @@
 # Achievements redesign
 
-Status: Draft, 2026-12-18. Replaces the card, tiers, art and celebration parts of
+Status: Built (merged in `e751c45d`), 2026-12-18. Replaces the card, tiers, art and celebration parts of
 `2026-12-06-achievements-design.md`; the engine, goals, Shiny rules and pages stay as that spec
 describes them.
 

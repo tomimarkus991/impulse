@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-18
 **Roadmap:** spec 20 (`2026-12-02-roadmap.md`)
-**Status:** Designed with the user, not built. Mockups picked on 2026-12-18
+**Status:** Built (data layer merged in `12d3fbd9`, then the UI). Mockups picked on 2026-12-18
 
 ## Goal
 

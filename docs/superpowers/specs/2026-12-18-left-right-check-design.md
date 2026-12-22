@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-18
 **Roadmap:** spec 19 (`2026-12-02-roadmap.md`)
-**Status:** Designed with the user, not built
+**Status:** Built (merged in `c1d1a476`)
 
 ## Goal
 

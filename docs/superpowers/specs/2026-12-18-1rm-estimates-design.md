@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-18
 **Roadmap:** spec 21 (`2026-12-02-roadmap.md`)
-**Status:** Designed with the user, not built. Mockup picked: option B, the small tag
+**Status:** Built (merged in `b801609d`). Mockup picked: option B, the small tag
 
 ## Goal
 
