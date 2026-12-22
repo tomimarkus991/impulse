@@ -294,3 +294,75 @@ export const planRuleLine = (form: PlanForm, regions: string[], today: string) =
     `Target reached ${targetDate(form, today)}.`
   );
 };
+
+// ---------- the progress page's Tendon plan block ----------
+
+/** How far the current step is: the weeks part and the sessions part, the smaller of the two (0–1) */
+export const planProgress = (plan: Pick<LoadPlan, "weeksPerStep">, status: PlanStatus) =>
+  Math.max(
+    0,
+    Math.min(
+      1,
+      status.weeksDone / plan.weeksPerStep,
+      Math.min(status.cleanSessions, CLEAN_SESSIONS) / CLEAN_SESSIONS
+    )
+  );
+
+/** The block's words: "8 kg → 10 kg", "step every 4 wk" and the next-step line (held: the reason) */
+export const planBlockText = (plan: LoadPlan, status: PlanStatus, today: string) => ({
+  range: `${kgText(plan.loadKg)} kg → ${kgText(plan.targetKg)} kg`,
+  pace: `step every ${plan.weeksPerStep} wk`,
+  next:
+    status.kind === "held"
+      ? (status.reason ?? "")
+      : status.kind === "done"
+        ? `Target reached: ${kgText(plan.targetKg)} kg`
+        : `Next step ${kgText(stepUp(plan, today).loadKg)} kg: week ${status.weeksDone} of ${plan.weeksPerStep} · ` +
+          `${Math.min(status.cleanSessions, CLEAN_SESSIONS)} of ${CLEAN_SESSIONS} clean sessions`,
+});
+
+/** One plan history event as stored (load_plan_event) */
+export type PlanEventRow = { id: string; date: string; kind: string; loadKg: number | null };
+
+/** A history event's words; null for dismissed offers and unknown kinds, which aren't shown */
+export const planEventText = (e: Pick<PlanEventRow, "kind" | "loadKg">): string | null => {
+  const kg = `${kgText(e.loadKg ?? 0)} kg`;
+  switch (e.kind) {
+    case "started":
+      return `Started at ${kg}`;
+    case "restarted":
+      return `Restarted at ${kg}`;
+    case "stepped":
+      return `Stepped to ${kg}`;
+    case "reached":
+      return `Reached ${kg}`;
+    case "stopped":
+      return "Stopped";
+    default:
+      return null;
+  }
+};
+
+/** The history lines in the order given, dismissed offers left out: "20 Dec 2026" + text */
+export const planHistory = (events: PlanEventRow[]) =>
+  events.flatMap(e => {
+    const text = planEventText(e);
+    return text == null ? [] : [{ id: e.id, date: format(fromYmd(e.date), "d MMM yyyy"), text }];
+  });
+
+/** An exercise a plan can be set up on: an external load, or any set in its history with kg */
+export const canPlanLoad = (
+  loadStyle: string,
+  sets: { segments: { loadKg: number | null }[] }[]
+) => loadStyle === "external" || sets.some(s => s.segments.some(g => (g.loadKg ?? 0) > 0));
+
+/** The heaviest kg of the last workout in a list of work sets (oldest first); 0 when none */
+export const lastWorkoutKg = (
+  sets: { workoutId: string; segments: { loadKg: number | null }[] }[]
+) => {
+  const last = sets.at(-1)?.workoutId;
+  return Math.max(
+    0,
+    ...sets.filter(s => s.workoutId === last).flatMap(s => s.segments.map(g => g.loadKg ?? 0))
+  );
+};

@@ -11,6 +11,7 @@ import { LogResultSheet } from "../progress/LogResultSheet";
 import { Label } from "../progress/parts";
 import { ProgressChart, type ChartPoint } from "../progress/ProgressChart";
 import { SettingsGrid } from "../progress/SettingsGrid";
+import { TendonPlanBlock } from "../progress/TendonPlanBlock";
 import { AskSheet } from "../ui/AskSheet";
 import { Icon } from "../ui/Icon";
 import { RealButton } from "../ui/RealButton";
@@ -267,6 +268,8 @@ export const ExerciseProgress = ({
     }));
     const me = linked.find(e => e.id === exerciseId)!;
     const ladders = laddersFor(me, linked);
+    // The full row the tendon plan sheet reads (regions, load step)
+    const exerciseRow = data.exerciseRows.find(e => e.id === exerciseId);
 
     /** A chart tap: scroll History to that session (for a week, its newest session) and flash it */
     const jumpTo = (id: string) => {
@@ -370,6 +373,7 @@ export const ExerciseProgress = ({
               />
             ))}
         </View>
+        {exerciseRow && <TendonPlanBlock exercise={exerciseRow} sets={sets} />}
         {ladders.map(l => (
           <LadderCard
             key={l.goal.id}
