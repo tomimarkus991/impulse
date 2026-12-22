@@ -160,6 +160,7 @@ const workoutData = {
       timeStepSec: null,
       warmups: true,
       warmupExerciseId: null,
+      settings: null,
     } satisfies SelectExercise,
   ],
   templateItems: [
@@ -224,6 +225,7 @@ const workoutData = {
       note: "slow negatives",
       restSec: 150,
       exerciseId: null,
+      settings: null,
     } satisfies SelectWorkoutSet,
   ],
   workoutSetSegments: [

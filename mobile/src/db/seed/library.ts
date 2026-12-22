@@ -1,5 +1,6 @@
 import type { GlutePart, Muscle } from "../types";
 import seed from "./exercises.json";
+import { parseExerciseSettings, type ExerciseSetting } from "../../workout/settings";
 
 /** What the library knows about an exercise beyond the phone's columns. */
 export type LibraryInfo = {
@@ -165,6 +166,18 @@ const LOAD_STEP = new Map(
 
 /** The library's kg step for − / + (0.5 on small weights); null for the usual 1 kg. */
 export const libraryLoadStep = (exerciseId: string) => LOAD_STEP.get(exerciseId) ?? null;
+
+const SETTINGS = new Map(
+  seed.flatMap(e =>
+    "settings" in e && Array.isArray(e.settings)
+      ? [[e.id, parseExerciseSettings(JSON.stringify(e.settings)) ?? []] as const]
+      : []
+  )
+);
+
+/** The library's settings for an exercise (spec 26); none for most. */
+export const librarySettings = (exerciseId: string): ExerciseSetting[] =>
+  SETTINGS.get(exerciseId) ?? [];
 
 /** A step toward a harder exercise: its id, and which step (1 is the easiest). */
 export type ProgressionLink = { of: string; step: number };

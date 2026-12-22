@@ -74,6 +74,9 @@ export const exercisesTable = sqliteTable("exercise", {
   // The easier ladder step its warm-up is done as, picked in the warm-up box. Null for the default
   // (workout/warmup.ts warmupStep)
   warmupExerciseId: text(),
+  // JSON array of up to 2 settings (workout/settings.ts), e.g. a belt notch. Null to use the
+  // library's; [] when the user removed them all
+  settings: text(),
 });
 
 export const templateItemsTable = sqliteTable("template_item", {
@@ -214,6 +217,8 @@ export const workoutSetsTable = sqliteTable("workout_set", {
   // A warm-up done as an easier ladder step (Pike push-up before Wall HSPU): that exercise's id.
   // Null when the set is the card's own exercise
   exerciseId: text(),
+  // JSON { settingId: number | optionId }, the exercise's settings for this set; null when none
+  settings: text(),
 });
 
 export const workoutSetSegmentsTable = sqliteTable("workout_set_segment", {

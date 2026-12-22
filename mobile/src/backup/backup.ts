@@ -230,6 +230,8 @@ const parseExercise = (value: unknown, i: number): SelectExercise => {
     warmups: r.warmups !== false,
     // Absent in backups made before warm-ups on easier ladder steps: the default step
     warmupExerciseId: str(r.warmupExerciseId),
+    // Task 3 reads this column
+    settings: null,
   };
 };
 
@@ -401,6 +403,8 @@ const parseWorkoutSet = (value: unknown, i: number): SelectWorkoutSet => {
     restSec: num(r.restSec),
     // Absent from backups made before warm-ups on easier ladder steps: the card's own exercise
     exerciseId: str(r.exerciseId),
+    // Task 3 reads this column
+    settings: null,
   };
 };
 

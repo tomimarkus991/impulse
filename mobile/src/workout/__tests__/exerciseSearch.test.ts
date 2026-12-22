@@ -36,6 +36,7 @@ const ex = (id: string, name: string, pattern: string, archived = false): Select
   timeStepSec: null,
   warmups: true,
   warmupExerciseId: null,
+  settings: null,
 });
 
 const all = [

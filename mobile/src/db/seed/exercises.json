@@ -54475,5 +54475,166 @@
       "Builds springy calves",
       "Shows and fixes a weaker side"
     ]
+  },
+  {
+    "id": "e7c8f064-b3e7-47ad-8e44-05d800fdae54",
+    "name": "Belt bridge",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "shoulder",
+      "lower_back",
+      "wrist"
+    ],
+    "muscles": {
+      "primary": [
+        "lower_back",
+        "shoulders"
+      ],
+      "secondary": [
+        "glutes",
+        "hamstrings"
+      ]
+    },
+    "gluteParts": [
+      "max"
+    ],
+    "instructions": [
+      "Warm up your shoulders, upper back and wrists first.",
+      "Stand with your feet hip-width apart. Hold a belt overhead in both hands, arms straight, at the notch you are working on, so its free end hangs down behind you.",
+      "Squeeze your glutes, tilt your pelvis forward and lift your chest up toward the ceiling.",
+      "Lean back slowly, reaching your arms back and down, until the end of the belt touches the floor.",
+      "Pause at the bottom if you can, then come back up just as slowly, leading with your chest."
+    ],
+    "equipment": "other",
+    "level": "intermediate",
+    "source": null,
+    "batch": 11,
+    "priority": null,
+    "checked": true,
+    "calisthenics": true,
+    "mistakes": [
+      "Bending only in the lower back instead of lifting the chest and opening the shoulders",
+      "Dropping back fast instead of lowering slowly the whole way",
+      "Bending the arms instead of keeping them straight overhead",
+      "Going to a higher notch before the lower one feels easy"
+    ],
+    "benefits": [
+      "Opens the shoulders, chest and upper back",
+      "Builds control in a standing back bend",
+      "Gives a clear number to beat as the bend gets deeper"
+    ],
+    "settings": [
+      {
+        "id": "notch",
+        "name": "Notch",
+        "type": "number",
+        "unit": "notch",
+        "step": 1,
+        "harder": "higher"
+      }
+    ]
+  },
+  {
+    "id": "60152e55-3887-4fa2-ac42-7cd1518496fc",
+    "name": "Wall bridge",
+    "kind": "time",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "shoulder",
+      "lower_back",
+      "wrist"
+    ],
+    "muscles": {
+      "primary": [
+        "lower_back",
+        "shoulders"
+      ],
+      "secondary": [
+        "glutes",
+        "triceps",
+        "hamstrings"
+      ]
+    },
+    "gluteParts": [
+      "max"
+    ],
+    "instructions": [
+      "Warm up your shoulders, upper back and wrists first.",
+      "Lie on your back with your head near a wall. Put your hands flat beside your ears, fingers pointing toward your shoulders, close to the wall.",
+      "Put your feet up on the height you are working on, or flat on the floor for the hardest version.",
+      "Push up into a bridge, straighten your arms, and press your shoulders toward the wall until your nose, chin, neck or chest touches it.",
+      "Hold there and breathe calmly, then tuck your chin and lower down slowly."
+    ],
+    "equipment": "other",
+    "level": "advanced",
+    "source": null,
+    "batch": 11,
+    "priority": null,
+    "checked": true,
+    "calisthenics": true,
+    "mistakes": [
+      "Bending the arms instead of pushing them straight",
+      "Letting the knees fall out to the sides",
+      "Forcing the touch with a jerk instead of pressing the shoulders over slowly",
+      "Lowering the feet before the higher touch feels easy"
+    ],
+    "benefits": [
+      "Opens the shoulders past the hands",
+      "Gives clear steps toward a full bridge on the floor",
+      "Strengthens the back, shoulders and glutes"
+    ],
+    "settings": [
+      {
+        "id": "feet",
+        "name": "Feet",
+        "type": "list",
+        "options": [
+          {
+            "id": "bench",
+            "name": "Bench"
+          },
+          {
+            "id": "chair",
+            "name": "Chair"
+          },
+          {
+            "id": "step",
+            "name": "Step"
+          },
+          {
+            "id": "floor",
+            "name": "Floor"
+          }
+        ]
+      },
+      {
+        "id": "touch",
+        "name": "Touch",
+        "type": "list",
+        "options": [
+          {
+            "id": "nose",
+            "name": "Nose"
+          },
+          {
+            "id": "chin",
+            "name": "Chin"
+          },
+          {
+            "id": "neck",
+            "name": "Neck"
+          },
+          {
+            "id": "chest",
+            "name": "Chest"
+          }
+        ]
+      }
+    ]
   }
 ]
