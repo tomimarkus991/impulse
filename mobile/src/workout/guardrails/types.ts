@@ -24,6 +24,8 @@ export type PainRow = {
   cause?: string | null;
   /** A spot of a body log marked gone: kept for history, never a pain warning */
   gone?: true;
+  /** A gone body log's last day (its goneOn), when known */
+  goneOn?: string | null;
   /** A massaged area (reason massage): its log, which the massage rule warns about once */
   logId?: string | null;
   /** That massage log's type (deep_tissue | sports | relaxing) and intensity 1–5 */

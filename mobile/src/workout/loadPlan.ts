@@ -1,0 +1,168 @@
+import { addDays, differenceInCalendarDays, format } from "date-fns";
+import { OLD_PAIN_DAYS, cap, spotLabel } from "./guardrails/pain";
+import { regionOf } from "./guardrails/regions";
+import { fromYmd, ymd } from "./guardrails/history";
+import type { PainRow } from "./guardrails/types";
+import type { PainSpot } from "./setTags";
+
+/** Wrist exercises get the wrist wording in the offer */
+export const isWristExercise = (name: string) => /wrist/i.test(name);
+
+/** Clean sessions at a load before the next step (spec: Status) */
+export const CLEAN_SESSIONS = 6;
+/** Workout RPE above this makes a session unclean */
+export const MAX_RPE = 7;
+/** Days pain must be quiet before the after-pain offer */
+export const PAIN_QUIET_DAYS = 7;
+const BAD_TAGS = ["pain", "badForm", "failed"];
+
+export type LoadPlan = {
+  id: string;
+  exerciseId: string;
+  loadKg: number;
+  targetKg: number;
+  stepKg: number;
+  weeksPerStep: number;
+  /** Local day the current load began, yyyy-MM-dd */
+  loadSince: string;
+};
+
+/** One finished workout's work sets of the plan's exercise, as cleanSession needs them */
+export type PlanSession = {
+  workoutId: string;
+  /** Local day, yyyy-MM-dd */
+  date: string;
+  rpe: number | null;
+  targetMin: number | null;
+  /** Work sets (no warm-ups, no skipped): the heaviest kg, reps reached (seconds for a hold), tags */
+  sets: { loadKg: number; reached: number; tags: string[] }[];
+};
+
+export type PlanStatus = {
+  kind: "due" | "held" | "waiting" | "done";
+  /** Whole weeks since countFrom, capped at weeksPerStep */
+  weeksDone: number;
+  /** Clean sessions on or after countFrom */
+  cleanSessions: number;
+  countFrom: string;
+  /** Held only: "Left elbow pain logged on Dec 20" */
+  reason?: string;
+};
+
+export type PlanOffer = { kind: "flag" } | { kind: "pain"; spot: string };
+
+/** The regions a plan watches: joints and primary muscles (secondary muscles are too loose) */
+export const planRegions = ({
+  areas,
+  muscles,
+}: {
+  areas: string[];
+  /** secondary is accepted (a full muscles object) but ignored */
+  muscles: { primary: string[]; secondary?: string[] };
+}) => [
+  ...new Set([
+    ...areas.map(part => regionOf({ kind: "joint", part })),
+    ...muscles.primary.map(part => regionOf({ kind: "muscle", part })),
+  ]),
+];
+
+const isPain = (r: PainRow) => (r.reason == null || r.reason === "pain") && r.score > 0;
+const matches = (r: PainRow, regions: string[]) => isPain(r) && regions.includes(regionOf(r));
+/** The day a pain row counts on: an ongoing log's is today, a gone log's its goneOn */
+const painDay = (r: PainRow, today: string) =>
+  r.ongoing ? today : r.gone && r.goneOn ? r.goneOn : r.date;
+
+/** The days matching pain counts on, sorted, without repeats */
+export const painDays = (pain: PainRow[], regions: string[], today: string) =>
+  [...new Set(pain.filter(r => matches(r, regions)).map(r => painDay(r, today)))].sort();
+
+/** The latest matching pain row by its day, for naming it */
+const latestPain = (pain: PainRow[], regions: string[], today: string) =>
+  pain
+    .filter(r => matches(r, regions))
+    .sort((a, b) => painDay(a, today).localeCompare(painDay(b, today)))
+    .at(-1);
+
+const tagBase = (t: string) => t.split(":")[0];
+
+/** A session at the plan's load with every rep, no bad tags and RPE ≤ 7 (unrated passes) */
+export const cleanSession = (s: PlanSession, loadKg: number) => {
+  const atLoad = s.sets.filter(x => x.loadKg >= loadKg);
+  if (!atLoad.length) return false;
+  if (s.targetMin != null && atLoad.some(x => x.reached < s.targetMin!)) return false;
+  if (s.sets.some(x => x.tags.some(t => BAD_TAGS.includes(tagBase(t))))) return false;
+  return s.rpe == null || s.rpe <= MAX_RPE;
+};
+
+export const planStatus = (
+  plan: LoadPlan,
+  sessions: PlanSession[],
+  pain: PainRow[],
+  regions: string[],
+  today: string
+): PlanStatus => {
+  const days = painDays(pain, regions, today);
+  const lastPain = days.at(-1);
+  const afterPain = lastPain ? ymd(addDays(fromYmd(lastPain), 1)) : null;
+  const countFrom = afterPain && afterPain > plan.loadSince ? afterPain : plan.loadSince;
+  const since = differenceInCalendarDays(fromYmd(today), fromYmd(countFrom));
+  const weeksDone = Math.max(0, Math.min(plan.weeksPerStep, Math.floor(since / 7)));
+  const cleanSessions = sessions.filter(s => s.date >= countFrom && cleanSession(s, plan.loadKg)).length;
+  const base = { weeksDone, cleanSessions, countFrom };
+  if (plan.loadKg >= plan.targetKg) return { kind: "done", ...base };
+  const latest = latestPain(pain, regions, today);
+  const recent =
+    lastPain != null && differenceInCalendarDays(fromYmd(today), fromYmd(lastPain)) < plan.weeksPerStep * 7;
+  if (latest && recent) {
+    const spot = cap(spotLabel(latest as PainSpot));
+    const reason = latest.ongoing
+      ? `${spot} pain is ongoing`
+      : `${spot} pain logged on ${format(fromYmd(lastPain!), "MMM d")}`;
+    return { kind: "held", ...base, reason };
+  }
+  const due = since >= plan.weeksPerStep * 7 && cleanSessions >= CLEAN_SESSIONS;
+  return { kind: due ? "due" : "waiting", ...base };
+};
+
+/** The plan after "Use 9 kg": one step on, never past the target, the clock restarted */
+export const stepUp = (plan: LoadPlan, today: string): LoadPlan => ({
+  ...plan,
+  loadKg: Math.min(Math.round((plan.loadKg + plan.stepKg) * 100) / 100, plan.targetKg),
+  loadSince: today,
+});
+
+/** Roughly when the target is reached at full pace: "around April 2027" */
+export const targetDate = (plan: LoadPlan, today: string) => {
+  const steps = Math.max(0, Math.ceil((plan.targetKg - plan.loadKg) / plan.stepKg));
+  return `around ${format(addDays(fromYmd(today), steps * plan.weeksPerStep * 7), "MMMM yyyy")}`;
+};
+
+/** Which offer an exercise without a plan gets after a weighted set; null for none (spec: Offers) */
+export const offerFor = ({
+  tendonHeavy,
+  regions,
+  pain,
+  hasPlan,
+  dismissed,
+  today,
+}: {
+  tendonHeavy: boolean;
+  regions: string[];
+  pain: PainRow[];
+  hasPlan: boolean;
+  /** This exercise's offer_dismissed events */
+  dismissed: { offer: "flag" | "pain"; date: string }[];
+  today: string;
+}): PlanOffer | null => {
+  if (hasPlan) return null;
+  const days = painDays(pain, regions, today);
+  const last = days.at(-1);
+  if (last) {
+    const age = differenceInCalendarDays(fromYmd(today), fromYmd(last));
+    const lastDismissal = dismissed.filter(d => d.offer === "pain").map(d => d.date).sort().at(-1);
+    if (age >= PAIN_QUIET_DAYS && age <= OLD_PAIN_DAYS && !(lastDismissal && lastDismissal >= last))
+      return { kind: "pain", spot: spotLabel(latestPain(pain, regions, today)! as PainSpot) };
+  }
+  if (tendonHeavy && !dismissed.some(d => d.offer === "flag")) return { kind: "flag" };
+  return null;
+};
