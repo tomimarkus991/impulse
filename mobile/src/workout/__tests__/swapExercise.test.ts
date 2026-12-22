@@ -180,6 +180,37 @@ describe("planSwap", () => {
   });
 });
 
+describe("planSwap settings", () => {
+  it("keeps the strip's settings and styles on the original's rows", () => {
+    const text = JSON.stringify([
+      { settings: { feet: "chair" } },
+      { settings: { feet: "chair" } },
+      { style: ["explosive"], settings: { feet: "step" } },
+    ]);
+    const plan = planSwap({ ...we({ plannedDrafts: text }), sets: [work] }, [], {
+      exerciseId: "facepull",
+      kind: "reps",
+      sets: 1,
+      left: 3,
+    });
+    expect(JSON.parse(plan.update.plannedDrafts!)).toEqual([{ settings: { feet: "chair" } }]);
+    expect(JSON.parse(plan.added[1].plannedDrafts!)).toEqual([
+      { style: ["explosive"], settings: { feet: "step" } },
+    ]);
+  });
+
+  it("carries the last entry's settings to rows past the list", () => {
+    const text = JSON.stringify([{ settings: { feet: "chair" } }]);
+    const plan = planSwap({ ...we({ plannedDrafts: text }), sets: [work] }, [], {
+      exerciseId: "facepull",
+      kind: "reps",
+      sets: 1,
+      left: 3,
+    });
+    expect(JSON.parse(plan.added[1].plannedDrafts!)).toEqual([{ settings: { feet: "chair" } }]);
+  });
+});
+
 describe("planSwap timed", () => {
   it("keeps a timed row timed with its seconds", () => {
     const timed = we({ timed: true, targetMin: 45, targetMax: 45 });

@@ -37,7 +37,7 @@ import { bestText, oneRmText, PR_LABEL, when } from "../../workout/progress/form
 import { PR_ORDER, type Best, type PrKind } from "../../workout/progress/records";
 import { settingsGrid } from "../../workout/progress/settingsGrid";
 import { exerciseWeeks } from "../../workout/progress/weeklyVolume";
-import { settingAxisText, settingsText } from "../../workout/settings";
+import { lowerIsHarder, settingAxisText, settingsText } from "../../workout/settings";
 import { laddersFor } from "../../workout/progressions";
 
 const round = (n: number) => Math.round(n * 10) / 10;
@@ -314,7 +314,12 @@ export const ExerciseProgress = ({
               weekly={metric === "volume"}
               range={range}
               onRangeChange={pickRange}
-              formatChange={CHANGE_FORMAT[metric]}
+              formatChange={
+                // Charted as its rank: the change follows the numbers shown on the axis
+                metric === "setting" && lowerIsHarder(firstSetting)
+                  ? d => CHANGE_FORMAT.setting(-d)
+                  : CHANGE_FORMAT[metric]
+              }
               onPointPress={jumpTo}
             />
           )}

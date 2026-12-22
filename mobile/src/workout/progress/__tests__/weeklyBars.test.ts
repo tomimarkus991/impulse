@@ -93,6 +93,12 @@ describe("changeOf", () => {
     expect(CHANGE_COLOR.same).toBe("#a1a1a6");
   });
 
+  it("can show the opposite sign while keeping the tone, for a lower-is-harder number", () => {
+    // 8 → 6 on a lower-is-harder number: a rank change of +2, shown as −2, still better
+    expect(changeOf(2, "", true)).toEqual({ text: "−2", tone: "up" });
+    expect(changeOf(-1, "", true)).toEqual({ text: "+1", tone: "down" });
+  });
+
   it("is orange with a minus sign when down", () => {
     expect(changeOf(-2.5, " kg")).toEqual({ text: "−2.5 kg", tone: "down" });
     expect(CHANGE_COLOR.down).toBe("#FF9F0A");

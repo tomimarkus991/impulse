@@ -11,13 +11,14 @@ import {
   availableRanges,
   historySessions,
   inRange,
-  METRIC_LABEL,
+  metricLabel,
   metricsFor,
   sessionPoints,
   type Metric,
   type Range,
 } from "../../workout/progress/chart";
 import { bestText } from "../../workout/progress/format";
+import { lowerIsHarder } from "../../workout/settings";
 import type { PrKind } from "../../workout/progress/records";
 import { CHANGE_COLOR, changeOf, weeklyBest } from "../../workout/progress/weeklyBars";
 import type { SegmentDraft } from "../../workout/types";
@@ -108,7 +109,15 @@ export const ExerciseProgressSheet = ({
             // Volume leaves log results out, as the progress screen's Volume does
             .filter(s => s.source !== "log")
             .map(s => ({ at: s.startedAt, value: s.sets.length, workoutId: s.workoutId }))
-        : sessionPoints(sets, metric, data.bands, new Set(), new Set(), loadStyle);
+        : sessionPoints(
+            sets,
+            metric,
+            data.bands,
+            new Set(),
+            new Set(),
+            loadStyle,
+            exercise.settings ?? []
+          );
     const ranges = availableRanges(values, now);
     // A remembered range with nothing in it for this exercise shows everything, as on the chart
     const shownRange = ranges.includes(range) ? range : "All";
@@ -136,7 +145,12 @@ export const ExerciseProgressSheet = ({
       const prev = sessions.slice(i + 1).find(p => p.source !== "log");
       const mine = valueOf.get(s.workoutId);
       const before = prev && valueOf.get(prev.workoutId);
-      return changeOf(mine != null && before != null ? mine - before : null, CHANGE_UNIT[metric]);
+      return changeOf(
+        mine != null && before != null ? mine - before : null,
+        CHANGE_UNIT[metric],
+        // A lower-is-harder number is its rank: the change follows the numbers, not the rank
+        metric === "setting" && lowerIsHarder(exercise.settings?.[0])
+      );
     };
     const last = sessions.find(s => s.source !== "log");
     const today = we.sets.filter(s => !s.warmup && !s.skipped).map(s => toDraft(s).segments);
@@ -157,7 +171,7 @@ export const ExerciseProgressSheet = ({
         <View className="flex-row items-center gap-2">
           <View className="flex-1">
             <MetricChips
-              options={metrics.map(m => ({ value: m, label: METRIC_LABEL[m] }))}
+              options={metrics.map(m => ({ value: m, label: metricLabel(m, exercise) }))}
               value={metric}
               onChange={setPicked}
             />

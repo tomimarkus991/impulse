@@ -258,8 +258,73 @@ describe("the warm-up timer's writes", () => {
     ]);
   });
 
+  const FEET = JSON.stringify([
+    {
+      id: "feet",
+      name: "Feet",
+      type: "list",
+      options: [
+        { id: "bench", name: "Bench" },
+        { id: "chair", name: "Chair" },
+      ],
+    },
+  ]);
+  const withFeet = () =>
+    db.update(exercisesTable).set({ settings: FEET }).where(eq(exercisesTable.id, "fysio")).run();
+  const savedSettings = (id: string) =>
+    db.select().from(workoutSetsTable).where(eq(workoutSetsTable.id, id)).all()[0].settings;
+
+  it("logTimedSet saves the strip's start on a first-ever session with nothing stored", () => {
+    seed();
+    withFeet();
+    const id = logTimedSet("we-fysio", 1, [{ side: "both", seconds: 58 }], "bodyweight", 80);
+    expect(savedSettings(id)).toBe('{"feet":"bench"}');
+  });
+
+  it("logTimedSet puts a removed option back to the first one", () => {
+    seed();
+    withFeet();
+    db.insert(workoutsTable)
+      .values({ id: "old", status: "finished", startedAt: "2026-12-01T08:00:00.000Z" })
+      .run();
+    db.insert(workoutExercisesTable)
+      .values({
+        id: "we-old",
+        workoutId: "old",
+        exerciseId: "fysio",
+        position: 0,
+        section: "warmup",
+        plannedSets: 1,
+        status: "planned",
+      })
+      .run();
+    db.insert(workoutSetsTable)
+      .values({
+        id: "s-old",
+        workoutExerciseId: "we-old",
+        position: 0,
+        warmup: false,
+        completedAt: "2026-12-01T08:10:00.000Z",
+        settings: '{"feet":"box"}',
+      })
+      .run();
+    const id = logTimedSet("we-fysio", 1, [{ side: "both", seconds: 58 }], "bodyweight", 80);
+    expect(savedSettings(id)).toBe('{"feet":"bench"}');
+  });
+
+  it("logTimedSet saves no settings for an exercise without settings", () => {
+    seed();
+    db.update(workoutExercisesTable)
+      .set({ plannedDrafts: JSON.stringify([{ settings: { feet: "chair" } }]) })
+      .where(eq(workoutExercisesTable.id, "we-fysio"))
+      .run();
+    const id = logTimedSet("we-fysio", 1, [{ side: "both", seconds: 58 }], "bodyweight", 80);
+    expect(savedSettings(id)).toBeNull();
+  });
+
   it("logTimedSet saves the row's planned settings with the set", () => {
     seed();
+    withFeet();
     db.update(workoutExercisesTable)
       .set({ plannedDrafts: JSON.stringify([{ settings: { feet: "chair" } }]) })
       .where(eq(workoutExercisesTable.id, "we-fysio"))

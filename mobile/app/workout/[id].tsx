@@ -807,7 +807,12 @@ const Loaded = ({
         detail.exercises.flatMap(we => {
           const settings = exerciseSettings(we.exercise);
           if (!settings.length) return [];
-          const done = we.sets.filter(s => !s.warmup && !s.skipped).map(s => toDraft(s).settings);
+          // This workout's finished work sets of the exercise, on every card of it, oldest first
+          const done = detail.exercises
+            .filter(e => e.exerciseId === we.exerciseId)
+            .flatMap(e => e.sets.filter(s => !s.warmup && !s.skipped))
+            .sort((a, b) => a.completedAt.localeCompare(b.completedAt))
+            .map(s => toDraft(s).settings);
           const last = (lastToCompare.get(we.id) ?? []).map(d => d.settings);
           return [[we.id, { settings, start: startSettings(settings, done, last) }] as const];
         })
@@ -1532,6 +1537,11 @@ const Loaded = ({
     if (!setId && !draft.warmup && !draft.settings) {
       const values = stripValues(we);
       if (values) draft = { ...draft, settings: values };
+    }
+    // A ghost from last time may carry settings the exercise no longer has
+    if (!setId && draft.settings && !settingsByWe.has(we.id)) {
+      const { settings: _gone, ...rest } = draft;
+      draft = rest;
     }
     let newId: string | undefined;
     if (setId) {

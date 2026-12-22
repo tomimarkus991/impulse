@@ -1,5 +1,5 @@
 import type { SelectWorkoutExercise } from "../db/types";
-import { parsePlannedDrafts } from "./plannedDrafts";
+import { plannedEntries } from "./plannedDrafts";
 import { bandsFor, setBandsText } from "./setBands";
 import { loadsFor, setLoadsChanges } from "./setLoads";
 
@@ -20,10 +20,10 @@ export const draftsText = (list: unknown[]) => (list.some(Boolean) ? JSON.string
 
 /**
  * The targets of the card's planned rows from `from` on (`rows` of them), for a card that takes
- * them over: their drafts, kg and bands. Past the plan, the last row's kg and bands carry on.
+ * them over: their drafts (styles and settings too), kg and bands. Past the plan, the last row's
+ * kg, bands, style and settings carry on.
  */
 export const rowsFrom = (we: SelectWorkoutExercise, from: number, rows: number) => {
-  const drafts = parsePlannedDrafts(we.plannedDrafts);
   const at = Math.min(from, Math.max(0, we.plannedSets - 1));
   const count = Math.max(1, rows);
   const loads = setLoadsChanges(
@@ -34,13 +34,13 @@ export const rowsFrom = (we: SelectWorkoutExercise, from: number, rows: number) 
     targetLoadKg: loads.loadKg,
     targetSetLoadsKg: loads.setLoadsKg,
     targetBands: bands ? setBandsText(bands) : null,
-    plannedDrafts: draftsText(drafts.slice(from)),
+    plannedDrafts: draftsText(plannedEntries(we.plannedDrafts, from)),
   };
 };
 
-/** The card keeps its first `done` rows' drafts. */
+/** The card keeps its first `done` rows' drafts, styles and settings. */
 export const keptDrafts = (we: SelectWorkoutExercise, done: number) =>
-  draftsText(parsePlannedDrafts(we.plannedDrafts).slice(0, done));
+  draftsText(plannedEntries(we.plannedDrafts, 0, done));
 
 /** Later exercises of the card's section, `by` places down to make room after it. */
 export const shiftsAfter = (we: Placed, all: Placed[], by: number) =>

@@ -168,9 +168,23 @@ export const startSettings = (
   return out;
 };
 
-/** − / + on a number: from empty, + gives one step. Never below 0. */
-export const shiftNumber = (s: NumberSetting, v: SettingValue | undefined, dir: 1 | -1) =>
-  Math.max(0, Math.round(((typeof v === "number" ? v : 0) + dir * s.step) * 1000) / 1000);
+/**
+ * − / + on a number: from empty, + gives one step. Never below 0: − from 0 (or from empty) clears
+ * the value, so undefined means "not set".
+ */
+export const shiftNumber = (
+  s: NumberSetting,
+  v: SettingValue | undefined,
+  dir: 1 | -1
+): number | undefined => {
+  const from = typeof v === "number" ? v : undefined;
+  if (dir === -1 && (from == null || from <= 0)) return undefined;
+  return Math.max(0, Math.round(((from ?? 0) + dir * s.step) * 1000) / 1000);
+};
+
+/** A lower-is-harder number: charted as its rank, so a change reads the other way round */
+export const lowerIsHarder = (s: ExerciseSetting | undefined) =>
+  s?.type === "number" && s.harder === "lower";
 
 /** The setting sheet's Done: a name, and a step above 0 or 2 named options. */
 export const validSetting = (s: ExerciseSetting) =>

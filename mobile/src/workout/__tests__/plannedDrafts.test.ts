@@ -102,6 +102,17 @@ describe("planned settings", () => {
     });
   });
 
+  it("fills the gap before an edited far row with the carried style and settings", () => {
+    const start = JSON.stringify([{ style: ["explosive"], settings: { notch: 3 } }]);
+    const text = withPlannedDraft(start, 2, set(9));
+    expect(applyPlannedDrafts([set(5), set(5), set(5), set(5)], text)).toEqual([
+      { ...set(5), style: ["explosive"], settings: { notch: 3 } },
+      { ...set(5), style: ["explosive"], settings: { notch: 3 } },
+      set(9),
+      set(5),
+    ]);
+  });
+
   it("keeps settings-only rows when another row is edited", () => {
     const text = withPlannedDraft(withPlannedSettings(null, 0, 2, { notch: 3 }), 0, set(9));
     expect(applyPlannedDrafts([set(5), set(5)], text)).toEqual([

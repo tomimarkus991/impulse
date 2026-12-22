@@ -2,6 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   compareBySettings,
   lastTimeText,
+  lowerIsHarder,
   parseExerciseSettings,
   parseSetSettings,
   serializeSetSettings,
@@ -127,8 +128,13 @@ describe("shiftNumber / validSetting", () => {
   it("steps from empty, and never below 0", () => {
     expect(shiftNumber(notch, undefined, 1)).toBe(1);
     expect(shiftNumber(notch, 8, -1)).toBe(7);
-    expect(shiftNumber(notch, 0, -1)).toBe(0);
+    expect(shiftNumber(notch, 0.5, -1)).toBe(0);
     expect(shiftNumber({ ...notch, step: 0.1 }, 0.2, 1)).toBe(0.3);
+  });
+  it("clears the value with − from 0 or from empty", () => {
+    expect(shiftNumber(notch, 0, -1)).toBeUndefined();
+    expect(shiftNumber(notch, undefined, -1)).toBeUndefined();
+    expect(shiftNumber(notch, 1, -1)).toBe(0);
   });
   it("needs a name, a step above 0, and 2 named options", () => {
     expect(validSetting(notch)).toBe(true);
@@ -136,5 +142,14 @@ describe("shiftNumber / validSetting", () => {
     expect(validSetting({ ...notch, step: 0 })).toBe(false);
     expect(validSetting({ ...feet, options: feet.options.slice(0, 1) })).toBe(false);
     expect(validSetting({ ...feet, options: [...feet.options, { id: "x", name: "" }] } as ExerciseSetting)).toBe(false);
+  });
+});
+
+describe("lowerIsHarder", () => {
+  it("is true only for a lower-is-harder number", () => {
+    expect(lowerIsHarder(cm)).toBe(true);
+    expect(lowerIsHarder(notch)).toBe(false);
+    expect(lowerIsHarder(feet)).toBe(false);
+    expect(lowerIsHarder(undefined)).toBe(false);
   });
 });

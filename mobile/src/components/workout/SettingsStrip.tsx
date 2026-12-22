@@ -25,8 +25,12 @@ type RowProps<S> = { setting: S } & Omit<Props, "settings">;
 const NumberRow = ({ setting, values, onChange, disabled }: RowProps<NumberSetting>) => {
   const v = values[setting.id];
   const set = typeof v === "number";
-  const shift = (dir: 1 | -1) =>
-    onChange({ ...values, [setting.id]: shiftNumber(setting, v, dir) });
+  const shift = (dir: 1 | -1) => {
+    const next = shiftNumber(setting, v, dir);
+    // − from 0 clears it: the key goes and the strip shows "—"
+    const { [setting.id]: _cleared, ...rest } = values;
+    onChange(next === undefined ? rest : { ...values, [setting.id]: next });
+  };
   return (
     <View className="flex-row items-center gap-1.5">
       <View className="flex-1">

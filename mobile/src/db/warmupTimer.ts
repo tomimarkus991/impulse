@@ -1,8 +1,9 @@
-import { and, asc, desc, eq, isNotNull, ne } from "drizzle-orm";
+import { and, asc, desc, eq, ne } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import { markDataChanged } from "../sync/upload";
 import { plannedSettingsAt } from "../workout/plannedDrafts";
-import { parseSetSettings, type SetSettings } from "../workout/settings";
+import { parseSetSettings, startSettings, type SetSettings } from "../workout/settings";
+import { exerciseSettings } from "./exerciseSettings";
 import { toTimedTarget } from "../workout/timedRows";
 import type { StepSide } from "../workout/warmupTimer/queue";
 import { confirmSet, updateSet } from "./workoutSession";
@@ -147,55 +148,75 @@ export const setTimedSeconds = (workoutExerciseId: string, seconds: number) => {
 
 /**
  * The settings a timed set starts with, matching the strip's start when nothing was touched: the
- * row's planned values, else the newest logged work set's of this workout exercise, else the newest
- * work set's of the same exercise in a finished workout.
+ * row's planned values, else startSettings from this workout's finished work sets of the exercise
+ * (every card of it) and last time's, so a list starts at its first option and a removed option
+ * goes back to it. Null for an exercise without settings.
  */
 const startSettingsFor = (workoutExerciseId: string, setNumber: number): SetSettings | null => {
   const we = db
     .select({
       plannedDrafts: workoutExercisesTable.plannedDrafts,
       exerciseId: workoutExercisesTable.exerciseId,
+      workoutId: workoutExercisesTable.workoutId,
+      exercise: { id: exercisesTable.id, settings: exercisesTable.settings },
     })
     .from(workoutExercisesTable)
+    .innerJoin(exercisesTable, eq(exercisesTable.id, workoutExercisesTable.exerciseId))
     .where(eq(workoutExercisesTable.id, workoutExerciseId))
     .all()[0];
   if (!we) return null;
+  const settings = exerciseSettings(we.exercise);
+  if (!settings.length) return null;
   const planned = plannedSettingsAt(we.plannedDrafts, setNumber - 1);
   if (planned) return planned;
-  const logged = db
-    .select({ settings: workoutSetsTable.settings })
-    .from(workoutSetsTable)
-    .where(
-      and(
-        eq(workoutSetsTable.workoutExerciseId, workoutExerciseId),
-        eq(workoutSetsTable.warmup, false),
-        isNotNull(workoutSetsTable.settings)
-      )
-    )
-    .orderBy(desc(workoutSetsTable.position))
-    .limit(1)
-    .all()[0];
-  if (logged) return parseSetSettings(logged.settings);
-  const earlier = db
+  const doneSets = (workoutId: string) =>
+    and(
+      eq(workoutExercisesTable.workoutId, workoutId),
+      eq(workoutExercisesTable.exerciseId, we.exerciseId),
+      eq(workoutSetsTable.warmup, false),
+      eq(workoutSetsTable.skipped, false)
+    );
+  const thisWorkout = db
     .select({ settings: workoutSetsTable.settings })
     .from(workoutSetsTable)
     .innerJoin(
       workoutExercisesTable,
       eq(workoutExercisesTable.id, workoutSetsTable.workoutExerciseId)
     )
+    .where(doneSets(we.workoutId))
+    .orderBy(asc(workoutSetsTable.completedAt))
+    .all();
+  // Last time: the newest finished workout with the exercise, not a result logged on Progress
+  const lastWorkout = db
+    .select({ id: workoutsTable.id })
+    .from(workoutExercisesTable)
     .innerJoin(workoutsTable, eq(workoutsTable.id, workoutExercisesTable.workoutId))
     .where(
       and(
         eq(workoutExercisesTable.exerciseId, we.exerciseId),
         eq(workoutsTable.status, "finished"),
-        eq(workoutSetsTable.warmup, false),
-        isNotNull(workoutSetsTable.settings)
+        ne(workoutsTable.source, "log"),
+        ne(workoutsTable.id, we.workoutId)
       )
     )
-    .orderBy(desc(workoutsTable.startedAt), desc(workoutSetsTable.position))
+    .orderBy(desc(workoutsTable.startedAt))
     .limit(1)
     .all()[0];
-  return earlier ? parseSetSettings(earlier.settings) : null;
+  const lastTime = lastWorkout
+    ? db
+        .select({ settings: workoutSetsTable.settings })
+        .from(workoutSetsTable)
+        .innerJoin(
+          workoutExercisesTable,
+          eq(workoutExercisesTable.id, workoutSetsTable.workoutExerciseId)
+        )
+        .where(doneSets(lastWorkout.id))
+        .orderBy(asc(workoutExercisesTable.position), asc(workoutSetsTable.position))
+        .all()
+    : [];
+  const parsed = (rows: { settings: string | null }[]) =>
+    rows.map(r => parseSetSettings(r.settings));
+  return startSettings(settings, parsed(thisWorkout), parsed(lastTime));
 };
 
 /**

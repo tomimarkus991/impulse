@@ -38,12 +38,14 @@ export const CHANGE_COLOR: Record<ChangeTone, string> = {
  */
 export const changeOf = (
   delta: number | null,
-  unit: string
+  unit: string,
+  /** Show the opposite sign (a lower-is-harder number), keeping the tone */
+  flip = false
 ): { text: string; tone: ChangeTone } | null => {
   if (delta == null) return null;
   const d = Math.round(delta * 10) / 10;
   if (d === 0) return { text: "±0", tone: "same" };
-  return d > 0
-    ? { text: `+${d}${unit}`, tone: "up" }
-    : { text: `−${Math.abs(d)}${unit}`, tone: "down" };
+  const shown = flip ? -d : d;
+  const text = shown > 0 ? `+${shown}${unit}` : `−${Math.abs(shown)}${unit}`;
+  return { text, tone: d > 0 ? "up" : "down" };
 };

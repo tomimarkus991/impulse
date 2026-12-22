@@ -56,12 +56,37 @@ const parsedSettings = (v: unknown): SetSettings | null => {
 /** What a stored entry keeps when another row changes: drafts, styles and settings */
 const kept = (v: unknown) => (isDraft(v) || parsedStyle(v) || parsedSettings(v) ? v : null);
 
-/** The stored text with row `index` set to `draft`; the other rows' entries stay as stored. */
+/** The entry a row past the list gets: the last entry's style and settings, else null */
+const carriedEntry = (list: unknown[]) => {
+  const style = list.map(parsedStyle).at(-1) ?? null;
+  const settings = list.map(parsedSettings).at(-1) ?? null;
+  return style || settings
+    ? { ...(style ? { style } : {}), ...(settings ? { settings } : {}) }
+    : null;
+};
+
+/**
+ * The stored text with row `index` set to `draft`; the other rows' entries stay as stored. Rows
+ * between the list and `index` keep the carried style and settings.
+ */
 export const withPlannedDraft = (text: string | null, index: number, draft: SetDraft) => {
   const list: unknown[] = rawList(text).map(kept);
-  while (list.length < index) list.push(null);
+  const carried = carriedEntry(list);
+  while (list.length < index) list.push(carried);
   list[index] = draft;
   return JSON.stringify(list);
+};
+
+/**
+ * The stored entries of rows `from` to `to` (drafts, styles and settings), for a card that takes
+ * those rows over. Rows past the list get the carried style and settings, so they still carry on.
+ */
+export const plannedEntries = (text: string | null, from: number, to?: number): unknown[] => {
+  const list = rawList(text).map(kept);
+  const out = list.slice(from, to);
+  if (out.length || from < list.length) return out;
+  const carried = carriedEntry(list);
+  return carried ? [carried] : [];
 };
 
 /**
