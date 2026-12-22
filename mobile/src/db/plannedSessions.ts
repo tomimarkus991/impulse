@@ -1,5 +1,5 @@
 import { subDays } from "date-fns";
-import { and, eq, gte, inArray, isNotNull } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, ne } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import type { PlannedSession } from "../workout/progress/plannedVolume";
 import {
@@ -13,8 +13,9 @@ import {
 /**
  * Sets still to come, for the week card's planned tail: routine events from 8 days back on with
  * no workout yet (plannedByPattern picks this week's), each with its routine's sets, and each
- * workout in progress with its planned sets. The window is wide so a cached result stays right
- * when the day changes without a data change.
+ * workout in progress with its planned sets. Warm-up section rows are left out, as the progress
+ * history leaves them out of the done sets (loadProgressSets). The window is wide so a cached
+ * result stays right when the day changes without a data change.
  */
 export const loadPlannedSessions = async (): Promise<PlannedSession[]> => {
   const since = subDays(new Date(), 8).toISOString();
@@ -41,7 +42,12 @@ export const loadPlannedSessions = async (): Promise<PlannedSession[]> => {
           sets: templateItemsTable.sets,
         })
         .from(templateItemsTable)
-        .where(inArray(templateItemsTable.presetId, presetIds))
+        .where(
+          and(
+            inArray(templateItemsTable.presetId, presetIds),
+            ne(templateItemsTable.section, "warmup")
+          )
+        )
         .all()
     : [];
   const out: PlannedSession[] = events.map(e => ({
@@ -68,9 +74,12 @@ export const loadPlannedSessions = async (): Promise<PlannedSession[]> => {
     })
     .from(workoutExercisesTable)
     .where(
-      inArray(
-        workoutExercisesTable.workoutId,
-        active.map(w => w.id)
+      and(
+        inArray(
+          workoutExercisesTable.workoutId,
+          active.map(w => w.id)
+        ),
+        ne(workoutExercisesTable.section, "warmup")
       )
     )
     .all();
