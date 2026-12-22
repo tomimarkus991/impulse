@@ -49,6 +49,7 @@ import {
   eventsTable,
   exercisesTable,
   guardrailActionTable,
+  loadPlanTable,
   painTable,
   presetsTable,
   templateItemsTable,
@@ -317,6 +318,20 @@ export const stepBackTx = (tx: Tx, a: GuardrailAction, workoutId: string) => {
  * The workout's exercises in workout order, last time's set counts for them and `extraIds`, and
  * the workout's preset with the presets each of `extraIds` had working sets in (an add-back's home)
  */
+/**
+ * The exercise ids with an active tendon plan (load_plan not archived), read in the transaction:
+ * an ease back in leaves them out (planFixWrites)
+ */
+const plannedIds = (tx: Tx) =>
+  new Set(
+    tx
+      .select({ exerciseId: loadPlanTable.exerciseId })
+      .from(loadPlanTable)
+      .where(isNull(loadPlanTable.archivedAt))
+      .all()
+      .map(r => r.exerciseId)
+  );
+
 const readPlan = (tx: Tx, workoutId: string, extraIds: string[]) => {
   const rows = inWorkoutOrder(
     tx
@@ -677,7 +692,7 @@ export const applyGuardrailFixes = (tx: Tx, workoutId: string, onlyActionId?: st
     exercises.map(e => e.exerciseId),
     live
   );
-  const writes = planFixWrites(exercises, live, lastSets, now, home, easier);
+  const writes = planFixWrites(exercises, live, lastSets, now, plannedIds(tx), home, easier);
   writeFixes(tx, workoutId, rows, writes, live, now);
 };
 
@@ -699,6 +714,7 @@ export const replanGuardrailFixes = (tx: Tx, workoutId: string, newActionId: str
     newActionId,
     lastSets,
     now,
+    plannedIds(tx),
     easierFor(tx, ids, actions)
   );
   for (const r of resets)
@@ -724,6 +740,7 @@ export const reapplyFixesTx = (tx: Tx, workoutId: string, weIds: string[]) => {
     weIds,
     lastSets,
     new Date(),
+    plannedIds(tx),
     easierFor(
       tx,
       exercises.map(e => e.exerciseId),

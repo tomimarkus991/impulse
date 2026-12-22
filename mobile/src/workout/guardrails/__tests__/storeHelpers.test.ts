@@ -207,7 +207,9 @@ describe("toPainRow", () => {
     const gone = toPainRow(row, ids, { status: "gone", cause: null, goneOn: "2025-12-09" });
     expect([gone.gone, gone.goneOn]).toEqual([true, "2025-12-09"]);
     expect(toPainRow(row, ids, { status: "gone", cause: null, goneOn: null }).goneOn).toBeNull();
-    expect(toPainRow(row, ids, { status: "ongoing", cause: null, goneOn: null }).goneOn).toBeUndefined();
+    expect(
+      toPainRow(row, ids, { status: "ongoing", cause: null, goneOn: null }).goneOn
+    ).toBeUndefined();
   });
 });
 
@@ -349,7 +351,7 @@ describe("replanWorkout", () => {
       }),
       act("new", { fix: { kind: "easeIn", step: 0 } }),
     ];
-    const { resets, writes } = replanWorkout(exercises, actions, "w1", "new", none, NOW);
+    const { resets, writes } = replanWorkout(exercises, actions, "w1", "new", none, NOW, new Set());
     expect(resets).toEqual([
       {
         weId: "a",
@@ -391,7 +393,7 @@ describe("replanWorkout", () => {
       }),
     ];
     const actions = [act("new", { fix: { kind: "easeIn", step: 0 } })];
-    expect(replanWorkout(exercises, actions, "w1", "new", none, NOW).resets).toEqual([]);
+    expect(replanWorkout(exercises, actions, "w1", "new", none, NOW, new Set()).resets).toEqual([]);
   });
 
   it("keeps an ease-in written here at its step, and leaves user-undone and skipped exercises", () => {
@@ -412,7 +414,7 @@ describe("replanWorkout", () => {
       }),
       act("l", { fix: { kind: "lighter" } }),
     ];
-    const { resets, writes } = replanWorkout(exercises, actions, "w1", "l", none, NOW);
+    const { resets, writes } = replanWorkout(exercises, actions, "w1", "l", none, NOW, new Set());
     expect(resets.map(r => r.weId)).toEqual(["a"]);
     // 4 -> 60% 3 -> 70% 2 (at least one set fewer)
     expect(writes.updates.map(u => [u.weId, u.plannedSets, u.guardrail.loadPct])).toEqual([
@@ -454,7 +456,16 @@ describe("replanWorkout with a spot eased back in", () => {
       act("l", { fix: { kind: "lighter" } }),
     ];
     const easier = new Map([["dip", "bench_dip"]]);
-    const { resets, writes } = replanWorkout(exercises, actions, "w1", "l", new Map(), NOW, easier);
+    const { resets, writes } = replanWorkout(
+      exercises,
+      actions,
+      "w1",
+      "l",
+      new Map(),
+      NOW,
+      new Set(),
+      easier
+    );
     expect(resets).toMatchObject([{ weId: "a", plannedSets: 3, exerciseId: "dip" }]);
     expect(writes.swaps).toEqual([{ weId: "a", exerciseId: "bench_dip" }]);
     expect(writes.updates).toMatchObject([

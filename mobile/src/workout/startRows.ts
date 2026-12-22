@@ -1,6 +1,7 @@
 import type { ExerciseKind } from "../db/types";
 import { libraryLoadStep } from "../db/seed/library";
 import { loadStepFor, timeStepFor } from "./loadCard";
+import { replaceLoad } from "./ghostValues";
 import { bumpReason, bumpRows, startingRows } from "./progression";
 import type { BandInfo } from "./progress/types";
 import { bandsFor } from "./setBands";
@@ -64,35 +65,43 @@ export type StartExercise = Omit<StartItem, "kind" | "perSide"> & {
  * An exercise's starting rows and its bump, before any guardrail (spec 2.5): plannedStartRows,
  * then bumpRows against `lastEntry` (the entry `lastWork` came from) and the bump line. Shared by
  * the workout screen, which starts from it, and the finish page, which asks what the next workout
- * would start with. `bands` are the user's bands that aren't archived.
+ * would start with. `bands` are the user's bands that aren't archived. `planLoadKg` is the
+ * exercise's tendon plan load: it replaces every row's kg, even a heavier last time, and the plan
+ * paces the climb, so there is no bump.
  */
 export const startRowsFor = (
   we: StartExercise,
   lastWork: SetDraft[],
   lastEntry: HistoryEntry | null,
-  ctx: { bands: BandInfo[]; bandsById: Map<string, BandInfo> }
+  ctx: { bands: BandInfo[]; bandsById: Map<string, BandInfo>; planLoadKg?: number | null }
 ) => {
   const kind = we.exercise.kind as ExerciseKind;
-  const { rows, last } = plannedStartRows(
+  const { rows: planned, last } = plannedStartRows(
     { ...we, kind, perSide: we.exercise.perSide },
     lastWork,
     ctx.bandsById
   );
+  const planLoadKg = ctx.planLoadKg ?? null;
+  const rows =
+    planLoadKg == null ? planned : planned.map(r => (r ? replaceLoad(r, planLoadKg) : r));
   const loadStepKg = loadStepFor(we.exercise.loadStepKg, libraryLoadStep(we.exerciseId));
   const timeStepSec = timeStepFor(
     we.exercise.timeStepSec,
     rows.find(r => r)?.segments[0]?.seconds ?? we.targetMin
   );
-  const bump = bumpRows({
-    last: lastEntry,
-    rows,
-    kind,
-    targetMin: we.targetMin,
-    loadStepKg,
-    timeStepSec,
-    bands: ctx.bands,
-    timed: we.timed,
-  });
+  const bump =
+    planLoadKg != null
+      ? null
+      : bumpRows({
+          last: lastEntry,
+          rows,
+          kind,
+          targetMin: we.targetMin,
+          loadStepKg,
+          timeStepSec,
+          bands: ctx.bands,
+          timed: we.timed,
+        });
   const reason = bump ? bumpReason(bump.kinds, last, kind, loadStepKg, timeStepSec) : null;
   return { rows, last, bump, reason, loadStepKg, timeStepSec };
 };

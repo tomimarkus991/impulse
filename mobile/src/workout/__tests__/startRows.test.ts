@@ -80,4 +80,19 @@ describe("startRowsFor", () => {
     expect(kgs(out.bump!.rows)).toEqual([82.5, 82.5, 82.5]);
     expect(out.reason).toBe("▲ +2.5 kg — you hit 12, 12, 12 last time");
   });
+
+  it("plans a tendon plan's kg on every row with no bump", () => {
+    const last = [set(12, 10), set(12, 10), set(12, 10)];
+    const out = startRowsFor(we(), last, entry(last), { ...ctx, planLoadKg: 8 });
+    expect(kgs(out.rows)).toEqual([8, 8, 8]);
+    expect(out.rows.map(r => r?.segments[0].reps)).toEqual([12, 12, 12]);
+    expect(out.bump).toBeNull();
+    expect(out.reason).toBeNull();
+  });
+
+  it("keeps the bump when the plan's kg is null", () => {
+    const last = [set(12, 80), set(12, 80), set(12, 80)];
+    const out = startRowsFor(we(), last, entry(last), { ...ctx, planLoadKg: null });
+    expect(out.bump?.kinds).toEqual(["kg"]);
+  });
 });

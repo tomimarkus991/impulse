@@ -69,7 +69,8 @@ const SETS_PCT = { deload: 0.5, lighter: 0.7 } as const;
  * `now` starts a deload's 7 days at its first workout. With `home`, an add-back goes only into a
  * workout of a preset its exercise had working sets in (`presets`, null for no preset); in any
  * other workout it stays queued. `easier` is each exercise's easier step (easierSteps), which an
- * ease back in swaps to on its first step.
+ * ease back in swaps to on its first step. `planned` holds the exercise ids with an active tendon
+ * plan (load_plan): an ease back in leaves them out, as the plan already paces their load.
  *
  * Skips run first, whatever the order of `live`, so a skipped exercise takes no other fix.
  * Warm-up section and skipped exercises are left alone. A cap or skip with no matching exercise,
@@ -80,6 +81,7 @@ export const planFixWrites = (
   live: GuardrailAction[],
   lastSets: Map<string, number>,
   now: Date,
+  planned: Set<string>,
   home?: { presetId: number | null; presets: Map<string, Set<number | null>> },
   easier: Map<string, string> = new Map()
 ): FixWrites => {
@@ -183,8 +185,11 @@ export const planFixWrites = (
         break;
       }
       case "easeSpot": {
-        const hit = kept().filter(e => fix.exerciseIds.includes(e.exerciseId));
-        if (!hit.length) break; // stays queued for a workout with one of its exercises
+        const hit = kept().filter(
+          e => fix.exerciseIds.includes(e.exerciseId) && !planned.has(e.exerciseId)
+        );
+        // Stays queued for a workout with one of its exercises not on a tendon plan
+        if (!hit.length) break;
         for (const e of hit) {
           const cur = Object.assign(touch(e, a.id), { noBump: true, easeStep: fix.step });
           const step = fix.step <= 1 ? easier.get(e.exerciseId) : undefined;

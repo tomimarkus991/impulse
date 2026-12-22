@@ -105,6 +105,7 @@ import {
   undoGuardrailOnWorkout,
 } from "../../src/db/guardrailUndo";
 import { useGuardrails } from "../../src/hooks/useGuardrails";
+import { useLoadPlans } from "../../src/hooks/useLoadPlans";
 import { parseWeGuardrail } from "../../src/workout/guardrails/actionJson";
 import { guardrailRows } from "../../src/workout/guardrails/applyFix";
 import type { Watched } from "../../src/workout/guardrails/index";
@@ -359,6 +360,8 @@ const Loaded = ({
   const editable = workout.status !== "cancelled";
   const isActive = workout.status === "active";
   const paused = isActive && isPaused(workout);
+  // Active tendon plans: their exercises plan at the plan's kg with no bump or step suggestion
+  const { plans } = useLoadPlans();
 
   const [lastByWe, setLastByWe] = useState<Map<string, SetDraft[]>>(new Map());
   // The entry ghosts come from, for the progression bump's trigger (targets and every set)
@@ -691,7 +694,11 @@ const Loaded = ({
     [detail.exercises, lastByWe]
   );
 
-  /** Each exercise's rows before and after the bump; the bump is null when it doesn't apply */
+  /**
+   * Each exercise's rows before and after the bump; the bump is null when it doesn't apply. While
+   * the workout is on, a tendon plan's exercise plans at the plan's kg with no bump; a finished
+   * workout shows what it logged.
+   */
   const startByWe = useMemo(
     () =>
       new Map(
@@ -700,7 +707,11 @@ const Loaded = ({
             we,
             lastByWe.get(we.id) ?? [],
             lastEntryByWe.get(we.id) ?? null,
-            { bands: bandInfos, bandsById: bandInfoById }
+            {
+              bands: bandInfos,
+              bandsById: bandInfoById,
+              planLoadKg: isActive ? plans.get(we.exerciseId)?.loadKg : null,
+            }
           );
           // A guardrail fix has the last word: its load % on the rows, and no bump (spec 2.2)
           const g = parseWeGuardrail(we.guardrail);
@@ -726,7 +737,7 @@ const Loaded = ({
           ] as const;
         })
       ),
-    [detail.exercises, lastByWe, lastEntryByWe, bandInfos, bandInfoById]
+    [detail.exercises, lastByWe, lastEntryByWe, bandInfos, bandInfoById, isActive, plans]
   );
   /** Each exercise's bump while it applies: not undone, and only while the workout is on */
   const activeBumpByWe = useMemo(
@@ -745,14 +756,15 @@ const Loaded = ({
   );
   /**
    * The progression suggestion per card (spec 22): while the workout is on and before its first
-   * work set; a timed row (the warm-up timer's seconds) never gets one
+   * work set; a timed row (the warm-up timer's seconds) never gets one, nor an exercise on a
+   * tendon plan (the plan paces it)
    */
   const suggestionByWe = useMemo(
     () =>
       new Map(
         detail.exercises.flatMap(we => {
           if (!isActive || we.timed || we.sets.some(s => !s.warmup)) return [];
-          if (!seenByWe.has(we.id)) return [];
+          if (!seenByWe.has(we.id) || plans.has(we.exerciseId)) return [];
           const suggestion = stepSuggestion({
             exercise: we.exercise,
             all: exercises,
@@ -770,7 +782,16 @@ const Loaded = ({
           return suggestion ? [[we.id, suggestion] as const] : [];
         })
       ),
-    [detail.exercises, exercises, historyByEx, seenByWe, startByWe, isActive, workout.presetId]
+    [
+      detail.exercises,
+      exercises,
+      historyByEx,
+      seenByWe,
+      startByWe,
+      isActive,
+      workout.presetId,
+      plans,
+    ]
   );
   const stepByWe = useMemo(
     () =>

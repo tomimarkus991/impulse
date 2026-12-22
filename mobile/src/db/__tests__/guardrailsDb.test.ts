@@ -12,11 +12,16 @@ import { lockRowsTx, skipSpotWarmup } from "../spotLock";
 import { spotLocks } from "../../workout/guardrails/spotLock";
 import { spotWarmupFor } from "../../workout/spotWarmups";
 import { deleteWorkout } from "../workouts";
+import { startWorkout } from "../workoutSession";
+import { guardrailRows } from "../../workout/guardrails/applyFix";
 import {
   bodyLogTable,
   exercisesTable,
   guardrailActionTable,
+  loadPlanTable,
   painTable,
+  presetsTable,
+  templateItemsTable,
   workoutExercisesTable,
   workoutSetsTable,
   workoutsTable,
@@ -129,6 +134,9 @@ beforeEach(() => {
     guardrailActionTable,
     painTable,
     bodyLogTable,
+    loadPlanTable,
+    presetsTable,
+    templateItemsTable,
   ])
     db.delete(t).run();
   for (const id of ["warm", "squat", "lunge", "dip", "pistol"]) exercise(id);
@@ -408,6 +416,73 @@ describe("easing a spot back in", () => {
     expect(row("we2")).toMatchObject({ exerciseId: "lunge", plannedSets: 4 });
     expect(guard("we2")).toMatchObject({ easeStep: 1, loadPct: 0.6, noBump: true });
     expect(act("s")).toMatchObject({ appliedWorkoutId: W, fix: ease(2) });
+  });
+
+  it("leaves an exercise with a tendon plan at full load when a workout starts", () => {
+    db.insert(presetsTable).values({ id: PRESET, title: "Legs", color: "#fff" }).run();
+    db.insert(templateItemsTable)
+      .values(
+        ["squat", "lunge"].map((exerciseId, position) => ({
+          id: `t-${exerciseId}`,
+          presetId: PRESET,
+          exerciseId,
+          position,
+          sets: 3,
+          loadKg: 20,
+        }))
+      )
+      .run();
+    db.insert(loadPlanTable)
+      .values({
+        id: "plan",
+        exerciseId: "lunge",
+        loadKg: 20,
+        targetKg: 24,
+        stepKg: 1,
+        weeksPerStep: 4,
+        loadSince: "2026-12-01",
+        createdAt: "2026-12-01T00:00:00.000Z",
+      })
+      .run();
+    action("s", ease(2));
+    const id = startWorkout({ eventId: null, presetId: PRESET });
+    const started = db
+      .select()
+      .from(workoutExercisesTable)
+      .where(eq(workoutExercisesTable.workoutId, id))
+      .all();
+    const of = (exerciseId: string) => started.find(r => r.exerciseId === exerciseId)!;
+    expect(parseWeGuardrail(of("squat").guardrail)).toMatchObject({ easeStep: 2, loadPct: 0.8 });
+    expect(of("lunge").guardrail).toBeNull();
+    const rows = [
+      {
+        warmup: false,
+        segments: [{ kind: "full", side: "both", reps: 8, seconds: null, loadKg: 20, bands: [] }],
+      },
+    ] as Parameters<typeof guardrailRows>[0];
+    expect(guardrailRows(rows, parseWeGuardrail(of("lunge").guardrail), 2.5, new Map())).toBe(rows);
+    expect(act("s")).toMatchObject({ appliedWorkoutId: id, fix: ease(3) });
+  });
+
+  it("stays queued when every exercise it names has a tendon plan", () => {
+    for (const exerciseId of ["squat", "lunge"])
+      db.insert(loadPlanTable)
+        .values({
+          id: `plan-${exerciseId}`,
+          exerciseId,
+          loadKg: 20,
+          targetKg: 24,
+          stepKg: 1,
+          weeksPerStep: 4,
+          loadSince: "2026-12-01",
+          createdAt: "2026-12-01T00:00:00.000Z",
+        })
+        .run();
+    action("s", ease(1));
+    apply();
+    expect(row("we1")).toMatchObject({ exerciseId: "squat", guardrail: null });
+    expect(row("we2").guardrail).toBeNull();
+    expect(act("s")).toMatchObject({ appliedWorkoutId: null, fix: ease(1) });
   });
 
   it("keeps the exercise at 80% on step 2", () => {

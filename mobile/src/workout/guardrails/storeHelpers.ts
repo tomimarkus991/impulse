@@ -194,7 +194,8 @@ const asWritten = (a: GuardrailAction): GuardrailAction => {
  * one (`writes`), so only the old ease-in's part goes. An ease-in written here replays its own
  * step. Exercises the user undid stay as they are; skips and add-backs are not run again, so an
  * exercise the user removed or unskipped stays that way. An easier step goes back to the
- * exercise it stood in for (`exerciseId`) and is swapped again from `easier`.
+ * exercise it stood in for (`exerciseId`) and is swapped again from `easier`. `planned` holds the
+ * exercise ids with an active tendon plan, which an ease back in leaves out (planFixWrites).
  */
 export const replanWorkout = (
   exercises: PlanExercise[],
@@ -203,6 +204,7 @@ export const replanWorkout = (
   newActionId: string,
   lastSets: Map<string, number>,
   now: Date,
+  planned: Set<string>,
   easier: Map<string, string> = new Map()
 ): {
   resets: { weId: string; plannedSets: number; guardrail: WeGuardrail; exerciseId?: string }[];
@@ -242,7 +244,7 @@ export const replanWorkout = (
     // Written here already moved its step on; replay the step this workout got
     return [asWritten(a)];
   });
-  return { resets, writes: planFixWrites(plan, redo, lastSets, now, undefined, easier) };
+  return { resets, writes: planFixWrites(plan, redo, lastSets, now, planned, undefined, easier) };
 };
 
 /**
@@ -274,7 +276,8 @@ const PER_EXERCISE = new Set(["deload", "lighter", "easeIn", "easeSpot"]);
  * set-count fixes written here back, so undoing a lighter day keeps the ease-in. A cap isn't run
  * again: it shares its sets across the pattern's exercises. An ease-in replays the step this
  * workout got, an ease back in too, swapping to the easier step again (`swaps`, from `easier`).
- * Only `updates` and `swaps` are meant to be written: the actions already moved on.
+ * Only `updates` and `swaps` are meant to be written: the actions already moved on. `planned` holds
+ * the exercise ids with an active tendon plan, which an ease back in leaves out (planFixWrites).
  */
 export const reapplyAfterUndo = (
   exercises: PlanExercise[],
@@ -283,6 +286,7 @@ export const reapplyAfterUndo = (
   weIds: string[],
   lastSets: Map<string, number>,
   now: Date,
+  planned: Set<string>,
   easier: Map<string, string> = new Map()
 ) => {
   const redo = actions.flatMap((a): GuardrailAction[] => {
@@ -293,6 +297,6 @@ export const reapplyAfterUndo = (
   const ids = new Set(weIds);
   const plan = exercises.filter(e => ids.has(e.id));
   if (!redo.length || !plan.length) return { updates: [], swaps: [] };
-  const { updates, swaps } = planFixWrites(plan, redo, lastSets, now, undefined, easier);
+  const { updates, swaps } = planFixWrites(plan, redo, lastSets, now, planned, undefined, easier);
   return { updates, swaps };
 };
