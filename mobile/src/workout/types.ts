@@ -1,5 +1,6 @@
 import type { PainEntry } from "./pain";
 import type { StyleTag } from "./setTags";
+import type { SetSettings } from "./settings";
 import type { BandUse, ExerciseKind, LoadStyle, SegmentKind, Side } from "../db/types";
 
 /** A segment as edited/shown, before it has ids. */
@@ -31,6 +32,8 @@ export type SetDraft = {
   pending?: { tags: string; note: string; pain?: PainEntry[] };
   /** A warm-up done as an easier ladder step: that exercise's id (see workout/warmup.ts) */
   asExerciseId?: string;
+  /** The exercise's settings for this set (workout/settings.ts); absent when it has none */
+  settings?: SetSettings;
 };
 
 /** One past workout_exercise of an exercise, with its confirmed sets in position order. */

@@ -11,7 +11,13 @@ import { DEFAULT_REST_SEC } from "../workout/restInput";
 import { closedPauseMs, resumeChanges } from "../workout/pause";
 import { readinessByEvent } from "../workout/readiness";
 import { rpeByEvent } from "../workout/rpe";
-import { parsePlannedDrafts, plannedStylesText, withPlannedDraft } from "../workout/plannedDrafts";
+import {
+  parsePlannedDrafts,
+  plannedStylesText,
+  withPlannedDraft,
+  withPlannedSettings,
+} from "../workout/plannedDrafts";
+import { parseSetSettings, serializeSetSettings, type SetSettings } from "../workout/settings";
 import { setBandsText } from "../workout/setBands";
 import { planFromTemplate } from "../workout/planWorkout";
 import { splitForStep } from "../workout/changeStep";
@@ -91,6 +97,7 @@ export type SessionDetail = { workout: SelectWorkout; exercises: SessionExercise
 
 const toDraft = (s: LoggedSet): SetDraft => ({
   warmup: s.warmup,
+  ...(parseSetSettings(s.settings) ? { settings: parseSetSettings(s.settings)! } : {}),
   segments: s.segments.map(g => ({
     kind: g.kind as SetDraft["segments"][number]["kind"],
     side: g.side as SetDraft["segments"][number]["side"],
@@ -519,6 +526,7 @@ export const confirmSet = (
         note: draft.pending?.note.trim() || null,
         restSec,
         exerciseId: draft.asExerciseId ?? null,
+        settings: serializeSetSettings(draft.settings),
       })
       .run();
     insertSegments(tx, setId, draft, loadStyle, bodyweightKg);
@@ -596,7 +604,12 @@ export const updateSet = (
         )
       );
     tx.update(workoutSetsTable)
-      .set({ warmup: draft.warmup, ...(tags ? { tags } : {}) })
+      .set({
+        warmup: draft.warmup,
+        ...(tags ? { tags } : {}),
+        // No settings on the draft (the section Play timer's) leaves the stored values alone
+        ...(draft.settings !== undefined ? { settings: serializeSetSettings(draft.settings) } : {}),
+      })
       .where(eq(workoutSetsTable.id, setId))
       .run();
     tx.delete(workoutSetSegmentsTable).where(eq(workoutSetSegmentsTable.workoutSetId, setId)).run();
@@ -1179,6 +1192,31 @@ export const restoreSessionPlannedRows = (weId: string, plannedDrafts: string | 
     .set({ plannedDrafts })
     .where(eq(workoutExercisesTable.id, weId))
     .run();
+  markDataChanged();
+};
+
+/**
+ * The settings strip (spec 26): rows `from` (the first not ticked) to `count - 1` take `settings`,
+ * and rows added later carry them on.
+ */
+export const setSessionPlannedSettings = (
+  weId: string,
+  from: number,
+  count: number,
+  settings: SetSettings
+) => {
+  db.transaction(tx => {
+    const was =
+      tx
+        .select({ plannedDrafts: workoutExercisesTable.plannedDrafts })
+        .from(workoutExercisesTable)
+        .where(eq(workoutExercisesTable.id, weId))
+        .get()?.plannedDrafts ?? null;
+    tx.update(workoutExercisesTable)
+      .set({ plannedDrafts: withPlannedSettings(was, from, count, settings) })
+      .where(eq(workoutExercisesTable.id, weId))
+      .run();
+  });
   markDataChanged();
 };
 

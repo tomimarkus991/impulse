@@ -1,6 +1,8 @@
-import { and, asc, eq, ne } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, ne } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import { markDataChanged } from "../sync/upload";
+import { plannedSettingsAt } from "../workout/plannedDrafts";
+import { parseSetSettings, type SetSettings } from "../workout/settings";
 import { toTimedTarget } from "../workout/timedRows";
 import type { StepSide } from "../workout/warmupTimer/queue";
 import { confirmSet, updateSet } from "./workoutSession";
@@ -144,6 +146,59 @@ export const setTimedSeconds = (workoutExerciseId: string, seconds: number) => {
 };
 
 /**
+ * The settings a timed set starts with, matching the strip's start when nothing was touched: the
+ * row's planned values, else the newest logged work set's of this workout exercise, else the newest
+ * work set's of the same exercise in a finished workout.
+ */
+const startSettingsFor = (workoutExerciseId: string, setNumber: number): SetSettings | null => {
+  const we = db
+    .select({
+      plannedDrafts: workoutExercisesTable.plannedDrafts,
+      exerciseId: workoutExercisesTable.exerciseId,
+    })
+    .from(workoutExercisesTable)
+    .where(eq(workoutExercisesTable.id, workoutExerciseId))
+    .all()[0];
+  if (!we) return null;
+  const planned = plannedSettingsAt(we.plannedDrafts, setNumber - 1);
+  if (planned) return planned;
+  const logged = db
+    .select({ settings: workoutSetsTable.settings })
+    .from(workoutSetsTable)
+    .where(
+      and(
+        eq(workoutSetsTable.workoutExerciseId, workoutExerciseId),
+        eq(workoutSetsTable.warmup, false),
+        isNotNull(workoutSetsTable.settings)
+      )
+    )
+    .orderBy(desc(workoutSetsTable.position))
+    .limit(1)
+    .all()[0];
+  if (logged) return parseSetSettings(logged.settings);
+  const earlier = db
+    .select({ settings: workoutSetsTable.settings })
+    .from(workoutSetsTable)
+    .innerJoin(
+      workoutExercisesTable,
+      eq(workoutExercisesTable.id, workoutSetsTable.workoutExerciseId)
+    )
+    .innerJoin(workoutsTable, eq(workoutsTable.id, workoutExercisesTable.workoutId))
+    .where(
+      and(
+        eq(workoutExercisesTable.exerciseId, we.exerciseId),
+        eq(workoutsTable.status, "finished"),
+        eq(workoutSetsTable.warmup, false),
+        isNotNull(workoutSetsTable.settings)
+      )
+    )
+    .orderBy(desc(workoutsTable.startedAt), desc(workoutSetsTable.position))
+    .limit(1)
+    .all()[0];
+  return earlier ? parseSetSettings(earlier.settings) : null;
+};
+
+/**
  * A set the timer finished: seconds only, one segment per side. `setNumber` is the card's row: a
  * row already logged or skipped (a step played again with ⏮) has its set replaced, never doubled.
  */
@@ -166,7 +221,7 @@ export const logTimedSet = (
     })),
   };
   const existing = db
-    .select({ id: workoutSetsTable.id })
+    .select({ id: workoutSetsTable.id, settings: workoutSetsTable.settings })
     .from(workoutSetsTable)
     .where(
       and(
@@ -176,11 +231,14 @@ export const logTimedSet = (
     )
     .orderBy(asc(workoutSetsTable.position))
     .all()[setNumber - 1];
-  if (!existing) return confirmSet(workoutExerciseId, draft, loadStyle, bodyweightKg);
+  // A row played again keeps the values it was logged with
+  const settings = existing?.settings ? null : startSettingsFor(workoutExerciseId, setNumber);
+  const withSettings = settings ? { ...draft, settings } : draft;
+  if (!existing) return confirmSet(workoutExerciseId, withSettings, loadStyle, bodyweightKg);
   db.update(workoutSetsTable)
     .set({ skipped: false, completedAt: new Date().toISOString() })
     .where(eq(workoutSetsTable.id, existing.id))
     .run();
-  updateSet(existing.id, draft, loadStyle, bodyweightKg);
+  updateSet(existing.id, withSettings, loadStyle, bodyweightKg);
   return existing.id;
 };

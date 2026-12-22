@@ -258,6 +258,17 @@ describe("the warm-up timer's writes", () => {
     ]);
   });
 
+  it("logTimedSet saves the row's planned settings with the set", () => {
+    seed();
+    db.update(workoutExercisesTable)
+      .set({ plannedDrafts: JSON.stringify([{ settings: { feet: "chair" } }]) })
+      .where(eq(workoutExercisesTable.id, "we-fysio"))
+      .run();
+    const id = logTimedSet("we-fysio", 1, [{ side: "both", seconds: 58 }], "bodyweight", 80);
+    const row = db.select().from(workoutSetsTable).where(eq(workoutSetsTable.id, id)).all()[0];
+    expect(row.settings).toBe('{"feet":"chair"}');
+  });
+
   it("a replayed step replaces its set's log, a skipped one too, never a second set", async () => {
     seed();
     logTimedSet("we-fysio", 1, [{ side: "both", seconds: 60 }], "bodyweight", 80);
