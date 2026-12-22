@@ -84,7 +84,7 @@ export const RecordCards = ({
                   fontFamily="Rubik-SemiBold"
                   numberOfLines={1}
                 >
-                  {eventValue(e, bandNames)}
+                  {eventValue(e, bandNames, exercises.get(e.exerciseId)!.settings ?? [])}
                 </P>
                 {estimates.has(e.exerciseId) && (
                   <View

@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, View } from "react-native";
 import { eventDetail, eventValue } from "../../workout/progress/format";
 import type { ProgressEvent } from "../../workout/progress/records";
+import type { ExerciseSetting } from "../../workout/settings";
 import { P } from "../P";
 import { Chevron } from "./parts";
 
@@ -9,12 +10,15 @@ import { Chevron } from "./parts";
 export const LatestRow = ({
   event: e,
   name,
+  settings,
   bandNames,
   now,
   onOpen,
 }: {
   event: ProgressEvent;
   name: string;
+  /** The exercise's settings, for a setting PR's text */
+  settings: ExerciseSetting[];
   bandNames: Map<string, string>;
   now: Date;
   onOpen: (exerciseId: string) => void;
@@ -35,7 +39,7 @@ export const LatestRow = ({
       <View className="flex-1">
         <View className="flex-row flex-wrap items-center gap-1.5">
           <P className="text-[15px] shrink" fontFamily="Rubik-Medium">
-            {name} · {eventValue(e, bandNames)}
+            {name} · {eventValue(e, bandNames, settings)}
           </P>
           <View className="border rounded-md px-1.5" style={{ borderColor: colour }}>
             {/* Colour in style: a colour class loses to P's own text colour */}

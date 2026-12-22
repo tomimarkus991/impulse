@@ -12,6 +12,7 @@ import type { ProgressSet } from "../workout/progress/types";
 import { TIMER_CREDITS, type TimerCredit } from "../workout/progress/timerCredits";
 import type { Outcome } from "../workout/progress/chart";
 import type { WorkoutSource } from "../workout/source";
+import { parseSetSettings } from "../workout/settings";
 
 /**
  * Every working set (not a warm-up set, not in a routine's Warm-up section, not skipped) of every
@@ -36,6 +37,7 @@ export const loadProgressSets = async (): Promise<ProgressSet[]> => {
       rpe: workoutsTable.rpe,
       tags: workoutSetsTable.tags,
       restSec: workoutSetsTable.restSec,
+      settings: workoutSetsTable.settings,
       kind: workoutSetSegmentsTable.kind,
       side: workoutSetSegmentsTable.side,
       reps: workoutSetSegmentsTable.reps,
@@ -82,6 +84,7 @@ export const loadProgressSets = async (): Promise<ProgressSet[]> => {
       restSec: r.restSec,
       readiness: r.readiness,
       rpe: r.rpe,
+      settings: parseSetSettings(r.settings),
       segments: [],
     };
     set.segments.push({

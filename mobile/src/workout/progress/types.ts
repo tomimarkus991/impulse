@@ -1,6 +1,7 @@
 import type { ExerciseKind, LoadStyle, Section } from "../../db/types";
 import type { WorkoutSource } from "../source";
 import type { SegmentDraft } from "../types";
+import type { ExerciseSetting, SetSettings } from "../settings";
 
 /** One working set (not a warm-up, not skipped) of a finished workout, oldest first. */
 export type ProgressSet = {
@@ -24,6 +25,8 @@ export type ProgressSet = {
   restSec?: number | null;
   readiness?: number | null;
   rpe?: number | null;
+  /** The set's settings values (spec 26); absent for sets without */
+  settings?: SetSettings | null;
 };
 
 export type ProgressExercise = {
@@ -38,6 +41,8 @@ export type ProgressExercise = {
   /** For the ladder card (workout/progressions): its own steps toward harder exercises */
   progressions?: string | null;
   archived?: boolean;
+  /** Its settings, own or the library's (db/exerciseSettings); empty or absent for most */
+  settings?: ExerciseSetting[];
 };
 
 /** The band fields assistance needs. */

@@ -101,7 +101,7 @@ export const ExerciseList = ({
                 {exercise.name}
               </P>
               <P className="text-[13px] text-[#8e8e93] mt-0.5" numberOfLines={1}>
-                {kind ? `Best ${bestText(kind, b, bandNames)} · ${last}` : last}
+                {kind ? `Best ${bestText(kind, b, bandNames, exercise.settings ?? [])} · ${last}` : last}
               </P>
             </View>
             {recentPr && (

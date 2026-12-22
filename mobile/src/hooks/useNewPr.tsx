@@ -9,7 +9,12 @@ import React, {
   useState,
 } from "react";
 import { AppState } from "react-native";
-import { cachedEquipment, cachedFirstWorkoutAt, cachedProgressSets } from "../db/historyCache";
+import {
+  cachedEquipment,
+  cachedExercises,
+  cachedFirstWorkoutAt,
+  cachedProgressSets,
+} from "../db/historyCache";
 import {
   getPrCardDismissed,
   getPrSeenAt,
@@ -21,7 +26,12 @@ import { newPrState, type NewPrCardData } from "../workout/progress/newPr";
 import { sharedRecords } from "../workout/progress/records";
 import type { BandInfo, ProgressSet } from "../workout/progress/types";
 
-type Raw = { sets: ProgressSet[]; equipment: readonly BandInfo[]; firstWorkoutAt: string | null };
+type Raw = {
+  sets: ProgressSet[];
+  equipment: readonly BandInfo[];
+  firstWorkoutAt: string | null;
+  exercises: Awaited<ReturnType<typeof cachedExercises>>;
+};
 
 export type NewPr = {
   dot: boolean;
@@ -44,15 +54,21 @@ export const useNewPr = (): NewPr => {
   // What the last load got back: the same cached results mean nothing changed (as in useProgress)
   const last = useRef<unknown[]>([]);
   const load = useCallback(() => {
-    Promise.all([cachedProgressSets(), cachedEquipment(), cachedFirstWorkoutAt()] as const)
+    Promise.all([
+      cachedProgressSets(),
+      cachedEquipment(),
+      cachedFirstWorkoutAt(),
+      cachedExercises(),
+    ] as const)
       .then(loaded => {
         if (loaded.every((v, i) => v === last.current[i])) return;
         last.current = [...loaded];
-        const [sets, equipment, firstWorkoutAt] = loaded;
+        const [sets, equipment, firstWorkoutAt, exercises] = loaded;
         setRaw({
           sets,
           equipment,
           firstWorkoutAt,
+          exercises,
         });
       })
       .catch(() => {});
@@ -76,7 +92,7 @@ export const useNewPr = (): NewPr => {
   const history = useMemo(
     () =>
       raw && {
-        events: sharedRecords(raw.sets, raw.equipment, raw.firstWorkoutAt).events,
+        events: sharedRecords(raw.sets, raw.equipment, raw.firstWorkoutAt, raw.exercises).events,
         main: mainLifts(raw.sets),
       },
     [raw]

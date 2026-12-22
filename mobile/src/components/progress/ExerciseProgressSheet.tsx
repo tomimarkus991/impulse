@@ -30,7 +30,7 @@ import { WeeklyBars } from "./WeeklyBars";
 const GREY = "#a1a1a6";
 
 /** The best line reads counts first ("12 reps · +2.5 kg × 8"), as the question is "how many" */
-const BEST_ORDER: PrKind[] = ["reps", "hold", "load", "band"];
+const BEST_ORDER: PrKind[] = ["setting", "reps", "hold", "load", "band"];
 
 /** The unit after a session's change; counts read bare ("+2"), as the metric chip names them */
 const CHANGE_UNIT: Record<Metric, string> = {
@@ -121,7 +121,7 @@ export const ExerciseProgressSheet = ({
 
     const best = data.best.get(exerciseId);
     const bestLine = best
-      ? BEST_ORDER.map(k => bestText(k, best, data.bandNames))
+      ? BEST_ORDER.map(k => bestText(k, best, data.bandNames, exercise.settings ?? []))
           .filter(t => t !== "—")
           .join(" · ")
       : "";

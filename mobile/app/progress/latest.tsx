@@ -45,6 +45,7 @@ export default function LatestScreen() {
             <LatestRow
               event={item}
               name={data!.exercises.get(item.exerciseId)!.name}
+              settings={data!.exercises.get(item.exerciseId)!.settings ?? []}
               bandNames={data!.bandNames}
               now={now}
               onOpen={open}

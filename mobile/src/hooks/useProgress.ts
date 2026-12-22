@@ -12,6 +12,7 @@ import {
   cachedPlannedSessions,
   cachedWorkoutDays,
 } from "../db/historyCache";
+import { exerciseSettings } from "../db/exerciseSettings";
 import type { ExerciseKind, LoadStyle } from "../db/types";
 import type { Outcome } from "../workout/progress/chart";
 import { sharedRecords } from "../workout/progress/records";
@@ -30,6 +31,8 @@ type Raw = {
   /** Timer runs that count toward the weekly volume without sets */
   credits: TimerCredit[];
   exercises: Map<string, ProgressExercise>;
+  /** The exercise rows as loaded, for the records shared with the tab bar's New PR state */
+  exerciseRows: Awaited<ReturnType<typeof cachedExercises>>;
   bands: Map<string, BandInfo>;
   illness: Outcome[];
   /** yyyy-MM-dd days on a trip or busy, which pause the streak */
@@ -90,6 +93,7 @@ export const useProgress = () => {
           loadedSets: sets,
           equipment,
           credits,
+          exerciseRows: exercises,
           exercises: new Map(
             exercises.map(e => [
               e.id,
@@ -103,6 +107,7 @@ export const useProgress = () => {
                 image: e.image,
                 progressions: e.progressions,
                 archived: e.archived,
+                settings: exerciseSettings(e),
               },
             ])
           ),
@@ -128,7 +133,12 @@ export const useProgress = () => {
 
   const computed = useMemo(() => {
     if (!raw) return null;
-    const { events, best } = sharedRecords(raw.loadedSets, raw.equipment, raw.firstWorkoutAt);
+    const { events, best } = sharedRecords(
+      raw.loadedSets,
+      raw.equipment,
+      raw.firstWorkoutAt,
+      raw.exerciseRows
+    );
     const volume = weeklyVolume(raw.sets, raw.exercises, new Date(), raw.credits);
     const bandNames = new Map([...raw.bands.values()].map(b => [b.id, b.name]));
     // Each exercise's best estimated 1RM, for the record cards' tag

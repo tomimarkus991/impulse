@@ -184,5 +184,50 @@ describe("sharedRecords", () => {
     const more = [...sets, set("2025-12-03", [{ reps: 5, loadKg: 12 }])];
     expect(sharedRecords(more, equipment, null)).not.toBe(a);
     expect(sharedRecords(more, equipment, "2025-12-01")).toEqual(records(more, new Map(), "2025-12-01"));
+    // The exercises are part of the cache key: a new array recomputes
+    const exercises = [{ id: "pull", settings: null }];
+    expect(sharedRecords(more, equipment, null, exercises)).not.toBe(sharedRecords(more, equipment, null));
+  });
+});
+
+describe("records with settings", () => {
+  const notch = { id: "notch", name: "Notch", type: "number" as const, unit: "notch", step: 1, harder: "higher" as const };
+  const settingsOf = new Map([["pull", [notch]]]);
+  const at = (day: string, n: number | null, reps: number) =>
+    set(day, [{ reps }], n == null ? {} : { settings: { notch: n } });
+
+  it("gives a setting PR for a harder notch or more reps at the same notch, never reps PRs", () => {
+    const sets = [
+      at("2025-12-01", 7, 5),
+      at("2025-12-03", 7, 8),
+      at("2025-12-05", 6, 12),
+      at("2025-12-07", 8, 3),
+    ];
+    const { events, best } = records(sets, bands, null, settingsOf);
+    expect(events.filter(e => e.type === "pr").map(e => [e.startedAt.slice(0, 10), e.kind])).toEqual([
+      ["2025-12-07", "setting"],
+      ["2025-12-03", "setting"],
+    ]);
+    const b = best.get("pull")!;
+    expect(b.setting).toEqual({ values: { notch: 8 }, reps: 3, seconds: null, at: "2025-12-07T08:00:00.000Z" });
+    expect(b.reps).toBeUndefined();
+    expect(b.hold).toBeUndefined();
+  });
+
+  it("gives no PR for the first set with values after sets without, and no best before it", () => {
+    const before = records([at("2025-12-01", null, 5)], bands, null, settingsOf);
+    expect(before.best.get("pull")!.setting).toBeUndefined();
+    const { events, best } = records([at("2025-12-01", null, 5), at("2025-12-03", 2, 5)], bands, null, settingsOf);
+    expect(events.filter(e => e.type === "pr")).toEqual([]);
+    expect(best.get("pull")!.setting?.values).toEqual({ notch: 2 });
+  });
+
+  it("still gives load PRs", () => {
+    const sets = [
+      set("2025-12-01", [{ reps: 5, loadKg: 5 }], { settings: { notch: 7 } }),
+      set("2025-12-03", [{ reps: 5, loadKg: 10 }], { settings: { notch: 7 } }),
+    ];
+    const pr = records(sets, bands, null, settingsOf).events.find(e => e.type === "pr")!;
+    expect(pr.kinds).toEqual(["load"]);
   });
 });

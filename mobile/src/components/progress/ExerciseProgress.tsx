@@ -66,6 +66,7 @@ const WEEK_MS = 7 * 86_400_000;
 /** When a best was set; a "no band" best counts from when it began. */
 const bestAt = (kind: PrKind, b: Best) => {
   if (kind === "load") return b.load?.at;
+  if (kind === "setting") return b.setting?.at;
   if (kind === "reps") return b.reps?.at;
   if (kind === "hold") return b.hold?.at;
   return b.band && ("none" in b.band ? b.band.since : b.band.at);
@@ -322,7 +323,7 @@ export const ExerciseProgress = ({
               <Card
                 key={k}
                 label={PR_LABEL[k]}
-                value={bestText(k, best, data.bandNames)}
+                value={bestText(k, best, data.bandNames, exercise.settings ?? [])}
                 sub={
                   best.band && k === "band" && "none" in best.band
                     ? `since ${when(best.band.since, now)}`

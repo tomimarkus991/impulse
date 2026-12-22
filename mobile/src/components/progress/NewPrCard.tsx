@@ -3,6 +3,7 @@ import React from "react";
 import { Pressable, View } from "react-native";
 import { bestText, eventValue, when } from "../../workout/progress/format";
 import type { ProgressEvent } from "../../workout/progress/records";
+import type { ExerciseSetting } from "../../workout/settings";
 import type { ProgressExercise } from "../../workout/progress/types";
 import { P } from "../P";
 import { Icon } from "../ui/Icon";
@@ -11,11 +12,16 @@ const YELLOW = "#FFD60A";
 const MAX = 3;
 
 /** "was +22.5 kg · 3 weeks ago" from the event's previous best (spec 2.4) */
-const wasText = (e: ProgressEvent, names: Map<string, string>, now: Date) => {
+const wasText = (
+  e: ProgressEvent,
+  names: Map<string, string>,
+  settings: ExerciseSetting[],
+  now: Date
+) => {
   if (!e.prev) return null;
   // NO BAND: "was Red + Green" — the date of the old band says little
-  if (e.type === "no_band") return `was ${bestText("band", e.prev.best, names)}`;
-  return `was ${bestText(e.kind!, e.prev.best, names)} · ${when(e.prev.at, now)}`;
+  if (e.type === "no_band") return `was ${bestText("band", e.prev.best, names, settings)}`;
+  return `was ${bestText(e.kind!, e.prev.best, names, settings)} · ${when(e.prev.at, now)}`;
 };
 
 /** The New PR card at the top of the tab (spec 1.4) */
@@ -65,7 +71,8 @@ export const NewPrCard = ({
         </Pressable>
       </View>
       {shown.map((e, i) => {
-        const was = wasText(e, bandNames, now);
+        const settings = exercises.get(e.exerciseId)!.settings ?? [];
+        const was = wasText(e, bandNames, settings, now);
         return (
           <Pressable
             key={e.exerciseId}
@@ -77,7 +84,7 @@ export const NewPrCard = ({
               {exercises.get(e.exerciseId)!.name}
             </P>
             <P className="text-[30px]" style={{ color: YELLOW }} fontFamily="Rubik-Bold">
-              {eventValue(e, bandNames)}
+              {eventValue(e, bandNames, settings)}
             </P>
             {was && <P className="text-[13px] text-[#a1a1a6]">{was}</P>}
           </Pressable>

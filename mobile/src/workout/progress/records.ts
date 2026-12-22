@@ -1,9 +1,11 @@
+import { exerciseSettings } from "../../db/exerciseSettings";
+import { compareBySettings, hasAnyValue, type ExerciseSetting, type SetSettings } from "../settings";
 import { setValues } from "./assist";
 import type { BandInfo, ProgressSet, SetValues } from "./types";
 
-export type PrKind = "load" | "reps" | "band" | "hold";
+export type PrKind = "load" | "setting" | "reps" | "band" | "hold";
 /** Spec 2.2's table order: the headline of a set that beats several */
-export const PR_ORDER: PrKind[] = ["load", "reps", "band", "hold"];
+export const PR_ORDER: PrKind[] = ["load", "setting", "reps", "band", "hold"];
 
 export type ProgressEvent = {
   type: "pr" | "first" | "no_band";
@@ -21,10 +23,13 @@ export type ProgressEvent = {
   source: ProgressSet["source"];
   values: SetValues;
   segments: ProgressSet["segments"];
+  /** The set's settings values (spec 26) */
+  settings?: SetSettings | null;
 };
 
 export type Best = {
   load?: { kg: number; reps: number | null; seconds: number | null; at: string };
+  setting?: { values: SetSettings; reps: number | null; seconds: number | null; at: string };
   reps?: { reps: number; at: string };
   band?: { assist: number; bandIds: string[]; at: string } | { none: true; since: string };
   hold?: { seconds: number; at: string };
@@ -52,12 +57,14 @@ const HIDE_MS = 14 * 24 * 60 * 60 * 1000;
  * working sets oldest first. An exercise's sets of one workout are judged together against
  * earlier workouts, and give at most one event: its best set. Firsts within 14 days of
  * `firstWorkoutAt` (the oldest finished workout that isn't a log result) are hidden: they mark
- * when logging started.
+ * when logging started. For an exercise with settings (`settingsOf`), the hardest set by its
+ * settings, then reps or seconds, is the "setting" kind and replaces reps and hold (spec 26).
  */
 export const records = (
   sets: ProgressSet[],
   bands: Map<string, BandInfo>,
-  firstWorkoutAt: string | null
+  firstWorkoutAt: string | null,
+  settingsOf: Map<string, ExerciseSetting[]> = new Map()
 ) => {
   const best = new Map<string, Best>();
   const events: ProgressEvent[] = [];
@@ -75,6 +82,8 @@ export const records = (
     const { exerciseId, startedAt } = group[0];
     const all = group.map(s => ({ s, v: setValues(s.segments, bands) }));
     type Item = (typeof all)[number];
+    const settings = settingsOf.get(exerciseId) ?? [];
+    const ranked = (x: Item) => ({ values: x.s.settings, work: x.v.anyReps ?? x.v.anySeconds });
     // The session's best set by a value: the first one that holds it
     const top = (value: (x: Item) => number | null, better: (a: number, b: number) => boolean) =>
       all.reduce<Item | null>((acc, x) => {
@@ -84,12 +93,19 @@ export const records = (
     const more = (a: number, b: number) => a > b;
     const tops: Record<PrKind, Item | null> = {
       load: top(x => x.v.kg, more),
-      reps: top(x => x.v.reps, more),
+      setting: settings.length
+        ? all.reduce<Item | null>(
+            (acc, x) => (acc == null || compareBySettings(ranked(x), ranked(acc), settings) > 0 ? x : acc),
+            null
+          )
+        : null,
+      // With settings, more reps at an easier notch isn't a record: the setting kind replaces these
+      reps: settings.length ? null : top(x => x.v.reps, more),
       band: top(
         x => x.v.assist,
         (a, b) => a < b
       ),
-      hold: top(x => x.v.seconds, more),
+      hold: settings.length ? null : top(x => x.v.seconds, more),
     };
 
     const prev = best.get(exerciseId);
@@ -107,6 +123,20 @@ export const records = (
         const at = load.s.segments.find(g => g.kind === "full" && g.loadKg === kg);
         b.load = { kg, reps: at?.reps ?? null, seconds: at?.seconds ?? null, at: startedAt };
       }
+    }
+    // A set without values doesn't count for the best (spec 26)
+    const st = tops.setting && hasAnyValue(tops.setting.s.settings, settings) ? tops.setting : null;
+    if (st) {
+      const cur = b.setting && { values: b.setting.values, work: b.setting.reps ?? b.setting.seconds };
+      const beats = !cur || compareBySettings(ranked(st), cur, settings) > 0;
+      if (cur && beats) kinds.push("setting");
+      if (beats)
+        b.setting = {
+          values: st.s.settings ?? {},
+          reps: st.v.anyReps,
+          seconds: st.v.anyReps == null ? st.v.anySeconds : null,
+          at: startedAt,
+        };
     }
     const reps = tops.reps?.v.reps;
     if (reps != null) {
@@ -147,6 +177,7 @@ export const records = (
       source: s.source,
       values: v,
       segments: s.segments,
+      settings: s.settings,
     });
     const hidden = Date.parse(startedAt) < hideUntil;
     if (!prev) {
@@ -167,10 +198,14 @@ export const records = (
   return { events: events.reverse(), best };
 };
 
+// A literal `[]` default would be a new array on each call and break the cache's === check
+const NO_EXERCISES: readonly { id: string; settings: string | null }[] = [];
+
 let shared: {
   sets: ProgressSet[];
   equipment: readonly BandInfo[];
   firstWorkoutAt: string | null;
+  exercises: readonly { id: string; settings: string | null }[];
   result: ReturnType<typeof records>;
 } | null = null;
 
@@ -182,13 +217,15 @@ let shared: {
 export const sharedRecords = (
   sets: ProgressSet[],
   equipment: readonly BandInfo[],
-  firstWorkoutAt: string | null
+  firstWorkoutAt: string | null,
+  exercises: readonly { id: string; settings: string | null }[] = NO_EXERCISES
 ) => {
   if (
     shared &&
     shared.sets === sets &&
     shared.equipment === equipment &&
-    shared.firstWorkoutAt === firstWorkoutAt
+    shared.firstWorkoutAt === firstWorkoutAt &&
+    shared.exercises === exercises
   )
     return shared.result;
   const bands = new Map<string, BandInfo>(
@@ -197,6 +234,18 @@ export const sharedRecords = (
       { id: b.id, name: b.name, assistKg: b.assistKg, strength: b.strength },
     ])
   );
-  shared = { sets, equipment, firstWorkoutAt, result: records(sets, bands, firstWorkoutAt) };
+  const settingsOf = new Map(
+    exercises.flatMap(e => {
+      const s = exerciseSettings(e);
+      return s.length ? [[e.id, s] as const] : [];
+    })
+  );
+  shared = {
+    sets,
+    equipment,
+    firstWorkoutAt,
+    exercises,
+    result: records(sets, bands, firstWorkoutAt, settingsOf),
+  };
   return shared.result;
 };
