@@ -8,7 +8,7 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 ## How to use this file
 
 - Every item keeps its number forever (specs, plans and commits refer to it). The number says nothing about order.
-- A new item gets the next free number (**32**) and goes into **Ideas**, with its notes at the bottom.
+- A new item gets the next free number (**33**) and goes into **Ideas**, with its notes at the bottom.
 - Moving an item means moving its row: Ideas → Next → Now → Done. Done rows link to the spec.
 - Scope lives in the spec (`docs/superpowers/specs/`). An item without a spec keeps its notes in
   [Notes for items without a spec](#notes-for-items-without-a-spec).
@@ -33,6 +33,7 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 
 | # | Item | What | Depends on |
 |---|---|---|---|
+| 32 | Notification settings | Choose when each notification comes, starting with the lighter-workout offer; its default moves to 19:00 | |
 | 30 | Tendon-paced load plan | Slow monthly load steps for tendon-heavy helpers, with a safety check before each step | 3, 4, 16, 22 |
 | 31 | Mobility routines | Ready-made mobility sessions played on their own in the guided timer (15), like the Bend app | 15 |
 | 29 | Suggested next week and goal progress | The calendar drafts next week from last week and your goals; goal progress lines | 9, 21, 22, 28 |
@@ -76,6 +77,12 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
   drop out, and copied sessions hiding real numbers.
 
 ## Notes for items without a spec
+
+**32 Notification settings.** Let the user choose when each kind of notification comes. Only the digest time
+(10:00) can be changed today (`settings/notificationSettings.ts`). Start with the "try it lighter?" offer on a planned
+day not started: today it comes 2 h after the user's usual start on that weekday, or at 14:00 without enough history
+(`FALLBACK_OFFER` in `notifications/lightOffer.ts`). Change that 14:00 default to 19:00, and let the user set their own
+time.
 
 **6 AI coach.** Questions over your data, plan adjustments, return-from-break plans, explaining guardrail warnings.
 Server-side, reads the snapshot.
