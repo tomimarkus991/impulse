@@ -34,6 +34,7 @@ const BEST_ORDER: PrKind[] = ["setting", "reps", "hold", "load", "band"];
 
 /** The unit after a session's change; counts read bare ("+2"), as the metric chip names them */
 const CHANGE_UNIT: Record<Metric, string> = {
+  setting: "",
   strength: " kg",
   load: " kg",
   reps: "",

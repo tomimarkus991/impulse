@@ -41,6 +41,8 @@ const round = (n: number) => Math.round(n * 10) / 10;
 const VALUE_FORMAT: Record<Metric, (v: number, loadStyle: LoadStyle) => string> = {
   // Added kg for a bodyweight exercise ("est. +36 kg"), the total for a weighted one
   strength: (v, loadStyle) => `est. ${oneRmText(v, loadStyle)}`,
+  // Task 9 formats it by the setting; a lower-is-harder number is stored negative
+  setting: v => `${round(Math.abs(v))}`,
   load: v => `+${round(v)} kg`,
   reps: v => `${round(v)}`,
   total: v => `${round(v)} reps`,
@@ -54,6 +56,7 @@ const signed = (d: number, unit: string) =>
 /** The change over the chart's range: "+1.5 kg", "−2 reps"; a band going down means less help */
 const CHANGE_FORMAT: Record<Metric, (d: number) => string> = {
   strength: d => signed(Math.round(d), " kg"),
+  setting: d => signed(d, ""),
   load: d => signed(d, " kg"),
   reps: d => signed(d, " reps"),
   total: d => signed(d, " reps"),

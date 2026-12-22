@@ -1,20 +1,28 @@
 import {
   addMonths, addWeeks, differenceInCalendarDays, format, startOfMonth, startOfWeek, subDays, subMonths,
 } from "date-fns";
+import { settingRank, type ExerciseSetting } from "../settings";
 import { setValues } from "./assist";
 import { setOneRm, setScore } from "./strength";
 import type { BandInfo, ProgressExercise, ProgressSet } from "./types";
 
-export type Metric = "strength" | "load" | "reps" | "total" | "time" | "band" | "volume";
+export type Metric = "setting" | "strength" | "load" | "reps" | "total" | "time" | "band" | "volume";
 export const METRIC_LABEL: Record<Metric, string> = {
-  strength: "Est. 1RM", load: "Added load", reps: "Reps", total: "Total reps", time: "Time", band: "Band",
+  setting: "Setting", strength: "Est. 1RM", load: "Added load", reps: "Reps", total: "Total reps", time: "Time", band: "Band",
   volume: "Volume",
 };
+
+/** The toggle's label: the setting metric is named after the exercise's first setting. */
+export const metricLabel = (m: Metric, exercise: ProgressExercise) =>
+  m === "setting" && exercise.settings?.[0] ? exercise.settings[0].name : METRIC_LABEL[m];
 
 /** The metrics that fit the exercise (spec 1.2), in toggle order. */
 export const metricsFor = (exercise: ProgressExercise, sets: ProgressSet[]): Metric[] => {
   const segs = sets.flatMap(s => s.segments);
   const out: Metric[] = [];
+  // Spec 26: the first setting's hardest value per workout, opened first
+  const first = exercise.settings?.[0];
+  if (first && sets.some(s => settingRank(first, s.settings?.[first.id]) != null)) out.push("setting");
   // First, so the page opens on it: one number for reps, kg and bands together
   if (exercise.kind === "reps" && sets.some(s => setScore(s, exercise.loadStyle, new Map()) != null))
     out.push("strength");
@@ -45,13 +53,17 @@ export const sessionPoints = (
   prSetIds: Set<string>,
   flagWorkoutIds: Set<string>,
   /** For the 1RM estimate: total kg, or added kg for a bodyweight exercise */
-  loadStyle: ProgressExercise["loadStyle"] = "bodyweight"
+  loadStyle: ProgressExercise["loadStyle"] = "bodyweight",
+  /** For the setting metric: the exercise's settings, the first one is plotted */
+  settings: ExerciseSetting[] = []
 ): Point[] => {
   const byWorkout = new Map<string, ProgressSet[]>();
   for (const s of sets) byWorkout.set(s.workoutId, [...(byWorkout.get(s.workoutId) ?? []), s]);
   const points: Point[] = [];
   for (const [workoutId, group] of byWorkout) {
     const values = group.map(s => {
+      if (metric === "setting")
+        return settings[0] ? settingRank(settings[0], s.settings?.[settings[0].id]) : null;
       if (metric === "strength") return setOneRm(s, loadStyle, bands);
       if (metric === "total") return setValues(s.segments, bands).anyReps;
       const v = setValues(s.segments, bands);

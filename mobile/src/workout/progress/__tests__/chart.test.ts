@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import {
-  availableRanges, dateTicks, gridLines, historySessions, illnessNear, illnessStarts, inRange, metricsFor,
+  availableRanges, dateTicks, gridLines, historySessions, illnessNear, illnessStarts, inRange, metricLabel, metricsFor,
   movingAverage, nearestIndex, rangeChange, rangeStart, sessionPoints,
 } from "../chart";
 import type { BandInfo, ProgressExercise, ProgressSet } from "../types";
@@ -206,5 +206,33 @@ describe("illnessNear", () => {
   it("finds a session in the middle of a long injury", () => {
     const runs = [run("2025-09-12", 36)];
     expect(illnessNear(noon("2025-10-01"), runs)).toEqual({ run: runs[0], days: 0 });
+  });
+});
+
+describe("setting metric", () => {
+  const notch = { id: "notch", name: "Notch", type: "number" as const, unit: "notch", step: 1, harder: "higher" as const };
+  const feet = { id: "feet", name: "Feet", type: "list" as const, options: [{ id: "bench", name: "Bench" }, { id: "chair", name: "Chair" }, { id: "floor", name: "Floor" }] };
+  const someSet = set("w1", "2025-03-01", { reps: 5 });
+
+  it("opens first for an exercise with settings and labels it after the first setting", () => {
+    const ex = { ...pullUp, settings: [notch] };
+    const sets = [{ ...someSet, settings: { notch: 7 } }];
+    expect(metricsFor(ex, sets)[0]).toBe("setting");
+    expect(metricLabel("setting", ex)).toBe("Notch");
+    expect(metricLabel("reps", ex)).toBe("Reps");
+    expect(metricsFor(ex, [someSet])).not.toContain("setting");
+  });
+
+  it("plots each workout's hardest value: a number as itself, a list as its position", () => {
+    const sets = [
+      { ...someSet, setId: "a", workoutId: "w1", settings: { notch: 7 } },
+      { ...someSet, setId: "b", workoutId: "w1", settings: { notch: 8 } },
+    ];
+    expect(sessionPoints(sets, "setting", new Map(), new Set(), new Set(), "bodyweight", [notch])[0]).toMatchObject({ value: 8, setId: "b" });
+    const listed = [{ ...someSet, settings: { feet: "chair" } }];
+    expect(sessionPoints(listed, "setting", new Map(), new Set(), new Set(), "bodyweight", [feet])[0].value).toBe(1);
+    // Lower is harder: the point is the rank (−7 beats −8), so higher is better on the chart too
+    const lower = { ...notch, harder: "lower" as const };
+    expect(sessionPoints(sets, "setting", new Map(), new Set(), new Set(), "bodyweight", [lower])[0]).toMatchObject({ value: -7, setId: "a" });
   });
 });
