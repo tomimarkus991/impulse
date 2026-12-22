@@ -80,6 +80,10 @@ export const parseSetSettings = (text: string | null | undefined): SetSettings |
   }
 };
 
+/** Only the values of the settings the exercise has now: a removed setting's value isn't carried on. */
+export const currentValues = (settings: ExerciseSetting[], values: SetSettings | undefined) =>
+  values && Object.fromEntries(Object.entries(values).filter(([id]) => settings.some(s => s.id === id)));
+
 export const serializeSetSettings = (v: SetSettings | null | undefined) =>
   v && Object.keys(v).length ? JSON.stringify(v) : null;
 
@@ -110,12 +114,17 @@ export const compareBySettings = (a: Ranked, b: Ranked, settings: ExerciseSettin
   return byNullable(a.work, b.work);
 };
 
-/** One value as a chip: "notch 8", "Chair", or "—" when missing or gone. */
+/** A number as name, value and unit ("feet 30 cm"); a unit that repeats the name goes ("notch 8"). */
+const numberText = (s: NumberSetting, v: number) => {
+  const name = s.name.toLowerCase();
+  const unit = s.unit.trim();
+  return unit && unit.toLowerCase() !== name ? `${name} ${v} ${unit}` : `${name} ${v}`;
+};
+
+/** One value as a chip: "notch 8", "feet 30 cm", "Chair", or "—" when missing or gone. */
 export const valueText = (s: ExerciseSetting, v: SettingValue | undefined) => {
   if (settingRank(s, v) == null) return "—";
-  return s.type === "number"
-    ? `${s.unit || s.name.toLowerCase()} ${v}`
-    : s.options.find(o => o.id === v)!.name;
+  return s.type === "number" ? numberText(s, v as number) : s.options.find(o => o.id === v)!.name;
 };
 
 export const settingsText = (settings: ExerciseSetting[], values: SetSettings | null | undefined) =>

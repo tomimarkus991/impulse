@@ -17,7 +17,13 @@ import {
   withPlannedDraft,
   withPlannedSettings,
 } from "../workout/plannedDrafts";
-import { parseSetSettings, serializeSetSettings, type SetSettings } from "../workout/settings";
+import {
+  currentValues,
+  parseSetSettings,
+  serializeSetSettings,
+  type SetSettings,
+} from "../workout/settings";
+import { exerciseSettings } from "./exerciseSettings";
 import { setBandsText } from "../workout/setBands";
 import { planFromTemplate } from "../workout/planWorkout";
 import { splitForStep } from "../workout/changeStep";
@@ -515,6 +521,23 @@ export const confirmSet = (
       .orderBy(desc(workoutSetsTable.position))
       .limit(1)
       .all()[0];
+    // A new set keeps only the settings its exercise has now, not a removed one's value
+    const exercise = tx
+      .select({ id: exercisesTable.id, settings: exercisesTable.settings })
+      .from(exercisesTable)
+      .where(
+        draft.asExerciseId
+          ? eq(exercisesTable.id, draft.asExerciseId)
+          : eq(
+              exercisesTable.id,
+              tx
+                .select({ id: workoutExercisesTable.exerciseId })
+                .from(workoutExercisesTable)
+                .where(eq(workoutExercisesTable.id, workoutExerciseId))
+            )
+        )
+      .get();
+    const settings = exercise ? currentValues(exerciseSettings(exercise), draft.settings) : draft.settings;
     tx.insert(workoutSetsTable)
       .values({
         id: setId,
@@ -526,7 +549,7 @@ export const confirmSet = (
         note: draft.pending?.note.trim() || null,
         restSec,
         exerciseId: draft.asExerciseId ?? null,
-        settings: serializeSetSettings(draft.settings),
+        settings: serializeSetSettings(settings),
       })
       .run();
     insertSegments(tx, setId, draft, loadStyle, bodyweightKg);

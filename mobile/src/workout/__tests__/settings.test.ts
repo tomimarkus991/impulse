@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import {
   compareBySettings,
+  currentValues,
   lastTimeText,
   lowerIsHarder,
   parseExerciseSettings,
@@ -92,6 +93,8 @@ describe("compareBySettings", () => {
 describe("text", () => {
   it("shows values as chips text, and — for a missing or removed one", () => {
     expect(settingsText([notch], { notch: 8 })).toBe("notch 8");
+    expect(settingsText([cm], { cm: 30 })).toBe("feet 30 cm");
+    expect(settingsText([{ ...cm, unit: "" }], { cm: 30 })).toBe("feet 30");
     expect(settingsText([feet, touch], { feet: "chair", touch: "neck" })).toBe("Chair · Neck");
     expect(settingsText([feet, touch], { feet: "box" })).toBe("— · —");
   });
@@ -151,5 +154,15 @@ describe("lowerIsHarder", () => {
     expect(lowerIsHarder(notch)).toBe(false);
     expect(lowerIsHarder(feet)).toBe(false);
     expect(lowerIsHarder(undefined)).toBe(false);
+  });
+});
+
+describe("currentValues", () => {
+  it("keeps only the values of settings the exercise has now", () => {
+    expect(currentValues([cm, touch], { feet: "bench", touch: "chest", cm: 30 })).toEqual({ touch: "chest", cm: 30 });
+  });
+  it("gives undefined back for undefined, and {} when nothing is left", () => {
+    expect(currentValues([cm], undefined)).toBeUndefined();
+    expect(currentValues([], { feet: "bench" })).toEqual({});
   });
 });

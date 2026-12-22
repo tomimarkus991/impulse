@@ -23,8 +23,9 @@ export const metricsFor = (exercise: ProgressExercise, sets: ProgressSet[]): Met
   // Spec 26: the first setting's hardest value per workout, opened first
   const first = exercise.settings?.[0];
   if (first && sets.some(s => settingRank(first, s.settings?.[first.id]) != null)) out.push("setting");
-  // First, so the page opens on it: one number for reps, kg and bands together
-  if (exercise.kind === "reps" && sets.some(s => setScore(s, exercise.loadStyle, new Map()) != null))
+  // First, so the page opens on it: one number for reps, kg and bands together. Not with
+  // settings: a notch or a height doesn't turn into kg
+  if (exercise.kind === "reps" && !exercise.settings?.length && sets.some(s => setScore(s, exercise.loadStyle, new Map()) != null))
     out.push("strength");
   if (exercise.loadStyle === "external" || segs.some(g => (g.loadKg ?? 0) > 0)) out.push("load");
   // Total reps: the session's work, which often still grows while the best set stalls
@@ -195,6 +196,8 @@ export const historySessions = (sets: ProgressSet[]) => {
       /** Each set's style tags JSON and the rest before it, to compare sets across sessions */
       tags: group.map(s => s.tags ?? null),
       rests: group.map(s => s.restSec ?? null),
+      /** Each set's settings values (spec 26), shown before what was done */
+      settings: group.map(s => s.settings ?? null),
     }))
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 };

@@ -112,6 +112,10 @@ describe("historySessions", () => {
     const h = historySessions([set("a", "2025-03-01", { reps: 5 }), set("a", "2025-03-01", { reps: 4 }), set("b", "2025-03-04", { reps: 6 }, "log")]);
     expect(h.map(s => [s.workoutId, s.sets.length, s.source])).toEqual([["b", 1, "log"], ["a", 2, "app"]]);
   });
+  it("keeps each set's settings, for the rows' values", () => {
+    const h = historySessions([{ ...set("a", "2025-03-01", { reps: 5 }), settings: { notch: 7 } }, set("a", "2025-03-01", { reps: 4 })]);
+    expect(h[0].settings).toEqual([{ notch: 7 }, null]);
+  });
 });
 
 describe("gridLines", () => {
@@ -221,6 +225,12 @@ describe("setting metric", () => {
     expect(metricLabel("setting", ex)).toBe("Notch");
     expect(metricLabel("reps", ex)).toBe("Reps");
     expect(metricsFor(ex, [someSet])).not.toContain("setting");
+  });
+
+  it("leaves out the estimated 1RM, which a notch or a height doesn't turn into", () => {
+    const scored = { ...someSet, bodyweightKg: 80 };
+    expect(metricsFor({ ...pullUp, settings: [notch] }, [scored])).not.toContain("strength");
+    expect(metricsFor({ ...pullUp, settings: [] }, [scored])).toContain("strength");
   });
 
   it("plots each workout's hardest value: a number as itself, a list as its position", () => {

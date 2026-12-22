@@ -37,7 +37,7 @@ import { bestText, oneRmText, PR_LABEL, when } from "../../workout/progress/form
 import { PR_ORDER, type Best, type PrKind } from "../../workout/progress/records";
 import { settingsGrid } from "../../workout/progress/settingsGrid";
 import { exerciseWeeks } from "../../workout/progress/weeklyVolume";
-import { lowerIsHarder, settingAxisText, settingsText } from "../../workout/settings";
+import { hasAnyValue, lowerIsHarder, settingAxisText, settingsText } from "../../workout/settings";
 import { laddersFor } from "../../workout/progressions";
 
 const round = (n: number) => Math.round(n * 10) / 10;
@@ -104,7 +104,7 @@ const Card = ({
   </View>
 );
 
-type SetParts = { what: string; load: string };
+type SetParts = { what: string; load: string; /** "notch 8", grey before what was done */ settings?: string };
 
 /**
  * A session's sets, one per line: grey number, what was done, the load in its own column. With
@@ -127,6 +127,7 @@ const SetLines = ({ sets, vs }: { sets: SetParts[]; vs?: SetVs[] }) => (
           <View className="flex-row items-baseline gap-2.5 py-1">
             <P className="w-4 text-[13px] text-[#8e8e93]">{i + 1}</P>
             <P className="flex-1 text-[14px]">
+              {!!set.settings && <P className="text-[#8e8e93]">{set.settings} · </P>}
               {lead ? (
                 <>
                   <P style={trendStyle(v?.reps)} fontFamily="Rubik-SemiBold">
@@ -243,8 +244,14 @@ export const ExerciseProgress = ({
     const kinds = best ? PR_ORDER.filter(k => bestAt(k, best)) : [];
     const sessions = historySessions(sets);
     const vs = vsPrevious(sessions, exercise.kind);
-    const setParts = (s: (typeof sessions)[number]) =>
-      s.sets.map(segs => formatSetParts(segs, exercise.kind, exercise.loadStyle, data.bandNames));
+    const setParts = (s: (typeof sessions)[number]): SetParts[] =>
+      s.sets.map((segs, i) => {
+        const values = s.settings[i];
+        return {
+          ...formatSetParts(segs, exercise.kind, exercise.loadStyle, data.bandNames),
+          ...(hasAnyValue(values, settings) ? { settings: settingsText(settings, values) } : {}),
+        };
+      });
     const last = sessions.find(s => s.source !== "log");
     const lastPr =
       mine

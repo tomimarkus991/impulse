@@ -7,15 +7,18 @@ import Animated, { Easing, FadeIn } from "react-native-reanimated";
 import { exerciseInfo } from "../../db/exerciseInfo";
 import { loadEquipment } from "../../db/equipment";
 import { createExercise, loadExercises } from "../../db/exercises";
+import { exerciseSettings } from "../../db/exerciseSettings";
 import { saveResult } from "../../db/logResult";
 import type { LoadStyle, SelectEquipment, SelectExercise } from "../../db/types";
 import { timeStepFor } from "../../workout/loadCard";
 import { usesBar } from "../../workout/plates";
+import { startSettings, type SetSettings } from "../../workout/settings";
 import { inputTextStyle } from "../calendar/addSheet/ColorSwatches";
 import { ExerciseForm } from "../exercises/ExerciseForm";
 import { ExercisePicker } from "../exercises/ExercisePicker";
 import { KgPicker } from "../templates/KgPicker";
 import { BandChips } from "../workout/LoadPanel";
+import { SettingsStrip } from "../workout/SettingsStrip";
 import { P } from "../P";
 import { toNumber } from "../ui/Field";
 import { RealButton } from "../ui/RealButton";
@@ -152,6 +155,10 @@ export const LogResultSheet = ({
   const [bandIds, setBandIds] = useState<string[]>([]);
   const [panel, setPanel] = useState<Panel>(null);
   const [note, setNote] = useState("");
+  // Spec 26: the exercise's settings, each list on its first option and numbers empty to start
+  const settings = useMemo(() => (exercise ? exerciseSettings(exercise) : []), [exercise]);
+  const [settingValues, setSettingValues] = useState<SetSettings>({});
+  useEffect(() => setSettingValues(startSettings(settings, [], [])), [settings]);
 
   const stepBy = kind === "time" ? timeStepFor(exercise?.timeStepSec ?? null, value) : 1;
   const { style: nudgeStyle, nudge } = useStepNudge();
@@ -190,6 +197,7 @@ export const LogResultSheet = ({
       // Kg and bands don't mix: a kg picked last clears the bands
       bands: kg != null ? [] : bandIds.map(equipmentId => ({ equipmentId, wraps: 1 as const })),
       note: note.trim() || null,
+      settings: settingValues,
     });
     onSaved();
   };
@@ -319,6 +327,10 @@ export const LogResultSheet = ({
               onStep={() => step(1)}
             />
           </View>
+
+          {settings.length > 0 && (
+            <SettingsStrip settings={settings} values={settingValues} onChange={setSettingValues} />
+          )}
 
           <View className="flex-row gap-2">
             <LoadButton

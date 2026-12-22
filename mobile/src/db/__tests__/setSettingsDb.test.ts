@@ -34,7 +34,15 @@ beforeEach(() => {
   ])
     db.delete(t).run();
   db.insert(exercisesTable)
-    .values({ id: "ex1", name: "Belt bridge", kind: "reps", pattern: "core" })
+    .values({
+      id: "ex1",
+      name: "Belt bridge",
+      kind: "reps",
+      pattern: "core",
+      settings: JSON.stringify([
+        { id: "notch", name: "Notch", type: "number", unit: "notch", step: 1, harder: "higher" },
+      ]),
+    })
     .run();
   db.insert(workoutsTable)
     .values({ id: "w1", status: "active", startedAt: "2026-12-09T08:00:00.000Z" })
@@ -53,6 +61,11 @@ beforeEach(() => {
 });
 
 describe("set settings", () => {
+  it("drops a removed setting's value from a new set", () => {
+    const id = confirmSet("we1", draft({ notch: 8, feet: "bench" }), "bodyweight", null);
+    expect(setRow(id).settings).toBe('{"notch":8}');
+  });
+
   it("saves a set's settings, changes them, and reads them back as a draft", () => {
     const id = confirmSet("we1", draft({ notch: 8 }), "bodyweight", null);
     expect(setRow(id).settings).toBe('{"notch":8}');

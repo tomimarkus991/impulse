@@ -76,7 +76,8 @@ export const bestOneRms = (
   const out = new Map<string, number>();
   for (const s of sets) {
     const ex = exercises.get(s.exerciseId);
-    if (!ex || ex.kind !== "reps") continue;
+    // With settings a notch or a height carries the progress, which no kg estimate holds
+    if (!ex || ex.kind !== "reps" || ex.settings?.length) continue;
     const v = setOneRm(s, ex.loadStyle, bands);
     if (v == null) continue;
     const prev = out.get(s.exerciseId);

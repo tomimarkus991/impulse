@@ -100,6 +100,15 @@ describe("bestOneRms", () => {
     expect(Math.round(out.get("pull")!)).toBe(36);
     expect(out.get("dl")).toBeCloseTo(110);
   });
+  it("gives none for an exercise with settings", () => {
+    const notch = { id: "notch", name: "Notch", type: "number" as const, unit: "notch", step: 1, harder: "higher" as const };
+    const out = bestOneRms(
+      [ps("belt", "2026-01-01", [seg({ reps: 8 })], 78)],
+      new Map([["belt", ex("belt", { settings: [notch] })]]),
+      bands
+    );
+    expect(out.has("belt")).toBe(false);
+  });
   it("uses the bodyweight filled in from an earlier weigh-in", () => {
     const out = bestOneRms(
       fillBodyweight([

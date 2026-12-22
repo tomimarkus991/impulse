@@ -5,6 +5,7 @@ import { newId } from "./ids";
 import { workoutExercisesTable, workoutSetSegmentsTable, workoutSetsTable, workoutsTable } from "./schema";
 import type { BandUse, LoadStyle } from "./types";
 import { totalKg } from "../workout/totalKg";
+import { serializeSetSettings, type SetSettings } from "../workout/settings";
 import { deleteWorkoutTx } from "./workouts";
 
 export type ResultInput = {
@@ -18,6 +19,8 @@ export type ResultInput = {
   loadKg: number | null;
   bands: BandUse[];
   note: string | null;
+  /** The exercise settings it was done at (spec 26) */
+  settings?: SetSettings;
 };
 
 /**
@@ -38,7 +41,14 @@ export const saveResult = (r: ResultInput) => {
       .values({ id: weId, workoutId, exerciseId: r.exerciseId, position: 0, status: "added", plannedSets: 0 })
       .run();
     tx.insert(workoutSetsTable)
-      .values({ id: setId, workoutExerciseId: weId, position: 0, completedAt: at, note: r.note })
+      .values({
+        id: setId,
+        workoutExerciseId: weId,
+        position: 0,
+        completedAt: at,
+        note: r.note,
+        settings: serializeSetSettings(r.settings),
+      })
       .run();
     const sides = r.perSide ? (["left", "right"] as const) : (["both"] as const);
     tx.insert(workoutSetSegmentsTable)
