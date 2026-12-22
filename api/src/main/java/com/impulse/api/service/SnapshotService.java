@@ -116,6 +116,13 @@ public class SnapshotService {
                 }
             }
         }
+        if (snapshot.version() >= 12) {
+            for (String list : List.of("loadPlans", "loadPlanEvents")) {
+                if (!body.path(list).isArray()) {
+                    throw new SnapshotValidationException(list + " must be an array");
+                }
+            }
+        }
         return snapshot;
     }
 

@@ -38,6 +38,8 @@ import {
   exercisesTable,
   goalTable,
   guardrailActionTable,
+  loadPlanEventTable,
+  loadPlanTable,
   presetsTable,
   weighInTable,
   workoutSetSegmentsTable,
@@ -154,15 +156,17 @@ describe("restoreBackup", () => {
     await restoreBackup(createBackup([], [], now));
 
     const deletes = calls.filter(c => c.op === "delete").map(c => c.table);
-    expect(deletes).toHaveLength(18);
-    expect(deletes[0]).toBe(weighInTable);
-    expect(deletes[3]).toBe(guardrailActionTable);
-    expect(deletes[4]).toBe(goalTable);
-    expect(deletes[5]).toBe(painTable);
-    expect(deletes[6]).toBe(bodyLogTable);
-    expect(deletes[11]).toBe(exerciseGroupItemTable);
-    expect(deletes[12]).toBe(exerciseGroupTable);
-    expect(deletes[17]).toBe(presetsTable);
+    expect(deletes).toHaveLength(20);
+    expect(deletes[0]).toBe(loadPlanEventTable);
+    expect(deletes[1]).toBe(loadPlanTable);
+    expect(deletes[2]).toBe(weighInTable);
+    expect(deletes[5]).toBe(guardrailActionTable);
+    expect(deletes[6]).toBe(goalTable);
+    expect(deletes[7]).toBe(painTable);
+    expect(deletes[8]).toBe(bodyLogTable);
+    expect(deletes[13]).toBe(exerciseGroupItemTable);
+    expect(deletes[14]).toBe(exerciseGroupTable);
+    expect(deletes[19]).toBe(presetsTable);
   });
 
   it("inserts backup rows", async () => {
@@ -216,6 +220,41 @@ describe("restoreBackup", () => {
 
     expect(calls.find(c => c.op === "insert" && c.table === guardrailActionTable)?.rows).toEqual([
       action,
+    ]);
+  });
+
+  it("inserts a backup's load plans and their events", async () => {
+    const plan = {
+      id: "lp1",
+      exerciseId: "e1",
+      loadKg: 20,
+      targetKg: 32,
+      stepKg: 2,
+      weeksPerStep: 2,
+      loadSince: "2026-12-22",
+      createdAt: now.toISOString(),
+      archivedAt: null,
+    };
+    const planEvent = {
+      id: "le1",
+      exerciseId: "e1",
+      planId: "lp1",
+      date: "2026-12-22",
+      kind: "started",
+      loadKg: 20,
+      offer: null,
+    };
+    await restoreBackup(
+      createBackup([], [], now, {
+        ...emptyWorkoutData(),
+        loadPlans: [plan],
+        loadPlanEvents: [planEvent],
+      })
+    );
+
+    expect(calls.find(c => c.op === "insert" && c.table === loadPlanTable)?.rows).toEqual([plan]);
+    expect(calls.find(c => c.op === "insert" && c.table === loadPlanEventTable)?.rows).toEqual([
+      planEvent,
     ]);
   });
 

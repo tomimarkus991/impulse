@@ -7,6 +7,8 @@ import type {
   SelectExerciseGroupItem,
   SelectGoal,
   SelectGuardrailAction,
+  SelectLoadPlan,
+  SelectLoadPlanEvent,
   SelectMeasurement,
   SelectMeasurementSession,
   SelectPain,
@@ -24,7 +26,7 @@ import { MASSAGE_TYPES } from "../workout/massage";
 import { sourceByDate } from "../workout/source";
 
 export const BACKUP_APP = "impulse";
-export const BACKUP_VERSION = 11;
+export const BACKUP_VERSION = 12;
 
 export type WorkoutData = {
   equipment: SelectEquipment[];
@@ -43,13 +45,15 @@ export type WorkoutData = {
   measurements: SelectMeasurement[];
   exerciseGroups: SelectExerciseGroup[];
   exerciseGroupItems: SelectExerciseGroupItem[];
+  loadPlans: SelectLoadPlan[];
+  loadPlanEvents: SelectLoadPlanEvent[];
 };
 
 export type Backup = WorkoutData & {
   app: typeof BACKUP_APP;
   version: typeof BACKUP_VERSION;
   /** Version of the parsed file. Restore reseeds exercises after a v1 file. Not serialised meaningfully. */
-  sourceVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+  sourceVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
   exportedAt: string;
   events: SelectEvent[];
   presets: SelectPreset[];
@@ -72,6 +76,8 @@ export const emptyWorkoutData = (): WorkoutData => ({
   measurements: [],
   exerciseGroups: [],
   exerciseGroupItems: [],
+  loadPlans: [],
+  loadPlanEvents: [],
 });
 
 export class BackupError extends Error {}
@@ -611,6 +617,61 @@ const parseMeasurement = (value: unknown, i: number): SelectMeasurement => {
   };
 };
 
+const parseLoadPlan = (value: unknown, i: number): SelectLoadPlan => {
+  const r = requireFields("Load plan", value, i, {
+    id: "string",
+    exerciseId: "string",
+    loadKg: "number",
+    targetKg: "number",
+    stepKg: "number",
+    weeksPerStep: "number",
+    loadSince: "string",
+    createdAt: "date",
+  });
+  return {
+    id: r.id as string,
+    exerciseId: r.exerciseId as string,
+    loadKg: r.loadKg as number,
+    targetKg: r.targetKg as number,
+    stepKg: r.stepKg as number,
+    weeksPerStep: r.weeksPerStep as number,
+    loadSince: r.loadSince as string,
+    createdAt: r.createdAt as string,
+    archivedAt: str(r.archivedAt),
+  };
+};
+
+const LOAD_PLAN_EVENT_KINDS = [
+  "started",
+  "restarted",
+  "stepped",
+  "reached",
+  "stopped",
+  "offer_dismissed",
+];
+
+const parseLoadPlanEvent = (value: unknown, i: number): SelectLoadPlanEvent => {
+  const r = requireFields("Load plan event", value, i, {
+    id: "string",
+    exerciseId: "string",
+    date: "string",
+    kind: "string",
+  });
+  if (!LOAD_PLAN_EVENT_KINDS.includes(r.kind as string)) {
+    return fail(`Load plan event ${i + 1} has an unknown kind`);
+  }
+  return {
+    id: r.id as string,
+    exerciseId: r.exerciseId as string,
+    // Null for an offer dismissal
+    planId: str(r.planId),
+    date: r.date as string,
+    kind: r.kind as string,
+    loadKg: num(r.loadKg),
+    offer: str(r.offer),
+  };
+};
+
 const listOf = <T>(
   data: Record<string, unknown>,
   key: string,
@@ -643,7 +704,8 @@ export const parseBackup = (text: string): Backup => {
     data.version !== 8 &&
     data.version !== 9 &&
     data.version !== 10 &&
-    data.version !== 11
+    data.version !== 11 &&
+    data.version !== 12
   ) {
     return fail(`Unsupported backup version ${data.version}`);
   }
@@ -681,6 +743,10 @@ export const parseBackup = (text: string): Backup => {
             data.version >= 10 ? listOf(data, "exerciseGroups", parseExerciseGroup) : [],
           exerciseGroupItems:
             data.version >= 10 ? listOf(data, "exerciseGroupItems", parseExerciseGroupItem) : [],
+          // Absent before version 12
+          loadPlans: data.version >= 12 ? listOf(data, "loadPlans", parseLoadPlan) : [],
+          loadPlanEvents:
+            data.version >= 12 ? listOf(data, "loadPlanEvents", parseLoadPlanEvent) : [],
         };
 
   return {

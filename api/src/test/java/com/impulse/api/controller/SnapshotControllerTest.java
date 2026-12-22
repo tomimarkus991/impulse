@@ -8,6 +8,8 @@ import com.impulse.api.repository.EventRepository;
 import com.impulse.api.service.TokenService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -278,6 +280,48 @@ class SnapshotControllerTest extends IntegrationTest {
                 .andExpect(jsonPath("$.error").value("measurements must be an array"));
     }
 
+    private static final String V9_LISTS = V8_LISTS + ", \"weighIns\": [], \"measurementSessions\": [], \"measurements\": []";
+    private static final String V11_LISTS = V9_LISTS + ", \"exerciseGroups\": [], \"exerciseGroupItems\": []";
+
+    @ParameterizedTest
+    @ValueSource(ints = {10, 11})
+    void putV10AndV11_areAccepted(int version) throws Exception {
+        putSnapshot(token, SNAPSHOT_V2.replace("\"version\": 2", "\"version\": " + version + ", " + V11_LISTS))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get(PATH).header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.version").value(version));
+    }
+
+    @Test
+    void putV12_isAcceptedWithLoadPlans() throws Exception {
+        putSnapshot(token, SNAPSHOT_V2.replace("\"version\": 2", "\"version\": 12, " + V11_LISTS
+                + ", \"loadPlans\": [{\"id\": \"lp1\", \"exerciseId\": \"ex1\", \"loadKg\": 20, \"targetKg\": 32, \"stepKg\": 2, \"weeksPerStep\": 2, \"loadSince\": \"2026-12-22\", \"createdAt\": \"2026-12-22T09:00:00.000Z\", \"archivedAt\": null}]"
+                + ", \"loadPlanEvents\": []"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get(PATH).header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.version").value(12))
+                .andExpect(jsonPath("$.loadPlans[0].targetKg").value(32))
+                .andExpect(jsonPath("$.loadPlanEvents").isEmpty());
+    }
+
+    @Test
+    void put_rejectsAV12BodyWithoutLoadPlans() throws Exception {
+        putSnapshot(token, SNAPSHOT_V2.replace("\"version\": 2", "\"version\": 12, " + V11_LISTS
+                + ", \"loadPlanEvents\": []"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("loadPlans must be an array"));
+    }
+
+    @Test
+    void put_rejectsAV12BodyWithoutLoadPlanEvents() throws Exception {
+        putSnapshot(token, SNAPSHOT_V2.replace("\"version\": 2", "\"version\": 12, " + V11_LISTS
+                + ", \"loadPlans\": []"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("loadPlanEvents must be an array"));
+    }
+
     @Test
     void put_rejectsAV6BodyWithoutBodyLogs() throws Exception {
         putSnapshot(token, SNAPSHOT_V2.replace("\"version\": 2", "\"version\": 6, \"pain\": [], \"goals\": [], \"guardrailActions\": []"))
@@ -334,9 +378,9 @@ class SnapshotControllerTest extends IntegrationTest {
 
     @Test
     void put_rejectsAWrongVersion() throws Exception {
-        putSnapshot(token, SNAPSHOT.replace("\"version\": 1", "\"version\": 10"))
+        putSnapshot(token, SNAPSHOT.replace("\"version\": 1", "\"version\": 13"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("version must be 1, 2, 3, 4, 5, 6, 7, 8 or 9"));
+                .andExpect(jsonPath("$.error").value("version must be between 1 and 12"));
     }
 
     @Test
