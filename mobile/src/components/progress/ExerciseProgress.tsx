@@ -10,6 +10,7 @@ import { LadderCard } from "../progress/LadderCard";
 import { LogResultSheet } from "../progress/LogResultSheet";
 import { Label } from "../progress/parts";
 import { ProgressChart, type ChartPoint } from "../progress/ProgressChart";
+import { SettingsGrid } from "../progress/SettingsGrid";
 import { AskSheet } from "../ui/AskSheet";
 import { Icon } from "../ui/Icon";
 import { RealButton } from "../ui/RealButton";
@@ -25,7 +26,7 @@ import { trendStyle } from "../ui/trend";
 import {
   historySessions,
   illnessStarts,
-  METRIC_LABEL,
+  metricLabel,
   metricsFor,
   sessionPoints,
   type Metric,
@@ -34,14 +35,16 @@ import {
 import { sessionContext, stalledWeeks } from "../../workout/progress/context";
 import { bestText, oneRmText, PR_LABEL, when } from "../../workout/progress/format";
 import { PR_ORDER, type Best, type PrKind } from "../../workout/progress/records";
+import { settingsGrid } from "../../workout/progress/settingsGrid";
 import { exerciseWeeks } from "../../workout/progress/weeklyVolume";
+import { settingAxisText, settingsText } from "../../workout/settings";
 import { laddersFor } from "../../workout/progressions";
 
 const round = (n: number) => Math.round(n * 10) / 10;
 const VALUE_FORMAT: Record<Metric, (v: number, loadStyle: LoadStyle) => string> = {
   // Added kg for a bodyweight exercise ("est. +36 kg"), the total for a weighted one
   strength: (v, loadStyle) => `est. ${oneRmText(v, loadStyle)}`,
-  // Task 9 formats it by the setting; a lower-is-harder number is stored negative
+  // Unused on the chart, which formats it by the setting; a lower-is-harder number is stored negative
   setting: v => `${round(Math.abs(v))}`,
   load: v => `+${round(v)} kg`,
   reps: v => `${round(v)}`,
@@ -194,6 +197,8 @@ export const ExerciseProgress = ({
     const prSetIds = new Set(mine.filter(e => e.type === "pr").map(e => e.setId));
     const flagWorkoutIds = new Set(mine.filter(e => e.type !== "pr").map(e => e.workoutId));
     const setById = new Map(sets.map(s => [s.setId, s]));
+    const settings = exercise.settings ?? [];
+    const firstSetting = settings[0];
     const points: ChartPoint[] =
       metric === "volume"
         ? exerciseWeeks(sets).map(w => ({
@@ -204,31 +209,35 @@ export const ExerciseProgress = ({
             detail: `${w.count} ${w.count === 1 ? "set" : "sets"}`,
             id: w.weekStart,
           }))
-        : sessionPoints(sets, metric, data.bands, prSetIds, flagWorkoutIds, exercise.loadStyle).map(
-            p => {
-              const best = setById.get(p.setId);
-              return {
-                ...p,
-                id: p.workoutId,
-                context: best ? sessionContext(best) : null,
-                // The hold readout: the session's best set, and for strength the score it gave
-                detail:
-                  metric === "total"
-                    ? `${p.value} reps in ${sets.filter(s => s.workoutId === p.workoutId).length} sets`
-                    : best
-                      ? readoutSet(
-                          best.segments,
-                          exercise.kind,
-                          exercise.loadStyle,
-                          data.bandNames
-                        ) +
-                        (metric === "strength"
-                          ? ` · ${VALUE_FORMAT.strength(p.value, exercise.loadStyle)}`
-                          : "")
-                      : undefined,
-              };
-            }
-          );
+        : sessionPoints(
+            sets,
+            metric,
+            data.bands,
+            prSetIds,
+            flagWorkoutIds,
+            exercise.loadStyle,
+            settings
+          ).map(p => {
+            const best = setById.get(p.setId);
+            return {
+              ...p,
+              id: p.workoutId,
+              context: best ? sessionContext(best) : null,
+              // The hold readout: the session's best set, and for strength the score it gave
+              detail:
+                metric === "total"
+                  ? `${p.value} reps in ${sets.filter(s => s.workoutId === p.workoutId).length} sets`
+                  : best
+                    ? (metric === "setting" ? `${settingsText(settings, best.settings)} · ` : "") +
+                      readoutSet(best.segments, exercise.kind, exercise.loadStyle, data.bandNames) +
+                      (metric === "strength"
+                        ? ` · ${VALUE_FORMAT.strength(p.value, exercise.loadStyle)}`
+                        : "")
+                    : undefined,
+            };
+          });
+    // Two list settings: the setting metric is a grid in place of the line
+    const grid = metric === "setting" ? settingsGrid(sets, settings) : null;
 
     const best = data.best.get(exerciseId);
     const kinds = best ? PR_ORDER.filter(k => bestAt(k, best)) : [];
@@ -276,7 +285,7 @@ export const ExerciseProgress = ({
           <Picture exercise={{ ...exercise, image: exercise.image ?? null }} shape="square" />
         </View>
         <MetricChips
-          options={metrics.map(m => ({ value: m, label: METRIC_LABEL[m] }))}
+          options={metrics.map(m => ({ value: m, label: metricLabel(m, exercise) }))}
           value={metric}
           onChange={setPicked}
         />
@@ -284,18 +293,31 @@ export const ExerciseProgress = ({
           className="bg-[#2c2c2b] rounded-2xl p-3"
           onLayout={e => setChartWidth(e.nativeEvent.layout.width - 24)}
         >
-          <ProgressChart
-            points={points}
-            illness={illnessStarts(data.illness)}
-            width={chartWidth}
-            format={v => VALUE_FORMAT[metric](v, exercise.loadStyle)}
-            whole={metric === "reps" || metric === "total" || metric === "volume"}
-            weekly={metric === "volume"}
-            range={range}
-            onRangeChange={pickRange}
-            formatChange={CHANGE_FORMAT[metric]}
-            onPointPress={jumpTo}
-          />
+          {grid ? (
+            <SettingsGrid grid={grid} width={chartWidth} />
+          ) : (
+            <ProgressChart
+              points={points}
+              illness={illnessStarts(data.illness)}
+              width={chartWidth}
+              format={v =>
+                metric === "setting" && firstSetting
+                  ? settingAxisText(firstSetting, v)
+                  : VALUE_FORMAT[metric](v, exercise.loadStyle)
+              }
+              whole={
+                metric === "reps" ||
+                metric === "total" ||
+                metric === "volume" ||
+                (metric === "setting" && firstSetting?.type === "list")
+              }
+              weekly={metric === "volume"}
+              range={range}
+              onRangeChange={pickRange}
+              formatChange={CHANGE_FORMAT[metric]}
+              onPointPress={jumpTo}
+            />
+          )}
           {stalled != null && (
             <P className="text-[12px] mt-2" style={{ color: "#FF9F0A" }}>
               No PR in {stalled} weeks
