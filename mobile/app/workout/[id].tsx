@@ -388,12 +388,18 @@ const Loaded = ({
     workoutId: workout.id,
     hidden: new Set<string>(),
     reached: new Map<string, number>(),
+    stepped: new Map<string, PlanStepHere>(),
   }));
   const planHere = useMemo(
     () =>
       planSeen.workoutId === workout.id
         ? planSeen
-        : { workoutId: workout.id, hidden: new Set<string>(), reached: new Map<string, number>() },
+        : {
+            workoutId: workout.id,
+            hidden: new Set<string>(),
+            reached: new Map<string, number>(),
+            stepped: new Map<string, PlanStepHere>(),
+          },
     [planSeen, workout.id]
   );
   /**
@@ -751,20 +757,25 @@ const Loaded = ({
     () =>
       new Map(
         detail.exercises.map(we => {
-          const { rows, last, bump, reason, loadStepKg } = startRowsFor(
-            we,
-            lastByWe.get(we.id) ?? [],
-            lastEntryByWe.get(we.id) ?? null,
-            {
+          // Not the warm-up timer's seconds rows nor a warm-up card: the plan paces the work
+          const planned = isActive && !we.timed && we.section !== "warmup";
+          const startAt = (planLoadKg: number | null | undefined) =>
+            startRowsFor(we, lastByWe.get(we.id) ?? [], lastEntryByWe.get(we.id) ?? null, {
               bands: bandInfos,
               bandsById: bandInfoById,
-              // Not the warm-up timer's seconds rows nor a warm-up card: the plan paces the work
-              planLoadKg:
-                isActive && !we.timed && we.section !== "warmup"
-                  ? (plans.get(we.exerciseId)?.loadKg ?? planReached.get(we.exerciseId))
-                  : null,
-            }
+              planLoadKg,
+            });
+          const started = startAt(
+            planned
+              ? (plans.get(we.exerciseId)?.loadKg ?? planReached.get(we.exerciseId))
+              : null
           );
+          const { last, bump, reason, loadStepKg } = started;
+          // A step taken here: the sets logged before it keep the old kg as their target
+          const step = planned ? planHere.stepped.get(we.exerciseId) : undefined;
+          const rows = step
+            ? [...startAt(step.fromKg).rows.slice(0, step.done), ...started.rows.slice(step.done)]
+            : started.rows;
           // A guardrail fix has the last word: its load % on the rows, and no bump (spec 2.2)
           const g = parseWeGuardrail(we.guardrail);
           const external = we.exercise.loadStyle === "external";
@@ -798,6 +809,7 @@ const Loaded = ({
       isActive,
       plans,
       planReached,
+      planHere.stepped,
     ]
   );
   /** Each exercise's bump while it applies: not undone, and only while the workout is on */
@@ -2119,13 +2131,16 @@ const Loaded = ({
       guard(() => {
         if (planStepping.current) return;
         planStepping.current = true;
+        const step = { fromKg: plan.loadKg, done: we.sets.filter(s => !s.warmup).length };
         stepPlan(plan.id)
           .then(({ plan: next, reached }) => {
-            if (reached)
-              setPlanSeen({
-                ...planHere,
-                reached: new Map(planHere.reached).set(we.exerciseId, next.loadKg),
-              });
+            setPlanSeen({
+              ...planHere,
+              stepped: new Map(planHere.stepped).set(we.exerciseId, step),
+              reached: reached
+                ? new Map(planHere.reached).set(we.exerciseId, next.loadKg)
+                : planHere.reached,
+            });
             reloadPlans();
           })
           .catch(e => console.warn("Failed to step the tendon plan", e))
@@ -3704,6 +3719,9 @@ const Loaded = ({
     </View>
   );
 };
+
+/** A tendon plan step taken in this workout: its old kg and the work sets logged before it */
+type PlanStepHere = { fromKg: number; done: number };
 
 export default function WorkoutScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();

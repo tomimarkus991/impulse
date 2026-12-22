@@ -68,6 +68,12 @@ export const planRegions = ({
 ];
 
 const isPain = (r: PainRow) => (r.reason == null || r.reason === "pain") && r.score > 0;
+/** A pain spot's label, a muscle whose region is a joint by the joint: "left shoulder", not "left shoulders" */
+const painLabel = (r: PainRow) =>
+  spotLabel(
+    (r.kind === "muscle" && regionOf(r) !== r.part ? { ...r, kind: "joint", part: regionOf(r) } : r) as PainSpot
+  );
+
 const matches = (r: PainRow, regions: string[]) => isPain(r) && regions.includes(regionOf(r));
 /** The day a pain row counts on: an ongoing log's is today, a gone log's its goneOn */
 const painDay = (r: PainRow, today: string) =>
@@ -115,7 +121,7 @@ export const planStatus = (
   const recent =
     lastPain != null && differenceInCalendarDays(fromYmd(today), fromYmd(lastPain)) < plan.weeksPerStep * 7;
   if (latest && recent) {
-    const spot = cap(spotLabel(latest as PainSpot));
+    const spot = cap(painLabel(latest));
     const reason = latest.ongoing
       ? `${spot} pain is ongoing`
       : `${spot} pain logged on ${format(fromYmd(lastPain!), "MMM d")}`;
@@ -165,7 +171,7 @@ export const offerFor = ({
     const age = differenceInCalendarDays(fromYmd(today), fromYmd(last));
     const lastDismissal = dismissed.filter(d => d.offer === "pain").map(d => d.date).sort().at(-1);
     if (age >= PAIN_QUIET_DAYS && age <= OLD_PAIN_DAYS && !(lastDismissal && lastDismissal >= last))
-      return { kind: "pain", spot: spotLabel(latestPain(pain, regions, today)! as PainSpot) };
+      return { kind: "pain", spot: painLabel(latestPain(pain, regions, today)!) };
   }
   if (tendonHeavy && !dismissed.some(d => d.offer === "flag")) return { kind: "flag" };
   return null;

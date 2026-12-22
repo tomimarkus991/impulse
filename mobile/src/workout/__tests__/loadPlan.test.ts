@@ -149,6 +149,10 @@ describe("offerFor", () => {
     const o = offerFor({ ...base, pain: [pain("2027-01-10")] });
     expect(o).toEqual({ kind: "pain", spot: "left elbow" });
   });
+  it("names shoulder muscle pain by its joint", () => {
+    const o = offerFor({ ...base, pain: [pain("2027-01-10", { kind: "muscle", part: "shoulders" })] });
+    expect(o).toEqual({ kind: "pain", spot: "left shoulder" });
+  });
   it("waits while pain is under 7 days old or ongoing", () => {
     expect(offerFor({ ...base, pain: [pain("2027-01-15")] })).toBeNull();
     expect(offerFor({ ...base, pain: [pain("2027-01-01", { ongoing: true })] })).toBeNull();

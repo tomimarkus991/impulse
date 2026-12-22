@@ -4,12 +4,12 @@
     {
       "id": 0,
       "subject": "Task 1: The pure rules module",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": 1,
       "subject": "Task 2: Tables, migration, library flag and pain gone day",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         0
       ]
@@ -17,7 +17,7 @@
     {
       "id": 2,
       "subject": "Task 3: Backup version 12, sync and the API cap",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         1
       ]
@@ -25,7 +25,7 @@
     {
       "id": 3,
       "subject": "Task 4: The plan store",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         1
       ]
@@ -33,7 +33,7 @@
     {
       "id": 4,
       "subject": "Task 5: Plan load on the rows, no bump, no ease-back-in cut",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         3
       ]
@@ -41,7 +41,7 @@
     {
       "id": 5,
       "subject": "Task 6: Workout card: chip, banners and the setup sheet",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         4
       ]
@@ -49,7 +49,7 @@
     {
       "id": 6,
       "subject": "Task 7: Progress page block",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         5
       ]
@@ -57,12 +57,12 @@
     {
       "id": 7,
       "subject": "Task 8: Full check and the emulator test",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [
         2,
         6
       ]
     }
   ],
-  "lastUpdated": "2026-12-22T12:57:51.819598Z"
+  "lastUpdated": "2026-12-22T16:13:53"
 }
