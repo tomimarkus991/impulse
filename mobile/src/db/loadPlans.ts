@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNull, sql } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import { markDataChanged } from "../sync/upload";
 import { ymd } from "../workout/guardrails/history";
@@ -50,6 +50,24 @@ export const loadActivePlans = async (): Promise<LoadPlan[]> =>
       .select()
       .from(loadPlanTable)
       .where(isNull(loadPlanTable.archivedAt))
+      .orderBy(loadPlanTable.createdAt)
+  ).map(toPlan);
+
+/**
+ * The plans that reached their target at or after an ISO time, oldest first: a workout's
+ * "Target reached" from its start on, which survives the screen remounting
+ */
+export const loadReachedPlans = async (since: string): Promise<LoadPlan[]> =>
+  (
+    await db
+      .select()
+      .from(loadPlanTable)
+      .where(
+        and(
+          gte(loadPlanTable.archivedAt, since),
+          sql`${loadPlanTable.loadKg} >= ${loadPlanTable.targetKg}`
+        )
+      )
       .orderBy(loadPlanTable.createdAt)
   ).map(toPlan);
 
@@ -156,15 +174,27 @@ export const editPlan = async (
   return plan;
 };
 
-/** "Use 9 kg": one step on; meeting the target ends the plan as reached */
+/**
+ * "Use 9 kg": one step on; meeting the target ends the plan as reached. Reads and steps in one
+ * transaction, and a plan already moved today or ended isn't stepped again (a double tap)
+ */
 export const stepPlan = async (
   id: string,
   now = new Date()
 ): Promise<{ plan: LoadPlan; reached: boolean }> => {
   const today = ymd(now);
-  const plan = stepUp(await getPlan(id), today);
-  const done = plan.loadKg >= plan.targetKg;
-  db.transaction(tx => {
+  const result = db.transaction(tx => {
+    const row = tx.select().from(loadPlanTable).where(eq(loadPlanTable.id, id)).get();
+    if (!row) throw new Error(`No load plan ${id}`);
+    const old = toPlan(row);
+    if (row.archivedAt != null || old.loadSince === today)
+      return {
+        plan: old,
+        reached: row.archivedAt != null && old.loadKg >= old.targetKg,
+        changed: false,
+      };
+    const plan = stepUp(old, today);
+    const done = plan.loadKg >= plan.targetKg;
     tx.update(loadPlanTable)
       .set({
         loadKg: plan.loadKg,
@@ -187,9 +217,10 @@ export const stepPlan = async (
       tx.insert(loadPlanEventTable)
         .values({ ...event, id: newId(), kind: "reached" })
         .run();
+    return { plan, reached: done, changed: true };
   });
-  markDataChanged();
-  return { plan, reached: done };
+  if (result.changed) markDataChanged();
+  return { plan: result.plan, reached: result.reached };
 };
 
 /** "Stop plan": hides it but keeps the row and its history */

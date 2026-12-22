@@ -18,7 +18,9 @@ import { useGuardrails } from "./useGuardrails";
  * The finish page's "Next time" lines (spec 22 §2): per exercise, the bump the next workout would
  * start with (bumpRows with this workout as last time) or a step suggestion, which wins. A free
  * workout has no routine to plan for, so it gets none. An exercise on a tendon plan starts at the
- * plan's kg, so it gets neither a bump nor a suggestion. `tick` reloads, after a Use.
+ * plan's kg, so it gets neither a bump nor a suggestion, while this workout is still its latest:
+ * today's plans aren't the "next time" of a page reopened after later workouts. `tick` reloads,
+ * after a Use.
  */
 export const useNextTime = (detail: SessionDetail, tick = 0) => {
   const { workout } = detail;
@@ -41,8 +43,16 @@ export const useNextTime = (detail: SessionDetail, tick = 0) => {
         loadEquipment(),
         loadActivePlans(),
       ]);
-      const planKg = new Map(plans.map(p => [p.exerciseId, p.loadKg]));
-      // A finish page reopened later: what came after this workout isn't its "next time"
+      // A finish page reopened later: what came after this workout isn't its "next time", and the
+      // plans of now only pace the exercises it is still the latest workout of
+      const later = new Set(
+        [...history]
+          .filter(([, list]) => list.some(e => e.startedAt > workout.startedAt))
+          .map(([id]) => id)
+      );
+      const planKg = new Map(
+        plans.filter(p => !later.has(p.exerciseId)).map(p => [p.exerciseId, p.loadKg])
+      );
       for (const [id, list] of history)
         history.set(
           id,

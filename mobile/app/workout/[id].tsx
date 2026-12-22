@@ -371,8 +371,15 @@ const Loaded = ({
   const editable = workout.status !== "cancelled";
   const isActive = workout.status === "active";
   const paused = isActive && isPaused(workout);
-  // Active tendon plans: their exercises plan at the plan's kg with no bump or step suggestion
-  const { plans, dismissals, pain, reload: reloadPlans } = useLoadPlans();
+  // Active tendon plans: their exercises plan at the plan's kg with no bump or step suggestion.
+  // While the workout is on, also the plans that reached their target since it started
+  const {
+    plans,
+    dismissals,
+    pain,
+    reached: reachedSaved,
+    reload: reloadPlans,
+  } = useLoadPlans(isActive ? new Date(workout.startedAt).toISOString() : undefined);
   /**
    * Tendon plan banners this workout put away, by exercise id: hidden by Not yet / Not now, and
    * the targets reached here (their card says so, and keeps the reached kg, for the rest of it)
@@ -389,6 +396,16 @@ const Loaded = ({
         : { workoutId: workout.id, hidden: new Set<string>(), reached: new Map<string, number>() },
     [planSeen, workout.id]
   );
+  /**
+   * The targets reached in this workout, by exercise id: the saved ones (archived as reached since
+   * it started, so a remount keeps them) and the ones reached just now, before the plans reload
+   */
+  const planReached = useMemo(
+    () => new Map([...reachedSaved, ...planHere.reached]),
+    [reachedSaved, planHere.reached]
+  );
+  // A Use on its way: a second tap doesn't step the plan again
+  const planStepping = useRef(false);
   const hidePlanBanner = (exerciseId: string) =>
     setPlanSeen({ ...planHere, hidden: new Set(planHere.hidden).add(exerciseId) });
   // The exercise the tendon plan setup sheet is open for
@@ -741,9 +758,11 @@ const Loaded = ({
             {
               bands: bandInfos,
               bandsById: bandInfoById,
-              planLoadKg: isActive
-                ? (plans.get(we.exerciseId)?.loadKg ?? planHere.reached.get(we.exerciseId))
-                : null,
+              // Not the warm-up timer's seconds rows nor a warm-up card: the plan paces the work
+              planLoadKg:
+                isActive && !we.timed && we.section !== "warmup"
+                  ? (plans.get(we.exerciseId)?.loadKg ?? planReached.get(we.exerciseId))
+                  : null,
             }
           );
           // A guardrail fix has the last word: its load % on the rows, and no bump (spec 2.2)
@@ -778,7 +797,7 @@ const Loaded = ({
       bandInfoById,
       isActive,
       plans,
-      planHere.reached,
+      planReached,
     ]
   );
   /** Each exercise's bump while it applies: not undone, and only while the workout is on */
@@ -807,7 +826,7 @@ const Loaded = ({
         detail.exercises.flatMap(we => {
           if (!isActive || we.timed || we.sets.some(s => !s.warmup)) return [];
           if (!seenByWe.has(we.id) || plans.has(we.exerciseId)) return [];
-          if (planHere.reached.has(we.exerciseId)) return [];
+          if (planReached.has(we.exerciseId)) return [];
           const suggestion = stepSuggestion({
             exercise: we.exercise,
             all: exercises,
@@ -834,7 +853,7 @@ const Loaded = ({
       isActive,
       workout.presetId,
       plans,
-      planHere.reached,
+      planReached,
     ]
   );
   const stepByWe = useMemo(
@@ -868,7 +887,7 @@ const Loaded = ({
     const today = ymd(new Date());
     for (const we of detail.exercises) {
       if (we.timed || we.status === "skipped") continue;
-      const reachedKg = planHere.reached.get(we.exerciseId);
+      const reachedKg = planReached.get(we.exerciseId);
       if (reachedKg != null) {
         result.set(we.id, { kind: "reached", targetKg: reachedKg });
         continue;
@@ -895,9 +914,29 @@ const Loaded = ({
         result.set(we.id, { kind: "offer", offer, wrist: isWristExercise(we.exercise.name) });
     }
     return result;
-  }, [detail.exercises, isActive, plans, planSessions, pain, dismissals, planHere]);
-  // Exercises with an active tendon plan: their cards get the chip
-  const planIds = useMemo(() => new Set(plans.keys()), [plans]);
+  }, [detail.exercises, isActive, plans, planSessions, pain, dismissals, planHere, planReached]);
+  // Exercises with an active tendon plan: their cards get the chip, while the workout is on
+  const planIds = useMemo(
+    () => (isActive ? new Set(plans.keys()) : new Set<string>()),
+    [plans, isActive]
+  );
+  /**
+   * Pain logged in this workout (a set's tags, a skip's spots) is what the banners and offers
+   * read: when it changes, the plans and their pain reload
+   */
+  const painKey = useMemo(
+    () =>
+      JSON.stringify(
+        detail.exercises.map(we => [we.skipPain, we.sets.map(s => [s.id, s.pain, s.skipPain])])
+      ),
+    [detail.exercises]
+  );
+  const painKeySeen = useRef(painKey);
+  useEffect(() => {
+    if (painKeySeen.current === painKey) return;
+    painKeySeen.current = painKey;
+    if (isActive) reloadPlans();
+  }, [painKey, isActive, reloadPlans]);
 
   /** Use on the strip: today's card and the routine row move up (stepSuggestions.ts) */
   const takeStep = (we: SessionExercise, to?: SelectExercise) => {
@@ -2077,7 +2116,9 @@ const Loaded = ({
       const plan = plans.get(we.exerciseId);
       if (banner?.kind !== "due" || !plan) return;
       // Only the plan moves, not the routine: the rows replan at its new kg once it reloads
-      guard(() =>
+      guard(() => {
+        if (planStepping.current) return;
+        planStepping.current = true;
         stepPlan(plan.id)
           .then(({ plan: next, reached }) => {
             if (reached)
@@ -2088,7 +2129,10 @@ const Loaded = ({
             reloadPlans();
           })
           .catch(e => console.warn("Failed to step the tendon plan", e))
-      );
+          .finally(() => {
+            planStepping.current = false;
+          });
+      });
     },
     onPlanLater: we => {
       const banner = planBannerByWe.get(we.id);

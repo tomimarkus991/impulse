@@ -8,6 +8,7 @@ import {
   loadDismissals,
   loadPlanEvents,
   loadPlanSessions,
+  loadReachedPlans,
   startPlan,
   stepPlan,
   stopPlan,
@@ -114,6 +115,42 @@ describe("stepPlan", () => {
         .map(k => k[0])
         .sort()
     ).toEqual(["reached", "stepped"]);
+  });
+});
+
+describe("stepPlan twice", () => {
+  it("steps once on a double tap: both calls read inside their own transaction", async () => {
+    const p = await startPlan(plan, day("2026-12-01"));
+    const [a, b] = await Promise.all([
+      stepPlan(p.id, day("2026-12-29")),
+      stepPlan(p.id, day("2026-12-29")),
+    ]);
+    expect(a.plan.loadKg).toBe(9);
+    expect(b.plan.loadKg).toBe(9);
+    expect((await loadActivePlans())[0].loadKg).toBe(9);
+    expect((await kinds()).filter(k => k[0] === "stepped")).toHaveLength(1);
+  });
+  it("doesn't step a reached plan again, and still says reached", async () => {
+    const p = await startPlan({ ...plan, loadKg: 9 }, day("2026-12-01"));
+    await stepPlan(p.id, day("2026-12-29"));
+    const again = await stepPlan(p.id, day("2026-12-30"));
+    expect(again).toMatchObject({ reached: true, plan: { loadKg: 10 } });
+    expect((await kinds()).filter(k => k[0] === "stepped")).toHaveLength(1);
+  });
+});
+
+describe("loadReachedPlans", () => {
+  it("returns plans reached at or after the time, not stopped or earlier ones", async () => {
+    const early = await startPlan({ ...plan, loadKg: 9 }, day("2026-12-01"));
+    await stepPlan(early.id, day("2026-12-10"));
+    const late = await startPlan({ ...plan, exerciseId: "ex2", loadKg: 9 }, day("2026-12-01"));
+    const since = day("2026-12-20");
+    since.setHours(10);
+    await stepPlan(late.id, day("2026-12-20"));
+    const stopped = await startPlan({ ...plan, exerciseId: "ex3" }, day("2026-12-01"));
+    await stopPlan(stopped.id, day("2026-12-21"));
+    const reachedNow = await loadReachedPlans(since.toISOString());
+    expect(reachedNow.map(p => [p.exerciseId, p.loadKg])).toEqual([["ex2", 10]]);
   });
 });
 
