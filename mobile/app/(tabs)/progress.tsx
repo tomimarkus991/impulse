@@ -146,6 +146,7 @@ export default function ProgressScreen() {
             credits={data.credits}
             now={now}
             routines={data.routines}
+            planned={data.planned}
             onAdd={addSuggestion}
           />
           <ProgressTabCard />

@@ -14,6 +14,7 @@ import {
 } from "../../workout/progress/patternModes";
 import type { ProgressExercise, ProgressSet } from "../../workout/progress/types";
 import type { TimerCredit } from "../../workout/progress/timerCredits";
+import { plannedByPattern, type PlannedSession } from "../../workout/progress/plannedVolume";
 import { weeklyVolume } from "../../workout/progress/weeklyVolume";
 import {
   weekSuggestions,
@@ -25,7 +26,7 @@ import { P } from "../P";
 import { BalanceBar } from "./BalanceBar";
 import { GoalSheet } from "./GoalSheet";
 import { ModeSheet } from "./ModeSheet";
-import { BAND, PatternRow } from "./PatternRow";
+import { BAND, PLANNED, PatternRow } from "./PatternRow";
 import { RoutinePickSheet } from "./RoutinePickSheet";
 import { SuggestionCard } from "./SuggestionCard";
 
@@ -64,7 +65,9 @@ const weekTitle = (offset: number, start: Date) =>
  * A week's working sets per pattern, with a white tick at the 4-week average before it, then
  * that week's push / pull. Arrows page back to earlier weeks, as far as the first set. Last week
  * turns its short patterns into suggestion cards whose Add goes through `onAdd`, which writes,
- * shows the toast and calls `onUndone` if the user taps Undo.
+ * shows the toast and calls `onUndone` if the user taps Undo. This week also shows the sets still
+ * planned (routine events from today on, a workout in progress) as a lighter tail on each bar, and
+ * its number, colour and advice go by where the week lands if they're all done.
  */
 export const WeekVolumeCard = ({
   sets,
@@ -72,6 +75,7 @@ export const WeekVolumeCard = ({
   credits,
   now,
   routines,
+  planned,
   onAdd,
 }: {
   sets: ProgressSet[];
@@ -79,6 +83,7 @@ export const WeekVolumeCard = ({
   credits: TimerCredit[];
   now: Date;
   routines: SuggestionRoutine[];
+  planned: PlannedSession[];
   onAdd: (card: Suggestion, onUndone: () => void) => void;
 }) => {
   const [offset, setOffset] = useState(0);
@@ -112,9 +117,27 @@ export const WeekVolumeCard = ({
   const oldest = -differenceInCalendarWeeks(now, new Date(first.startedAt), { weekStartsOn: 1 });
   const week = weeklyVolume(sets, exercises, shown, credits);
   const { push, pull } = week;
+  // Only this week has sets still to come
+  const toCome = offset === 0 ? plannedByPattern(planned, exercises, now) : new Map<string, number>();
+  // A pattern with only planned sets gets a 0 row, so its tail shows
+  const withPlanned = [
+    ...week.rows,
+    ...[...toCome.keys()]
+      .filter(p => !week.rows.some(r => r.pattern === p))
+      .map(p => ({ pattern: p, thisWeek: 0, avg: 0, weeks: [0, 0, 0, 0] })),
+  ];
   // Every pattern with a suggested range shows, at 0 too, so a missing one stands out
-  const rows = week.rows.length ? withTargets(week.rows) : [];
-  const advice = weekAdvice(rows, push, pull, offset < 0, 3, modes);
+  const rows = withPlanned.length ? withTargets(withPlanned) : [];
+  const plannedOf = (pattern: string) => toCome.get(pattern) ?? 0;
+  // The advice goes by the week with its planned sets done, so it names only what the plan misses
+  const advice = weekAdvice(
+    rows.map(r => ({ ...r, thisWeek: r.thisWeek + plannedOf(r.pattern) })),
+    push,
+    pull,
+    offset < 0,
+    3,
+    modes
+  );
   // Built from every pattern with a range even for an empty week, so a skipped week gets cards too
   const items =
     offset === -1
@@ -142,11 +165,12 @@ export const WeekVolumeCard = ({
   const scale = Math.max(
     ...rows.flatMap(r => {
       const t = targetOf(r.pattern, modes);
-      return [r.thisWeek, r.avg, t ? (t.max ?? t.min * 1.5) : 0];
+      return [r.thisWeek + plannedOf(r.pattern), r.avg, t ? (t.max ?? t.min * 1.5) : 0];
     }),
     1
   );
   const anyMaintain = rows.some(r => modes[r.pattern as Pattern] === "maintain");
+  const anyPlanned = rows.some(r => plannedOf(r.pattern) > 0);
   return (
     <View className="bg-[#2c2c2b] rounded-2xl p-3.5">
       <View className="flex-row items-center gap-2 mb-2.5">
@@ -197,12 +221,14 @@ export const WeekVolumeCard = ({
             row={r}
             target={targetOf(r.pattern, modes)}
             mode={modes[r.pattern as Pattern]}
+            planned={plannedOf(r.pattern)}
+            wide={anyPlanned}
             scale={scale}
           />
         ))}
       </View>
       {rows.length > 0 && (
-        <View className="flex-row items-center mt-2.5">
+        <View className="flex-row flex-wrap items-center mt-2.5">
           <P className="text-[12px] text-[#6b6b6e]">| = average of the 4 weeks before · </P>
           <View
             style={{
@@ -232,6 +258,25 @@ export const WeekVolumeCard = ({
               />
               <P className="text-[12px] text-[#6b6b6e]">maintain</P>
             </>
+          )}
+          {anyPlanned && (
+            // Kept together, so a wrap doesn't part the swatch from its words
+            <View className="flex-row items-center">
+              <View
+                style={{
+                  width: 14,
+                  height: 8,
+                  marginLeft: 8,
+                  marginRight: 4,
+                  borderRadius: 2,
+                  backgroundColor: PLANNED.fill,
+                  borderWidth: 1,
+                  borderStyle: "dashed",
+                  borderColor: PLANNED.border,
+                }}
+              />
+              <P className="text-[12px] text-[#6b6b6e]">planned, not done yet</P>
+            </View>
           )}
         </View>
       )}

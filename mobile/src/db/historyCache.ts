@@ -9,6 +9,7 @@ import {
   loadTimerCredits,
   loadWorkoutDays,
 } from "./progressHistory";
+import { loadPlannedSessions } from "./plannedSessions";
 import { loadSuggestionRoutines } from "./weekSuggestions";
 
 /**
@@ -24,3 +25,4 @@ export const cachedWorkoutDays = cachedUntilChange(loadWorkoutDays);
 export const cachedTimerCredits = cachedUntilChange(loadTimerCredits);
 export const cachedPausedDays = cachedUntilChange(loadPausedDays);
 export const cachedSuggestionRoutines = cachedUntilChange(loadSuggestionRoutines);
+export const cachedPlannedSessions = cachedUntilChange(loadPlannedSessions);

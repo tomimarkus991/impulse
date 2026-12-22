@@ -9,6 +9,7 @@ import {
   cachedSuggestionRoutines,
   cachedTimerCredits,
   cachedPausedDays,
+  cachedPlannedSessions,
   cachedWorkoutDays,
 } from "../db/historyCache";
 import type { ExerciseKind, LoadStyle } from "../db/types";
@@ -17,6 +18,7 @@ import { sharedRecords } from "../workout/progress/records";
 import { bestOneRms, fillBodyweight } from "../workout/progress/strength";
 import type { BandInfo, ProgressExercise, ProgressSet } from "../workout/progress/types";
 import type { SuggestionRoutine } from "../workout/progress/weekSuggestions";
+import type { PlannedSession } from "../workout/progress/plannedVolume";
 import type { TimerCredit } from "../workout/progress/timerCredits";
 import { weeklyVolume } from "../workout/progress/weeklyVolume";
 
@@ -37,6 +39,8 @@ type Raw = {
   workoutStarts: string[];
   /** Routines a Last week suggestion can add to */
   routines: SuggestionRoutine[];
+  /** Routine events and workouts in progress, for the week card's planned sets */
+  planned: PlannedSession[];
 };
 
 /**
@@ -63,6 +67,7 @@ export const useProgress = () => {
         cachedTimerCredits(),
         cachedPausedDays(),
         cachedSuggestionRoutines(),
+        cachedPlannedSessions(),
       ]).then(loaded => {
         if (!live) return;
         if (loaded.length === last.current.length && loaded.every((v, i) => v === last.current[i]))
@@ -78,6 +83,7 @@ export const useProgress = () => {
           credits,
           away,
           routines,
+          planned,
         ] = loaded;
         setRaw({
           sets: fillBodyweight(sets),
@@ -111,6 +117,7 @@ export const useProgress = () => {
           firstWorkoutAt,
           workoutStarts,
           routines,
+          planned,
         });
       });
       return () => {

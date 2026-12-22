@@ -23,22 +23,35 @@ export const BAND = {
   grey: { fill: "#FFFFFF14", border: "#FFFFFF55" },
 };
 
+/** The planned tail: the done bar's blue, lighter, with a dashed edge */
+export const PLANNED = { fill: "#0A84FF55", border: "#0A84FFCC" };
+
+const num = (n: number) => (Number.isInteger(n) ? `${n}` : n.toFixed(1));
+
 /**
  * One pattern's line on the week card: its name and mode tag, the bar with the range band behind
  * it and a tick at the 4-week average, the week's sets coloured against the range, and the range.
+ * `planned` sets still to come show as a lighter tail after the done bar and as "done → total",
+ * coloured by the total.
  */
 export const PatternRow = ({
   row,
   target: t,
   mode,
+  planned = 0,
+  wide = false,
   scale,
 }: {
   row: Row;
   target: WeekTarget | null;
   mode: Mode | undefined;
+  planned?: number;
+  /** Room for "done → total" on every row once any row has one, so the bars keep one scale */
+  wide?: boolean;
   scale: number;
 }) => {
-  const status = targetStatus(row.thisWeek, t, mode);
+  const total = row.thisWeek + planned;
+  const status = targetStatus(total, t, mode);
   const bandEnd = t ? (t.max ?? scale) : 0;
   const band = mode === "maintain" ? BAND.grey : BAND.green;
   return (
@@ -68,6 +81,19 @@ export const PatternRow = ({
             }}
           />
         )}
+        {planned > 0 && (
+          // Drawn under the done bar, from 0, so its round start hides behind it
+          <View
+            className="absolute top-0 bottom-0 left-0 rounded-full"
+            style={{
+              width: `${(total / scale) * 100}%`,
+              backgroundColor: PLANNED.fill,
+              borderWidth: 1,
+              borderStyle: "dashed",
+              borderColor: PLANNED.border,
+            }}
+          />
+        )}
         <View
           className="absolute top-0 bottom-0 left-0 rounded-full bg-[#0A84FF]"
           style={{ width: `${(row.thisWeek / scale) * 100}%` }}
@@ -78,11 +104,17 @@ export const PatternRow = ({
         />
       </View>
       <P
-        className="w-[26px] text-[14px] text-right"
+        className={`${wide ? "w-[52px]" : "w-[26px]"} text-[14px] text-right`}
         fontFamily="Rubik-Medium"
+        numberOfLines={1}
         style={status ? { color: STATUS_COLOR[status] } : undefined}
       >
-        {Number.isInteger(row.thisWeek) ? row.thisWeek : row.thisWeek.toFixed(1)}
+        {planned > 0 && (
+          <P className="text-[12px]" style={{ color: "#8E8E93" }}>
+            {num(row.thisWeek)} →{" "}
+          </P>
+        )}
+        {num(total)}
       </P>
       <P className="w-[34px] text-[11px] text-[#6b6b6e] text-right">{t ? rangeText(t) : ""}</P>
     </View>

@@ -1,0 +1,113 @@
+import { subDays } from "date-fns";
+import { and, eq, gte, inArray, isNotNull } from "drizzle-orm";
+import { db } from "../../app/_layout";
+import type { PlannedSession } from "../workout/progress/plannedVolume";
+import {
+  eventsTable,
+  templateItemsTable,
+  workoutExercisesTable,
+  workoutSetsTable,
+  workoutsTable,
+} from "./schema";
+
+/**
+ * Sets still to come, for the week card's planned tail: routine events from 8 days back on with
+ * no workout yet (plannedByPattern picks this week's), each with its routine's sets, and each
+ * workout in progress with its planned sets. The window is wide so a cached result stays right
+ * when the day changes without a data change.
+ */
+export const loadPlannedSessions = async (): Promise<PlannedSession[]> => {
+  const since = subDays(new Date(), 8).toISOString();
+  const linked = new Set(
+    db
+      .select({ eventId: workoutsTable.eventId })
+      .from(workoutsTable)
+      .where(isNotNull(workoutsTable.eventId))
+      .all()
+      .map(r => r.eventId)
+  );
+  const events = db
+    .select({ id: eventsTable.id, start: eventsTable.start, presetId: eventsTable.presetId })
+    .from(eventsTable)
+    .where(and(gte(eventsTable.start, since), isNotNull(eventsTable.presetId)))
+    .all()
+    .filter(e => !linked.has(e.id));
+  const presetIds = [...new Set(events.map(e => e.presetId as number))];
+  const items = presetIds.length
+    ? db
+        .select({
+          presetId: templateItemsTable.presetId,
+          exerciseId: templateItemsTable.exerciseId,
+          sets: templateItemsTable.sets,
+        })
+        .from(templateItemsTable)
+        .where(inArray(templateItemsTable.presetId, presetIds))
+        .all()
+    : [];
+  const out: PlannedSession[] = events.map(e => ({
+    kind: "event",
+    start: e.start,
+    rows: items
+      .filter(i => i.presetId === e.presetId)
+      .map(i => ({ exerciseId: i.exerciseId, sets: i.sets })),
+  }));
+
+  const active = db
+    .select({ id: workoutsTable.id, startedAt: workoutsTable.startedAt })
+    .from(workoutsTable)
+    .where(eq(workoutsTable.status, "active"))
+    .all();
+  if (!active.length) return out;
+  const exercises = db
+    .select({
+      id: workoutExercisesTable.id,
+      workoutId: workoutExercisesTable.workoutId,
+      exerciseId: workoutExercisesTable.exerciseId,
+      plannedSets: workoutExercisesTable.plannedSets,
+      status: workoutExercisesTable.status,
+    })
+    .from(workoutExercisesTable)
+    .where(
+      inArray(
+        workoutExercisesTable.workoutId,
+        active.map(w => w.id)
+      )
+    )
+    .all();
+  const sets = exercises.length
+    ? db
+        .select({
+          workoutExerciseId: workoutSetsTable.workoutExerciseId,
+          skipped: workoutSetsTable.skipped,
+        })
+        .from(workoutSetsTable)
+        .where(
+          and(
+            eq(workoutSetsTable.warmup, false),
+            inArray(
+              workoutSetsTable.workoutExerciseId,
+              exercises.map(x => x.id)
+            )
+          )
+        )
+        .all()
+    : [];
+  for (const w of active) {
+    out.push({
+      kind: "active",
+      start: w.startedAt,
+      rows: exercises
+        .filter(x => x.workoutId === w.id)
+        .map(x => {
+          const mine = sets.filter(s => s.workoutExerciseId === x.id);
+          const done = mine.filter(s => !s.skipped).length;
+          const skipped = mine.length - done;
+          // Its done sets aren't in the history until the workout is finished, so they count here;
+          // a set skipped this once is neither done nor planned
+          const count = x.status === "skipped" ? done : Math.max(x.plannedSets - skipped, done);
+          return { exerciseId: x.exerciseId, sets: count };
+        }),
+    });
+  }
+  return out;
+};
