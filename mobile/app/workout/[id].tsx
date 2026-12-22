@@ -105,7 +105,18 @@ import {
   undoGuardrailOnWorkout,
 } from "../../src/db/guardrailUndo";
 import { useGuardrails } from "../../src/hooks/useGuardrails";
-import { useLoadPlans } from "../../src/hooks/useLoadPlans";
+import { useLoadPlans, usePlanSessions } from "../../src/hooks/useLoadPlans";
+import { dismissOffer, exercisePlanRegions, stepPlan } from "../../src/db/loadPlans";
+import {
+  heaviestWorkKg,
+  isWristExercise,
+  offerFor,
+  planBanner,
+  planStatus,
+  type PlanBanner,
+} from "../../src/workout/loadPlan";
+import { ymd } from "../../src/workout/guardrails/history";
+import { TendonPlanSheet } from "../../src/components/workout/TendonPlanSheet";
 import { parseWeGuardrail } from "../../src/workout/guardrails/actionJson";
 import { guardrailRows } from "../../src/workout/guardrails/applyFix";
 import type { Watched } from "../../src/workout/guardrails/index";
@@ -137,7 +148,7 @@ import {
   setExerciseWarmups,
 } from "../../src/db/exercises";
 import { exerciseInfo } from "../../src/db/exerciseInfo";
-import { libraryLoadStep } from "../../src/db/seed/library";
+import { isTendonHeavy, libraryLoadStep } from "../../src/db/seed/library";
 import { usesBar } from "../../src/workout/plates";
 import { loadStepFor, timeStepFor } from "../../src/workout/loadCard";
 import type {
@@ -361,7 +372,27 @@ const Loaded = ({
   const isActive = workout.status === "active";
   const paused = isActive && isPaused(workout);
   // Active tendon plans: their exercises plan at the plan's kg with no bump or step suggestion
-  const { plans } = useLoadPlans();
+  const { plans, dismissals, pain, reload: reloadPlans } = useLoadPlans();
+  /**
+   * Tendon plan banners this workout put away, by exercise id: hidden by Not yet / Not now, and
+   * the targets reached here (their card says so, and keeps the reached kg, for the rest of it)
+   */
+  const [planSeen, setPlanSeen] = useState(() => ({
+    workoutId: workout.id,
+    hidden: new Set<string>(),
+    reached: new Map<string, number>(),
+  }));
+  const planHere = useMemo(
+    () =>
+      planSeen.workoutId === workout.id
+        ? planSeen
+        : { workoutId: workout.id, hidden: new Set<string>(), reached: new Map<string, number>() },
+    [planSeen, workout.id]
+  );
+  const hidePlanBanner = (exerciseId: string) =>
+    setPlanSeen({ ...planHere, hidden: new Set(planHere.hidden).add(exerciseId) });
+  // The exercise the tendon plan setup sheet is open for
+  const [planSheetFor, setPlanSheetFor] = useState<SessionExercise | null>(null);
 
   const [lastByWe, setLastByWe] = useState<Map<string, SetDraft[]>>(new Map());
   // The entry ghosts come from, for the progression bump's trigger (targets and every set)
@@ -710,7 +741,9 @@ const Loaded = ({
             {
               bands: bandInfos,
               bandsById: bandInfoById,
-              planLoadKg: isActive ? plans.get(we.exerciseId)?.loadKg : null,
+              planLoadKg: isActive
+                ? (plans.get(we.exerciseId)?.loadKg ?? planHere.reached.get(we.exerciseId))
+                : null,
             }
           );
           // A guardrail fix has the last word: its load % on the rows, and no bump (spec 2.2)
@@ -737,7 +770,16 @@ const Loaded = ({
           ] as const;
         })
       ),
-    [detail.exercises, lastByWe, lastEntryByWe, bandInfos, bandInfoById, isActive, plans]
+    [
+      detail.exercises,
+      lastByWe,
+      lastEntryByWe,
+      bandInfos,
+      bandInfoById,
+      isActive,
+      plans,
+      planHere.reached,
+    ]
   );
   /** Each exercise's bump while it applies: not undone, and only while the workout is on */
   const activeBumpByWe = useMemo(
@@ -765,6 +807,7 @@ const Loaded = ({
         detail.exercises.flatMap(we => {
           if (!isActive || we.timed || we.sets.some(s => !s.warmup)) return [];
           if (!seenByWe.has(we.id) || plans.has(we.exerciseId)) return [];
+          if (planHere.reached.has(we.exerciseId)) return [];
           const suggestion = stepSuggestion({
             exercise: we.exercise,
             all: exercises,
@@ -791,6 +834,7 @@ const Loaded = ({
       isActive,
       workout.presetId,
       plans,
+      planHere.reached,
     ]
   );
   const stepByWe = useMemo(
@@ -803,6 +847,58 @@ const Loaded = ({
       ),
     [suggestionByWe, detail.exercises]
   );
+  // The finished sessions each of today's plans counts, while the workout is on
+  const workoutPlans = useMemo(
+    () =>
+      isActive
+        ? [...new Set(detail.exercises.map(we => we.exerciseId))].flatMap(
+            id => plans.get(id) ?? []
+          )
+        : [],
+    [detail.exercises, plans, isActive]
+  );
+  const planSessions = usePlanSessions(workoutPlans);
+  /**
+   * The tendon plan banner per card, while the workout is on: a plan's due or held step, a target
+   * reached in this workout, or (once a work set with kg is logged) the offer to set a plan up
+   */
+  const planBannerByWe = useMemo(() => {
+    const result = new Map<string, PlanBanner>();
+    if (!isActive) return result;
+    const today = ymd(new Date());
+    for (const we of detail.exercises) {
+      if (we.timed || we.status === "skipped") continue;
+      const reachedKg = planHere.reached.get(we.exerciseId);
+      if (reachedKg != null) {
+        result.set(we.id, { kind: "reached", targetKg: reachedKg });
+        continue;
+      }
+      if (planHere.hidden.has(we.exerciseId)) continue;
+      const regions = exercisePlanRegions(we.exercise);
+      const plan = plans.get(we.exerciseId);
+      if (plan) {
+        const sessions = planSessions.get(we.exerciseId) ?? [];
+        const banner = planBanner(plan, planStatus(plan, sessions, pain, regions, today), today);
+        if (banner) result.set(we.id, banner);
+        continue;
+      }
+      if (heaviestWorkKg(we.sets) <= 0) continue;
+      const offer = offerFor({
+        tendonHeavy: isTendonHeavy(we.exerciseId),
+        regions,
+        pain,
+        hasPlan: false,
+        dismissed: dismissals.get(we.exerciseId) ?? [],
+        today,
+      });
+      if (offer)
+        result.set(we.id, { kind: "offer", offer, wrist: isWristExercise(we.exercise.name) });
+    }
+    return result;
+  }, [detail.exercises, isActive, plans, planSessions, pain, dismissals, planHere]);
+  // Exercises with an active tendon plan: their cards get the chip
+  const planIds = useMemo(() => new Set(plans.keys()), [plans]);
+
   /** Use on the strip: today's card and the routine row move up (stepSuggestions.ts) */
   const takeStep = (we: SessionExercise, to?: SelectExercise) => {
     const s = suggestionByWe.get(we.id);
@@ -1975,6 +2071,34 @@ const Loaded = ({
     onNote: setId => setNotingSetId(setId),
     onNotePlanned: (we, index, draft) => setNotingPlanned({ we, index, draft }),
     onUseStep: we => takeStep(we),
+    onPlanUse: we => {
+      const banner = planBannerByWe.get(we.id);
+      if (banner?.kind === "offer") return guard(() => setPlanSheetFor(we));
+      const plan = plans.get(we.exerciseId);
+      if (banner?.kind !== "due" || !plan) return;
+      // Only the plan moves, not the routine: the rows replan at its new kg once it reloads
+      guard(() =>
+        stepPlan(plan.id)
+          .then(({ plan: next, reached }) => {
+            if (reached)
+              setPlanSeen({
+                ...planHere,
+                reached: new Map(planHere.reached).set(we.exerciseId, next.loadKg),
+              });
+            reloadPlans();
+          })
+          .catch(e => console.warn("Failed to step the tendon plan", e))
+      );
+    },
+    onPlanLater: we => {
+      const banner = planBannerByWe.get(we.id);
+      if (!banner) return;
+      hidePlanBanner(we.exerciseId);
+      if (banner.kind === "offer")
+        dismissOffer(we.exerciseId, banner.offer.kind)
+          .then(reloadPlans)
+          .catch(e => console.warn("Failed to dismiss the plan offer", e));
+    },
     onStepNotYet: we => {
       const s = suggestionByWe.get(we.id);
       if (!s || workout.presetId == null) return;
@@ -2454,6 +2578,8 @@ const Loaded = ({
                     settingsByExercise={settingsByExercise}
                     bumpByExercise={bumpByWe}
                     stepByExercise={stepByWe}
+                    planBannerByExercise={planBannerByWe}
+                    planIds={planIds}
                     bumpedByExercise={bumpedByWe}
                     guardLineByExercise={guardLineByWe}
                     lockLineByExercise={lockLineByWe}
@@ -2994,6 +3120,22 @@ const Loaded = ({
 
       {progressWe && (
         <ExerciseProgressSheet we={progressWe} color={color} onClose={() => setProgressFor(null)} />
+      )}
+
+      {planSheetFor && (
+        <TendonPlanSheet
+          exercise={planSheetFor.exercise}
+          plan={plans.get(planSheetFor.exerciseId)}
+          startLoadKg={heaviestWorkKg(planSheetFor.sets)}
+          defaultStepKg={
+            planSheetFor.exercise.loadStepKg ?? libraryLoadStep(planSheetFor.exerciseId) ?? 1
+          }
+          onClose={() => setPlanSheetFor(null)}
+          onSaved={() => {
+            setPlanSheetFor(null);
+            reloadPlans();
+          }}
+        />
       )}
 
       {skipWhy && (

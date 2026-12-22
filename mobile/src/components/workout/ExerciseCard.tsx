@@ -92,6 +92,8 @@ import { P } from "../P";
 import { GREEN, trendStyle } from "../ui/trend";
 import { TimeStepper } from "./TimeStepper";
 import { StepStrip, type StepStripData } from "./StepStrip";
+import { TendonPlanBanner } from "./TendonPlanBanner";
+import type { PlanBanner } from "../../workout/loadPlan";
 import { Lip } from "../ui/Lip";
 import { cardLift, RealButton } from "../ui/RealButton";
 import { ActivityPanel, ACTIVITY_GREEN, GoingLabel } from "./ActivityPanel";
@@ -139,6 +141,10 @@ export type CardHandlers = {
   onUseStep: (we: SessionExercise) => void;
   /** Not yet on the step strip: hidden until 2 more workouts at the top of the range */
   onStepNotYet: (we: SessionExercise) => void;
+  /** "Set up plan" or "Use 9 kg" on the tendon plan banner */
+  onPlanUse?: (we: SessionExercise) => void;
+  /** "Not now" or "Not yet" on the tendon plan banner */
+  onPlanLater?: (we: SessionExercise) => void;
   /** Undo on a guardrail fix's line: this exercise's part of the fixes goes (spec 2.2) */
   onUndoGuardrail: (we: SessionExercise) => void;
   /** Tap the 🔒 line of an exercise locked behind a spot warm-up: asks to skip the warm-up */
@@ -1092,6 +1098,8 @@ const MemberHeader = ({
   onCollapse,
   bump,
   step,
+  plan,
+  planChip = false,
   guard,
   lock,
   target,
@@ -1119,6 +1127,10 @@ const MemberHeader = ({
   bump?: string;
   /** A progression suggestion (spec 22): the green strip above the bump line */
   step?: StepStripData;
+  /** The tendon plan banner, where the step strip sits (a plan's exercise never gets a step) */
+  plan?: PlanBanner;
+  /** A tendon plan is active on the exercise: the "Tendon plan" chip by the name */
+  planChip?: boolean;
   /** A guardrail fix's line ("60% · 2 sets, +12 kg"), while it applies and wasn't undone */
   guard?: string;
   /** "🔒 Finish the traps warm-up first", while a spot warm-up locks it (spec 2.5) */
@@ -1161,6 +1173,16 @@ const MemberHeader = ({
           <P className="text-[17px] text-[#8e8e93]"> ›</P>
         </P>
       </Pressable>
+      {planChip && (
+        <View
+          className="items-center justify-center px-1.5 h-6 rounded-md"
+          style={{ backgroundColor: "rgba(100,210,255,0.15)" }}
+        >
+          <P className="text-[12px]" fontFamily="Rubik-SemiBold" style={{ color: "#64d2ff" }}>
+            Tendon plan
+          </P>
+        </View>
+      )}
       {onCollapse && (
         <Pressable
           accessibilityRole="button"
@@ -1233,6 +1255,13 @@ const MemberHeader = ({
         step={step}
         onUse={editable ? () => h.onUseStep(we) : undefined}
         onNotYet={editable ? () => h.onStepNotYet(we) : undefined}
+      />
+    )}
+    {plan && (
+      <TendonPlanBanner
+        banner={plan}
+        onUse={editable && h.onPlanUse ? () => h.onPlanUse?.(we) : undefined}
+        onLater={editable && h.onPlanLater ? () => h.onPlanLater?.(we) : undefined}
       />
     )}
     {bump && (
@@ -1449,6 +1478,8 @@ export const ExerciseCard = ({
   settingsByExercise,
   bumpByExercise,
   stepByExercise,
+  planBannerByExercise,
+  planIds,
   bumpedByExercise,
   guardLineByExercise,
   lockLineByExercise,
@@ -1482,6 +1513,10 @@ export const ExerciseCard = ({
   bumpByExercise: Map<string, string>;
   /** The step strip per workout_exercise id, while a progression suggestion stands (spec 22) */
   stepByExercise?: Map<string, StepStripData>;
+  /** The tendon plan banner per workout_exercise id: an offer, a due or held step, a reached target */
+  planBannerByExercise?: Map<string, PlanBanner>;
+  /** Exercise ids with an active tendon plan: their headers get the "Tendon plan" chip */
+  planIds?: ReadonlySet<string>;
   /** Per workout_exercise id and planned row, the bump's kind on a row it stepped up, else null */
   bumpedByExercise: Map<string, (BumpKind | null)[]>;
   /** A guardrail fix's line per workout_exercise id, while it applies */
@@ -1642,6 +1677,8 @@ export const ExerciseCard = ({
       h={handlers}
       bump={bumpByExercise.get(we.id)}
       step={stepByExercise?.get(we.id)}
+      plan={planBannerByExercise?.get(we.id)}
+      planChip={!!planIds?.has(we.exerciseId)}
       guard={guardLineByExercise.get(we.id)}
       lock={lockLineByExercise?.get(we.id)}
       target={editable ? targetLineByExercise.get(we.id) : undefined}

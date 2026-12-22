@@ -1,0 +1,183 @@
+import { describe, expect, it } from "@jest/globals";
+import {
+  heaviestWorkKg,
+  kgText,
+  nudgePlan,
+  planBanner,
+  planBannerText,
+  planDefaults,
+  planRuleLine,
+  regionLabel,
+  type LoadPlan,
+  type PlanStatus,
+} from "../loadPlan";
+
+const plan = (p: Partial<LoadPlan> = {}): LoadPlan => ({
+  id: "p1",
+  exerciseId: "sar",
+  loadKg: 8,
+  targetKg: 10,
+  stepKg: 1,
+  weeksPerStep: 4,
+  loadSince: "2026-12-01",
+  ...p,
+});
+const status = (p: Partial<PlanStatus>): PlanStatus => ({
+  kind: "waiting",
+  weeksDone: 2,
+  cleanSessions: 3,
+  countFrom: "2026-12-01",
+  ...p,
+});
+
+describe("planBanner", () => {
+  it("shows the next step when due, never past the target", () => {
+    expect(planBanner(plan(), status({ kind: "due", weeksDone: 4, cleanSessions: 7 }), "2027-01-02")).toEqual({
+      kind: "due",
+      loadKg: 8,
+      nextKg: 9,
+      weeksDone: 4,
+      cleanSessions: 7,
+    });
+    const last = planBanner(plan({ loadKg: 9.5 }), status({ kind: "due" }), "2027-01-02");
+    expect(last).toMatchObject({ nextKg: 10 });
+  });
+
+  it("holds with the reason", () => {
+    expect(
+      planBanner(plan(), status({ kind: "held", reason: "Left elbow pain logged on Jan 14", cleanSessions: 0 }), "2027-01-20")
+    ).toEqual({ kind: "held", loadKg: 8, reason: "Left elbow pain logged on Jan 14", cleanSessions: 0 });
+  });
+
+  it("shows nothing while waiting or done", () => {
+    expect(planBanner(plan(), status({ kind: "waiting" }), "2026-12-22")).toBeNull();
+    expect(planBanner(plan(), status({ kind: "done" }), "2026-12-22")).toBeNull();
+  });
+});
+
+describe("planBannerText", () => {
+  it("words the flag offer, wrist work its own way", () => {
+    expect(planBannerText({ kind: "offer", offer: { kind: "flag" }, wrist: false })).toEqual({
+      title: "Plan slow steps for this?",
+      line: "Straight arm work loads tendons. They adapt slower than muscle, so add load about once a month.",
+      use: "Set up plan",
+      later: "Not now",
+    });
+    expect(planBannerText({ kind: "offer", offer: { kind: "flag" }, wrist: true }).line).toBe(
+      "Wrist work loads tendons. They adapt slower than muscle, so add load about once a month."
+    );
+  });
+
+  it("words the pain offer", () => {
+    expect(planBannerText({ kind: "offer", offer: { kind: "pain", spot: "left elbow" }, wrist: false })).toEqual({
+      title: "Your left elbow pain has cleared. Climb back slowly on this?",
+      use: "Set up plan",
+      later: "Not now",
+    });
+  });
+
+  it("words a due step", () => {
+    expect(
+      planBannerText({ kind: "due", loadKg: 8, nextKg: 9, weeksDone: 4, cleanSessions: 7 })
+    ).toEqual({
+      title: "Step up to 9 kg?",
+      line: "8 kg has been clean for 4 weeks, 7 sessions.",
+      use: "Use 9 kg",
+      later: "Not yet",
+    });
+    expect(
+      planBannerText({ kind: "due", loadKg: 8.5, nextKg: 9, weeksDone: 1, cleanSessions: 6 }).line
+    ).toBe("8.5 kg has been clean for 1 week, 6 sessions.");
+  });
+
+  it("words a hold, the count capped at 6", () => {
+    const held = (cleanSessions: number) =>
+      planBannerText({ kind: "held", loadKg: 8, reason: "Left elbow pain logged on Jan 14", cleanSessions });
+    expect(held(0)).toEqual({
+      title: "Staying at 8 kg",
+      line: "Left elbow pain logged on Jan 14. Next step once 8 kg is clean again: 0 of 6 sessions so far.",
+    });
+    expect(held(9).line).toContain("6 of 6 sessions so far.");
+  });
+
+  it("words a reached target", () => {
+    expect(planBannerText({ kind: "reached", targetKg: 10 })).toEqual({ title: "Target reached: 10 kg" });
+  });
+});
+
+describe("kgText", () => {
+  it("drops float noise", () => {
+    expect(kgText(8.1 + 0.2)).toBe("8.3");
+    expect(kgText(9)).toBe("9");
+  });
+});
+
+describe("heaviestWorkKg", () => {
+  it("takes the heaviest kg of the work sets only", () => {
+    expect(
+      heaviestWorkKg([
+        { warmup: true, skipped: false, segments: [{ loadKg: 12 }] },
+        { warmup: false, skipped: true, segments: [{ loadKg: 11 }] },
+        { warmup: false, skipped: false, segments: [{ loadKg: 8 }, { loadKg: null }] },
+        { warmup: false, skipped: false, segments: [{ loadKg: 7.5 }] },
+      ])
+    ).toBe(8);
+    expect(heaviestWorkKg([])).toBe(0);
+  });
+});
+
+describe("the setup sheet's values", () => {
+  it("prefills the target two steps up and 4 weeks", () => {
+    expect(planDefaults(8, 1)).toEqual({ loadKg: 8, targetKg: 10, stepKg: 1, weeksPerStep: 4 });
+    expect(planDefaults(0, 2.5)).toEqual({ loadKg: 0, targetKg: 5, stepKg: 2.5, weeksPerStep: 4 });
+  });
+
+  it("steps the load by the step, never below 0, pushing the target along", () => {
+    const f = planDefaults(8, 1);
+    expect(nudgePlan(f, "loadKg", 1)).toEqual({ ...f, loadKg: 9 });
+    expect(nudgePlan({ ...f, loadKg: 9 }, "loadKg", 1)).toEqual({ ...f, loadKg: 10, targetKg: 11 });
+    expect(nudgePlan({ ...f, loadKg: 0.5 }, "loadKg", -1).loadKg).toBe(0);
+  });
+
+  it("keeps the target at least a step above the load", () => {
+    const f = planDefaults(8, 1);
+    expect(nudgePlan(f, "targetKg", -1).targetKg).toBe(9);
+    expect(nudgePlan({ ...f, targetKg: 9 }, "targetKg", -1).targetKg).toBe(9);
+    expect(nudgePlan(f, "targetKg", 1).targetKg).toBe(11);
+  });
+
+  it("steps the step by 0.5 kg, at least 0.5", () => {
+    const f = planDefaults(8, 1);
+    expect(nudgePlan(f, "stepKg", 1)).toEqual({ ...f, stepKg: 1.5 });
+    expect(nudgePlan({ ...f, stepKg: 0.5 }, "stepKg", -1).stepKg).toBe(0.5);
+    expect(nudgePlan({ ...f, stepKg: 2 }, "stepKg", 1).targetKg).toBe(10.5);
+  });
+
+  it("keeps the weeks between 1 and 12", () => {
+    const f = planDefaults(8, 1);
+    expect(nudgePlan({ ...f, weeksPerStep: 1 }, "weeksPerStep", -1).weeksPerStep).toBe(1);
+    expect(nudgePlan({ ...f, weeksPerStep: 12 }, "weeksPerStep", 1).weeksPerStep).toBe(12);
+    expect(nudgePlan(f, "weeksPerStep", 1).weeksPerStep).toBe(5);
+  });
+});
+
+describe("planRuleLine", () => {
+  it("names the weeks, the regions and the rough target date", () => {
+    expect(planRuleLine(planDefaults(8, 1), ["elbow", "shoulder", "lower_back"], "2026-12-22")).toBe(
+      "A step needs 4 weeks and 6 clean sessions: all reps done, no pain / bad form / failed tags, " +
+        "workout RPE ≤ 7, no pain in elbow, shoulder or lower back. Target reached around February 2027."
+    );
+  });
+
+  it("leaves the pain part out with no regions", () => {
+    expect(planRuleLine({ ...planDefaults(8, 1), weeksPerStep: 1 }, [], "2026-12-22")).toBe(
+      "A step needs 1 week and 6 clean sessions: all reps done, no pain / bad form / failed tags, " +
+        "workout RPE ≤ 7. Target reached around January 2027."
+    );
+  });
+
+  it("labels regions in lower case", () => {
+    expect(regionLabel("trapezius_neck")).toBe("trapezius / neck");
+    expect(regionLabel("front_delts")).toBe("front delts");
+  });
+});

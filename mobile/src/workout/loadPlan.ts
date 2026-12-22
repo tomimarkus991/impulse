@@ -1,6 +1,7 @@
 import { addDays, differenceInCalendarDays, format } from "date-fns";
 import { OLD_PAIN_DAYS, cap, spotLabel } from "./guardrails/pain";
 import { regionOf } from "./guardrails/regions";
+import { AREA_LABEL, MUSCLE_LABEL } from "./labels";
 import { fromYmd, ymd } from "./guardrails/history";
 import type { PainRow } from "./guardrails/types";
 import type { PainSpot } from "./setTags";
@@ -132,7 +133,10 @@ export const stepUp = (plan: LoadPlan, today: string): LoadPlan => ({
 });
 
 /** Roughly when the target is reached at full pace: "around April 2027" */
-export const targetDate = (plan: LoadPlan, today: string) => {
+export const targetDate = (
+  plan: Pick<LoadPlan, "loadKg" | "targetKg" | "stepKg" | "weeksPerStep">,
+  today: string
+) => {
   const steps = Math.max(0, Math.ceil((plan.targetKg - plan.loadKg) / plan.stepKg));
   return `around ${format(addDays(fromYmd(today), steps * plan.weeksPerStep * 7), "MMMM yyyy")}`;
 };
@@ -165,4 +169,128 @@ export const offerFor = ({
   }
   if (tendonHeavy && !dismissed.some(d => d.offer === "flag")) return { kind: "flag" };
   return null;
+};
+
+// ---------- the workout card's banner and the setup sheet ----------
+
+/** What the plan banner on a workout card shows (spec: What the user sees, 1 and 3) */
+export type PlanBanner =
+  | { kind: "offer"; offer: PlanOffer; wrist: boolean }
+  | { kind: "due"; loadKg: number; nextKg: number; weeksDone: number; cleanSessions: number }
+  | { kind: "held"; loadKg: number; reason: string; cleanSessions: number }
+  | { kind: "reached"; targetKg: number };
+
+/** "8", "8.5", "1.25": kg without float noise */
+export const kgText = (kg: number) => String(Math.round(kg * 100) / 100);
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/** A plan's banner for its status: due and held show one, waiting and done none */
+export const planBanner = (plan: LoadPlan, status: PlanStatus, today: string): PlanBanner | null => {
+  if (status.kind === "due")
+    return {
+      kind: "due",
+      loadKg: plan.loadKg,
+      nextKg: stepUp(plan, today).loadKg,
+      weeksDone: status.weeksDone,
+      cleanSessions: status.cleanSessions,
+    };
+  if (status.kind === "held")
+    return {
+      kind: "held",
+      loadKg: plan.loadKg,
+      reason: status.reason ?? "",
+      cleanSessions: status.cleanSessions,
+    };
+  return null;
+};
+
+/** The banner's words: title, grey line and the two buttons (none on held and reached) */
+export const planBannerText = (
+  b: PlanBanner
+): { title: string; line?: string; use?: string; later?: string } => {
+  switch (b.kind) {
+    case "offer":
+      return b.offer.kind === "pain"
+        ? {
+            title: `Your ${b.offer.spot} pain has cleared. Climb back slowly on this?`,
+            use: "Set up plan",
+            later: "Not now",
+          }
+        : {
+            title: "Plan slow steps for this?",
+            line: `${b.wrist ? "Wrist" : "Straight arm"} work loads tendons. They adapt slower than muscle, so add load about once a month.`,
+            use: "Set up plan",
+            later: "Not now",
+          };
+    case "due":
+      return {
+        title: `Step up to ${kgText(b.nextKg)} kg?`,
+        line: `${kgText(b.loadKg)} kg has been clean for ${plural(b.weeksDone, "week")}, ${plural(b.cleanSessions, "session")}.`,
+        use: `Use ${kgText(b.nextKg)} kg`,
+        later: "Not yet",
+      };
+    case "held":
+      return {
+        title: `Staying at ${kgText(b.loadKg)} kg`,
+        line: `${b.reason}. Next step once ${kgText(b.loadKg)} kg is clean again: ${Math.min(b.cleanSessions, CLEAN_SESSIONS)} of ${CLEAN_SESSIONS} sessions so far.`,
+      };
+    case "reached":
+      return { title: `Target reached: ${kgText(b.targetKg)} kg` };
+  }
+};
+
+/** The heaviest kg of the logged work sets (no warm-ups, no skipped); 0 when none carries kg */
+export const heaviestWorkKg = (
+  sets: { warmup: boolean; skipped: boolean; segments: { loadKg: number | null }[] }[]
+) =>
+  Math.max(
+    0,
+    ...sets.filter(s => !s.warmup && !s.skipped).flatMap(s => s.segments.map(g => g.loadKg ?? 0))
+  );
+
+/** The setup sheet's four values */
+export type PlanForm = Pick<LoadPlan, "loadKg" | "targetKg" | "stepKg" | "weeksPerStep">;
+export const MIN_STEP_KG = 0.5;
+export const MAX_WEEKS = 12;
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** A new plan's prefill: the load, two steps up as the target, 4 weeks a step */
+export const planDefaults = (loadKg: number, stepKg: number): PlanForm => ({
+  loadKg: round2(loadKg),
+  targetKg: round2(loadKg + 2 * stepKg),
+  stepKg,
+  weeksPerStep: 4,
+});
+
+/** One −/+ press on a sheet row; the target always stays at least a step above the load */
+export const nudgePlan = (f: PlanForm, field: keyof PlanForm, dir: 1 | -1): PlanForm => {
+  const next = { ...f };
+  if (field === "loadKg") next.loadKg = Math.max(0, round2(f.loadKg + dir * f.stepKg));
+  if (field === "targetKg") next.targetKg = round2(f.targetKg + dir * f.stepKg);
+  if (field === "stepKg") next.stepKg = Math.max(MIN_STEP_KG, round2(f.stepKg + dir * MIN_STEP_KG));
+  if (field === "weeksPerStep")
+    next.weeksPerStep = Math.min(MAX_WEEKS, Math.max(1, f.weeksPerStep + dir));
+  next.targetKg = Math.max(next.targetKg, round2(next.loadKg + next.stepKg));
+  return next;
+};
+
+/** "elbow", "lower back": a region as the rule line names it */
+export const regionLabel = (region: string) =>
+  (
+    (AREA_LABEL as Record<string, string>)[region] ??
+    (MUSCLE_LABEL as Record<string, string>)[region] ??
+    region.replace(/_/g, " ")
+  ).toLowerCase();
+
+const joinOr = (items: string[]) =>
+  items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} or ${items.at(-1)}`;
+
+/** The setup sheet's rule line under the four rows */
+export const planRuleLine = (form: PlanForm, regions: string[], today: string) => {
+  const where = regions.length ? `, no pain in ${joinOr(regions.map(regionLabel))}` : "";
+  return (
+    `A step needs ${plural(form.weeksPerStep, "week")} and ${CLEAN_SESSIONS} clean sessions: all reps done, ` +
+    `no pain / bad form / failed tags, workout RPE ≤ ${MAX_RPE}${where}. ` +
+    `Target reached ${targetDate(form, today)}.`
+  );
 };
