@@ -113,6 +113,28 @@ export const addSuggestedSets = async (
   return { kind: "added", id };
 };
 
+/**
+ * A week suggestion's Remove: fewer sets on the exercise's plain row in the routine, keeping at
+ * least 1. Null when there's no plain row or nothing to take off (the routine changed since).
+ */
+export const removeSuggestedSets = async (
+  presetId: number,
+  exerciseId: string,
+  n: number
+): Promise<SuggestedUndo | null> => {
+  const items = await loadTemplate(presetId);
+  const plain = items.find(
+    i => i.exerciseId === exerciseId && i.section !== "warmup" && !i.groupId
+  );
+  if (!plain || plain.sets <= 1) return null;
+  db.update(templateItemsTable)
+    .set({ sets: Math.max(1, plain.sets - n) })
+    .where(eq(templateItemsTable.id, plain.id))
+    .run();
+  markDataChanged();
+  return { kind: "bumped", id: plain.id, sets: plain.sets };
+};
+
 export const undoSuggestedSets = (undo: SuggestedUndo) => {
   if (undo.kind === "added") return removeTemplateItems([undo.id]);
   db.update(templateItemsTable)

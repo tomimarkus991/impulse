@@ -21,6 +21,7 @@ import {
 } from "../../workout/progress/plannedVolume";
 import { weeklyVolume } from "../../workout/progress/weeklyVolume";
 import {
+  removableRoutines,
   weekSuggestions,
   type Suggestion,
   type SuggestionRoutine,
@@ -97,8 +98,8 @@ export const WeekVolumeCard = ({
   // Adds by keyOf (pattern, routine, mode and the ask), so a reload that changes the card's text
   // can't show a stale "Added"; kept across paging for as long as the tab stays mounted
   const [added, setAdded] = useState<Set<string>>(new Set());
-  // The pattern whose routine is being changed
-  const [changing, setChanging] = useState<string | null>(null);
+  // The card whose routine is being changed: a remove lists only routines with sets to give back
+  const [changing, setChanging] = useState<{ pattern: string; remove: boolean } | null>(null);
   // The training goal sets each pattern's mode, and so its range; saved as soon as it changes
   const [goal, setGoalState] = useState<GoalSetting>(getTrainingGoal);
   const setGoal = (s: GoalSetting) => {
@@ -165,7 +166,7 @@ export const WeekVolumeCard = ({
   // What the card asks is part of the key: after an Add the plan grows, and a pattern still short
   // asks again for the rest, which is a new card, not "Added"
   const keyOf = (card: Suggestion) =>
-    `${card.pattern}:${card.routine?.id}:${card.mode}:${card.n}:${card.inRoutine}`;
+    `${card.kind}:${card.pattern}:${card.routine?.id}:${card.mode}:${card.n}:${card.inRoutine}`;
   const setAddedKey = (key: string, on: boolean) =>
     setAdded(prev => {
       const next = new Set(prev);
@@ -314,7 +315,12 @@ export const WeekVolumeCard = ({
                       setAddedKey(key, true);
                       onAdd(item.card, () => setAddedKey(key, false));
                     }}
-                    onChange={() => setChanging(item.card.pattern)}
+                    onChange={() =>
+                      setChanging({
+                        pattern: item.card.pattern,
+                        remove: item.card.kind === "remove",
+                      })
+                    }
                   />
                 )
               )}
@@ -330,9 +336,11 @@ export const WeekVolumeCard = ({
       {rows.length > 0 && <BalanceBar push={push} pull={pull} past={offset < 0} />}
       <RoutinePickSheet
         visible={changing !== null}
-        routines={routines}
+        routines={
+          changing?.remove ? removableRoutines(changing.pattern, routines, exercises) : routines
+        }
         onPick={id => {
-          if (changing) setPicked(prev => new Map(prev).set(changing, id));
+          if (changing) setPicked(prev => new Map(prev).set(changing.pattern, id));
           setChanging(null);
         }}
         onClose={() => setChanging(null)}

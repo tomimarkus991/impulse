@@ -148,7 +148,7 @@ describe("weekSuggestions", () => {
     const [card] = cards(
       weekSuggestions({ ...base, rows: [row("core", 1, 2, [0, 5, 2, 3])], sets: [], routines })
     );
-    expect(card.underWeeks).toBe(3);
+    expect(card.offWeeks).toBe(3);
   });
 
   it("keeps the 4 weeks before, oldest first, for the mini chart", () => {
@@ -168,7 +168,7 @@ describe("weekSuggestions", () => {
         modes: { horizontal_push: "maintain" },
       })
     );
-    expect(card).toMatchObject({ gap: 2, n: 2, range: "2–4", mode: "maintain", underWeeks: 2 });
+    expect(card).toMatchObject({ gap: 2, n: 2, range: "2–4", mode: "maintain", offWeeks: 2 });
   });
 
   it("drops a pattern that the mode's range already covers", () => {
@@ -247,6 +247,55 @@ describe("weekSuggestions", () => {
     });
   });
 
+  describe("remove cards", () => {
+    const day = "2026-12-25T22:00:00.000Z";
+    const over = (extra: Partial<Parameters<typeof weekSuggestions>[0]> = {}) =>
+      weekSuggestions({
+        ...base,
+        rows: [row("vertical_pull", 2, 12, [12, 11, 8, 12])],
+        sets: [],
+        routines,
+        planned: new Map([["vertical_pull", 12]]),
+        upcoming: new Map([[1, day]]),
+        ...extra,
+      });
+
+    it("takes the sets over the range off the biggest row of a routine still to come", () => {
+      const [card] = cards(over());
+      expect(card).toMatchObject({
+        kind: "remove",
+        sets: 2,
+        planned: 12,
+        gap: 4,
+        n: 4,
+        offWeeks: 3,
+        exercise: { id: "pullup", name: "pullup", lastDone: null },
+        routine: { id: 1, title: "Pull", day },
+        inRoutine: true,
+      });
+    });
+
+    it("keeps at least 1 set on the row", () => {
+      const small = [routine(1, "Pull", [r("pullup", 2)])];
+      expect(cards(over({ routines: small }))[0].n).toBe(1);
+    });
+
+    it("stays a line when no routine on the calendar this week has a row to give back", () => {
+      const items = over({ upcoming: new Map() });
+      expect(cards(items)).toEqual([]);
+      expect(items[0]).toMatchObject({ kind: "line" });
+      const grouped = [routine(1, "Pull", [r("pullup", 6, "main", "g1")])];
+      expect(cards(over({ routines: grouped }))).toEqual([]);
+    });
+
+    it("uses the routine the user picked", () => {
+      const both = [...routines, routine(3, "Ronimine", [r("pullup", 3)])];
+      const [card] = cards(over({ routines: both, picked: new Map([["vertical_pull", 3]]) }));
+      expect(card.routine).toMatchObject({ id: 3, day: null });
+      expect(card.n).toBe(2);
+    });
+  });
+
   describe("routine", () => {
     it("picks the routine with the most sets of the pattern's family, warm-up rows left out", () => {
       const list = [
@@ -317,12 +366,13 @@ describe("weekSuggestions", () => {
 
 describe("texts", () => {
   const card = (over: Partial<Suggestion>): Suggestion => ({
+    kind: "add",
     pattern: "horizontal_pull",
     sets: 2,
     planned: 0,
     gap: 4,
     avg: 8,
-    underWeeks: 0,
+    offWeeks: 0,
     weeks: [8, 8, 8, 8],
     range: "6–10",
     n: 4,
@@ -361,26 +411,26 @@ describe("texts", () => {
   });
 
   it("captions the weeks before with the usual and the weeks under", () => {
-    expect(weeksCaption(card({ avg: 3.8, underWeeks: 4 }))).toEqual([
+    expect(weeksCaption(card({ avg: 3.8, offWeeks: 4 }))).toEqual([
       { text: "Usually ", tone: "plain" },
       { text: "4", tone: "strong" },
       { text: ", under the range every week", tone: "plain" },
     ]);
-    expect(weeksCaption(card({ avg: 3.4, underWeeks: 2 }))).toEqual([
+    expect(weeksCaption(card({ avg: 3.4, offWeeks: 2 }))).toEqual([
       { text: "Usually ", tone: "plain" },
       { text: "3", tone: "strong" },
       { text: ", under it 2 of 4 weeks", tone: "plain" },
     ]);
-    expect(text(weeksCaption(card({ avg: 8, underWeeks: 0 })))).toBe(
+    expect(text(weeksCaption(card({ avg: 8, offWeeks: 0 })))).toBe(
       "Usually 8, in the range the 4 weeks before"
     );
   });
 
   it("reads under 1 for a little above 0, and none for 0", () => {
-    expect(text(weeksCaption(card({ avg: 0.25, underWeeks: 4 })))).toBe(
+    expect(text(weeksCaption(card({ avg: 0.25, offWeeks: 4 })))).toBe(
       "Usually under 1, under the range every week"
     );
-    expect(weeksCaption(card({ avg: 0, underWeeks: 4 }))).toEqual([
+    expect(weeksCaption(card({ avg: 0, offWeeks: 4 }))).toEqual([
       { text: "None the 4 weeks before", tone: "plain" },
     ]);
   });
@@ -400,6 +450,19 @@ describe("texts", () => {
     expect(
       routineText(card({ inRoutine: true, routine: { id: 1, title: "Pull", color: "#fff", day } }))
     ).toBe("in Pull · Fri");
+  });
+
+  it("words a remove card: over in its own tone, the recovery reason, from the routine", () => {
+    const c = card({ kind: "remove", gap: 3, n: 3, inRoutine: true, offWeeks: 4, planned: 9 });
+    expect(whyParts(c, "your goal")[0]).toEqual({ text: "3 over", tone: "over" });
+    expect(text(whyParts(c, "your goal"))).toBe(
+      "3 over its 6–10 range, counting what's planned. Extra sets here take recovery from the rest of the week"
+    );
+    expect(text(weeksCaption(c))).toBe("Usually 8, over the range every week");
+    expect(text(weeksCaption({ ...c, offWeeks: 1 }))).toBe("Usually 8, over it 1 of 4 weeks");
+    expect(addText(c)).toBe("Remove 3 sets of Ring row");
+    expect(routineText(c)).toBe("from Pull");
+    expect(actionText({ ...c, n: 1 })).toBe("Remove 1 set of Ring row from Pull");
   });
 
   it("words the action for a new row and for more sets", () => {

@@ -19,26 +19,31 @@ export type SuggestionRoutine = {
 
 /** One short pattern of this week, counting its planned sets, and what to add for it (spec §2, §3). */
 export type Suggestion = {
+  /** Add sets to a pattern under its range, or remove them from one over it */
+  kind: "add" | "remove";
   pattern: string;
   /** The week's working sets done so far */
   sets: number;
   /** The week's sets still planned (routine events from today on, a workout in progress) */
   planned: number;
-  /** Sets short of the range's minimum with the planned sets done, rounded up */
+  /**
+   * With the planned sets done, rounded up: sets short of the range's minimum (add), or over its
+   * maximum (remove)
+   */
   gap: number;
   /** The mean of the 4 weeks before */
   avg: number;
-  /** How many of the 4 weeks before were also under the mode range's minimum */
-  underWeeks: number;
+  /** How many of the 4 weeks before were also off the mode's range on the same side */
+  offWeeks: number;
   /** The working sets of the 4 weeks before, oldest first, for the card's mini chart */
   weeks: number[];
   range: string;
-  /** Sets to add: the gap, at most 4 */
+  /** Sets to add or remove: the gap, at most 4; a remove keeps at least 1 set on its row */
   n: number;
   exercise: { id: string; name: string; lastDone: string | null } | null;
   /** `day`: its first start still to come this week, ISO; null if it isn't on the calendar */
   routine: { id: number; title: string; color: string; day: string | null } | null;
-  /** The exercise is already a plain row of the routine, so Add raises its sets */
+  /** The exercise is already a plain row of the routine, so Add raises its sets; always for a remove */
   inRoutine: boolean;
   /** The pattern's mode, whose range the gap and range are measured against */
   mode: Mode;
@@ -127,9 +132,53 @@ const pickRoutine = (
   );
 };
 
+const plainRow = (x: SuggestionRoutine["rows"][number]) => x.section !== "warmup" && !x.groupId;
+
+/**
+ * The routines a remove card can take sets from: those with a plain row of the pattern that has
+ * more than 1 set, for the card's routine list.
+ */
+export const removableRoutines = (
+  pattern: string,
+  routines: SuggestionRoutine[],
+  exercises: Map<string, ProgressExercise>
+) =>
+  routines.filter(r =>
+    r.rows.some(x => plainRow(x) && x.sets > 1 && exercises.get(x.exerciseId)?.pattern === pattern)
+  );
+
+/**
+ * The row to take sets off for a pattern over its range: the plain row of the pattern with the most
+ * sets, in the picked routine, else in the routines still on the calendar this week (earliest first
+ * on a tie). Taking sets off a routine that isn't coming this week wouldn't change the week.
+ */
+const pickRemoval = (
+  pattern: string,
+  routines: SuggestionRoutine[],
+  exercises: Map<string, ProgressExercise>,
+  upcoming: ReadonlyMap<number, string>,
+  chosen: SuggestionRoutine | undefined
+) => {
+  const pool = chosen ? [chosen] : routines.filter(r => upcoming.has(r.id));
+  let best: { routine: SuggestionRoutine; exerciseId: string; sets: number } | null = null;
+  for (const routine of removableRoutines(pattern, pool, exercises)) {
+    for (const x of routine.rows) {
+      if (!plainRow(x) || x.sets <= 1 || exercises.get(x.exerciseId)?.pattern !== pattern) continue;
+      const earlier =
+        !!best &&
+        x.sets === best.sets &&
+        (upcoming.get(routine.id) ?? "") < (upcoming.get(best.routine.id) ?? "");
+      if (!best || x.sets > best.sets || earlier)
+        best = { routine, exerciseId: x.exerciseId, sets: x.sets };
+    }
+  }
+  return best;
+};
+
 /**
  * This week's suggestion cards (spec §1-3): a card per pattern still under its range with its
- * `planned` sets done, in weekAdvice's order, with the over-range lines as text; at most 3 items.
+ * `planned` sets done, and a remove card per pattern over it whose sets a routine still to come
+ * this week can give back (else its line as text), in weekAdvice's order; at most 3 items.
  * `upcoming` holds the routines still on the calendar this week (upcomingRoutines). `picked` holds
  * the routine the user chose from the routine pill, by pattern. `modes` sets each pattern's range;
  * without it, all are normal.
@@ -162,12 +211,43 @@ export const weekSuggestions = ({
   const plannedOf = (pattern: string) => planned.get(pattern) ?? 0;
   const withPlanned = rows.map(r => ({ ...r, thisWeek: r.thisWeek + plannedOf(r.pattern) }));
   return adviceItems(withPlanned, push, pull, false, undefined, modes).map((item): WeekItem => {
-    if (item.status === "over") return { kind: "line", text: item.text };
     const row = rows.find(r => r.pattern === item.pattern)!;
     const t = targetOf(item.pattern, modes)!;
+    const chosen = routines.find(r => r.id === picked.get(item.pattern));
+    const mode = modes?.[item.pattern as Pattern] ?? "normal";
+    const routineOf = (r: SuggestionRoutine) => ({
+      id: r.id,
+      title: r.title,
+      color: r.color,
+      day: upcoming.get(r.id) ?? null,
+    });
+    if (item.status === "over") {
+      const removal = pickRemoval(item.pattern, routines, exercises, upcoming, chosen);
+      const ex = removal && exercises.get(removal.exerciseId);
+      if (!removal || !ex || t.max == null) return { kind: "line", text: item.text };
+      const over = Math.ceil(row.thisWeek + plannedOf(item.pattern) - t.max);
+      return {
+        kind: "card",
+        card: {
+          kind: "remove",
+          pattern: item.pattern,
+          sets: row.thisWeek,
+          planned: plannedOf(item.pattern),
+          gap: over,
+          avg: row.avg,
+          offWeeks: row.weeks.filter(w => w > t.max!).length,
+          weeks: row.weeks,
+          range: rangeText(t),
+          n: Math.min(over, removal.sets - 1, MAX_SETS),
+          exercise: { id: ex.id, name: ex.name, lastDone: null },
+          routine: routineOf(removal.routine),
+          inRoutine: true,
+          mode,
+        },
+      };
+    }
     const gap = Math.ceil(t.min - row.thisWeek - plannedOf(item.pattern));
     const exercise = pickExercise(item.pattern, sets, exercises, seedOrder);
-    const chosen = routines.find(r => r.id === picked.get(item.pattern));
     const routine = chosen ?? pickRoutine(item.pattern, routines, exercises, upcoming);
     const inRoutine =
       !!exercise &&
@@ -176,31 +256,27 @@ export const weekSuggestions = ({
     return {
       kind: "card",
       card: {
+        kind: "add",
         pattern: item.pattern,
         sets: row.thisWeek,
         planned: plannedOf(item.pattern),
         gap,
         avg: row.avg,
-        underWeeks: row.weeks.filter(w => w < t.min).length,
+        offWeeks: row.weeks.filter(w => w < t.min).length,
         weeks: row.weeks,
         range: rangeText(t),
         n: Math.min(gap, MAX_SETS),
         exercise,
-        routine: routine && {
-          id: routine.id,
-          title: routine.title,
-          color: routine.color,
-          day: upcoming.get(routine.id) ?? null,
-        },
+        routine: routine && routineOf(routine),
         inRoutine,
-        mode: modes?.[item.pattern as Pattern] ?? "normal",
+        mode,
       },
     };
   });
 };
 
 /** A piece of the card's why text, with a tone the card turns into a colour. */
-export type TextPart = { text: string; tone: "plain" | "short" | "range" | "strong" };
+export type TextPart = { text: string; tone: "plain" | "short" | "over" | "range" | "strong" };
 
 /**
  * The card's why line (spec §9.2): how far short it is and of which range, and that the planned
@@ -208,30 +284,44 @@ export type TextPart = { text: string; tone: "plain" | "short" | "range" | "stro
  * the goals (`goalForWhy`'s text).
  */
 export const whyParts = (c: Suggestion, goals: string): TextPart[] => [
-  { text: `${c.gap} short`, tone: "short" },
-  { text: " of its ", tone: "plain" },
+  c.kind === "remove"
+    ? { text: `${c.gap} over`, tone: "over" }
+    : { text: `${c.gap} short`, tone: "short" },
+  { text: c.kind === "remove" ? " its " : " of its ", tone: "plain" },
   { text: c.range, tone: "range" },
   {
     text: c.mode === "normal" ? " range" : ` ${c.mode} range for ${goals}`,
     tone: "plain",
   },
   ...(c.planned > 0 ? [{ text: ", counting what's planned", tone: "plain" as const }] : []),
+  ...(c.kind === "remove"
+    ? [
+        {
+          text: ". Extra sets here take recovery from the rest of the week",
+          tone: "plain" as const,
+        },
+      ]
+    : []),
 ];
 
-/** The caption beside the mini chart: the usual of the 4 weeks before, and how often it was short. */
+/**
+ * The caption beside the mini chart: the usual of the 4 weeks before, and how often it was off the
+ * range on the card's side (short for an add, over for a remove).
+ */
 export const weeksCaption = (c: Suggestion): TextPart[] => {
   if (c.avg === 0) return [{ text: "None the 4 weeks before", tone: "plain" }];
+  const side = c.kind === "remove" ? "over" : "under";
   return [
     { text: "Usually ", tone: "plain" },
     { text: usual(c.avg), tone: "strong" },
     {
       text:
-        c.underWeeks === 4
-          ? ", under the range every week"
+        c.offWeeks === 4
+          ? `, ${side} the range every week`
           : // "under it 0 of 4 weeks" reads oddly: say the weeks before were fine
-            c.underWeeks === 0
+            c.offWeeks === 0
             ? ", in the range the 4 weeks before"
-            : `, under it ${c.underWeeks} of 4 weeks`,
+            : `, ${side} it ${c.offWeeks} of 4 weeks`,
       tone: "plain",
     },
   ];
@@ -240,6 +330,7 @@ export const weeksCaption = (c: Suggestion): TextPart[] => {
 /** The action without the routine, which the card's routine pill names. */
 export const addText = (c: Suggestion) => {
   const ex = c.exercise?.name ?? "";
+  if (c.kind === "remove") return `Remove ${c.n} ${c.n === 1 ? "set" : "sets"} of ${ex}`;
   return c.inRoutine ? `Add ${c.n} ${c.n === 1 ? "set" : "sets"} to ${ex}` : `Add ${c.n} × ${ex}`;
 };
 
@@ -247,13 +338,15 @@ export const addText = (c: Suggestion) => {
 export const routineText = (c: Suggestion) => {
   if (!c.routine) return "";
   const day = c.routine.day ? ` · ${format(new Date(c.routine.day), "EEE")}` : "";
-  return `${c.inRoutine ? "in" : "to"} ${c.routine.title}${day}`;
+  const word = c.kind === "remove" ? "from" : c.inRoutine ? "in" : "to";
+  return `${word} ${c.routine.title}${day}`;
 };
 
 /** Only for a card with an exercise and a routine. */
 export const actionText = (c: Suggestion) => {
   const ex = c.exercise?.name ?? "";
   const to = c.routine?.title ?? "";
+  if (c.kind === "remove") return `Remove ${c.n} ${c.n === 1 ? "set" : "sets"} of ${ex} from ${to}`;
   return c.inRoutine
     ? `Add ${c.n} ${c.n === 1 ? "set" : "sets"} to ${ex} in ${to}`
     : `Add ${c.n} × ${ex} to ${to}`;

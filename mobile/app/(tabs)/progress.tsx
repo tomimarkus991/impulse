@@ -12,7 +12,11 @@ import { StreakCard } from "../../src/components/progress/StreakCard";
 import { RecordCards } from "../../src/components/progress/RecordCards";
 import { WeekVolumeCard } from "../../src/components/progress/WeekVolumeCard";
 import { type Toast, UNDO_MS, WorkoutToast } from "../../src/components/workout/WorkoutToast";
-import { addSuggestedSets, undoSuggestedSets } from "../../src/db/weekSuggestions";
+import {
+  addSuggestedSets,
+  removeSuggestedSets,
+  undoSuggestedSets,
+} from "../../src/db/weekSuggestions";
 import { useBodyRows } from "../../src/hooks/useBodyRows";
 import { useGuardrails } from "../../src/hooks/useGuardrails";
 import { useNewPrContext } from "../../src/hooks/useNewPr";
@@ -54,27 +58,38 @@ export default function ProgressScreen() {
     if (!card.exercise || !card.routine || adding.current) return;
     adding.current = true;
     const { exercise, routine, n } = card;
-    let undo: Awaited<ReturnType<typeof addSuggestedSets>>;
+    const remove = card.kind === "remove";
+    let undo: Awaited<ReturnType<typeof addSuggestedSets>> | null;
     try {
-      undo = await addSuggestedSets(routine.id, exercise.id, n);
+      undo = remove
+        ? await removeSuggestedSets(routine.id, exercise.id, n)
+        : await addSuggestedSets(routine.id, exercise.id, n);
     } catch {
-      // Bring the Add button back, so the user can try again
-      onUndone();
-      setToast({ id: toastId.current++, title: "Couldn't add", detail: "Try again" });
-      return;
+      undo = null;
     } finally {
       adding.current = false;
     }
+    if (!undo) {
+      // Bring the button back, so the user can try again
+      onUndone();
+      setToast({
+        id: toastId.current++,
+        title: remove ? "Couldn't remove" : "Couldn't add",
+        detail: "Try again",
+      });
+      return;
+    }
+    const done = undo;
     setToast({
       id: toastId.current++,
-      title: `Added ${n} × ${exercise.name}`,
-      detail: `to ${routine.title}`,
+      title: remove ? `Removed ${n} × ${exercise.name}` : `Added ${n} × ${exercise.name}`,
+      detail: `${remove ? "from" : "to"} ${routine.title}`,
       ms: UNDO_MS,
       action: {
         label: "Undo",
         onPress: () => {
           try {
-            undoSuggestedSets(undo);
+            undoSuggestedSets(done);
           } catch {
             setToast({ id: toastId.current++, title: "Couldn't undo", detail: "The sets stay" });
             return;

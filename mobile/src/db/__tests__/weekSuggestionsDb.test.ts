@@ -2,7 +2,12 @@ import { describe, expect, it, jest } from "@jest/globals";
 import { db } from "../../../app/_layout";
 import { eq } from "drizzle-orm";
 import { createExercise, type ExerciseInput } from "../exercises";
-import { addSuggestedSets, loadSuggestionRoutines, undoSuggestedSets } from "../weekSuggestions";
+import {
+  addSuggestedSets,
+  loadSuggestionRoutines,
+  removeSuggestedSets,
+  undoSuggestedSets,
+} from "../weekSuggestions";
 import { presetsTable, templateItemsTable, workoutsTable } from "../schema";
 
 // The app's database, swapped for an in-memory one with every migration run
@@ -136,5 +141,28 @@ describe("addSuggestedSets", () => {
     expect(
       rows.filter(r => r.exerciseId === ex.id && !r.groupId && r.section === "main")
     ).toHaveLength(1);
+  });
+});
+
+describe("removeSuggestedSets", () => {
+  it("lowers a plain row's sets, keeps at least 1, and undo puts the old count back", async () => {
+    const ex = await createExercise({ ...input });
+    preset(301, "Legs");
+    item(301, ex.id, 5);
+    const undo = await removeSuggestedSets(301, ex.id, 3);
+    expect(rowsOf(301)[0].sets).toBe(2);
+    undoSuggestedSets(undo!);
+    expect(rowsOf(301)[0].sets).toBe(5);
+    await removeSuggestedSets(301, ex.id, 9);
+    expect(rowsOf(301)[0].sets).toBe(1);
+  });
+
+  it("does nothing without a plain row or with a single set left", async () => {
+    const ex = await createExercise({ ...input });
+    preset(302, "Legs");
+    item(302, ex.id, 1);
+    expect(await removeSuggestedSets(302, ex.id, 2)).toBeNull();
+    expect(await removeSuggestedSets(302, "missing", 2)).toBeNull();
+    expect(rowsOf(302)[0].sets).toBe(1);
   });
 });

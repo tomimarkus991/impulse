@@ -41,11 +41,14 @@ export const ModeTag = ({ mode }: { mode: Mode | undefined }) => {
 
 const SHORT = "#FF9F0A";
 const IN_RANGE = "#30D158";
+// Too much isn't an error like too little, so over reads blue, not orange
+const OVER = "#64D2FF";
 
 // The parts of a why text as the card colours them; plain parts take the line's own colour
 const TONE: Record<TextPart["tone"], { color?: string; semibold: boolean }> = {
   plain: { semibold: false },
   short: { color: SHORT, semibold: true },
+  over: { color: OVER, semibold: true },
   range: { color: IN_RANGE, semibold: true },
   strong: { color: "#f2f2f7", semibold: true },
 };
@@ -129,7 +132,7 @@ const MiniWeeks = ({
             height: w > 0 ? Math.max(2, y(w)) : 2,
             borderTopLeftRadius: 2,
             borderTopRightRadius: 2,
-            backgroundColor: w < min ? SHORT : IN_RANGE,
+            backgroundColor: w < min ? SHORT : max != null && w > max ? OVER : IN_RANGE,
           }}
         />
       ))}
@@ -138,9 +141,9 @@ const MiniWeeks = ({
 };
 
 /**
- * One pattern this week's plan leaves short: why it's short, why the pattern matters, and an Add of
- * a named exercise to a routine, whose pill opens the routine list through `onChange`. ⋯ changes
- * the pattern's mode through `onMore`.
+ * One pattern this week's plan leaves short or over: why, why the pattern matters, and an Add of a
+ * named exercise to a routine (or a Remove of sets from one), whose pill opens the routine list
+ * through `onChange`. ⋯ changes the pattern's mode through `onMore`.
  */
 export const SuggestionCard = ({
   card,
@@ -182,8 +185,13 @@ export const SuggestionCard = ({
           </P>
           <ModeTag mode={mode} />
         </View>
-        <P className="text-[14px] text-[#FF9F0A]" fontFamily="Rubik-Medium">
-          −{card.gap}
+        <P
+          className="text-[14px]"
+          fontFamily="Rubik-Medium"
+          style={{ color: card.kind === "remove" ? OVER : SHORT }}
+        >
+          {card.kind === "remove" ? "+" : "−"}
+          {card.gap}
         </P>
         <Pressable
           onPress={onMore}
@@ -272,11 +280,14 @@ export const SuggestionCard = ({
           {added ? (
             <View className="flex-row items-center gap-1">
               <Icon name="check" size={14} color="#30D158" />
-              <P className="text-[13px] text-[#30D158]">Added</P>
+              <P className="text-[13px] text-[#30D158]">
+                {card.kind === "remove" ? "Removed" : "Added"}
+              </P>
             </View>
           ) : (
             <RealButton
-              title="Add"
+              title={card.kind === "remove" ? "Remove" : "Add"}
+              variant={card.kind === "remove" ? "neutral" : "primary"}
               size="pillSm"
               onPress={onAdd}
               accessibilityLabel={actionText(card)}
