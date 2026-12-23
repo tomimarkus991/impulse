@@ -17,11 +17,23 @@ const TEXT: Record<Outcome, string> = {
 export const isOutcome = (status: string | undefined): status is Outcome =>
   status != null && status in TEXT;
 
-/** Sick or injured on a training day means it didn't happen; on a rest day you still rested. */
-export const isMissed = (status: string | undefined, rest: boolean) =>
+/**
+ * Sick or injured on a training day means it didn't happen; on a rest day you still rested. A
+ * training day whose event `ended` with nothing saved on it didn't happen either.
+ */
+export const isMissed = (status: string | undefined, rest: boolean, ended = false) =>
   status === "cancelled" ||
   status === "didnt_rest" ||
-  ((status === "sick" || status === "injured") && !rest);
+  ((status === "sick" || status === "injured") && !rest) ||
+  (status === undefined && ended && !rest);
+
+/**
+ * A routine's event that ended before today: its day is over, so with no workout or outcome on it
+ * the calendar shows it as missed. Today's events still have the rest of the day.
+ */
+export const endedBeforeToday = (event: { end: string }, hasRoutine: boolean, now: Date) =>
+  hasRoutine &&
+  Date.parse(event.end) <= new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
 
 /** The icon on the day sheet button and next to the calendar pill. */
 export const outcomeIcon = (status: string | undefined): IconName | null =>

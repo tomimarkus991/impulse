@@ -1,5 +1,12 @@
 import { describe, expect, it } from "@jest/globals";
-import { isMissed, isOutcome, outcomeIcon, outcomeTag, outcomeText } from "../eventOutcome";
+import {
+  endedBeforeToday,
+  isMissed,
+  isOutcome,
+  outcomeIcon,
+  outcomeTag,
+  outcomeText,
+} from "../eventOutcome";
 
 describe("isMissed", () => {
   it("strikes a skipped or sick training day", () => {
@@ -16,6 +23,30 @@ describe("isMissed", () => {
   it("leaves finished and planned days alone", () => {
     expect(isMissed("finished", false)).toBe(false);
     expect(isMissed(undefined, false)).toBe(false);
+  });
+
+  it("counts a training day that ended with nothing saved, but not a rest day or a finished one", () => {
+    expect(isMissed(undefined, false, true)).toBe(true);
+    expect(isMissed(undefined, true, true)).toBe(false);
+    expect(isMissed("finished", false, true)).toBe(false);
+    expect(isMissed("active", false, true)).toBe(false);
+  });
+});
+
+describe("endedBeforeToday", () => {
+  // Wednesday 23 Dec 2026, 10:00 local
+  const now = new Date(2026, 11, 23, 10);
+  const at = (d: number, h = 0) => new Date(2026, 11, d, h).toISOString();
+
+  it("is true for a routine's event that ended by today's midnight", () => {
+    expect(endedBeforeToday({ end: at(23) }, true, now)).toBe(true);
+    expect(endedBeforeToday({ end: at(22, 16) }, true, now)).toBe(true);
+  });
+
+  it("is false for today's and later events, and for an event with no routine", () => {
+    expect(endedBeforeToday({ end: at(23, 9) }, true, now)).toBe(false);
+    expect(endedBeforeToday({ end: at(24) }, true, now)).toBe(false);
+    expect(endedBeforeToday({ end: at(22, 16) }, false, now)).toBe(false);
   });
 });
 

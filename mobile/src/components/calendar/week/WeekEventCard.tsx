@@ -5,7 +5,7 @@ import { SelectEvent } from "../../../db/types";
 import { useEvent } from "../../../hooks/EventContext";
 import { isRestPreset } from "../../../utils/presets";
 import { eventSubline } from "../../../utils/week";
-import { isMissed, outcomeIcon } from "../../../workout/eventOutcome";
+import { endedBeforeToday, isMissed, outcomeIcon } from "../../../workout/eventOutcome";
 import { resolveEventPreset } from "../../../workout/planWorkout";
 import { readinessLevel, withReadinessLabel } from "../../../workout/readiness";
 import { rpeInfo, withRpeLabel } from "../../../workout/rpe";
@@ -66,7 +66,11 @@ export const WeekEventCard = ({
     ]
       .filter(Boolean)
       .join(" · ") || null;
-  const missed = isMissed(status, isRestPreset(preset ?? event));
+  const missed = isMissed(
+    status,
+    isRestPreset(preset ?? event),
+    endedBeforeToday(event, preset != null, new Date())
+  );
   const readinessValue = workoutReadiness.get(event.id);
   const readiness = readinessLevel(readinessValue ?? null);
   const rpe = workoutRpe.get(event.id);

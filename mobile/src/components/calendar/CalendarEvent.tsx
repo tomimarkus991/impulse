@@ -5,7 +5,7 @@ import { Icon } from "../ui/Icon";
 import { Lip } from "../ui/Lip";
 import { useEvent } from "../../hooks/EventContext";
 import { isRestPreset } from "../../utils/presets";
-import { isMissed, outcomeIcon, outcomeTag } from "../../workout/eventOutcome";
+import { endedBeforeToday, isMissed, outcomeIcon, outcomeTag } from "../../workout/eventOutcome";
 import { resolveEventPreset } from "../../workout/planWorkout";
 import { pillReadiness, withReadinessLabel } from "../../workout/readiness";
 import { pillRpe, rpeInfo, withRpeLabel } from "../../workout/rpe";
@@ -24,8 +24,14 @@ export const CalendarEvent = ({ onPress, atEdge = false, ...event }: Props) => {
   const { workoutStatus, workoutReadiness, workoutRpe, presets } = useEvent();
   const textColor = color === "#eab308" ? "#121212" : "#FFFFFF";
   const status = workoutStatus.get(id);
-  // Trained days look like planned ones; only a plan that didn't happen is struck through
-  const missed = isMissed(status, isRestPreset(resolveEventPreset(event, presets) ?? event));
+  // Trained days look like planned ones; only a plan that didn't happen is struck through, which
+  // includes a routine's past day with nothing saved on it
+  const routine = resolveEventPreset(event, presets);
+  const missed = isMissed(
+    status,
+    isRestPreset(routine ?? event),
+    endedBeforeToday(event, routine != null, new Date())
+  );
   const tag = outcomeTag(status);
   const icon = outcomeIcon(status);
   const readinessValue = workoutReadiness.get(id);
