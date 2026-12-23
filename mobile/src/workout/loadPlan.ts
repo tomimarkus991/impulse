@@ -18,8 +18,13 @@ export const tendonWork = (name: string) =>
 
 /** Clean sessions at a load before the next step (spec: Status) */
 export const CLEAN_SESSIONS = 6;
-/** Workout RPE above this makes a session unclean */
-export const MAX_RPE = 7;
+/** The card's hint on a planned exercise, and why (a tap on the hint) */
+export const STOP_SHORT = "Stop 2–3 reps short";
+export const STOP_SHORT_WHY =
+  "Tendons adapt slower than muscles, so this plan raises the load in small steps. A set taken to " +
+  "failure is where form slips and the tendon takes the most strain. Stopping 2–3 reps short still " +
+  "trains it, and keeps the session clean. A missed rep or a failed tag holds the next step. Only " +
+  "this exercise's own sets count, so going hard on other exercises doesn't hold it.";
 /** Days pain must be quiet before the after-pain offer */
 export const PAIN_QUIET_DAYS = 7;
 const BAD_TAGS = ["pain", "badForm", "failed"];
@@ -101,13 +106,12 @@ const latestPain = (pain: PainRow[], regions: string[], today: string) =>
 
 const tagBase = (t: string) => t.split(":")[0];
 
-/** A session at the plan's load with every rep, no bad tags and RPE ≤ 7 (unrated passes) */
+/** A session at the plan's load with every rep and no bad tags: only the exercise's own sets count */
 export const cleanSession = (s: PlanSession, loadKg: number) => {
   const atLoad = s.sets.filter(x => x.loadKg >= loadKg);
   if (!atLoad.length) return false;
   if (s.targetMin != null && atLoad.some(x => x.reached < s.targetMin!)) return false;
-  if (s.sets.some(x => x.tags.some(t => BAD_TAGS.includes(tagBase(t))))) return false;
-  return s.rpe == null || s.rpe <= MAX_RPE;
+  return !s.sets.some(x => x.tags.some(t => BAD_TAGS.includes(tagBase(t))));
 };
 
 export const planStatus = (
@@ -356,7 +360,8 @@ export const planRuleLine = (form: PlanForm, regions: string[], today: string) =
   const where = regions.length ? `, no pain in ${joinOr(regions.map(regionLabel))}` : "";
   return (
     `A step needs ${plural(form.weeksPerStep, "week")} and ${CLEAN_SESSIONS} clean sessions: all reps done, ` +
-    `no pain / bad form / failed tags, workout RPE ≤ ${MAX_RPE}${where}. ` +
+    `no pain / bad form / failed tags${where}. ` +
+    `${STOP_SHORT}: a set to failure doesn't count. ` +
     `Target reached ${targetDate(form, today)}.`
   );
 };

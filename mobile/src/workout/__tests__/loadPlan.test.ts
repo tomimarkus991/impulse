@@ -66,8 +66,8 @@ describe("cleanSession", () => {
   });
   it("ignores easy and hard tags", () =>
     expect(cleanSession(session("2026-12-02", { sets: [{ loadKg: 8, reached: 10, tags: ["hard"] }] }), 8)).toBe(true));
-  it("fails above RPE 7 and passes an unrated workout", () => {
-    expect(cleanSession(session("2026-12-02", { rpe: 8 }), 8)).toBe(false);
+  it("ignores the workout's RPE: only the exercise's own sets count", () => {
+    expect(cleanSession(session("2026-12-02", { rpe: 9 }), 8)).toBe(true);
     expect(cleanSession(session("2026-12-02", { rpe: null }), 8)).toBe(true);
   });
   it("needs a set at the load", () =>
@@ -104,7 +104,7 @@ describe("planStatus", () => {
     expect(planStatus(plan(), six.slice(0, 5), [], regions, "2026-12-29").kind).toBe("waiting");
   });
   it("does not count unclean sessions and does not reset on them", () => {
-    const mixed = [...six.slice(0, 3), session("2026-12-14", { rpe: 9 }), ...six.slice(3)];
+    const mixed = [...six.slice(0, 3), session("2026-12-14", { sets: [{ loadKg: 8, reached: 10, tags: ["failed"] }] }), ...six.slice(3)];
     expect(planStatus(plan(), mixed, [], regions, "2026-12-29")).toMatchObject({ kind: "due", cleanSessions: 6 });
   });
   it("ignores sessions only below the load", () => {
@@ -187,7 +187,7 @@ describe("planNextTime", () => {
     });
   });
   it("says when this workout didn't count", () => {
-    const bad = session("2026-12-15", { rpe: 9 });
+    const bad = session("2026-12-15", { sets: [{ loadKg: 8, reached: 10, tags: ["failed"] }] });
     expect(next(plan(), [bad]).reason).toBe(
       "Tendon plan · this workout didn't count · step to 9 kg: week 2 of 4, 0 of 6 clean sessions"
     );

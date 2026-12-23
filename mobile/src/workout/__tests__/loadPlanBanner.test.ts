@@ -251,14 +251,15 @@ describe("planRuleLine", () => {
       planRuleLine(planDefaults(8, 1), ["elbow", "shoulder", "lower_back"], "2026-12-22")
     ).toBe(
       "A step needs 4 weeks and 6 clean sessions: all reps done, no pain / bad form / failed tags, " +
-        "workout RPE ≤ 7, no pain in elbow, shoulder or lower back. Target reached around February 2027."
+        "no pain in elbow, shoulder or lower back. Stop 2–3 reps short: a set to failure doesn't count. " +
+        "Target reached around February 2027."
     );
   });
 
   it("leaves the pain part out with no regions", () => {
     expect(planRuleLine({ ...planDefaults(8, 1), weeksPerStep: 1 }, [], "2026-12-22")).toBe(
-      "A step needs 1 week and 6 clean sessions: all reps done, no pain / bad form / failed tags, " +
-        "workout RPE ≤ 7. Target reached around January 2027."
+      "A step needs 1 week and 6 clean sessions: all reps done, no pain / bad form / failed tags. " +
+        "Stop 2–3 reps short: a set to failure doesn't count. Target reached around January 2027."
     );
   });
 

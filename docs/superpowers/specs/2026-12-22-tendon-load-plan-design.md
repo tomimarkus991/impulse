@@ -56,8 +56,11 @@ least one work set (not warm-up, not skipped) at ≥ `load` kg, and:
 
 - every work set of the exercise at ≥ `load` reached the exercise's planned reps (`targetMin`;
   seconds for a hold; a per-side set's weaker side; skipped when `targetMin` is null), and
-- no work set of the exercise is tagged `pain`, `badForm` or `failed` (`workout/setTags.ts`), and
-- the workout's RPE is 7 or less. An unrated workout (RPE null) passes: the other checks still hold.
+- no work set of the exercise is tagged `pain`, `badForm` or `failed` (`workout/setTags.ts`).
+
+The workout's RPE is not checked: a hard session on other exercises must not hold the plan. The
+card shows "Stop 2–3 reps short" under the exercise name instead (a tap says why), and a set taken to
+failure shows up as missed reps or a `failed` tag. (Changed 2026-12-23; it was workout RPE ≤ 7.)
 
 A workout with the exercise only below `load` neither counts nor breaks anything. An unclean
 session at the load does not count and does not reset; only pain resets.

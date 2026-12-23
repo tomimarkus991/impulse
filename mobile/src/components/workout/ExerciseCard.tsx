@@ -16,6 +16,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { SettingsStrip } from "./SettingsStrip";
+import { StopShortHint } from "./StopShortHint";
 import {
   lastTimeText,
   settingRank,
@@ -1225,6 +1226,7 @@ const MemberHeader = ({
         </Pressable>
       )}
     </View>
+    {planChip && editable && <StopShortHint />}
     {going && <GoingLabel paused={going === "paused"} />}
     {/* Sets, target and rest only: each set row shows its own kg and bands. A goal range leads in blue */}
     {!activity && (
