@@ -10,6 +10,8 @@ export type PlannedSession = {
   /** The event's start, or the workout's, ISO */
   start: string;
   rows: { exerciseId: string; sets: number }[];
+  /** An event's routine, so a suggestion can add to a routine still to come this week */
+  presetId?: number | null;
 };
 
 /**
@@ -34,6 +36,24 @@ export const plannedByPattern = (
       if (!pattern || r.sets <= 0) continue;
       out.set(pattern, (out.get(pattern) ?? 0) + r.sets);
     }
+  }
+  return out;
+};
+
+/**
+ * The routines still on the calendar this week (events from today on), each with its first start,
+ * ISO. A suggestion's Add to one of these changes this week's sets.
+ */
+export const upcomingRoutines = (sessions: readonly PlannedSession[], now: Date) => {
+  const from = startOfDay(now).getTime();
+  const end = addWeeks(startOfWeek(now, { weekStartsOn: 1 }), 1).getTime();
+  const out = new Map<number, string>();
+  for (const s of sessions) {
+    if (s.kind !== "event" || s.presetId == null) continue;
+    const t = Date.parse(s.start);
+    if (t < from || t >= end) continue;
+    const seen = out.get(s.presetId);
+    if (!seen || s.start < seen) out.set(s.presetId, s.start);
   }
   return out;
 };

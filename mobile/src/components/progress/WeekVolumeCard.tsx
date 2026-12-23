@@ -14,7 +14,11 @@ import {
 } from "../../workout/progress/patternModes";
 import type { ProgressExercise, ProgressSet } from "../../workout/progress/types";
 import type { TimerCredit } from "../../workout/progress/timerCredits";
-import { plannedByPattern, type PlannedSession } from "../../workout/progress/plannedVolume";
+import {
+  plannedByPattern,
+  upcomingRoutines,
+  type PlannedSession,
+} from "../../workout/progress/plannedVolume";
 import { weeklyVolume } from "../../workout/progress/weeklyVolume";
 import {
   weekSuggestions,
@@ -63,11 +67,12 @@ const weekTitle = (offset: number, start: Date) =>
 
 /**
  * A week's working sets per pattern, with a white tick at the 4-week average before it, then
- * that week's push / pull. Arrows page back to earlier weeks, as far as the first set. Last week
- * turns its short patterns into suggestion cards whose Add goes through `onAdd`, which writes,
- * shows the toast and calls `onUndone` if the user taps Undo. This week also shows the sets still
- * planned (routine events from today on, a workout in progress) as a lighter tail on each bar, and
- * its number, colour and advice go by where the week lands if they're all done.
+ * that week's push / pull. Arrows page back to earlier weeks, as far as the first set. This week
+ * also shows the sets still planned (routine events from today on, a workout in progress) as a
+ * lighter tail on each bar, its number and colour go by where the week lands if they're all done,
+ * and the patterns the plan leaves short become suggestion cards whose Add goes through `onAdd`,
+ * which writes, shows the toast and calls `onUndone` if the user taps Undo. Earlier weeks get the
+ * advice as plain lines.
  */
 export const WeekVolumeCard = ({
   sets,
@@ -89,8 +94,8 @@ export const WeekVolumeCard = ({
   const [offset, setOffset] = useState(0);
   // The routine picked with "change", by pattern; forgotten when the week is paged away
   const [picked, setPicked] = useState<Map<string, number>>(new Map());
-  // Adds by `${pattern}:${routineId}:${mode}`, so a reload that changes the card's text can't show a stale
-  // "Added"; kept across paging for as long as the tab stays mounted
+  // Adds by keyOf (pattern, routine, mode and the ask), so a reload that changes the card's text
+  // can't show a stale "Added"; kept across paging for as long as the tab stays mounted
   const [added, setAdded] = useState<Set<string>>(new Set());
   // The pattern whose routine is being changed
   const [changing, setChanging] = useState<string | null>(null);
@@ -118,7 +123,8 @@ export const WeekVolumeCard = ({
   const week = weeklyVolume(sets, exercises, shown, credits);
   const { push, pull } = week;
   // Only this week has sets still to come
-  const toCome = offset === 0 ? plannedByPattern(planned, exercises, now) : new Map<string, number>();
+  const toCome =
+    offset === 0 ? plannedByPattern(planned, exercises, now) : new Map<string, number>();
   // A pattern with only planned sets gets a 0 row, so its tail shows
   const withPlanned = [
     ...week.rows,
@@ -138,11 +144,12 @@ export const WeekVolumeCard = ({
     3,
     modes
   );
-  // Built from every pattern with a range even for an empty week, so a skipped week gets cards too
+  // Built from every pattern with a range even for an empty week, so a pattern with nothing done
+  // or planned gets a card too
   const items =
-    offset === -1
+    offset === 0
       ? weekSuggestions({
-          rows: withTargets(week.rows),
+          rows,
           push,
           pull,
           sets,
@@ -151,10 +158,14 @@ export const WeekVolumeCard = ({
           seedOrder: SEED_ORDER,
           picked,
           modes,
+          planned: toCome,
+          upcoming: upcomingRoutines(planned, now),
         })
       : null;
-  // The mode is part of the key: a new mode asks for a different number of sets, so it's a new card
-  const keyOf = (card: Suggestion) => `${card.pattern}:${card.routine?.id}:${card.mode}`;
+  // What the card asks is part of the key: after an Add the plan grows, and a pattern still short
+  // asks again for the rest, which is a new card, not "Added"
+  const keyOf = (card: Suggestion) =>
+    `${card.pattern}:${card.routine?.id}:${card.mode}:${card.n}:${card.inRoutine}`;
   const setAddedKey = (key: string, on: boolean) =>
     setAdded(prev => {
       const next = new Set(prev);
@@ -316,18 +327,6 @@ export const WeekVolumeCard = ({
               ))}
             </View>
           )}
-      {offset === 0 && oldest <= -1 && (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => page(-1)}
-          hitSlop={6}
-          className={advice.length ? undefined : "mt-3 pt-3 border-t border-[#3a3a39]"}
-        >
-          <P className={`text-[12px] text-[#8e8e93] ${advice.length ? "mt-2" : ""}`}>
-            Suggestions for next week are on Last week
-          </P>
-        </Pressable>
-      )}
       {rows.length > 0 && <BalanceBar push={push} pull={pull} past={offset < 0} />}
       <RoutinePickSheet
         visible={changing !== null}

@@ -1,10 +1,17 @@
 import { describe, expect, it } from "@jest/globals";
-import { plannedByPattern, type PlannedSession } from "../plannedVolume";
+import { plannedByPattern, upcomingRoutines, type PlannedSession } from "../plannedVolume";
 import type { ProgressExercise } from "../types";
 
 const ex = (id: string, pattern: string): [string, ProgressExercise] => [
   id,
-  { id, name: id, pattern, kind: "reps", perSide: false, loadStyle: "bodyweight" } as ProgressExercise,
+  {
+    id,
+    name: id,
+    pattern,
+    kind: "reps",
+    perSide: false,
+    loadStyle: "bodyweight",
+  } as ProgressExercise,
 ];
 const exercises = new Map([ex("pullup", "vertical_pull"), ex("row", "horizontal_pull")]);
 // Wednesday 23 Dec 2026, noon local
@@ -60,5 +67,19 @@ describe("plannedByPattern", () => {
       },
     ];
     expect(plannedByPattern(sessions, exercises, now).size).toBe(0);
+  });
+});
+
+describe("upcomingRoutines", () => {
+  it("keeps this week's events from today on, each routine at its first start", () => {
+    const sessions: PlannedSession[] = [
+      { kind: "event", start: at(22), presetId: 1, rows: [] },
+      { kind: "event", start: at(26), presetId: 2, rows: [] },
+      { kind: "event", start: at(24), presetId: 2, rows: [] },
+      { kind: "event", start: at(28), presetId: 3, rows: [] },
+      { kind: "event", start: at(23), presetId: null, rows: [] },
+      { kind: "active", start: at(23), presetId: 4, rows: [] },
+    ];
+    expect(upcomingRoutines(sessions, now)).toEqual(new Map([[2, at(24)]]));
   });
 });

@@ -7,6 +7,8 @@ import { MAINTAIN_LINE, WHY_IT_MATTERS, type Mode } from "../../workout/progress
 import type { ProgressExercise } from "../../workout/progress/types";
 import {
   actionText,
+  addText,
+  routineText,
   weeksCaption,
   whyParts,
   type Suggestion,
@@ -136,8 +138,9 @@ const MiniWeeks = ({
 };
 
 /**
- * One short pattern of last week: why it's short, why the pattern matters, and an Add of a named
- * exercise to a routine. ⋯ changes the pattern's mode through `onMore`.
+ * One pattern this week's plan leaves short: why it's short, why the pattern matters, and an Add of
+ * a named exercise to a routine, whose pill opens the routine list through `onChange`. ⋯ changes
+ * the pattern's mode through `onMore`.
  */
 export const SuggestionCard = ({
   card,
@@ -172,7 +175,10 @@ export const SuggestionCard = ({
             fontFamily="Rubik-Medium"
             numberOfLines={1}
           >
-            {name} · {num(card.sets)} {card.sets === 1 ? "set" : "sets"}
+            {name} ·{" "}
+            {card.planned > 0
+              ? `${num(card.sets)} + ${num(card.planned)} planned`
+              : `${num(card.sets)} ${card.sets === 1 ? "set" : "sets"}`}
           </P>
           <ModeTag mode={mode} />
         </View>
@@ -237,24 +243,30 @@ export const SuggestionCard = ({
           )}
           <View className="flex-1">
             <P className="text-[13px] text-[#f2f2f7]" fontFamily="Rubik-Medium">
-              {actionText(card)}
+              {addText(card)}
             </P>
-            <View className="flex-row items-center">
-              {card.exercise.lastDone && (
-                <P className="text-[12px] text-[#8e8e93]">
-                  you did it {format(new Date(card.exercise.lastDone), "d MMM")} ·{" "}
-                </P>
-              )}
+            <View className="flex-row flex-wrap items-center gap-x-1.5 gap-y-1 mt-1">
               <Pressable
                 onPress={onChange}
-                hitSlop={8}
+                hitSlop={6}
                 accessibilityRole="button"
-                accessibilityLabel={`Change routine for ${name}`}
+                accessibilityLabel={`${routineText(card)}. Change routine`}
+                className="flex-row items-center gap-1 rounded-full bg-[#3a3a39] px-2 py-0.5 active:opacity-70"
               >
-                <P className="text-[12px]" style={{ color: "#64D2FF" }}>
-                  change
+                <View
+                  className="size-2 rounded-full"
+                  style={{ backgroundColor: card.routine.color }}
+                />
+                <P className="text-[12px] text-[#e5e5e7]" numberOfLines={1}>
+                  {routineText(card)}
                 </P>
+                <Icon name="chevron-down" size={12} color="#E5E5E7" />
               </Pressable>
+              {card.exercise.lastDone && (
+                <P className="text-[12px] text-[#8e8e93]">
+                  did it {format(new Date(card.exercise.lastDone), "d MMM")}
+                </P>
+              )}
             </View>
           </View>
           {added ? (

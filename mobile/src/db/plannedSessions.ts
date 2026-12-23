@@ -53,6 +53,7 @@ export const loadPlannedSessions = async (): Promise<PlannedSession[]> => {
   const out: PlannedSession[] = events.map(e => ({
     kind: "event",
     start: e.start,
+    presetId: e.presetId,
     rows: items
       .filter(i => i.presetId === e.presetId)
       .map(i => ({ exerciseId: i.exerciseId, sets: i.sets })),

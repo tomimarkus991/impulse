@@ -3,6 +3,8 @@ import type { ProgressExercise, ProgressSet } from "../types";
 import type { PatternRow } from "../weeklyVolume";
 import {
   actionText,
+  addText,
+  routineText,
   weekSuggestions,
   weeksCaption,
   whyParts,
@@ -84,7 +86,7 @@ describe("weekSuggestions", () => {
       n: 4,
       avg: 8,
       exercise: { id: "ringrow", name: "ringrow", lastDone: "2026-12-12T10:00:00Z" },
-      routine: { id: 1, title: "Pull" },
+      routine: { id: 1, title: "Pull", color: "#fff", day: null },
       inRoutine: false,
       mode: "normal",
     });
@@ -183,6 +185,68 @@ describe("weekSuggestions", () => {
     ).toEqual([]);
   });
 
+  describe("this week's plan", () => {
+    it("counts the planned sets, so a plan that reaches the range gets no card", () => {
+      const items = weekSuggestions({
+        ...base,
+        rows: [row("vertical_pull", 3)],
+        sets: [],
+        routines,
+        planned: new Map([["vertical_pull", 3]]),
+      });
+      expect(cards(items)).toEqual([]);
+    });
+
+    it("asks only for what the plan still misses, and keeps done and planned apart", () => {
+      const [card] = cards(
+        weekSuggestions({
+          ...base,
+          rows: [row("core", 1)],
+          sets: [],
+          routines,
+          planned: new Map([["core", 1]]),
+        })
+      );
+      expect(card).toMatchObject({ sets: 1, planned: 1, gap: 2, n: 2 });
+    });
+
+    const climbing = routine(3, "Ronimine", [r("pullup", 3)]);
+    const day = "2026-12-25T22:00:00.000Z";
+
+    it("prefers a routine still on the calendar this week that trains the family, with its day", () => {
+      const [card] = cards(
+        weekSuggestions({
+          ...base,
+          rows: [row("vertical_pull", 0)],
+          sets: [],
+          routines: [...routines, climbing],
+          upcoming: new Map([[3, day]]),
+        })
+      );
+      expect(card.routine).toEqual({ id: 3, title: "Ronimine", color: "#fff", day });
+    });
+
+    it("skips a routine on the calendar that doesn't train the family", () => {
+      const [card] = cards(
+        weekSuggestions({
+          ...base,
+          rows: [row("horizontal_push", 0)],
+          sets: [],
+          routines: [...routines, climbing],
+          upcoming: new Map([[3, day]]),
+        })
+      );
+      expect(card.routine).toMatchObject({ id: 2, day: null });
+    });
+
+    it("has no day for a routine not on the calendar this week", () => {
+      const [card] = cards(
+        weekSuggestions({ ...base, rows: [row("vertical_pull", 0)], sets: [], routines })
+      );
+      expect(card.routine).toMatchObject({ id: 1, day: null });
+    });
+  });
+
   describe("routine", () => {
     it("picks the routine with the most sets of the pattern's family, warm-up rows left out", () => {
       const list = [
@@ -255,6 +319,7 @@ describe("texts", () => {
   const card = (over: Partial<Suggestion>): Suggestion => ({
     pattern: "horizontal_pull",
     sets: 2,
+    planned: 0,
     gap: 4,
     avg: 8,
     underWeeks: 0,
@@ -262,7 +327,7 @@ describe("texts", () => {
     range: "6–10",
     n: 4,
     exercise: { id: "ringrow", name: "Ring row", lastDone: null },
-    routine: { id: 1, title: "Pull" },
+    routine: { id: 1, title: "Pull", color: "#fff", day: null },
     inRoutine: false,
     mode: "normal",
     ...over,
@@ -318,6 +383,23 @@ describe("texts", () => {
     expect(weeksCaption(card({ avg: 0, underWeeks: 4 }))).toEqual([
       { text: "None the 4 weeks before", tone: "plain" },
     ]);
+  });
+
+  it("adds that the planned sets are counted when there are some", () => {
+    expect(text(whyParts(card({ planned: 3 }), "your goal"))).toBe(
+      "4 short of its 6–10 range, counting what's planned"
+    );
+  });
+
+  it("words the action without the routine, and the pill with its day this week", () => {
+    expect(addText(card({}))).toBe("Add 4 × Ring row");
+    expect(addText(card({ inRoutine: true, n: 1 }))).toBe("Add 1 set to Ring row");
+    expect(routineText(card({}))).toBe("to Pull");
+    // Friday 25 Dec 2026, local
+    const day = new Date(2026, 11, 25).toISOString();
+    expect(
+      routineText(card({ inRoutine: true, routine: { id: 1, title: "Pull", color: "#fff", day } }))
+    ).toBe("in Pull · Fri");
   });
 
   it("words the action for a new row and for more sets", () => {
