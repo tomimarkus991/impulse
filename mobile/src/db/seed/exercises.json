@@ -758,7 +758,8 @@
       "Builds strength to move from the tuck to the advanced tuck front lever",
       "Trains the lats and abs as the body gets longer",
       "Teaches control of the back angle in the lever"
-    ]
+    ],
+    "sameMove": "advanced-tuck-swap"
   },
   {
     "id": "c6a5434f-fa36-4470-922e-2020a9e6fb06",
@@ -1983,7 +1984,8 @@
       "Puts the triceps to work much more than a normal push-up",
       "Strengthens the chest and the front of the shoulders",
       "A step toward the one-arm push-up"
-    ]
+    ],
+    "sameMove": "close-push-up"
   },
   {
     "id": "00b8b5d8-5a32-41ab-a29d-4dd9f4de488d",
@@ -2159,7 +2161,8 @@
       "Strengthens the top of the forearms and the muscles that bend the elbow",
       "Balances grip work, which mostly trains the palm side of the forearm",
       "Builds sturdier elbows for pulling and hanging"
-    ]
+    ],
+    "sameMove": "reverse-curl"
   },
   {
     "id": "0e414929-f410-4f7a-9023-512d608837bd",
@@ -4893,7 +4896,8 @@
       "Strengthens the front and the sides of the shoulders",
       "Light weights are enough, so it is easy on the joints",
       "Mixes two raises in one set"
-    ]
+    ],
+    "sameMove": "front-to-side-raise"
   },
   {
     "id": "fce76cf5-d316-50ac-8cce-ec7230099472",
@@ -6248,7 +6252,8 @@
       "Puts more work on the upper chest than the normal bench press",
       "Stretches the chest at the bottom",
       "Gives the chest a different angle"
-    ]
+    ],
+    "sameMove": "guillotine-press"
   },
   {
     "id": "d4399f82-d5eb-58f0-884d-f9384beaeb4e",
@@ -6382,7 +6387,8 @@
       "Strengthens the muscles that protract the shoulder blades",
       "Helps keep the shoulders healthy for push-ups and presses",
       "Builds the forward reach of the shoulders used in the planche"
-    ]
+    ],
+    "sameMove": "incline-shoulder-raise"
   },
   {
     "id": "3e269e95-08ce-5970-bad9-fae5c72ac557",
@@ -8415,7 +8421,8 @@
       "Builds the abs with weight you can increase in small steps",
       "Easier on the neck than crunches on the floor",
       "Strengthens the abs for holds like the hollow body"
-    ]
+    ],
+    "sameMove": "cable-crunch"
   },
   {
     "id": "11973d14-f2de-5916-9a1d-e71b12f13b90",
@@ -16751,7 +16758,8 @@
       "Trains the biceps with the arms raised, a position most curls miss",
       "The cables keep tension on the arms the whole time",
       "Works both arms evenly"
-    ]
+    ],
+    "sameMove": "high-cable-curl"
   },
   {
     "id": "f1fd03c3-705e-5df4-b4c0-08cfa481400b",
@@ -23332,7 +23340,8 @@
       "Works the upper chest more than a normal bench press",
       "Also trains the front of the shoulders and the triceps",
       "A light bar is enough, so it fits after heavier pressing"
-    ]
+    ],
+    "sameMove": "guillotine-press"
   },
   {
     "id": "078cbb97-5531-51f6-8a04-164fa691aef5",
@@ -24670,7 +24679,7 @@
   },
   {
     "id": "df5cce1b-7333-5c53-a5bf-57ad9440db72",
-    "name": "One Arm Chin-Up",
+    "name": "Towel-assisted one arm chin-up",
     "kind": "reps",
     "perSide": true,
     "loadStyle": "bodyweight",
@@ -25210,7 +25219,8 @@
       "Works the biceps with the arms raised, an angle most curls miss",
       "The cables keep tension on the biceps through the whole curl",
       "Trains both arms evenly"
-    ]
+    ],
+    "sameMove": "high-cable-curl"
   },
   {
     "id": "f8bb5b2e-ca26-5b79-8c06-5804235812f9",
@@ -26335,7 +26345,7 @@
   },
   {
     "id": "6ab8f0bf-7746-5771-bc79-3832875c8ba1",
-    "name": "Power Partials",
+    "name": "Straight-Arm Lateral Raise",
     "kind": "reps",
     "perSide": false,
     "loadStyle": "external",
@@ -26371,7 +26381,8 @@
     "benefits": [
       "Builds the side of the shoulders",
       "Straight arms make a light weight feel hard, so you don't need heavy dumbbells"
-    ]
+    ],
+    "sameMove": "lateral-raise"
   },
   {
     "id": "d9028591-2827-5d62-9f41-a32e0e732b7f",
@@ -26768,7 +26779,8 @@
       "Builds sprint speed and leg drive",
       "Has no lowering part, so the muscles get less sore",
       "Works the heart and lungs hard in a short time"
-    ]
+    ],
+    "sameMove": "sled-push"
   },
   {
     "id": "aa5fdc41-b680-57ad-8242-f9bccdf49f10",
@@ -26911,7 +26923,8 @@
       "Puts the triceps to work more than a normal push-up",
       "Also trains the chest and the front of the shoulders",
       "Easier on the wrists than the diamond push-up for many people"
-    ]
+    ],
+    "sameMove": "close-push-up"
   },
   {
     "id": "90ee8af0-e2a8-520a-a367-7a5d8c5342bd",
@@ -27596,7 +27609,8 @@
       "Strengthens the top of the forearms and the muscles that bend the elbow",
       "Balances grip work, which mostly trains the palm side of the forearm",
       "Builds sturdier elbows for pulling and hanging"
-    ]
+    ],
+    "sameMove": "reverse-curl"
   },
   {
     "id": "736a8e8c-5c6d-50f0-bd9d-893ac75a0f12",
@@ -28314,7 +28328,7 @@
   },
   {
     "id": "ee9a03bc-b0f3-5e48-accf-bf888e0491c0",
-    "name": "Rocky Pull-Ups/Pulldowns",
+    "name": "Rocky Pull-Up",
     "kind": "reps",
     "perSide": false,
     "loadStyle": "bodyweight",
@@ -28545,7 +28559,8 @@
     "benefits": [
       "Builds the abs with weight you can increase in small steps",
       "Easier on the neck than crunches on the floor"
-    ]
+    ],
+    "sameMove": "cable-crunch"
   },
   {
     "id": "5ec84cdc-08b5-539b-9981-4fa37514ac9a",
@@ -28928,7 +28943,8 @@
       "Builds explosive leg power on each leg",
       "Trains coordination and balance",
       "Needs no equipment"
-    ]
+    ],
+    "sameMove": "jumping-lunge"
   },
   {
     "id": "e9a0b88f-2cea-5f34-9eff-ed7f09e12ee4",
@@ -29520,7 +29536,8 @@
       "Strengthens the abs and the hip flexors",
       "Works the upper and lower abs together",
       "Needs only a bench"
-    ]
+    ],
+    "sameMove": "seated-leg-tuck"
   },
   {
     "id": "86a0ee3b-cf7c-5a78-8e52-5a3ca0391dac",
@@ -29917,7 +29934,8 @@
       "Strengthens the abs and the hip flexors",
       "Works the upper and lower abs together",
       "Needs only a bench"
-    ]
+    ],
+    "sameMove": "seated-leg-tuck"
   },
   {
     "id": "2a9e984b-3268-5fa6-a7c8-1f4e552c2f62",
@@ -30173,7 +30191,8 @@
       "Builds the triceps with the arms overhead, where they get a strong stretch",
       "The back rest keeps the lower back steady",
       "Helps the lockout in dips and handstand push-ups"
-    ]
+    ],
+    "sameMove": "overhead-triceps-extension"
   },
   {
     "id": "65db036d-69f4-553f-8592-b72ef7f97ad9",
@@ -30611,7 +30630,8 @@
       "Builds the side of the shoulders for broader shoulders",
       "Needs only a pair of light dumbbells",
       "Easy on the joints with light weights"
-    ]
+    ],
+    "sameMove": "lateral-raise"
   },
   {
     "id": "98ac448c-f65d-525f-afbf-24ebf93b8ed6",
@@ -30657,7 +30677,8 @@
       "Works the front and the side of the shoulders in one set",
       "Keeps the shoulders working longer than a single raise",
       "Light weights are enough, so it is easy on the joints"
-    ]
+    ],
+    "sameMove": "front-to-side-raise"
   },
   {
     "id": "e7506372-48e4-5d1f-a055-2b5312eba5eb",
@@ -30702,7 +30723,8 @@
     "warmup": true,
     "gluteParts": [
       "side"
-    ]
+    ],
+    "sameMove": "side-leg-swing"
   },
   {
     "id": "d44de03a-f7ec-571b-b9fc-1974f0354fad",
@@ -31170,7 +31192,7 @@
   },
   {
     "id": "864bd7be-694d-5690-8a43-e239a980545b",
-    "name": "Single-Leg High Box Squat",
+    "name": "Single-Leg High Box Step-up",
     "kind": "reps",
     "perSide": true,
     "loadStyle": "bodyweight",
@@ -31924,7 +31946,8 @@
       "Builds leg drive and sprint power",
       "Has no lowering part, so the muscles get less sore",
       "Works the whole body hard in a short time"
-    ]
+    ],
+    "sameMove": "sled-push"
   },
   {
     "id": "e346a808-d0a9-5b5c-8ca8-0722a2f2c5ce",
@@ -32104,7 +32127,8 @@
       "Strengthens the muscles that protract the shoulder blades",
       "Helps keep the shoulders healthy for push-ups and presses",
       "The fixed bar path lets you focus on the shoulder blades"
-    ]
+    ],
+    "sameMove": "incline-shoulder-raise"
   },
   {
     "id": "a6d129c7-7352-56d0-84da-7e62136055ce",
@@ -32709,7 +32733,7 @@
   },
   {
     "id": "169a964b-3f48-5a57-937c-40ad6c6def2d",
-    "name": "Smith Machine Reverse Calf Raises",
+    "name": "Smith Machine Shin Raise",
     "kind": "reps",
     "perSide": false,
     "loadStyle": "bodyweight",
@@ -33752,7 +33776,8 @@
       "Builds explosive power in each leg",
       "Improves balance and coordination",
       "Needs no equipment"
-    ]
+    ],
+    "sameMove": "jumping-lunge"
   },
   {
     "id": "b1e4ff70-9766-5f88-8ff8-ebf360fe2890",
@@ -33862,7 +33887,8 @@
       "Builds springy, quick legs",
       "Practises balance as the legs switch"
     ],
-    "warmup": true
+    "warmup": true,
+    "sameMove": "jumping-lunge"
   },
   {
     "id": "9426066b-f2fa-5d7a-99b3-17084fa39cb5",
@@ -33976,7 +34002,7 @@
   },
   {
     "id": "f8fb3b14-4e65-53a0-9e60-db13e178366f",
-    "name": "Stairmaster",
+    "name": "Stair stepper",
     "kind": "duration",
     "perSide": false,
     "loadStyle": "bodyweight",
@@ -34625,7 +34651,8 @@
       "Builds the triceps with the arms overhead, where they get a strong stretch",
       "Helps the lockout in dips and handstand push-ups",
       "Needs only one dumbbell"
-    ]
+    ],
+    "sameMove": "overhead-triceps-extension"
   },
   {
     "id": "42ed21f0-d75a-5a6d-bb77-0c7d8e6f422d",
@@ -35485,7 +35512,7 @@
   },
   {
     "id": "5804f828-20a8-5a5d-8d5f-fab82ba6025e",
-    "name": "Standing Palms-Up Barbell Behind The Back Wrist Curl",
+    "name": "Behind-the-back barbell wrist curl",
     "kind": "reps",
     "perSide": false,
     "loadStyle": "external",
@@ -36950,7 +36977,8 @@
       "Stretches the hamstrings and inner thighs together",
       "Builds toward the Pancake Stretch and other wide-leg stretches",
       "Needs only floor space"
-    ]
+    ],
+    "sameMove": "pancake"
   },
   {
     "id": "5b7fd5f7-3e58-5bab-b5d9-ab4063b3cb13",
@@ -38393,7 +38421,7 @@
   },
   {
     "id": "e48d4d67-b5cc-50ea-825b-dd918986023c",
-    "name": "Weighted Squat",
+    "name": "Belt Squat",
     "kind": "reps",
     "perSide": false,
     "loadStyle": "external",
@@ -38865,7 +38893,7 @@
   },
   {
     "id": "909dd746-6233-5d94-969d-125116836b02",
-    "name": "Wind Sprints",
+    "name": "Hanging alternating knee raise",
     "kind": "reps",
     "perSide": false,
     "loadStyle": "bodyweight",
@@ -38911,7 +38939,7 @@
   },
   {
     "id": "98dfdc30-a863-5021-b721-fb67291888df",
-    "name": "Windmills",
+    "name": "Lying Leg Windmills",
     "kind": "reps",
     "perSide": true,
     "loadStyle": "bodyweight",
@@ -39728,7 +39756,8 @@
       "Builds strength for holding the advanced tuck front lever longer",
       "Trains keeping the body level while the legs move",
       "Strengthens the lats and abs with straight arms"
-    ]
+    ],
+    "sameMove": "advanced-tuck-swap"
   },
   {
     "id": "d6663684-2e43-4f8d-ba94-2d7ab56f5ac6",
@@ -45508,7 +45537,8 @@
     "batch": 6,
     "priority": null,
     "checked": true,
-    "warmup": true
+    "warmup": true,
+    "sameMove": "side-leg-swing"
   },
   {
     "id": "7ed9ac71-2141-4f74-b199-56e204046d61",
@@ -52681,7 +52711,8 @@
       "Stretches the inner thighs and hamstrings together",
       "Builds toward wide-leg moves and splits",
       "Improves how far you can fold forward"
-    ]
+    ],
+    "sameMove": "pancake"
   },
   {
     "id": "ac10a893-5eeb-4ba1-992c-18b49a1c1c1b",

@@ -20,7 +20,7 @@ The text picks the usual setup where the source was thin or unclear. Check these
 | Reverse Hyperextension | Way off the machine |
 | Smith Machine Pistol Squat | Foot about 30 cm ahead of the bar |
 | Smith Machine Leg Press | Bar height about 60 cm, pressed off the safety stops |
-| Single Leg Push-off, Single-Leg Stride Jump, Single-Leg High Box Squat | Box heights (shin, shin, knee) |
+| Single Leg Push-off, Single-Leg Stride Jump, Single-Leg High Box Step-up | Box heights (shin, shin, knee) |
 | Standing Barbell Calf Raise | Heels on the flat floor, no block |
 | Speed Box Squat | Bands optional |
 | Squat with Plate Movers | Plate slides out and back on the same side |
@@ -28,7 +28,7 @@ The text picks the usual setup where the source was thin or unclear. Check these
 | Thigh Abductor | Glute parts: side only? |
 | Vertical Swing | Whether the feet leave the floor |
 | One Arm Against Wall | Facing the wall, forearm above the head |
-| Weighted Squat | Belt and chain setup between two benches |
+| Belt Squat | Belt and chain setup between two benches |
 | Yoke Walk | 10–20 m |
 | Peroneals Stretch, Posterior Tibialis Stretch | Which belt end you pull |
 | Round The World Shoulder Stretch | Grip and how high the stick goes |
@@ -47,7 +47,7 @@ The text picks the usual setup where the source was thin or unclear. Check these
 | Sledgehammer Swings | Front foot |
 | One Arm Pronated / Supinated Dumbbell Triceps Extension | Where the dumbbell goes as it lowers |
 | Suspended Reverse Crunch | Foot loops about 30 cm up |
-| Power Partials | Full straight-arm raise (name says partials) |
+| Straight-Arm Lateral Raise | Full straight-arm raise to shoulder height |
 | One-Arm Kettlebell Split Snatch | Hinge from the hang into a split catch |
 | One-Arm Kettlebell Military Press To The Side | What "to the side" means |
 | Seated Cable Shoulder Press | Two low pulleys beside a bench |
@@ -67,19 +67,19 @@ The text picks the usual setup where the source was thin or unclear. Check these
 | Wide-Grip Standing Barbell Curl | "Inner biceps" benefit |
 | One-Arm Long Bar Row | Stance beside the loaded end |
 | Triceps Pushdown (three versions) | Stand about 30 cm from the machine |
-| Rocky Pull-Ups/Pulldowns | Bar height at the back |
+| Rocky Pull-Up | Bar height at the back |
 | Straight Bar Bench Mid Rows | Whole setup |
 | Upright Barbell Row | Bar from a rack at hip height |
 | Wide-Grip Pulldown Behind The Neck | Level |
 | Straight Raises on Incline Bench | Where the bar starts |
 | One-Arm Incline Lateral Raise | Bench angle |
 | Single Dumbbell Raise | Grip |
-| Standing Palms-Up Barbell Behind The Back Wrist Curl | Palms facing back; rack at mid-thigh |
+| Behind-the-back barbell wrist curl | Palms facing back; rack at mid-thigh |
 | Wrist Rotations with Straight Bar | Arm position |
 
 ## Duplicates
 
-Kept on purpose: people know the same move by different names. One video can serve each set.
+Kept on purpose: people know the same move by different names. Each set shares a `sameMove` key in `exercises.json`, so one video can serve it.
 
 - Scissors Jump, Split Jump, Split Squats
 - Rope Crunch, Cable Crunch
@@ -93,6 +93,6 @@ Kept on purpose: people know the same move by different names. One video can ser
 - Tuck-to-advanced pushout, Advanced tuck front lever swaps
 - Smith Incline Shoulder Raise, Barbell Incline Shoulder Raise
 - Prowler Sprint, Sled Push
-- Power Partials, Side Lateral Raise
+- Straight-Arm Lateral Raise, Side Lateral Raise
 - Seated Triceps Press, Standing Dumbbell Triceps Extension
 - Side Laterals to Front Raise, Alternating Deltoid Raise
