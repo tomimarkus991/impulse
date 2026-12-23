@@ -3,6 +3,7 @@ import React from "react";
 import { Pressable, View } from "react-native";
 import { P } from "../P";
 import { Lip } from "./Lip";
+import { LIVING, LivingFace } from "./LivingFace";
 import { textColorOn } from "../../utils/presets";
 
 /**
@@ -17,11 +18,12 @@ const VARIANTS: Record<
   RealButtonVariant,
   { bg: string; lip: string; text: string; glow: string; glowOpacity: number; glowRadius: number }
 > = {
+  // Its face is the living gradient (LivingFace); bg is what shows before it draws
   primary: {
-    bg: "#0A84FF",
-    lip: "#0060c0",
+    bg: LIVING.from,
+    lip: LIVING.lip,
     text: "#FFFFFF",
-    glow: "#0A84FF",
+    glow: LIVING.glow,
     glowOpacity: 0.5,
     glowRadius: 10,
   },
@@ -122,6 +124,7 @@ export const RealButton = ({
   const iconOnly = !!icon && title == null && children == null;
   const outline = variant === "outline";
   const colors = disabled ? DISABLED : v;
+  const living = variant === "primary" && !color && !disabled;
   return (
     // NativeWind turns `className` + a style callback into a style array, and Pressable only calls
     // a callback, not one inside an array: the colour and lip were dropped. So the look lives on
@@ -165,6 +168,7 @@ export const RealButton = ({
               paddingHorizontal: iconOnly ? 0 : s.px,
               alignItems: "center",
               justifyContent: "center",
+              ...(living && { overflow: "hidden" }),
               // The outline has no fill to stack on, so its thicker bottom rim stays its lip
               ...(outline && {
                 borderWidth: 2,
@@ -174,6 +178,7 @@ export const RealButton = ({
               }),
             }}
           >
+            {living && <LivingFace radius={s.radius} />}
             {children ?? (
               <View className="flex-row items-center gap-2">
                 {icon && (

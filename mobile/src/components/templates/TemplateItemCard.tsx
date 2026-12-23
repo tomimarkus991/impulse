@@ -872,7 +872,6 @@ export const TemplateItemCard = ({
             )}
             {!groupRow && !planningOnly && (
               <SlidingTabs
-                tone="primary"
                 options={optionsOf(SECTION_LABEL)}
                 value={item.section as Section}
                 // Warm-ups have no rest, so a move to Warm-up drops it

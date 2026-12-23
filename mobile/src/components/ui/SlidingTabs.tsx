@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Icon, type IconName } from "./Icon";
+import { LIVING, LivingFace } from "./LivingFace";
 import Animated, {
   Easing,
   interpolateColor,
@@ -8,6 +9,8 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withDelay,
+  withSequence,
   withTiming,
 } from "react-native-reanimated";
 
@@ -16,11 +19,16 @@ import Animated, {
  * `dot` is a small circle in that colour after the label (the edit form's changed tabs).
  */
 type Option<T extends string> = { value: T; label: string; icon?: IconName; dot?: string };
-/** default: grey pill, blue label. primary: blue pill with a lip and glow, white label. */
-type Tone = "default" | "primary";
 
 const PAD = 4;
 const SLIDE = { duration: 220, easing: Easing.out(Easing.cubic) };
+/** The pill's landing: flattens a little as the slide ends, then settles (no overshoot) */
+const SQUASH = 0.92;
+const land = () =>
+  withSequence(
+    withDelay(SLIDE.duration - 60, withTiming(SQUASH, { duration: 70 })),
+    withTiming(1, { duration: 160, easing: Easing.out(Easing.cubic) })
+  );
 
 const Item = ({
   label,
@@ -30,7 +38,6 @@ const Item = ({
   x,
   pillWidth,
   selected,
-  tone,
   fontSize,
   onPress,
 }: {
@@ -42,12 +49,11 @@ const Item = ({
   x: SharedValue<number>;
   pillWidth: number;
   selected: boolean;
-  tone: Tone;
   fontSize: number;
   onPress: () => void;
 }) => {
-  const restOpacity = tone === "primary" ? 0.45 : 0.2;
-  const on = tone === "primary" ? "#ffffff" : "#0A84FF";
+  const restOpacity = 0.45;
+  const on = "#ffffff";
   const scale = useSharedValue(1);
 
   // 1 with the pill right under this label, 0 a whole pill away
@@ -112,18 +118,19 @@ const Item = ({
   );
 };
 
-/** Segmented control with a pill that slides under the selected item (design-library SlidingTabs). */
+/**
+ * Segmented control with a pill that slides under the selected item (design-library SlidingTabs):
+ * the living blue pill (LivingFace) with a lip and glow, a small squash as it lands, white label.
+ */
 export const SlidingTabs = <T extends string>({
   options,
   value,
   onChange,
-  tone = "default",
   fontSize = 15,
 }: {
   options: Option<T>[];
   value: T;
   onChange: (value: T) => void;
-  tone?: Tone;
   /** Smaller for many or long labels: Android doesn't shrink a label that doesn't fit */
   fontSize?: number;
 }) => {
@@ -135,6 +142,7 @@ export const SlidingTabs = <T extends string>({
     options.findIndex(o => o.value === value)
   );
   const x = useSharedValue(0);
+  const squash = useSharedValue(1);
   // The option the pill is on or heading to, and the pill width it was placed with
   const shownIndex = useRef(index);
   const placedWidth = useRef(pillWidth);
@@ -142,6 +150,7 @@ export const SlidingTabs = <T extends string>({
   const slideTo = (i: number) => {
     const target = i * pillWidth;
     x.value = reduceMotion ? target : withTiming(target, SLIDE);
+    if (!reduceMotion) squash.value = land();
     shownIndex.current = i;
   };
 
@@ -155,10 +164,8 @@ export const SlidingTabs = <T extends string>({
   }, [index, pillWidth]);
 
   const pillStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: x.value }],
+    transform: [{ translateX: x.value }, { scaleX: 2 - squash.value }, { scaleY: squash.value }],
   }));
-
-  const primary = tone === "primary";
 
   return (
     <View
@@ -191,14 +198,12 @@ export const SlidingTabs = <T extends string>({
               left: PAD,
               width: pillWidth,
               borderRadius: 10,
-              backgroundColor: primary ? "#0060c0" : "#3a3a39",
-            },
-            // The primary pill gets a lip: its darker colour shows under the face (not a bottom
-            // border, which thins out at the corners on Android)
-            primary && {
+              backgroundColor: LIVING.lip,
+              // A lip: its darker colour shows under the face (not a bottom border, which thins
+              // out at the corners on Android)
               paddingBottom: 3,
-              shadowColor: "#0A84FF",
-              shadowOpacity: 0.5,
+              shadowColor: LIVING.glow,
+              shadowOpacity: 0.6,
               shadowRadius: 8,
               shadowOffset: { width: 0, height: 2 },
               elevation: 4,
@@ -206,7 +211,9 @@ export const SlidingTabs = <T extends string>({
             pillStyle,
           ]}
         >
-          {primary && <View style={{ flex: 1, borderRadius: 10, backgroundColor: "#0A84FF" }} />}
+          <View style={{ flex: 1, borderRadius: 10, overflow: "hidden" }}>
+            <LivingFace radius={10} />
+          </View>
         </Animated.View>
       )}
       {options.map((o, i) => (
@@ -218,7 +225,6 @@ export const SlidingTabs = <T extends string>({
           index={i}
           x={x}
           pillWidth={pillWidth}
-          tone={tone}
           fontSize={fontSize}
           selected={o.value === value}
           onPress={() => {

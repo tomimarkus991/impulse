@@ -159,7 +159,7 @@ export default function TabOneScreen() {
                 : monthPager.current?.goTo(differenceInCalendarMonths(m, anchorMonth))
             }
             accessory={
-              <SlidingTabs tone="primary" options={VIEWS} value={tab} onChange={changeView} />
+              <SlidingTabs options={VIEWS} value={tab} onChange={changeView} />
             }
           />
           {view === "week" ? (

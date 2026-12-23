@@ -116,7 +116,7 @@ const ActionChip = ({
 /** The body-log kinds, one chip each, as on the add sheet's tiles */
 const BODY_CHIPS: { kind: BodyLogKind; label: string; tile: string }[] = [
   { kind: "pain", label: "Pain", tile: "#ff5a5a33" },
-  { kind: "off", label: "Feels off", tile: "#ff9f0a33" },
+  { kind: "off", label: "Feels off", tile: "#5e5ce633" },
   { kind: "massage", label: "Massage", tile: "#bf5af233" },
   { kind: "unwell", label: "Unwell", tile: "#64d2ff33" },
 ];

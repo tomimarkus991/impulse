@@ -122,7 +122,6 @@ export const SettingSheet = ({ setting, onDone, onRemove, onClose }: Props) => {
       />
       {adding && (
         <SlidingTabs
-          tone="primary"
           options={[
             { value: "number", label: "Number" },
             { value: "list", label: "List" },
@@ -148,7 +147,6 @@ export const SettingSheet = ({ setting, onDone, onRemove, onClose }: Props) => {
             </View>
           </View>
           <SlidingTabs
-            tone="primary"
             options={[
               { value: "higher", label: "Higher is harder" },
               { value: "lower", label: "Lower is harder" },

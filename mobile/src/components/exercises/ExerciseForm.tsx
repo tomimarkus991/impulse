@@ -573,7 +573,6 @@ export const ExerciseForm = ({
         onUndo={() => setKind(start.kind)}
       >
         <SlidingTabs
-          tone="primary"
           options={optionsOf(KIND_SHORT)}
           value={kind}
           onChange={setKind}
@@ -586,7 +585,6 @@ export const ExerciseForm = ({
         onUndo={() => setPerSide(start.perSide)}
       >
         <SlidingTabs
-          tone="primary"
           options={[
             { value: "both", label: "Both together" },
             { value: "per", label: "Per side" },
@@ -602,7 +600,6 @@ export const ExerciseForm = ({
         onUndo={() => setLoadStyle(start.loadStyle)}
       >
         <SlidingTabs
-          tone="primary"
           options={[
             { value: "bodyweight", label: "Bodyweight" },
             { value: "external", label: "Weight held" },
