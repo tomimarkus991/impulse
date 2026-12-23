@@ -342,7 +342,32 @@ export const lastEntry = async (exerciseId: string, presetId: number) =>
  * Bodyweight starts as the latest weigh-in, else the last finished session's (any preset); it can be
  * changed in the workout.
  */
-export const startWorkout = (input: { eventId: number | null; presetId: number }) => {
+export const startWorkout = (input: { eventId: number | null; presetId: number }) =>
+  createWorkout(input, { status: "active", startedAt: new Date().toISOString() });
+
+/**
+ * "Log workout" on a past event: a finished workout at the times picked, with the routine's rows
+ * as planned sets to fill in. Guardrail fixes stay queued for the next workout started live.
+ */
+export const logPastWorkout = (input: {
+  eventId: number;
+  presetId: number;
+  startedAt: Date;
+  finishedAt: Date;
+}) =>
+  createWorkout(
+    { eventId: input.eventId, presetId: input.presetId },
+    {
+      status: "finished",
+      startedAt: input.startedAt.toISOString(),
+      finishedAt: input.finishedAt.toISOString(),
+    }
+  );
+
+const createWorkout = (
+  input: { eventId: number | null; presetId: number },
+  when: { status: "active" | "finished"; startedAt: string; finishedAt?: string }
+) => {
   const id = newId();
 
   db.transaction(tx => {
@@ -360,8 +385,7 @@ export const startWorkout = (input: { eventId: number | null; presetId: number }
         id,
         ...input,
         bodyweightKg: startBodyweight(weigh?.kg ?? null, last?.bodyweightKg ?? null),
-        status: "active",
-        startedAt: new Date().toISOString(),
+        ...when,
       })
       .run();
 
@@ -386,7 +410,7 @@ export const startWorkout = (input: { eventId: number | null; presetId: number }
     const rows = planFromTemplate(id, template, lastNotes, newId);
     if (rows.length) tx.insert(workoutExercisesTable).values(rows).run();
     // Outside the if, so a routine of only warm-ups still gets its fixes read (they stay queued)
-    applyGuardrailFixes(tx, id);
+    if (when.status === "active") applyGuardrailFixes(tx, id);
   });
 
   markDataChanged();
@@ -461,6 +485,22 @@ export const saveOutcome = async (
 // ---------- sets ----------
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * When a new set happened: now, or the workout's end when it ended before now (a workout logged
+ * after the fact, or a set added to an old one later), so the set counts on the workout's day.
+ */
+const setTime = (tx: Tx, workoutExerciseId: string) => {
+  const now = new Date().toISOString();
+  const row = tx
+    .select({ status: workoutsTable.status, finishedAt: workoutsTable.finishedAt })
+    .from(workoutExercisesTable)
+    .innerJoin(workoutsTable, eq(workoutsTable.id, workoutExercisesTable.workoutId))
+    .where(eq(workoutExercisesTable.id, workoutExerciseId))
+    .all()[0];
+  const ended = row?.status === "finished" && row.finishedAt && row.finishedAt < now;
+  return ended ? row.finishedAt! : now;
+};
 
 /** The workout a set's exercise belongs to and its local day, which date the set's pain rows. */
 const workoutDay = (tx: Tx, workoutExerciseId: string) => {
@@ -544,7 +584,7 @@ export const confirmSet = (
         workoutExerciseId,
         position: (last?.position ?? -1) + 1,
         warmup: draft.warmup,
-        completedAt: new Date().toISOString(),
+        completedAt: setTime(tx, workoutExerciseId),
         tags: tagsOnConfirm(draft.pending?.tags, draft.style),
         note: draft.pending?.note.trim() || null,
         restSec,
@@ -581,7 +621,7 @@ export const skipSet = (workoutExerciseId: string) => {
         workoutExerciseId,
         position: (last?.position ?? -1) + 1,
         skipped: true,
-        completedAt: new Date().toISOString(),
+        completedAt: setTime(tx, workoutExerciseId),
       })
       .run();
   });

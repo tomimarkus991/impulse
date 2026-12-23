@@ -99,6 +99,9 @@ export const WeekEventCard = ({
       onPressOut={() => setPressed(false)}
       // A plan that didn't happen fades and is struck through, as on the month view
       style={missed ? { opacity: 0.5 } : undefined}
+      // Android kept the old look when a plan went from logged back to missed (a deleted workout):
+      // a new view for each state draws it fresh
+      key={missed ? "missed" : "plan"}
     >
       {/* The event's colour with the preset page's shading and drifting bubbles, clipped to the face */}
       <Lip

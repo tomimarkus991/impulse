@@ -57,6 +57,8 @@ export const CalendarEvent = ({ onPress, atEdge = false, ...event }: Props) => {
           lipColor="rgba(0,0,0,0.35)"
           radius={6}
           style={missed ? { opacity: 0.45 } : undefined}
+          // A new view for each state, as on the week card: Android kept the old look otherwise
+          key={missed ? "missed" : "plan"}
           faceClassName={clsx(
             "px-[2px] justify-center items-center flex-row gap-0.5",
             hasMarks && "pt-2 pb-1"

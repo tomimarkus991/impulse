@@ -169,3 +169,34 @@ export const deleteWorkout = (workoutId: string) => {
   db.transaction(tx => deleteWorkoutTx(tx, workoutId));
   markDataChanged();
 };
+
+/**
+ * Deletes a workout nothing was filled in on: no set (logged or skipped), no RPE and no note.
+ * "Log workout" on a past day calls it on leaving, so a look without logging leaves no workout.
+ * Returns whether it was deleted.
+ */
+export const deleteIfEmpty = (workoutId: string) => {
+  const deleted = db.transaction(tx => {
+    const w = tx
+      .select({ rpe: workoutsTable.rpe, note: workoutsTable.note })
+      .from(workoutsTable)
+      .where(eq(workoutsTable.id, workoutId))
+      .all()[0];
+    if (!w || w.rpe != null || w.note) return false;
+    const set = tx
+      .select({ id: workoutSetsTable.id })
+      .from(workoutSetsTable)
+      .innerJoin(
+        workoutExercisesTable,
+        eq(workoutExercisesTable.id, workoutSetsTable.workoutExerciseId)
+      )
+      .where(eq(workoutExercisesTable.workoutId, workoutId))
+      .limit(1)
+      .all();
+    if (set.length) return false;
+    deleteWorkoutTx(tx, workoutId);
+    return true;
+  });
+  if (deleted) markDataChanged();
+  return deleted;
+};

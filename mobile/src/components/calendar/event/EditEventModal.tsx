@@ -1,9 +1,10 @@
 import { Icon, type IconName } from "../../ui/Icon";
-import { format, isToday } from "date-fns";
+import DateTimePicker from "@react-native-community/datetimepicker";
+import { format, isToday, set } from "date-fns";
 import { eq } from "drizzle-orm";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 import { db } from "../../../../app/_layout";
 import { loadExercises } from "../../../db/exercises";
 import { deleteEvent } from "../../../db/events";
@@ -13,6 +14,7 @@ import { SelectEvent, SelectExercise, SelectTemplateItem, SelectWorkout } from "
 import {
   getWorkoutForEvent,
   hasTemplate,
+  logPastWorkout,
   saveOutcome,
   startWorkout,
 } from "../../../db/workoutSession";
@@ -45,6 +47,14 @@ import { dayOffFlags, dayOffOf, type DayOff } from "../../../workout/trip";
 import { eventDays, spanCaption, spanEnd } from "../../../utils/eventSpan";
 import { useEvent } from "../../../hooks/EventContext";
 import { onDataChanged } from "../../../data/onDataChanged";
+import { loadUsualTimes } from "../../../db/sectionTimes";
+import { defaultLogTimes, isPastDay, logEnd } from "../../../workout/pastLog";
+import { formatDuration } from "../../../workout/sectionTimes";
+import { StepButton } from "../../ui/StepButton";
+
+/** "Took" steps by a quarter of an hour, from 15 min to 12 h */
+const TOOK_STEP = 15;
+const TOOK_MAX = 12 * 60;
 
 /** A raised action under the routine (Edit routine, Log pain): a tinted icon tile and a label. */
 const ActionChip = ({
@@ -131,6 +141,9 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
   const [bodyKind, setBodyKind] = useState<BodyLogKind>("pain");
   const [menuOpen, setMenuOpen] = useState(false);
   const [askDelete, setAskDelete] = useState(false);
+  // A past day's "Log workout": when it started and how long it took
+  const [logTimes, setLogTimes] = useState<{ start: Date; minutes: number } | null>(null);
+  const [pickingStart, setPickingStart] = useState(false);
 
   const preset = selectedEvent ? resolveEventPreset(selectedEvent, presets) : null;
 
@@ -139,8 +152,12 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
     setWorkout(null);
     setCanStart(false);
     setCancelling(false);
+    setLogTimes(null);
+    setPickingStart(false);
     getWorkoutForEvent(selectedEvent.id).then(setWorkout);
     setItems([]);
+    if (preset && isPastDay(selectedEvent, new Date()))
+      loadUsualTimes(preset.id).then(u => setLogTimes(defaultLogTimes(selectedEvent, u.totalMs)));
     if (preset) {
       hasTemplate(preset.id).then(setCanStart);
       // What the workout will hold, for the preview list
@@ -166,6 +183,8 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
   const multiDay = days > 1;
   // Not started yet: the routine is laid out open above Start, to skim before starting
   const startable = !workout && canStart && !rest;
+  // A day gone by can't be started, only logged after the fact
+  const past = isPastDay(event, new Date());
   const day = format(new Date(event.start), "yyyy-MM-dd");
   const outcome = async (status: Outcome, note = "") => {
     await saveOutcome(event, preset?.id ?? null, status, note);
@@ -312,7 +331,91 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
         <RoutinePreview items={items} exercises={exercises} folded={false} />
       )}
       <View className="gap-2.5">
-        {startable && (
+        {startable && past && logTimes && (
+          <>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Started at ${format(logTimes.start, "HH:mm")}`}
+              accessibilityHint="Opens a clock to change when it started"
+              onPress={() => setPickingStart(true)}
+              className="flex-row items-center gap-3 h-[52px] px-4 rounded-[14px] bg-[#2c2c2b]"
+            >
+              <P className="flex-1 text-[17px] text-[#a1a1a6]">Started</P>
+              <P className="text-[17px]" fontFamily="Rubik-Medium">
+                {format(logTimes.start, "HH:mm")}
+              </P>
+              <P className="text-[20px] text-[#8e8e93]">›</P>
+            </Pressable>
+            <View className="flex-row items-center gap-3 h-[52px] pl-4 pr-1.5 rounded-[14px] bg-[#2c2c2b]">
+              <P className="flex-1 text-[17px] text-[#a1a1a6]">Took</P>
+              <StepButton
+                icon="remove"
+                label="15 minutes less"
+                disabled={logTimes.minutes <= TOOK_STEP}
+                onStep={() =>
+                  setLogTimes(
+                    t => t && { ...t, minutes: Math.max(TOOK_STEP, t.minutes - TOOK_STEP) }
+                  )
+                }
+              />
+              <P className="min-w-[84px] text-center text-[17px]" fontFamily="Rubik-Medium">
+                {formatDuration(logTimes.minutes * 60_000)}
+              </P>
+              <StepButton
+                icon="add"
+                label="15 minutes more"
+                disabled={logTimes.minutes >= TOOK_MAX}
+                onStep={() =>
+                  setLogTimes(
+                    t => t && { ...t, minutes: Math.min(TOOK_MAX, t.minutes + TOOK_STEP) }
+                  )
+                }
+              />
+            </View>
+            {pickingStart && (
+              <DateTimePicker
+                value={logTimes.start}
+                mode="time"
+                is24Hour
+                display={Platform.OS === "ios" ? "spinner" : "default"}
+                themeVariant="dark"
+                onChange={(e, picked) => {
+                  if (Platform.OS === "android") setPickingStart(false);
+                  if (e.type === "set" && picked)
+                    // Only the time changes: the workout stays on the event's day
+                    setLogTimes(
+                      t =>
+                        t && {
+                          ...t,
+                          start: set(t.start, {
+                            hours: picked.getHours(),
+                            minutes: picked.getMinutes(),
+                          }),
+                        }
+                    );
+                }}
+              />
+            )}
+            <RealButton
+              title="Log workout"
+              color={event.color}
+              onPress={() => {
+                if (!preset || workout) return; // double tap: the first one already created it
+                const id = logPastWorkout({
+                  eventId: event.id,
+                  presetId: preset.id,
+                  startedAt: logTimes.start,
+                  finishedAt: logEnd(logTimes.start, logTimes.minutes),
+                });
+                setWorkout({ id } as SelectWorkout);
+                closeModal();
+                reloadWorkoutStatus();
+                router.push({ pathname: "/workout/[id]", params: { id, log: "1" } });
+              }}
+            />
+          </>
+        )}
+        {startable && !past && (
           <RealButton
             title="Start workout"
             color={event.color}

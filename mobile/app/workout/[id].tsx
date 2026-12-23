@@ -158,7 +158,7 @@ import type {
   SelectEquipment,
   SelectExercise,
 } from "../../src/db/types";
-import { deleteWorkout } from "../../src/db/workouts";
+import { deleteIfEmpty, deleteWorkout } from "../../src/db/workouts";
 import {
   addSessionExercise,
   confirmSet,
@@ -451,7 +451,7 @@ const Loaded = ({
   // One for the add and swap sheets: only one form is mounted at a time
   const formBack = useRef<(() => boolean) | null>(null);
   // Opened with ?results=1 (the calendar's "See results"): the finish page is up from the start
-  const { results } = useLocalSearchParams<{ results?: string }>();
+  const { results, log } = useLocalSearchParams<{ results?: string; log?: string }>();
   const canReopenResults = workout.status === "finished" && workout.source === "app";
   // The finish page: "ended" right after finishing (with confetti), "reopened" when seen again
   const [finishing, setFinishing] = useState<"ended" | "reopened" | null>(() =>
@@ -554,8 +554,9 @@ const Loaded = ({
     index: number;
     draft: SetDraft;
   } | null>(null);
-  // A finished workout asks once per visit before its first change
-  const [unlocked, setUnlocked] = useState(false);
+  // A finished workout asks once per visit before its first change; one just made by "Log
+  // workout" (?log=1) is there to be filled in, so it doesn't ask
+  const [unlocked, setUnlocked] = useState(() => log === "1");
   // The change waiting on "This workout is finished": run once the user says Change
   const [askChange, setAskChange] = useState<(() => void) | null>(null);
   // "Skip the warm-up?" for a locked exercise: its spot warm-up and why it is locked
@@ -3737,6 +3738,15 @@ export default function WorkoutScreen() {
   const reload = useCallback(async () => {
     setDetail(await loadSession(id));
   }, [id]);
+
+  // Made by "Log workout" on a past day: leaving with nothing filled in leaves no workout behind
+  const { log } = useLocalSearchParams<{ log?: string }>();
+  useEffect(() => {
+    if (log !== "1") return;
+    return () => {
+      if (deleteIfEmpty(id)) reloadStatus.current();
+    };
+  }, [id, log]);
 
   // Opening a paused workout resumes it, so no set is ever logged on a stopped clock
   useFocusEffect(
