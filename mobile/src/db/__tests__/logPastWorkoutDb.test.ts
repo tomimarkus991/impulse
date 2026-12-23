@@ -7,6 +7,7 @@ import {
   presetsTable,
   templateItemsTable,
   workoutExercisesTable,
+  workoutSetSegmentsTable,
   workoutSetsTable,
   workoutsTable,
 } from "../schema";
@@ -18,18 +19,28 @@ jest.mock("../../../app/_layout", () => ({ db: require("../testing/memoryDb").me
 jest.mock("../../sync/upload", () => ({ markDataChanged: () => {} }));
 jest.mock("expo-crypto", () => ({ randomUUID: () => require("crypto").randomUUID() }));
 
-const setup = () => {
-  for (const t of [workoutSetsTable, workoutExercisesTable, workoutsTable, templateItemsTable])
+const setup = (items = [{ exerciseId: "ex1", section: "main" }]) => {
+  for (const t of [
+    workoutSetSegmentsTable,
+    workoutSetsTable,
+    workoutExercisesTable,
+    workoutsTable,
+    templateItemsTable,
+  ])
     db.delete(t).run();
   db.delete(eventsTable).run();
   db.delete(exercisesTable).run();
   db.delete(presetsTable).run();
   db.insert(presetsTable).values({ id: 3, title: "Snowboarding", color: "#0af" }).run();
   db.insert(exercisesTable)
-    .values({ id: "ex1", name: "Snowboarding", kind: "duration", pattern: "activity" })
+    .values([
+      { id: "ex1", name: "Snowboarding", kind: "duration", pattern: "activity" },
+      { id: "ex2", name: "Squat", kind: "reps", pattern: "squat" },
+      { id: "ex3", name: "Running", kind: "distance", pattern: "activity" },
+    ])
     .run();
   db.insert(templateItemsTable)
-    .values({ id: "t1", presetId: 3, exerciseId: "ex1", position: 0, sets: 1 })
+    .values(items.map((it, i) => ({ id: `t${i}`, presetId: 3, position: i, sets: 1, ...it })))
     .run();
   const [event] = db
     .insert(eventsTable)
@@ -48,7 +59,7 @@ const setup = () => {
 
 describe("logPastWorkout", () => {
   it("saves a finished workout at the picked times, with the routine's rows planned", () => {
-    const eventId = setup();
+    const eventId = setup([{ exerciseId: "ex2", section: "main" }]);
     const id = logPastWorkout({
       eventId,
       presetId: 3,
@@ -70,7 +81,7 @@ describe("logPastWorkout", () => {
       .from(workoutExercisesTable)
       .where(eq(workoutExercisesTable.workoutId, id))
       .all();
-    expect(rows.map(r => [r.exerciseId, r.plannedSets])).toEqual([["ex1", 1]]);
+    expect(rows.map(r => [r.exerciseId, r.plannedSets])).toEqual([["ex2", 1]]);
 
     // A set filled in later counts on the workout's day, not today
     const setId = confirmSet(
@@ -92,7 +103,7 @@ describe("logPastWorkout", () => {
   });
 
   it("is deleted on leaving when nothing was filled in, and kept once a set is", () => {
-    const eventId = setup();
+    const eventId = setup([{ exerciseId: "ex2", section: "main" }]);
     const times = {
       eventId,
       presetId: 3,
@@ -109,5 +120,54 @@ describe("logPastWorkout", () => {
     skipSet(row.id);
     expect(deleteIfEmpty(kept)).toBe(false);
     expect(db.select().from(workoutsTable).all()).toHaveLength(1);
+  });
+
+  const setsOf = (id: string) =>
+    db
+      .select({
+        exerciseId: workoutExercisesTable.exerciseId,
+        seconds: workoutSetSegmentsTable.seconds,
+        completedAt: workoutSetsTable.completedAt,
+      })
+      .from(workoutSetsTable)
+      .innerJoin(
+        workoutExercisesTable,
+        eq(workoutExercisesTable.id, workoutSetsTable.workoutExerciseId)
+      )
+      .innerJoin(
+        workoutSetSegmentsTable,
+        eq(workoutSetSegmentsTable.workoutSetId, workoutSetsTable.id)
+      )
+      .where(eq(workoutExercisesTable.workoutId, id))
+      .all();
+
+  it("logs the picked length as the activity's time, so the day counts right away", () => {
+    const eventId = setup();
+    const id = logPastWorkout({
+      eventId,
+      presetId: 3,
+      startedAt: new Date("2026-12-21T10:00:00.000Z"),
+      finishedAt: new Date("2026-12-21T12:30:00.000Z"),
+    });
+    expect(setsOf(id)).toEqual([
+      { exerciseId: "ex1", seconds: 9000, completedAt: "2026-12-21T12:30:00.000Z" },
+    ]);
+    expect(deleteIfEmpty(id)).toBe(false);
+  });
+
+  it("gives the time only to the first main activity; other rows are ticked by hand", () => {
+    const eventId = setup([
+      { exerciseId: "ex3", section: "warmup" },
+      { exerciseId: "ex2", section: "main" },
+      { exerciseId: "ex1", section: "main" },
+      { exerciseId: "ex3", section: "main" },
+    ]);
+    const id = logPastWorkout({
+      eventId,
+      presetId: 3,
+      startedAt: new Date("2026-12-21T10:00:00.000Z"),
+      finishedAt: new Date("2026-12-21T11:00:00.000Z"),
+    });
+    expect(setsOf(id).map(s => [s.exerciseId, s.seconds])).toEqual([["ex1", 3600]]);
   });
 });

@@ -26,6 +26,8 @@ import {
 import { exerciseSettings } from "./exerciseSettings";
 import { setBandsText } from "../workout/setBands";
 import { planFromTemplate } from "../workout/planWorkout";
+import { isActivity, loggedSeconds } from "../workout/activityClock";
+import { runDraft } from "../workout/run";
 import { splitForStep } from "../workout/changeStep";
 import { planSwap, type Swap } from "../workout/swapExercise";
 import { startBodyweight } from "../measure/rules";
@@ -348,14 +350,16 @@ export const startWorkout = (input: { eventId: number | null; presetId: number }
 /**
  * "Log workout" on a past event: a finished workout at the times picked, with the routine's rows
  * as planned sets to fill in. Guardrail fixes stay queued for the next workout started live.
+ * The first main activity (Snowboarding, Running) logs the picked length as its time: its live
+ * clock can't go back to a past day, and the day counts as done straight away.
  */
 export const logPastWorkout = (input: {
   eventId: number;
   presetId: number;
   startedAt: Date;
   finishedAt: Date;
-}) =>
-  createWorkout(
+}) => {
+  const id = createWorkout(
     { eventId: input.eventId, presetId: input.presetId },
     {
       status: "finished",
@@ -363,6 +367,33 @@ export const logPastWorkout = (input: {
       finishedAt: input.finishedAt.toISOString(),
     }
   );
+  const activity = db
+    .select({
+      id: workoutExercisesTable.id,
+      kind: exercisesTable.kind,
+      timed: workoutExercisesTable.timed,
+      loadStyle: exercisesTable.loadStyle,
+      bodyweightKg: workoutsTable.bodyweightKg,
+    })
+    .from(workoutExercisesTable)
+    .innerJoin(exercisesTable, eq(exercisesTable.id, workoutExercisesTable.exerciseId))
+    .innerJoin(workoutsTable, eq(workoutsTable.id, workoutExercisesTable.workoutId))
+    .where(and(eq(workoutExercisesTable.workoutId, id), eq(workoutExercisesTable.section, "main")))
+    .orderBy(asc(workoutExercisesTable.position))
+    .all()
+    .find(r => isActivity(r.kind, r.timed));
+  if (activity) {
+    const ms = input.finishedAt.getTime() - input.startedAt.getTime();
+    const seconds = loggedSeconds(activity.kind, Math.round(ms / 1000));
+    confirmSet(
+      activity.id,
+      runDraft(null, seconds, null),
+      activity.loadStyle as LoadStyle,
+      activity.bodyweightKg
+    );
+  }
+  return id;
+};
 
 const createWorkout = (
   input: { eventId: number | null; presetId: number },
