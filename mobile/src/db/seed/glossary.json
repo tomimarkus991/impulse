@@ -717,5 +717,67 @@
     "variants": [
       "probe"
     ]
+  },
+  "Trap bar": {
+    "definition": "A six-sided bar you step inside, with a handle on each side, so the weight hangs beside you instead of in front.",
+    "variants": [
+      "hex bar"
+    ]
+  },
+  "Yoke": {
+    "definition": "A tall steel frame with a crossbar you carry on your upper back, loaded with weights on both sides. Used in strongman.",
+    "variants": []
+  },
+  "Suspension straps": {
+    "definition": "Two adjustable straps hung from one anchor point, with handles and foot loops at the bottom, used for bodyweight exercises.",
+    "variants": [
+      "suspension strap",
+      "suspension trainer",
+      "TRX"
+    ]
+  },
+  "Head harness": {
+    "definition": "A strap cap you wear on your head, with a chain that hangs down to hold a weight plate. It loads the neck muscles.",
+    "variants": [
+      "neck harness",
+      "head harnesses"
+    ],
+    "exercise": "d938b482-27e8-5cf5-a4bb-1a203f83a2aa"
+  },
+  "Soleus": {
+    "definition": "The deep calf muscle under the bigger one. It is stretched best with the knee bent.",
+    "variants": [],
+    "exercise": "255d7705-9ac3-5b20-bc19-bd4e9e1cce5c"
+  },
+  "Achilles tendon": {
+    "definition": "The thick cord at the back of the ankle that joins the calf muscles to the heel.",
+    "variants": [
+      "Achilles"
+    ]
+  },
+  "Sled": {
+    "definition": "A metal frame you load with weight plates and pull or push along the floor.",
+    "variants": [
+      "sleds"
+    ]
+  },
+  "Snatch": {
+    "definition": "An Olympic weightlifting lift where you pull a barbell from the floor to straight arms overhead in one fast move, hands set wide.",
+    "variants": [
+      "snatches"
+    ],
+    "exercise": "41b19233-2a5f-5c0f-8930-bfbf7dee3f48"
+  },
+  "Rickshaw": {
+    "definition": "A strongman frame you stand inside, with a handle on each side at about hand height. You lift it by the handles and carry or drag it.",
+    "variants": [
+      "rickshaw frame"
+    ],
+    "exercise": "3976505b-e946-50c3-bbfe-6daf111474b2"
+  },
+  "Prowler": {
+    "definition": "A heavy sled on metal runners with tall and low handles. You load it with weight plates and push it across the floor.",
+    "variants": [],
+    "exercise": "2b35f014-bfa8-526e-b7ca-19efc8d48380"
   }
 }

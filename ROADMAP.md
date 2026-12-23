@@ -19,7 +19,6 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 |---|---|---|---|
 | 26 | Bridge training | Exercise settings (a number or a list, up to 2), with Belt bridge (notch) and Wall bridge (feet, touch) | Specced: [spec](docs/superpowers/specs/2026-12-22-exercise-settings-design.md) |
 | 28 | Week card and training suggestions | The Progress tab's week card explains its advice and suggests plan changes; grows into a suggestion engine | Built: Last week suggestion cards ([design](docs/superpowers/specs/2026-12-21-week-suggestions-design.md)), this week's planned sets on the card. Next: the single-workout nudge |
-| 14 | Fill in exercise text | Missing how-to text for the library, per `2026-12-08-exercise-text-guide.md` | In progress: 225 stretch and mobility exercises added with full info; the older gaps remain ([workflow](docs/superpowers/specs/2026-12-09-library-fill-workflow.md)) |
 
 ## Next
 
@@ -64,6 +63,7 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 | 24 | Training tab (Presets, Exercises, Groups) | [spec](docs/superpowers/specs/2026-12-21-training-tab-design.md) |
 | 25 | Create exercise in steps | [spec](docs/superpowers/specs/2026-12-21-create-exercise-steps-design.md) |
 | 27 | Snow sports: standing warm-ups and sports | [spec](docs/superpowers/specs/2026-12-21-snow-sports-and-sports-design.md) |
+| 14 | Fill in exercise text (all 1254 library exercises checked) | [guide](docs/superpowers/specs/2026-12-08-exercise-text-guide.md), [workflow](docs/superpowers/specs/2026-12-09-library-fill-workflow.md), [open notes](docs/superpowers/specs/2026-12-24-library-fill-notes.md) |
 
 ## Cross-cutting decisions
 
