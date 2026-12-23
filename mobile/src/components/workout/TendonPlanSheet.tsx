@@ -9,6 +9,7 @@ import {
   kgText,
   MAX_WEEKS,
   MIN_STEP_KG,
+  isLightTendonLift,
   nudgePlan,
   planDefaults,
   planRuleLine,
@@ -88,6 +89,7 @@ export const TendonPlanSheet = ({
         }
       : planDefaults(startLoadKg, defaultStepKg, {
           tendon: isTendonHeavy(exercise.id),
+          light: isLightTendonLift(exercise),
           // Weight added on bodyweight: the step goes by all that's lifted
           bodyweightKg:
             exercise.loadStyle === "bodyweight" ? (loadLatestWeighIn()?.kg ?? null) : null,

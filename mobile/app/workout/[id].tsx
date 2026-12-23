@@ -109,7 +109,7 @@ import { useLoadPlans, usePlanSessions } from "../../src/hooks/useLoadPlans";
 import { dismissOffer, exercisePlanRegions, stepPlan } from "../../src/db/loadPlans";
 import {
   heaviestWorkKg,
-  isWristExercise,
+  tendonWork,
   offerFor,
   planBanner,
   planStatus,
@@ -924,7 +924,7 @@ const Loaded = ({
         today,
       });
       if (offer)
-        result.set(we.id, { kind: "offer", offer, wrist: isWristExercise(we.exercise.name) });
+        result.set(we.id, { kind: "offer", offer, work: tendonWork(we.exercise.name) });
     }
     return result;
   }, [detail.exercises, isActive, plans, planSessions, pain, dismissals, planHere, planReached]);

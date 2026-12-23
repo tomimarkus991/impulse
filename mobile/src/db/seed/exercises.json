@@ -602,7 +602,8 @@
       "Builds grip and keeps the shoulders steady when pulling",
       "A safe stepping stone toward harder lever variations"
     ],
-    "calisthenics": true
+    "calisthenics": true,
+    "tendonHeavy": true
   },
   {
     "id": "83afbb99-5c62-473f-bb37-62e1f32b382a",
@@ -655,7 +656,8 @@
       "Takes the tuck front lever a step closer to the full lever",
       "Builds lat and ab strength with straight arms",
       "Teaches the flat back that the harder levers need"
-    ]
+    ],
+    "tendonHeavy": true
   },
   {
     "id": "228b46cf-5ecd-4797-830c-3b2078cbcd58",
@@ -2034,7 +2036,8 @@
       "Builds the shoulder and chest strength the planche needs",
       "Gets the wrists and elbows used to a forward lean",
       "A step toward the planche push-up"
-    ]
+    ],
+    "tendonHeavy": true
   },
   {
     "id": "53d50e94-f2e1-4103-8a28-a242ec350274",
@@ -2677,7 +2680,8 @@
       "Strengthens the fingers for balancing in handstands and planche",
       "Toughens the fingers and wrists gradually with your own weight",
       "Needs nothing but the floor"
-    ]
+    ],
+    "tendonHeavy": true
   },
   {
     "id": "a1658cb7-27d8-4e4a-adb5-6ff990c952e7",
@@ -2722,7 +2726,8 @@
       "Gets the wrists used to the false grip needed for muscle-ups",
       "Strengthens the grip and the forearms",
       "Makes false-grip pulls and ring work feel steadier"
-    ]
+    ],
+    "tendonHeavy": true
   },
   {
     "id": "202b484c-7c67-4219-b2d8-77e928d193b7",
@@ -2802,7 +2807,8 @@
     "benefits": [
       "Strengthens one finger at a time, so a weak finger can catch up",
       "Builds grip for hanging and holding"
-    ]
+    ],
+    "tendonHeavy": true
   },
   {
     "id": "f96723d5-4560-4bef-a10b-bca966d3e14f",
@@ -14634,7 +14640,8 @@
       "Strengthens the fingers and the forearm muscles that close the hand",
       "Builds grip for hanging, pulling and holding heavy weights",
       "Easy to make harder in small steps"
-    ]
+    ],
+    "tendonHeavy": true
   },
   {
     "id": "f11874d1-6767-5f51-afa1-8e2e95137762",

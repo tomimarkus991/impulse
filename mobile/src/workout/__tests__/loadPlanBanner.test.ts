@@ -5,7 +5,9 @@ import {
   nudgePlan,
   planBanner,
   planBannerText,
+  isLightTendonLift,
   planDefaults,
+  tendonWork,
   planRuleLine,
   regionLabel,
   type LoadPlan,
@@ -68,20 +70,26 @@ describe("planBanner", () => {
 
 describe("planBannerText", () => {
   it("words the flag offer, wrist work its own way", () => {
-    expect(planBannerText({ kind: "offer", offer: { kind: "flag" }, wrist: false })).toEqual({
+    expect(
+      planBannerText({ kind: "offer", offer: { kind: "flag" }, work: "Straight arm" })
+    ).toEqual({
       title: "Plan slow steps for this?",
       line: "Straight arm work loads tendons. They adapt slower than muscle, so add load about once a month.",
       use: "Set up plan",
       later: "Not now",
     });
-    expect(planBannerText({ kind: "offer", offer: { kind: "flag" }, wrist: true }).line).toBe(
+    expect(planBannerText({ kind: "offer", offer: { kind: "flag" }, work: "Wrist" }).line).toBe(
       "Wrist work loads tendons. They adapt slower than muscle, so add load about once a month."
     );
   });
 
   it("words the pain offer", () => {
     expect(
-      planBannerText({ kind: "offer", offer: { kind: "pain", spot: "left elbow" }, wrist: false })
+      planBannerText({
+        kind: "offer",
+        offer: { kind: "pain", spot: "left elbow" },
+        work: "Straight arm",
+      })
     ).toEqual({
       title: "Your left elbow pain has cleared. Climb back slowly on this?",
       use: "Set up plan",
@@ -175,6 +183,37 @@ describe("the setup sheet's values", () => {
     expect(planDefaults(20, 2, { tendon: false, bodyweightKg: 100 }).stepKg).toBe(2.5);
     // A tendon-heavy one keeps its small step whatever you weigh
     expect(planDefaults(8, 1, { tendon: true, bodyweightKg: 78 }).stepKg).toBe(1);
+  });
+
+  it("steps a light tendon-heavy lift by about 2.5% of its load, at least 0.5 kg", () => {
+    expect(planDefaults(15, 2.5, { light: true })).toEqual({
+      loadKg: 15,
+      targetKg: 16,
+      stepKg: 0.5,
+      weeksPerStep: 4,
+    });
+    expect(planDefaults(40, 2.5, { light: true }).stepKg).toBe(1);
+    expect(planDefaults(0, 0.5, { light: true }).stepKg).toBe(0.5);
+  });
+
+  it("names the work in the offer from the exercise's name", () => {
+    expect(tendonWork("Wrist curl")).toBe("Wrist");
+    expect(tendonWork("Finger Curls")).toBe("Finger");
+    expect(tendonWork("False-grip hang")).toBe("Finger");
+    expect(tendonWork("Pseudo planche push-up")).toBe("Planche");
+    expect(tendonWork("Tuck front lever")).toBe("Straight arm");
+  });
+
+  it("calls wrist and finger lifts and cable straight-arm work light", () => {
+    const ex = (pattern: string, equipment: string, loadStyle = "external") => ({
+      pattern,
+      equipment,
+      loadStyle,
+    });
+    expect(isLightTendonLift(ex("wrist_forearm", "dumbbell"))).toBe(true);
+    expect(isLightTendonLift(ex("straight_arm", "cable"))).toBe(true);
+    expect(isLightTendonLift(ex("straight_arm", "dumbbell"))).toBe(false);
+    expect(isLightTendonLift(ex("wrist_forearm", "body only", "bodyweight"))).toBe(false);
   });
 
   it("steps the load by the step, never below 0, pushing the target along", () => {

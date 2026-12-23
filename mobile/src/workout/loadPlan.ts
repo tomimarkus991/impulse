@@ -6,8 +6,15 @@ import { fromYmd, ymd } from "./guardrails/history";
 import type { PainRow } from "./guardrails/types";
 import type { PainSpot } from "./setTags";
 
-/** Wrist exercises get the wrist wording in the offer */
-export const isWristExercise = (name: string) => /wrist/i.test(name);
+/** The offer's "… work loads tendons" word, from the exercise's name */
+export const tendonWork = (name: string) =>
+  /wrist/i.test(name)
+    ? "Wrist"
+    : /finger|false-grip/i.test(name)
+      ? "Finger"
+      : /planche push/i.test(name)
+        ? "Planche"
+        : "Straight arm";
 
 /** Clean sessions at a load before the next step (spec: Status) */
 export const CLEAN_SESSIONS = 6;
@@ -190,7 +197,7 @@ export const offerFor = ({
 
 /** What the plan banner on a workout card shows (spec: What the user sees, 1 and 3) */
 export type PlanBanner =
-  | { kind: "offer"; offer: PlanOffer; wrist: boolean }
+  | { kind: "offer"; offer: PlanOffer; work: string }
   | { kind: "due"; loadKg: number; nextKg: number; weeksDone: number; cleanSessions: number }
   | { kind: "held"; loadKg: number; reason: string; cleanSessions: number }
   | { kind: "reached"; targetKg: number };
@@ -237,7 +244,7 @@ export const planBannerText = (
           }
         : {
             title: "Plan slow steps for this?",
-            line: `${b.wrist ? "Wrist" : "Straight arm"} work loads tendons. They adapt slower than muscle, so add load about once a month.`,
+            line: `${b.work} work loads tendons. They adapt slower than muscle, so add load about once a month.`,
             use: "Set up plan",
             later: "Not now",
           };
@@ -274,23 +281,43 @@ export const MAX_WEEKS = 12;
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 const PLATE_KG = 1.25;
-/** Of bodyweight plus the added load: what a step adds on a pull-up or dip */
-const BODY_STEP_SHARE = 0.025;
+/** Of all that's lifted: what a step adds on a pull-up or dip, or on a light tendon-heavy lift */
+const STEP_SHARE = 0.025;
+
+/**
+ * A light tendon-heavy lift: a wrist or finger lift, or straight-arm work on a cable. A fixed 1 kg
+ * is about 7% of a 15 kg wrist curl, so it steps by a share of its load (research note
+ * 2026-12-23-tendon-load-pacing).
+ */
+export const isLightTendonLift = (e: {
+  loadStyle: string;
+  pattern: string;
+  equipment: string | null;
+}) => e.loadStyle === "external" && (e.pattern === "wrist_forearm" || e.equipment === "cable");
 
 /**
  * A new plan's prefill: the load, two steps up as the target. A tendon-heavy exercise climbs
- * 4 weeks a step by the exercise's step (1 kg on a straight-arm raise is a lot). Any other climbs
- * 2 weeks a step, and weight added on bodyweight (`bodyweightKg` given) steps by about 2.5% of all
- * that's lifted, in 1.25 kg plates: 1 kg on a 78 kg pull-up is barely 1%.
+ * 4 weeks a step by the exercise's step (1 kg on a straight-arm raise is a lot); a light one
+ * (`light`) by about 2.5% of its load, at least 0.5 kg. Any other climbs 2 weeks a step, and
+ * weight added on bodyweight (`bodyweightKg` given) steps by about 2.5% of all that's lifted, in
+ * 1.25 kg plates: 1 kg on a 78 kg pull-up is barely 1%.
  */
 export const planDefaults = (
   loadKg: number,
   stepKg: number,
-  { tendon = true, bodyweightKg = null }: { tendon?: boolean; bodyweightKg?: number | null } = {}
+  {
+    tendon = true,
+    light = false,
+    bodyweightKg = null,
+  }: { tendon?: boolean; light?: boolean; bodyweightKg?: number | null } = {}
 ): PlanForm => {
+  if (tendon && light) {
+    const share = Math.round((loadKg * STEP_SHARE) / MIN_STEP_KG) * MIN_STEP_KG;
+    stepKg = Math.max(MIN_STEP_KG, share);
+  }
   const bodyStep =
     !tendon && bodyweightKg != null
-      ? Math.round(((bodyweightKg + loadKg) * BODY_STEP_SHARE) / PLATE_KG) * PLATE_KG
+      ? Math.round(((bodyweightKg + loadKg) * STEP_SHARE) / PLATE_KG) * PLATE_KG
       : 0;
   const step = round2(Math.max(stepKg, bodyStep));
   return {

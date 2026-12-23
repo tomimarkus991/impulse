@@ -115,7 +115,10 @@ that has no active plan, when either:
   wrist curl, Wrist pronation/supination, Wrist roller, Cable Wrist Curl, Palms-Down Wrist Curl Over
   A Bench, Palms-Up Barbell Wrist Curl Over A Bench, Seated Palm-Up Barbell Wrist Curl, Seated
   Palms-Down Barbell Wrist Curl, Seated Two-Arm Palms-Up Low-Pulley Wrist Curl, Standing Palms-Up
-  Barbell Behind The Back Wrist Curl. Copy: "Straight arm work loads tendons. They adapt slower
+  Barbell Behind The Back Wrist Curl. Added 2026-12-23 from
+  `docs/superpowers/research/2026-12-23-tendon-load-pacing.md`: Tuck front lever, Advanced tuck
+  front lever, Pseudo planche push-up, Finger lean, False-grip hang, Finger Curls, Index finger
+  plate curl. Copy: "Straight arm work loads tendons. They adapt slower
   than muscle, so add load about once a month." (wrist exercises: "Wrist work loads tendons. …").
 - **After pain:** matching pain (as above, for this exercise's regions) within the last
   `OLD_PAIN_DAYS` (120, `guardrails/pain.ts`), none in the last 7 days, and no matching body log

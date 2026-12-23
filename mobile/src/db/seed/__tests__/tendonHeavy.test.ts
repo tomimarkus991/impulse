@@ -15,8 +15,8 @@ describe("isTendonHeavy", () => {
     expect(isTendonHeavy(SQUAT)).toBe(false);
     expect(isTendonHeavy("not-a-library-id")).toBe(false);
   });
-  it("flags exactly the 21 entries of spec 30", () => {
+  it("flags the 21 entries of spec 30 and the 7 of the 2026-12-23 research", () => {
     const flagged = (library as { tendonHeavy?: boolean }[]).filter(e => e.tendonHeavy);
-    expect(flagged).toHaveLength(21);
+    expect(flagged).toHaveLength(28);
   });
 });
