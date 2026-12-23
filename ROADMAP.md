@@ -33,6 +33,7 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 | # | Item | What | Depends on |
 |---|---|---|---|
 | 34 | Library updates reach existing phones | Renames and field fixes in the library (name, kind, per side, load style, pattern, areas) overwrite the phone's copy on app update | |
+| 33 | Reps in reserve per set | After each set, a quick "how many more could you have done? 0 / 1 / 2 / 3+" instead of judging the whole workout 1–10 at the end | 30 |
 | 32 | Notification settings | Choose when each notification comes, starting with the lighter-workout offer (default to 19:00) and the morning weigh-in reminder (08:00) | |
 | 30 | Tendon-paced load plan | Slow monthly load steps for tendon-heavy helpers, with a safety check before each step | 3, 4, 16, 22 |
 | 31 | Mobility routines | Ready-made mobility sessions played on their own in the guided timer (15), like the Bend app | 15 |
@@ -134,6 +135,11 @@ been solid for a month.
 
 **31 Mobility routines.** The guided timer (15) plays sections inside a workout. This adds ready-made mobility sessions
 ("10 min hips") that play on their own, without being part of a routine.
+
+**33 Reps in reserve per set.** Rating a whole workout 1–10 at the end is hard, especially after sets taken to failure. Ask
+per set instead: "how many more could you have done? 0 / 1 / 2 / 3+" (reps in reserve), one tap, skippable. The tendon
+plan (30) then counts a session as clean only if its sets left 2 or more in reserve, and the progress suggestions can
+tell a hard week from a light one. Touches set logging, so it needs a spec.
 
 **34 Library updates reach existing phones.** `seedExercises.ts` copies a library exercise's name, kind, per side, load
 style, pattern and areas into the phone database once, so later fixes (like the 2026-12-24 renames) only reach new
