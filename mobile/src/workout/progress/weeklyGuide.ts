@@ -36,6 +36,18 @@ export const targetStatus = (
         ? "over"
         : "in";
 
+/**
+ * The week card's word for where the sets sit: "3 short", "1 over", "in range", or on maintain
+ * "at least 2", where more is never a problem. `ok` is green, else orange.
+ */
+export const statusWord = (sets: number, t: WeekTarget | null, mode?: Mode) => {
+  const status = targetStatus(sets, t, mode);
+  if (!t || !status) return null;
+  if (status === "under") return { ok: false, text: `${Math.ceil(t.min - sets)} short` };
+  if (status === "over") return { ok: false, text: `${Math.ceil(sets - t.max!)} over` };
+  return { ok: true, text: mode === "maintain" ? `at least ${t.min}` : "in range" };
+};
+
 export const rangeText = (t: WeekTarget) => (t.max == null ? `${t.min}+` : `${t.min}–${t.max}`);
 
 /** The week's rows plus a 0 row for every pattern with a target, in PATTERNS order. */

@@ -1,4 +1,4 @@
-import { addWeeks, startOfDay, startOfWeek } from "date-fns";
+import { addWeeks, format, startOfDay, startOfWeek } from "date-fns";
 import type { ProgressExercise } from "./types";
 
 /**
@@ -12,6 +12,10 @@ export type PlannedSession = {
   rows: { exerciseId: string; sets: number }[];
   /** An event's routine, so a suggestion can add to a routine still to come this week */
   presetId?: number | null;
+  /** An event's title, for "Legs on Mon was skipped" */
+  title?: string;
+  /** An event marked Didn't train, Sick or Injured: not to come, whatever its day */
+  skipped?: boolean;
 };
 
 /**
@@ -30,7 +34,7 @@ export const plannedByPattern = (
   for (const s of sessions) {
     const t = Date.parse(s.start);
     const from = (s.kind === "event" ? startOfDay(now) : monday).getTime();
-    if (t < from || t >= end) continue;
+    if (s.skipped || t < from || t >= end) continue;
     for (const r of s.rows) {
       const pattern = exercises.get(r.exerciseId)?.pattern;
       if (!pattern || r.sets <= 0) continue;
@@ -49,11 +53,45 @@ export const upcomingRoutines = (sessions: readonly PlannedSession[], now: Date)
   const end = addWeeks(startOfWeek(now, { weekStartsOn: 1 }), 1).getTime();
   const out = new Map<number, string>();
   for (const s of sessions) {
-    if (s.kind !== "event" || s.presetId == null) continue;
+    if (s.kind !== "event" || s.presetId == null || s.skipped) continue;
     const t = Date.parse(s.start);
     if (t < from || t >= end) continue;
     const seen = out.get(s.presetId);
     if (!seen || s.start < seen) out.set(s.presetId, s.start);
+  }
+  return out;
+};
+
+/** A pattern's skipped sets this week, the days ("Legs on Mon") and their routines */
+export type Skipped = { sets: number; days: string[]; routines: number[] };
+
+/**
+ * This week's routine days that won't happen: passed with no workout, or marked off. Their sets
+ * per pattern, with "Legs on Mon" for each day. The advice still counts them as the plan, so one
+ * bad day doesn't ask for more sets in a routine that already has plenty.
+ */
+export const skippedByPattern = (
+  sessions: readonly PlannedSession[],
+  exercises: Map<string, ProgressExercise>,
+  now: Date
+) => {
+  const monday = startOfWeek(now, { weekStartsOn: 1 }).getTime();
+  const today = startOfDay(now).getTime();
+  const end = addWeeks(monday, 1).getTime();
+  const out = new Map<string, Skipped>();
+  for (const s of sessions) {
+    const t = Date.parse(s.start);
+    if (s.kind !== "event" || t < monday || t >= end || (!s.skipped && t >= today)) continue;
+    const day = `${s.title ?? "Routine"} on ${format(new Date(t), "EEE")}`;
+    for (const r of s.rows) {
+      const pattern = exercises.get(r.exerciseId)?.pattern;
+      if (!pattern || r.sets <= 0) continue;
+      const got = out.get(pattern) ?? { sets: 0, days: [], routines: [] };
+      got.sets += r.sets;
+      if (!got.days.includes(day)) got.days.push(day);
+      if (s.presetId != null && !got.routines.includes(s.presetId)) got.routines.push(s.presetId);
+      out.set(pattern, got);
+    }
   }
   return out;
 };

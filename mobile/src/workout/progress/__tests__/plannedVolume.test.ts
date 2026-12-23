@@ -1,5 +1,10 @@
 import { describe, expect, it } from "@jest/globals";
-import { plannedByPattern, upcomingRoutines, type PlannedSession } from "../plannedVolume";
+import {
+  plannedByPattern,
+  skippedByPattern,
+  upcomingRoutines,
+  type PlannedSession,
+} from "../plannedVolume";
 import type { ProgressExercise } from "../types";
 
 const ex = (id: string, pattern: string): [string, ProgressExercise] => [
@@ -81,5 +86,46 @@ describe("upcomingRoutines", () => {
       { kind: "active", start: at(23), presetId: 4, rows: [] },
     ];
     expect(upcomingRoutines(sessions, now)).toEqual(new Map([[2, at(24)]]));
+  });
+});
+
+describe("skippedByPattern", () => {
+  const legs = new Map([...exercises, ex("squat", "legs")]);
+  it("counts this week's routine days that passed with no workout, or were marked off", () => {
+    const sessions: PlannedSession[] = [
+      // Monday, nothing saved: skipped
+      {
+        kind: "event",
+        start: at(21),
+        title: "Legs",
+        presetId: 4,
+        rows: [{ exerciseId: "squat", sets: 12 }],
+      },
+      // Saturday, marked sick ahead: skipped too
+      {
+        kind: "event",
+        start: at(26),
+        title: "Pull",
+        skipped: true,
+        rows: [{ exerciseId: "pullup", sets: 4 }],
+      },
+      // Today and later, still to come: not skipped
+      { kind: "event", start: at(23, 8), title: "Pull", rows: [{ exerciseId: "pullup", sets: 4 }] },
+      // Last week's: not this week
+      { kind: "event", start: at(18), title: "Legs", rows: [{ exerciseId: "squat", sets: 12 }] },
+    ];
+    expect(skippedByPattern(sessions, legs, now)).toEqual(
+      new Map([
+        ["legs", { sets: 12, days: ["Legs on Mon"], routines: [4] }],
+        ["vertical_pull", { sets: 4, days: ["Pull on Sat"], routines: [] }],
+      ])
+    );
+  });
+  it("leaves a marked-off day out of the sets still to come", () => {
+    const sessions: PlannedSession[] = [
+      { kind: "event", start: at(26), skipped: true, rows: [{ exerciseId: "pullup", sets: 4 }] },
+    ];
+    expect(plannedByPattern(sessions, exercises, now)).toEqual(new Map());
+    expect(upcomingRoutines([{ ...sessions[0], presetId: 3 }], now)).toEqual(new Map());
   });
 });

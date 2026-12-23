@@ -2,7 +2,9 @@ import { format } from "date-fns";
 import { isWarmup } from "../../db/seed/library";
 import type { Pattern } from "../../db/types";
 import { suggestedPatterns } from "../exerciseSuggestions";
+import { PATTERN_LABEL } from "../labels";
 import type { Mode } from "./patternModes";
+import type { Skipped } from "./plannedVolume";
 import type { ProgressExercise, ProgressSet } from "./types";
 import { adviceItems, rangeText, targetOf, type PatternModes } from "./weeklyGuide";
 import type { PatternRow } from "./weeklyVolume";
@@ -24,8 +26,10 @@ export type Suggestion = {
   pattern: string;
   /** The week's working sets done so far */
   sets: number;
-  /** The week's sets still planned (routine events from today on, a workout in progress) */
+  /** The week's sets still planned: routine events from today on, a workout in progress */
   planned: number;
+  /** The plan of the routine days skipped this week, which the gap still counts */
+  skipped?: number;
   /**
    * With the planned sets done, rounded up: sets short of the range's minimum (add), or over its
    * maximum (remove)
@@ -157,17 +161,20 @@ const pickRemoval = (
   routines: SuggestionRoutine[],
   exercises: Map<string, ProgressExercise>,
   upcoming: ReadonlyMap<number, string>,
-  chosen: SuggestionRoutine | undefined
+  chosen: SuggestionRoutine | undefined,
+  skippedRoutines: readonly number[]
 ) => {
-  const pool = chosen ? [chosen] : routines.filter(r => upcoming.has(r.id));
+  // A skipped day's routine too: its sets are what put the plan over
+  const pool = chosen
+    ? [chosen]
+    : routines.filter(r => upcoming.has(r.id) || skippedRoutines.includes(r.id));
   let best: { routine: SuggestionRoutine; exerciseId: string; sets: number } | null = null;
   for (const routine of removableRoutines(pattern, pool, exercises)) {
     for (const x of routine.rows) {
       if (!plainRow(x) || x.sets <= 1 || exercises.get(x.exerciseId)?.pattern !== pattern) continue;
-      const earlier =
-        !!best &&
-        x.sets === best.sets &&
-        (upcoming.get(routine.id) ?? "") < (upcoming.get(best.routine.id) ?? "");
+      // On a tie a routine still to come wins (editing it changes this week), then the earliest
+      const day = (id: number) => upcoming.get(id) ?? "\uffff";
+      const earlier = !!best && x.sets === best.sets && day(routine.id) < day(best.routine.id);
       if (!best || x.sets > best.sets || earlier)
         best = { routine, exerciseId: x.exerciseId, sets: x.sets };
     }
@@ -195,6 +202,7 @@ export const weekSuggestions = ({
   modes,
   planned = new Map(),
   upcoming = new Map(),
+  skipped = new Map(),
 }: {
   rows: PatternRow[];
   push: number;
@@ -207,10 +215,14 @@ export const weekSuggestions = ({
   modes?: PatternModes;
   planned?: ReadonlyMap<string, number>;
   upcoming?: ReadonlyMap<number, string>;
+  skipped?: ReadonlyMap<string, Skipped>;
 }): WeekItem[] => {
-  const plannedOf = (pattern: string) => planned.get(pattern) ?? 0;
+  // A skipped day still counts as the plan: one bad day shouldn't ask for more sets
+  const plannedOf = (pattern: string) =>
+    (planned.get(pattern) ?? 0) + (skipped.get(pattern)?.sets ?? 0);
   const withPlanned = rows.map(r => ({ ...r, thisWeek: r.thisWeek + plannedOf(r.pattern) }));
-  return adviceItems(withPlanned, push, pull, false, undefined, modes).map((item): WeekItem => {
+  const advice = adviceItems(withPlanned, push, pull, false, undefined, modes);
+  const items = advice.map((item): WeekItem => {
     const row = rows.find(r => r.pattern === item.pattern)!;
     const t = targetOf(item.pattern, modes)!;
     const chosen = routines.find(r => r.id === picked.get(item.pattern));
@@ -222,7 +234,14 @@ export const weekSuggestions = ({
       day: upcoming.get(r.id) ?? null,
     });
     if (item.status === "over") {
-      const removal = pickRemoval(item.pattern, routines, exercises, upcoming, chosen);
+      const removal = pickRemoval(
+        item.pattern,
+        routines,
+        exercises,
+        upcoming,
+        chosen,
+        skipped.get(item.pattern)?.routines ?? []
+      );
       const ex = removal && exercises.get(removal.exerciseId);
       if (!removal || !ex || t.max == null) return { kind: "line", text: item.text };
       const over = Math.ceil(row.thisWeek + plannedOf(item.pattern) - t.max);
@@ -232,7 +251,8 @@ export const weekSuggestions = ({
           kind: "remove",
           pattern: item.pattern,
           sets: row.thisWeek,
-          planned: plannedOf(item.pattern),
+          planned: planned.get(item.pattern) ?? 0,
+          skipped: skipped.get(item.pattern)?.sets ?? 0,
           gap: over,
           avg: row.avg,
           offWeeks: row.weeks.filter(w => w > t.max!).length,
@@ -259,7 +279,8 @@ export const weekSuggestions = ({
         kind: "add",
         pattern: item.pattern,
         sets: row.thisWeek,
-        planned: plannedOf(item.pattern),
+        planned: planned.get(item.pattern) ?? 0,
+        skipped: skipped.get(item.pattern)?.sets ?? 0,
         gap,
         avg: row.avg,
         offWeeks: row.weeks.filter(w => w < t.min).length,
@@ -273,10 +294,34 @@ export const weekSuggestions = ({
       },
     };
   });
+  // Short without the skipped day but in range with it: say what happened, not "add more"
+  const lines: WeekItem[] = rows.flatMap(r => {
+    const s = skipped.get(r.pattern);
+    if (!s || advice.some(i => i.pattern === r.pattern)) return [];
+    const t = targetOf(r.pattern, modes);
+    const without = r.thisWeek + (planned.get(r.pattern) ?? 0);
+    if (!t || without >= t.min) return [];
+    const name = PATTERN_LABEL[r.pattern as Pattern] ?? r.pattern;
+    const days = s.days.length > 1 ? `${s.days.join(" and ")} were` : `${s.days[0]} was`;
+    return [{ kind: "line", text: `${name}: ${days} skipped, so ${setCount(without)} this week` }];
+  });
+  // The line explains an orange row nothing else does, so it goes before the cards
+  return [...lines, ...items].slice(0, 3);
 };
+
+const setCount = (n: number) =>
+  `${Number.isInteger(n) ? n : n.toFixed(1)} ${n === 1 ? "set" : "sets"}`;
 
 /** A piece of the card's why text, with a tone the card turns into a colour. */
 export type TextPart = { text: string; tone: "plain" | "short" | "over" | "range" | "strong" };
+
+const counting = (c: Suggestion): TextPart[] => {
+  const what = [
+    ...(c.planned > 0 ? ["what's planned"] : []),
+    ...(c.skipped ? ["the skipped day's plan"] : []),
+  ];
+  return what.length ? [{ text: `, counting ${what.join(" and ")}`, tone: "plain" }] : [];
+};
 
 /**
  * The card's why line (spec §9.2): how far short it is and of which range, and that the planned
@@ -293,7 +338,7 @@ export const whyParts = (c: Suggestion, goals: string): TextPart[] => [
     text: c.mode === "normal" ? " range" : ` ${c.mode} range for ${goals}`,
     tone: "plain",
   },
-  ...(c.planned > 0 ? [{ text: ", counting what's planned", tone: "plain" as const }] : []),
+  ...counting(c),
   ...(c.kind === "remove"
     ? [
         {

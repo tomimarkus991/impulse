@@ -230,15 +230,22 @@ describe("goalLabel", () => {
     expect(goalLabel({ goals: [] })).toBe("Balanced");
   });
 
-  it("names the goals a custom one came from", () => {
-    expect(goalLabel({ goals: [], custom: true, from: ["hspu", "front_lever"], modes: {} })).toBe(
-      "Custom (from Handstand push-up + Front lever)"
-    );
+  it("names a custom mix by its focus patterns, not the goals it began as", () => {
+    expect(
+      goalLabel({
+        goals: [],
+        custom: true,
+        from: ["hspu", "pull_up"],
+        modes: { vertical_pull: "focus", legs: "maintain", vertical_push: "focus" },
+      })
+    ).toBe("Focus: Vertical pull, Vertical push");
   });
 
-  it("reads plain Custom without from", () => {
+  it("reads plain Custom with nothing on focus", () => {
     expect(goalLabel({ goals: [], custom: true, modes: {} })).toBe("Custom");
-    expect(goalLabel({ goals: [], custom: true, from: [] })).toBe("Custom");
+    expect(
+      goalLabel({ goals: [], custom: true, from: ["hspu"], modes: { legs: "maintain" } })
+    ).toBe("Custom");
   });
 });
 

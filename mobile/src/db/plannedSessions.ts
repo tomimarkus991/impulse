@@ -1,4 +1,4 @@
-import { subDays } from "date-fns";
+import { startOfWeek, subDays } from "date-fns";
 import { and, eq, gte, inArray, isNotNull, ne } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import type { PlannedSession } from "../workout/progress/plannedVolume";
@@ -10,29 +10,44 @@ import {
   workoutsTable,
 } from "./schema";
 
+const SKIPPED = new Set(["cancelled", "sick", "injured"]);
+
 /**
  * Sets still to come, for the week card's planned tail: routine events from 8 days back on with
  * no workout yet (plannedByPattern picks this week's), each with its routine's sets, and each
- * workout in progress with its planned sets. Warm-up section rows are left out, as the progress
- * history leaves them out of the done sets (loadProgressSets). The window is wide so a cached
- * result stays right when the day changes without a data change.
+ * workout in progress with its planned sets. An event marked Didn't train, Sick or Injured comes
+ * back as `skipped`, for the advice (skippedByPattern). A day made up later the same week (the
+ * routine trained on another day, which "Start now" puts on a new event) is left out. Warm-up section rows are left out, as the
+ * progress history leaves them out of the done sets (loadProgressSets). The window is wide so a
+ * cached result stays right when the day changes without a data change.
  */
 export const loadPlannedSessions = async (): Promise<PlannedSession[]> => {
   const since = subDays(new Date(), 8).toISOString();
-  const linked = new Set(
-    db
-      .select({ eventId: workoutsTable.eventId })
-      .from(workoutsTable)
-      .where(isNotNull(workoutsTable.eventId))
-      .all()
-      .map(r => r.eventId)
-  );
-  const events = db
-    .select({ id: eventsTable.id, start: eventsTable.start, presetId: eventsTable.presetId })
+  const linked = db
+    .select({ eventId: workoutsTable.eventId, status: workoutsTable.status })
+    .from(workoutsTable)
+    .where(isNotNull(workoutsTable.eventId))
+    .all();
+  // Marked Didn't train, Sick or Injured: the day won't happen, but the advice still counts its plan
+  const off = new Set(linked.filter(r => SKIPPED.has(r.status)).map(r => r.eventId));
+  const trained = new Set(linked.filter(r => !SKIPPED.has(r.status)).map(r => r.eventId));
+  const all = db
+    .select({
+      id: eventsTable.id,
+      start: eventsTable.start,
+      presetId: eventsTable.presetId,
+      title: eventsTable.title,
+    })
     .from(eventsTable)
     .where(and(gte(eventsTable.start, since), isNotNull(eventsTable.presetId)))
-    .all()
-    .filter(e => !linked.has(e.id));
+    .all();
+  const week = (iso: string) => startOfWeek(new Date(iso), { weekStartsOn: 1 }).getTime();
+  const done = all.filter(e => trained.has(e.id));
+  const madeUp = (e: (typeof all)[number]) =>
+    done.some(
+      d => d.presetId === e.presetId && d.start > e.start && week(d.start) === week(e.start)
+    );
+  const events = all.filter(e => !trained.has(e.id) && !madeUp(e));
   const presetIds = [...new Set(events.map(e => e.presetId as number))];
   const items = presetIds.length
     ? db
@@ -54,6 +69,8 @@ export const loadPlannedSessions = async (): Promise<PlannedSession[]> => {
     kind: "event",
     start: e.start,
     presetId: e.presetId,
+    title: e.title,
+    ...(off.has(e.id) ? { skipped: true } : {}),
     rows: items
       .filter(i => i.presetId === e.presetId)
       .map(i => ({ exerciseId: i.exerciseId, sets: i.sets })),

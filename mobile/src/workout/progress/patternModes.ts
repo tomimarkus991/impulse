@@ -1,4 +1,5 @@
 import { PATTERNS, type Pattern } from "../../db/types";
+import { PATTERN_LABEL } from "../labels";
 
 /** A suggested range of working sets a week; no max means "at least". */
 export type WeekTarget = { min: number; max: number | null };
@@ -158,14 +159,12 @@ export const isPicked = (s: GoalSetting, id: GoalId) =>
 
 const labels = (ids: NamedGoal[], join: string) => ids.map(id => goalOf(id).label).join(join);
 
-export const goalLabel = (s: GoalSetting) =>
-  s.custom
-    ? s.from?.length
-      ? `Custom (from ${labels(s.from, " + ")})`
-      : "Custom"
-    : s.goals.length
-      ? labels(s.goals, " + ")
-      : "Balanced";
+export const goalLabel = (s: GoalSetting) => {
+  if (!s.custom) return s.goals.length ? labels(s.goals, " + ") : "Balanced";
+  // The goals a mix began as stop being true once a switch moves, so name what it focuses on
+  const focus = RANGED.filter(p => s.modes?.[p] === "focus");
+  return focus.length ? `Focus: ${focus.map(p => PATTERN_LABEL[p]).join(", ")}` : "Custom";
+};
 
 /**
  * The goals as a suggestion card's why line names them: the picks that gave the pattern its mode.

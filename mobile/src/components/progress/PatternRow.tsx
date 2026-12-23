@@ -3,25 +3,20 @@ import { View } from "react-native";
 import type { Pattern } from "../../db/types";
 import { PATTERN_LABEL } from "../../workout/labels";
 import type { Mode, WeekTarget } from "../../workout/progress/patternModes";
-import { rangeText, targetStatus, type TargetStatus } from "../../workout/progress/weeklyGuide";
+import { statusWord } from "../../workout/progress/weeklyGuide";
 import type { PatternRow as Row } from "../../workout/progress/weeklyVolume";
 import { P } from "../P";
+import { Icon } from "../ui/Icon";
 import { ModeTag } from "./SuggestionCard";
 
 const patternName = (p: string) =>
   PATTERN_LABEL[p as Pattern] ?? p.charAt(0).toUpperCase() + p.slice(1).replace(/_/g, " ");
 
-const STATUS_COLOR: Record<TargetStatus, string> = {
-  under: "#FF9F0A",
-  in: "#30D158",
-  over: "#FF9F0A",
-};
+const OK = "#30D158";
+const OFF = "#FF9F0A";
 
-/** The band's look: maintain is grey, because it's a floor to hold rather than a range to aim for */
-export const BAND = {
-  green: { fill: "#30D1582E", border: "#30D15899" },
-  grey: { fill: "#FFFFFF14", border: "#FFFFFF55" },
-};
+/** The range band behind the bar; maintain's floor reads from the word, not a second colour */
+export const BAND = { fill: "#30D1582E", border: "#30D15899" };
 
 /** The planned tail: the done bar's blue, lighter, with a dashed edge */
 export const PLANNED = { fill: "#0A84FF55", border: "#0A84FFCC" };
@@ -30,9 +25,9 @@ const num = (n: number) => (Number.isInteger(n) ? `${n}` : n.toFixed(1));
 
 /**
  * One pattern's line on the week card: its name and mode tag, the bar with the range band behind
- * it and a tick at the 4-week average, the week's sets coloured against the range, and the range.
- * `planned` sets still to come show as a lighter tail after the done bar and as "done → total",
- * coloured by the total.
+ * it and a tick at the 4-week average, the week's sets, and a word for where they sit ("3 short",
+ * "in range"). `planned` sets still to come show as a lighter tail after the done bar and as
+ * "done → total"; the word is about the total.
  */
 export const PatternRow = ({
   row,
@@ -51,9 +46,8 @@ export const PatternRow = ({
   scale: number;
 }) => {
   const total = row.thisWeek + planned;
-  const status = targetStatus(total, t, mode);
+  const word = statusWord(total, t, mode);
   const bandEnd = t ? (t.max ?? scale) : 0;
-  const band = mode === "maintain" ? BAND.grey : BAND.green;
   return (
     <View className="flex-row items-center gap-2">
       {/* The tag goes under the name: beside it, the 112px column cut the name to "Horizo…" */}
@@ -73,11 +67,11 @@ export const PatternRow = ({
               bottom: -4,
               left: `${(t.min / scale) * 100}%`,
               width: `${((bandEnd - t.min) / scale) * 100}%`,
-              backgroundColor: band.fill,
+              backgroundColor: BAND.fill,
               borderLeftWidth: 1,
               borderRightWidth: t.max == null ? 0 : 1,
               borderStyle: "dashed",
-              borderColor: band.border,
+              borderColor: BAND.border,
             }}
           />
         )}
@@ -104,10 +98,9 @@ export const PatternRow = ({
         />
       </View>
       <P
-        className={`${wide ? "w-[52px]" : "w-[26px]"} text-[14px] text-right`}
+        className={`${wide ? "w-[52px]" : "w-[26px]"} text-[14px] text-right text-[#e5e5e7]`}
         fontFamily="Rubik-Medium"
         numberOfLines={1}
-        style={status ? { color: STATUS_COLOR[status] } : undefined}
       >
         {planned > 0 && (
           <P className="text-[12px]" style={{ color: "#8E8E93" }}>
@@ -116,7 +109,19 @@ export const PatternRow = ({
         )}
         {num(total)}
       </P>
-      <P className="w-[34px] text-[11px] text-[#6b6b6e] text-right">{t ? rangeText(t) : ""}</P>
+      <View className="w-[78px] flex-row items-center justify-end gap-0.5">
+        {word?.ok && <Icon name="check" size={12} color={OK} />}
+        {word && (
+          <P
+            className="text-[12px]"
+            fontFamily="Rubik-SemiBold"
+            numberOfLines={1}
+            style={{ color: word.ok ? OK : OFF }}
+          >
+            {word.text}
+          </P>
+        )}
+      </View>
     </View>
   );
 };

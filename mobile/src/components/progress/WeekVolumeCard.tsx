@@ -16,6 +16,7 @@ import type { ProgressExercise, ProgressSet } from "../../workout/progress/types
 import type { TimerCredit } from "../../workout/progress/timerCredits";
 import {
   plannedByPattern,
+  skippedByPattern,
   upcomingRoutines,
   type PlannedSession,
 } from "../../workout/progress/plannedVolume";
@@ -31,7 +32,7 @@ import { P } from "../P";
 import { BalanceBar } from "./BalanceBar";
 import { GoalSheet } from "./GoalSheet";
 import { ModeSheet } from "./ModeSheet";
-import { BAND, PLANNED, PatternRow } from "./PatternRow";
+import { BAND, PatternRow } from "./PatternRow";
 import { RoutinePickSheet } from "./RoutinePickSheet";
 import { SuggestionCard } from "./SuggestionCard";
 
@@ -161,6 +162,7 @@ export const WeekVolumeCard = ({
           modes,
           planned: toCome,
           upcoming: upcomingRoutines(planned, now),
+          skipped: skippedByPattern(planned, exercises, now),
         })
       : null;
   // What the card asks is part of the key: after an Add the plan grows, and a pattern still short
@@ -181,7 +183,6 @@ export const WeekVolumeCard = ({
     }),
     1
   );
-  const anyMaintain = rows.some(r => modes[r.pattern as Pattern] === "maintain");
   const anyPlanned = rows.some(r => plannedOf(r.pattern) > 0);
   return (
     <View className="bg-[#2c2c2b] rounded-2xl p-3.5">
@@ -241,55 +242,19 @@ export const WeekVolumeCard = ({
       </View>
       {rows.length > 0 && (
         <View className="flex-row flex-wrap items-center mt-2.5">
-          <P className="text-[12px] text-[#6b6b6e]">| = average of the 4 weeks before · </P>
+          {anyPlanned && <P className="text-[12px] text-[#6b6b6e]">done → with planned · </P>}
           <View
             style={{
               width: 14,
               height: 8,
               marginRight: 4,
-              backgroundColor: "#30D15840",
+              backgroundColor: BAND.fill,
               borderWidth: 1,
               borderStyle: "dashed",
-              borderColor: "#30D15899",
+              borderColor: BAND.border,
             }}
           />
-          <P className="text-[12px] text-[#6b6b6e]">suggested</P>
-          {anyMaintain && (
-            <>
-              <View
-                style={{
-                  width: 14,
-                  height: 8,
-                  marginLeft: 8,
-                  marginRight: 4,
-                  backgroundColor: BAND.grey.fill,
-                  borderWidth: 1,
-                  borderStyle: "dashed",
-                  borderColor: BAND.grey.border,
-                }}
-              />
-              <P className="text-[12px] text-[#6b6b6e]">maintain</P>
-            </>
-          )}
-          {anyPlanned && (
-            // Kept together, so a wrap doesn't part the swatch from its words
-            <View className="flex-row items-center">
-              <View
-                style={{
-                  width: 14,
-                  height: 8,
-                  marginLeft: 8,
-                  marginRight: 4,
-                  borderRadius: 2,
-                  backgroundColor: PLANNED.fill,
-                  borderWidth: 1,
-                  borderStyle: "dashed",
-                  borderColor: PLANNED.border,
-                }}
-              />
-              <P className="text-[12px] text-[#6b6b6e]">planned, not done yet</P>
-            </View>
-          )}
+          <P className="text-[12px] text-[#6b6b6e]">the range · | = your average</P>
         </View>
       )}
       {items

@@ -60,6 +60,7 @@ const exercises = new Map(
     ex("pullup", "vertical_pull"),
     ex("pushup", "horizontal_push"),
     ex("hollow", "core"),
+    ex("squat", "legs"),
     ex("gone", "core", { archived: true }),
   ].map(e => [e.id, e])
 );
@@ -296,6 +297,97 @@ describe("weekSuggestions", () => {
     });
   });
 
+  describe("a skipped routine day", () => {
+    const legs = [...routines, routine(4, "Legs", [r("squat", 20)])];
+    const skipped = (sets: number) =>
+      new Map([["legs", { sets, days: ["Legs on Mon"], routines: [4] }]]);
+
+    it("counts the day's plan, so a routine with too many sets asks to remove, not to add", () => {
+      const items = weekSuggestions({
+        ...base,
+        rows: [row("legs", 0)],
+        sets: [],
+        routines: legs,
+        skipped: skipped(20),
+      });
+      expect(cards(items)).toEqual([
+        expect.objectContaining({
+          kind: "remove",
+          pattern: "legs",
+          sets: 0,
+          planned: 0,
+          skipped: 20,
+          gap: 5,
+          n: 4,
+          routine: expect.objectContaining({ id: 4, title: "Legs", day: null }),
+        }),
+      ]);
+    });
+
+    it("says the day was skipped instead of asking for more when the plan is in range", () => {
+      const items = weekSuggestions({
+        ...base,
+        rows: [row("legs", 0)],
+        sets: [],
+        routines: legs,
+        skipped: skipped(10),
+      });
+      expect(items).toEqual([
+        { kind: "line", text: "Legs: Legs on Mon was skipped, so 0 sets this week" },
+      ]);
+    });
+
+    it("still asks to add when even the full plan falls short, by what the plan misses", () => {
+      const [card] = cards(
+        weekSuggestions({
+          ...base,
+          rows: [row("legs", 2)],
+          sets: [],
+          routines: legs,
+          skipped: skipped(3),
+        })
+      );
+      expect(card).toMatchObject({
+        kind: "add",
+        pattern: "legs",
+        sets: 2,
+        planned: 0,
+        skipped: 3,
+        gap: 3,
+      });
+    });
+
+    it("keeps the line when three other patterns are short", () => {
+      const items = weekSuggestions({
+        ...base,
+        rows: [row("legs", 0), row("core", 0), row("vertical_pull", 0), row("horizontal_pull", 0)],
+        sets: [],
+        routines: legs,
+        skipped: skipped(10),
+      });
+      expect(items).toHaveLength(3);
+      expect(items[0]).toEqual({
+        kind: "line",
+        text: "Legs: Legs on Mon was skipped, so 0 sets this week",
+      });
+    });
+
+    it("on a tie takes sets off a routine still to come over the skipped one", () => {
+      const both = [...legs, routine(5, "Full body", [r("squat", 20)])];
+      const [card] = cards(
+        weekSuggestions({
+          ...base,
+          rows: [row("legs", 0)],
+          sets: [],
+          routines: both,
+          skipped: skipped(20),
+          upcoming: new Map([[5, "2026-12-24T17:00:00.000Z"]]),
+        })
+      );
+      expect(card.routine).toMatchObject({ id: 5 });
+    });
+  });
+
   describe("routine", () => {
     it("picks the routine with the most sets of the pattern's family, warm-up rows left out", () => {
       const list = [
@@ -433,6 +525,12 @@ describe("texts", () => {
     expect(weeksCaption(card({ avg: 0, offWeeks: 4 }))).toEqual([
       { text: "None the 4 weeks before", tone: "plain" },
     ]);
+  });
+
+  it("adds that a skipped day's plan is counted", () => {
+    expect(text(whyParts(card({ planned: 3, skipped: 5 }), "your goal"))).toBe(
+      "4 short of its 6–10 range, counting what's planned and the skipped day's plan"
+    );
   });
 
   it("adds that the planned sets are counted when there are some", () => {

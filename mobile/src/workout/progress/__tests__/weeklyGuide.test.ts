@@ -2,6 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   adviceItems,
   balanceAdvice,
+  statusWord,
   targetOf,
   targetStatus,
   weekAdvice,
@@ -110,5 +111,27 @@ describe("balanceAdvice", () => {
     });
     expect(balanceAdvice(4, 6, false)?.even).toBe(true);
     expect(balanceAdvice(0, 0, false)).toBeNull();
+  });
+});
+
+describe("statusWord", () => {
+  it("says how far off the range the week is, in words", () => {
+    expect(statusWord(6, { min: 9, max: 15 })).toEqual({ ok: false, text: "3 short" });
+    expect(statusWord(11, { min: 6, max: 10 })).toEqual({ ok: false, text: "1 over" });
+    expect(statusWord(12, { min: 9, max: 15 })).toEqual({ ok: true, text: "in range" });
+    expect(statusWord(20, { min: 9, max: null })).toEqual({ ok: true, text: "in range" });
+  });
+  it("rounds a part set up, so 8.5 of 9 is 1 short", () => {
+    expect(statusWord(8.5, { min: 9, max: 15 })).toEqual({ ok: false, text: "1 short" });
+  });
+  it("reads maintain as a floor: over it is fine", () => {
+    expect(statusWord(14, { min: 2, max: 4 }, "maintain")).toEqual({
+      ok: true,
+      text: "at least 2",
+    });
+    expect(statusWord(1, { min: 2, max: 4 }, "maintain")).toEqual({ ok: false, text: "1 short" });
+  });
+  it("is null without a range", () => {
+    expect(statusWord(3, null)).toBeNull();
   });
 });

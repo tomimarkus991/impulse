@@ -179,8 +179,12 @@ export const SuggestionCard = ({
             numberOfLines={1}
           >
             {name} ·{" "}
-            {card.planned > 0
-              ? `${num(card.sets)} + ${num(card.planned)} planned`
+            {card.planned > 0 || card.skipped
+              ? [
+                  num(card.sets),
+                  ...(card.planned > 0 ? [`${num(card.planned)} planned`] : []),
+                  ...(card.skipped ? [`${num(card.skipped)} skipped`] : []),
+                ].join(" + ")
               : `${num(card.sets)} ${card.sets === 1 ? "set" : "sets"}`}
           </P>
           <ModeTag mode={mode} />
