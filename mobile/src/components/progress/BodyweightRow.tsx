@@ -1,5 +1,5 @@
-import { router } from "expo-router";
-import React, { useState } from "react";
+import { router, useLocalSearchParams } from "expo-router";
+import React, { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useMeasureData } from "../../hooks/useMeasureData";
 import { changeColor, dayAndTime, signed, trendSummary } from "../../measure/display";
@@ -35,6 +35,13 @@ const SquareButton = ({
 export const BodyweightRow = () => {
   const data = useMeasureData();
   const [weighing, setWeighing] = useState(false);
+  // The morning weigh-in notification opens the sheet; the param is cleared so it opens once
+  const { weighIn } = useLocalSearchParams<{ weighIn?: string }>();
+  useEffect(() => {
+    if (weighIn !== "1") return;
+    setWeighing(true);
+    router.setParams({ weighIn: undefined });
+  }, [weighIn]);
   if (!data) return null;
   const { weighIns, now } = data;
   const [latest, prev] = weighIns;

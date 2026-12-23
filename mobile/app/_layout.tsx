@@ -29,6 +29,11 @@ import { rescheduleDailyDigest, setupNotifications } from "../src/notifications/
 import { rescheduleBodyLogReminders } from "../src/notifications/bodyLogNotifications";
 import { rescheduleLightOffers } from "../src/notifications/lightOfferNotifications";
 import { MEASURE_TYPE } from "../src/notifications/measureReminder";
+import {
+  rescheduleWeighInReminders,
+  watchWeighIns,
+} from "../src/notifications/weighInNotifications";
+import { WEIGH_IN_TYPE } from "../src/notifications/weighInReminder";
 import { LightOfferNotificationOpener } from "../src/components/workout/LightOfferOpener";
 import { uploadSnapshot } from "../src/sync/upload";
 import {
@@ -141,7 +146,7 @@ const RestTimerWatcher = () => {
 
 /**
  * Tapping the "still running" notification opens that workout, and "measure tomorrow" opens the
- * measurement flow, also when it launched the app.
+ * measurement flow, also when it launched the app. The morning weigh-in opens Progress's weigh-in sheet.
  */
 const UnfinishedNotificationOpener = () => {
   useEffect(() => {
@@ -151,6 +156,11 @@ const UnfinishedNotificationOpener = () => {
         Notifications.clearLastNotificationResponse();
         // navigate, not push: a tap while already measuring keeps the open flow instead of stacking one
         router.navigate("/measure");
+        return;
+      }
+      if (data?.type === WEIGH_IN_TYPE) {
+        Notifications.clearLastNotificationResponse();
+        router.navigate({ pathname: "/(tabs)/progress", params: { weighIn: "1" } });
         return;
       }
       // "Paused 2 h" opens it too: the workout screen resumes it and welcomes the user back
@@ -175,6 +185,7 @@ function RootLayoutNav() {
       rescheduleDailyDigest();
       rescheduleBodyLogReminders();
       rescheduleLightOffers();
+      rescheduleWeighInReminders();
       // The permission prompt may have just been answered; retry a reminder that couldn't be set
       syncUnfinishedReminder();
       uploadSnapshot();
@@ -185,13 +196,19 @@ function RootLayoutNav() {
         rescheduleDailyDigest();
         rescheduleBodyLogReminders();
         rescheduleLightOffers();
+        rescheduleWeighInReminders();
         // Notifications may have been allowed in the system settings meanwhile
         syncUnfinishedReminder();
         uploadSnapshot();
       }
     });
 
-    return () => subscription.remove();
+    const unwatch = watchWeighIns();
+
+    return () => {
+      subscription.remove();
+      unwatch();
+    };
   }, []);
 
   return (
