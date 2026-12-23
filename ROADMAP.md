@@ -8,7 +8,7 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 ## How to use this file
 
 - Every item keeps its number forever (specs, plans and commits refer to it). The number says nothing about order.
-- A new item gets the next free number (**33**) and goes into **Ideas**, with its notes at the bottom.
+- A new item gets the next free number (**35**) and goes into **Ideas**, with its notes at the bottom.
 - Moving an item means moving its row: Ideas → Next → Now → Done. Done rows link to the spec.
 - Scope lives in the spec (`docs/superpowers/specs/`). An item without a spec keeps its notes in
   [Notes for items without a spec](#notes-for-items-without-a-spec).
@@ -32,6 +32,7 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 
 | # | Item | What | Depends on |
 |---|---|---|---|
+| 34 | Library updates reach existing phones | Renames and field fixes in the library (name, kind, per side, load style, pattern, areas) overwrite the phone's copy on app update | |
 | 32 | Notification settings | Choose when each notification comes, starting with the lighter-workout offer (default to 19:00) and the morning weigh-in reminder (08:00) | |
 | 30 | Tendon-paced load plan | Slow monthly load steps for tendon-heavy helpers, with a safety check before each step | 3, 4, 16, 22 |
 | 31 | Mobility routines | Ready-made mobility sessions played on their own in the guided timer (15), like the Bend app | 15 |
@@ -69,7 +70,7 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 
 - **Phone is the source of truth.** The app works offline; a one-way snapshot upload sends data to the API
   (`2026-10-10-api-auth-and-snapshot-upload-design.md`). Each spec that adds data extends the snapshot format.
-- **Multi-user ready, single user first.** Data is per account. The exercise library is a seed every user can edit.
+- **Multi-user ready, single user first.** Data is per account. The exercise library is global and read-only for users (they make their own exercises instead); app updates bring library changes to every phone.
   Equipment is per user. Load is stored in kg.
 - **Guardrails before the coach.** Rules are cheap, testable and work offline. The coach explains them.
 - **Structured data and injury signals first, motivation and nutrition last.** The 18-month log (`docs/## Workouts.md`)
@@ -133,3 +134,10 @@ been solid for a month.
 
 **31 Mobility routines.** The guided timer (15) plays sections inside a workout. This adds ready-made mobility sessions
 ("10 min hips") that play on their own, without being part of a routine.
+
+**34 Library updates reach existing phones.** `seedExercises.ts` copies a library exercise's name, kind, per side, load
+style, pattern and areas into the phone database once, so later fixes (like the 2026-12-24 renames) only reach new
+installs. Text, muscles, equipment and level already come from `exercises.json` by id on every update. Library
+exercises are read-only for users (`ExerciseLibrary.tsx` allows editing only personal ones, plus everything in dev
+builds), so on each app start the copied columns can be overwritten from the library. The changed rows then go out with
+the next snapshot upload. Dev-build edits to library exercises would be overwritten too.
