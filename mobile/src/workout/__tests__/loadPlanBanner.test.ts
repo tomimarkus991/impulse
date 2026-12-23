@@ -32,7 +32,9 @@ const status = (p: Partial<PlanStatus>): PlanStatus => ({
 
 describe("planBanner", () => {
   it("shows the next step when due, never past the target", () => {
-    expect(planBanner(plan(), status({ kind: "due", weeksDone: 4, cleanSessions: 7 }), "2027-01-02")).toEqual({
+    expect(
+      planBanner(plan(), status({ kind: "due", weeksDone: 4, cleanSessions: 7 }), "2027-01-02")
+    ).toEqual({
       kind: "due",
       loadKg: 8,
       nextKg: 9,
@@ -45,8 +47,17 @@ describe("planBanner", () => {
 
   it("holds with the reason", () => {
     expect(
-      planBanner(plan(), status({ kind: "held", reason: "Left elbow pain logged on Jan 14", cleanSessions: 0 }), "2027-01-20")
-    ).toEqual({ kind: "held", loadKg: 8, reason: "Left elbow pain logged on Jan 14", cleanSessions: 0 });
+      planBanner(
+        plan(),
+        status({ kind: "held", reason: "Left elbow pain logged on Jan 14", cleanSessions: 0 }),
+        "2027-01-20"
+      )
+    ).toEqual({
+      kind: "held",
+      loadKg: 8,
+      reason: "Left elbow pain logged on Jan 14",
+      cleanSessions: 0,
+    });
   });
 
   it("shows nothing while waiting or done", () => {
@@ -69,7 +80,9 @@ describe("planBannerText", () => {
   });
 
   it("words the pain offer", () => {
-    expect(planBannerText({ kind: "offer", offer: { kind: "pain", spot: "left elbow" }, wrist: false })).toEqual({
+    expect(
+      planBannerText({ kind: "offer", offer: { kind: "pain", spot: "left elbow" }, wrist: false })
+    ).toEqual({
       title: "Your left elbow pain has cleared. Climb back slowly on this?",
       use: "Set up plan",
       later: "Not now",
@@ -92,7 +105,12 @@ describe("planBannerText", () => {
 
   it("words a hold, the count capped at 6", () => {
     const held = (cleanSessions: number) =>
-      planBannerText({ kind: "held", loadKg: 8, reason: "Left elbow pain logged on Jan 14", cleanSessions });
+      planBannerText({
+        kind: "held",
+        loadKg: 8,
+        reason: "Left elbow pain logged on Jan 14",
+        cleanSessions,
+      });
     expect(held(0)).toEqual({
       title: "Staying at 8 kg",
       line: "Left elbow pain logged on Jan 14. Next step once 8 kg is clean again: 0 of 6 sessions so far.",
@@ -101,7 +119,9 @@ describe("planBannerText", () => {
   });
 
   it("words a reached target", () => {
-    expect(planBannerText({ kind: "reached", targetKg: 10 })).toEqual({ title: "Target reached: 10 kg" });
+    expect(planBannerText({ kind: "reached", targetKg: 10 })).toEqual({
+      title: "Target reached: 10 kg",
+    });
   });
 });
 
@@ -130,6 +150,31 @@ describe("the setup sheet's values", () => {
   it("prefills the target two steps up and 4 weeks", () => {
     expect(planDefaults(8, 1)).toEqual({ loadKg: 8, targetKg: 10, stepKg: 1, weeksPerStep: 4 });
     expect(planDefaults(0, 2.5)).toEqual({ loadKg: 0, targetKg: 5, stepKg: 2.5, weeksPerStep: 4 });
+  });
+
+  it("paces an exercise that isn't tendon-heavy at 2 weeks a step", () => {
+    expect(planDefaults(20, 2.5, { tendon: false })).toEqual({
+      loadKg: 20,
+      targetKg: 25,
+      stepKg: 2.5,
+      weeksPerStep: 2,
+    });
+  });
+
+  it("steps added weight on bodyweight by about 2.5% of all you lift, in 1.25 kg plates", () => {
+    // 78 kg + 10 kg on the belt: 2.2 kg, so 2.5 kg
+    expect(planDefaults(10, 1, { tendon: false, bodyweightKg: 78 })).toEqual({
+      loadKg: 10,
+      targetKg: 15,
+      stepKg: 2.5,
+      weeksPerStep: 2,
+    });
+    // Never under the exercise's own step
+    expect(planDefaults(0, 5, { tendon: false, bodyweightKg: 60 }).stepKg).toBe(5);
+    // 2.5% of 120 kg is 3 kg: 2.5 kg in 1.25 kg plates, above the exercise's 2 kg
+    expect(planDefaults(20, 2, { tendon: false, bodyweightKg: 100 }).stepKg).toBe(2.5);
+    // A tendon-heavy one keeps its small step whatever you weigh
+    expect(planDefaults(8, 1, { tendon: true, bodyweightKg: 78 }).stepKg).toBe(1);
   });
 
   it("steps the load by the step, never below 0, pushing the target along", () => {
@@ -163,7 +208,9 @@ describe("the setup sheet's values", () => {
 
 describe("planRuleLine", () => {
   it("names the weeks, the regions and the rough target date", () => {
-    expect(planRuleLine(planDefaults(8, 1), ["elbow", "shoulder", "lower_back"], "2026-12-22")).toBe(
+    expect(
+      planRuleLine(planDefaults(8, 1), ["elbow", "shoulder", "lower_back"], "2026-12-22")
+    ).toBe(
       "A step needs 4 weeks and 6 clean sessions: all reps done, no pain / bad form / failed tags, " +
         "workout RPE ≤ 7, no pain in elbow, shoulder or lower back. Target reached around February 2027."
     );

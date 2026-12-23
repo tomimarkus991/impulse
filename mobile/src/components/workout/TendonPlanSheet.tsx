@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from "react";
 import { View } from "react-native";
 import { editPlan, exercisePlanRegions, startPlan, stopPlan } from "../../db/loadPlans";
+import { loadLatestWeighIn } from "../../db/measurements";
+import { isTendonHeavy } from "../../db/seed/library";
 import type { SelectExercise } from "../../db/types";
 import { ymd } from "../../workout/guardrails/history";
 import {
@@ -84,7 +86,12 @@ export const TendonPlanSheet = ({
           stepKg: plan.stepKg,
           weeksPerStep: plan.weeksPerStep,
         }
-      : planDefaults(startLoadKg, defaultStepKg)
+      : planDefaults(startLoadKg, defaultStepKg, {
+          tendon: isTendonHeavy(exercise.id),
+          // Weight added on bodyweight: the step goes by all that's lifted
+          bodyweightKg:
+            exercise.loadStyle === "bodyweight" ? (loadLatestWeighIn()?.kg ?? null) : null,
+        })
   );
   const [busy, setBusy] = useState(false);
   const regions = useMemo(() => exercisePlanRegions(exercise), [exercise]);
@@ -102,9 +109,7 @@ export const TendonPlanSheet = ({
     }
   };
   const save = () =>
-    run(() =>
-      plan ? editPlan(plan.id, form) : startPlan({ exerciseId: exercise.id, ...form })
-    );
+    run(() => (plan ? editPlan(plan.id, form) : startPlan({ exerciseId: exercise.id, ...form })));
 
   return (
     <Sheet visible onClose={onClose} locked={busy}>
@@ -140,9 +145,7 @@ export const TendonPlanSheet = ({
           canDown={form.weeksPerStep > 1}
           canUp={form.weeksPerStep < MAX_WEEKS}
         />
-        <P className="text-[14px] text-[#a1a1a6]">
-          {planRuleLine(form, regions, ymd(new Date()))}
-        </P>
+        <P className="text-[14px] text-[#a1a1a6]">{planRuleLine(form, regions, ymd(new Date()))}</P>
         <RealButton title={plan ? "Save" : "Start plan"} disabled={busy} onPress={save} />
         {plan && (
           <RealButton

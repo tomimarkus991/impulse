@@ -71,7 +71,9 @@ const isPain = (r: PainRow) => (r.reason == null || r.reason === "pain") && r.sc
 /** A pain spot's label, a muscle whose region is a joint by the joint: "left shoulder", not "left shoulders" */
 const painLabel = (r: PainRow) =>
   spotLabel(
-    (r.kind === "muscle" && regionOf(r) !== r.part ? { ...r, kind: "joint", part: regionOf(r) } : r) as PainSpot
+    (r.kind === "muscle" && regionOf(r) !== r.part
+      ? { ...r, kind: "joint", part: regionOf(r) }
+      : r) as PainSpot
   );
 
 const matches = (r: PainRow, regions: string[]) => isPain(r) && regions.includes(regionOf(r));
@@ -114,12 +116,15 @@ export const planStatus = (
   const countFrom = afterPain && afterPain > plan.loadSince ? afterPain : plan.loadSince;
   const since = differenceInCalendarDays(fromYmd(today), fromYmd(countFrom));
   const weeksDone = Math.max(0, Math.min(plan.weeksPerStep, Math.floor(since / 7)));
-  const cleanSessions = sessions.filter(s => s.date >= countFrom && cleanSession(s, plan.loadKg)).length;
+  const cleanSessions = sessions.filter(
+    s => s.date >= countFrom && cleanSession(s, plan.loadKg)
+  ).length;
   const base = { weeksDone, cleanSessions, countFrom };
   if (plan.loadKg >= plan.targetKg) return { kind: "done", ...base };
   const latest = latestPain(pain, regions, today);
   const recent =
-    lastPain != null && differenceInCalendarDays(fromYmd(today), fromYmd(lastPain)) < plan.weeksPerStep * 7;
+    lastPain != null &&
+    differenceInCalendarDays(fromYmd(today), fromYmd(lastPain)) < plan.weeksPerStep * 7;
   if (latest && recent) {
     const spot = cap(painLabel(latest));
     const reason = latest.ongoing
@@ -169,7 +174,11 @@ export const offerFor = ({
   const last = days.at(-1);
   if (last) {
     const age = differenceInCalendarDays(fromYmd(today), fromYmd(last));
-    const lastDismissal = dismissed.filter(d => d.offer === "pain").map(d => d.date).sort().at(-1);
+    const lastDismissal = dismissed
+      .filter(d => d.offer === "pain")
+      .map(d => d.date)
+      .sort()
+      .at(-1);
     if (age >= PAIN_QUIET_DAYS && age <= OLD_PAIN_DAYS && !(lastDismissal && lastDismissal >= last))
       return { kind: "pain", spot: painLabel(latestPain(pain, regions, today)!) };
   }
@@ -191,7 +200,11 @@ export const kgText = (kg: number) => String(Math.round(kg * 100) / 100);
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** A plan's banner for its status: due and held show one, waiting and done none */
-export const planBanner = (plan: LoadPlan, status: PlanStatus, today: string): PlanBanner | null => {
+export const planBanner = (
+  plan: LoadPlan,
+  status: PlanStatus,
+  today: string
+): PlanBanner | null => {
   if (status.kind === "due")
     return {
       kind: "due",
@@ -260,13 +273,33 @@ export const MIN_STEP_KG = 0.5;
 export const MAX_WEEKS = 12;
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-/** A new plan's prefill: the load, two steps up as the target, 4 weeks a step */
-export const planDefaults = (loadKg: number, stepKg: number): PlanForm => ({
-  loadKg: round2(loadKg),
-  targetKg: round2(loadKg + 2 * stepKg),
-  stepKg,
-  weeksPerStep: 4,
-});
+const PLATE_KG = 1.25;
+/** Of bodyweight plus the added load: what a step adds on a pull-up or dip */
+const BODY_STEP_SHARE = 0.025;
+
+/**
+ * A new plan's prefill: the load, two steps up as the target. A tendon-heavy exercise climbs
+ * 4 weeks a step by the exercise's step (1 kg on a straight-arm raise is a lot). Any other climbs
+ * 2 weeks a step, and weight added on bodyweight (`bodyweightKg` given) steps by about 2.5% of all
+ * that's lifted, in 1.25 kg plates: 1 kg on a 78 kg pull-up is barely 1%.
+ */
+export const planDefaults = (
+  loadKg: number,
+  stepKg: number,
+  { tendon = true, bodyweightKg = null }: { tendon?: boolean; bodyweightKg?: number | null } = {}
+): PlanForm => {
+  const bodyStep =
+    !tendon && bodyweightKg != null
+      ? Math.round(((bodyweightKg + loadKg) * BODY_STEP_SHARE) / PLATE_KG) * PLATE_KG
+      : 0;
+  const step = round2(Math.max(stepKg, bodyStep));
+  return {
+    loadKg: round2(loadKg),
+    targetKg: round2(loadKg + 2 * step),
+    stepKg: step,
+    weeksPerStep: tendon ? 4 : 2,
+  };
+};
 
 /** One −/+ press on a sheet row; the target always stays at least a step above the load */
 export const nudgePlan = (f: PlanForm, field: keyof PlanForm, dir: 1 | -1): PlanForm => {
@@ -328,7 +361,11 @@ export const planBlockText = (plan: LoadPlan, status: PlanStatus, today: string)
 });
 
 /** The finish page's "Next time" line for a plan's exercise: its look, the change and why */
-export type PlanNextTime = { tone: "waiting" | "due" | "held" | "done"; change: string; reason: string };
+export type PlanNextTime = {
+  tone: "waiting" | "due" | "held" | "done";
+  change: string;
+  reason: string;
+};
 
 /**
  * A plan's "Next time" line after a workout (`workoutId`), its status counting that workout. The
@@ -409,10 +446,8 @@ export const planHistory = (events: PlanEventRow[]) =>
   });
 
 /** An exercise a plan can be set up on: an external load, or any set in its history with kg */
-export const canPlanLoad = (
-  loadStyle: string,
-  sets: { segments: { loadKg: number | null }[] }[]
-) => loadStyle === "external" || sets.some(s => s.segments.some(g => (g.loadKg ?? 0) > 0));
+export const canPlanLoad = (loadStyle: string, sets: { segments: { loadKg: number | null }[] }[]) =>
+  loadStyle === "external" || sets.some(s => s.segments.some(g => (g.loadKg ?? 0) > 0));
 
 /** The heaviest kg of the last workout in a list of work sets (oldest first); 0 when none */
 export const lastWorkoutKg = (
