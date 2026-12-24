@@ -1099,6 +1099,18 @@ export const swapSessionExercise = (id: string, swap: Swap) => {
   markDataChanged();
 };
 
+/**
+ * "Another" on a sore spot's drill: the card becomes another drill with its own timed target
+ * (seconds); only for a drill with nothing logged yet.
+ */
+export const replaceSessionDrill = (id: string, exerciseId: string, targetSec: number) => {
+  db.update(workoutExercisesTable)
+    .set({ exerciseId, targetMin: targetSec, targetMax: targetSec, timed: true })
+    .where(eq(workoutExercisesTable.id, id))
+    .run();
+  markDataChanged();
+};
+
 export const updateSessionExerciseNote = async (id: string, note: string) => {
   await db
     .update(workoutExercisesTable)

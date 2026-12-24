@@ -74,6 +74,15 @@ import { ReadyWarmupSheet } from "../../src/components/warmups/ReadyWarmupSheet"
 import { SpotWarmupCard, useSpotWarmupHidden } from "../../src/components/warmups/SpotWarmupCard";
 import { useBodyRows } from "../../src/hooks/useBodyRows";
 import { soreAgo, soreSpots, spotWarmupFor } from "../../src/workout/spotWarmups";
+import {
+  type DrillCandidate,
+  drillPool,
+  nextDrill,
+  poolOf,
+  type SpotPool,
+} from "../../src/workout/drillSwap";
+import type { DrillSwap } from "../../src/components/workout/DrillSwapLine";
+import { parseAreas } from "../../src/db/exercises";
 import { skipSpotWarmup } from "../../src/db/spotLock";
 import { spotLocks, type SpotLock } from "../../src/workout/guardrails/spotLock";
 import {
@@ -201,6 +210,7 @@ import {
   restoreSessionPlannedRows,
   resumeWorkout,
   setBumpUndone,
+  replaceSessionDrill,
 } from "../../src/db/workoutSession";
 import { useEvent } from "../../src/hooks/EventContext";
 import { formatSet } from "../../src/workout/formatSet";
@@ -1873,6 +1883,99 @@ const Loaded = ({
           hidden: key => spotHidden.isHidden(key) || requiredSpots.has(key),
         }).slice(0, 2)
       : [];
+  // "Another" on a sore spot's drill (any spot sore lately, whatever the cards above hide). Drills
+  // skipped here are kept for this workout; a card whose own drill is skipped has none left
+  const drillSkipKey = `drillSkipped:workout:${workout.id}`;
+  const [drillSkips, setDrillSkipsState] = useState<Record<string, string[]>>(() => {
+    try {
+      return JSON.parse(Storage.getItemSync(drillSkipKey) ?? "{}");
+    } catch {
+      return {};
+    }
+  });
+  const setDrillSkips = (next: Record<string, string[]>) => {
+    setDrillSkipsState(next);
+    try {
+      Storage.setItemSync(drillSkipKey, JSON.stringify(next));
+    } catch {}
+  };
+  const drillLibrary = useMemo(
+    () =>
+      exercises.map((e): DrillCandidate => ({
+        id: e.id,
+        name: e.name,
+        kind: e.kind,
+        pattern: e.pattern,
+        archived: e.archived,
+        primary: exerciseInfo(e).muscles.primary,
+        areas: parseAreas(e),
+        equipment: exerciseInfo(e).equipment,
+      })),
+    [exercises]
+  );
+  const drillPools: SpotPool[] =
+    editable && workout.status !== "finished" && body
+      ? soreSpots(body.rows, body.now, { library: exerciseById }).map(s => ({
+          spot: s.warmup,
+          drills: drillPool(s.warmup, drillLibrary),
+        }))
+      : [];
+  const drillSwapByWe = new Map<string, DrillSwap>();
+  const haveIds = detail.exercises.map(we => we.exerciseId);
+  for (const we of detail.exercises) {
+    if (we.section !== "warmup" || we.status === "skipped" || we.sets.length) continue;
+    const pool = poolOf(we.exerciseId, drillPools);
+    if (!pool) continue;
+    const key = pool.spot.key;
+    const skipped = drillSkips[key] ?? [];
+    const swapTo = (d: WarmupDrill, skips: string[]) =>
+      guard(() => {
+        const e = exerciseById.get(d.exerciseId);
+        replaceSessionDrill(
+          we.id,
+          d.exerciseId,
+          drillSeconds(d.target, e?.kind ?? "reps", e?.perSide)
+        );
+        setDrillSkips({ ...drillSkips, [key]: skips });
+        reload();
+      });
+    if (skipped.includes(we.exerciseId)) {
+      drillSwapByWe.set(we.id, {
+        kind: "empty",
+        label: pool.spot.label,
+        skipped: skipped
+          .filter(id => !haveIds.includes(id))
+          .map(id => ({ id, name: exerciseById.get(id)?.name ?? "Drill" })),
+        onDrop: () =>
+          guard(() => {
+            menuSnapshot.current = snapshotSession(workout.id);
+            removeSessionExercise(we.id);
+            reload();
+            offerUndo(`Dropped ${we.exercise.name}`, we.exercise.name);
+          }),
+        onUse: id => {
+          const d = pool.drills.find(x => x.exerciseId === id);
+          if (d)
+            swapTo(
+              d,
+              skipped.filter(x => x !== id)
+            );
+        },
+      });
+    } else {
+      drillSwapByWe.set(we.id, {
+        kind: "another",
+        label: pool.spot.label,
+        skipped: skipped.length,
+        onAnother: () => {
+          const skips = [...skipped, we.exerciseId];
+          const next = nextDrill(pool.drills, haveIds, skips);
+          if (next) swapTo(next, skips);
+          else setDrillSkips({ ...drillSkips, [key]: skips });
+        },
+      });
+    }
+  }
   // What today's Warm-up has, and what the work loads: an empty Warm-up gets the ready warm-up
   // card, one that misses a joint a small line with drills for it, a covering one nothing
   const live = detail.exercises.filter(we => we.status !== "skipped");
@@ -2658,6 +2761,7 @@ const Loaded = ({
                     activityClock={activityClock}
                     exerciseGroup={groupByCard.get(id)}
                     progressIds={progressIds}
+                    drillSwapByExercise={drillSwapByWe}
                     onCelebrated={() =>
                       setCelebrating(c => {
                         const next = new Set(c);

@@ -99,6 +99,7 @@ import { Lip } from "../ui/Lip";
 import { cardLift, RealButton } from "../ui/RealButton";
 import { ActivityPanel, ACTIVITY_GREEN, GoingLabel } from "./ActivityPanel";
 import { BandChip } from "./BandChip";
+import { type DrillSwap, DrillSwapLine } from "./DrillSwapLine";
 import { isActivity, type ActivityClock } from "../../workout/activityClock";
 import { Confetti } from "./Confetti";
 
@@ -1111,8 +1112,11 @@ const MemberHeader = ({
   progress = false,
   strip,
   lastSettings = null,
+  drill,
 }: {
   we: SessionExercise;
+  /** A sore spot's drill: "Another", or the card with no drills left */
+  drill?: DrillSwap;
   /** The settings strip (spec 26): the exercise's settings and the values it shows */
   strip?: { settings: ExerciseSetting[]; values: SetSettings };
   /** "last time notch 7", after the target line */
@@ -1227,6 +1231,7 @@ const MemberHeader = ({
       )}
     </View>
     {planChip && editable && <StopShortHint />}
+    {drill && editable && <DrillSwapLine swap={drill} />}
     {going && <GoingLabel paused={going === "paused"} />}
     {/* Sets, target and rest only: each set row shows its own kg and bands. A goal range leads in blue */}
     {!activity && (
@@ -1508,6 +1513,7 @@ export const ExerciseCard = ({
   activityClock = null,
   exerciseGroup,
   progressIds,
+  drillSwapByExercise,
 }: {
   members: SessionExercise[];
   state: CardState;
@@ -1557,6 +1563,8 @@ export const ExerciseCard = ({
   exerciseGroup?: CardGroup;
   /** Exercise ids with an earlier logged session: their headers get the chart button */
   progressIds?: ReadonlySet<string>;
+  /** Per workout_exercise id, a sore spot's drill with nothing logged: "Another" or none left */
+  drillSwapByExercise?: Map<string, DrillSwap>;
 }) => {
   /** The rows − Set (or round −, one per lane) is sliding out, as "memberId:rowIndex" */
   const [leaving, setLeaving] = useState<string[]>([]);
@@ -1698,6 +1706,7 @@ export const ExerciseCard = ({
       progress={!!progressIds?.has(we.exerciseId)}
       strip={settingsByExercise.get(we.id)}
       lastSettings={lastSettingsOf(we)}
+      drill={drillSwapByExercise?.get(we.id)}
     />
   );
   const warmup = (we: SessionExercise) => {
