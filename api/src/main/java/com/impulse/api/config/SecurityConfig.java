@@ -2,6 +2,7 @@ package com.impulse.api.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.Customizer;
@@ -25,6 +26,8 @@ public class SecurityConfig {
                         .requestMatchers("/auth/google").permitAll() // The login endpoint is public so users can actually log in
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll() // OpenAPI and Swagger UI
                         .requestMatchers("/actuator/health", "/error").permitAll()
+                        // Anyone with a share code can read the shared workout, signed in or not
+                        .requestMatchers(HttpMethod.GET, "/shares/*", "/s/*").permitAll()
                         .anyRequest().authenticated() // Everything else requires authentication
                 )
                 .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(jsonUnauthorized()))
