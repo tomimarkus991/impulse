@@ -34,6 +34,7 @@ import { Field, toNumber } from "../ui/Field";
 import { RestPicker } from "../ui/RestPicker";
 import { useStepNudge } from "../ui/RollingNumber";
 import { StepButton } from "../ui/StepButton";
+import { LivingFace } from "../ui/LivingFace";
 
 type Changes = Partial<
   Pick<
@@ -296,8 +297,9 @@ export const MaxChip = ({ on, onPress }: { on: boolean; onPress: () => void }) =
     accessibilityLabel="As many as you can"
     hitSlop={6}
     onPress={onPress}
-    className={`rounded-[8px] px-1.5 py-1 ${on ? "bg-[#0A84FF]" : "bg-[#3a3a39]"}`}
+    className={`rounded-[8px] px-1.5 py-1 overflow-hidden ${on ? "bg-[#0A84FF]" : "bg-[#3a3a39]"}`}
   >
+    {on && <LivingFace radius={8} scale={0.4} />}
     <P className={`text-[11px] ${on ? "text-white" : "text-[#a1a1a6]"}`} fontFamily="Rubik-Bold">
       MAX
     </P>

@@ -69,6 +69,7 @@ import { useNextTime } from "../../hooks/useNextTime";
 import type { PlanNextTime } from "../../workout/loadPlan";
 import type { NextTimeLine } from "../../workout/nextTime";
 import { PopoverMenu } from "../ui/PopoverMenu";
+import { LivingFace } from "../ui/LivingFace";
 
 const GREEN = "#30D158";
 const RED = "#FF6961";
@@ -544,8 +545,9 @@ export const FinishPage = ({
                 accessibilityLabel={`Use${change} in ${title}`}
                 onPress={() => takeNext(line)}
                 hitSlop={6}
-                className="rounded-[8px] px-2.5 py-1 bg-[#0A84FF] active:opacity-70"
+                className="rounded-[8px] px-2.5 py-1 bg-[#0A84FF] overflow-hidden active:opacity-70"
               >
+                <LivingFace radius={8} scale={0.5} />
                 <P className="text-[13px] text-white" fontFamily="Rubik-SemiBold">
                   Use
                 </P>

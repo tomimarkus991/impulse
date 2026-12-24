@@ -58,6 +58,7 @@ import { EquipmentIcon } from "./EquipmentIcon";
 import { EQUIPMENT_LABEL, LEVEL_LABEL } from "./ExerciseFilterPanel";
 import { Picture } from "./ExercisePicture";
 import { SettingSheet } from "./SettingSheet";
+import { LivingFace } from "../ui/LivingFace";
 
 const KIND_HELP: Record<ExerciseKind, string> = {
   reps: "You count repetitions each set, like pull-ups.",
@@ -255,9 +256,10 @@ const EquipmentChoice = ({
     accessibilityState={{ checked: selected }}
     accessibilityLabel={EQUIPMENT_LABEL[equipment]}
     onPress={onPress}
-    className="items-center gap-1 rounded-xl py-2"
+    className="items-center gap-1 rounded-xl py-2 overflow-hidden"
     style={{ width: "23.5%", backgroundColor: selected ? "#0A84FF" : "#3a3a39" }}
   >
+    {selected && <LivingFace radius={12} scale={0.8} />}
     <EquipmentIcon equipment={equipment} size={24} color={selected ? "#fff" : "#E5E5E7"} />
     <P
       className="text-[11px]"

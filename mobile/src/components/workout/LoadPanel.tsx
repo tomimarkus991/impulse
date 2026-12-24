@@ -12,6 +12,7 @@ import { P } from "../P";
 import { toNumber } from "../ui/Field";
 import { useStepNudge } from "../ui/RollingNumber";
 import { StepButton } from "../ui/StepButton";
+import { LivingFace } from "../ui/LivingFace";
 
 // Tapping a band chip turns it on or off: a band is used or it isn't (no doubled wraps)
 export const toggleBand = (bands: BandUse[], id: string): BandUse[] =>
@@ -104,9 +105,10 @@ export const BandChip = ({ band: b, on }: { band: SelectEquipment; on: boolean }
   return (
     // Two rows: the brand and name, then the band's kg
     <View
-      className="flex-row items-center gap-2 pl-2.5 pr-3 py-1.5 min-h-9 rounded-[12px]"
+      className="flex-row items-center gap-2 pl-2.5 pr-3 py-1.5 min-h-9 rounded-[12px] overflow-hidden"
       style={{ backgroundColor: on ? "#0A84FF" : "#3a3a39" }}
     >
+      {on && <LivingFace radius={12} scale={0.7} />}
       <BandPicture image={b.image} color={b.color} size={20} />
       <View>
         <View className="flex-row items-center gap-1">

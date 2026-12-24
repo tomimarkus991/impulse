@@ -96,6 +96,7 @@ import { StepStrip, type StepStripData } from "./StepStrip";
 import { TendonPlanBanner } from "./TendonPlanBanner";
 import type { PlanBanner } from "../../workout/loadPlan";
 import { Lip } from "../ui/Lip";
+import { LivingFace } from "../ui/LivingFace";
 import { cardLift, RealButton } from "../ui/RealButton";
 import { ActivityPanel, ACTIVITY_GREEN, GoingLabel } from "./ActivityPanel";
 import { BandChip } from "./BandChip";
@@ -1473,8 +1474,9 @@ const TargetBox = ({
       <Pressable
         accessibilityRole="button"
         onPress={() => h.onUseTarget(we)}
-        className="items-center justify-center flex-1 h-9 rounded-[10px] bg-primary active:opacity-70"
+        className="items-center justify-center flex-1 h-9 rounded-[10px] bg-primary overflow-hidden active:opacity-70"
       >
+        <LivingFace radius={10} scale={0.7} />
         <P className="text-sm text-white" fontFamily="Rubik-Medium">
           {line.use}
         </P>

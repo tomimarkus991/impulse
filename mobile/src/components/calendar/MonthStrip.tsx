@@ -5,6 +5,7 @@ import Animated, { Easing, FadeInUp, FadeOut } from "react-native-reanimated";
 import { monthsWithEvents } from "../../db/events";
 import { monthChips } from "../../utils/week";
 import { P } from "../P";
+import { LivingFace } from "../ui/LivingFace";
 
 const MONTH_W = 64;
 const YEAR_W = 60;
@@ -115,8 +116,10 @@ const MonthChip = ({
           alignItems: "center",
           justifyContent: "center",
           backgroundColor: selected ? "#0A84FF" : pressed ? "#3a3a39" : "#2c2c2b",
+          overflow: "hidden",
         }}
       >
+        {selected && <LivingFace radius={12} scale={0.7} />}
         <P
           className="text-[16px]"
           fontFamily="Rubik-SemiBold"

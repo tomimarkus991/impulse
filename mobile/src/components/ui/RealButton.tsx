@@ -4,6 +4,7 @@ import { Pressable, View } from "react-native";
 import { P } from "../P";
 import { Lip } from "./Lip";
 import { LIVING, LivingFace } from "./LivingFace";
+import { shiftHue } from "../../utils/color";
 import { textColorOn } from "../../utils/presets";
 
 /**
@@ -53,10 +54,10 @@ const VARIANTS: Record<
     glowRadius: 0,
   },
   success: {
-    bg: "#14532d",
+    bg: "#166534",
     lip: "#0b2e19",
     text: "#FFFFFF",
-    glow: "#14532d",
+    glow: "#166534",
     glowOpacity: 0.55,
     glowRadius: 10,
   },
@@ -75,6 +76,16 @@ const SIZES: Record<
 };
 
 const DISABLED = { bg: "#3a3a39", lip: "#1f1f1e", text: "#8e8e93" };
+
+type Face = React.ComponentProps<typeof LivingFace>;
+/** Each kind's living face: a two-colour gradient with circles, quieter on grey */
+const FACES: Partial<Record<RealButtonVariant, Omit<Face, "radius">>> = {
+  primary: {},
+  neutral: { colors: ["#3a3a39", "#33333d"], circles: 0.45 },
+  danger: { colors: ["#3a2321", "#3d1d2c"], circles: 0.9, tint: "255,105,97" },
+  success: { colors: ["#166534", "#0f5c4d"] },
+};
+const DISABLED_FACE: Omit<Face, "radius"> = { colors: ["#3a3a39", "#343438"], circles: 0.3 };
 
 export const RealButton = ({
   title,
@@ -124,7 +135,12 @@ export const RealButton = ({
   const iconOnly = !!icon && title == null && children == null;
   const outline = variant === "outline";
   const colors = disabled ? DISABLED : v;
-  const living = variant === "primary" && !color && !disabled;
+  // A routine colour runs into its neighbour on the colour wheel
+  const face = disabled
+    ? DISABLED_FACE
+    : color
+      ? { colors: [color, shiftHue(color, 18)] as const }
+      : FACES[variant];
   return (
     // NativeWind turns `className` + a style callback into a style array, and Pressable only calls
     // a callback, not one inside an array: the colour and lip were dropped. So the look lives on
@@ -168,7 +184,7 @@ export const RealButton = ({
               paddingHorizontal: iconOnly ? 0 : s.px,
               alignItems: "center",
               justifyContent: "center",
-              ...(living && { overflow: "hidden" }),
+              ...(face && { overflow: "hidden" }),
               // The outline has no fill to stack on, so its thicker bottom rim stays its lip
               ...(outline && {
                 borderWidth: 2,
@@ -178,7 +194,7 @@ export const RealButton = ({
               }),
             }}
           >
-            {living && <LivingFace radius={s.radius} />}
+            {face && <LivingFace radius={s.radius} {...face} />}
             {children ?? (
               <View className="flex-row items-center gap-2">
                 {icon && (

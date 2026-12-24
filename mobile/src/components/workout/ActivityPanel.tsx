@@ -17,6 +17,7 @@ import type { SetDraft } from "../../workout/types";
 import { P } from "../P";
 import { Icon } from "../ui/Icon";
 import { RealButton } from "../ui/RealButton";
+import { LivingFace } from "../ui/LivingFace";
 
 export const ACTIVITY_GREEN = "#30D158";
 const END_PINK = "#FF375F";
@@ -229,10 +230,11 @@ const StartChip = ({
     accessibilityLabel={a11y ?? label}
     accessibilityState={{ selected: on }}
     onPress={onPress}
-    className={`flex-1 h-10 rounded-[10px] items-center justify-center active:opacity-70 ${
+    className={`flex-1 h-10 rounded-[10px] items-center justify-center overflow-hidden active:opacity-70 ${
       on ? "bg-[#0A84FF]" : "bg-[#2c2c2b]"
     }`}
   >
+    {on && <LivingFace radius={10} scale={0.7} />}
     <P className="text-[13px] text-white" fontFamily="Rubik-SemiBold" numberOfLines={1}>
       {label}
     </P>

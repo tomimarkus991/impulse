@@ -7,6 +7,7 @@ import { isAfternoon, weightTrend } from "../../measure/rules";
 import { WeighInSheet } from "../measure/WeighInSheet";
 import { P } from "../P";
 import { Icon } from "../ui/Icon";
+import { LivingFace } from "../ui/LivingFace";
 
 const SquareButton = ({
   label,
@@ -24,9 +25,10 @@ const SquareButton = ({
     accessibilityLabel={label}
     onPress={onPress}
     hitSlop={4}
-    className="size-10 items-center justify-center rounded-xl active:opacity-60"
+    className="size-10 items-center justify-center rounded-xl overflow-hidden active:opacity-60"
     style={{ backgroundColor: blue ? "#0A84FF" : "#3a3a39" }}
   >
+    {blue && <LivingFace radius={12} scale={0.6} />}
     {children}
   </Pressable>
 );
