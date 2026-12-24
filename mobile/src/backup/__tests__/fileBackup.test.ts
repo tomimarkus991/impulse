@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 
-type Call = { op: "delete" | "insert"; table: unknown; rows?: unknown[] };
+type Call = { op: "delete" | "insert" | "update"; table: unknown; rows?: unknown[] };
 const calls: Call[] = [];
+/** The exercise rows the mocked phone database returns to a select */
+const phoneRows: unknown[] = [];
 
 const record = (op: Call["op"], table: unknown) => ({
   run: () => calls.push({ op, table }),
@@ -15,6 +17,12 @@ jest.mock("../../../app/_layout", () => {
   const tx = {
     delete: (table: unknown) => record("delete", table),
     insert: (table: unknown) => record("insert", table),
+    update: (table: unknown) => ({
+      set: (row: unknown) => ({
+        where: () => ({ run: () => calls.push({ op: "update", table, rows: [row] }) }),
+      }),
+    }),
+    select: () => ({ from: () => ({ all: () => phoneRows }) }),
   };
   return { db: { ...tx, transaction: (fn: (t: typeof tx) => void) => fn(tx) } };
 });
@@ -30,6 +38,7 @@ jest.mock("../../db/bodyLog", () => ({ notifyBodyLogChange: jest.fn() }));
 
 import * as Notifications from "expo-notifications";
 import { notifyBodyLogChange } from "../../db/bodyLog";
+import { markDataChanged } from "../../sync/upload";
 import {
   bodyLogTable,
   eventsTable,
@@ -59,6 +68,7 @@ const insertedRows = () => exerciseInserts().flatMap(c => c.rows ?? []);
 
 beforeEach(() => {
   calls.length = 0;
+  phoneRows.length = 0;
   Storage.clearSync();
   jest.mocked(Notifications.cancelScheduledNotificationAsync).mockClear();
 });
@@ -96,6 +106,28 @@ describe("seedExercises", () => {
     expect(row).not.toHaveProperty("muscles");
     expect(row).not.toHaveProperty("instructions");
     expect(typeof row.areas).toBe("string");
+  });
+
+  it("brings a renamed library exercise up to date on the phone", async () => {
+    const e = seed[0];
+    phoneRows.push({
+      id: e.id,
+      name: "Old name",
+      kind: e.kind,
+      perSide: e.perSide,
+      loadStyle: e.loadStyle,
+      pattern: e.pattern,
+      areas: JSON.stringify(e.areas),
+    });
+    // Every library exercise already received, so only the update can signal a change
+    Storage.setItemSync("exercises.seededIds", JSON.stringify(seed.map(x => x.id)));
+    jest.mocked(markDataChanged).mockClear();
+    await seedExercises();
+    const updates = calls.filter(c => c.op === "update" && c.table === exercisesTable);
+
+    expect(updates).toHaveLength(1);
+    expect(updates[0].rows?.[0]).toMatchObject({ name: e.name });
+    expect(markDataChanged).toHaveBeenCalled();
   });
 });
 

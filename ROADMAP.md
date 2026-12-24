@@ -32,9 +32,7 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 
 | # | Item | What | Depends on |
 |---|---|---|---|
-| 34 | Library updates reach existing phones | Renames and field fixes in the library (name, kind, per side, load style, pattern, areas) overwrite the phone's copy on app update | |
 | 33 | Reps in reserve per set | After each set, a quick "how many more could you have done? 0 / 1 / 2 / 3+" instead of judging the whole workout 1–10 at the end | 30 |
-| 32 | Notification settings | Choose when each notification comes, starting with the lighter-workout offer (default to 19:00) and the morning weigh-in reminder (08:00) | |
 | 30 | Tendon-paced load plan | Slow monthly load steps for tendon-heavy helpers, with a safety check before each step | 3, 4, 16, 22 |
 | 31 | Mobility routines | Ready-made mobility sessions played on their own in the guided timer (15), like the Bend app | 15 |
 | 29 | Suggested next week and goal progress | The calendar drafts next week from last week and your goals; goal progress lines | 9, 21, 22, 28 |
@@ -66,6 +64,8 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 | 25 | Create exercise in steps | [spec](docs/superpowers/specs/2026-12-21-create-exercise-steps-design.md) |
 | 27 | Snow sports: standing warm-ups and sports | [spec](docs/superpowers/specs/2026-12-21-snow-sports-and-sports-design.md) |
 | 14 | Fill in exercise text (all 1254 library exercises checked) | [guide](docs/superpowers/specs/2026-12-08-exercise-text-guide.md), [workflow](docs/superpowers/specs/2026-12-09-library-fill-workflow.md), [open notes](docs/superpowers/specs/2026-12-24-library-fill-notes.md) |
+| 34 | Library updates reach existing phones (renames and field fixes overwrite the phone's copy on each app start) | no spec |
+| 32 | Notification settings: the weigh-in has its own switch and time (08:00), the light version offer is Auto (usual start + 2 h, else 19:00) or a fixed time | no spec |
 
 ## Cross-cutting decisions
 

@@ -1,8 +1,10 @@
+import { eq } from "drizzle-orm";
 import { Storage } from "expo-sqlite/kv-store";
 import { db } from "../../../app/_layout";
 import { markDataChanged } from "../../sync/upload";
 import { exercisesTable } from "../schema";
 import seed from "./exercises.json";
+import { planLibraryUpdates } from "./libraryUpdates";
 
 /** Set by app versions that seeded the whole library once, before ids were tracked. */
 const LEGACY_SEEDED_KEY = "exercises.seeded";
@@ -45,6 +47,9 @@ const readIds = (): string[] | null => {
  * Adds library exercises this phone hasn't received yet: all of them on a fresh install, and
  * the new ones after an app update grows the library. New library exercises must get a new
  * id and the next `batch` number; ids are never reused.
+ * Then overwrites the phone's copy of library exercises whose name, kind, per side, load style,
+ * pattern or areas changed in the library. Users can't edit library exercises, so these
+ * columns always follow the library (dev-build edits to them are lost on the next start).
  */
 export const seedExercises = async ({ force = false } = {}) => {
   const { insert, received } = planSeed(
@@ -71,7 +76,31 @@ export const seedExercises = async ({ force = false } = {}) => {
       .values(rows.slice(i, i + INSERT_CHUNK))
       .onConflictDoNothing();
   }
-  // Existing installs get the new exercises on the server with the next upload
-  if (rows.length) markDataChanged();
   Storage.setItemSync(SEEDED_IDS_KEY, JSON.stringify(received));
+
+  const updates = planLibraryUpdates(
+    seed,
+    db
+      .select({
+        id: exercisesTable.id,
+        name: exercisesTable.name,
+        kind: exercisesTable.kind,
+        perSide: exercisesTable.perSide,
+        loadStyle: exercisesTable.loadStyle,
+        pattern: exercisesTable.pattern,
+        areas: exercisesTable.areas,
+      })
+      .from(exercisesTable)
+      .all()
+  );
+  if (updates.length) {
+    db.transaction(tx => {
+      for (const { id, ...columns } of updates) {
+        tx.update(exercisesTable).set(columns).where(eq(exercisesTable.id, id)).run();
+      }
+    });
+  }
+
+  // Existing installs get the new and changed exercises on the server with the next upload
+  if (rows.length || updates.length) markDataChanged();
 };
