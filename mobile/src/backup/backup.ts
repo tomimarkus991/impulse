@@ -202,7 +202,7 @@ const parseEquipment = (value: unknown, i: number): SelectEquipment => {
   };
 };
 
-const parseExercise = (value: unknown, i: number): SelectExercise => {
+export const parseExercise = (value: unknown, i: number): SelectExercise => {
   const r = requireFields("Exercise", value, i, {
     id: "string",
     name: "string",

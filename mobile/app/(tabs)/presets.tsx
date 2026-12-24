@@ -4,6 +4,8 @@ import React, { useCallback, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { NewPresetForm } from "../../src/components/calendar/addSheet/AllPresetsView";
+import { AddFromCodeSheet } from "../../src/components/presets/AddFromCodeSheet";
+import { Icon } from "../../src/components/ui/Icon";
 import { P } from "../../src/components/P";
 import { ExerciseLibrary } from "../../src/components/training/ExerciseLibrary";
 import { GroupsPart } from "../../src/components/training/GroupsPart";
@@ -166,6 +168,7 @@ export default function PresetsScreen() {
   const days = weekDays(new Date());
   const todayIndex = days.findIndex(d => isToday(d));
   const [isCreating, setIsCreating] = useState(false);
+  const [addingFromCode, setAddingFromCode] = useState(false);
 
   const reload = useCallback(async () => {
     const [nextPresets, nextCounts, nextActivity] = await Promise.all([
@@ -261,6 +264,18 @@ export default function PresetsScreen() {
               No presets yet. Tap New to make one.
             </P>
           )}
+
+          {/* For a share link that didn't open the app (Send workouts) */}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setAddingFromCode(true)}
+            className="flex-row items-center h-[60px] gap-3 mb-6 active:opacity-60"
+          >
+            <Icon name="download" size={20} color="#0A84FF" />
+            <P className="text-[17px] text-[#0A84FF]" fontFamily="Rubik-Medium">
+              Add from code
+            </P>
+          </Pressable>
         </ScrollView>
       )}
       {part === "exercises" && (
@@ -274,6 +289,7 @@ export default function PresetsScreen() {
           <GroupsPart names={names} newRef={newGroup} />
         </View>
       )}
+      {addingFromCode && <AddFromCodeSheet onClose={() => setAddingFromCode(false)} />}
     </SafeAreaView>
   );
 }

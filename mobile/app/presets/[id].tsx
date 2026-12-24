@@ -82,6 +82,7 @@ import { formatTarget } from "../../src/workout/formatTarget";
 import { keepTargetHint, loadTargetHints } from "../../src/db/targetHints";
 import { shortTarget, targetHintLine } from "../../src/workout/targetHint";
 import { isRestPreset } from "../../src/utils/presets";
+import { useSendPreset } from "../../src/share/useSendPreset";
 import { lastEntry, loadHistory, startWorkoutNow } from "../../src/db/workoutSession";
 import { applyAddedWeight, applyHarderStep, stepNotYet } from "../../src/db/stepSuggestions";
 import { useGuardrails } from "../../src/hooks/useGuardrails";
@@ -1041,6 +1042,9 @@ export default function TemplateEditorScreen() {
 
   const superset = supersetAction(items, selected);
   const [askArchive, setAskArchive] = useState(false);
+  const sender = useSendPreset(({ title, detail, retry }) =>
+    setToast({ id: toastId.current++, title, detail, action: { label: "Retry", onPress: retry } })
+  );
 
   const archive = async () => {
     if (!preset) return;
@@ -1078,6 +1082,14 @@ export default function TemplateEditorScreen() {
         setSheetOpens(n => n + 1);
         setRestForAll(true);
       },
+    });
+  // Rest is built in: everyone has it already
+  if (preset && !preset.archived && !isRestPreset(preset))
+    menuItems.push({
+      key: "send",
+      label: "Send to someone",
+      icon: "send",
+      onPress: () => sender.send(preset),
     });
   // Rest is built in and can't be archived
   if (preset && !preset.archived && !isRestPreset(preset))
@@ -1762,6 +1774,23 @@ export default function TemplateEditorScreen() {
           onCancel={() => setAskArchive(false)}
         >
           <RealButton variant="danger" icon="archive" title="Archive" onPress={archive} />
+        </AskSheet>
+      )}
+
+      {sender.askSignIn && (
+        <AskSheet
+          title="Sign in to send"
+          body="Sending makes a link on Impulse's server, so it needs your account. The person you send it to doesn't need one."
+          onCancel={sender.closeAskSignIn}
+        >
+          <RealButton
+            title="Go to Account"
+            onPress={() => {
+              sender.closeAskSignIn();
+              router.push("/settings");
+            }}
+          />
+          <RealButton variant="neutral" title="Not now" onPress={sender.closeAskSignIn} />
         </AskSheet>
       )}
 
