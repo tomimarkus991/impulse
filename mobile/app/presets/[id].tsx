@@ -98,6 +98,7 @@ import { loadUsualTimes } from "../../src/db/sectionTimes";
 import { formatDuration } from "../../src/workout/sectionTimes";
 import { useEvent } from "../../src/hooks/EventContext";
 import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
+import { SECTION_COLOR } from "../../src/components/workout/SectionTimesCard";
 import { isWarmupName } from "../../src/workout/warmupRoutine";
 import { drillSeconds, rowKind } from "../../src/workout/timedRows";
 import { Storage } from "expo-sqlite/kv-store";
@@ -1275,11 +1276,24 @@ export default function TemplateEditorScreen() {
               <Animated.View
                 key={`header-${section}`}
                 {...motion}
-                className="flex-row items-end justify-between pt-3"
+                className="flex-row items-center gap-2 pt-3"
               >
-                <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">
+                {/* Section colour: a dot, the label and a hairline to the edge */}
+                <View
+                  className="w-[7px] h-[7px] rounded-full"
+                  style={{ backgroundColor: SECTION_COLOR[section] }}
+                />
+                <P
+                  className="text-[13px] uppercase tracking-wider"
+                  fontFamily="Rubik-SemiBold"
+                  style={{ color: SECTION_COLOR[section] }}
+                >
                   {SECTION_LABEL[section]}
                 </P>
+                <View
+                  className="flex-1 h-px opacity-30"
+                  style={{ backgroundColor: SECTION_COLOR[section] }}
+                />
                 {selectMode && pickable.length > 0 && (
                   <Pressable
                     accessibilityRole="button"
