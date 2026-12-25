@@ -1363,6 +1363,10 @@
       {
         "of": "3fc68072-c2bc-4c5c-9e94-df459df9ea79",
         "step": 3
+      },
+      {
+        "of": "8f53a403-607b-4227-a135-404e5f61e69e",
+        "step": 3
       }
     ],
     "calisthenics": true,
@@ -1471,6 +1475,10 @@
       {
         "of": "32c5efa6-8234-41cf-9949-3e6dade5b9dd",
         "step": 1
+      },
+      {
+        "of": "8f53a403-607b-4227-a135-404e5f61e69e",
+        "step": 6
       }
     ],
     "calisthenics": true,
@@ -1530,6 +1538,10 @@
       {
         "of": "32c5efa6-8234-41cf-9949-3e6dade5b9dd",
         "step": 2
+      },
+      {
+        "of": "8f53a403-607b-4227-a135-404e5f61e69e",
+        "step": 7
       }
     ],
     "calisthenics": true,
@@ -1612,6 +1624,10 @@
       {
         "of": "32c5efa6-8234-41cf-9949-3e6dade5b9dd",
         "step": 3
+      },
+      {
+        "of": "8f53a403-607b-4227-a135-404e5f61e69e",
+        "step": 8
       }
     ],
     "mistakes": [
@@ -1870,6 +1886,10 @@
       {
         "of": "c7bfab71-5c9e-5bb0-9a63-4af0eb8b5d58",
         "step": 2
+      },
+      {
+        "of": "8f53a403-607b-4227-a135-404e5f61e69e",
+        "step": 1
       }
     ],
     "calisthenics": true,
@@ -4120,6 +4140,7 @@
     "name": "Triceps nerve glides",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -4509,6 +4530,7 @@
     "name": "Adductor",
     "kind": "time",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [],
@@ -5140,6 +5162,7 @@
     "name": "Ankle Circles",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -5164,6 +5187,7 @@
     "priority": 2,
     "checked": true,
     "warmup": true,
+    "bothWays": true,
     "mistakes": [
       "Moving the whole leg instead of only the ankle",
       "Making small, quick circles instead of big, slow ones",
@@ -5339,6 +5363,7 @@
     "priority": 2,
     "checked": true,
     "warmup": true,
+    "bothWays": true,
     "mistakes": [
       "Letting the arms sink below shoulder height instead of keeping them level",
       "Shrugging the shoulders up to your ears instead of keeping them down",
@@ -8131,6 +8156,7 @@
     "name": "Brachialis-SMR",
     "kind": "time",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [],
@@ -9540,6 +9566,7 @@
     "name": "Calf Stretch Hands Against Wall",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -9940,6 +9967,7 @@
     "name": "Chair Leg Extended Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -9981,6 +10009,7 @@
     "name": "Chair Lower Back Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -10342,6 +10371,7 @@
     "name": "Chest Stretch on Stability Ball",
     "kind": "time",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -12239,7 +12269,13 @@
       "Your core has to work harder to hold the angled body straight",
       "Scales with height or added equipment"
     ],
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "c7bfab71-5c9e-5bb0-9a63-4af0eb8b5d58",
+        "step": 4
+      }
+    ]
   },
   {
     "id": "4a95a858-5827-52d2-8d6a-485995b3ca25",
@@ -14070,7 +14106,8 @@
       "Moves the shoulder through a big circle with little effort",
       "Easy warm-up for the shoulders and upper back"
     ],
-    "warmup": true
+    "warmup": true,
+    "bothWays": true
   },
   {
     "id": "3c60d1e2-b6df-5ecb-8ea0-ca4b93634ec9",
@@ -14924,6 +14961,7 @@
     "name": "Foot-SMR",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -15487,6 +15525,7 @@
     "name": "Front Leg Raises",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -16796,6 +16835,7 @@
     "batch": 2,
     "priority": 2,
     "checked": true,
+    "bothWays": true,
     "mistakes": [
       "Leaning the whole body to the side instead of keeping the hips level",
       "Making tiny, fast circles instead of big, slow ones",
@@ -17131,6 +17171,7 @@
     "name": "Iliotibial Tract-SMR",
     "kind": "time",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [],
@@ -17727,7 +17768,7 @@
       },
       {
         "of": "b251c0be-5b58-488e-855c-dd8c68fd417c",
-        "step": 1
+        "step": 2
       }
     ],
     "mistakes": [
@@ -17740,7 +17781,8 @@
       "An easier first step toward the full push-up",
       "Builds the chest, triceps and shoulders",
       "Easy to make harder by lowering the surface"
-    ]
+    ],
+    "calisthenics": true
   },
   {
     "id": "8c2a0ef3-abff-5ba6-a90a-852ce2a10afb",
@@ -18194,6 +18236,7 @@
     "name": "Isometric Neck Exercise - Sides",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -19606,6 +19649,7 @@
     "batch": 2,
     "priority": 2,
     "checked": true,
+    "bothWays": true,
     "mistakes": [
       "Pressing hard on the knees with your hands instead of resting them lightly",
       "Lifting the heels instead of keeping the feet flat",
@@ -20328,6 +20372,7 @@
     "name": "Latissimus Dorsi-SMR",
     "kind": "time",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -21763,6 +21808,7 @@
     "name": "Lying Crossover",
     "kind": "time",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [],
@@ -21931,6 +21977,7 @@
     "name": "Lying Glute",
     "kind": "time",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [],
@@ -21974,6 +22021,7 @@
     "name": "Lying Hamstring",
     "kind": "time",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -22192,6 +22240,7 @@
     "name": "Lying Prone Quadriceps",
     "kind": "time",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -22712,6 +22761,7 @@
     "name": "Middle Back Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -23484,6 +23534,7 @@
     "name": "On-Your-Back Quad Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -23526,6 +23577,7 @@
     "name": "On Your Side Quad Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -24642,6 +24694,7 @@
     "name": "One Arm Against Wall",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -25685,6 +25738,7 @@
     "name": "Peroneals-SMR",
     "kind": "time",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -27211,6 +27265,7 @@
     "name": "Quad Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -29988,6 +30043,7 @@
     "name": "Seated Overhead Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [],
@@ -30361,6 +30417,7 @@
     "priority": 2,
     "checked": true,
     "warmup": true,
+    "bothWays": true,
     "mistakes": [
       "Making small, quick circles instead of slow, big ones",
       "Moving the arms or bending the elbows instead of letting the shoulders do the work",
@@ -30418,6 +30475,7 @@
     "name": "Shoulder Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -30459,6 +30517,7 @@
     "name": "Side-Lying Floor Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -30685,6 +30744,7 @@
     "name": "Side Leg Raises",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [],
@@ -30731,6 +30791,7 @@
     "name": "Side Lying Groin Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -30774,6 +30835,7 @@
     "name": "Side Neck Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -30912,6 +30974,7 @@
     "name": "Side Wrist Pull",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -31138,7 +31201,8 @@
       "Builds a lot of strength in the chest, shoulders and triceps",
       "Makes the core work hard to keep the body from twisting",
       "A bodyweight press that stays hard without any weights"
-    ]
+    ],
+    "calisthenics": true
   },
   {
     "id": "ae436860-f051-58f1-bfcf-be01010a96aa",
@@ -33576,6 +33640,7 @@
     "name": "Spinal Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -34785,6 +34850,7 @@
     "name": "Standing Gastrocnemius Calf Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -34873,6 +34939,7 @@
     "name": "Standing Hip Circles",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [],
@@ -34901,6 +34968,7 @@
     "priority": 2,
     "checked": true,
     "warmup": true,
+    "bothWays": true,
     "mistakes": [
       "Leaning the upper body instead of standing tall and moving only the leg",
       "Making small, quick circles instead of big, slow ones",
@@ -34918,6 +34986,7 @@
     "name": "Standing Hip Flexors",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -35000,6 +35069,7 @@
     "name": "Standing Lateral Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [],
@@ -35643,6 +35713,7 @@
     "name": "Standing Soleus And Achilles Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -37350,6 +37421,7 @@
     "name": "Tricep Side Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -37518,6 +37590,7 @@
     "name": "Triceps Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -38942,6 +39015,7 @@
     "name": "Lying Leg Windmills",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -39069,6 +39143,7 @@
     "priority": 2,
     "checked": true,
     "warmup": true,
+    "bothWays": true,
     "mistakes": [
       "Moving the whole arm instead of only the wrists",
       "Rushing small circles instead of making big, slow ones",
@@ -39111,6 +39186,7 @@
     "priority": 2,
     "checked": true,
     "loadStepKg": 0.5,
+    "bothWays": true,
     "mistakes": [
       "Letting the arms drop below shoulder height instead of keeping them up",
       "Swinging the body or bending the elbows instead of moving only the wrists",
@@ -39574,6 +39650,10 @@
       {
         "of": "3fc68072-c2bc-4c5c-9e94-df459df9ea79",
         "step": 2
+      },
+      {
+        "of": "8f53a403-607b-4227-a135-404e5f61e69e",
+        "step": 2
       }
     ],
     "calisthenics": true,
@@ -39636,6 +39716,10 @@
       {
         "of": "3fc68072-c2bc-4c5c-9e94-df459df9ea79",
         "step": 4
+      },
+      {
+        "of": "8f53a403-607b-4227-a135-404e5f61e69e",
+        "step": 4
       }
     ],
     "calisthenics": true,
@@ -39688,6 +39772,10 @@
     "progressions": [
       {
         "of": "3fc68072-c2bc-4c5c-9e94-df459df9ea79",
+        "step": 5
+      },
+      {
+        "of": "8f53a403-607b-4227-a135-404e5f61e69e",
         "step": 5
       }
     ],
@@ -41310,7 +41398,13 @@
     "batch": 4,
     "priority": null,
     "checked": true,
-    "calisthenics": true
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "8f53a403-607b-4227-a135-404e5f61e69e",
+        "step": 9
+      }
+    ]
   },
   {
     "id": "8f53a403-607b-4227-a135-404e5f61e69e",
@@ -41337,7 +41431,7 @@
     },
     "gluteParts": [],
     "instructions": [
-      "Learn the Freestanding HSPU first.",
+      "It comes after the Freestanding HSPU on the push-up ladder, so get those solid first.",
       "Kick up into a straight handstand on dip bars or parallettes, hands at shoulder width.",
       "Bend the elbows like a normal handstand push-up and let your legs drop behind you until your elbows are at a right angle.",
       "Keep the body straight and controlled throughout the lowering phase.",
@@ -45339,6 +45433,7 @@
     "name": "Band external rotation",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "horizontal_pull",
     "areas": [
@@ -45401,6 +45496,7 @@
     "name": "Open book",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -45448,6 +45544,7 @@
     "name": "Leg swings (front to back)",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -45496,6 +45593,7 @@
     "name": "Leg swings (side to side)",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -45595,6 +45693,7 @@
     "name": "Cossack squat",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "legs",
     "areas": [
@@ -45817,6 +45916,7 @@
     "name": "3D lunge warmup",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "external",
     "pattern": "legs",
     "areas": [
@@ -45864,6 +45964,7 @@
     "name": "Plantarflexion Stretch with Band",
     "kind": "time",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -45914,6 +46015,7 @@
     "name": "Crossbody Hamstring Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -45958,6 +46060,7 @@
     "name": "Torso rotation stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -46001,6 +46104,7 @@
     "name": "Bretzel stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -46147,6 +46251,7 @@
     "name": "Arm and neck stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -46234,6 +46339,7 @@
     "name": "Sleeper Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -46504,6 +46610,7 @@
     "name": "Banded Ankle Mobility",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -46663,6 +46770,7 @@
     "name": "Pigeon Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -46717,6 +46825,7 @@
     "name": "Standing IT Band Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -46985,7 +47094,8 @@
       "Wakes up the side glute muscles",
       "Helps the hip move freely in every direction"
     ],
-    "warmup": true
+    "warmup": true,
+    "bothWays": true
   },
   {
     "id": "72908460-6e94-4109-8edd-a3841ab864af",
@@ -47034,6 +47144,7 @@
     "name": "Rear-foot-elevated Hip Flexor Stretch",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -47078,6 +47189,7 @@
     "name": "1/2 Kneeling Thoracic Rotation",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -47209,6 +47321,7 @@
     "name": "Couch Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -47298,6 +47411,7 @@
     "name": "Front Split Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -47343,6 +47457,7 @@
     "name": "Squat Sky Reach Stretch",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -47587,6 +47702,7 @@
     "batch": 8,
     "priority": null,
     "checked": true,
+    "bothWays": true,
     "mistakes": [
       "Starting with a heavy kettlebell instead of a light one",
       "Locking the standing knee instead of keeping it slightly bent",
@@ -47647,6 +47763,7 @@
     "name": "Quadratus Lumborum Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -47689,6 +47806,7 @@
     "name": "Standing Leg Lift with External Rotation",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -47836,6 +47954,7 @@
     "name": "Levator scapulae stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -47911,7 +48030,8 @@
       "A gentle warm-up before training",
       "Eases tension after desk work"
     ],
-    "warmup": true
+    "warmup": true,
+    "bothWays": true
   },
   {
     "id": "af675e30-b3fd-4f45-8aeb-203bbfb4bb48",
@@ -48143,6 +48263,7 @@
     "name": "Adductor Dips",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -48413,6 +48534,7 @@
     "name": "Bear Hug",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -48954,6 +49076,7 @@
     "name": "Chair Figure Four",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -48997,6 +49120,7 @@
     "name": "Chair Hamstring Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -49039,6 +49163,7 @@
     "name": "Chair Neck Side Tilts",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -49121,6 +49246,7 @@
     "name": "Chair Overhead Tricep Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -49211,6 +49337,7 @@
     "name": "Chair Shoulder Cross",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -49252,6 +49379,7 @@
     "name": "Chair Spinal Twist",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -49429,6 +49557,7 @@
     "name": "Controlled Butt Kicks",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -49516,6 +49645,7 @@
     "name": "Cow Face Arms",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -49607,6 +49737,7 @@
     "name": "Cross Leg Side Bend",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -50018,6 +50149,7 @@
     "name": "Dynamic Quad Stretch",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -50062,6 +50194,7 @@
     "name": "Dynamic Side Bend",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -50199,6 +50332,7 @@
     "name": "Eagle Arms",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -50517,6 +50651,7 @@
     "name": "Gate Openers",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -50535,7 +50670,8 @@
       "Stand tall with your feet hip-width apart. Hold a wall or put your hands on your hips.",
       "Lift your right knee up in front of you to hip height.",
       "Swing the knee out to the side in a wide circle, like opening a gate, then lower the foot.",
-      "Repeat on the same leg and count each opening. Do all reps on one leg, then switch to the left leg."
+      "Do half the reps opening the gate, then close it: lift the knee out to the side and swing it around to the front.",
+      "Count each opening and closing. Do all reps on one leg, then switch to the left leg."
     ],
     "equipment": "none",
     "level": "beginner",
@@ -50547,14 +50683,16 @@
       "Turning the whole body instead of moving only the leg",
       "Leaning the upper body sideways instead of standing tall",
       "Rushing through small circles instead of making them big and slow",
-      "Locking the standing knee"
+      "Locking the standing knee",
+      "Only opening the gate instead of closing it too"
     ],
     "benefits": [
       "Warms up the hips before running, squats or lunges",
       "Loosens the inner thighs and outer hips",
       "Practises balance on one leg"
     ],
-    "warmup": true
+    "warmup": true,
+    "bothWays": true
   },
   {
     "id": "92417953-490e-44fe-a83f-1d38bb146857",
@@ -50608,6 +50746,7 @@
     "name": "Half Moon",
     "kind": "time",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -50702,6 +50841,7 @@
     "name": "Hamstring Scoops",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -51300,6 +51440,7 @@
     "name": "Knee Hugs",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -51384,7 +51525,14 @@
       "Builds chest, shoulder and arm strength",
       "An easier step toward full push-ups",
       "Teaches good push-up form with less weight on the arms"
-    ]
+    ],
+    "progressions": [
+      {
+        "of": "b251c0be-5b58-488e-855c-dd8c68fd417c",
+        "step": 3
+      }
+    ],
+    "calisthenics": true
   },
   {
     "id": "a9d5e29d-f3a7-4bd1-a8da-d520944327e2",
@@ -51563,6 +51711,7 @@
     "name": "Kneeling Quad Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -51805,7 +51954,8 @@
       "Prepares the wrists for push-ups, planks and handstands",
       "A quick way to loosen stiff wrists"
     ],
-    "warmup": true
+    "warmup": true,
+    "bothWays": true
   },
   {
     "id": "463d3b28-074f-4c27-8159-47570f28106b",
@@ -51937,6 +52087,7 @@
     "name": "Lizard Pose",
     "kind": "time",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -52104,7 +52255,8 @@
       "Gets blood moving in the feet and lower legs",
       "Easy to do in bed or on the floor"
     ],
-    "warmup": true
+    "warmup": true,
+    "bothWays": true
   },
   {
     "id": "8dc4f2ab-9044-4005-b26f-34b055b85460",
@@ -52152,6 +52304,7 @@
     "name": "Lying Double Knee Spinal Twist",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -53404,6 +53557,7 @@
     "name": "Scalene Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -53492,6 +53646,7 @@
     "name": "Scorpion",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -53892,6 +54047,7 @@
     "name": "Side Lunge Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -54071,6 +54227,7 @@
     "name": "Single Leg Deadlift Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -54115,6 +54272,7 @@
     "name": "Single Leg Shin Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -54478,6 +54636,7 @@
     "name": "Straight Arm Wall Stretch",
     "kind": "time",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -54702,6 +54861,7 @@
     "name": "Toe-to-Wall",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -54741,6 +54901,7 @@
     "name": "Tree Pose",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -55321,6 +55482,7 @@
     "name": "Warrior III",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -55457,6 +55619,7 @@
     "name": "Wide Leg Side Bend",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -55535,7 +55698,8 @@
       "Loosens the lower back and sides",
       "Warms up the whole trunk before training"
     ],
-    "warmup": true
+    "warmup": true,
+    "bothWays": true
   },
   {
     "id": "74b80a1c-1949-4ec3-80f9-61a07608215f",
@@ -55750,6 +55914,7 @@
     "name": "Kneeling Wall Arm Circles",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 5,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -55769,6 +55934,7 @@
       "Engage your core and keep your hips and chest facing straight ahead for the whole set.",
       "Reach one arm straight forward at shoulder height. Breathe in as you raise it straight up past your ear.",
       "Breathe out as you carry it on behind you and down, then back to the front, drawing a big circle beside your body.",
+      "Do half the reps this way, then circle the other way: back, up past your ear and forward.",
       "Only the arm moves. Do all reps, then turn around and switch arms."
     ],
     "equipment": "body only",
@@ -55780,14 +55946,16 @@
     "mistakes": [
       "Twisting the chest to follow the arm instead of keeping the body still",
       "Bending the elbow instead of keeping the arm long",
-      "Arching the lower back as the arm goes behind you instead of keeping your core engaged"
+      "Arching the lower back as the arm goes behind you instead of keeping your core engaged",
+      "Circling in one direction only instead of both"
     ],
     "benefits": [
       "Moves the shoulder through its full circle without help from the back",
       "Shows where the shoulder feels stiff",
       "Good warm-up before overhead work"
     ],
-    "warmup": true
+    "warmup": true,
+    "bothWays": true
   },
   {
     "id": "cd22d302-28c8-4bc4-818b-ac99c2105b28",
@@ -55837,6 +56005,7 @@
     "name": "Teacup Rotation",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -56180,6 +56349,7 @@
     "name": "All-Fours Side Bend",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -56529,6 +56699,7 @@
     "name": "Hip Hike",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [],
@@ -56804,7 +56975,8 @@
       "Sit tall on a chair with your feet flat and your shoulders relaxed and pulled down, away from your ears.",
       "Breathe in and slide your chin forward, letting it rise a little so you look slightly up.",
       "Breathe out and draw your chin down and back toward your throat, as if making a double chin.",
-      "Join the two halves into one smooth circle led by the chin. Each circle counts as one rep."
+      "Join the two halves into one smooth circle led by the chin. Each circle counts as one rep.",
+      "Do half the reps this way, then circle the other way: chin back first, then forward and up."
     ],
     "equipment": "none",
     "level": "beginner",
@@ -56815,19 +56987,22 @@
     "mistakes": [
       "Moving the shoulders or chest instead of only the head and neck",
       "Tipping the head far back instead of keeping the circle small",
-      "Rushing instead of matching each half to a breath"
+      "Rushing instead of matching each half to a breath",
+      "Circling in one direction only instead of both"
     ],
     "benefits": [
       "Loosens a stiff neck after screen time",
       "Teaches you to bring the head back over the shoulders"
     ],
-    "warmup": true
+    "warmup": true,
+    "bothWays": true
   },
   {
     "id": "6880539f-e879-46d1-9c00-87271b9d884c",
     "name": "Median nerve glide",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -56872,6 +57047,7 @@
     "name": "Radial nerve glide",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -56916,6 +57092,7 @@
     "name": "Ulnar nerve glide",
     "kind": "reps",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -58263,6 +58440,7 @@
     "name": "Standing Cross-Body Knee Pull",
     "kind": "time",
     "perSide": true,
+    "switchSec": 1,
     "loadStyle": "bodyweight",
     "pattern": "mobility",
     "areas": [
@@ -58785,6 +58963,115 @@
             "name": "Chest"
           }
         ]
+      }
+    ]
+  },
+  {
+    "id": "9fbb4d5a-5e5b-4326-acf2-1f1b2a0e7392",
+    "name": "Wall push-up",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "horizontal_push",
+    "areas": [
+      "shoulder",
+      "elbow",
+      "wrist"
+    ],
+    "muscles": {
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "triceps",
+        "shoulders"
+      ]
+    },
+    "gluteParts": [],
+    "instructions": [
+      "Stand facing a wall, about an arm's length away.",
+      "Put your hands flat on the wall at chest height, a little wider than your shoulders.",
+      "Lean in until your arms are straight and your body is straight from head to heels.",
+      "Bend your elbows and lower your chest toward the wall, elbows angled back about 45 degrees.",
+      "Push the wall away until your arms are straight again."
+    ],
+    "mistakes": [
+      "Standing too close to the wall, which makes it too easy",
+      "Bending at the hips instead of keeping the body straight",
+      "Flaring the elbows straight out to the sides",
+      "Moving only the head toward the wall instead of the chest"
+    ],
+    "benefits": [
+      "The easiest way to start doing push-ups",
+      "Builds chest, shoulder and arm strength with little weight on the arms",
+      "Teaches the push-up line before you move lower"
+    ],
+    "equipment": "body only",
+    "level": "beginner",
+    "source": null,
+    "batch": 12,
+    "priority": null,
+    "checked": true,
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "b251c0be-5b58-488e-855c-dd8c68fd417c",
+        "step": 1
+      }
+    ]
+  },
+  {
+    "id": "189505b4-d2a5-460f-854a-37190aa13315",
+    "name": "Archer push-up",
+    "kind": "reps",
+    "perSide": true,
+    "loadStyle": "bodyweight",
+    "pattern": "horizontal_push",
+    "areas": [
+      "shoulder",
+      "elbow",
+      "wrist"
+    ],
+    "muscles": {
+      "primary": [
+        "chest",
+        "triceps"
+      ],
+      "secondary": [
+        "shoulders",
+        "abs"
+      ]
+    },
+    "gluteParts": [],
+    "instructions": [
+      "Learn the push-up first.",
+      "Start in a push-up position with your hands about twice shoulder width apart, fingers pointing forward or slightly out.",
+      "Bend one arm and shift your chest toward that hand, keeping the other arm straight.",
+      "Lower until your chest is just above the bent arm's hand.",
+      "Push back up to the middle, then repeat to the other side or finish one side first."
+    ],
+    "mistakes": [
+      "Bending the straight arm, which turns it into a wide push-up",
+      "Letting the hips sag or twist toward the working side",
+      "Stopping halfway instead of lowering close to the hand",
+      "Hands too close together, so the straight arm does the work"
+    ],
+    "benefits": [
+      "Puts most of your weight on one arm",
+      "Builds chest, triceps and shoulder strength one side at a time",
+      "The last step before the one-arm push-up"
+    ],
+    "equipment": "body only",
+    "level": "advanced",
+    "source": null,
+    "batch": 12,
+    "priority": null,
+    "checked": true,
+    "calisthenics": true,
+    "progressions": [
+      {
+        "of": "c7bfab71-5c9e-5bb0-9a63-4af0eb8b5d58",
+        "step": 5
       }
     ]
   }

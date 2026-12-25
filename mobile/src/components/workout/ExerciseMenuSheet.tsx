@@ -260,6 +260,7 @@ export const ExerciseMenuSheet = ({
   onAddWarmup,
   onSkip,
   onLoad,
+  nextKg,
   rest,
   onRest,
   goalInRoutine,
@@ -288,6 +289,8 @@ export const ExerciseMenuSheet = ({
   onSkip: (note: string, skip: SkipPain | null) => void;
   /** Sets one kg for the sets not logged yet */
   onLoad: (kg: number | null) => void;
+  /** The next set's kg as it will be logged (menuLoad/nextRowKg): the routine's or last time's */
+  nextKg: number | null;
   /**
    * The rest it uses now (a superset's sits on its last member), and whether the routine has
    * the exercise, to offer saving it there too. Null for warm-ups, which don't rest.
@@ -346,7 +349,7 @@ export const ExerciseMenuSheet = ({
   const current = exercises.find(e => e.id === we.exerciseId);
   // The kg the next set would take: what Change kg starts from
   const currentKg =
-    loadsFor(we.targetLoadKg, we.targetSetLoadsKg, we.sets.length + 1).at(-1) ?? null;
+    nextKg ?? loadsFor(we.targetLoadKg, we.targetSetLoadsKg, we.sets.length + 1).at(-1) ?? null;
   // Work sets logged (confirmed or skipped): they stay put when the step changes
   const doneSets = we.sets.filter(s => !s.warmup).length;
   const ladders = useMemo(
@@ -451,7 +454,11 @@ export const ExerciseMenuSheet = ({
             {we.status !== "skipped" && hasGoalRange && (
               <Tile
                 icon="flag"
-                value={goalValue}
+                value={
+                  goalValue !== "none" && currentKg
+                    ? `${goalValue} · ${addedKg ? "+" : ""}${currentKg} kg`
+                    : goalValue
+                }
                 label="goal"
                 onPress={() => {
                   setRange({ sets: 1, min: we.targetMin, max: we.targetMax });

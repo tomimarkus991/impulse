@@ -32,10 +32,10 @@ describe("library levels", () => {
     }
     expect(bad).toEqual([]);
   });
-  it("makes 78 skill badges from the library", () => {
+  it("makes 83 skill badges from the library", () => {
     const exercises = rows.map(
       r => ({ ...r, archived: false, progressions: null, level: null }) as unknown as SelectExercise
     );
-    expect(buildCatalogue(exercises).filter(b => b.kind === "skill")).toHaveLength(78);
+    expect(buildCatalogue(exercises).filter(b => b.kind === "skill")).toHaveLength(83);
   });
 });

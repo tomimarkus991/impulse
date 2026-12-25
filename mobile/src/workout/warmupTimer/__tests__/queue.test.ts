@@ -67,6 +67,17 @@ describe("warm-up steps", () => {
     expect(stepSeconds(buildSteps([fysio])[0])).toBe(60);
   });
 
+  it("a per-side step's switch is its own: 1 s to swap a foot, 5 s to get up and turn around", () => {
+    expect(buildSteps([{ ...plank, switchSec: 1 }])[0]).toMatchObject({ switchSec: 1 });
+    expect(stepSeconds(buildSteps([{ ...plank, switchSec: 1 }])[0])).toBe(31);
+    expect(stepSeconds(buildSteps([{ ...plank, switchSec: 5 }])[0])).toBe(35);
+    expect(buildSteps([plank])[0]).toMatchObject({ switchSec: 3 });
+    // Only a per-side step has a switch
+    expect(stepSeconds(buildSteps([{ ...fysio, switchSec: 5 }])[0])).toBe(60);
+    // 20 + 60 + (30 + 5 s switch) and two 5 s breaks
+    expect(secondsLeft(buildSteps([fysio, { ...plank, switchSec: 5 }]), 1, 20, 5)).toBe(125);
+  });
+
   it("the Play button's minutes: the whole section with its breaks, at least 1", () => {
     // 3 × 60 + 33 = 213 s and three 5 s breaks = 228 s ≈ 4 min
     expect(playMinutes(buildSteps([fysio, plank]), 5)).toBe(4);

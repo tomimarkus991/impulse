@@ -7,6 +7,7 @@ import {
   serializeSetTags,
   SetTags,
   TAG_COLOR,
+  TAG_ICON,
   FEEL_TAGS,
   hintedStyle,
   isStyleTag,
@@ -23,21 +24,45 @@ import { withScore, type PainEntry } from "../../workout/pain";
 import { P } from "../P";
 import { AskSheet } from "../ui/AskSheet";
 import { Field } from "../ui/Field";
+import { Icon, type IconName } from "../ui/Icon";
 import { Lip } from "../ui/Lip";
 import { RealButton } from "../ui/RealButton";
 import { Sheet } from "../ui/Sheet";
 import { PainPicker } from "./PainPicker";
 
-/** A lipped rounded rectangle (never a pill); filled with its colour while selected. */
+const FACE = "#3a3a39";
+
+/** `color` laid at `alpha` over the dark chip face, as one solid colour (the lip darkens it) */
+const tint = (color: string, alpha = 0.17) => {
+  const rgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const [face, top] = [rgb(FACE), rgb(color)];
+  return `#${face
+    .map((f, i) =>
+      Math.round(f + (top[i] - f) * alpha)
+        .toString(16)
+        .padStart(2, "0")
+    )
+    .join("")}`;
+};
+
+// Failed's grey sinks into its own tint, so its icon goes a shade lighter
+const ICON_ON_TINT: Record<string, string> = { [TAG_COLOR.failed]: "#aeaeb2" };
+
+/**
+ * A lipped rounded rectangle (never a pill) with the tag's icon before its label. Unpicked it is a
+ * faint tint of its colour with the icon in that colour; picked it is filled with the colour.
+ */
 export const TagChip = ({
   label,
   color,
+  icon,
   selected,
   small,
   onPress,
 }: {
   label: string;
   color: string;
+  icon: IconName;
   selected: boolean;
   /** The set editor's lower chips */
   small?: boolean;
@@ -54,16 +79,19 @@ export const TagChip = ({
         pressed={pressed}
         lip={3}
         sink={2}
-        color={selected ? color : "#3a3a39"}
+        color={selected ? color : tint(color)}
         lipColor="rgba(0,0,0,0.35)"
         radius={10}
         height={small ? 34 : 40}
         faceStyle={{
+          flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
+          gap: 6,
           paddingHorizontal: small ? 12 : 14,
         }}
       >
+        <Icon name={icon} size={16} color={selected ? "#111" : (ICON_ON_TINT[color] ?? color)} />
         <P
           className={small ? "text-[14px]" : "text-[15px]"}
           fontFamily="Rubik-SemiBold"
@@ -205,6 +233,7 @@ export const SetNoteSheet = ({
                 key={tag}
                 label={TAG_LABEL[tag]}
                 color={TAG_COLOR[tag]}
+                icon={TAG_ICON[tag]}
                 selected={
                   tag === "assisted" ? assistSide(tags.tags) != null : tags.tags.includes(tag)
                 }

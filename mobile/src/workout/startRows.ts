@@ -2,7 +2,7 @@ import type { ExerciseKind } from "../db/types";
 import { libraryLoadStep } from "../db/seed/library";
 import { loadStepFor, timeStepFor } from "./loadCard";
 import { replaceLoad } from "./ghostValues";
-import { bumpReason, bumpRows, startingRows } from "./progression";
+import { bumpReason, bumpRows, capRows, startingRows } from "./progression";
 import type { BandInfo } from "./progress/types";
 import { bandsFor } from "./setBands";
 import { defaultDraft } from "./setBlocks";
@@ -27,7 +27,8 @@ export type StartItem = {
  * The rows an exercise starts from before any bump or guardrail (spec 2.5): last time's work sets
  * (`lastWork`, see lastWorkSets) with the routine's kg and bands. `last` is the history they were
  * read from: a timed row ignores last time's reps-only sets, so its rows start from its seconds;
- * an untimed reps row ignores the timer's seconds-only sets of the same exercise.
+ * an untimed reps row ignores the timer's seconds-only sets of the same exercise. Each row's reps
+ * (seconds for a hold) stop at the goal's top (capRows); a timed row's seconds come from the timer.
  */
 export const plannedStartRows = (
   item: StartItem,
@@ -37,7 +38,7 @@ export const plannedStartRows = (
   const blank = defaultDraft(item.kind, item.perSide, item.targetMin, item.targetMax, item.timed);
   const last = item.timed ? timedHistory(lastWork, blank) : untimedHistory(lastWork, item.kind);
   const n = Math.max(item.plannedSets, last.length);
-  const rows = startingRows(
+  const started = startingRows(
     last,
     item.plannedSets,
     // The routine's kg for each row: one for all, or each set's own
@@ -47,6 +48,7 @@ export const plannedStartRows = (
     bandsFor(item.targetBands, n),
     bandsById
   );
+  const rows = item.timed ? started : capRows(started, item.kind, item.targetMin, item.targetMax);
   return { rows, last };
 };
 

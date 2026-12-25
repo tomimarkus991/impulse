@@ -1,3 +1,4 @@
+import type { IconName } from "../components/ui/Icon";
 import type { Area, Muscle } from "../db/types";
 import { AREA_LABEL, MUSCLE_LABEL } from "./labels";
 import { DEFAULT_PAIN_SCORE, type PainEntry } from "./pain";
@@ -78,6 +79,25 @@ export const TAG_COLOR: Record<Tag, string> = {
   assisted: "#30B0C7",
   assistedLeft: "#30B0C7",
   assistedRight: "#30B0C7",
+};
+
+/** The icon before each chip's label, drawn in the tag's colour */
+export const TAG_ICON: Record<Tag, IconName> = {
+  easy: "battery-full",
+  hard: "flame",
+  pain: "pain",
+  badForm: "warning",
+  failed: "ban",
+  explosive: "bolt",
+  slow: "hourglass",
+  slowEccentric: "arrow-down",
+  paused: "pause",
+  partialRange: "half-range",
+  kipping: "swing",
+  thickGrip: "barbell",
+  assisted: "hand",
+  assistedLeft: "hand",
+  assistedRight: "hand",
 };
 
 const ASSIST_HINT = "Held a bar, door frame or other support with your hands.";

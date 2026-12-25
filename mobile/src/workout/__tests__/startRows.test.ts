@@ -25,6 +25,26 @@ const item = (over: Partial<StartItem> = {}): StartItem => ({
 const kgs = (rows: (SetDraft | null)[]) => rows.map(r => r?.segments[0].loadKg ?? null);
 
 describe("plannedStartRows", () => {
+  it("caps last time's reps at the goal's top", () => {
+    const { rows, last } = plannedStartRows(
+      item(),
+      [set(15, null), set(13, null), set(10, null)],
+      new Map()
+    );
+    expect(rows.map(r => r?.segments[0].reps)).toEqual([12, 12, 10]);
+    // Last time's own sets stay as they were, for "last time 15"
+    expect(last.map(r => r.segments[0].reps)).toEqual([15, 13, 10]);
+  });
+
+  it("doesn't cap a timed row's seconds", () => {
+    const { rows } = plannedStartRows(
+      item({ kind: "time", targetMin: 20, targetMax: 30, timed: true }),
+      [set(null, null, 45)],
+      new Map()
+    );
+    expect(rows[0]?.segments[0].seconds).toBe(45);
+  });
+
   it("starts from last time's sets, one row per planned set", () => {
     const { rows } = plannedStartRows(item(), [set(10, 80), set(9, 80)], new Map());
     expect(kgs(rows)).toEqual([80, 80, 80]);

@@ -32,6 +32,7 @@ import {
   StyleTag,
   styleTagsFor,
   TAG_COLOR,
+  TAG_ICON,
   TAG_LABEL,
   withAssist,
 } from "../../workout/setTags";
@@ -680,6 +681,7 @@ export const SetEditor = ({
                 small
                 label={TAG_LABEL[tag]}
                 color={TAG_COLOR[tag]}
+                icon={TAG_ICON[tag]}
                 selected={tag === "assisted" ? assistSide(style) != null : style.includes(tag)}
                 onPress={() => {
                   setPickedStyle(tag);

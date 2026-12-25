@@ -48,8 +48,9 @@ describe("SPOT_WARMUPS", () => {
     }
   });
 
-  it("covers every joint area", () => {
-    for (const part of Object.keys(AREA_LABEL))
+  it("covers every joint area but the head: a headache gets no warm-up drills", () => {
+    expect(spotWarmupFor({ kind: "joint", part: "head" })).toBeFalsy();
+    for (const part of Object.keys(AREA_LABEL).filter(p => p !== "head"))
       expect([part, !!spotWarmupFor({ kind: "joint", part })]).toEqual([part, true]);
   });
 

@@ -65,6 +65,18 @@ describe("nextTimeLines", () => {
     ]);
   });
 
+  it("after one workout clearly past the top, says so", () => {
+    const once = { ...step, once: "past" as const };
+    const [line] = nextTimeLines({ exercises: [ex({ suggestion: once })], guarded: new Set() });
+    expect(line).toMatchObject({ kind: "step", reason: "Every set went past 12" });
+  });
+
+  it("after today alone at the top, says today", () => {
+    const today = { ...step, once: "today" as const };
+    const [line] = nextTimeLines({ exercises: [ex({ suggestion: today })], guarded: new Set() });
+    expect(line).toMatchObject({ kind: "step", reason: "Every set hit 12 today" });
+  });
+
   it("drops a guarded exercise's step but keeps its bump", () => {
     expect(
       nextTimeLines({ exercises: [ex({ bump, suggestion: step })], guarded: new Set(["pike"]) })

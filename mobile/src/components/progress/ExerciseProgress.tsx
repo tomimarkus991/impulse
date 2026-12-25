@@ -1,4 +1,4 @@
-import { format } from "date-fns";
+import { format, startOfWeek } from "date-fns";
 import { router } from "expo-router";
 import React, { useRef, useState } from "react";
 import { Pressable, ScrollView, type ScrollViewInstance, View } from "react-native";
@@ -11,6 +11,8 @@ import { LogResultSheet } from "../progress/LogResultSheet";
 import { Label } from "../progress/parts";
 import { ProgressChart, type ChartPoint } from "../progress/ProgressChart";
 import { SettingsGrid } from "../progress/SettingsGrid";
+import { CHANGE_UNIT, metricValueText, OPEN_GREY, SetList, TodayValue } from "../progress/TodayLine";
+import { historySetLines } from "../../workout/progress/sheetLabels";
 import { TendonPlanBlock } from "../progress/TendonPlanBlock";
 import { AskSheet } from "../ui/AskSheet";
 import { Icon } from "../ui/Icon";
@@ -37,6 +39,8 @@ import { sessionContext, stalledWeeks } from "../../workout/progress/context";
 import { bestText, oneRmText, PR_LABEL, when } from "../../workout/progress/format";
 import { PR_ORDER, type Best, type PrKind } from "../../workout/progress/records";
 import { settingsGrid } from "../../workout/progress/settingsGrid";
+import { publishedToday, sessionValue, todayValues } from "../../workout/progress/todayEstimate";
+import { changeOf } from "../../workout/progress/weeklyBars";
 import { exerciseWeeks } from "../../workout/progress/weeklyVolume";
 import { hasAnyValue, lowerIsHarder, settingAxisText, settingsText } from "../../workout/settings";
 import { laddersFor } from "../../workout/progressions";
@@ -105,7 +109,11 @@ const Card = ({
   </View>
 );
 
-type SetParts = { what: string; load: string; /** "notch 8", grey before what was done */ settings?: string };
+type SetParts = {
+  what: string;
+  load: string;
+  /** "notch 8", grey before what was done */ settings?: string;
+};
 
 /**
  * A session's sets, one per line: grey number, what was done, the load in its own column. With
@@ -238,6 +246,35 @@ export const ExerciseProgress = ({
                     : undefined,
             };
           });
+    // A workout running now: today's estimate, its logged sets plus each open row as its ✓ would
+    // save it, as a dashed line to a hollow point and a Today row. Gone once the workout ends
+    const today = publishedToday(exerciseId);
+    const bodyweightKg =
+      today?.bodyweightKg ??
+      [...sets].reverse().find(s => s.bodyweightKg != null)?.bodyweightKg ??
+      null;
+    const tv = today
+      ? todayValues({ ...today, bodyweightKg }, exerciseId, metric, exercise, data.bands)
+      : null;
+    const estimating = !!today && today.open.length > 0;
+    const todayWeek = today
+      ? startOfWeek(new Date(today.startedAt), { weekStartsOn: 1 }).toISOString()
+      : null;
+    // Volume is drawn by week: this week's sets so far, plus today's
+    const estimateValue =
+      tv?.estimate == null
+        ? null
+        : metric === "volume"
+          ? (points.find(p => p.at === todayWeek)?.value ?? 0) + tv.estimate
+          : tv.estimate;
+    const estimate =
+      today && estimateValue != null
+        ? {
+            at: metric === "volume" ? todayWeek! : today.startedAt,
+            value: estimateValue,
+            label: `today ${estimating ? "≈ " : ""}${metricValueText(metric, estimateValue)}`,
+          }
+        : null;
     // Two list settings: the setting metric is a grid in place of the line
     const grid = metric === "setting" ? settingsGrid(sets, settings) : null;
 
@@ -254,6 +291,22 @@ export const ExerciseProgress = ({
         };
       });
     const last = sessions.find(s => s.source !== "log");
+    const lastValue = last
+      ? sessionValue(
+          sets.filter(s => s.workoutId === last.workoutId),
+          metric,
+          exercise,
+          data.bands
+        )
+      : null;
+    const todayChange =
+      tv?.estimate != null && lastValue != null
+        ? changeOf(
+            tv.estimate - lastValue,
+            CHANGE_UNIT[metric],
+            metric === "setting" && lowerIsHarder(firstSetting)
+          )
+        : null;
     const lastPr =
       mine
         .filter(e => e.type === "pr")
@@ -331,6 +384,7 @@ export const ExerciseProgress = ({
                   : CHANGE_FORMAT[metric]
               }
               onPointPress={jumpTo}
+              estimate={estimate}
             />
           )}
           {stalled != null && (
@@ -339,6 +393,28 @@ export const ExerciseProgress = ({
             </P>
           )}
         </View>
+        {today && tv?.estimate != null && (
+          <View className="bg-[#2c2c2b] rounded-xl px-3 py-2.5 flex-row items-start gap-3">
+            <P className="text-[14px]" fontFamily="Rubik-SemiBold">
+              Today
+            </P>
+            {/* One set per line, logged ones white and open ones grey */}
+            <SetList
+              lines={historySetLines(
+                [...today.logged, ...today.open].map(s => s.segments),
+                exercise.kind,
+                exercise.loadStyle,
+                data.bandNames
+              )}
+              color={i => (i < today.logged.length ? undefined : OPEN_GREY)}
+            />
+            <TodayValue
+              text={metricValueText(metric, tv.estimate)}
+              estimating={estimating}
+              change={todayChange}
+            />
+          </View>
+        )}
         {(exercise.kind === "reps" || exercise.kind === "time") && (
           <View>
             <Pressable
@@ -373,7 +449,7 @@ export const ExerciseProgress = ({
               />
             ))}
         </View>
-        {exerciseRow && <TendonPlanBlock exercise={exerciseRow} sets={sets} />}
+        {exerciseRow && <TendonPlanBlock exercise={exerciseRow} sets={sets} bands={data.bands} />}
         {ladders.map(l => (
           <LadderCard
             key={l.goal.id}

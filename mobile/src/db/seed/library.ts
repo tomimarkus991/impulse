@@ -1,6 +1,7 @@
 import type { GlutePart, Muscle } from "../types";
 import seed from "./exercises.json";
 import { parseExerciseSettings, type ExerciseSetting } from "../../workout/settings";
+import { SWITCH_SEC } from "../../workout/warmupTimer/queue";
 
 /** What the library knows about an exercise beyond the phone's columns. */
 export type LibraryInfo = {
@@ -47,6 +48,24 @@ const WARMUP = new Set(seed.flatMap(e => ("warmup" in e && e.warmup ? [e.id] : [
 
 /** Whether the library suggests it for warming up (light cardio, joint circles, activation). */
 export const isWarmup = (exerciseId: string) => WARMUP.has(exerciseId);
+
+const BOTH_WAYS = new Set(seed.flatMap(e => ("bothWays" in e && e.bothWays ? [e.id] : [])));
+
+/**
+ * Whether it circles one way, then the other (wrist, arm, hip circles...): the timer calls
+ * "Change direction" halfway through each side.
+ */
+export const isBothWays = (exerciseId: string) => BOTH_WAYS.has(exerciseId);
+
+const SWITCH = new Map(
+  seed.flatMap(e => ("switchSec" in e && e.switchSec ? [[e.id, e.switchSec as number]] : []))
+);
+
+/**
+ * A per-side drill's switch between sides in the timer: 1 s to just swap the limb (standing or
+ * seated), 5 s to get up or turn around (side plank, pigeon, a wall drill), else 3 s.
+ */
+export const switchSecondsOf = (exerciseId: string) => SWITCH.get(exerciseId) ?? SWITCH_SEC;
 
 const TENDON = new Set(seed.flatMap(e => ("tendonHeavy" in e && e.tendonHeavy ? [e.id] : [])));
 

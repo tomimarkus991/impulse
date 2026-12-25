@@ -1,8 +1,10 @@
 import { describe, expect, it } from "@jest/globals";
 import {
+  isBothWays,
   isCalisthenics,
   isWarmup,
   libraryPhotos,
+  switchSecondsOf,
   licenseName,
   licenseUrl,
   photoCredit,
@@ -10,6 +12,7 @@ import {
   photosOf,
 } from "../seed/library";
 import seed from "../seed/exercises.json";
+import { laddersFor } from "../../workout/progressions";
 
 const id = (name: string) => seed.find(e => e.name === name)!.id;
 
@@ -52,6 +55,54 @@ describe("isWarmup", () => {
   });
 });
 
+describe("isBothWays", () => {
+  it("marks drills that circle one way, then the other", () => {
+    for (const name of [
+      "Wrist Circles",
+      "Arm Circles",
+      "Ankle Circles",
+      "Chin Circles",
+      "Gate Openers",
+    ])
+      expect([name, isBothWays(id(name))]).toEqual([name, true]);
+  });
+
+  it("leaves out side-to-side twists and exercises made in the app", () => {
+    for (const name of ["Trunk Twists", "Neck Rotation", "Teacup Rotation", "Shoulder Rotations"])
+      expect([name, isBothWays(id(name))]).toEqual([name, false]);
+    expect(isBothWays("made-in-the-app")).toBe(false);
+  });
+});
+
+describe("switchSecondsOf", () => {
+  it("1 s where you stay put and swap the limb, 5 s where you get up or turn around", () => {
+    for (const name of ["Ankle Circles", "Standing Hip Circles", "Gate Openers", "Tree Pose"])
+      expect([name, switchSecondsOf(id(name))]).toEqual([name, 1]);
+    for (const name of [
+      "Kneeling Wall Arm Circles",
+      "Pigeon Stretch",
+      "Couch Stretch",
+      "Sleeper Stretch",
+      "Lizard Pose",
+    ])
+      expect([name, switchSecondsOf(id(name))]).toEqual([name, 5]);
+  });
+
+  it("3 s otherwise, and for exercises made in the app", () => {
+    for (const name of ["Fire Hydrant Circles", "Low Lunge", "Lying Figure Four Stretch"])
+      expect([name, switchSecondsOf(id(name))]).toEqual([name, 3]);
+    expect(switchSecondsOf("made-in-the-app")).toBe(3);
+  });
+
+  it("only per-side drills have one, and only 1 or 5", () => {
+    for (const e of seed)
+      if ("switchSec" in e) {
+        expect([e.name, e.perSide]).toEqual([e.name, true]);
+        expect([1, 5]).toContain(e.switchSec);
+      }
+  });
+});
+
 describe("progression ladders", () => {
   const ids = new Set(seed.map(e => e.id));
   const links = seed.flatMap(e =>
@@ -79,6 +130,107 @@ describe("progression ladders", () => {
       links.find(l => l.from === id(name) && l.of === id("Pistol squat"))!.step;
     expect(step("Box pistol squat")).toBeLessThan(step("Elevated pistol squat"));
     expect(step("Elevated pistol squat")).toBeLessThan(step("Pistol squat negative"));
+  });
+
+  describe("push-ups", () => {
+    // As the phone stores them: library exercises with no ladder edits of their own
+    const rows = seed.map(e => ({ ...e, archived: false, progressions: null }));
+    const row = (name: string) => rows.find(e => e.name === name)!;
+    const ladder = (goal: string) =>
+      laddersFor(row(goal), rows)
+        .find(l => l.goal.id === id(goal))!
+        .steps.map(e => e.name);
+    const hspuPath = [
+      "Push-up",
+      "Pike push-up",
+      "Pike push-up on low parallettes",
+      "Pike push-up on high parallettes",
+      "Elevated pike push-up",
+      "Elevated deep pike push-up",
+      "Wall HSPU",
+      "Freestanding HSPU",
+    ];
+
+    it("climb to Push-up from the wall, then incline, then knees", () => {
+      expect(ladder("Push-up")).toEqual([
+        "Wall push-up",
+        "Incline Push-Up",
+        "Knee Push-Ups",
+        "Push-up",
+      ]);
+    });
+
+    it("climb to Single-Arm Push-Up through diamond, decline and archer", () => {
+      expect(ladder("Single-Arm Push-Up")).toEqual([
+        "Incline Push-Up",
+        "Push-up",
+        "Diamond push-up",
+        "Decline Push-Up",
+        "Archer push-up",
+        "Single-Arm Push-Up",
+      ]);
+    });
+
+    it("keep the handstand push-up and deep ladders as they were", () => {
+      expect(ladder("Freestanding HSPU")).toEqual(hspuPath);
+      expect(ladder("Deep handstand push-up")).toEqual([
+        "Elevated deep pike push-up",
+        "Wall HSPU",
+        "Freestanding HSPU",
+        "Deep handstand push-up",
+      ]);
+    });
+
+    it("end the handstand push-up path at the 90-degree handstand push-up", () => {
+      expect(ladder("90-degree handstand push-up")).toEqual([
+        ...hspuPath,
+        "Deep handstand push-up",
+        "90-degree handstand push-up",
+      ]);
+    });
+
+    it("show the 90-degree handstand push-up as a later goal from Push-up and the HSPU steps", () => {
+      for (const name of [...hspuPath, "Deep handstand push-up"])
+        expect([name, laddersFor(row(name), rows).map(l => l.goal.name)]).toEqual([
+          name,
+          expect.arrayContaining(["90-degree handstand push-up"]),
+        ]);
+    });
+
+    it("add Wall push-up and Archer push-up filled in like the curated entries", () => {
+      for (const name of ["Wall push-up", "Archer push-up"]) {
+        const e = seed.find(x => x.name === name)!;
+        expect(e).toMatchObject({
+          kind: "reps",
+          loadStyle: "bodyweight",
+          pattern: "horizontal_push",
+          equipment: "body only",
+          checked: true,
+          calisthenics: true,
+          source: null,
+        });
+        expect(e.areas.length).toBeGreaterThan(0);
+        expect(e.muscles.primary.length).toBeGreaterThan(0);
+        expect(e.instructions.length).toBeGreaterThanOrEqual(3);
+        expect(e.mistakes!.length).toBeGreaterThanOrEqual(3);
+        expect(e.benefits!.length).toBeGreaterThanOrEqual(3);
+        expect(isCalisthenics(e.id)).toBe(true);
+      }
+      expect(seed.find(x => x.name === "Wall push-up")!.level).toBe("beginner");
+      expect(seed.find(x => x.name === "Archer push-up")).toMatchObject({
+        level: "advanced",
+        perSide: true,
+      });
+    });
+
+    it("come in a new batch so phones that have the app receive them", () => {
+      const batch = seed.find(x => x.name === "Wall push-up")!.batch;
+      expect(Math.max(...seed.map(x => x.batch))).toBe(batch);
+      expect(seed.filter(e => e.batch === batch).map(e => e.name)).toEqual([
+        "Wall push-up",
+        "Archer push-up",
+      ]);
+    });
   });
 
   it("no longer lists Handstand Push-Ups, merged into Freestanding HSPU by migration 0026", () => {

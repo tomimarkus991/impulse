@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, KeyboardAvoidingView, View } from "react-native";
+import { Alert, KeyboardAvoidingView, Pressable, View } from "react-native";
 import Animated, {
   Easing,
   LinearTransition,
@@ -53,6 +53,8 @@ import { WarmupStepSheet } from "../../src/components/workout/WarmupStepSheet";
 import { SwapSetsSheet } from "../../src/components/workout/SwapSetsSheet";
 import { DiscardWorkoutSheet } from "../../src/components/workout/DiscardWorkoutSheet";
 import { StopTrainingSheet } from "../../src/components/workout/StopTrainingSheet";
+import { EaseOffSheet, type EaseChoice } from "../../src/components/workout/EaseOffSheet";
+import { easeOffFor, mildSetPain, type EaseOff } from "../../src/workout/easeOff";
 import { severePain, type PainEntry } from "../../src/workout/pain";
 import { EndWorkoutSheet } from "../../src/components/workout/EndWorkoutSheet";
 import { FinishDock, FINISH_DOCK_HEIGHT } from "../../src/components/workout/FinishDock";
@@ -118,9 +120,10 @@ import { useGuardrails } from "../../src/hooks/useGuardrails";
 import { useLoadPlans, usePlanSessions } from "../../src/hooks/useLoadPlans";
 import { dismissOffer, exercisePlanRegions, stepPlan } from "../../src/db/loadPlans";
 import {
-  heaviestWorkKg,
   tendonWork,
   offerFor,
+  offerShows,
+  offerStartKg,
   planBanner,
   planStatus,
   type PlanBanner,
@@ -147,7 +150,18 @@ import { RpePicker } from "../../src/components/workout/RpePicker";
 import { isMediaMuted } from "../../modules/workout-notification";
 import { ExerciseInfoSheet } from "../../src/components/workout/ExerciseInfoSheet";
 import { ExerciseProgressSheet } from "../../src/components/progress/ExerciseProgressSheet";
+import { nextRowKg, openRows, rowsAtKg } from "../../src/workout/menuLoad";
+import {
+  asProgress,
+  openDrafts,
+  publishToday,
+  type TodaySets,
+} from "../../src/workout/progress/todayEstimate";
 import { cachedProgressSets } from "../../src/db/historyCache";
+import * as Haptics from "expo-haptics";
+import { livePr, livePrText } from "../../src/workout/progress/livePr";
+import type { PrKind } from "../../src/workout/progress/records";
+import type { ProgressSet } from "../../src/workout/progress/types";
 import { SLIM_BAR_HEIGHT, SlimBar, WorkoutHero } from "../../src/components/workout/WorkoutHero";
 import { createEquipment, loadEquipment } from "../../src/db/equipment";
 import {
@@ -158,7 +172,7 @@ import {
   setExerciseWarmups,
 } from "../../src/db/exercises";
 import { exerciseInfo } from "../../src/db/exerciseInfo";
-import { isTendonHeavy, libraryLoadStep } from "../../src/db/seed/library";
+import { isTendonHeavy, libraryLoadStep, switchSecondsOf } from "../../src/db/seed/library";
 import { usesBar } from "../../src/workout/plates";
 import { loadStepFor, timeStepFor } from "../../src/workout/loadCard";
 import type {
@@ -250,6 +264,9 @@ import { shiftedRows, shiftedSeconds } from "../../src/workout/timedStep";
 import { setTimedSeconds } from "../../src/db/warmupTimer";
 import { discardCopy } from "../../src/workout/discardCopy";
 import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
+import { SECTION_COLOR } from "../../src/components/workout/SectionTimesCard";
+import { FoldedSection } from "../../src/components/workout/FoldedSection";
+import { doneSections, sectionSummary } from "../../src/workout/sectionFold";
 import { samePattern } from "../../src/workout/exerciseSuggestions";
 import { laddersFor } from "../../src/workout/progressions";
 import {
@@ -296,6 +313,8 @@ import {
   CardState,
   cardState,
   exerciseRows,
+  lastLoggedCard,
+  nextSetAt,
   nextUp,
   nextUpText,
   workoutProgress,
@@ -358,6 +377,40 @@ const toCards = (sorted: SessionExercise[]) => {
     else cards.push([we]);
   }
   return cards;
+};
+
+/**
+ * A section's header in its colour: a dot, the label and a hairline to the edge (as in the
+ * preset editor). An opened done section folds again from it.
+ */
+const SectionHeader = ({ section, onFold }: { section: Section; onFold?: () => void }) => {
+  const color = SECTION_COLOR[section];
+  const inner = (
+    <>
+      <View className="w-[7px] h-[7px] rounded-full" style={{ backgroundColor: color }} />
+      <P
+        className="text-[13px] uppercase tracking-wider"
+        fontFamily="Rubik-SemiBold"
+        style={{ color }}
+      >
+        {SECTION_LABEL[section]}
+      </P>
+      <View className="flex-1 h-px opacity-30" style={{ backgroundColor: color }} />
+    </>
+  );
+  return onFold ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Fold ${SECTION_LABEL[section]}`}
+      onPress={onFold}
+      hitSlop={8}
+      className="flex-row items-center flex-1 gap-2"
+    >
+      {inner}
+    </Pressable>
+  ) : (
+    <View className="flex-row items-center flex-1 gap-2">{inner}</View>
+  );
 };
 
 /** A long pause the focus effect just closed: the screen shows the welcome-back sheet for it */
@@ -451,8 +504,8 @@ const Loaded = ({
   const [editing, setEditing] = useState<Editing | null>(null);
   const [addingBands, setAddingBands] = useState(false);
   const [picking, setPicking] = useState(false);
-  /** The section the picker adds to: Main, or Warm-up from its own + Exercise */
-  const pickSection = useRef<"main" | "warmup">("main");
+  /** The section the picker adds to: the + Exercise row's own section */
+  const pickSection = useRef<Section>("main");
   // How many sets each exercise added from the picker plans; kept for the visit
   const [setsEach, setSetsEach] = useState(3);
   // "Swap exercise": the card some sets are swapped on, and the exercise picked for them
@@ -577,7 +630,13 @@ const Loaded = ({
   const [askSkip, setAskSkip] = useState<{ actionId: string; body: string } | null>(null);
   // Cards the user opened or closed by hand, against their default (done/skipped = collapsed)
   const [toggled, setToggled] = useState<Set<string>>(new Set());
+  // Done sections fold into one row; these were opened by hand (tapping the header folds them again)
+  const [openedSections, setOpenedSections] = useState<Set<Section>>(new Set());
   const [celebrating, setCelebrating] = useState<Set<string>>(new Set());
+  // Finished history, for a new best logged in this workout (livePr); null until loaded
+  const [prHistory, setPrHistory] = useState<ProgressSet[] | null>(null);
+  // Sets that set a new best in this visit, by set id: their numbers turn gold
+  const [prSets, setPrSets] = useState<Map<string, PrKind>>(new Map());
   const [pinned, setPinned] = useState(false);
   const [heroHeight, setHeroHeight] = useState(0);
   // × on the readiness card is remembered per workout; the ⋯ menu opens it again to change the answer
@@ -669,10 +728,10 @@ const Loaded = ({
     // holds finished workouts only; this one is left out too, so a finished workout opened again
     // shows no button for an exercise first done in it
     cachedProgressSets().then(sets => {
-      if (live)
-        setProgressIds(
-          new Set(sets.filter(s => s.workoutId !== workout.id).map(s => s.exerciseId))
-        );
+      if (!live) return;
+      const others = sets.filter(s => s.workoutId !== workout.id);
+      setProgressIds(new Set(others.map(s => s.exerciseId)));
+      setPrHistory(others);
     });
     return () => {
       live = false;
@@ -843,15 +902,15 @@ const Loaded = ({
     [detail.exercises, startByWe, isActive]
   );
   /**
-   * The progression suggestion per card (spec 22): while the workout is on and before its first
-   * work set; a timed row (the warm-up timer's seconds) never gets one, nor an exercise on a
+   * The progression suggestion per card (spec 22): while the workout is on, from past workouts
+   * and today's sets so far (stepSuggestion); a timed row (the warm-up timer's seconds) never gets one, nor an exercise on a
    * tendon plan (the plan paces it)
    */
   const suggestionByWe = useMemo(
     () =>
       new Map(
         detail.exercises.flatMap(we => {
-          if (!isActive || we.timed || we.sets.some(s => !s.warmup)) return [];
+          if (!isActive || we.timed) return [];
           if (!seenByWe.has(we.id) || plans.has(we.exerciseId)) return [];
           if (planReached.has(we.exerciseId)) return [];
           const suggestion = stepSuggestion({
@@ -867,6 +926,12 @@ const Loaded = ({
               setLoadsKg: we.targetSetLoadsKg,
               bands: we.targetBands,
             },
+            today: {
+              startedAt: new Date(workout.startedAt).toISOString(),
+              sets: we.sets.filter(s => !s.skipped).map(toDraft),
+              targetMax: we.targetMax,
+              plannedSets: we.plannedSets,
+            },
           });
           return suggestion ? [[we.id, suggestion] as const] : [];
         })
@@ -879,6 +944,7 @@ const Loaded = ({
       startByWe,
       isActive,
       workout.presetId,
+      workout.startedAt,
       plans,
       planReached,
     ]
@@ -888,7 +954,7 @@ const Loaded = ({
       new Map(
         [...suggestionByWe].map(([id, s]) => {
           const kind = detail.exercises.find(we => we.id === id)!.exercise.kind;
-          return [id, { target: stepTarget(s), reason: stepReason(kind, s.targetMax) }] as const;
+          return [id, { target: stepTarget(s), reason: stepReason(kind, s.targetMax, s.once) }] as const;
         })
       ),
     [suggestionByWe, detail.exercises]
@@ -904,7 +970,7 @@ const Loaded = ({
   const planSessions = usePlanSessions(workoutPlans);
   /**
    * The tendon plan banner per card, while the workout is on: a plan's due or held step, a target
-   * reached in this workout, or (once a work set with kg is logged) the offer to set a plan up
+   * reached in this workout, or the offer to set a plan up (shown per offerShows)
    */
   const planBannerByWe = useMemo(() => {
     const result = new Map<string, PlanBanner>();
@@ -926,7 +992,7 @@ const Loaded = ({
         if (banner) result.set(we.id, banner);
         continue;
       }
-      if (heaviestWorkKg(we.sets) <= 0) continue;
+      // Whether it shows yet waits for the next set (shownPlanBanners)
       const offer = offerFor({
         tendonHeavy: isTendonHeavy(we.exerciseId),
         regions,
@@ -1037,6 +1103,136 @@ const Loaded = ({
   );
 
   /**
+   * Each exercise's sets for the progress sheet and page: its logged work sets and, while the
+   * workout runs, each open row as its ✓ would save it (today's estimate)
+   */
+  const todayByWe = useMemo(
+    () =>
+      new Map(
+        detail.exercises.map(we => {
+          const t: TodaySets = {
+            workoutId: workout.id,
+            startedAt: new Date(workout.startedAt).toISOString(),
+            bodyweightKg: workout.bodyweightKg,
+            logged: we.sets.filter(s => !s.warmup && !s.skipped).map(toDraft),
+            open: isActive ? openDrafts(we, ghostsByExercise.get(we.id) ?? []) : [],
+          };
+          return [we.id, t] as const;
+        })
+      ),
+    [
+      detail.exercises,
+      ghostsByExercise,
+      isActive,
+      workout.id,
+      workout.startedAt,
+      workout.bodyweightKg,
+    ]
+  );
+  /**
+   * A new best on ✓: once per exercise per workout, a gold toast, confetti and a buzz. Judged by
+   * the records Progress uses (livePr), on each exercise's work sets logged so far; sets already
+   * logged when the screen opens don't cheer again
+   */
+  const prSeen = useRef<Map<string, number> | null>(null);
+  const prCheered = useRef(new Set<string>());
+  useEffect(() => {
+    const counts = new Map(
+      detail.exercises.map(we => [we.id, todayByWe.get(we.id)!.logged.length])
+    );
+    const prev = prSeen.current;
+    if (!prHistory) return;
+    prSeen.current = counts;
+    if (!prev || !isActive) return;
+    for (const we of detail.exercises) {
+      if ((counts.get(we.id) ?? 0) <= (prev.get(we.id) ?? 0)) continue;
+      if (prCheered.current.has(we.exerciseId)) continue;
+      const settings = exerciseSettings(we.exercise);
+      const t = todayByWe.get(we.id)!;
+      const e = livePr(prHistory, asProgress(t, we.exerciseId, t.logged), bandInfoById, settings);
+      if (!e) continue;
+      prCheered.current.add(we.exerciseId);
+      const logged = we.sets.filter(s => !s.warmup && !s.skipped);
+      const setId = logged[Number(e.setId.replace("today-", ""))]?.id;
+      if (setId) setPrSets(m => new Map(m).set(setId, e.kind!));
+      const text = livePrText(e, we.exercise.name, bandNames, settings, new Date());
+      setToast({ id: toastId.current++, icon: "🏆", tone: "gold", ...text });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      const card = toCards(sortLayout(detail.exercises)).find(c => c.some(m => m.id === we.id));
+      if (card) setCelebrating(c => new Set([...c, card[0].id]));
+    }
+    // todayByWe follows the detail; the history loads once
+  }, [todayByWe, prHistory]);
+
+  /**
+   * Milder pain (1–6) newly logged on a set asks "Ease off for today?" (workout/easeOff); pain
+   * already there when the screen opens was answered before. Pain of 7+ opens the stop sheet.
+   */
+  const [easeOff, setEaseOff] = useState<EaseOff | null>(null);
+  const seenMild = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const found = mildSetPain(detail.exercises);
+    const seen = seenMild.current;
+    seenMild.current = new Set([...(seen ?? []), ...found.map(f => f.key)]);
+    if (!seen || !isActive) return;
+    const fresh = found.filter(f => !seen.has(f.key));
+    if (!fresh.length) return;
+    const worst = fresh.reduce((a, b) => (b.entry.score > a.entry.score ? b : a));
+    const items = detail.exercises.map(we => ({
+      id: we.id,
+      name: we.exercise.name,
+      section: we.section,
+      position: we.position,
+      supersetGroup: we.supersetGroup,
+      setsLeft: we.status === "skipped" ? 0 : todayByWe.get(we.id)!.open.length,
+      restSec: we.restSec,
+    }));
+    const sore = detail.exercises.find(we => we.id === worst.weId);
+    if (!sore) return;
+    const lastReps =
+      sore.sets.filter(s => !s.warmup && !s.skipped).at(-1)?.segments[0]?.reps ?? null;
+    setEaseOff(
+      easeOffFor(worst, items, {
+        open: openRows(sore, ghostsByExercise.get(sore.id) ?? []),
+        lastReps,
+        targetMin: sore.targetMin,
+        targetMax: sore.targetMax,
+        loadStepKg: sore.exercise.loadStepKg ?? libraryLoadStep(sore.exerciseId),
+      })
+    );
+    // todayByWe follows the detail and the ghosts
+  }, [todayByWe, isActive]);
+  /** "Ease off": the ticked rows, under one Undo */
+  const easeOffNow = (ease: EaseOff, choice: EaseChoice) => {
+    setEaseOff(null);
+    menuSnapshot.current = snapshotSession(workout.id);
+    const holder = ease.rest && detail.exercises.find(e => e.id === ease.rest!.holderId);
+    if (choice.rest && ease.rest && holder) setSessionExerciseRest(holder, ease.rest.restSec, null);
+    if (choice.lighter && ease.lighter?.rows.length)
+      setSessionPlannedRows(ease.weId, ease.lighter.rows);
+    if (choice.move && ease.move) saveSessionLayout(ease.move.changes);
+    reload();
+    offerUndo(`Eased off · ${ease.name}`, ease.name);
+  };
+
+  // The full progress page is a route of its own: it reads today's sets from here, per exercise
+  // (one done twice in a workout counts as one session), while the workout runs
+  useEffect(() => {
+    if (!isActive) return publishToday(null);
+    const byExercise = new Map<string, TodaySets>();
+    for (const we of detail.exercises) {
+      const t = todayByWe.get(we.id)!;
+      const had = byExercise.get(we.exerciseId);
+      byExercise.set(
+        we.exerciseId,
+        had ? { ...had, logged: [...had.logged, ...t.logged], open: [...had.open, ...t.open] } : t
+      );
+    }
+    publishToday(byExercise);
+  }, [detail.exercises, todayByWe, isActive]);
+  useEffect(() => () => publishToday(null), []);
+
+  /**
    * Each section's rows as its Play timer plays them, top to bottom (see warmupTimer/queue), and
    * the steps: those not done yet, and all of them for "3 of 8"
    */
@@ -1050,6 +1246,7 @@ const Loaded = ({
           id: we.id,
           exerciseId: we.exerciseId,
           perSide: we.exercise.perSide,
+          switchSec: switchSecondsOf(we.exerciseId),
           // The card's own rows: max(plannedSets, last time's sets), at least 1
           rowCount: Math.max(1, ghostsByExercise.get(we.id)?.length ?? we.plannedSets),
           doneCount: we.sets.filter(s => !s.warmup).length,
@@ -1445,6 +1642,21 @@ const Loaded = ({
   const cards = useMemo(() => toCards(sortLayout(detail.exercises)), [detail.exercises]);
   const groupByCard = useMemo(() => groupRuns(cards, id => groupByWe.get(id)), [cards, groupByWe]);
   const states = new Map(cards.map(c => [c[0].id, cardState(c)]));
+  // The one set to ✓ next, in the whole workout: it glows. It follows on from the card last logged in
+  const upCards = cards.map(c =>
+    c.map(e => ({ id: e.id, status: e.status, sets: e.sets, rows: rowCount(e) }))
+  );
+  const nextSet = isActive ? nextSetAt(upCards, lastLoggedCard(upCards)) : null;
+  // An offer shows once a work set with kg is logged, or as its exercise comes up next
+  const shownPlanBanners = new Map(
+    [...planBannerByWe].filter(([weId, banner]) => {
+      if (banner.kind !== "offer") return true;
+      const we = detail.exercises.find(e => e.id === weId);
+      return (
+        !!we && offerShows(we.sets, ghostsByExercise.get(weId) ?? [], nextSet?.memberId === weId)
+      );
+    })
+  );
   const progress = workoutProgress(detail.exercises);
 
   // The header's Rest button: a rest no logged set started, e.g. after skipping an exercise
@@ -1473,6 +1685,62 @@ const Loaded = ({
     : undefined;
   // Every card done or skipped: the Finish workout button slides up from the bottom
   const allDone = isActive && cards.length > 0 && cards.every(c => states.get(c[0].id) !== "open");
+
+  // A section folds once every card in it is done or skipped, after its last confetti
+  const done = doneSections(cards.map(c => ({ section: c[0].section, state: cardState(c) })));
+  // Cards done on open, or whose confetti has started: a card done since then holds its section
+  // open for a render, until the confetti effect below picks it up
+  const closedIds = cards.filter(c => states.get(c[0].id) !== "open").map(c => c[0].id);
+  const [settled, setSettled] = useState(() => new Set(closedIds));
+  const nextSettled = new Set(closedIds.filter(cid => settled.has(cid) || celebrating.has(cid)));
+  if (nextSettled.size !== settled.size || [...nextSettled].some(cid => !settled.has(cid)))
+    setSettled(nextSettled);
+  // A section opened by hand that stops being done (an undo, an added exercise) folds again next time
+  if ([...openedSections].some(sec => !done.has(sec)))
+    setOpenedSections(new Set([...openedSections].filter(sec => done.has(sec))));
+  // Held open: a card mid-confetti, or done since the last render (its confetti starts next)
+  const holding = new Set(
+    cards
+      .filter(
+        c =>
+          celebrating.has(c[0].id) ||
+          (isActive && states.get(c[0].id) === "done" && !settled.has(c[0].id))
+      )
+      .map(c => c[0].section)
+  );
+  const foldedSections = new Set(
+    [...done].filter(sec => !openedSections.has(sec) && !holding.has(sec))
+  );
+  const folded = (section: string) => foldedSections.has(section as Section);
+  const foldSummary = (section: Section) =>
+    sectionSummary(
+      section,
+      detail.exercises
+        .filter(we => we.section === section)
+        .map(we => ({
+          status: we.status,
+          sets: we.sets.map(s => ({
+            warmup: s.warmup,
+            skipped: s.skipped,
+            seconds: s.segments.reduce((sum, g) => sum + (g.seconds ?? 0), 0),
+          })),
+          rowSeconds: we.timed
+            ? rowSeconds(we.targetMin, we.targetMax)
+            : toTimedTarget(we.exercise.kind, we.targetMin, we.targetMax, we.exercise.perSide)
+                .targetMax,
+        }))
+    );
+  const toggleSection = (section: Section) =>
+    setOpenedSections(o => {
+      const next = new Set(o);
+      if (next.has(section)) next.delete(section);
+      else next.add(section);
+      return next;
+    });
+  // The bottom + Exercise adds to Accessory once there is one, else to Main
+  const bottomSection: Section = cards.some(c => c[0].section === "accessory")
+    ? "accessory"
+    : "main";
 
   // Confetti when a card becomes done during this visit; cards already done on open just collapse
   const seen = useRef<Map<string, CardState> | null>(null);
@@ -2688,6 +2956,16 @@ const Loaded = ({
               const noWarmupSection = readyHere && lastSection === null;
               if (readyHere) readyShown = true;
               lastSection = members[0].section;
+              const section = members[0].section as Section;
+              // A folded section shows one row in place of its header and cards
+              const isFolded = folded(section);
+              if (isFolded && !header && !readyHere) return null;
+              // Main's own + Exercise sits under its last card while Accessory follows
+              const mainAddHere =
+                editable &&
+                section === "main" &&
+                bottomSection === "accessory" &&
+                cards[cardIndex + 1]?.[0].section !== "main";
               return (
                 <Animated.View
                   key={id}
@@ -2697,9 +2975,9 @@ const Loaded = ({
                   {readyHere && (
                     <View className="pb-4 pl-9">
                       {noWarmupSection && (
-                        <P className="pb-2 text-[13px] uppercase tracking-wider text-[#a1a1a6]">
-                          {SECTION_LABEL.warmup}
-                        </P>
+                        <View className="flex-row pb-2">
+                          <SectionHeader section="warmup" />
+                        </View>
                       )}
                       {showReady ? (
                         <ReadyWarmupCard
@@ -2726,11 +3004,24 @@ const Loaded = ({
                       ) : null}
                     </View>
                   )}
-                  {header && (
-                    <View className="flex-row flex-wrap items-center justify-between gap-y-2 pb-2 pl-9">
-                      <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">
-                        {SECTION_LABEL[header as keyof typeof SECTION_LABEL] ?? header}
-                      </P>
+                  {isFolded && header ? (
+                    <FoldedSection
+                      section={section}
+                      summary={foldSummary(section)}
+                      onOpen={() => toggleSection(section)}
+                    />
+                  ) : null}
+                  {header && !isFolded && (
+                    <View className="flex-row flex-wrap items-center gap-2 gap-y-2 pb-2 pl-9">
+                      <SectionHeader
+                        section={header as Section}
+                        // An opened done section folds again from its header
+                        onFold={
+                          done.has(header as Section)
+                            ? () => toggleSection(header as Section)
+                            : undefined
+                        }
+                      />
                       {editable &&
                         isActive &&
                         // Only Warm-up plays: Play makes a section's rows timed, today and in the
@@ -2760,46 +3051,51 @@ const Loaded = ({
                       )}
                     </View>
                   )}
-                  <ExerciseCard
-                    members={members}
-                    state={state}
-                    // A card closes the moment it's done; its confetti bursts in the gutter meanwhile
-                    collapsed={state !== "open" && !toggled.has(id)}
-                    celebrate={celebrating.has(id)}
-                    color={color}
-                    ghostsByExercise={ghostsByExercise}
-                    settingsByExercise={settingsByExercise}
-                    bumpByExercise={bumpByWe}
-                    stepByExercise={stepByWe}
-                    planBannerByExercise={planBannerByWe}
-                    planIds={planIds}
-                    bumpedByExercise={bumpedByWe}
-                    guardLineByExercise={guardLineByWe}
-                    lockLineByExercise={lockLineByWe}
-                    targetLineByExercise={targetLineByWe}
-                    lastByExercise={lastToCompare}
-                    lastRestsByExercise={lastRestsByWe}
-                    bandNames={bandNames}
-                    bandsById={bandsById}
-                    warmupByExercise={warmupByWe}
-                    exerciseNames={exerciseNames}
-                    editable={editable}
-                    handlers={handlers}
-                    onToggle={() => toggle(id)}
-                    freshId={freshId}
-                    activityClock={activityClock}
-                    exerciseGroup={groupByCard.get(id)}
-                    progressIds={progressIds}
-                    drillSwapByExercise={drillSwapByWe}
-                    onCelebrated={() =>
-                      setCelebrating(c => {
-                        const next = new Set(c);
-                        next.delete(id);
-                        return next;
-                      })
-                    }
-                  />
+                  {!isFolded && (
+                    <ExerciseCard
+                      members={members}
+                      state={state}
+                      nextSet={nextSet}
+                      prSets={prSets}
+                      // A card closes the moment it's done; its confetti bursts in the gutter meanwhile
+                      collapsed={state !== "open" && !toggled.has(id)}
+                      celebrate={celebrating.has(id)}
+                      color={color}
+                      ghostsByExercise={ghostsByExercise}
+                      settingsByExercise={settingsByExercise}
+                      bumpByExercise={bumpByWe}
+                      stepByExercise={stepByWe}
+                      planBannerByExercise={shownPlanBanners}
+                      planIds={planIds}
+                      bumpedByExercise={bumpedByWe}
+                      guardLineByExercise={guardLineByWe}
+                      lockLineByExercise={lockLineByWe}
+                      targetLineByExercise={targetLineByWe}
+                      lastByExercise={lastToCompare}
+                      lastRestsByExercise={lastRestsByWe}
+                      bandNames={bandNames}
+                      bandsById={bandsById}
+                      warmupByExercise={warmupByWe}
+                      exerciseNames={exerciseNames}
+                      editable={editable}
+                      handlers={handlers}
+                      onToggle={() => toggle(id)}
+                      freshId={freshId}
+                      activityClock={activityClock}
+                      exerciseGroup={groupByCard.get(id)}
+                      progressIds={progressIds}
+                      drillSwapByExercise={drillSwapByWe}
+                      onCelebrated={() =>
+                        setCelebrating(c => {
+                          const next = new Set(c);
+                          next.delete(id);
+                          return next;
+                        })
+                      }
+                    />
+                  )}
                   {editable &&
+                    !isFolded &&
                     members[0].section === "warmup" &&
                     cards[cardIndex + 1]?.[0].section !== "warmup" && (
                       <WarmupAddRow
@@ -2812,15 +3108,26 @@ const Loaded = ({
                         onReady={() => setReadySheet(true)}
                       />
                     )}
+                  {mainAddHere && !isFolded && (
+                    <AddExerciseRow
+                      onPress={() =>
+                        guard(() => {
+                          pickSection.current = "main";
+                          setPicking(true);
+                        })
+                      }
+                    />
+                  )}
                 </Animated.View>
               );
             })}
+            {/* Shown under a folded section too: a new exercise there unfolds it */}
             <Animated.View layout={GLIDE}>
               {editable && (
                 <AddExerciseRow
                   onPress={() =>
                     guard(() => {
-                      pickSection.current = "main";
+                      pickSection.current = bottomSection;
                       setPicking(true);
                     })
                   }
@@ -3314,21 +3621,50 @@ const Loaded = ({
       )}
 
       {progressWe && (
-        <ExerciseProgressSheet we={progressWe} color={color} onClose={() => setProgressFor(null)} />
+        <ExerciseProgressSheet
+          we={progressWe}
+          today={todayByWe.get(progressWe.id)!}
+          color={color}
+          onClose={() => setProgressFor(null)}
+        />
       )}
 
       {planSheetFor && (
         <TendonPlanSheet
           exercise={planSheetFor.exercise}
           plan={plans.get(planSheetFor.exerciseId)}
-          startLoadKg={heaviestWorkKg(planSheetFor.sets)}
+          startLoadKg={offerStartKg(planSheetFor.sets, ghostsByExercise.get(planSheetFor.id) ?? [])}
           defaultStepKg={
             planSheetFor.exercise.loadStepKg ?? libraryLoadStep(planSheetFor.exerciseId) ?? 1
+          }
+          history={[
+            ...(prHistory ?? []).filter(s => s.exerciseId === planSheetFor.exerciseId),
+            ...asProgress(
+              todayByWe.get(planSheetFor.id)!,
+              planSheetFor.exerciseId,
+              todayByWe.get(planSheetFor.id)!.logged
+            ),
+          ]}
+          bands={bandInfoById}
+          bodyweightKg={workout.bodyweightKg}
+          targetMin={planSheetFor.targetMin}
+          card={
+            isActive
+              ? {
+                  weId: planSheetFor.id,
+                  sets: planSheetFor.sets,
+                  rowCount: ghostsByExercise.get(planSheetFor.id)?.length ?? 0,
+                }
+              : undefined
           }
           onClose={() => setPlanSheetFor(null)}
           onSaved={() => {
             setPlanSheetFor(null);
             reloadPlans();
+          }}
+          onTested={() => {
+            setPlanSheetFor(null);
+            reload();
           }}
         />
       )}
@@ -3398,8 +3734,12 @@ const Loaded = ({
             reload();
             offerUndo(`Skipped ${menuFor.exercise.name}`, menuFor.exercise.name);
           }}
+          nextKg={nextRowKg(menuFor, ghostsByExercise.get(menuFor.id) ?? [])}
           onLoad={async kg => {
             await setSessionExerciseLoad(menuFor.id, kg);
+            // The open rows take it too, so a kg lighter than last time's sticks
+            const rows = rowsAtKg(menuFor, ghostsByExercise.get(menuFor.id) ?? [], kg);
+            if (rows.length) setSessionPlannedRows(menuFor.id, rows);
             setMenuFor(null);
             reload();
             offerUndo(`Changed kg · ${menuFor.exercise.name}`, menuFor.exercise.name);
@@ -3801,6 +4141,14 @@ const Loaded = ({
             setConfirmingEnd(false);
             endNow();
           }}
+        />
+      )}
+
+      {easeOff && isActive && !stopPain && (
+        <EaseOffSheet
+          ease={easeOff}
+          onEase={choice => easeOffNow(easeOff, choice)}
+          onKeepGoing={() => setEaseOff(null)}
         />
       )}
 

@@ -3,12 +3,15 @@ import { DEFAULT_TIMED_SEC } from "../timedRows";
 
 export type StepSide = "both" | "left" | "right";
 
-/** The gap between a per-side step's left and right halves, with its 3·2·1 */
+/**
+ * The usual gap between a per-side step's left and right halves, with its 3·2·1. A library drill
+ * can set its own: 1 s to swap a foot, 5 s to get up and turn around (see `switchSecondsOf`).
+ */
 export const SWITCH_SEC = 3;
 
 /**
  * One countdown: a set of a row. A per-side set is one step too: `seconds` is its total, the left
- * half, a 3 s switch, then the right half.
+ * half, the switch, then the right half.
  */
 export type Step = {
   workoutExerciseId: string;
@@ -18,6 +21,8 @@ export type Step = {
   setsTotal: number;
   perSide: boolean;
   seconds: number;
+  /** A per-side step's switch between its halves */
+  switchSec: number;
 };
 
 /** A Warm-up row as the timer needs it, in the card order */
@@ -30,14 +35,16 @@ export type QueueRow = {
   /** Sets already logged or skipped */
   doneCount: number;
   seconds: number;
+  /** A per-side row's switch; 3 s when left out */
+  switchSec?: number;
 };
 
 export const stepKey = (s: Pick<Step, "workoutExerciseId" | "setNumber">) =>
   `${s.workoutExerciseId}:${s.setNumber}`;
 
 /** How long a step runs: its seconds, and the switch for a per-side one */
-export const stepSeconds = (s: Pick<Step, "perSide" | "seconds">) =>
-  s.seconds + (s.perSide ? SWITCH_SEC : 0);
+export const stepSeconds = (s: Pick<Step, "perSide" | "seconds" | "switchSec">) =>
+  s.seconds + (s.perSide ? s.switchSec : 0);
 
 /** A timed row's seconds per set: its top, else its bottom; none or "max" gets 30 s */
 export const rowSeconds = (min: number | null, max: number | null) => {
@@ -56,6 +63,7 @@ export const buildSteps = (rows: QueueRow[]): Step[] =>
         setsTotal: r.rowCount,
         perSide: r.perSide,
         seconds: r.seconds,
+        switchSec: r.switchSec ?? SWITCH_SEC,
       });
     return steps;
   });
@@ -68,7 +76,9 @@ export const secondsLeft = (steps: Step[], index: number, left: number, breakSec
 
 /** A section's Play button minutes: all of it with its breaks, at least 1 (0 with nothing left) */
 export const playMinutes = (steps: Step[], breakSec: number) =>
-  steps.length ? Math.max(1, Math.round(secondsLeft(steps, 0, stepSeconds(steps[0]), breakSec) / 60)) : 0;
+  steps.length
+    ? Math.max(1, Math.round(secondsLeft(steps, 0, stepSeconds(steps[0]), breakSec) / 60))
+    : 0;
 
 /**
  * The step to carry on with after the list was rebuilt: `key` itself when it's still there, else

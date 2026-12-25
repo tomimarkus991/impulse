@@ -18,6 +18,7 @@ const VISIBLE_MS = 8000;
 /** How long a toast with Undo stays: long enough to read it and reach the button */
 export const UNDO_MS = 15000;
 const BLUE = "#0A84FF";
+const GOLD = "#FFD60A";
 
 export type Toast = {
   id: number;
@@ -25,6 +26,8 @@ export type Toast = {
   icon?: string;
   title: string;
   detail: string;
+  /** "gold" for a new best: a gold circle, title and edge */
+  tone?: "gold";
   /** How long it stays; 8 s by default */
   ms?: number;
   /** A button on the right, e.g. Undo; a blue line under the toast drains until it goes */
@@ -82,15 +85,24 @@ export const WorkoutToast = ({
         elevation: 8,
         zIndex: 50,
         minHeight: 56,
+        ...(toast.tone === "gold" && { borderWidth: 1, borderColor: `${GOLD}66` }),
       }}
     >
       {toast.icon && (
-        <View className="items-center justify-center rounded-full size-9 bg-[#30D15833]">
+        <View
+          className="items-center justify-center rounded-full size-9"
+          style={{ backgroundColor: toast.tone === "gold" ? `${GOLD}33` : "#30D15833" }}
+        >
           <P className="text-[18px]">{toast.icon}</P>
         </View>
       )}
       <View className={toast.icon ? "flex-1" : "flex-1 pl-1"}>
-        <P className="text-base" fontFamily="Rubik-Medium" numberOfLines={1}>
+        <P
+          className="text-base"
+          fontFamily="Rubik-Medium"
+          numberOfLines={1}
+          style={toast.tone === "gold" ? { color: GOLD } : undefined}
+        >
           {toast.title}
         </P>
         <P className="text-[13px] text-[#a1a1a6]" numberOfLines={1}>

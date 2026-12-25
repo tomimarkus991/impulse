@@ -263,6 +263,17 @@ describe("planRuleLine", () => {
     );
   });
 
+  it("leads with why when given", () => {
+    expect(
+      planRuleLine(
+        { ...planDefaults(8, 1), weeksPerStep: 1 },
+        [],
+        "2026-12-22",
+        "You've held 30 kg before, so the climb back is quicker."
+      )
+    ).toMatch(/^You've held 30 kg before, so the climb back is quicker\. A step needs 1 week/);
+  });
+
   it("labels regions in lower case", () => {
     expect(regionLabel("trapezius_neck")).toBe("trapezius / neck");
     expect(regionLabel("front_delts")).toBe("front delts");

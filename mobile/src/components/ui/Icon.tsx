@@ -127,6 +127,9 @@ const PURPLE = ["#BF5AF2", "#dca6f7"] as const;
 const INDIGO = ["#5E5CE6", "#a9a8f5"] as const;
 const YELLOW = ["#FFD60A", "#fff0a0"] as const;
 const GREY = ["#8E8E93", "#E5E5E7"] as const;
+const TEAL = ["#30B0C7", "#8fd8e6"] as const;
+const BROWN = ["#AC8E68", "#d9c6ad"] as const;
+const PINK = ["#FF6482", "#ffb0bf"] as const;
 
 /** Two-tone object icons */
 const OBJECTS = {
@@ -990,6 +993,42 @@ const OBJECTS = {
       </G>
     ),
   },
+  /** An open hand: held on to something for help */
+  hand: {
+    tones: [TEAL[0], TEAL[1]],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M11 15V8.5M15 14V5.5M19 14V6M23 15V9" stroke={a} strokeWidth={3.6} {...S} />
+        <Path d="M9.5 20l-3.5-4.5" stroke={a} strokeWidth={3.6} {...S} />
+        <Rect x={9} y={13} width={16} height={15} rx={6} fill={a} />
+        <Path d="M13 21.5c1.6 1.2 4.4 1.2 6 0" stroke={b} strokeWidth={1.8} {...S} />
+      </G>
+    ),
+  },
+  /** Half an arc lit from one end: a rep that only went part of the way */
+  "half-range": {
+    tones: [BROWN[0], BROWN[1]],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M6 23a10 10 0 0 1 20 0" stroke={b} strokeWidth={3} {...S} />
+        <Path d="M6 23a10 10 0 0 1 10-10" stroke={a} strokeWidth={3.4} {...S} />
+        <Circle cx={16} cy={13} r={3} fill={a} />
+        <Circle cx={6} cy={23} r={2.4} fill={a} />
+      </G>
+    ),
+  },
+  /** A weight swinging from a pivot: a rep helped by a swing */
+  swing: {
+    tones: [PINK[0], PINK[1]],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M6.4 17.5A15 15 0 0 0 25.6 17.5" stroke={b} strokeWidth={2.6} {...S} />
+        <Path d="M16 6l7.5 13" stroke={a} strokeWidth={3} {...S} />
+        <Circle cx={16} cy={6} r={2.8} fill={a} />
+        <Circle cx={23.5} cy={19} r={3.8} fill={a} />
+      </G>
+    ),
+  },
   /** Crossed-out circle: turn off */
   ban: {
     tones: ["#ff6961", "#ff8a84"],
@@ -1026,6 +1065,9 @@ const OBJECTS = {
 } satisfies Record<string, Obj>;
 
 export type IconName = keyof typeof CONTROLS | keyof typeof OBJECTS;
+
+/** Every icon's name */
+export const ICON_NAMES = [...Object.keys(CONTROLS), ...Object.keys(OBJECTS)] as IconName[];
 
 export const isControlIcon = (name: IconName): name is keyof typeof CONTROLS => name in CONTROLS;
 

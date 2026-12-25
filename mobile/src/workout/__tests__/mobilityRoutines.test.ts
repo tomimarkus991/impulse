@@ -23,18 +23,32 @@ describe("MOBILITY_ROUTINES", () => {
     }
   });
 
-  it("lasts about as long as its card says: 5 to 15 min", () => {
+  it("lasts about as long as its card says: 5 to 16 min", () => {
     const minutes = Object.fromEntries(
       MOBILITY_ROUTINES.map(r => [r.key, mobilityMinutes(r, kindOf)])
     );
     expect(minutes).toEqual({
       hips: 10,
       shoulders: 10,
-      spine: 8,
+      spine: 9,
       hamstrings: 10,
       wrists: 5,
-      full: 15,
+      full: 16,
     });
+  });
+
+  it("counts a per-side drill's switch: 5 s to set up the pigeon again, 1 s for hip circles", () => {
+    const PIGEON = "8d7aea6f-1d09-45f2-9d00-c78c2f457dcb";
+    const HIP_CIRCLES = "07992995-01bf-5139-ba84-483b93b4e842";
+    // 2 × (2 × 60 s + 10 s + switch): 270 s rounds to 5 min with pigeons, 262 s to 4 min
+    const twice = (exerciseId: string) => ({
+      drills: [
+        { exerciseId, seconds: 60 },
+        { exerciseId, seconds: 60 },
+      ],
+    });
+    expect(mobilityMinutes(twice(PIGEON), kindOf)).toBe(5);
+    expect(mobilityMinutes(twice(HIP_CIRCLES), kindOf)).toBe(4);
   });
 });
 

@@ -31,6 +31,7 @@ export const AREA_LABEL: Record<Area, string> = {
   lower_back: "Lower back",
   knee: "Knee",
   ankle: "Ankle",
+  head: "Head",
 };
 
 export const MUSCLE_LABEL: Record<Muscle, string> = {

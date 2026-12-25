@@ -1,4 +1,5 @@
 import type { ExerciseKind, SelectExercise } from "../db/types";
+import { MAX_TARGET } from "./formatTarget";
 import { ghostSets, replaceLoad, withBands } from "./ghostValues";
 import { bandAssist } from "./progress/assist";
 import { laddersFor } from "./progressions";
@@ -44,6 +45,36 @@ export const startingRows = (
     }
     return p;
   });
+};
+
+/**
+ * The goal's top that planned rows stop at: a reps or seconds range's max. Null without a range,
+ * and for an open "8+" goal, which has no top.
+ */
+export const goalTop = (kind: ExerciseKind, min: number | null, max: number | null) =>
+  (kind === "reps" || kind === "time") && min != null && max != null && min < max && max !== MAX_TARGET
+    ? max
+    : null;
+
+/**
+ * Rows with their reps (seconds for a hold) capped at the goal's top: last time's 15 plans 12 under
+ * "Goal 8–12 reps", since 12 already reaches the goal. A row at or under the top stays as it is.
+ */
+export const capRows = (
+  rows: (SetDraft | null)[],
+  kind: ExerciseKind,
+  targetMin: number | null,
+  targetMax: number | null
+): (SetDraft | null)[] => {
+  const top = goalTop(kind, targetMin, targetMax);
+  if (top == null) return rows;
+  const key = kind === "time" ? "seconds" : "reps";
+  const over = (s: SegmentDraft) => (s[key] ?? 0) > top;
+  return rows.map(r =>
+    r && r.segments.some(over)
+      ? { ...r, segments: r.segments.map(s => (over(s) ? { ...s, [key]: top } : s)) }
+      : r
+  );
 };
 
 /** A work set's reps (or seconds for a hold): the best full segment, a per-side set's weaker side. */
@@ -183,7 +214,10 @@ export const bumpReason = (
 
 type Laddered = Pick<SelectExercise, "id" | "archived" | "progressions">;
 
-/** What to move up to after 2 workouts in a row at the top of the range (progression suggestions spec) */
+/**
+ * What to move up to after 2 workouts in a row at the top of the range, or one clearly past it
+ * (progression suggestions spec)
+ */
 export type StepSuggestion<T extends Laddered = Laddered> =
   | {
       /** The next harder step: one per ladder the exercise is on, shown as a choice */
@@ -193,8 +227,16 @@ export type StepSuggestion<T extends Laddered = Laddered> =
       targetMax: number;
       /** The newest qualifying workout's startedAt, stored as stepSeenAt by Not yet */
       seenAt: string;
+      /**
+       * One workout was enough: clearly past the top ("Every set went past 12"), or today's at
+       * the top ("Every set hit 12 today")
+       */
+      once?: OnceReason;
     }
-  | { kind: "weight"; kg: number; targetMax: number; seenAt: string };
+  | { kind: "weight"; kg: number; targetMax: number; seenAt: string; once?: OnceReason };
+
+/** Why one workout was enough for a step suggestion */
+export type OnceReason = "past" | "today";
 
 /** What a routine row or a card plans: its kg (one for all, or per set) and its bands */
 export type PlannedLoad = { loadKg: number | null; setLoadsKg: string | null; bands: string | null };
@@ -208,14 +250,32 @@ export const plansLoad = ({ loadKg, setLoadsKg, bands }: PlannedLoad) =>
 /** A set with no added kg and no band on any segment */
 const plain = (set: SetDraft) => set.segments.every(s => !((s.loadKg ?? 0) > 0) && !s.bands.length);
 
+/** How far past the top one workout's every set must go to count alone */
+export const CLEAR_MARGIN = 2;
+
+/** Today's sets of the exercise, for a suggestion while the workout is on */
+export type TodayRun = {
+  /** The workout's startedAt */
+  startedAt: string;
+  /** The logged sets so far (skipped ones left out) */
+  sets: SetDraft[];
+  targetMax: number | null;
+  plannedSets: number;
+};
+
 /**
- * The progression suggestion for a plain bodyweight reps or hold exercise: the last 2 finished
- * app workouts of this routine where it has work sets must both have every work set at targetMax
- * or more, at least the planned count, and no kg or band. Then: the next harder step on each of
- * its ladders (archived steps skipped), else + the kg step for reps. A hold with no harder step
- * gets nothing (the bump's + seconds covers it). Not yet (`stepSeenAt`) hides it until 2 newer
- * qualifying workouts; `blocked` (the bump's guardrail block) hides it too, and so does a plan
- * that already has kg or a band (`planned`: Use was pressed, the history just doesn't show it yet).
+ * The progression suggestion for a plain bodyweight reps or hold exercise. The workouts that count
+ * are today's (once it has work sets) and the finished app workouts of this routine where it has
+ * work sets, newest first. A workout is at the top when every work set reached targetMax or more,
+ * with at least the planned count, and no kg or band. The newest 2 must both be at the top, or the
+ * newest alone with every work set at targetMax + 2 or more. While today has work sets, today must
+ * be at the top, and that alone is enough: a set under the top, or fewer sets than planned yet,
+ * hides it. Then: the next
+ * harder step on each of its ladders (archived steps skipped), else + the kg step for reps. A hold
+ * with no harder step gets nothing (the bump's + seconds covers it). Not yet (`stepSeenAt`) hides
+ * it until the counted workouts are all newer; `blocked` (the bump's guardrail block) hides it
+ * too, and so does a plan that already has kg or a band (`planned`: Use was pressed, the history
+ * just doesn't show it yet).
  */
 export const stepSuggestion = <T extends Laddered>({
   exercise,
@@ -226,6 +286,7 @@ export const stepSuggestion = <T extends Laddered>({
   stepSeenAt,
   blocked,
   planned,
+  today,
 }: {
   exercise: T & { kind: ExerciseKind | string };
   /** Every exercise, for its ladders */
@@ -242,33 +303,48 @@ export const stepSuggestion = <T extends Laddered>({
   blocked: boolean;
   /** The routine row's or the card's planned kg and bands */
   planned: PlannedLoad;
+  /** Today's sets while the workout is on; it counts once it has a work set */
+  today?: TodayRun | null;
 }): StepSuggestion<T> | null => {
   const kind = exercise.kind;
   if (blocked || plansLoad(planned) || presetId == null || (kind !== "reps" && kind !== "time")) return null;
+  type Run = Pick<HistoryEntry, "startedAt" | "sets" | "targetMax" | "plannedSets">;
+  const now: Run[] = today && today.sets.some(s => !s.warmup) ? [today] : [];
   // A skipped card has no work sets: it neither counts nor resets the run
-  const runs = history
+  const past = history
     .filter(e => e.source === "app" && e.presetId === presetId)
     .filter(e => e.sets.some(s => !s.warmup))
-    .slice(0, 2);
-  if (runs.length < 2) return null;
-  const top = (e: HistoryEntry) => {
+    .filter(e => !now.length || e.startedAt < now[0].startedAt);
+  const runs = [...now, ...past].slice(0, 2);
+  /** Every work set at the top plus `margin`, with at least the planned count, none loaded */
+  const atTop = (e: Run, margin = 0) => {
     const work = e.sets.filter(s => !s.warmup);
     return (
       e.targetMax != null &&
       work.length >= (e.plannedSets ?? 0) &&
-      work.every(s => plain(s) && reached(s, kind) >= e.targetMax!)
+      work.every(s => plain(s) && reached(s, kind) >= e.targetMax! + margin)
     );
   };
-  if (!runs.every(top)) return null;
-  if (stepSeenAt != null && !runs.every(e => e.startedAt > stepSeenAt)) return null;
+  if (!runs.length || (now.length && !atTop(now[0]))) return null;
+  const counted =
+    runs.length === 2 && runs.every(e => atTop(e))
+      ? runs
+      : // Today at the top counts alone: the set in front of you shows you're ready
+        now.length || atTop(runs[0], CLEAR_MARGIN)
+        ? runs.slice(0, 1)
+        : null;
+  if (!counted) return null;
+  if (stepSeenAt != null && !counted.every(e => e.startedAt > stepSeenAt)) return null;
 
   const targetMax = runs[0].targetMax!;
   const seenAt = runs[0].startedAt;
+  const once: { once?: OnceReason } =
+    counted.length === 2 ? {} : { once: atTop(runs[0], CLEAR_MARGIN) ? "past" : "today" };
   const steps = laddersFor(exercise, all)
     .map(l => l.steps.slice(l.index + 1).find(e => !e.archived))
     .filter((e): e is T => e != null)
     .filter((e, i, list) => list.findIndex(o => o.id === e.id) === i);
-  if (steps.length) return { kind: "step", steps, targetMax, seenAt };
+  if (steps.length) return { kind: "step", steps, targetMax, seenAt, ...once };
   if (kind !== "reps") return null;
-  return { kind: "weight", kg: loadStepKg ?? 1, targetMax, seenAt };
+  return { kind: "weight", kg: loadStepKg ?? 1, targetMax, seenAt, ...once };
 };

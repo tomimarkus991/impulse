@@ -15,6 +15,7 @@ import {
   planStatus,
   type PlanEventRow,
 } from "../../workout/loadPlan";
+import type { BandInfo, ProgressSet } from "../../workout/progress/types";
 import { P } from "../P";
 import { RealButton } from "../ui/RealButton";
 import { TendonPlanSheet } from "../workout/TendonPlanSheet";
@@ -31,10 +32,15 @@ const GREY = "#8e8e93";
 export const TendonPlanBlock = ({
   exercise,
   sets,
+  bands,
 }: {
   exercise: SelectExercise;
-  /** The exercise's work sets, oldest first: whether it is weighted and a new plan's load */
-  sets: { workoutId: string; segments: { loadKg: number | null }[] }[];
+  /**
+   * The exercise's work sets, oldest first, bodyweight filled in: whether it is weighted, and a
+   * new plan's load and history
+   */
+  sets: ProgressSet[];
+  bands: Map<string, BandInfo>;
 }) => {
   const { plans, pain, reload } = useLoadPlans();
   const plan = plans.get(exercise.id);
@@ -134,6 +140,8 @@ export const TendonPlanBlock = ({
           plan={plan}
           startLoadKg={lastWorkoutKg(sets)}
           defaultStepKg={loadStepFor(exercise.loadStepKg, libraryLoadStep(exercise.id))}
+          history={sets}
+          bands={bands}
           onClose={() => setEditing(false)}
           onSaved={() => {
             setEditing(false);

@@ -1,5 +1,6 @@
 import type { ExerciseKind } from "../db/types";
 import { formatSeconds, MAX_TARGET, timeRange } from "./formatTarget";
+import { reached } from "./progression";
 import type { SetDraft } from "./types";
 
 /**
@@ -49,4 +50,37 @@ export const goalBar = (
   }
   const value = firsts.size ? Math.min(...firsts.values()) : null;
   return { zoneStart: min! / top, fill: value == null ? null : Math.min(value / top, 1) };
+};
+
+/**
+ * The line above the workout's next set: its goal with the kg it carries ("Goal 8–12 reps · +11
+ * kg") and what the same work set reached last time ("last time 11"). Either part is null when
+ * there is nothing to show: no goal range and no kg, or no set that far last time.
+ */
+export const nextSetGoal = ({
+  kind,
+  targetMin,
+  targetMax,
+  kg,
+  addedKg,
+  last,
+}: {
+  kind: ExerciseKind;
+  targetMin: number | null;
+  targetMax: number | null;
+  /** The row's kg as it will be logged */
+  kg: number | null;
+  /** A bodyweight exercise: its kg is added kg ("+11 kg") */
+  addedKg: boolean;
+  /** Last time's set with the same work-set number */
+  last: SetDraft | null;
+}): { goal: string | null; last: string | null } => {
+  const goal = goalText(kind, targetMin, targetMax);
+  const kgPart = kg && kg > 0 ? `${addedKg ? "+" : ""}${kg} kg` : null;
+  const lastValue = last && (kind === "reps" || kind === "time") ? reached(last, kind) : 0;
+  return {
+    goal: goal && kgPart ? `${goal} · ${kgPart}` : goal,
+    last:
+      lastValue > 0 ? `last time ${kind === "time" ? formatSeconds(lastValue) : lastValue}` : null,
+  };
 };

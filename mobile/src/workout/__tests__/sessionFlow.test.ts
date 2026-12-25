@@ -5,6 +5,8 @@ import {
   exerciseRows,
   isDone,
   nextRow,
+  lastLoggedCard,
+  nextSetAt,
   nextUp,
   nextUpText,
   shortSet,
@@ -279,5 +281,39 @@ describe("canWarmupAt", () => {
 
   it("allows the first set to become a warm-up", () => {
     expect(canWarmupAt([w("a", false), w("b", false)], "a")).toBe(true);
+  });
+});
+
+describe("nextSetAt and lastLoggedCard: the set to ✓ next, glowing on its card", () => {
+  const ex = (id: string, done: number, rows: number, at: string[] = [], status = "planned") => ({
+    id,
+    name: id,
+    status,
+    rows,
+    sets: Array.from({ length: done }, (_, i) => ({ warmup: false, completedAt: at[i] ?? "" })),
+  });
+
+  it("is the open row after the card last logged in, round by round in a superset", () => {
+    const cards = [
+      [ex("Chin-up", 1, 3, ["10:00"])],
+      [ex("A1", 1, 2, ["10:05"]), ex("A2", 0, 2)],
+      [ex("Dip", 0, 3)],
+    ];
+    expect(lastLoggedCard(cards)).toBe(1);
+    expect(nextSetAt(cards, lastLoggedCard(cards))).toEqual({ memberId: "A2", row: 0 });
+  });
+
+  it("starts at the first card before any set, and wraps round to earlier cards", () => {
+    expect(lastLoggedCard([[ex("Chin-up", 0, 3)], [ex("Dip", 0, 3)]])).toBe(0);
+    expect(nextSetAt([[ex("Chin-up", 0, 3)], [ex("Dip", 0, 3)]], 0)).toEqual({
+      memberId: "Chin-up",
+      row: 0,
+    });
+    const cards = [[ex("Chin-up", 1, 3, ["10:00"])], [ex("Dip", 3, 3, ["", "", "10:09"])]];
+    expect(nextSetAt(cards, lastLoggedCard(cards))).toEqual({ memberId: "Chin-up", row: 1 });
+  });
+
+  it("is null once every row is done or skipped", () => {
+    expect(nextSetAt([[ex("Chin-up", 3, 3)], [ex("Dip", 0, 3, [], "skipped")]], 0)).toBeNull();
   });
 });

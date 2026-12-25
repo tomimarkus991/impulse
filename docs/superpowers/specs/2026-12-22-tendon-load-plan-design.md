@@ -37,9 +37,31 @@ A plan belongs to one exercise and holds: `load` (kg, the current planned load),
 `stepKg` (default 1), `weeksPerStep` (default 4), `loadSince` (local day the current load began).
 At most one active plan per exercise.
 
-- **Start:** load prefilled from the heaviest work-set kg of the exercise's last workout (0 when
-  none), target prefilled as load + 2 steps, step 1 kg (or the exercise's load step when set), 4
-  weeks. `loadSince` = today. History: "Started at 8 kg".
+- **Start:** the sheet opens with a "From your history" box: Best ever ("+30 kg × 6 · Mar"), Now
+  (the latest workout's best set) and Estimated max now (the best Epley estimate of the last 6
+  weeks; bodyweight moves count bodyweight + added kg). The prefill comes from history
+  (`workout/planFromHistory.ts`):
+  - **Load:** what the estimate says can be done for the bottom of the rep range (targetMin, 8
+    when unset) stopping 2–3 reps short: `e1RM / (1 + (targetMin + 2.5) / 30)`, minus bodyweight
+    on a bodyweight move, rounded down to the step, never below today's working kg (the heaviest
+    work set logged today, or the planned rows' before set 1; on the progress page the last
+    workout's). Without an estimate: today's working kg.
+  - **Target:** the old best kg when it is higher than the load (at least a step above it), else
+    load + 2 steps. The old best is the best set from before the last 6 weeks, and only when it
+    beats the recent estimate: a best inside the 6 weeks is where the user is now.
+  - **Pace:** a load below about 85% of the old best kg climbs 1 week a step, and the rule line
+    says why: "You've held +30 kg before, so the climb back is quicker." Otherwise the normal
+    pace (4 weeks tendon-heavy, 2 weeks otherwise). Step as before (1 kg or the exercise's load
+    step; a share of the load on light tendon lifts and on added bodyweight).
+  - **Test today:** with no work set of 8 reps or fewer in the last 6 weeks the estimate is a
+    guess, so the sheet first shows a test: two warm-ups of 3 at about 45% and 75% of the test kg,
+    then one set at the estimated 5-rep kg, "As many clean reps, stop 1 before failing". Test now
+    closes the sheet and plans the warm-ups (the card's warm-up box; none once a work set is
+    logged) and the test set (the next open row, adding a row when all are logged). Set up without
+    a test shows the form. Once the test set is logged the next opening has enough data. On the
+    progress page there is no card, so it says to do the test next workout.
+
+  The −/+ steppers stay; nothing new is stored. `loadSince` = today. History: "Started at 8 kg".
 - **Edit:** changing the load, up or down, restarts the clock (`loadSince` = today; history
   "Restarted at 7 kg").
   This is the after-injury path: lower the load, the climb starts again. Changing target, step or
@@ -108,8 +130,9 @@ The 6 is a constant (`CLEAN_SESSIONS = 6`), not a setting.
 
 ### Offers
 
-An offer shows on a workout card right after the user logs a work set with kg > 0 on an exercise
-that has no active plan, when either:
+An offer shows on a workout card as the exercise comes up (the card holds the workout's next set
+and its planned sets carry kg, before set 1), or once a work set with kg > 0 is logged, on an
+exercise that has no active plan, when either:
 
 - **Library flag:** the exercise has `tendonHeavy: true` in the library seed. Flagged for this
   spec: Straight-arm raise, Planche lean, Tuck front lever raise, Front lever raise, 90-degree front

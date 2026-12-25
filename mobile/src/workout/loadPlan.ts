@@ -278,6 +278,29 @@ export const heaviestWorkKg = (
     ...sets.filter(s => !s.warmup && !s.skipped).flatMap(s => s.segments.map(g => g.loadKg ?? 0))
   );
 
+/**
+ * Whether a card shows its plan offer: once a work set with kg is logged, or before that when the
+ * card holds the workout's next set and its planned rows carry kg, so the offer comes as the
+ * exercise starts instead of after set 1
+ */
+export const offerShows = (
+  sets: Parameters<typeof heaviestWorkKg>[0],
+  planned: ({ segments: { loadKg: number | null }[] } | null)[],
+  isNext: boolean
+) =>
+  heaviestWorkKg(sets) > 0 ||
+  (isNext &&
+    !sets.some(s => !s.warmup) &&
+    planned.some(r => r?.segments.some(g => (g.loadKg ?? 0) > 0)));
+
+/** The kg a new plan starts from: the heaviest work set logged, or the planned rows' before set 1 */
+export const offerStartKg = (
+  sets: Parameters<typeof heaviestWorkKg>[0],
+  planned: ({ segments: { loadKg: number | null }[] } | null)[]
+) =>
+  heaviestWorkKg(sets) ||
+  Math.max(0, ...planned.flatMap(r => r?.segments.map(g => g.loadKg ?? 0) ?? []));
+
 /** The setup sheet's four values */
 export type PlanForm = Pick<LoadPlan, "loadKg" | "targetKg" | "stepKg" | "weeksPerStep">;
 export const MIN_STEP_KG = 0.5;
@@ -355,10 +378,19 @@ export const regionLabel = (region: string) =>
 const joinOr = (items: string[]) =>
   items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} or ${items.at(-1)}`;
 
-/** The setup sheet's rule line under the four rows */
-export const planRuleLine = (form: PlanForm, regions: string[], today: string) => {
+/**
+ * The setup sheet's rule line under the four rows; `why` leads it when given ("You've held 30 kg
+ * before, so the climb back is quicker.")
+ */
+export const planRuleLine = (
+  form: PlanForm,
+  regions: string[],
+  today: string,
+  why: string | null = null
+) => {
   const where = regions.length ? `, no pain in ${joinOr(regions.map(regionLabel))}` : "";
   return (
+    (why ? `${why} ` : "") +
     `A step needs ${plural(form.weeksPerStep, "week")} and ${CLEAN_SESSIONS} clean sessions: all reps done, ` +
     `no pain / bad form / failed tags${where}. ` +
     `${STOP_SHORT}: a set to failure doesn't count. ` +

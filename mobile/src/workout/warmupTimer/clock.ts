@@ -1,4 +1,4 @@
-import { stepKey, SWITCH_SEC, type Step, type StepSide } from "./queue";
+import { stepKey, type Step, type StepSide } from "./queue";
 
 export type ClockState = {
   /** The step running, or the one a break leads to */
@@ -14,9 +14,16 @@ export type ClockState = {
    * ran. Null: the left half is `length` / 2 (the extra second of an odd total on the left).
    */
   leftSeconds: number | null;
-  /** The switch between a per-side step's halves (3 s); 0 for other steps and breaks */
+  /** The switch between a per-side step's halves (1, 3 or 5 s); 0 for other steps and breaks */
   gap?: number;
+  /**
+   * A both-ways drill's first way once − / + fixed it, for the part it was set in (the step, or one
+   * side). Null or another part: the part splits in half.
+   */
+  firstWay?: FirstWay | null;
 };
+
+export type FirstWay = { part: "both" | "left" | "right"; sec: number };
 
 /** A set to log: one side, or left and right of a per-side set */
 export type ClockLog = {
@@ -34,7 +41,8 @@ export const stepState = (step: Step, at: number): ClockState => ({
   pausedAt: null,
   length: step.seconds,
   leftSeconds: null,
-  gap: step.perSide ? SWITCH_SEC : 0,
+  gap: step.perSide ? step.switchSec : 0,
+  firstWay: null,
 });
 
 const done = (at: number): ClockState => ({
@@ -102,6 +110,45 @@ export const partAt = (c: ClockState, elapsed: number) => {
 };
 export type StepPart = ReturnType<typeof partAt>["part"];
 
+/** How long "Change direction" shows once a both-ways drill's second half starts */
+export const TURN_FLASH_SEC = 2;
+
+/**
+ * A both-ways drill (circles one way, then the other) inside the running part (the step, or one
+ * side of a per-side step): "one" way for the first half, the odd second included, then the "other"
+ * way, flashing `turning` for its first 2 s. Each half counts down on its own ring. `otherSec` is the
+ * second half, for the Next card. Null in a break, the switch, or a part too short to split.
+ * `fixed`: the clock's `firstWay`, once − / + moved the split.
+ */
+export const wayAt = (p: ReturnType<typeof partAt>, fixed?: FirstWay | null) => {
+  if ((p.part !== "both" && p.part !== "left" && p.part !== "right") || p.length < 2) return null;
+  const ran = p.ring * p.length;
+  const first =
+    fixed?.part === p.part
+      ? Math.min(p.length - 1, Math.max(1, fixed.sec))
+      : Math.ceil(p.length / 2);
+  const otherSec = p.length - first;
+  if (ran < first)
+    return {
+      way: "one" as const,
+      turning: false,
+      left: Math.max(1, Math.ceil(first - ran)),
+      ring: ran / first,
+      length: first,
+      otherSec,
+    };
+  const into = ran - first;
+  return {
+    way: "other" as const,
+    turning: into < TURN_FLASH_SEC,
+    left: p.left,
+    ring: Math.min(1, into / otherSec),
+    length: otherSec,
+    otherSec,
+  };
+};
+export type Way = NonNullable<ReturnType<typeof wayAt>>;
+
 /**
  * Moves the clock to `now`: every phase that ended since is closed in order (a step logs its set),
  * so a phone back from the background catches up. `left` is the running phase's whole seconds
@@ -152,7 +199,7 @@ export const resume = (c: ClockState, now: number): ClockState =>
  * per-side step's left side both halves move (and the left keeps a second); once the left side has
  * ended it stays as it ran and only the right half changes.
  */
-export const adjust = (c: ClockState, delta: number, now: number): ClockState => {
+const adjustLength = (c: ClockState, delta: number, now: number): ClockState => {
   if (c.phase !== "step") return c;
   const elapsed = elapsedMs(c, now) / 1000;
   const ran = Math.ceil(elapsed);
@@ -165,6 +212,30 @@ export const adjust = (c: ClockState, delta: number, now: number): ClockState =>
     leftSeconds: half,
     length: Math.max(5, half + 1, ran - c.gap + 1, c.length + delta),
   };
+};
+
+/**
+ * − / + 5 s on the running step. A both-ways drill's change goes to the way running, so its
+ * countdown moves by the whole change: the first way grows or shrinks and the other way stays, or
+ * once the other way runs, the first stays as it ran. The way running keeps 1 s.
+ */
+export const adjust = (c: ClockState, delta: number, now: number, bothWays = false): ClockState => {
+  const next = adjustLength(c, delta, now);
+  if (!bothWays || next === c) return next;
+  const elapsed = elapsedMs(c, now) / 1000;
+  const was = partAt(c, elapsed);
+  const way = wayAt(was, c.firstWay);
+  const part = partAt(next, elapsed);
+  if (!way || part.part !== was.part || part.part === "rest" || part.part === "switch") return next;
+  const ranInPart = was.ring * was.length;
+  const grew = part.length - was.length;
+  const sec =
+    way.way === "one"
+      ? Math.min(part.length - 1, Math.max(Math.floor(ranInPart) + 1, way.length + grew))
+      : way.length;
+  // A plain step: what the first way couldn't give up stays out of the other way
+  const length = part.part === "both" && way.way === "one" ? sec + way.otherSec : next.length;
+  return { ...next, length, firstWay: { part: part.part, sec } };
 };
 
 /**

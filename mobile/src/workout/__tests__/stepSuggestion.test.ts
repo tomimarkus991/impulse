@@ -163,3 +163,101 @@ describe("stepSuggestion", () => {
     });
   });
 });
+
+describe("stepSuggestion: one workout clearly past the top", () => {
+  it("one workout with every set at targetMax + 2 is enough", () => {
+    const out = stepSuggestion({ ...base, history: history(hit(14)) });
+    expect(out).toEqual({
+      kind: "step",
+      steps: [wall],
+      targetMax: 12,
+      seenAt: "2026-11-30T08:00:00.000Z",
+      once: "past",
+    });
+  });
+
+  it("targetMax + 1, or one set under the margin, still needs a second", () => {
+    expect(stepSuggestion({ ...base, history: history(hit(13)) })).toBeNull();
+    const mixed = [row({ reps: 15 }), row({ reps: 15 }), row({ reps: 13 })];
+    expect(stepSuggestion({ ...base, history: history(mixed) })).toBeNull();
+  });
+
+  it("2 at the top don't say once", () => {
+    expect(stepSuggestion({ ...base, history: history(hit(14), hit()) })?.once).toBeUndefined();
+  });
+
+  it("needs the planned count", () => {
+    expect(stepSuggestion({ ...base, history: history(hit(15).slice(0, 2)) })).toBeNull();
+  });
+});
+
+describe("stepSuggestion: today's sets count", () => {
+  const startedAt = "2026-12-10T08:00:00.000Z";
+  const today = (sets: SetDraft[], p: { targetMax?: number | null; plannedSets?: number } = {}) => ({
+    startedAt,
+    sets,
+    targetMax: 12,
+    plannedSets: 3,
+    ...p,
+  });
+
+  it("today at the top and last time at the top suggest it right away", () => {
+    const out = stepSuggestion({ ...base, history: history(hit()), today: today(hit()) });
+    expect(out).toMatchObject({ kind: "step", targetMax: 12, seenAt: startedAt });
+    expect(out?.once).toBeUndefined();
+  });
+
+  it("today alone at the top is enough; clearly past it says so", () => {
+    expect(stepSuggestion({ ...base, history: [], today: today(hit()) })).toMatchObject({
+      seenAt: startedAt,
+      once: "today",
+    });
+    expect(stepSuggestion({ ...base, history: [], today: today(hit(14)) })).toMatchObject({
+      seenAt: startedAt,
+      once: "past",
+    });
+  });
+
+  it("today at the top counts even after a short last time", () => {
+    const short = [row({ reps: 9 }), row({ reps: 8 }), row({ reps: 8 })];
+    expect(stepSuggestion({ ...base, history: history(short), today: today(hit()) })).toMatchObject({
+      kind: "step",
+      once: "today",
+    });
+  });
+
+  it("waits for today's planned count", () => {
+    expect(stepSuggestion({ ...base, history: history(hit()), today: today(hit().slice(0, 2)) })).toBeNull();
+  });
+
+  it("a set under the top today hides what past workouts suggested", () => {
+    const h = history(hit(), hit());
+    expect(stepSuggestion({ ...base, history: h, today: today([]) })?.kind).toBe("step");
+    const short = [row({ reps: 12 }), row({ reps: 11 })];
+    expect(stepSuggestion({ ...base, history: h, today: today(short) })).toBeNull();
+  });
+
+  it("warm-ups don't count today; a kg set does block", () => {
+    const warm = { ...row({ reps: 5 }), warmup: true };
+    expect(stepSuggestion({ ...base, history: history(hit()), today: today([warm, ...hit()]) })?.kind).toBe("step");
+    const kg = [row({ reps: 12, loadKg: 5 }), ...hit().slice(1)];
+    expect(stepSuggestion({ ...base, history: history(hit()), today: today(kg) })).toBeNull();
+  });
+
+  it("today's workout already in the history isn't counted twice", () => {
+    day = 30;
+    const same = [entry(hit(), { startedAt })];
+    expect(stepSuggestion({ ...base, history: same, today: today(hit()) })?.once).toBe("today");
+  });
+
+  it("Not yet pressed today hides it for the rest of today", () => {
+    expect(
+      stepSuggestion({ ...base, history: history(hit()), stepSeenAt: startedAt, today: today(hit()) })
+    ).toBeNull();
+  });
+
+  it("the user's case: goal 8–12, last time 15 suggests before today's first set", () => {
+    const out = stepSuggestion({ ...base, history: history(hit(15)), today: today([]) });
+    expect(out).toMatchObject({ kind: "step", once: "past" });
+  });
+});

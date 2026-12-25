@@ -78,6 +78,7 @@ import type {
   BandUse,
   ExerciseKind,
   LoadStyle,
+  Section,
   SelectEvent,
   SelectExercise,
   SelectPain,
@@ -761,7 +762,7 @@ export const addSessionExercise = async (
   position: number,
   plannedSets = 0,
   preset: { bands?: string[]; styles?: StyleTag[] } = {},
-  section: "main" | "warmup" = "main"
+  section: Section = "main"
 ) => {
   await db.insert(workoutExercisesTable).values({
     id: newId(),

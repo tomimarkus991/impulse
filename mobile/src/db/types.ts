@@ -85,6 +85,7 @@ export const AREAS = [
   "lower_back",
   "knee",
   "ankle",
+  "head",
 ] as const;
 export type Area = (typeof AREAS)[number];
 

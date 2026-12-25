@@ -2,11 +2,9 @@ import { format } from "date-fns";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
-import { toDraft, type SessionExercise } from "../../db/workoutSession";
-import type { ExerciseKind, LoadStyle } from "../../db/types";
+import type { SessionExercise } from "../../db/workoutSession";
 import { useProgress } from "../../hooks/useProgress";
 import { getChartRange, setChartRange } from "../../settings/chartRange";
-import { formatSet, formatSetParts } from "../../workout/formatSet";
 import {
   availableRanges,
   historySessions,
@@ -20,61 +18,72 @@ import {
 import { bestText } from "../../workout/progress/format";
 import { lowerIsHarder } from "../../workout/settings";
 import type { PrKind } from "../../workout/progress/records";
-import { CHANGE_COLOR, changeOf, weeklyBest } from "../../workout/progress/weeklyBars";
+import { bestWithToday, historyHeader, historySetLines } from "../../workout/progress/sheetLabels";
+import { asProgress, todayValues, type TodaySets } from "../../workout/progress/todayEstimate";
+import {
+  CHANGE_COLOR,
+  changeOf,
+  weeklyBest,
+  type ChangeTone,
+} from "../../workout/progress/weeklyBars";
 import type { SegmentDraft } from "../../workout/types";
 import { P } from "../P";
 import { Sheet } from "../ui/Sheet";
 import { RestBanner } from "../workout/WorkoutHero";
 import { MetricChips } from "./MetricChips";
+import { CHANGE_UNIT, metricValueText, OPEN_GREY, SetList } from "./TodayLine";
 import { WeeklyBars } from "./WeeklyBars";
 
 const GREY = "#a1a1a6";
+const HEADER_GREY = "#8e8e93";
 
 /** The best line reads counts first ("12 reps · +2.5 kg × 8"), as the question is "how many" */
 const BEST_ORDER: PrKind[] = ["setting", "reps", "hold", "load", "band"];
 
-/** The unit after a session's change; counts read bare ("+2"), as the metric chip names them */
-const CHANGE_UNIT: Record<Metric, string> = {
-  setting: "",
-  strength: " kg",
-  load: " kg",
-  reps: "",
-  total: "",
-  time: " s",
-  band: "",
-  volume: "",
-};
-
-/**
- * A session's sets on one line, as the progress screen writes them: "12 · 10 · 9 · +2.5 kg" when
- * every set had the same load, else each set with its own ("8 · +5 kg, 6 · +7.5 kg").
- */
-const setsLine = (
-  sets: SegmentDraft[][],
-  kind: ExerciseKind,
-  loadStyle: LoadStyle,
-  bandNames: Map<string, string>
-) => {
-  if (!sets.length) return "—";
-  const parts = sets.map(s => formatSetParts(s, kind, loadStyle, bandNames));
-  if (parts.every(p => p.load === parts[0].load)) {
-    const whats = parts.map(p => p.what).join(" · ");
-    return parts[0].load ? `${whats} · ${parts[0].load}` : whats;
-  }
-  return sets.map(s => formatSet(s, kind, loadStyle, bandNames)).join(", ");
-};
+/** The row's value, "≈" while sets are still open, and its change on the line under it */
+const RowValue = ({
+  text,
+  estimating = false,
+  change,
+}: {
+  text: string | null;
+  estimating?: boolean;
+  change: { text: string; tone: ChangeTone } | null;
+}) => (
+  <View className="items-end">
+    {text != null && (
+      <P className="text-[13px]" style={{ color: "#e5e5e7" }}>
+        {estimating && <P style={{ color: GREY }}>≈ </P>}
+        {text}
+      </P>
+    )}
+    {change && (
+      <P
+        className="text-[12px]"
+        fontFamily="Rubik-SemiBold"
+        style={{ color: CHANGE_COLOR[change.tone] }}
+      >
+        {change.text}
+      </P>
+    )}
+  </View>
+);
 
 /**
  * An exercise's progress over a workout, opened by the card's chart button: the best, a bar per
  * week, today and the last few sessions. A half-height sheet, so the workout and its rest timer
- * stay put underneath; the full page is one tap away.
+ * stay put underneath; the full page is one tap away. While sets are still open, today counts as
+ * its estimate: the logged sets plus each open row as its ✓ would save it.
  */
 export const ExerciseProgressSheet = ({
   we,
+  today,
   color,
   onClose,
 }: {
   we: SessionExercise;
+  /** This exercise's sets in the workout: logged, and open (none once the workout has ended) */
+  today: TodaySets;
   /** The routine's colour, behind the rest countdown */
   color: string;
   onClose: () => void;
@@ -100,7 +109,7 @@ export const ExerciseProgressSheet = ({
     const metric = picked && metrics.includes(picked) ? picked : metrics[0];
     const now = new Date();
     const { kind, loadStyle } = exercise;
-    const line = (s: SegmentDraft[][]) => setsLine(s, kind, loadStyle, data.bandNames);
+    const lines = (s: SegmentDraft[][]) => historySetLines(s, kind, loadStyle, data.bandNames);
 
     // Each session's value for the metric: volume counts its sets, as Volume counts sets a week
     const values: { at: string; value: number; workoutId: string }[] =
@@ -118,10 +127,33 @@ export const ExerciseProgressSheet = ({
             loadStyle,
             exercise.settings ?? []
           );
-    const ranges = availableRanges(values, now);
+    // Today's value, logged and estimated; bodyweight from the workout, else the last weighed
+    const bodyweightKg =
+      today.bodyweightKg ??
+      [...data.sets].reverse().find(s => s.bodyweightKg != null)?.bodyweightKg ??
+      null;
+    const tv = todayValues({ ...today, bodyweightKg }, exerciseId, metric, exercise, data.bands);
+    const estimating = today.open.length > 0 && tv.estimate != null;
+    const withToday = (v: number | null) =>
+      v == null
+        ? values
+        : [...values, { at: today.startedAt, value: v, workoutId: today.workoutId }];
+    const ranges = availableRanges(withToday(tv.estimate), now);
     // A remembered range with nothing in it for this exercise shows everything, as on the chart
     const shownRange = ranges.includes(range) ? range : "All";
-    const bars = weeklyBest(inRange(values, shownRange, now), metric);
+    const bars = weeklyBest(inRange(withToday(tv.estimate), shownRange, now), metric);
+    // This week's bar: dashed up to the estimate, filled up to what's logged
+    const week = bars.at(-1);
+    const estimate =
+      estimating && week
+        ? {
+            done:
+              weeklyBest(inRange(withToday(tv.done), shownRange, now), metric).find(
+                b => b.weekStart === week.weekStart
+              )?.value ?? null,
+            label: `≈ ${metricValueText(metric, week.value)} this week`,
+          }
+        : null;
     const goal = metric === "reps" && kind === "reps" && we.targetMax != null ? we.targetMax : null;
     const nextRange = () => {
       const r = ranges[(ranges.indexOf(shownRange) + 1) % ranges.length];
@@ -129,7 +161,26 @@ export const ExerciseProgressSheet = ({
       setChartRange(r);
     };
 
-    const best = data.best.get(exerciseId);
+    // The stored bests count finished workouts only, so today's logged sets are counted here
+    const settings = exercise.settings ?? [];
+    const todayBest = bestWithToday(
+      sets,
+      asProgress(today, exerciseId, today.logged),
+      data.bands,
+      settings
+    );
+    const newToday = todayBest.newKinds.length > 0 || todayBest.first;
+    const best = newToday ? todayBest.best : data.best.get(exerciseId);
+    const beaten = todayBest.newKinds[0];
+    const was =
+      todayBest.was && beaten
+        ? `was ${
+            beaten === "reps" && todayBest.was.best.reps
+              ? todayBest.was.best.reps.reps
+              : bestText(beaten, todayBest.was.best, data.bandNames, settings)
+          } · ${format(new Date(todayBest.was.at), "d MMM")}`
+        : null;
+    const header = historyHeader(metric);
     const bestLine = best
       ? BEST_ORDER.map(k => bestText(k, best, data.bandNames, exercise.settings ?? []))
           .filter(t => t !== "—")
@@ -153,7 +204,15 @@ export const ExerciseProgressSheet = ({
       );
     };
     const last = sessions.find(s => s.source !== "log");
-    const today = we.sets.filter(s => !s.warmup && !s.skipped).map(s => toDraft(s).segments);
+    const lastValue = last ? valueOf.get(last.workoutId) : undefined;
+    const todayChange =
+      tv.estimate != null && lastValue != null
+        ? changeOf(
+            tv.estimate - lastValue,
+            CHANGE_UNIT[metric],
+            metric === "setting" && lowerIsHarder(exercise.settings?.[0])
+          )
+        : null;
 
     return (
       <>
@@ -161,11 +220,19 @@ export const ExerciseProgressSheet = ({
           <P className="text-[14px]" numberOfLines={1} style={{ flexShrink: 1 }}>
             <P style={{ color: GREY }}>Best </P>
             <P fontFamily="Rubik-SemiBold">{bestLine || "—"}</P>
+            {newToday && <P style={{ color: CHANGE_COLOR.up }}> · new today</P>}
           </P>
-          {best?.lastPrAt && (
+          {was ? (
             <P className="text-[13px]" style={{ color: GREY }}>
-              PR {format(new Date(best.lastPrAt), "d MMM")}
+              {was}
             </P>
+          ) : (
+            !newToday &&
+            best?.lastPrAt && (
+              <P className="text-[13px]" style={{ color: GREY }}>
+                PR {format(new Date(best.lastPrAt), "d MMM")}
+              </P>
+            )
           )}
         </View>
         <View className="flex-row items-center gap-2">
@@ -192,43 +259,57 @@ export const ExerciseProgressSheet = ({
           className="bg-[#2c2c2b] rounded-2xl p-3"
           onLayout={e => setWidth(e.nativeEvent.layout.width - 24)}
         >
-          <WeeklyBars bars={bars} width={width} goal={goal} />
+          <WeeklyBars bars={bars} width={width} metric={metric} goal={goal} estimate={estimate} />
         </View>
         <View>
-          <View className="flex-row items-baseline gap-3 py-2.5 border-b border-[#3a3a39]">
+          <View className="flex-row items-baseline gap-3 pb-1.5 border-b border-[#3a3a39]">
+            {[header.day, header.sets, header.value].map((t, i) => (
+              <P
+                key={i}
+                className={
+                  i === 0 ? "w-[52px] text-[11px]" : i === 1 ? "flex-1 text-[11px]" : "text-[11px]"
+                }
+                fontFamily="Rubik-Medium"
+                style={{ color: HEADER_GREY, letterSpacing: 0.8, textTransform: "uppercase" }}
+              >
+                {t}
+              </P>
+            ))}
+          </View>
+          <View className="flex-row items-start gap-3 py-2.5 border-b border-[#3a3a39]">
             <P className="w-[52px] text-[14px]" fontFamily="Rubik-SemiBold">
               Today
             </P>
-            <P className="flex-1 text-[14px]" numberOfLines={1}>
-              {line(today)}
-            </P>
-            {last && (
-              <P className="text-[13px] shrink" numberOfLines={1} style={{ color: GREY }}>
-                last: {line(last.sets)}
-              </P>
+            {/* Logged sets white, open ones grey */}
+            <SetList
+              lines={lines([...today.logged, ...today.open].map(s => s.segments))}
+              color={i => (i < today.logged.length ? undefined : OPEN_GREY)}
+            />
+            {tv.estimate != null && (
+              <RowValue
+                text={metricValueText(metric, tv.estimate)}
+                estimating={estimating}
+                change={todayChange}
+              />
             )}
           </View>
           {sessions.slice(0, 3).map((s, i) => {
             const change = changeFor(i);
+            const value = valueOf.get(s.workoutId);
             return (
               <View
                 key={s.workoutId}
-                className="flex-row items-baseline gap-3 py-2.5 border-b border-[#3a3a39]"
+                className="flex-row items-start gap-3 py-2.5 border-b border-[#3a3a39]"
               >
                 <P className="w-[52px] text-[14px]" style={{ color: GREY }}>
                   {format(new Date(s.startedAt), "d MMM")}
                 </P>
-                <P className="flex-1 text-[14px]" numberOfLines={2}>
-                  {line(s.sets)}
-                </P>
-                {change && (
-                  <P
-                    className="text-[13px]"
-                    fontFamily="Rubik-SemiBold"
-                    style={{ color: CHANGE_COLOR[change.tone] }}
-                  >
-                    {change.text}
-                  </P>
+                <SetList lines={lines(s.sets)} color={() => GREY} />
+                {(value != null || change) && (
+                  <RowValue
+                    text={value != null ? metricValueText(metric, value) : null}
+                    change={change}
+                  />
                 )}
               </View>
             );

@@ -3,6 +3,7 @@
  * timer (spec 15). Play turns one into a routine of timed Main rows once (db/mobility), starts a
  * workout from it and opens the timer, so it's logged and counted like any workout.
  */
+import { switchSecondsOf } from "../db/seed/library";
 import type { TemplateItemInput } from "../db/templates";
 
 export type MobilityKey = "hips" | "shoulders" | "spine" | "hamstrings" | "wrists" | "full";
@@ -176,12 +177,16 @@ const totalSeconds = (drill: MobilityDrill, perSide = false) => drill.seconds * 
 export const mobilityTarget = (drill: MobilityDrill, perSide = false) =>
   `${drill.seconds} s${perSide ? " each side" : ""}`;
 
-/** Roughly how long it takes: each drill's time (both sides) and 10 s to change over */
+/**
+ * Roughly how long it takes: each drill's time (both sides, with the switch between them, 1–5 s)
+ * and 10 s to change over
+ */
 export const mobilityMinutes = (routine: Pick<MobilityRoutine, "drills">, kindOf: KindOf) => {
-  const seconds = routine.drills.reduce(
-    (sum, drill) => sum + totalSeconds(drill, kindOf(drill.exerciseId)?.perSide) + 10,
-    0
-  );
+  const seconds = routine.drills.reduce((sum, drill) => {
+    const perSide = kindOf(drill.exerciseId)?.perSide;
+    const switchSec = perSide ? switchSecondsOf(drill.exerciseId) : 0;
+    return sum + totalSeconds(drill, perSide) + switchSec + 10;
+  }, 0);
   return Math.max(1, Math.round(seconds / 60));
 };
 

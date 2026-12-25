@@ -67,11 +67,13 @@ export const nextTimeLines = (input: {
           kind: "step",
           ...routine,
           steps: s.steps.map(x => ({ id: x.id, name: x.name })),
-          reason: stepReason(e.kind, s.targetMax),
+          reason: stepReason(e.kind, s.targetMax, s.once),
         },
       ];
     if (s?.kind === "weight")
-      return [{ kind: "weight", ...routine, kg: s.kg, reason: stepReason(e.kind, s.targetMax) }];
+      return [
+        { kind: "weight", ...routine, kg: s.kg, reason: stepReason(e.kind, s.targetMax, s.once) },
+      ];
     if (e.bump) return [{ kind: "bump", ...at, text: e.bump.text, reason: e.bump.reason }];
     return [];
   });

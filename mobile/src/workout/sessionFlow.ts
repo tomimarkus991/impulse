@@ -180,6 +180,20 @@ export const nextUp = (
   cards: UpMember[][],
   fromCardIndex: number
 ): { name: string; set: number } | null => {
+  const r = nextSetAt(cards, fromCardIndex);
+  if (!r) return null;
+  const m = cards.flat().find(x => x.id === r.memberId)!;
+  return { name: m.name, set: r.row - m.sets.filter(s => s.warmup).length + 1 };
+};
+
+/**
+ * The row to ✓ next: the first open row from card `fromCardIndex` onward, wrapping round to
+ * earlier cards, superset rows round by round. Null when every row is done.
+ */
+export const nextSetAt = (
+  cards: Omit<UpMember, "name">[][],
+  fromCardIndex: number
+): { memberId: string; row: number } | null => {
   for (let i = 0; i < cards.length; i++) {
     const members = cards[(fromCardIndex + i) % cards.length];
     const order =
@@ -195,11 +209,26 @@ export const nextUp = (
             round: row,
           }));
     const r = nextRow(order, members);
-    if (!r) continue;
-    const m = members.find(x => x.id === r.memberId)!;
-    return { name: m.name, set: r.row - m.sets.filter(s => s.warmup).length + 1 };
+    if (r) return { memberId: r.memberId, row: r.row };
   }
   return null;
+};
+
+/** The card holding the set logged last (by its time), or the first card before any set */
+export const lastLoggedCard = (cards: { sets: { completedAt?: string }[] }[][]) => {
+  let best = 0;
+  let latest = "";
+  cards.forEach((members, i) =>
+    members.forEach(m =>
+      m.sets.forEach(s => {
+        if (s.completedAt && s.completedAt > latest) {
+          latest = s.completedAt;
+          best = i;
+        }
+      })
+    )
+  );
+  return best;
 };
 
 /** The rest timer's line: "Next: Chin-up · set 3", or "Last set done" when nothing is left. */

@@ -1,8 +1,9 @@
 import React from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { planBannerText, type PlanBanner } from "../../workout/loadPlan";
 import { P } from "../P";
 import { Icon, type IconName } from "../ui/Icon";
+import { RealButton } from "../ui/RealButton";
 
 /** Each banner's colour, its tint, its icon and the text on its filled button */
 const LOOK: Record<PlanBanner["kind"], { color: string; bg: string; icon: IconName; ink: string }> =
@@ -31,50 +32,55 @@ export const TendonPlanBanner = ({
 }) => {
   const { color, bg, icon, ink } = LOOK[banner.kind];
   const text = planBannerText(banner);
+  const later = text.later && onLater ? text.later : undefined;
+  const use = text.use && onUse ? text.use : undefined;
   return (
-    <View className="gap-2 rounded-[12px] px-2.5 py-2 mt-1" style={{ backgroundColor: bg }}>
-      <View className="flex-row items-start gap-2.5">
+    <View
+      className="gap-3 rounded-[14px] p-3.5 mt-1"
+      // A thin rim in the banner's colour, at low opacity
+      style={{ backgroundColor: bg, borderWidth: 1, borderColor: `${color}40` }}
+    >
+      <View className="flex-row items-start gap-3">
         <View
-          className="items-center justify-center size-7 rounded-[8px]"
+          className="items-center justify-center size-9 rounded-[10px]"
           style={{ backgroundColor: bg }}
         >
-          <Icon name={icon} size={16} color={color} />
+          <Icon name={icon} size={18} color={color} />
         </View>
-        <View className="flex-1 gap-0.5">
-          <P className="text-[14px] text-white" fontFamily="Rubik-Medium">
+        <View className="flex-1 gap-1">
+          <P className="text-[16px] text-white" fontFamily="Rubik-SemiBold">
             {text.title}
           </P>
-          {text.line && <P className="text-[12px] text-[#a1a1a6]">{text.line}</P>}
+          {text.line && (
+            <P className="text-[14px] text-[#c7c7cc]" style={{ lineHeight: 20 }}>
+              {text.line}
+            </P>
+          )}
         </View>
       </View>
-      {(text.use && onUse) || (text.later && onLater) ? (
-        <View className="flex-row items-center justify-end gap-3">
-          {text.later && onLater && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={text.later}
+      {later || use ? (
+        // Two equal buttons side by side across the banner
+        <View className="flex-row gap-2.5">
+          {later && (
+            <RealButton
+              title={later}
+              accessibilityLabel={later}
               onPress={onLater}
-              hitSlop={8}
-              className="px-1 active:opacity-60"
-            >
-              <P className="text-[13px] text-[#a1a1a6]" fontFamily="Rubik-Medium">
-                {text.later}
-              </P>
-            </Pressable>
+              variant="neutral"
+              size="md"
+              className="flex-1"
+            />
           )}
-          {text.use && onUse && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={text.use}
+          {use && (
+            <RealButton
+              title={use}
+              accessibilityLabel={use}
               onPress={onUse}
-              hitSlop={6}
-              className="rounded-[8px] px-2.5 py-1 active:opacity-70"
-              style={{ backgroundColor: color }}
-            >
-              <P className="text-[13px]" fontFamily="Rubik-SemiBold" style={{ color: ink }}>
-                {text.use}
-              </P>
-            </Pressable>
+              color={color}
+              textColor={ink}
+              size="md"
+              className="flex-1"
+            />
           )}
         </View>
       ) : null}

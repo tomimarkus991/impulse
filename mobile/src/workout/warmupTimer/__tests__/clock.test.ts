@@ -11,6 +11,7 @@ import {
   skip,
   start,
   tick,
+  wayAt,
 } from "../clock";
 
 const S = 1000;
@@ -186,5 +187,152 @@ describe("the warm-up clock", () => {
     expect(getReadyLeft(1000, 3500)).toBe(1);
     expect(getReadyLeft(1000, 4000)).toBe(0);
     expect(getReadyLeft(1000, 9000)).toBe(0);
+  });
+});
+
+describe("a both-ways drill (circles one way, then the other)", () => {
+  // 30 s Wrist Circles: 15 s one way, then 15 s the other way
+  const circles = start(
+    buildSteps([
+      { id: "w", exerciseId: "wrist", perSide: false, rowCount: 1, doneCount: 0, seconds: 30 },
+    ]),
+    0
+  );
+
+  it("counts the first half down on its own ring, with the other half next", () => {
+    expect(wayAt(partAt(circles, 6))).toMatchObject({
+      way: "one",
+      turning: false,
+      left: 9,
+      ring: 0.4,
+      length: 15,
+      otherSec: 15,
+    });
+    expect(wayAt(partAt(circles, 14.5))).toMatchObject({ way: "one", left: 1 });
+  });
+
+  it("flashes the change of direction for 2 s, then runs the second half's ring", () => {
+    expect(wayAt(partAt(circles, 15))).toMatchObject({
+      way: "other",
+      turning: true,
+      left: 15,
+      ring: 0,
+    });
+    expect(wayAt(partAt(circles, 16.9))).toMatchObject({ turning: true });
+    expect(wayAt(partAt(circles, 17))).toMatchObject({ way: "other", turning: false, left: 13 });
+    expect(wayAt(partAt(circles, 19.5))!.ring).toBeCloseTo(0.3);
+  });
+
+  it("splits each side of a per-side drill, and gives the odd second to the first way", () => {
+    // Plank stands in for Ankle Circles: 10 s left side, the switch, 10 s right side
+    const onPlank = start(steps.slice(2), 0);
+    expect(wayAt(partAt(onPlank, 4))).toMatchObject({ way: "one", left: 1, length: 5 });
+    expect(wayAt(partAt(onPlank, 11))).toBeNull();
+    expect(wayAt(partAt(onPlank, 19))).toMatchObject({ way: "other", turning: true, left: 4 });
+    const odd = start(
+      buildSteps([
+        { id: "o", exerciseId: "x", perSide: false, rowCount: 1, doneCount: 0, seconds: 7 },
+      ]),
+      0
+    );
+    expect(wayAt(partAt(odd, 0))).toMatchObject({ length: 4, otherSec: 3 });
+  });
+
+  describe("− / + 5 s goes to the half running", () => {
+    const wayOf = (c: typeof circles, at: number) => wayAt(partAt(c, at), c.firstWay);
+
+    it("moves the first half's countdown by the full 5 s and keeps the second half", () => {
+      const more = adjust(circles, 5, 6 * S, true);
+      expect(more.length).toBe(35);
+      expect(wayOf(more, 6)).toMatchObject({ way: "one", left: 14, length: 20, otherSec: 15 });
+      const less = adjust(circles, -5, 6 * S, true);
+      expect(wayOf(less, 6)).toMatchObject({ way: "one", left: 4, length: 10, otherSec: 15 });
+    });
+
+    it("moves the second half's countdown by 5 s and never turns back to the first way", () => {
+      const more = adjust(circles, 5, 20 * S, true);
+      expect(wayOf(more, 20)).toMatchObject({ way: "other", left: 15, length: 20 });
+      const less = adjust(circles, -5, 20 * S, true);
+      expect(wayOf(less, 20)).toMatchObject({ way: "other", left: 5, length: 10 });
+    });
+
+    it("keeps 1 s left in the half running", () => {
+      const less = adjust(circles, -5, 12 * S, true);
+      expect(wayOf(less, 12)).toMatchObject({ way: "one", left: 1, otherSec: 15 });
+    });
+
+    it("splits the next side afresh on a per-side drill", () => {
+      // 10 s each side. Both sides share +5 s (left 13, right 12), and the left side's 3 s go
+      // to the way running: 8 s one way, then 5 s the other
+      const onPlank = start(steps.slice(2), 0);
+      const more = adjust(onPlank, 5, 1 * S, true);
+      expect(wayOf(more, 1)).toMatchObject({ way: "one", left: 7, length: 8, otherSec: 5 });
+      expect(wayOf(more, 9)).toMatchObject({ way: "other", length: 5 });
+      // The right side (after the 13 s left side and the switch) splits its 12 s in two
+      const rightStart = 13 + more.gap!;
+      expect(wayOf(more, rightStart)).toMatchObject({ way: "one", length: 6, otherSec: 6 });
+    });
+
+    it("leaves a drill that goes one way to the plain − / +", () => {
+      expect(adjust(circles, 5, 6 * S)).toEqual(adjust(circles, 5, 6 * S, false));
+      expect(adjust(circles, 5, 6 * S).firstWay ?? null).toBeNull();
+    });
+  });
+
+  it("has no ways in a break", () => {
+    const rest = tick(start(steps, 0), steps, 5, 10 * S).state;
+    expect(wayAt(partAt(rest, 1))).toBeNull();
+  });
+});
+
+describe("a per-side step's own switch", () => {
+  const sided = (switchSec: number) =>
+    buildSteps([
+      {
+        id: "s",
+        exerciseId: "ankle",
+        perSide: true,
+        rowCount: 1,
+        doneCount: 0,
+        seconds: 20,
+        switchSec,
+      },
+    ]);
+
+  it("a 1 s switch: left 10 s, switch 1 s, right from 11 s, logged at 21 s", () => {
+    const steps1 = sided(1);
+    const c = start(steps1, 0);
+    expect(c.gap).toBe(1);
+    expect(partAt(c, 9.5)).toMatchObject({ part: "left" });
+    expect(partAt(c, 10.5)).toMatchObject({ part: "switch", left: 1 });
+    expect(partAt(c, 11)).toMatchObject({ part: "right", left: 10 });
+    expect(tick(c, steps1, 5, 20.9 * S).logs).toEqual([]);
+    expect(tick(c, steps1, 5, 21 * S).logs).toEqual([
+      {
+        workoutExerciseId: "s",
+        setNumber: 1,
+        sides: [
+          { side: "left", seconds: 10 },
+          { side: "right", seconds: 10 },
+        ],
+      },
+    ]);
+  });
+
+  it("a 5 s switch: the switch counts down 5 → 1, the right side starts at 15 s", () => {
+    const steps5 = sided(5);
+    const c = start(steps5, 0);
+    expect(c.gap).toBe(5);
+    expect(partAt(c, 10)).toMatchObject({ part: "switch", left: 5 });
+    expect(partAt(c, 14.5)).toMatchObject({ part: "switch", left: 1 });
+    expect(partAt(c, 15)).toMatchObject({ part: "right", left: 10 });
+    expect(tick(c, steps5, 5, 25 * S).logs).toHaveLength(1);
+  });
+
+  it("a saved state keeps its own gap: an old 3 s one still plays as saved", () => {
+    const steps1 = sided(1);
+    const saved = { ...start(steps1, 0), gap: 3 };
+    expect(partAt(saved, 12.5)).toMatchObject({ part: "switch" });
+    expect(tick(saved, steps1, 5, 23 * S).logs).toHaveLength(1);
   });
 });

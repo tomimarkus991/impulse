@@ -1,6 +1,7 @@
 import * as Haptics from "expo-haptics";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { isBothWays } from "../../db/seed/library";
 import { skipSet } from "../../db/workoutSession";
 import { logTimedSet, makeSectionTimed } from "../../db/warmupTimer";
 import type { LoadStyle, Section } from "../../db/types";
@@ -23,6 +24,7 @@ import {
   skip as skipClock,
   start,
   tick,
+  wayAt,
   type ClockLog,
   type ClockState,
 } from "../../workout/warmupTimer/clock";
@@ -122,8 +124,8 @@ export const useWarmupTimer = ({
   const clockRef = useRef<ClockState | null>(null);
   const startedAt = useRef<number>(Date.now());
   const pausedSteps = useRef<Step[]>(steps);
-  /** Last tick's part and its seconds left, for the 3·2·1 beeps */
-  const prevPart = useRef<{ part: string; left: number } | null>(null);
+  /** Last tick's part and its seconds left, for the 3·2·1 beeps; its way, for the turn's buzz */
+  const prevPart = useRef<{ part: string; left: number; way?: string } | null>(null);
   const [clock, setClock] = useState<ClockState | null>(null);
   const [left, setLeft] = useState(0);
   /** Seconds into the running phase, for the ring and a per-side step's part */
@@ -219,7 +221,19 @@ export const useWarmupTimer = ({
       playRestCountdown();
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     }
-    prevPart.current = { part: part.part, left: part.left };
+    // A both-ways drill's halfway: a buzz as "Change direction" shows
+    const step = stepsRef.current.find(s => stepKey(s) === t.state.key);
+    const way =
+      t.state.phase === "step" && step && isBothWays(step.exerciseId)
+        ? wayAt(part, t.state.firstWay)
+        : null;
+    if (
+      way?.way === "other" &&
+      prevPart.current?.part === part.part &&
+      prevPart.current.way === "one"
+    )
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+    prevPart.current = { part: part.part, left: part.left, way: way?.way };
     setLeft(t.left);
     setElapsed(t.elapsed);
     if (t.state.phase === "done") {
@@ -378,7 +392,8 @@ export const useWarmupTimer = ({
   const adjust = (delta: number) => {
     const c = current();
     if (!c) return commit(null);
-    const next = adjustClock(c, delta, Date.now());
+    const step = stepsRef.current.find(s => stepKey(s) === c.key);
+    const next = adjustClock(c, delta, Date.now(), !!step && isBothWays(step.exerciseId));
     if (next === c) return;
     commit(next);
     // A paused clock doesn't tick, so its shown time follows here
@@ -430,9 +445,16 @@ export const useWarmupTimer = ({
     ? secondsLeft(allSteps, 0, stepSeconds(allSteps[0]), breakSec)
     : 0;
   const part = clock ? partAt(clock, elapsed) : null;
+  const shownStep = index >= 0 ? steps[index] : null;
+  const way =
+    part && clock?.phase === "step" && shownStep && isBothWays(shownStep.exerciseId)
+      ? wayAt(part, clock.firstWay)
+      : null;
   // How the ring and the header bar move on from this tick, per second of running clock, so the
-  // UI thread can move them without waiting for the next tick (logging a set can hold JS up)
-  const ringRate = running && part?.length ? 1 / part.length : 0;
+  // UI thread can move them without waiting for the next tick (logging a set can hold JS up). A
+  // both-ways drill runs one ring per half.
+  const ringLength = way?.length ?? part?.length;
+  const ringRate = running && ringLength ? 1 / ringLength : 0;
 
   return {
     view: !active
@@ -462,6 +484,8 @@ export const useWarmupTimer = ({
     /** Where the step is: its part (a per-side step's left, switch, right), that part's seconds
      * left, and how much of its ring has run */
     part,
+    /** A both-ways drill's half (one way, then the other): its seconds left and ring; null otherwise */
+    way,
     /** A per-side step's right side in seconds, for the Next card's "Switch sides" */
     rightSec: clock ? rightSeconds(clock) : null,
     totalLeft,

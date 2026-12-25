@@ -118,6 +118,7 @@ export const ProgressChart = ({
   onRangeChange,
   formatChange,
   onPointPress,
+  estimate,
   now: nowProp,
 }: {
   points: ChartPoint[];
@@ -135,6 +136,8 @@ export const ProgressChart = ({
   formatChange?: (change: number) => string;
   /** A tap on the chart: the nearest point's id */
   onPointPress?: (id: string) => void;
+  /** Today's estimate while a workout runs: a dashed line to a hollow point, "today ≈ 41" */
+  estimate?: { at: string; value: number; label: string } | null;
   now?: Date;
 }) => {
   const [now] = useState(() => nowProp ?? new Date());
@@ -153,9 +156,13 @@ export const ProgressChart = ({
 
   // Time span: a range runs from its start to today; All runs from the first session to the last
   const start = rangeStart(range, now);
-  const t0 = start ? start.getTime() : points.length ? Date.parse(points[0].at) : 0;
-  const t1 = start ? now.getTime() : points.length ? Date.parse(points.at(-1)!.at) : 0;
-  const values = points.map(p => p.value);
+  const estAt = estimate ? Date.parse(estimate.at) : null;
+  const t0 = start ? start.getTime() : points.length ? Date.parse(points[0].at) : (estAt ?? 0);
+  const t1 = Math.max(
+    start ? now.getTime() : points.length ? Date.parse(points.at(-1)!.at) : 0,
+    estAt ?? 0
+  );
+  const values = [...points.map(p => p.value), ...(estimate ? [estimate.value] : [])];
   const min = values.length ? Math.min(...values) : 0;
   const max = values.length ? Math.max(...values) : 0;
   // 10 % padding; a flat line gets room around it too
@@ -248,7 +255,7 @@ export const ProgressChart = ({
     return Gesture.Race(hold, tap);
   }, []);
 
-  if (!allPoints.length) {
+  if (!allPoints.length && !estimate) {
     return (
       <View style={{ height }} className="items-center justify-center">
         <P className="text-[14px] text-[#8e8e93]">No sets for this yet</P>
@@ -467,6 +474,39 @@ export const ProgressChart = ({
               ) : xy.length === 1 ? (
                 <Circle key={`p${p.i}`} cx={p.cx} cy={y(p.value)} r={4} fill="#0A84FF" />
               ) : null
+            )}
+            {estimate && estAt != null && (
+              <>
+                {xy.length > 0 && (
+                  <Line
+                    x1={xy.at(-1)!.cx}
+                    y1={y(xy.at(-1)!.value)}
+                    x2={x(estAt)}
+                    y2={y(estimate.value)}
+                    stroke="#0A84FF"
+                    strokeWidth={2.5}
+                    strokeDasharray="5 5"
+                  />
+                )}
+                <Circle
+                  cx={x(estAt)}
+                  cy={y(estimate.value)}
+                  r={5}
+                  fill="#2c2c2b"
+                  stroke="#0A84FF"
+                  strokeWidth={2.5}
+                />
+                <SvgText
+                  x={Math.min(width, Math.max(gutter, x(estAt) + 6))}
+                  y={Math.max(11, y(estimate.value) - 10)}
+                  textAnchor="end"
+                  fill="#8ab8ff"
+                  fontSize={12}
+                  fontFamily="Rubik-Medium"
+                >
+                  {estimate.label}
+                </SvgText>
+              </>
             )}
             {heldX != null && (
               <>

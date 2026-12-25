@@ -13,7 +13,7 @@ import { textColorOn } from "../../utils/presets";
  * feels physically pushed. Disabled buttons stay raised but turn muted grey and do not press.
  */
 export type RealButtonVariant = "primary" | "neutral" | "danger" | "success" | "outline";
-export type RealButtonSize = "lg" | "pill" | "pillSm";
+export type RealButtonSize = "lg" | "pill" | "md" | "pillSm";
 
 const VARIANTS: Record<
   RealButtonVariant,
@@ -71,6 +71,8 @@ const SIZES: Record<
   lg: { height: 52, radius: 14, px: 16, lip: 6, sink: 3, text: "text-base" },
   // compact header / inline pills
   pill: { height: 44, radius: 12, px: 16, lip: 4, sink: 2, text: "text-base" },
+  // side-by-side buttons inside a card banner
+  md: { height: 42, radius: 11, px: 14, lip: 4, sink: 2, text: "text-[15px]" },
   // smaller inline pill (banners)
   pillSm: { height: 36, radius: 10, px: 14, lip: 4, sink: 2, text: "text-[15px]" },
 };

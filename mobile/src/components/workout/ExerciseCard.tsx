@@ -1,5 +1,5 @@
 import { Icon } from "../ui/Icon";
-import React, { useEffect, useRef, useState } from "react";
+import React, { Fragment, useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import Animated, {
@@ -8,7 +8,9 @@ import Animated, {
   FadeOut,
   LayoutAnimationConfig,
   LinearTransition,
+  useReducedMotion,
   withDelay,
+  withRepeat,
   useAnimatedStyle,
   useSharedValue,
   withSequence,
@@ -45,7 +47,7 @@ import type { SessionExercise } from "../../db/workoutSession";
 import { toDraft } from "../../db/workoutSession";
 import { formatSet, splitLeadingReps, splitSideReps, splitSideTime } from "../../workout/formatSet";
 import { formatSeconds, formatTarget } from "../../workout/formatTarget";
-import { goalBar, goalText } from "../../workout/goalBar";
+import { goalBar, goalText, nextSetGoal } from "../../workout/goalBar";
 import type { CardGroup } from "../../workout/groupRuns";
 import { skipLabel, type SkipLabel } from "../../workout/pain";
 import {
@@ -75,7 +77,7 @@ import {
   summaryLine,
   supersetOrder,
 } from "../../workout/sessionFlow";
-import type { BumpKind } from "../../workout/progression";
+import { goalTop, type BumpKind } from "../../workout/progression";
 import type { SetDraft } from "../../workout/types";
 import type { WarmupBox } from "../../workout/warmup";
 import {
@@ -95,6 +97,7 @@ import { TimeStepper } from "./TimeStepper";
 import { StepStrip, type StepStripData } from "./StepStrip";
 import { TendonPlanBanner } from "./TendonPlanBanner";
 import type { PlanBanner } from "../../workout/loadPlan";
+import type { PrKind } from "../../workout/progress/records";
 import { Lip } from "../ui/Lip";
 import { LivingFace } from "../ui/LivingFace";
 import { cardLift, RealButton } from "../ui/RealButton";
@@ -182,8 +185,57 @@ export type CardHandlers = {
 };
 
 const GOAL_BLUE = "#64D2FF";
+/** A new best logged in this workout */
+const PR_GOLD = "#FFD60A";
+/** A set row's face; opaque, so the swipe actions behind it stay hidden */
+const ROW_FILL = "#2c2c2b";
 /** As wide as the grey ✓ button (an icon-only pillSm is square, 36), so the tag button lines up */
 const CHECK_SLOT = 36;
+/** The set to ✓ next: its border, glow and ✓ */
+const NEXT_GREEN = "#4ADE80";
+const NEXT_FILL = "#2f3a31";
+const NEXT_CHECK = "#22C55E";
+
+/**
+ * The glow around the set to ✓ next, breathing slowly. It sits behind the row, outside the
+ * swipeable that clips. With Reduce Motion it holds still.
+ */
+const NextGlow = ({ children }: { children: React.ReactNode }) => {
+  const reduceMotion = useReducedMotion();
+  const glow = useSharedValue(0.7);
+  useEffect(() => {
+    glow.value = reduceMotion
+      ? 0.7
+      : withRepeat(
+          withSequence(
+            withTiming(1, { duration: 1200, easing: Easing.inOut(Easing.sin) }),
+            withTiming(0.35, { duration: 1200, easing: Easing.inOut(Easing.sin) })
+          ),
+          -1
+        );
+  }, [reduceMotion, glow]);
+  const style = useAnimatedStyle(() => ({ opacity: glow.value }));
+  return (
+    <View>
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          {
+            position: "absolute",
+            top: 0,
+            bottom: 0,
+            left: 0,
+            right: 0,
+            borderRadius: 12,
+            boxShadow: `0 0 16px 2px ${NEXT_GREEN}99`,
+          },
+          style,
+        ]}
+      />
+      {children}
+    </View>
+  );
+};
 const WARMUP_COLOR = "#FF9F0A";
 /** The line under a logged set that fell short of its planned row */
 const MISSED_ORANGE = "#FF9F0A";
@@ -201,13 +253,22 @@ const splitKg = (text: string) => {
   };
 };
 
-const KgText = ({ text, trend }: { text: string; trend: Trend | null | undefined }) => {
-  const parts = trend ? splitKg(text) : null;
+const KgText = ({
+  text,
+  trend,
+  gold = false,
+}: {
+  text: string;
+  trend: Trend | null | undefined;
+  /** A load PR in this workout: the kg turns gold */
+  gold?: boolean;
+}) => {
+  const parts = trend || gold ? splitKg(text) : null;
   if (!parts) return <>{text}</>;
   return (
     <>
       {parts.before}
-      <P style={trendStyle(trend)} fontFamily="Arimo-Bold">
+      <P style={gold ? { color: PR_GOLD } : trendStyle(trend)} fontFamily="Arimo-Bold">
         {parts.kg}
       </P>
       {parts.after}
@@ -480,7 +541,6 @@ const SetRow = ({
   round,
   name,
   outlined,
-  color,
   bandNames,
   bandsById,
   exerciseNames,
@@ -489,10 +549,13 @@ const SetRow = ({
   target = null,
   settings = [],
   stripValues,
+  pr = null,
   h,
 }: {
   we: SessionExercise;
   row: CardRow;
+  /** A logged set that set a new best in this workout (livePr): its number turns gold */
+  pr?: PrKind | null;
   ghost: SetDraft | null;
   /** The exercise's settings (spec 26): the row shows its values as chips before the numbers */
   settings?: ExerciseSetting[];
@@ -509,7 +572,6 @@ const SetRow = ({
   /** A superset row's exercise name, small above the numbers, so A1 needn't be looked up */
   name?: string;
   outlined: boolean;
-  color: string;
   bandNames: Map<string, string>;
   bandsById: Map<string, SelectEquipment>;
   /** Exercise names by id, for a warm-up done as an easier ladder step */
@@ -595,10 +657,18 @@ const SetRow = ({
   const greenChips = bump === "band" && chips.length > 0;
   const greenNumber = bump === "time" || (bump === "band" && chips.length === 0);
   const restToday = workIndex != null ? (restsBefore(we.sets)[workIndex] ?? null) : null;
-  // Fell short of what the row showed before ✓ (last time's set is the red above, not this)
+  // Fell short of what the row showed before ✓ (last time's set is the red above, not this);
+  // reaching the goal's top always reaches it
   const missed =
     set && target && workIndex != null
-      ? missedTargetText(target, toDraft(set), kind, loadStyle, bandNames)
+      ? missedTargetText(
+          target,
+          toDraft(set),
+          kind,
+          loadStyle,
+          bandNames,
+          we.timed ? null : goalTop(kind, we.targetMin, we.targetMax)
+        )
       : null;
   const restLast = workIndex != null ? (lastRests[workIndex] ?? null) : null;
   const editRest =
@@ -659,16 +729,25 @@ const SetRow = ({
 
   const body = (
     <View
-      className="px-2 rounded-xl bg-[#2c2c2b] overflow-hidden"
+      className="px-2 rounded-xl overflow-hidden"
       style={{
         borderWidth: 2,
-        borderColor: outlined ? color : "transparent",
+        borderColor: outlined ? NEXT_GREEN : "transparent",
+        // Set here, not as a class: beside this style the class's bg was dropped, and the swipe
+        // row's Delete showed through
+        backgroundColor: outlined ? NEXT_FILL : ROW_FILL,
         paddingBottom: bar ? 4 : 0,
       }}
     >
       <View
         className={
-          name ? "flex-row items-center gap-3 min-h-14" : "flex-row items-center gap-3 min-h-12"
+          name
+            ? outlined
+              ? "flex-row items-center gap-3 min-h-[66px]"
+              : "flex-row items-center gap-3 min-h-14"
+            : outlined
+              ? "flex-row items-center gap-3 min-h-[58px]"
+              : "flex-row items-center gap-3 min-h-12"
         }
       >
         <View className="items-center w-8">
@@ -687,7 +766,12 @@ const SetRow = ({
               {warmupRow ? (
                 <Icon name="flame" size={20} color={WARMUP_COLOR} accessibilityLabel="Warm-up" />
               ) : (
-                <P className="text-[#8e8e93] leading-[19px]" fontFamily="Rubik-Medium">
+                <P
+                  className={
+                    outlined ? "text-white leading-[19px]" : "text-[#8e8e93] leading-[19px]"
+                  }
+                  fontFamily="Rubik-Medium"
+                >
                   {row.label}
                 </P>
               )}
@@ -735,7 +819,9 @@ const SetRow = ({
               className={
                 set
                   ? "flex-shrink text-[17px] text-white"
-                  : "flex-shrink text-[17px] text-[#6b6b6e]"
+                  : outlined
+                    ? "flex-shrink text-[18px] text-[#e5e5e5]"
+                    : "flex-shrink text-[17px] text-[#6b6b6e]"
               }
               fontFamily="Arimo-Bold"
               numberOfLines={1}
@@ -748,13 +834,19 @@ const SetRow = ({
               {reps ? (
                 <>
                   <P
-                    style={greenNumber ? { color: GREEN } : trendStyle(trend?.reps)}
+                    style={
+                      pr === "reps" || pr === "hold"
+                        ? { color: PR_GOLD }
+                        : greenNumber
+                          ? { color: GREEN }
+                          : trendStyle(trend?.reps)
+                    }
                     fontFamily="Arimo-Bold"
                   >
                     {reps.count}
                   </P>
                   <P className="text-[13px] text-[#8e8e93]"> reps</P>
-                  <KgText text={reps.rest} trend={loadTrend} />
+                  <KgText text={reps.rest} trend={loadTrend} gold={pr === "load"} />
                 </>
               ) : sideReps ? (
                 <>
@@ -855,29 +947,40 @@ const SetRow = ({
             <Icon name="check-circle" size={24} color={GREEN} />
           </View>
         ) : editable ? (
-          // Grey until done: only a confirmed set turns green
-          <RealButton
-            variant="neutral"
-            size="pillSm"
-            icon="check"
-            accessibilityLabel={`Confirm ${who}`}
-            onPress={() =>
-              // A run needs its own km and time, so ✓ opens the editor instead of copying last time
-              kind === "distance"
-                ? h.onOpenRow(we, { draft })
-                : h.onConfirmGhost(
-                    we,
-                    confirmDraft(
-                      ghost,
-                      kind,
-                      we.exercise.perSide,
-                      we.targetMin,
-                      we.targetMax,
-                      we.timed
-                    )
-                  )
+          // Grey until done: only a confirmed set turns green. The set to ✓ next gets a bigger green
+          // ✓ in a light ring, so it is the one button to press
+          <View
+            style={
+              outlined
+                ? { borderWidth: 2, borderColor: "#86EFAC", borderRadius: 15, padding: 2 }
+                : undefined
             }
-          />
+          >
+            <RealButton
+              variant="neutral"
+              size={outlined ? "pill" : "pillSm"}
+              color={outlined ? NEXT_CHECK : undefined}
+              textColor={outlined ? "#FFFFFF" : undefined}
+              icon="check"
+              accessibilityLabel={`Confirm ${who}`}
+              onPress={() =>
+                // A run needs its own km and time, so ✓ opens the editor instead of copying last time
+                kind === "distance"
+                  ? h.onOpenRow(we, { draft })
+                  : h.onConfirmGhost(
+                      we,
+                      confirmDraft(
+                        ghost,
+                        kind,
+                        we.exercise.perSide,
+                        we.targetMin,
+                        we.targetMax,
+                        we.timed
+                      )
+                    )
+              }
+            />
+          </View>
         ) : null}
       </View>
       {labels.length > 0 || note ? (
@@ -961,7 +1064,7 @@ const SetRow = ({
           <P className="pb-1 text-[12px] text-[#636366] pl-11">+ rest</P>
         </Pressable>
       ) : null}
-      {content}
+      {outlined ? <NextGlow>{content}</NextGlow> : content}
       {missed && (
         <P className="pt-1 text-[12px] pl-11" style={{ color: MISSED_ORANGE }}>
           {missed}
@@ -1495,6 +1598,8 @@ const TargetBox = ({
 export const ExerciseCard = ({
   members,
   state,
+  nextSet,
+  prSets,
   collapsed,
   celebrate,
   color,
@@ -1526,6 +1631,10 @@ export const ExerciseCard = ({
 }: {
   members: SessionExercise[];
   state: CardState;
+  /** The workout's set to ✓ next (sessionFlow.nextSetAt): its row glows */
+  nextSet?: { memberId: string; row: number } | null;
+  /** Logged sets that set a new best in this workout, by set id (livePr) */
+  prSets?: Map<string, PrKind>;
   collapsed: boolean;
   celebrate: boolean;
   color: string;
@@ -1620,6 +1729,7 @@ export const ExerciseCard = ({
         }))
       )
     : null;
+  // The superset's round in progress, for its round label
   const next = order ? nextRow(order, members) : null;
   const rounds = roundCount(
     members.map(m => ({
@@ -1729,34 +1839,66 @@ export const ExerciseCard = ({
     const box = editable && we.status !== "skipped" ? warmupByExercise.get(we.id) : null;
     return box ? <WarmupBoxView we={we} box={box} bandNames={bandNames} h={handlers} /> : null;
   };
+  /**
+   * Above the workout's next set: its goal with the kg, then what that set reached last time, so
+   * the goal stays in sight however many sets are done (goalBar/nextSetGoal)
+   */
+  const goalLineFor = (we: SessionExercise, row: CardRow) => {
+    const isNext = editable && nextSet?.memberId === we.id && nextSet.row === row.index;
+    if (!isNext || row.label === "W" || activity || we.timed) return null;
+    const line = nextSetGoal({
+      kind: we.exercise.kind as ExerciseKind,
+      targetMin: we.targetMin,
+      targetMax: we.targetMax,
+      kg: ghostFor(we, row)?.segments[0]?.loadKg ?? null,
+      addedKg: we.exercise.loadStyle === "bodyweight",
+      last: (lastByExercise.get(we.id) ?? [])[Number(row.label) - 1] ?? null,
+    });
+    if (!line.goal && !line.last) return null;
+    return (
+      <P className="text-sm pl-1 pt-1" numberOfLines={2}>
+        {line.goal && (
+          <P className="text-sm" fontFamily="Rubik-SemiBold" style={{ color: GOAL_BLUE }}>
+            {line.goal}
+          </P>
+        )}
+        {line.last && (
+          <P className="text-sm text-[#8e8e93]">{`${line.goal ? " · " : ""}${line.last}`}</P>
+        )}
+      </P>
+    );
+  };
   /** An exercise's set rows; in a superset lane each is labelled with its round ("R2") */
   const rows = (we: SessionExercise, inLane: boolean) => (
     // Rows already there when the card opens or closes don't animate; added and removed ones do
     <LayoutAnimationConfig skipEntering skipExiting>
       <View className="gap-1.5">
         {rowsCache.get(we.id)!.map(row => (
-          <RowMotion key={row.index} fresh={isFresh(we, row)} leaving={isLeaving(we, row)}>
-            <SetRow
-              we={we}
-              row={row}
-              ghost={ghostFor(we, row)}
-              target={targetFor(we, row)}
-              lastWork={lastByExercise.get(we.id) ?? []}
-              lastRests={lastRestsByExercise.get(we.id) ?? []}
-              round={inLane ? `R${row.label}` : undefined}
-              // The superset's next set keeps its outline, so it hops between lanes in round order
-              outlined={editable && next?.memberId === we.id && next.row === row.index}
-              color={color}
-              bandNames={bandNames}
-              bandsById={bandsById}
-              exerciseNames={exerciseNames}
-              editable={editable && we.status !== "skipped"}
-              bumped={bumpedFor(we, row)}
-              settings={settingsByExercise.get(we.id)?.settings}
-              stripValues={settingsByExercise.get(we.id)?.values}
-              h={handlers}
-            />
-          </RowMotion>
+          <Fragment key={row.index}>
+            {goalLineFor(we, row)}
+            <RowMotion fresh={isFresh(we, row)} leaving={isLeaving(we, row)}>
+              <SetRow
+                we={we}
+                row={row}
+                ghost={ghostFor(we, row)}
+                target={targetFor(we, row)}
+                lastWork={lastByExercise.get(we.id) ?? []}
+                lastRests={lastRestsByExercise.get(we.id) ?? []}
+                round={inLane ? `R${row.label}` : undefined}
+                // The workout's next set glows; in a superset it hops between lanes in round order
+                outlined={editable && nextSet?.memberId === we.id && nextSet.row === row.index}
+                pr={row.confirmed ? prSets?.get(we.sets[row.index]?.id) : null}
+                bandNames={bandNames}
+                bandsById={bandsById}
+                exerciseNames={exerciseNames}
+                editable={editable && we.status !== "skipped"}
+                bumped={bumpedFor(we, row)}
+                settings={settingsByExercise.get(we.id)?.settings}
+                stripValues={settingsByExercise.get(we.id)?.values}
+                h={handlers}
+              />
+            </RowMotion>
+          </Fragment>
         ))}
       </View>
     </LayoutAnimationConfig>

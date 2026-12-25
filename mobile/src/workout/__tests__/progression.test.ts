@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { bumpReason, bumpRows, startingRows } from "../progression";
+import { bumpReason, bumpRows, capRows, goalTop, startingRows } from "../progression";
 import type { BandInfo } from "../progress/types";
 import type { HistoryEntry, SegmentDraft, SetDraft } from "../types";
 
@@ -178,5 +178,41 @@ describe("bumpReason", () => {
   it("names every change when rows stepped up in different ways", () => {
     const hit = [row({ reps: 15, bands: band("mid") }), row({ reps: 20, loadKg: 10 })];
     expect(bumpReason(["band", "kg"], hit, "reps", 2.5, 5)).toBe("▲ Lighter band, +2.5 kg — you hit 15, 20 last time");
+  });
+});
+
+describe("capRows", () => {
+  it("caps a row's reps at the goal's top", () => {
+    const rows = capRows([row({ reps: 15 }), row({ reps: 12 }), row({ reps: 9 }), null], "reps", 8, 12);
+    expect(rows.map(r => r?.segments[0].reps ?? null)).toEqual([12, 12, 9, null]);
+  });
+
+  it("leaves a row at or under the top as the same row", () => {
+    const at = row({ reps: 12 });
+    expect(capRows([at], "reps", 8, 12)[0]).toBe(at);
+  });
+
+  it("caps a hold's seconds, not its reps", () => {
+    const rows = capRows([row({ seconds: 45, reps: 20 })], "time", 20, 30);
+    expect(rows[0]?.segments[0]).toMatchObject({ seconds: 30, reps: 20 });
+  });
+
+  it("caps each side of a per-side set", () => {
+    const perSide: SetDraft = {
+      warmup: false,
+      segments: [
+        { kind: "full", side: "left", reps: 14, seconds: null, loadKg: null, bands: [] },
+        { kind: "full", side: "right", reps: 11, seconds: null, loadKg: null, bands: [] },
+      ],
+    };
+    expect(capRows([perSide], "reps", 8, 12)[0]?.segments.map(s => s.reps)).toEqual([12, 11]);
+  });
+
+  it("has no top without a range, or for an open goal", () => {
+    const high = [row({ reps: 15 })];
+    expect(capRows(high, "reps", 12, 12)).toBe(high);
+    expect(capRows(high, "reps", null, null)).toBe(high);
+    expect(capRows(high, "reps", 8, 999)).toBe(high);
+    expect(goalTop("distance", 1, 5)).toBeNull();
   });
 });

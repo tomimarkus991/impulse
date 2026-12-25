@@ -8,6 +8,18 @@ export type Miss = { reps: number; kg: number; seconds: number };
 
 const sum = (s: SetDraft, key: "reps" | "seconds") =>
   s.segments.reduce((n, seg) => n + (seg[key] ?? 0), 0);
+/**
+ * The target with each segment's reps (a hold's seconds) capped at the goal's top: reaching the
+ * top reaches the target. A reps exercise done on the timer keeps its seconds.
+ */
+const capped = (target: SetDraft, kind: ExerciseKind, top: number | null): SetDraft => {
+  if (top == null || (kind !== "reps" && kind !== "time")) return target;
+  const key = kind === "time" ? "seconds" : "reps";
+  return {
+    ...target,
+    segments: target.segments.map(seg => ((seg[key] ?? 0) > top ? { ...seg, [key]: top } : seg)),
+  };
+};
 // Like compareSet: the first segment's kg is the set's load, and heavier is better
 const loadOf = (s: SetDraft) => s.segments[0]?.loadKg ?? 0;
 const short = (target: number, done: number) =>
@@ -15,34 +27,47 @@ const short = (target: number, done: number) =>
 
 /**
  * A logged set against what its row showed before ✓ (the planned ghost): fewer reps (both sides
- * added up), less kg, or for a timed set fewer seconds. Bands aren't compared. Null when nothing
- * fell short, and for runs and rides.
+ * added up), less kg, or for a timed set fewer seconds. Bands aren't compared. `top` is the goal's
+ * top (goalTop): reaching it reaches the target, so a row planned past it counts as the top. Null
+ * when nothing fell short, and for runs and rides.
  */
-export const missedTarget = (target: SetDraft, done: SetDraft, kind: ExerciseKind): Miss | null => {
+export const missedTarget = (
+  target: SetDraft,
+  done: SetDraft,
+  kind: ExerciseKind,
+  top: number | null = null
+): Miss | null => {
   if (kind === "distance") return null;
+  const aim = capped(target, kind, top);
   const miss = {
-    reps: kind === "reps" ? short(sum(target, "reps"), sum(done, "reps")) : 0,
-    kg: short(loadOf(target), loadOf(done)),
+    reps: kind === "reps" ? short(sum(aim, "reps"), sum(done, "reps")) : 0,
+    kg: short(loadOf(aim), loadOf(done)),
     // A timed set, or a reps exercise done on the timer
-    seconds: short(sum(target, "seconds"), sum(done, "seconds")),
+    seconds: short(sum(aim, "seconds"), sum(done, "seconds")),
   };
   return miss.reps || miss.kg || miss.seconds ? miss : null;
 };
 
 /**
  * "Target was 12 × 6 kg · −2 kg", "… · −3 reps", "… · −3 min", "… · missed both"; null when
- * nothing was missed.
+ * nothing was missed. `top` as in missedTarget.
  */
 export const missedTargetText = (
   target: SetDraft,
   done: SetDraft,
   kind: ExerciseKind,
   loadStyle: LoadStyle,
-  bandNames: Map<string, string>
+  bandNames: Map<string, string>,
+  top: number | null = null
 ) => {
-  const miss = missedTarget(target, done, kind);
+  const miss = missedTarget(target, done, kind, top);
   if (!miss) return null;
-  const { what, load } = formatSetParts(target.segments, kind, loadStyle, bandNames);
+  const { what, load } = formatSetParts(
+    capped(target, kind, top).segments,
+    kind,
+    loadStyle,
+    bandNames
+  );
   // A bare count reads as reps: "8 reps", not "8"
   const value = kind === "reps" && /^\d+$/.test(what) && !load ? `${what} reps` : what;
   const shown = load ? `${value} × ${load}` : value;

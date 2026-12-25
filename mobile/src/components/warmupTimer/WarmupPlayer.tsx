@@ -14,7 +14,9 @@ import { P } from "../P";
 import { Icon } from "../ui/Icon";
 import { RealButton } from "../ui/RealButton";
 import { WARMUP_ORANGE } from "../warmups/ReadyWarmupCard";
+import { AdjustButton } from "./AdjustButton";
 import { ProgressRing } from "./ProgressRing";
+import { RollingClock } from "./RollingClock";
 import { clockText, RIGHT_BLUE, sideText } from "./text";
 import { TimerInfoSheet } from "./TimerInfoSheet";
 import { useLiveProgress } from "./useLiveProgress";
@@ -119,6 +121,7 @@ export const WarmupPlayer = ({
   total,
   left,
   part,
+  way,
   rightSec,
   paused,
   getReady,
@@ -159,10 +162,30 @@ export const WarmupPlayer = ({
         .filter(Boolean)
         .join(" · ")
     : "";
-  const shownLeft = part?.left ?? left;
+  // A both-ways drill counts each half down on its own
+  const shownLeft = way?.left ?? part?.left ?? left;
+  const turning = !!way?.turning;
+  const wayLabel = !way
+    ? null
+    : turning
+      ? "⟲ Change direction"
+      : way.way === "one"
+        ? "↻ One way"
+        : "↺ Other way";
+  // A per-side drill keeps its side in front: "Left side · ↻ One way"
+  const label = wayLabel
+    ? part?.part === "left" || part?.part === "right"
+      ? `${side} · ${wayLabel}`
+      : wayLabel
+    : switching
+      ? "⇄ Switch sides"
+      : side;
+  const labelColor = turning ? WARMUP_ORANGE : way?.way === "other" ? RIGHT_BLUE : sideColor;
+  // In a both-ways drill's first half the other way comes next
+  const turnNext = !inBreak && way?.way === "one";
   // On the left side (and in the switch) the right side comes next, not the next exercise
   const switchNext =
-    !inBreak && rightSec != null && (part?.part === "left" || part?.part === "switch");
+    !inBreak && !turnNext && rightSec != null && (part?.part === "left" || part?.part === "switch");
   // What ⓘ opens: the step's exercise, or in a break the next one, read while the break runs
   const infoFor = inBreak ? upExercise : exercise;
 
@@ -286,7 +309,7 @@ export const WarmupPlayer = ({
                     <ProgressRing
                       size={ring}
                       stroke={RING_STROKE}
-                      progress={part?.ring ?? 0}
+                      progress={way?.ring ?? part?.ring ?? 0}
                       at={motion.at}
                       rate={motion.ringRate}
                     />
@@ -355,13 +378,13 @@ export const WarmupPlayer = ({
                   >
                     {exercise?.name ?? title}
                   </P>
-                  {side && (
+                  {label && (
                     <P
                       className="text-center text-[15px] uppercase tracking-wider"
                       fontFamily="Rubik-Bold"
-                      style={{ color: sideColor }}
+                      style={{ color: labelColor }}
                     >
-                      {switching ? "⇄ Switch sides" : side}
+                      {label}
                     </P>
                   )}
                   {shown && shown.setsTotal > 1 && (
@@ -370,36 +393,19 @@ export const WarmupPlayer = ({
                 </View>
               )}
 
-              <P
-                className="text-center text-[88px] leading-[100px] text-white"
-                fontFamily="Rubik-ExtraBold"
-                style={{ fontVariant: ["tabular-nums"], color: switching ? WARMUP_ORANGE : "#fff" }}
-                numberOfLines={1}
-                accessibilityLiveRegion="polite"
-              >
-                {switching ? String(shownLeft) : clockText(shownLeft)}
-              </P>
+              <RollingClock
+                seconds={shownLeft}
+                format={switching ? String : clockText}
+                color={switching ? WARMUP_ORANGE : "#fff"}
+                className="text-center text-[88px] leading-[100px]"
+              />
 
               {/* Small − / + under the clock; hidden in a break, their row stays so nothing jumps */}
               <View className="flex-row justify-center gap-3" style={{ minHeight: 36 }}>
                 {!inBreak && (
                   <>
-                    <RealButton
-                      variant="neutral"
-                      size="pillSm"
-                      icon="remove"
-                      title="5 s"
-                      accessibilityLabel="5 seconds less"
-                      onPress={() => adjust(-5)}
-                    />
-                    <RealButton
-                      variant="neutral"
-                      size="pillSm"
-                      icon="add"
-                      title="5 s"
-                      accessibilityLabel="5 seconds more"
-                      onPress={() => adjust(5)}
-                    />
+                    <AdjustButton delta={-5} onPress={() => adjust(-5)} />
+                    <AdjustButton delta={5} onPress={() => adjust(5)} />
                   </>
                 )}
               </View>
@@ -424,6 +430,36 @@ export const WarmupPlayer = ({
 
           {/* Next card: the upcoming exercise with its picture and full name; a break already
               shows it big */}
+          {turnNext && (
+            <View className="mx-4 mb-3 rounded-2xl p-3" style={{ backgroundColor: "#2c2c2b" }}>
+              <View className="flex-row items-center gap-4">
+                <View
+                  className="items-center justify-center rounded-2xl"
+                  style={{ width: 72, height: 72, backgroundColor: "#3a3a39" }}
+                >
+                  <P className="text-[30px]" style={{ color: RIGHT_BLUE }} fontFamily="Rubik-Bold">
+                    ↺
+                  </P>
+                </View>
+                <View className="flex-1 gap-1">
+                  <P
+                    className="text-[13px] uppercase tracking-wider text-[#a1a1a6]"
+                    fontFamily="Rubik-Bold"
+                  >
+                    Next
+                  </P>
+                  <P
+                    className="text-[18px] leading-[23px]"
+                    style={{ color: RIGHT_BLUE }}
+                    fontFamily="Rubik-Bold"
+                  >
+                    Change direction
+                  </P>
+                  <P className="text-[14px] text-[#a1a1a6]">{`Other way · ${clockText(way!.otherSec)}`}</P>
+                </View>
+              </View>
+            </View>
+          )}
           {switchNext && (
             <View className="mx-4 mb-3 rounded-2xl p-3" style={{ backgroundColor: "#2c2c2b" }}>
               <View className="flex-row items-center gap-4">
@@ -454,7 +490,7 @@ export const WarmupPlayer = ({
               </View>
             </View>
           )}
-          {upNext && !inBreak && !switchNext && (
+          {upNext && !inBreak && !switchNext && !turnNext && (
             <View className="mx-4 mb-3 rounded-2xl p-3" style={{ backgroundColor: "#2c2c2b" }}>
               <View className="flex-row items-center gap-4">
                 {upExercise && (

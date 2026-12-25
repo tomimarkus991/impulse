@@ -22,6 +22,25 @@ const timed = (seconds: number, loadKg: number | null = null): SetDraft => ({
 const names = new Map<string, string>();
 
 describe("missedTarget", () => {
+  it("reaching the goal's top reaches a target planned past it", () => {
+    expect(missedTarget(set(15), set(12), "reps", 12)).toBeNull();
+    expect(missedTarget(set(15), set(13), "reps", 12)).toBeNull();
+    expect(missedTarget(set(15), set(11), "reps", 12)).toEqual({ reps: 1, kg: 0, seconds: 0 });
+    expect(missedTarget(timed(45), timed(30), "time", 30)).toBeNull();
+    // Without a top it still compares with the row
+    expect(missedTarget(set(15), set(12), "reps")).toEqual({ reps: 3, kg: 0, seconds: 0 });
+  });
+
+  it("a reps goal doesn't cap a timed reps set's seconds", () => {
+    expect(missedTarget(timed(60), timed(40), "reps", 12)).toEqual({ reps: 0, kg: 0, seconds: 20 });
+  });
+
+  it("the text names the capped target", () => {
+    expect(missedTargetText(set(15), set(10), "reps", "bodyweight", names, 12)).toBe(
+      "Target was 12 reps · −2 reps"
+    );
+  });
+
   it("is null when the set hit or beat the target", () => {
     expect(missedTarget(set(12, 6), set(12, 6), "reps")).toBeNull();
     expect(missedTarget(set(12, 6), set(14, 8), "reps")).toBeNull();
