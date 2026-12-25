@@ -537,7 +537,7 @@ const SetRow = ({
     draft ??
     (editable
       ? withStripValues(
-          confirmDraft(null, kind, we.exercise.perSide, we.targetMin, we.targetMax),
+          confirmDraft(null, kind, we.exercise.perSide, we.targetMin, we.targetMax, we.timed),
           stripValues
         )
       : null);
@@ -867,7 +867,14 @@ const SetRow = ({
                 ? h.onOpenRow(we, { draft })
                 : h.onConfirmGhost(
                     we,
-                    confirmDraft(ghost, kind, we.exercise.perSide, we.targetMin, we.targetMax)
+                    confirmDraft(
+                      ghost,
+                      kind,
+                      we.exercise.perSide,
+                      we.targetMin,
+                      we.targetMax,
+                      we.timed
+                    )
                   )
             }
           />
@@ -1637,7 +1644,14 @@ export const ExerciseCard = ({
     const ghosts = ghostsOf(we);
     if (work >= ghosts.length) return null;
     const kind = we.exercise.kind as ExerciseKind;
-    return confirmDraft(ghosts[work], kind, we.exercise.perSide, we.targetMin, we.targetMax);
+    return confirmDraft(
+      ghosts[work],
+      kind,
+      we.exercise.perSide,
+      we.targetMin,
+      we.targetMax,
+      we.timed
+    );
   };
   const isFresh = (we: SessionExercise, row: CardRow) =>
     row.index === rowsCache.get(we.id)!.length - 1 &&

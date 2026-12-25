@@ -405,6 +405,7 @@ export const SetEditor = ({
   onBar,
   targetMin,
   targetMax,
+  timed = false,
   initial,
   settings,
   startSettings,
@@ -431,6 +432,8 @@ export const SetEditor = ({
   onBar: boolean;
   targetMin: number | null;
   targetMax: number | null;
+  /** A timed row (warm-up timer): a per-side target is both sides together, so each starts at half */
+  timed?: boolean;
   /** The ghost or the confirmed set being edited; null starts from the target. */
   initial: SetDraft | null;
   /** The exercise's settings (spec 26): the same controls as the card's strip, for this set */
@@ -461,7 +464,7 @@ export const SetEditor = ({
 }) => {
   // The screen mounts a fresh editor per edit, so the initial state is read once here
   const [state, setState] = useState<BlockSet>(() =>
-    editorInitial(initial, kind, perSide, targetMin, targetMax)
+    editorInitial(initial, kind, perSide, targetMin, targetMax, timed)
   );
   const [loadTarget, setLoadTarget] = useState<LoadTarget | null>(null);
   const [step, setStep] = useState(loadStepKg);

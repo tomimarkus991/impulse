@@ -2985,6 +2985,7 @@ const Loaded = ({
           )}
           targetMin={editing.we.targetMin}
           targetMax={editing.we.targetMax}
+          timed={editing.we.timed}
           initial={editing.draft}
           settings={settingsByWe.get(editing.we.id)?.settings}
           // A logged set starts from its own settings: one from before they existed stays empty

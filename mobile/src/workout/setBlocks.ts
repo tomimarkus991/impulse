@@ -175,18 +175,30 @@ const targetValue = (kind: ExerciseKind, targetMin: number | null, targetMax: nu
   return { reps: null, seconds: n == null ? 0 : kind === "duration" ? n * 60 : n };
 };
 
-/** A set with no history: one Full block at the bottom of the target range (8 for 8–12). */
+/**
+ * A set with no history: one Full block at the bottom of the target range (8 for 8–12). A timed
+ * per-side row's seconds are both sides together, so each side gets its half, split like the
+ * warm-up timer logs it (the left side takes the odd second): 120 s → 60 s each side.
+ */
 export const defaultDraft = (
   kind: ExerciseKind,
   perSide: boolean,
   targetMin: number | null,
-  targetMax: number | null
+  targetMax: number | null,
+  timed = false
 ): SetDraft => {
   const value = targetValue(kind, targetMin, targetMax);
   const sides: Side[] = perSide ? ["left", "right"] : ["both"];
+  const total = value.seconds;
+  const split = timed && perSide && total != null;
+  const left = split ? Math.ceil(total / 2) : 0;
   return {
     warmup: false,
-    segments: sides.map(side => ({ ...emptyBlockSegment(side), ...value })),
+    segments: sides.map(side => ({
+      ...emptyBlockSegment(side),
+      ...value,
+      ...(split ? { seconds: side === "left" ? left : total - left } : {}),
+    })),
   };
 };
 
@@ -196,8 +208,9 @@ export const confirmDraft = (
   kind: ExerciseKind,
   perSide: boolean,
   targetMin: number | null,
-  targetMax: number | null
-): SetDraft => ghost ?? defaultDraft(kind, perSide, targetMin, targetMax);
+  targetMax: number | null,
+  timed = false
+): SetDraft => ghost ?? defaultDraft(kind, perSide, targetMin, targetMax, timed);
 
 /** What the editor opens with: the ghost (last time's set) when there is one, else the default. */
 export const editorInitial = (
@@ -205,8 +218,10 @@ export const editorInitial = (
   kind: ExerciseKind,
   perSide: boolean,
   targetMin: number | null,
-  targetMax: number | null
-): BlockSet => fromDraft(ghost ?? defaultDraft(kind, perSide, targetMin, targetMax), perSide);
+  targetMax: number | null,
+  timed = false
+): BlockSet =>
+  fromDraft(ghost ?? defaultDraft(kind, perSide, targetMin, targetMax, timed), perSide);
 
 /**
  * Appends a block to a side group. Every new block inherits the load above it; a drop is a Full

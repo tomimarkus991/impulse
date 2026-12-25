@@ -34,7 +34,7 @@ export const plannedStartRows = (
   lastWork: SetDraft[],
   bandsById: Map<string, BandInfo>
 ) => {
-  const blank = defaultDraft(item.kind, item.perSide, item.targetMin, item.targetMax);
+  const blank = defaultDraft(item.kind, item.perSide, item.targetMin, item.targetMax, item.timed);
   const last = item.timed ? timedHistory(lastWork, blank) : untimedHistory(lastWork, item.kind);
   const n = Math.max(item.plannedSets, last.length);
   const rows = startingRows(

@@ -109,6 +109,18 @@ describe("defaultDraft / editorInitial", () => {
     ]);
   });
 
+  it("splits a timed per-side row's seconds across the sides, like the timer logs them", () => {
+    const seconds = (d: SetDraft) => d.segments.map(s => s.seconds);
+    expect(seconds(defaultDraft("time", true, 120, 120, true))).toEqual([60, 60]);
+    // The left side takes the odd second, the same as the warm-up timer
+    expect(seconds(defaultDraft("time", true, 45, 45, true))).toEqual([23, 22]);
+    expect(seconds(confirmDraft(null, "time", true, 120, 120, true))).toEqual([60, 60]);
+    expect(toDraft(editorInitial(null, "time", true, 120, 120, true)).segments[0].seconds).toBe(60);
+    // An untimed per-side hold's target is each side; a timed row on one side keeps it all
+    expect(seconds(defaultDraft("time", true, 30, 30))).toEqual([30, 30]);
+    expect(seconds(defaultDraft("time", false, 120, 120, true))).toEqual([120]);
+  });
+
   it("prefers the ghost over the default", () => {
     const ghost = set(seg({ reps: 11, loadKg: 5 }));
     expect(toDraft(editorInitial(ghost, "reps", false, 8, 12))).toEqual(ghost);
