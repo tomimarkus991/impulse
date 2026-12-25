@@ -48,7 +48,10 @@ export const LAYOUTS: readonly (readonly Circle[])[] = [
 ];
 
 // From the start time, not Math.random: the first random number after a cold start can repeat
-const LAYOUT = LAYOUTS[Date.now() % LAYOUTS.length];
+const STARTED = Date.now();
+const LAYOUT = LAYOUTS[STARTED % LAYOUTS.length];
+/** Half the launches draw tilted squares with small rounded corners in place of circles */
+const SQUARES = Math.floor(STARTED / LAYOUTS.length) % 2 === 1;
 
 /** A spot at `scale`: pixel offsets shrink with the circles, percentages stay */
 const scaled = (at: Spot, scale: number) =>
@@ -77,7 +80,7 @@ export const LivingFace = ({
   tint?: string;
   /** Circle size, smaller on a small chip */
   scale?: number;
-  /** Only the big circle, for a face too small for three (an icon-only button) */
+  /** The two bigger circles, for a face too small for three (an icon-only button) */
   few?: boolean;
 }) => (
   <LinearGradient
@@ -87,18 +90,23 @@ export const LivingFace = ({
     end={{ x: 1, y: 1 }}
     style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: "hidden" }]}
   >
-    {(few ? LAYOUT.slice(0, 1) : LAYOUT).map((c, i) => (
-      <View
-        key={i}
-        style={{
-          position: "absolute",
-          width: c.size * scale,
-          height: c.size * scale,
-          borderRadius: (c.size * scale) / 2,
-          backgroundColor: `rgba(${tint},${c.alpha * circles})`,
-          ...scaled(c.at, scale),
-        }}
-      />
-    ))}
+    {(few ? LAYOUT.slice(0, 2) : LAYOUT).map((c, i) => {
+      // A square a little smaller than its circle, so it covers about as much of the face
+      const size = c.size * scale * (SQUARES ? 0.9 : 1);
+      return (
+        <View
+          key={i}
+          style={{
+            position: "absolute",
+            width: size,
+            height: size,
+            borderRadius: SQUARES ? size / 4 : size / 2,
+            backgroundColor: `rgba(${tint},${c.alpha * circles})`,
+            ...scaled(c.at, scale),
+            ...(SQUARES && { transform: [{ rotate: "20deg" }] }),
+          }}
+        />
+      );
+    })}
   </LinearGradient>
 );
