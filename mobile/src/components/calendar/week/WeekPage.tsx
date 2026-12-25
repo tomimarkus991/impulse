@@ -1,4 +1,4 @@
-import { addWeeks, format, isToday } from "date-fns";
+import { addWeeks, format, isSameDay, isToday } from "date-fns";
 import type { SessionTime } from "../../../db/workouts";
 import React, { useEffect, useMemo, useRef } from "react";
 import { LayoutChangeEvent, Pressable, ScrollViewInstance, View } from "react-native";
@@ -15,6 +15,7 @@ import { P } from "../../P";
 import { Icon } from "../../ui/Icon";
 import { WeekEventCard } from "./WeekEventCard";
 import { TravelDayHint } from "./TravelDayHint";
+import { DraftBanner, DraftCard, DraftSheet, useDraftActions } from "./NextWeekDrafts";
 import { useTravelSuggestions } from "../../../hooks/useTravelSuggestions";
 import { onCalendarScroll, resetCalendarScroll } from "../calendarScroll";
 
@@ -56,6 +57,8 @@ export const WeekPage = React.memo(
 
     const days = useMemo(() => weekDays(addWeeks(anchorWeek, weekIndex)), [anchorWeek, weekIndex]);
     const logDays = useBodyLogDays(days[0], days[6]);
+    // Next week, from Friday on: last week's sessions as drafts to accept (roadmap 29)
+    const drafts = useDraftActions(days[0]);
     // A trip day with nothing else on it suggests something short that needs no gear
     const isTravelDay = (dayEvents: SelectEvent[]) =>
       dayEvents.length > 0 && dayEvents.every(e => e.trip);
@@ -105,7 +108,15 @@ export const WeekPage = React.memo(
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 4, paddingBottom: 32 }}
       >
+        {drafts.drafts.length > 0 && (
+          <DraftBanner
+            count={drafts.drafts.length}
+            onAcceptAll={drafts.acceptAll}
+            onDismiss={drafts.dismissAll}
+          />
+        )}
         {days.map(day => {
+          const dayDrafts = drafts.drafts.filter(d => isSameDay(d.start, day));
           const today = isToday(day);
           const eventsForDay = [...(events.get(format(day, "dd-MM-yyyy")) ?? [])].sort(
             (a, b) => Number(eventDays(b) > 1) - Number(eventDays(a) > 1)
@@ -160,6 +171,9 @@ export const WeekPage = React.memo(
                 )}
               </View>
               <View className="flex-1 gap-2 ml-2">
+                {dayDrafts.map(draft => (
+                  <DraftCard key={draft.key} draft={draft} onPress={() => drafts.setOpen(draft)} />
+                ))}
                 {eventsForDay.length ? (
                   eventsForDay.map(event => (
                     <WeekEventCard
@@ -177,7 +191,7 @@ export const WeekPage = React.memo(
                       }}
                     />
                   ))
-                ) : (
+                ) : dayDrafts.length ? null : (
                   <View className="justify-center flex-1">
                     <View style={{ height: 1, backgroundColor: "#262625" }} />
                   </View>
@@ -187,6 +201,15 @@ export const WeekPage = React.memo(
             </Pressable>
           );
         })}
+        {drafts.open && (
+          <DraftSheet
+            draft={drafts.open}
+            days={days}
+            onAccept={change => drafts.accept(drafts.open!, change)}
+            onDrop={() => drafts.drop(drafts.open!)}
+            onClose={() => drafts.setOpen(null)}
+          />
+        )}
       </ScrollView>
     );
   }

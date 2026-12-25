@@ -19,6 +19,7 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 |---|---|---|---|
 | 26 | Bridge training | Exercise settings (a number or a list, up to 2), with Belt bridge (notch) and Wall bridge (feet, touch) | Specced: [spec](docs/superpowers/specs/2026-12-22-exercise-settings-design.md) |
 | 28 | Week card and training suggestions | The Progress tab's week card explains its advice and suggests plan changes; grows into a suggestion engine | Built: Last week suggestion cards ([design](docs/superpowers/specs/2026-12-21-week-suggestions-design.md)), this week's planned sets on the card. Next: the single-workout nudge |
+| 29 | Suggested next week and goal progress | The calendar drafts next week from last week and your goals; goal progress lines | Built: from Friday, next week shows last week's sessions as drafts (Accept, Accept all, Move, Swap to mobility, Drop, Dismiss). Next, after 9: drafts from goals, goal progress lines, re-weighting a skipped day |
 
 ## Next
 
@@ -34,7 +35,6 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 |---|---|---|---|
 | 33 | Reps in reserve per set | After each set, a quick "how many more could you have done? 0 / 1 / 2 / 3+" instead of judging the whole workout 1–10 at the end | 30 |
 | 30 | Tendon-paced load plan | Slow monthly load steps for tendon-heavy helpers, with a safety check before each step | 3, 4, 16, 22 |
-| 29 | Suggested next week and goal progress | The calendar drafts next week from last week and your goals; goal progress lines | 9, 21, 22, 28 |
 | 10 | Food and water | Calorie, protein and water logging with targets from the 7-day weight average | 8 |
 | 6 | AI coach | Questions over your data, plan changes, return-from-break plans, explaining guardrails. Server-side | 1–5 |
 | 12 | Trainer view of client workouts | A client grants a trainer read access to their logged workouts | 11, 4 |
