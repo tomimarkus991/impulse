@@ -85,14 +85,14 @@ const presets = [preset(1, "Push"), preset(2, "Pull")];
 describe("planLightOffers", () => {
   const now = local(2026, 12, 7, 8, 0);
 
-  it("offers each planned day's first workout not started: 14:00 without history, never before its own start + 2 h", () => {
+  it("offers each planned day's first workout not started: 19:00 without history, never before its own start + 2 h", () => {
     const push = event(local(2026, 12, 7, 18), "Push day");
     const pull = event(local(2026, 12, 7, 19), "Pull", 2);
     const tomorrow = event(local(2026, 12, 8, 9), "Pull", 2);
     const offers = planLightOffers([pull, tomorrow, push], presets, new Set(), [], now);
     expect(offers.map(o => [o.event.id, o.preset.id, o.date])).toEqual([
       [push.id, 1, local(2026, 12, 7, 20, 0)],
-      [tomorrow.id, 2, local(2026, 12, 8, 14, 0)],
+      [tomorrow.id, 2, local(2026, 12, 8, 19, 0)],
     ]);
   });
 
@@ -119,9 +119,11 @@ describe("planLightOffers", () => {
       now
     );
     expect(offers.map(o => o.event.id)).toEqual([later.id]);
-    // Today at 14:00 is gone by 15:00
+    // Today at 19:00 is gone by 19:30
     const today = event(local(2026, 12, 7, 9), "Push");
-    expect(planLightOffers([today], presets, new Set(), [], local(2026, 12, 7, 15))).toEqual([]);
+    expect(planLightOffers([today], presets, new Set(), [], local(2026, 12, 7, 19, 30))).toEqual(
+      []
+    );
   });
 
   it("passes over a typed event named like a routine", () => {
@@ -148,8 +150,8 @@ describe("planLightOffers", () => {
     );
     expect(offers.map(o => [o.event.id, o.trip, o.date])).toEqual([
       [push.id, true, local(2026, 12, 7, 20, 0)],
-      [pull.id, true, local(2026, 12, 8, 14, 0)],
-      [legs.id, false, local(2026, 12, 9, 14, 0)],
+      [pull.id, true, local(2026, 12, 8, 19, 0)],
+      [legs.id, false, local(2026, 12, 9, 19, 0)],
     ]);
   });
 
@@ -196,10 +198,45 @@ describe("lightOfferContent", () => {
   });
 });
 
+describe("planLightOffers with a fixed time", () => {
+  const now = local(2026, 12, 7, 8, 0);
+  const starts = mondays([
+    [10, 0],
+    [10, 30],
+    [11, 0],
+  ]);
+
+  it("comes at the user's time instead of the habit, still never before the start + 2 h", () => {
+    const morning = event(local(2026, 12, 7, 9), "Push");
+    const evening = event(local(2026, 12, 8, 18), "Pull", 2);
+    const offers = planLightOffers(
+      [morning, evening],
+      presets,
+      new Set(),
+      starts,
+      now,
+      new Set(),
+      new Set(),
+      { hour: 17, minute: 15 }
+    );
+    expect(offers.map(o => o.date)).toEqual([
+      local(2026, 12, 7, 17, 15),
+      local(2026, 12, 8, 20, 0),
+    ]);
+  });
+
+  it("a trip day with nothing planned comes at the user's time too", () => {
+    const trips = new Set(["2026-12-07"]);
+    expect(
+      planTravelOffers(trips, [], new Set(), starts, now, new Set(), { hour: 16, minute: 0 })
+    ).toEqual([{ day: "2026-12-07", date: local(2026, 12, 7, 16, 0) }]);
+  });
+});
+
 describe("planTravelOffers", () => {
   const now = local(2026, 12, 7, 8, 0);
 
-  it("one a trip day with no logged workout: the lighter offer's time, else 14:00", () => {
+  it("one a trip day with no logged workout: the lighter offer's time, else 19:00", () => {
     const push = event(local(2026, 12, 7, 18), "Push day");
     const trips = new Set(["2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-15"]);
     const offers = planLightOffers([push], presets, new Set(), [], now, trips);
@@ -207,7 +244,7 @@ describe("planTravelOffers", () => {
       // Planned: when the lighter offer would have come
       { day: "2026-12-07", date: local(2026, 12, 7, 20, 0) },
       // Nothing planned: the offer's default time
-      { day: "2026-12-08", date: local(2026, 12, 8, 14, 0) },
+      { day: "2026-12-08", date: local(2026, 12, 8, 19, 0) },
     ]);
   });
 
@@ -228,7 +265,7 @@ describe("planTravelOffers", () => {
     expect(planTravelOffers(trips, [], new Set(), starts, now)).toEqual([
       { day: "2026-12-07", date: local(2026, 12, 7, 12, 30) },
     ]);
-    expect(planTravelOffers(trips, [], new Set(), [], local(2026, 12, 7, 15))).toEqual([]);
+    expect(planTravelOffers(trips, [], new Set(), [], local(2026, 12, 7, 19, 30))).toEqual([]);
   });
 
   it("a busy day gets one too, at the offer's own time even with a workout planned", () => {
@@ -238,9 +275,9 @@ describe("planTravelOffers", () => {
     expect(
       planTravelOffers(new Set(["2026-12-10"]), offers, new Set(["2026-12-09"]), [], now, busy)
     ).toEqual([
-      { day: "2026-12-08", date: local(2026, 12, 8, 14, 0), busy: true },
+      { day: "2026-12-08", date: local(2026, 12, 8, 19, 0), busy: true },
       // On a trip as well: the trip's
-      { day: "2026-12-10", date: local(2026, 12, 10, 14, 0) },
+      { day: "2026-12-10", date: local(2026, 12, 10, 19, 0) },
     ]);
   });
 });

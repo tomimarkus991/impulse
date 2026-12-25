@@ -11,10 +11,11 @@ const reschedule = async () => {
       .filter(r => r.content.data?.type === WEIGH_IN_TYPE)
       .map(r => Notifications.cancelScheduledNotificationAsync(r.identifier))
   );
-  if (!getNotificationSettings().enabled) return;
+  const settings = getNotificationSettings();
+  if (!settings.weighIn) return;
   if (!(await Notifications.getPermissionsAsync()).granted) return;
   const now = new Date();
-  for (const date of weighInTimes(now, loadTodayWeighIn(now) != null)) {
+  for (const date of weighInTimes(now, loadTodayWeighIn(now) != null, settings.weighInTime)) {
     await Notifications.scheduleNotificationAsync({
       content: {
         title: "Morning weigh-in",

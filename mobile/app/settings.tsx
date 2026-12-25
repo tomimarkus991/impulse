@@ -26,7 +26,10 @@ import {
   setupNotifications,
 } from "../src/notifications/dailyDigest";
 import { rescheduleBodyLogReminders } from "../src/notifications/bodyLogNotifications";
+import { FALLBACK_OFFER } from "../src/notifications/lightOffer";
 import { rescheduleLightOffers } from "../src/notifications/lightOfferNotifications";
+import { rescheduleWeighInReminders } from "../src/notifications/weighInNotifications";
+import type { DigestTime } from "../src/notifications/digest";
 import {
   getNotificationSettings,
   NotificationSettings,
@@ -44,6 +47,7 @@ import {
   useOverlayPref,
 } from "../src/settings/overlayBubblePref";
 import { Divider, Row, Section } from "../src/settings/SettingsRows";
+import { SlidingTabs } from "../src/components/ui/SlidingTabs";
 import { markRestoredFromServer } from "../src/sync/upload";
 import { startRestTimer } from "../src/workout/restTimerStore";
 import { loadBreakSec, saveBreakSec } from "../src/workout/warmupTimer/store";
@@ -53,7 +57,14 @@ export default function SettingsScreen() {
   const { setPresets, reloadEvents } = useEvent();
   const [settings, setSettings] = useState<NotificationSettings>(getNotificationSettings);
   const [permissionBlocked, setPermissionBlocked] = useState(false);
-  const [isPickingTime, setIsPickingTime] = useState(false);
+  /** Which notification's time the picker below the section sets */
+  const [picking, setPicking] = useState<"digest" | "weighIn" | "lightOffer" | null>(null);
+  /** Android's picker is a dialog: it opens with the row, and closes on its own */
+  const [dialog, setDialog] = useState(false);
+  const togglePicking = (which: "digest" | "weighIn" | "lightOffer") => {
+    setPicking(open => (open === which ? null : which));
+    setDialog(true);
+  };
   const [busy, setBusy] = useState<"backup" | "import" | null>(null);
   const [askBackup, setAskBackup] = useState(false);
   /** A message in the app's own sheet, closed with OK */
@@ -89,6 +100,19 @@ export default function SettingsScreen() {
     rescheduleDailyDigest();
     rescheduleBodyLogReminders();
     rescheduleLightOffers();
+    rescheduleWeighInReminders();
+  };
+
+  /** Turning a notification on asks for permission when it isn't there yet */
+  const askPermission = async () => {
+    const granted = await setupNotifications();
+    setPermissionBlocked(!granted);
+    return granted;
+  };
+
+  const toggleWeighIn = async (weighIn: boolean) => {
+    updateSettings({ weighIn });
+    if (weighIn && (await askPermission())) rescheduleWeighInReminders();
   };
 
   const toggleLightOffer = async (lightOffer: boolean) => {
@@ -112,7 +136,22 @@ export default function SettingsScreen() {
     }
   };
 
-  const time = set(new Date(), { hours: settings.hour, minutes: settings.minute });
+  const asDate = (t: DigestTime) => set(new Date(), { hours: t.hour, minutes: t.minute });
+  const time = asDate(settings);
+  const pickedTime =
+    picking === "weighIn"
+      ? settings.weighInTime
+      : picking === "lightOffer"
+        ? settings.lightOfferTime
+        : settings;
+  const setPickedTime = (t: DigestTime) =>
+    updateSettings(
+      picking === "weighIn"
+        ? { weighInTime: t }
+        : picking === "lightOffer"
+          ? { lightOfferTime: t }
+          : { hour: t.hour, minute: t.minute }
+    );
 
   const onSave = async () => {
     setBusy("backup");
@@ -214,23 +253,34 @@ export default function SettingsScreen() {
               />
             }
           />
+          {settings.enabled && (
+            <TimeRow value={format(time, "HH:mm")} onPress={() => togglePicking("digest")} />
+          )}
           <Divider />
           <Row
-            icon="clock"
-            title="Time"
-            disabled={!settings.enabled}
-            onPress={() => setIsPickingTime(open => !open)}
+            icon="scale"
+            title="Morning weigh-in"
+            subtitle="Before eating"
             right={
-              <P className="text-[17px] text-primary" fontFamily="Rubik-Medium">
-                {format(time, "HH:mm")}
-              </P>
+              <Switch
+                value={settings.weighIn}
+                onValueChange={toggleWeighIn}
+                trackColor={{ true: "#0A84FF", false: "#48484a" }}
+                thumbColor="#FFFFFF"
+              />
             }
           />
+          {settings.weighIn && (
+            <TimeRow
+              value={format(asDate(settings.weighInTime), "HH:mm")}
+              onPress={() => togglePicking("weighIn")}
+            />
+          )}
           <Divider />
           <Row
             icon="battery"
             title="Light version offers"
-            subtitle="When a planned workout hasn't started by your usual time + 2 h"
+            subtitle="When a planned workout hasn't started"
             right={
               <Switch
                 value={settings.lightOffer}
@@ -240,6 +290,19 @@ export default function SettingsScreen() {
               />
             }
           />
+          {settings.lightOffer && (
+            <TimeRow
+              value={
+                settings.lightOfferTime ? format(asDate(settings.lightOfferTime), "HH:mm") : "Auto"
+              }
+              subtitle={
+                settings.lightOfferTime
+                  ? "Never before the workout's own start + 2 h"
+                  : "Usual start + 2 h, else 19:00"
+              }
+              onPress={() => togglePicking("lightOffer")}
+            />
+          )}
           <Divider />
           <Row
             icon="send"
@@ -250,23 +313,40 @@ export default function SettingsScreen() {
           />
         </Section>
 
-        {isPickingTime && (
+        {picking === "lightOffer" && (
+          <SlidingTabs
+            options={[
+              { value: "auto", label: "Auto" },
+              { value: "fixed", label: "Fixed time" },
+            ]}
+            value={settings.lightOfferTime ? "fixed" : "auto"}
+            onChange={v => {
+              updateSettings({ lightOfferTime: v === "fixed" ? FALLBACK_OFFER : null });
+              setDialog(v === "fixed");
+            }}
+          />
+        )}
+        {picking && pickedTime && (Platform.OS === "ios" || dialog) && (
           <DateTimePicker
-            value={time}
+            value={asDate(pickedTime)}
             mode="time"
             is24Hour
             display={Platform.OS === "ios" ? "spinner" : "default"}
             themeVariant="dark"
             onChange={(event, date) => {
-              if (Platform.OS === "android") setIsPickingTime(false);
+              if (Platform.OS === "android") {
+                setDialog(false);
+                // The light offer's Auto / Fixed time stays open, so Auto is one tap away
+                if (picking !== "lightOffer") setPicking(null);
+              }
               if (event.type === "set" && date) {
-                updateSettings({ hour: date.getHours(), minute: date.getMinutes() });
+                setPickedTime({ hour: date.getHours(), minute: date.getMinutes() });
               }
             }}
           />
         )}
 
-        {permissionBlocked && (settings.enabled || settings.lightOffer) && (
+        {permissionBlocked && (settings.enabled || settings.lightOffer || settings.weighIn) && (
           <Pressable
             onPress={() => Linking.openSettings()}
             className="flex-row items-center gap-3 p-4 rounded-[18px] bg-[#3a2a12]"
@@ -427,3 +507,26 @@ export default function SettingsScreen() {
     </SafeAreaView>
   );
 }
+
+/** A notification's time, under its switch; tapping opens the picker below the section */
+const TimeRow = ({
+  value,
+  subtitle,
+  onPress,
+}: {
+  value: string;
+  subtitle?: string;
+  onPress: () => void;
+}) => (
+  <Row
+    icon="clock"
+    title="Time"
+    subtitle={subtitle}
+    onPress={onPress}
+    right={
+      <P className="text-[17px] text-primary" fontFamily="Rubik-Medium">
+        {value}
+      </P>
+    }
+  />
+);

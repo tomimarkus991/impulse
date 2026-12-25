@@ -1,5 +1,6 @@
 import { addDays, addMinutes, format, isBefore, set, startOfDay } from "date-fns";
 import type { SelectEvent, SelectPreset } from "../db/types";
+import type { DigestTime } from "./digest";
 import { resolveEventPreset } from "../workout/planWorkout";
 import type { TravelSuggestion } from "../workout/travelSuggestions";
 
@@ -9,8 +10,8 @@ import type { TravelSuggestion } from "../workout/travelSuggestions";
  * On a trip day it suggests a quick bodyweight workout instead, planned workout or not.
  */
 
-/** Without enough history, the offer itself comes at 14:00 */
-export const FALLBACK_OFFER = { hour: 14, minute: 0 };
+/** Without enough history, the offer itself comes at 19:00 */
+export const FALLBACK_OFFER = { hour: 19, minute: 0 };
 /** Starts on the weekday it takes to use that weekday's own median */
 const MIN_WEEKDAY = 3;
 /** Workouts it takes to use the median of all of them */
@@ -44,14 +45,16 @@ export const usualStartTime = (starts: Date[], weekday: number) => {
 };
 
 /**
- * When a day's offer comes: the usual start on its weekday + 2 h (14:00 without history), not
- * before `earliest`, and at 23:30 at the latest
+ * When a day's offer comes: the user's `fixed` time when set, else the usual start on its weekday
+ * + 2 h (19:00 without history); not before `earliest`, and at 23:30 at the latest
  */
-const offerTime = (day: Date, starts: Date[], earliest?: Date) => {
-  const usual = usualStartTime(starts, day.getDay());
-  const byHabit = usual
-    ? addMinutes(set(day, { hours: usual.hour, minutes: usual.minute }), OFFER_DELAY_MIN)
-    : set(day, { hours: FALLBACK_OFFER.hour, minutes: FALLBACK_OFFER.minute });
+const offerTime = (day: Date, starts: Date[], earliest?: Date, fixed?: DigestTime | null) => {
+  const usual = fixed ? null : usualStartTime(starts, day.getDay());
+  const byHabit = fixed
+    ? set(day, { hours: fixed.hour, minutes: fixed.minute })
+    : usual
+      ? addMinutes(set(day, { hours: usual.hour, minutes: usual.minute }), OFFER_DELAY_MIN)
+      : set(day, { hours: FALLBACK_OFFER.hour, minutes: FALLBACK_OFFER.minute });
   const at = earliest && isBefore(byHabit, earliest) ? earliest : byHabit;
   const latest = set(day, { hours: LATEST.hour, minutes: LATEST.minute });
   return isBefore(latest, at) ? latest : at;
@@ -68,8 +71,9 @@ export type LightOfferPlan = {
 /**
  * One offer per planned day in the next week: the day's first event with a routine and no
  * workout yet (`usedEventIds`: events with any workout, started, done or skipped), at the usual
- * start on that weekday + 2 h (14:00 without history), and never before the event's own start
- * + 2 h, so it can't call a later workout "still waiting". Times already gone are left out.
+ * start on that weekday + 2 h (19:00 without history), or at the user's `fixed` time when set, and
+ * never before the event's own start + 2 h, so it can't call a later workout "still waiting". Times
+ * already gone are left out.
  * Days in `trips` (yyyy-MM-dd) are marked, for a quick-workout suggestion instead. Days in
  * `busy` (yyyy-MM-dd) get no lighter offer: `planTravelOffers` suggests a quick workout there.
  */
@@ -80,7 +84,8 @@ export const planLightOffers = (
   starts: Date[],
   now: Date,
   trips: Set<string> = new Set(),
-  busy: Set<string> = new Set()
+  busy: Set<string> = new Set(),
+  fixed: DigestTime | null = null
 ): LightOfferPlan[] => {
   const from = startOfDay(now);
   const to = addDays(from, LIGHT_OFFER_DAYS);
@@ -92,7 +97,7 @@ export const planLightOffers = (
     if (byDay.has(key) || busy.has(key)) continue;
     const preset = resolveEventPreset(event, presets);
     if (!preset) continue;
-    const date = offerTime(startOfDay(start), starts, addMinutes(start, OFFER_DELAY_MIN));
+    const date = offerTime(startOfDay(start), starts, addMinutes(start, OFFER_DELAY_MIN), fixed);
     if (!isBefore(now, date)) continue;
     byDay.set(key, { event, preset, date, trip: trips.has(key) });
   }
@@ -103,8 +108,8 @@ export const planLightOffers = (
  * One quick-workout suggestion on each trip or busy day (yyyy-MM-dd in `trips`, `busy`) in the
  * next week with no workout logged yet (`loggedDays`), planned or not. A busy day that isn't also
  * a trip is marked `busy`, for its own title. A day with a lighter offer planned takes that
- * offer's time; any other day the offer's own time without an event (usual start + 2 h, else
- * 14:00). Times already gone are left out.
+ * offer's time; any other day the offer's own time without an event (the user's `fixed` time, else
+ * usual start + 2 h, else 19:00). Times already gone are left out.
  */
 export const planTravelOffers = (
   trips: Set<string>,
@@ -112,7 +117,8 @@ export const planTravelOffers = (
   loggedDays: Set<string>,
   starts: Date[],
   now: Date,
-  busy: Set<string> = new Set()
+  busy: Set<string> = new Set(),
+  fixed: DigestTime | null = null
 ): { day: string; date: Date; busy?: true }[] => {
   const offerAt = new Map(offers.map(o => [format(new Date(o.event.start), "yyyy-MM-dd"), o.date]));
   const out: { day: string; date: Date; busy?: true }[] = [];
@@ -121,7 +127,7 @@ export const planTravelOffers = (
     const key = format(day, "yyyy-MM-dd");
     const trip = trips.has(key);
     if ((!trip && !busy.has(key)) || loggedDays.has(key)) continue;
-    const date = offerAt.get(key) ?? offerTime(day, starts);
+    const date = offerAt.get(key) ?? offerTime(day, starts, undefined, fixed);
     if (isBefore(now, date)) out.push({ day: key, date, ...(!trip && { busy: true as const }) });
   }
   return out;

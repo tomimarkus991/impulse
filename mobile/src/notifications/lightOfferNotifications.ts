@@ -100,7 +100,8 @@ const reschedule = async () => {
       )
       .map(r => Notifications.cancelScheduledNotificationAsync(r.identifier))
   );
-  if (!getNotificationSettings().lightOffer) return;
+  const settings = getNotificationSettings();
+  if (!settings.lightOffer) return;
   if (!(await Notifications.getPermissionsAsync()).granted) return;
 
   const now = new Date();
@@ -151,7 +152,8 @@ const reschedule = async () => {
     starts,
     now,
     trips,
-    busy
+    busy,
+    settings.lightOfferTime
   );
   const travelDays = planTravelOffers(
     trips,
@@ -159,7 +161,8 @@ const reschedule = async () => {
     new Set(logged.map(w => format(new Date(w.startedAt), "yyyy-MM-dd"))),
     starts,
     now,
-    busy
+    busy,
+    settings.lightOfferTime
   );
   if (!plans.length && !travelDays.length) return;
 

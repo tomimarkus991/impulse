@@ -20,4 +20,10 @@ describe("weighInTimes", () => {
   it("leaves out today when a weigh-in is already logged", () => {
     expect(weighInTimes(local(2026, 12, 23, 6), true)[0]).toEqual(local(2026, 12, 24, 8));
   });
+
+  it("comes at the user's own time", () => {
+    const times = weighInTimes(local(2026, 12, 23, 6), false, { hour: 6, minute: 45 });
+    expect(times[0]).toEqual(local(2026, 12, 23, 6, 45));
+    expect(times[1]).toEqual(local(2026, 12, 24, 6, 45));
+  });
 });
