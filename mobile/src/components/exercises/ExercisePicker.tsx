@@ -28,6 +28,7 @@ import {
 import {
   abbreviationsIn,
   bestMatches,
+  describedMatches,
   groupByPattern,
   modifierLabel,
   modifierMatches,
@@ -71,6 +72,17 @@ const FIRST_ROWS = 6;
 const CALISTHENICS_COLOR = "#E8E6DF";
 /** The app's blue, apart from every pattern colour */
 const BEST_COLOR = "#0A84FF";
+/** Pink: the purple of the mockup is Straight arm's, and this list sits among pattern sections */
+const DESCRIBED_COLOR = "#FF8AD8";
+/** Fewer name matches than this, and the search also looks at what exercises do */
+const DESCRIBED_BELOW = 4;
+/** Cards in the Matches the description section */
+const DESCRIBED_MAX = 8;
+/** What a described search reads: the main muscles and the steps */
+const describeExercise = (e: SelectExercise) => {
+  const info = exerciseInfo(e);
+  return { muscles: info.muscles.primary, instructions: info.instructions };
+};
 
 /** One row of the list: the create button, a section header, two cards side by side, or a note. */
 type Row =
@@ -79,6 +91,7 @@ type Row =
   | { type: "header"; key: string; label: string; color?: string; count?: number }
   | { type: "cards"; key: string; items: SelectExercise[] }
   | { type: "empty"; key: string }
+  | { type: "hint"; key: string; text: string }
   | { type: "more"; key: string; section: string; open: boolean; hidden: number };
 
 const cardRows = (items: SelectExercise[], prefix: string): Row[] =>
@@ -599,6 +612,22 @@ const ExerciseList = ({
   // While searching, the closest names go on top, so "pull up" shows Pull-up first instead of
   // deep in its section; they're left out of the sections below
   const best = useMemo(() => bestMatches(matches, query), [matches, query]);
+  // "bending to left and right" names nothing; the exercises whose muscles or steps say it do
+  const described = useMemo(() => {
+    if (!query.trim() || matches.length >= DESCRIBED_BELOW) return [];
+    const shown = new Set(matches.map(e => e.id));
+    return describedMatches(
+      exercises.filter(
+        e =>
+          !e.archived &&
+          !shown.has(e.id) &&
+          matchesFilter(e, filter, exerciseInfo, undefined, toFilm)
+      ),
+      query,
+      describeExercise,
+      DESCRIBED_MAX
+    );
+  }, [query, matches, exercises, filter]);
   const rest = useMemo(() => {
     const top = new Set(best.map(e => e.id));
     return top.size ? matches.filter(e => !top.has(e.id)) : matches;
@@ -709,6 +738,26 @@ const ExerciseList = ({
           ...cardRows(best, "best"),
         ]
       : []),
+    ...(described.length > 0
+      ? [
+          {
+            type: "header",
+            key: "described",
+            label: "Matches the description",
+            color: DESCRIBED_COLOR,
+          } as const,
+          ...(matches.length === 0
+            ? [
+                {
+                  type: "hint",
+                  key: "described-hint",
+                  text: "No name has these words, so these are from what the exercises do",
+                } as const,
+              ]
+            : []),
+          ...cardRows(described, "described"),
+        ]
+      : []),
     ...(recent.length > 0
       ? [
           { type: "header", key: "recent", label: "Recent" } as const,
@@ -744,6 +793,7 @@ const ExerciseList = ({
       : []),
     ...(groups.length === 0 &&
     best.length === 0 &&
+    described.length === 0 &&
     mine.length === 0 &&
     calisthenics.length === 0 &&
     (!trimmed || filterCount > 0)
@@ -785,6 +835,12 @@ const ExerciseList = ({
               onPress={() => onCreate(trimmed)}
             />
           </View>
+        );
+      case "hint":
+        return (
+          <P className="-mt-1.5 pb-2.5 text-[13px]" style={{ color: "#8e8e93" }}>
+            {row.text}
+          </P>
         );
       case "empty":
         return (

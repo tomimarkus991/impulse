@@ -300,3 +300,113 @@ export const searchWithModifiers = (exercises: SelectExercise[], query: string) 
   if ((!band && !weighted && !styles.length) || !compact(rest)) return hits;
   return searchExercises(exercises, rest, null);
 };
+
+/** Words that say nothing about the movement: left out of a described search */
+const FILLER = new Set(
+  (
+    "a an the to and or of in on with your you it its is are for as at by from into onto then " +
+    "while this that my me i like do does doing exercise exercises one other each so"
+  ).split(" ")
+);
+
+/**
+ * Other words for a movement, so "bending left and right" finds Side bend and "twisting" finds
+ * Torso rotation. Each word also still matches itself.
+ */
+export const DESCRIBED_SYNONYMS: Record<string, string[]> = {
+  left: ["side"],
+  right: ["side"],
+  sideways: ["side", "lateral"],
+  lateral: ["side"],
+  twist: ["rotation", "turn"],
+  torso: ["trunk", "core"],
+  trunk: ["torso", "core"],
+  turn: ["rotation", "twist"],
+  rotate: ["twist"],
+  bent: ["bend"],
+  lean: ["bend"],
+  belly: ["abs", "core"],
+  stomach: ["abs", "core"],
+  tummy: ["abs", "core"],
+  waist: ["oblique"],
+  lift: ["raise"],
+  raise: ["lift"],
+  jump: ["hop"],
+  hop: ["jump"],
+  upside: ["handstand", "inverted"],
+};
+
+/**
+ * "bending" → "bend", "rotation" and "rotate" → "rotat", "knees" and "knee" → "kne": the query and
+ * the exercise text are cut the same way, so only the word's root has to agree
+ */
+const stem = (word: string) => {
+  for (const end of ["ation", "ing", "ed", "es", "s", "e"])
+    if (word.endsWith(end) && word.length - end.length >= 3) return word.slice(0, -end.length);
+  return word;
+};
+
+const SYNONYM_STEMS = new Map(
+  Object.entries(DESCRIBED_SYNONYMS).map(([word, others]) => [stem(word), others.map(stem)])
+);
+
+/** Each meaningful word of the query, cut to its root, with its synonyms */
+const describedTerms = (query: string) =>
+  [
+    ...new Set(
+      words(query)
+        .filter(w => !FILLER.has(w))
+        .map(stem)
+    ),
+  ].map(term => [term, ...(SYNONYM_STEMS.get(term) ?? [])]);
+
+const stems = (text: string) => new Set(words(text).map(stem));
+
+/** Where a described word counts more: in the name, then the muscles, then the instructions */
+const DESCRIBED_WEIGHT = { name: 3, muscles: 2, text: 1 } as const;
+
+/**
+ * For a query that describes a movement rather than names it ("bending to left and right"): the
+ * exercises whose name, muscles or instructions hold its words, most words first. Every word must
+ * be found when there are one or two, all but one from three. `describe` gives an exercise's
+ * muscles and instructions (db/exerciseInfo).
+ */
+export const describedMatches = <T extends { id: string; name: string }>(
+  items: T[],
+  query: string,
+  describe: (item: T) => { muscles: string[]; instructions: string[] },
+  max = 8
+): T[] => {
+  const terms = describedTerms(query);
+  if (!terms.length) return [];
+  const needed = terms.length <= 2 ? terms.length : terms.length - 1;
+  return items
+    .flatMap(item => {
+      const { muscles, instructions } = describe(item);
+      const places = [
+        [stems(item.name), DESCRIBED_WEIGHT.name],
+        [stems(muscles.join(" ")), DESCRIBED_WEIGHT.muscles],
+        [stems(instructions.join(" ")), DESCRIBED_WEIGHT.text],
+      ] as const;
+      let found = 0;
+      let score = 0;
+      for (const alternatives of terms) {
+        const weight = Math.max(
+          0,
+          ...places.map(([set, w]) => (alternatives.some(a => set.has(a)) ? w : 0))
+        );
+        if (weight) found++;
+        score += weight;
+      }
+      return found >= needed ? [{ item, found, score }] : [];
+    })
+    .sort(
+      (a, b) =>
+        b.found - a.found ||
+        b.score - a.score ||
+        a.item.name.length - b.item.name.length ||
+        a.item.name.localeCompare(b.item.name, undefined, { sensitivity: "base" })
+    )
+    .slice(0, max)
+    .map(r => r.item);
+};
