@@ -11,6 +11,7 @@ import { formatTarget } from "../../../workout/formatTarget";
 import { SECTION_LABEL } from "../../../workout/labels";
 import { rowKind } from "../../../workout/timedRows";
 import { P } from "../../P";
+import { SECTION_COLOR } from "../../workout/SectionTimesCard";
 
 /**
  * The day's routine, read-only. Before a start it is laid out open, to skim before Start;
@@ -56,14 +57,29 @@ export const RoutinePreview = ({
             const groups = [...new Set(rows.map(r => r.supersetGroup).filter(Boolean))];
             return (
               <View key={section} className="gap-2">
-                <P className="text-[12px] uppercase tracking-wider text-[#a1a1a6]">
-                  {SECTION_LABEL[section]}
+                {/* Section colour: a dot, the label and a hairline to the edge */}
+                <View className="flex-row items-center gap-2">
+                  <View
+                    className="w-[6px] h-[6px] rounded-full"
+                    style={{ backgroundColor: SECTION_COLOR[section] }}
+                  />
+                  <P
+                    className="text-[12px] uppercase tracking-wider"
+                    fontFamily="Rubik-SemiBold"
+                    style={{ color: SECTION_COLOR[section] }}
+                  >
+                    {SECTION_LABEL[section]}
+                  </P>
                   {groups.length > 0 && (
-                    <P className="text-[12px] normal-case tracking-normal text-[#6b6b70]">
-                      {"  "}({groups.join(", ")} = superset)
+                    <P className="text-[12px] text-[#6b6b70]">
+                      ({groups.join(", ")} = superset)
                     </P>
                   )}
-                </P>
+                  <View
+                    className="flex-1 h-px opacity-30"
+                    style={{ backgroundColor: SECTION_COLOR[section] }}
+                  />
+                </View>
                 {rows.map(item => {
                   const exercise = byId.get(item.exerciseId);
                   return (
