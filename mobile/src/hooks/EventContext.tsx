@@ -3,6 +3,7 @@ import { SelectEvent, SelectPreset } from "../db/types";
 import { loadWorkoutStatuses } from "../db/workoutSession";
 import { syncUnfinishedReminder } from "../workout/unfinishedReminder";
 import { rescheduleLightOffers } from "../notifications/lightOfferNotifications";
+import { rescheduleNextWorkoutNudge } from "../notifications/nextWorkoutNudge";
 
 type ContextType = {
   events: Map<string, SelectEvent[]>;
@@ -43,9 +44,12 @@ export const EventProvider = ({ children }: { children: ReactNode }) => {
     setWorkoutSplit(split);
     syncUnfinishedReminder();
     rescheduleLightOffers();
+    rescheduleNextWorkoutNudge();
   };
 
   const reloadEvents = () => {
+    // A day planned or cleared changes which days are free
+    rescheduleNextWorkoutNudge();
     setEvents(new Map());
     setDataVersion(version => version + 1);
     reloadWorkoutStatus();

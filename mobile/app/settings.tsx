@@ -30,6 +30,7 @@ import { FALLBACK_OFFER } from "../src/notifications/lightOffer";
 import { rescheduleLightOffers } from "../src/notifications/lightOfferNotifications";
 import { rescheduleWeighInReminders } from "../src/notifications/weighInNotifications";
 import type { DigestTime } from "../src/notifications/digest";
+import { rescheduleNextWorkoutNudge } from "../src/notifications/nextWorkoutNudge";
 import {
   getNotificationSettings,
   NotificationSettings,
@@ -58,10 +59,12 @@ export default function SettingsScreen() {
   const [settings, setSettings] = useState<NotificationSettings>(getNotificationSettings);
   const [permissionBlocked, setPermissionBlocked] = useState(false);
   /** Which notification's time the picker below the section sets */
-  const [picking, setPicking] = useState<"digest" | "weighIn" | "lightOffer" | null>(null);
+  const [picking, setPicking] = useState<
+    "digest" | "weighIn" | "lightOffer" | "nextWorkout" | null
+  >(null);
   /** Android's picker is a dialog: it opens with the row, and closes on its own */
   const [dialog, setDialog] = useState(false);
-  const togglePicking = (which: "digest" | "weighIn" | "lightOffer") => {
+  const togglePicking = (which: "digest" | "weighIn" | "lightOffer" | "nextWorkout") => {
     setPicking(open => (open === which ? null : which));
     setDialog(true);
   };
@@ -101,6 +104,7 @@ export default function SettingsScreen() {
     rescheduleBodyLogReminders();
     rescheduleLightOffers();
     rescheduleWeighInReminders();
+    rescheduleNextWorkoutNudge();
   };
 
   /** Turning a notification on asks for permission when it isn't there yet */
@@ -113,6 +117,11 @@ export default function SettingsScreen() {
   const toggleWeighIn = async (weighIn: boolean) => {
     updateSettings({ weighIn });
     if (weighIn && (await askPermission())) rescheduleWeighInReminders();
+  };
+
+  const toggleNextWorkout = async (nextWorkout: boolean) => {
+    updateSettings({ nextWorkout });
+    if (nextWorkout && (await askPermission())) rescheduleNextWorkoutNudge();
   };
 
   const toggleLightOffer = async (lightOffer: boolean) => {
@@ -143,14 +152,18 @@ export default function SettingsScreen() {
       ? settings.weighInTime
       : picking === "lightOffer"
         ? settings.lightOfferTime
-        : settings;
+        : picking === "nextWorkout"
+          ? settings.nextWorkoutTime
+          : settings;
   const setPickedTime = (t: DigestTime) =>
     updateSettings(
       picking === "weighIn"
         ? { weighInTime: t }
         : picking === "lightOffer"
           ? { lightOfferTime: t }
-          : { hour: t.hour, minute: t.minute }
+          : picking === "nextWorkout"
+            ? { nextWorkoutTime: t }
+            : { hour: t.hour, minute: t.minute }
     );
 
   const onSave = async () => {
@@ -305,6 +318,26 @@ export default function SettingsScreen() {
           )}
           <Divider />
           <Row
+            icon="barbell"
+            title="Next workout"
+            subtitle="On a day with nothing planned, when a muscle group is behind"
+            right={
+              <Switch
+                value={settings.nextWorkout}
+                onValueChange={toggleNextWorkout}
+                trackColor={{ true: "#0A84FF", false: "#48484a" }}
+                thumbColor="#FFFFFF"
+              />
+            }
+          />
+          {settings.nextWorkout && (
+            <TimeRow
+              value={format(asDate(settings.nextWorkoutTime), "HH:mm")}
+              onPress={() => togglePicking("nextWorkout")}
+            />
+          )}
+          <Divider />
+          <Row
             icon="send"
             title="Send a test"
             subtitle="Arrives in a few seconds"
@@ -346,18 +379,19 @@ export default function SettingsScreen() {
           />
         )}
 
-        {permissionBlocked && (settings.enabled || settings.lightOffer || settings.weighIn) && (
-          <Pressable
-            onPress={() => Linking.openSettings()}
-            className="flex-row items-center gap-3 p-4 rounded-[18px] bg-[#3a2a12]"
-            style={cardLift}
-          >
-            <Icon name="warning" size={20} color="#eab308" />
-            <P className="flex-1 text-[15px]">
-              Notifications are turned off for Impulse. Tap to open system settings.
-            </P>
-          </Pressable>
-        )}
+        {permissionBlocked &&
+          (settings.enabled || settings.lightOffer || settings.weighIn || settings.nextWorkout) && (
+            <Pressable
+              onPress={() => Linking.openSettings()}
+              className="flex-row items-center gap-3 p-4 rounded-[18px] bg-[#3a2a12]"
+              style={cardLift}
+            >
+              <Icon name="warning" size={20} color="#eab308" />
+              <P className="flex-1 text-[15px]">
+                Notifications are turned off for Impulse. Tap to open system settings.
+              </P>
+            </Pressable>
+          )}
 
         <Section title="Training">
           <Row

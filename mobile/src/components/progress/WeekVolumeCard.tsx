@@ -3,14 +3,13 @@ import { addWeeks, differenceInCalendarWeeks, format, startOfWeek } from "date-f
 import React, { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import type { Pattern } from "../../db/types";
-import { getTrainingGoal, setTrainingGoal } from "../../settings/trainingGoal";
+import { setTrainingGoal, useTrainingGoal } from "../../settings/trainingGoal";
 import { SEED_ORDER } from "../../workout/exerciseSuggestions";
 import {
   goalForWhy,
   goalLabel,
   modesOf,
   withMode,
-  type GoalSetting,
 } from "../../workout/progress/patternModes";
 import type { ProgressExercise, ProgressSet } from "../../workout/progress/types";
 import type { TimerCredit } from "../../workout/progress/timerCredits";
@@ -102,11 +101,8 @@ export const WeekVolumeCard = ({
   // The card whose routine is being changed: a remove lists only routines with sets to give back
   const [changing, setChanging] = useState<{ pattern: string; remove: boolean } | null>(null);
   // The training goal sets each pattern's mode, and so its range; saved as soon as it changes
-  const [goal, setGoalState] = useState<GoalSetting>(getTrainingGoal);
-  const setGoal = (s: GoalSetting) => {
-    setGoalState(s);
-    setTrainingGoal(s);
-  };
+  const goal = useTrainingGoal();
+  const setGoal = setTrainingGoal;
   const modes = useMemo(() => modesOf(goal), [goal]);
   const [goalOpen, setGoalOpen] = useState(false);
   // The pattern whose mode a card's ⋯ is changing

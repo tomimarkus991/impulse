@@ -13,6 +13,9 @@ export type NotificationSettings = DigestTime & {
   /** The morning weigh-in reminder (notifications/weighInReminder) */
   weighIn: boolean;
   weighInTime: DigestTime;
+  /** "Pull is behind" on a day with nothing planned (notifications/nextWorkoutNudge) */
+  nextWorkout: boolean;
+  nextWorkoutTime: DigestTime;
 };
 
 const KEY = "settings.notifications";
@@ -23,6 +26,8 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   lightOfferTime: null,
   weighIn: true,
   weighInTime: WEIGH_IN_TIME,
+  nextWorkout: true,
+  nextWorkoutTime: { hour: DIGEST_HOUR, minute: DIGEST_MINUTE },
   hour: DIGEST_HOUR,
   minute: DIGEST_MINUTE,
 };

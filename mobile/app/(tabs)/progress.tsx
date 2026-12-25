@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, type ScrollViewInstance, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -10,19 +10,25 @@ import { BodyweightRow } from "../../src/components/progress/BodyweightRow";
 import { NewPrCard } from "../../src/components/progress/NewPrCard";
 import { StreakCard } from "../../src/components/progress/StreakCard";
 import { RecordCards } from "../../src/components/progress/RecordCards";
+import { NextWorkoutCard } from "../../src/components/progress/NextWorkoutCard";
 import { WeekVolumeCard } from "../../src/components/progress/WeekVolumeCard";
+import { ensureNoActiveWorkout } from "../../src/components/workout/useStartWorkout";
 import { type Toast, UNDO_MS, WorkoutToast } from "../../src/components/workout/WorkoutToast";
 import {
   addSuggestedSets,
   removeSuggestedSets,
   undoSuggestedSets,
 } from "../../src/db/weekSuggestions";
+import { startNextWorkout } from "../../src/db/nextWorkout";
+import { useEvent } from "../../src/hooks/EventContext";
 import { useBodyRows } from "../../src/hooks/useBodyRows";
 import { useGuardrails } from "../../src/hooks/useGuardrails";
 import { useNewPrContext } from "../../src/hooks/useNewPr";
+import { useNextNudgeContext } from "../../src/hooks/useNextNudge";
 import { useProgress } from "../../src/hooks/useProgress";
 import { ymd } from "../../src/workout/guardrails/history";
 import { mainLifts } from "../../src/workout/progress/mainLifts";
+import type { NextWorkout } from "../../src/workout/progress/nextWorkout";
 import type { Suggestion } from "../../src/workout/progress/weekSuggestions";
 
 export default function ProgressScreen() {
@@ -32,6 +38,11 @@ export default function ProgressScreen() {
   const newPr = useNewPrContext();
   // Seeing the tab clears the dot; the card stays until ✕ (spec 1.4)
   useFocusEffect(useCallback(() => newPr?.markSeen(), [newPr?.markSeen]));
+  const nudge = useNextNudgeContext();
+  useFocusEffect(useCallback(() => nudge?.markSeen(), [nudge?.markSeen]));
+  // The calendar banner and the notification open the tab at the Next workout card
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const [nextY, setNextY] = useState<number | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
   // Where the exercise list starts in the scroll content
   const listY = useRef(0);
@@ -100,6 +111,34 @@ export default function ProgressScreen() {
       },
     });
   }, []);
+  const { reloadEvents, reloadWorkoutStatus } = useEvent();
+  // A second tap before the workout is made would start two
+  const starting = useRef(false);
+  const startNext = useCallback(
+    async (w: NextWorkout) => {
+      if (!w.routine || starting.current) return;
+      starting.current = true;
+      try {
+        if (!(await ensureNoActiveWorkout(reloadWorkoutStatus))) return;
+        const id = await startNextWorkout(w.routine.id, w.exercises);
+        reloadEvents();
+        reloadWorkoutStatus();
+        if (id) router.push(`/workout/${id}`);
+        else setToast({ id: toastId.current++, title: "Couldn't start", detail: "Try again" });
+      } catch {
+        setToast({ id: toastId.current++, title: "Couldn't start", detail: "Try again" });
+      } finally {
+        starting.current = false;
+      }
+    },
+    [reloadEvents, reloadWorkoutStatus]
+  );
+  useEffect(() => {
+    if (focus !== "next" || nextY == null) return;
+    scroll.current?.scrollTo({ y: Math.max(0, nextY - 12) });
+    // Once: coming back to the tab later shouldn't jump again
+    router.setParams({ focus: undefined });
+  }, [focus, nextY]);
   const watchOut = (
     <WatchOutCard
       watched={guardrails.data?.watched ?? []}
@@ -164,6 +203,16 @@ export default function ProgressScreen() {
             planned={data.planned}
             onAdd={addSuggestion}
           />
+          <NextWorkoutCard
+            sets={data.sets}
+            exercises={data.exercises}
+            credits={data.credits}
+            routines={data.routines}
+            planned={data.planned}
+            now={now}
+            onStart={startNext}
+            onLayoutY={setNextY}
+          />
           <ProgressTabCard />
           <View onLayout={e => (listY.current = e.nativeEvent.layout.y)}>
             <ExerciseList
@@ -180,7 +229,7 @@ export default function ProgressScreen() {
           </View>
         </>
       ),
-    [data, now, ready, addSuggestion]
+    [data, now, ready, addSuggestion, startNext]
   );
 
   return (

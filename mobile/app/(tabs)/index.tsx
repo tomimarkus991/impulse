@@ -4,6 +4,7 @@ import {
   differenceInCalendarMonths,
   differenceInCalendarWeeks,
   isSameMonth,
+  isSameWeek,
   startOfMonth,
 } from "date-fns";
 import { router } from "expo-router";
@@ -21,6 +22,8 @@ import { SlidingTabs } from "../../src/components/ui/SlidingTabs";
 import { GoneSheet } from "../../src/components/bodyLog/GoneSheet";
 import { StillThereSheet } from "../../src/components/bodyLog/StillThereSheet";
 import { EndPickBar } from "../../src/components/calendar/EndPickBar";
+import { NextNudgeBanner } from "../../src/components/calendar/NextNudgeBanner";
+import { NextNudgeOpener } from "../../src/components/progress/NextNudgeOpener";
 import {
   canPick,
   EndPickContext,
@@ -158,10 +161,12 @@ export default function TabOneScreen() {
                   )
                 : monthPager.current?.goTo(differenceInCalendarMonths(m, anchorMonth))
             }
-            accessory={
-              <SlidingTabs options={VIEWS} value={tab} onChange={changeView} />
-            }
+            accessory={<SlidingTabs options={VIEWS} value={tab} onChange={changeView} />}
           />
+          {/* "Nothing planned today" only fits the page that shows today */}
+          {(view === "week"
+            ? isSameWeek(currentWeek, new Date(), WEEK)
+            : isSameMonth(currentMonth, new Date())) && <NextNudgeBanner />}
           {view === "week" ? (
             <WeekPager
               controlRef={weekPager}
@@ -195,6 +200,7 @@ export default function TabOneScreen() {
               setIsCreateEventModalVisible(true);
             }}
           />
+          <NextNudgeOpener />
           <TravelOfferNotificationOpener
             onOpenDay={day => {
               router.navigate("/");

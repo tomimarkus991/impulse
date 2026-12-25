@@ -10,15 +10,17 @@ export const RoutinePickSheet = ({
   routines,
   onPick,
   onClose,
+  title = "Add to which routine?",
 }: {
   visible: boolean;
+  title?: string;
   routines: SuggestionRoutine[];
   onPick: (routineId: number) => void;
   onClose: () => void;
 }) => (
   <Sheet visible={visible} onClose={onClose}>
     <P className="text-xl" fontFamily="Rubik-SemiBold">
-      Add to which routine?
+      {title}
     </P>
     <View className="rounded-[18px] bg-[#2c2c2b] overflow-hidden">
       {routines.map((r, i) => (

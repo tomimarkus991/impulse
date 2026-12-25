@@ -14,6 +14,20 @@ export const MIN_AVG = 4;
 /** "6 sets, average 5" is up 20% on one set: a jump needs this many sets more than the average */
 export const MIN_JUMP = 4;
 
+/**
+ * The most sets a pattern's week can hold before its volume warning fires, so a suggestion can stay
+ * under it. Null when the warning can't fire (a quiet pattern, or too low an average to compare).
+ */
+export const volumeCeiling = (pattern: string, avg: number): number | null =>
+  QUIET_PATTERNS.includes(pattern) || avg < MIN_AVG
+    ? null
+    : Math.max(
+        MIN_SETS - 1,
+        Math.ceil(avg + MIN_JUMP) - 1,
+        // In tenths like the warning, so float error can't move the line
+        Math.floor((avg * JUMP_TENTHS + 1e-9) / 10)
+      );
+
 export const volumeWarnings = ({ sets, exercises, outcomes, now }: GuardrailInput): Warning[] => {
   const fourBack = addWeeks(monday(now), -4).getTime();
   if (illBetween(outcomes, fourBack, now.getTime())) return [];

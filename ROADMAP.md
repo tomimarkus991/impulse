@@ -18,7 +18,7 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 | # | Item | What | Status |
 |---|---|---|---|
 | 26 | Bridge training | Exercise settings (a number or a list, up to 2), with Belt bridge (notch) and Wall bridge (feet, touch) | Specced: [spec](docs/superpowers/specs/2026-12-22-exercise-settings-design.md) |
-| 28 | Week card and training suggestions | The Progress tab's week card explains its advice and suggests plan changes; grows into a suggestion engine | Built: Last week suggestion cards ([design](docs/superpowers/specs/2026-12-21-week-suggestions-design.md)), this week's planned sets on the card. Next: the single-workout nudge |
+| 28 | Week card and training suggestions | The Progress tab's week card explains its advice and suggests plan changes; grows into a suggestion engine | Built: Last week suggestion cards ([design](docs/superpowers/specs/2026-12-21-week-suggestions-design.md)), this week's planned sets on the card, the Next workout card (the group furthest behind over 7 days, only the missing sets, capped at 10 per group and 6 per pattern, skipped for 2 days after training, Start), nudged on free days by a calendar banner, the Progress tab dot and a notification |
 | 29 | Suggested next week and goal progress | The calendar drafts next week from last week and your goals; goal progress lines | Built: from Friday, next week shows last week's sessions as drafts (Accept, Accept all, Move, Swap to mobility, Drop, Dismiss). Next, after 9: drafts from goals, goal progress lines, re-weighting a skipped day |
 
 ## Next

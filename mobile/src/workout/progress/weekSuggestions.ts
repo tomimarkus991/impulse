@@ -69,7 +69,7 @@ const FAMILY: Partial<Record<Pattern, string>> = {
   wrist_forearm: "wrist",
   mobility: "mobility",
 };
-const familyOf = (pattern: string | undefined) =>
+export const familyOf = (pattern: string | undefined) =>
   pattern ? FAMILY[pattern as Pattern] : undefined;
 
 // Whole sets read better than 3.8: round to the nearest, and a little above 0 is "under 1", not 0
@@ -106,7 +106,7 @@ const pickExercise = (
  * A routine still on the calendar this week that already has sets of the pattern's family first, so
  * the Add counts this week; then the most sets of the family, a matching title, the latest trained.
  */
-const pickRoutine = (
+export const pickRoutine = (
   pattern: string,
   routines: SuggestionRoutine[],
   exercises: Map<string, ProgressExercise>,

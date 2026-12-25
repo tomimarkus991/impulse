@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import { Storage } from "expo-sqlite/kv-store";
 import { PATTERNS, type Pattern } from "../db/types";
 import {
@@ -68,10 +69,28 @@ export const getTrainingGoal = (): GoalSetting => {
   }
 };
 
+// Every card that reads the goal redraws when it changes, so none shows an old goal's advice
+const listeners = new Set<() => void>();
+let current: GoalSetting | null = null;
+
 export const setTrainingGoal = (s: GoalSetting) => {
+  current = s;
   try {
     Storage.setItemSync(KEY, JSON.stringify(s));
   } catch {
     // Not saved: the week card opens on the last saved goal next time
   }
+  listeners.forEach(l => l());
 };
+
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
+// The same object until the goal changes, as useSyncExternalStore needs
+const snapshot = () => (current ??= getTrainingGoal());
+
+/** The training goal, redrawing the caller whenever any card changes it. */
+export const useTrainingGoal = () => useSyncExternalStore(subscribe, snapshot);

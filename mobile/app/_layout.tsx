@@ -28,6 +28,7 @@ import { ReportRoot } from "../src/devReport/ReportOverlay";
 import { rescheduleDailyDigest, setupNotifications } from "../src/notifications/dailyDigest";
 import { rescheduleBodyLogReminders } from "../src/notifications/bodyLogNotifications";
 import { rescheduleLightOffers } from "../src/notifications/lightOfferNotifications";
+import { rescheduleNextWorkoutNudge } from "../src/notifications/nextWorkoutNudge";
 import { MEASURE_TYPE } from "../src/notifications/measureReminder";
 import {
   rescheduleWeighInReminders,
@@ -185,6 +186,7 @@ function RootLayoutNav() {
       rescheduleDailyDigest();
       rescheduleBodyLogReminders();
       rescheduleLightOffers();
+      rescheduleNextWorkoutNudge();
       rescheduleWeighInReminders();
       // The permission prompt may have just been answered; retry a reminder that couldn't be set
       syncUnfinishedReminder();
@@ -196,6 +198,7 @@ function RootLayoutNav() {
         rescheduleDailyDigest();
         rescheduleBodyLogReminders();
         rescheduleLightOffers();
+        rescheduleNextWorkoutNudge();
         rescheduleWeighInReminders();
         // Notifications may have been allowed in the system settings meanwhile
         syncUnfinishedReminder();
