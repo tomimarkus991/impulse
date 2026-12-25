@@ -267,6 +267,7 @@ import {
   type RewarmSize,
 } from "../../src/workout/rewarm";
 import { drillTarget } from "../../src/components/warmups/ReadyWarmupSheet";
+import { isMobilityPreset } from "../../src/workout/mobilityRoutines";
 import { showReadiness } from "../../src/workout/readiness";
 import { dismissReadiness, isReadinessDismissed } from "../../src/settings/readinessDismissed";
 import { afterConfirm, manualRest, restForSet } from "../../src/workout/restTimer";
@@ -376,6 +377,8 @@ const Loaded = ({
   const insets = useSafeAreaInsets();
   const { workout } = detail;
   const preset = presets.find(p => p.id === workout.presetId);
+  // A mobility routine plays straight into the timer: no warm-up, readiness or start cards
+  const mobility = isMobilityPreset(preset);
   const title = preset?.title ?? "Workout";
   const color = preset?.color ?? FALLBACK_COLOR;
   const editable = workout.status !== "cancelled";
@@ -1322,7 +1325,7 @@ const Loaded = ({
     const logged = detail.exercises.some(
       e => e.section !== "warmup" && e.sets.some(s => !s.warmup && !s.skipped)
     );
-    if (!isActive || logged || !guardrails.data) return [];
+    if (mobility || !isActive || logged || !guardrails.data) return [];
     // Running on empty asks for a lighter workout: on Lighter or Minimum it is answered
     return startCards(
       guardrails.data.watched,
@@ -1336,7 +1339,7 @@ const Loaded = ({
       })),
       workout
     ).filter(w => w.rule !== "empty" || version === "full");
-  }, [guardrails.data, detail.exercises, isActive, workout, version]);
+  }, [guardrails.data, detail.exercises, isActive, workout, version, mobility]);
   // Each start card exercise's easier ladder step, for an ease back in's chips (spec 2.5)
   const easier = useMemo(
     () =>
@@ -1865,6 +1868,7 @@ const Loaded = ({
   );
   // Before any work set: a warm-up after the main work has started is too late to suggest
   const beforeWork =
+    !mobility &&
     editable &&
     workout.status !== "finished" &&
     readyItems.some(i => i.section !== "warmup") &&
@@ -2603,11 +2607,12 @@ const Loaded = ({
                 ))}
               </View>
             )}
-            {showReadiness(workout, {
-              loggedSets: setCount,
-              dismissed: readinessDismissed,
-              reopened: readinessReopened,
-            }) && (
+            {!mobility &&
+              showReadiness(workout, {
+                loggedSets: setCount,
+                dismissed: readinessDismissed,
+                reopened: readinessReopened,
+              }) && (
               <View className="mb-4">
                 <ReadinessCard
                   value={workout.readiness}
@@ -2629,7 +2634,7 @@ const Loaded = ({
                 />
               </View>
             )}
-            {isActive && version === "full" && lightOptions.some(o => o.example) && (
+            {!mobility && isActive && version === "full" && lightOptions.some(o => o.example) && (
               <View
                 className="mb-4"
                 onLayout={e => {

@@ -4,8 +4,6 @@
  * workout from it and opens the timer, so it's logged and counted like any workout.
  */
 import type { TemplateItemInput } from "../db/templates";
-import { drillSeconds } from "./timedRows";
-import type { WarmupDrill } from "./readyWarmups";
 
 export type MobilityKey = "hips" | "shoulders" | "spine" | "hamstrings" | "wrists" | "full";
 
@@ -14,7 +12,14 @@ export type MobilityRoutine = {
   title: string;
   /** What it opens up, under the title */
   focus: string;
-  drills: WarmupDrill[];
+  drills: MobilityDrill[];
+};
+
+/** A mobility drill is always held or played for a time, never counted in reps */
+export type MobilityDrill = {
+  exerciseId: string;
+  /** Seconds; each side when the exercise is per side */
+  seconds: number;
 };
 
 // Library ids (db/seed/exercises.json), named once so the lists below read as drills
@@ -59,8 +64,8 @@ const ID = {
   worldsGreatest: "75f01611-ec7d-576a-98c5-d8119ead2dec",
 };
 
-/** Reps for rep exercises, seconds for timed ones; each side when per side */
-const d = (exerciseId: string, target: number): WarmupDrill => ({ exerciseId, target });
+/** Seconds, each side when per side */
+const d = (exerciseId: string, seconds: number): MobilityDrill => ({ exerciseId, seconds });
 
 export const MOBILITY_ROUTINES: MobilityRoutine[] = [
   {
@@ -68,9 +73,9 @@ export const MOBILITY_ROUTINES: MobilityRoutine[] = [
     title: "Hips",
     focus: "Hip flexors, glutes, adductors",
     drills: [
-      d(ID.catCow, 8),
+      d(ID.catCow, 30),
       d(ID.couchStretch, 60),
-      d(ID.hipSwitch9090, 10),
+      d(ID.hipSwitch9090, 30),
       d(ID.pigeon, 60),
       d(ID.frog, 60),
       d(ID.lizard, 45),
@@ -83,7 +88,7 @@ export const MOBILITY_ROUTINES: MobilityRoutine[] = [
     focus: "Overhead reach, rotation, chest",
     drills: [
       d(ID.armCircles, 30),
-      d(ID.wallAngels, 10),
+      d(ID.wallAngels, 30),
       d(ID.threadTheNeedle, 45),
       d(ID.puppyPose, 60),
       d(ID.sleeperStretch, 45),
@@ -97,10 +102,10 @@ export const MOBILITY_ROUTINES: MobilityRoutine[] = [
     title: "Spine",
     focus: "Upper back turn, bend and extend",
     drills: [
-      d(ID.catCow, 10),
-      d(ID.kneelingSpineWave, 8),
-      d(ID.thoracicRotation, 8),
-      d(ID.openBook, 8),
+      d(ID.catCow, 30),
+      d(ID.kneelingSpineWave, 30),
+      d(ID.thoracicRotation, 30),
+      d(ID.openBook, 30),
       d(ID.childsPose, 60),
       d(ID.cobra, 45),
       d(ID.lyingSpinalTwist, 45),
@@ -112,7 +117,7 @@ export const MOBILITY_ROUTINES: MobilityRoutine[] = [
     title: "Hamstrings",
     focus: "Toward a pike fold",
     drills: [
-      d(ID.hamstringScoops, 10),
+      d(ID.hamstringScoops, 30),
       d(ID.standingToeTouches, 45),
       d(ID.kneelingHamstring, 60),
       d(ID.downwardDog, 45),
@@ -142,7 +147,7 @@ export const MOBILITY_ROUTINES: MobilityRoutine[] = [
     focus: "Every big joint, slow",
     drills: [
       d(ID.worldsGreatest, 30),
-      d(ID.catCow, 8),
+      d(ID.catCow, 30),
       d(ID.downwardDog, 45),
       d(ID.couchStretch, 45),
       d(ID.pigeon, 45),
@@ -162,7 +167,27 @@ export const MOBILITY_ROUTINES: MobilityRoutine[] = [
 /** The routine made from it, e.g. "Hips mobility" */
 export const mobilityTitle = (routine: MobilityRoutine) => `${routine.title} mobility`;
 
-type KindOf = (exerciseId: string) => { kind: string; perSide: boolean } | undefined;
+type KindOf = (exerciseId: string) => { perSide: boolean } | undefined;
+
+/** A drill's whole time: a per-side drill's seconds cover both sides */
+const totalSeconds = (drill: MobilityDrill, perSide = false) => drill.seconds * (perSide ? 2 : 1);
+
+/** "30 s", "30 s each side" */
+export const mobilityTarget = (drill: MobilityDrill, perSide = false) =>
+  `${drill.seconds} s${perSide ? " each side" : ""}`;
+
+/** Roughly how long it takes: each drill's time (both sides) and 10 s to change over */
+export const mobilityMinutes = (routine: Pick<MobilityRoutine, "drills">, kindOf: KindOf) => {
+  const seconds = routine.drills.reduce(
+    (sum, drill) => sum + totalSeconds(drill, kindOf(drill.exerciseId)?.perSide) + 10,
+    0
+  );
+  return Math.max(1, Math.round(seconds / 60));
+};
+
+/** A preset Play made from a routine, known by its title, e.g. "Hips mobility" */
+export const isMobilityPreset = (preset?: { title: string }) =>
+  !!preset && MOBILITY_ROUTINES.some(r => mobilityTitle(r) === preset.title);
 
 /**
  * Its drills as the routine's rows: timed Main rows, one set each, in order, with no rest (the
@@ -176,8 +201,7 @@ export const mobilityRows = (
   routine.drills
     .filter(drill => kindOf(drill.exerciseId))
     .map((drill, position) => {
-      const k = kindOf(drill.exerciseId)!;
-      const seconds = drillSeconds(drill.target, k.kind, k.perSide);
+      const seconds = totalSeconds(drill, kindOf(drill.exerciseId)!.perSide);
       return {
         presetId,
         exerciseId: drill.exerciseId,

@@ -2,11 +2,13 @@ import { describe, expect, it } from "@jest/globals";
 import exercises from "../../db/seed/exercises.json";
 import {
   findMobilityPreset,
+  isMobilityPreset,
   MOBILITY_ROUTINES,
+  mobilityMinutes,
   mobilityRows,
+  mobilityTarget,
   mobilityTitle,
 } from "../mobilityRoutines";
-import { warmupMinutes } from "../readyWarmups";
 
 const library = new Map(
   (exercises as { id: string; kind: string; perSide: boolean }[]).map(e => [e.id, e])
@@ -23,7 +25,7 @@ describe("MOBILITY_ROUTINES", () => {
 
   it("lasts about as long as its card says: 5 to 15 min", () => {
     const minutes = Object.fromEntries(
-      MOBILITY_ROUTINES.map(r => [r.key, warmupMinutes(r, kindOf)])
+      MOBILITY_ROUTINES.map(r => [r.key, mobilityMinutes(r, kindOf)])
     );
     expect(minutes).toEqual({
       hips: 10,
@@ -48,8 +50,8 @@ describe("mobilityRows", () => {
     expect(rows.map(r => r.position)).toEqual(rows.map((_, i) => i));
     // Couch stretch: 60 s each side
     expect(rows[1]).toMatchObject({ targetMin: 120, targetMax: 120 });
-    // Cat-cow: 8 reps as seconds
-    expect(rows[0]).toMatchObject({ targetMin: 25, targetMax: 25 });
+    // Cat-cow: a rep exercise, played for seconds
+    expect(rows[0]).toMatchObject({ targetMin: 30, targetMax: 30 });
   });
 
   it("leaves out a drill missing from the library", () => {
@@ -58,6 +60,21 @@ describe("mobilityRows", () => {
     );
     expect(rows).toHaveLength(hips.drills.length - 1);
     expect(rows[0].position).toBe(0);
+  });
+});
+
+describe("mobilityTarget", () => {
+  it("shows seconds only, each side when per side", () => {
+    expect(mobilityTarget({ exerciseId: "x", seconds: 25 })).toBe("25 s");
+    expect(mobilityTarget({ exerciseId: "x", seconds: 30 }, true)).toBe("30 s each side");
+  });
+});
+
+describe("isMobilityPreset", () => {
+  it("knows a routine Play made by its title", () => {
+    expect(isMobilityPreset({ title: "Hips mobility" })).toBe(true);
+    expect(isMobilityPreset({ title: "Push day" })).toBe(false);
+    expect(isMobilityPreset(undefined)).toBe(false);
   });
 });
 

@@ -6,14 +6,20 @@ import { loadPresets } from "../../db/presets";
 import type { SelectExercise } from "../../db/types";
 import { startWorkoutNow } from "../../db/workoutSession";
 import { useEvent } from "../../hooks/EventContext";
-import { MOBILITY_ROUTINES, type MobilityRoutine } from "../../workout/mobilityRoutines";
-import { warmupMinutes } from "../../workout/readyWarmups";
+import {
+  findMobilityPreset,
+  MOBILITY_ROUTINES,
+  mobilityMinutes,
+  mobilityTarget,
+  mobilityTitle,
+  type MobilityRoutine,
+} from "../../workout/mobilityRoutines";
 import { Picture } from "../exercises/ExercisePicture";
 import { P } from "../P";
 import { Icon } from "../ui/Icon";
 import { cardLift, RealButton } from "../ui/RealButton";
 import { Sheet, SheetScrollView } from "../ui/Sheet";
-import { DrillInfo, drillTarget } from "../warmups/ReadyWarmupSheet";
+import { DrillInfo } from "../warmups/ReadyWarmupSheet";
 import { ensureNoActiveWorkout } from "../workout/useStartWorkout";
 
 const GREEN = "#4ade80";
@@ -28,15 +34,19 @@ const inLibrary = (routine: MobilityRoutine, byId: Map<string, SelectExercise>) 
 const RoutineCard = ({
   routine,
   minutes,
+  inPresets,
   onPress,
 }: {
   routine: MobilityRoutine;
   minutes: number;
+  inPresets: boolean;
   onPress: () => void;
 }) => (
   <Pressable
     accessibilityRole="button"
-    accessibilityLabel={`${routine.title}, about ${minutes} minutes. ${routine.focus}`}
+    accessibilityLabel={`${routine.title}, about ${minutes} minutes. ${routine.focus}${
+      inPresets ? ". In your presets" : ""
+    }`}
     onPress={onPress}
     className="flex-row items-center gap-3 p-3.5 mb-2.5 rounded-[18px] bg-[#2c2c2b] active:bg-[#353534]"
     style={cardLift}
@@ -57,9 +67,18 @@ const RoutineCard = ({
       </P>
     </View>
     <View className="flex-1 min-w-0">
-      <P className="text-[17px]" fontFamily="Rubik-Medium" numberOfLines={1}>
-        {routine.title}
-      </P>
+      <View className="flex-row items-center gap-2">
+        <P className="shrink text-[17px]" fontFamily="Rubik-Medium" numberOfLines={1}>
+          {routine.title}
+        </P>
+        {inPresets && (
+          <View className="px-2 py-0.5 rounded-[8px]" style={{ backgroundColor: GREEN_BG }}>
+            <P className="text-[11px]" fontFamily="Rubik-Medium" style={{ color: GREEN }}>
+              In presets
+            </P>
+          </View>
+        )}
+      </View>
       <P className="text-[13px] text-[#8e8e93]" numberOfLines={1}>
         {routine.focus}
       </P>
@@ -70,21 +89,26 @@ const RoutineCard = ({
 
 /**
  * A routine's drills, each with its picture; tapping one shows its how-to. Play starts a workout
- * from the routine made for it and opens the guided timer.
+ * from the routine made for it and opens the guided timer. Once that routine is in the presets,
+ * the sheet sends there instead: it's started and changed there.
  */
 const MobilitySheet = ({
   routine,
   minutes,
   exercises,
   byId,
+  inPresets,
   onPlay,
+  onOpenPreset,
   onClose,
 }: {
   routine: MobilityRoutine;
   minutes: number;
   exercises: SelectExercise[];
   byId: Map<string, SelectExercise>;
+  inPresets: boolean;
   onPlay: () => void;
+  onOpenPreset: () => void;
   onClose: () => void;
 }) => {
   const [infoId, setInfoId] = useState<string | null>(null);
@@ -129,12 +153,23 @@ const MobilitySheet = ({
                   <P className="flex-1 text-[16px] text-white" numberOfLines={2}>
                     {exercise.name}
                   </P>
-                  <P className="text-[14px] text-[#a1a1a6]">{drillTarget(drill, exercise)}</P>
+                  <P className="text-[14px] text-[#a1a1a6]">
+                    {mobilityTarget(drill, exercise.perSide)}
+                  </P>
                 </Pressable>
               );
             })}
           </View>
-          <RealButton icon="play" title="Play" onPress={onPlay} />
+          {inPresets ? (
+            <View className="gap-2.5">
+              <P className="text-[14px] text-[#a1a1a6]">
+                {`It's in your presets as "${mobilityTitle(routine)}". Start it there, and change it there.`}
+              </P>
+              <RealButton icon="presets" title="Open in presets" onPress={onOpenPreset} />
+            </View>
+          ) : (
+            <RealButton icon="play" title="Play" onPress={onPlay} />
+          )}
         </SheetScrollView>
         {info && (
           <DrillInfo
@@ -153,10 +188,11 @@ const MobilitySheet = ({
 
 /** The Training tab's Mobility part (roadmap 31): ready-made routines played on their own */
 export const MobilityPart = ({ exercises }: { exercises: SelectExercise[] }) => {
-  const { setPresets, reloadEvents } = useEvent();
+  const { presets, setPresets, reloadEvents } = useEvent();
   const byId = new Map(exercises.map(e => [e.id, e]));
   const routines = MOBILITY_ROUTINES.map(r => inLibrary(r, byId)).filter(r => r.drills.length);
-  const minutesOf = (routine: MobilityRoutine) => warmupMinutes(routine, id => byId.get(id));
+  const minutesOf = (routine: MobilityRoutine) => mobilityMinutes(routine, id => byId.get(id));
+  const presetOf = (routine: MobilityRoutine) => findMobilityPreset(presets, routine);
   const [open, setOpen] = useState<MobilityRoutine | null>(null);
   const starting = useRef(false);
 
@@ -184,6 +220,7 @@ export const MobilityPart = ({ exercises }: { exercises: SelectExercise[] }) => 
           key={routine.key}
           routine={routine}
           minutes={minutesOf(routine)}
+          inPresets={!!presetOf(routine)}
           onPress={() => setOpen(routine)}
         />
       ))}
@@ -196,7 +233,13 @@ export const MobilityPart = ({ exercises }: { exercises: SelectExercise[] }) => 
           minutes={minutesOf(open)}
           exercises={exercises}
           byId={byId}
+          inPresets={!!presetOf(open)}
           onPlay={() => play(open)}
+          onOpenPreset={() => {
+            const preset = presetOf(open);
+            setOpen(null);
+            if (preset) router.push(`/presets/${preset.id}`);
+          }}
           onClose={() => setOpen(null)}
         />
       )}

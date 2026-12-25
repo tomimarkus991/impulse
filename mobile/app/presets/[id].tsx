@@ -77,6 +77,7 @@ import { EquipmentForm } from "../../src/components/equipment/EquipmentForm";
 import { archivePreset, createPreset, loadPresets, updatePreset } from "../../src/db/presets";
 import { NewPresetForm } from "../../src/components/calendar/addSheet/AllPresetsView";
 import { copyItems } from "../../src/workout/copyItems";
+import { isMobilityPreset } from "../../src/workout/mobilityRoutines";
 import { PresetCopyCard } from "../../src/components/presets/PresetCopyCard";
 import { formatTarget } from "../../src/workout/formatTarget";
 import { keepTargetHint, loadTargetHints } from "../../src/db/targetHints";
@@ -549,7 +550,9 @@ export default function TemplateEditorScreen() {
     items.filter(i => i.section === "warmup").map(i => i.exerciseId),
     byId
   );
-  const canSuggest = !readyHidden && matchItems.some(i => i.section !== "warmup");
+  // A mobility routine is its own warm-up: no ready warm-up offered for it
+  const canSuggest =
+    !isMobilityPreset(preset) && !readyHidden && matchItems.some(i => i.section !== "warmup");
   // Once the routine has exercises to warm up for, until a warm-up is in or it's hidden
   const showReady = canSuggest && !readyIn.length && readyMissing.length > 0;
   const showReadyIn = canSuggest && readyIn.length > 0;
@@ -1545,7 +1548,13 @@ export default function TemplateEditorScreen() {
                     const { workoutId } = await startWorkoutNow(preset, presets);
                     reloadEvents();
                     reloadWorkoutStatus();
-                    router.replace(`/workout/${workoutId}`);
+                    // A mobility routine opens straight in the guided timer, as Play does
+                    if (isMobilityPreset(preset))
+                      router.replace({
+                        pathname: "/workout/[id]",
+                        params: { id: workoutId, play: "main" },
+                      });
+                    else router.replace(`/workout/${workoutId}`);
                   }}
                 />
                 {estimateMs != null && (
