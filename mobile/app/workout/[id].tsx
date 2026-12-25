@@ -1546,6 +1546,16 @@ const Loaded = ({
     const next = open.find(sec => SECTIONS.indexOf(sec) > played) ?? open[0];
     return next ? SECTION_LABEL[next] : null;
   }, [warmupTimer.section, allDone, cards, states]);
+  // A mobility routine's Play (Training → Mobility) opens the workout with ?play=main: its timer
+  // starts once the rows are in
+  const { play: playParam } = useLocalSearchParams<{ play?: string }>();
+  useEffect(() => {
+    if (playParam !== "main" || !isActive || !editable || !historyReady) return;
+    if (!timerSections.main?.steps.length) return;
+    router.setParams({ play: undefined });
+    warmupTimer.startTimer("main");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playParam, isActive, editable, historyReady, timerSections]);
   /** The paused bar's height, so the list's top clears it */
   const [warmupBarHeight, setWarmupBarHeight] = useState(0);
   const onScroll = useAnimatedScrollHandler(e => {

@@ -30,7 +30,7 @@ export const drillTarget = (
   }`;
 
 /** A drill's how-to over the list; a drag down or ✕ slides it away (like the picker's info) */
-const DrillInfo = ({
+export const DrillInfo = ({
   exercise,
   all,
   onOpen,

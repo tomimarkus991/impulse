@@ -7,6 +7,7 @@ import { NewPresetForm } from "../../src/components/calendar/addSheet/AllPresets
 import { P } from "../../src/components/P";
 import { ExerciseLibrary } from "../../src/components/training/ExerciseLibrary";
 import { GroupsPart } from "../../src/components/training/GroupsPart";
+import { MobilityPart } from "../../src/components/training/MobilityPart";
 import { RealButton } from "../../src/components/ui/RealButton";
 import type { IconName } from "../../src/components/ui/Icon";
 import { SlidingTabs } from "../../src/components/ui/SlidingTabs";
@@ -20,13 +21,15 @@ import { otherPresets, pinnedPresets, visiblePresets } from "../../src/utils/pre
 import { DayMark, presetWeek } from "../../src/utils/presetWeek";
 import { weekDays } from "../../src/utils/week";
 
-type Part = "presets" | "exercises" | "groups";
+type Part = "presets" | "exercises" | "groups" | "mobility";
 const PARTS: { value: Part; label: string; icon: IconName }[] = [
   { value: "presets", label: "Presets", icon: "presets" },
   { value: "exercises", label: "Exercises", icon: "exercise" },
   { value: "groups", label: "Groups", icon: "group" },
+  { value: "mobility", label: "Mobility", icon: "timer" },
 ];
-const NEW_LABEL: Record<Part, string> = {
+/** Mobility's routines are ready-made: it has no New */
+const NEW_LABEL: Record<Exclude<Part, "mobility">, string> = {
   presets: "New preset",
   exercises: "New exercise",
   groups: "New group",
@@ -205,11 +208,11 @@ export default function PresetsScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
-      <View className="flex-row items-center justify-between px-5 pt-4 pb-2">
+      <View className="flex-row items-center justify-between px-5 pt-4 pb-2 min-h-[68px]">
         <P className="text-2xl" fontFamily="Rubik-SemiBold">
           Training
         </P>
-        {!(part === "presets" && isCreating) && (
+        {part !== "mobility" && !(part === "presets" && isCreating) && (
           <RealButton
             size="pill"
             icon="add"
@@ -220,7 +223,7 @@ export default function PresetsScreen() {
         )}
       </View>
       <View className="px-5 pt-1 pb-2">
-        <SlidingTabs options={PARTS} value={part} onChange={setPart} />
+        <SlidingTabs options={PARTS} value={part} onChange={setPart} fontSize={13} />
       </View>
 
       {part === "presets" && (
@@ -265,6 +268,7 @@ export default function PresetsScreen() {
           <ExerciseLibrary exercises={exercises} reload={reloadExercises} newRef={newExercise} />
         </View>
       )}
+      {part === "mobility" && <MobilityPart exercises={exercises} />}
       {part === "groups" && (
         <View className="flex-1 px-5 pt-1">
           <GroupsPart names={names} newRef={newGroup} />

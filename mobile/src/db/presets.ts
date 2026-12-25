@@ -16,12 +16,12 @@ import { SelectPreset } from "./types";
 
 export const loadPresets = () => db.select().from(presetsTable);
 
-/** Creates a preset, pinned when there's room, and returns it. */
+/** Creates a preset, pinned when there's room (unless `pin` is false), and returns it. */
 export const createPreset = async (
   presets: SelectPreset[],
-  { title, color }: { title: string; color: string }
+  { title, color, pin = true }: { title: string; color: string; pin?: boolean }
 ) => {
-  const pinned = canPin(presets);
+  const pinned = pin && canPin(presets);
 
   const [preset] = await db
     .insert(presetsTable)

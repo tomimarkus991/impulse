@@ -256,7 +256,7 @@ export const warmupFor = (items: WarmupMatchItem[], key: ReadyWarmupKey, max = 2
 
 /** Roughly how long it takes: a rep drill as its timed seconds (each side), the hold's seconds, 10 s to change over */
 export const warmupMinutes = (
-  warmup: ReadyWarmup,
+  warmup: Pick<ReadyWarmup, "drills">,
   kindOf: (exerciseId: string) => { kind: string; perSide: boolean } | undefined
 ) => {
   const seconds = warmup.drills.reduce((sum, drill) => {
