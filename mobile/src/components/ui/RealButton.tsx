@@ -4,7 +4,7 @@ import { Pressable, View } from "react-native";
 import { P } from "../P";
 import { Lip } from "./Lip";
 import { LIVING, LivingFace } from "./LivingFace";
-import { shiftHue } from "../../utils/color";
+import { isLight, rgbOf, shiftHue } from "../../utils/color";
 import { textColorOn } from "../../utils/presets";
 
 /**
@@ -139,7 +139,11 @@ export const RealButton = ({
   const face = disabled
     ? DISABLED_FACE
     : color
-      ? { colors: [color, shiftHue(color, 18)] as const }
+      ? {
+          colors: [color, shiftHue(color, 18)] as const,
+          // White circles vanish on a white face: they take the text's colour there instead
+          ...(isLight(color) && { tint: rgbOf(textColor) ?? "0,0,0" }),
+        }
       : FACES[variant];
   return (
     // NativeWind turns `className` + a style callback into a style array, and Pressable only calls
@@ -194,7 +198,7 @@ export const RealButton = ({
               }),
             }}
           >
-            {face && <LivingFace radius={s.radius} {...face} />}
+            {face && <LivingFace radius={s.radius} few={iconOnly} {...face} />}
             {children ?? (
               <View className="flex-row items-center gap-2">
                 {icon && (

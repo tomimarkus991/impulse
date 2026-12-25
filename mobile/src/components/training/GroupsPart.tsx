@@ -5,6 +5,7 @@ import { createGroup, type GroupSummary, loadGroups } from "../../db/exerciseGro
 import { GroupList } from "../groups/GroupList";
 import { NameSheet } from "../groups/NameSheet";
 import { Sheet } from "../ui/Sheet";
+import { GroupsEmpty } from "./GroupsEmpty";
 
 /** The Training tab's Groups part. The screen's New button opens the name sheet through `newRef`. */
 export const GroupsPart = ({
@@ -35,7 +36,12 @@ export const GroupsPart = ({
 
   return (
     <View className="flex-1">
-      <GroupList groups={groups} names={names} onPress={id => router.push(`/groups/${id}`)} />
+      <GroupList
+        groups={groups}
+        names={names}
+        onPress={id => router.push(`/groups/${id}`)}
+        empty={<GroupsEmpty onNew={() => setNaming(true)} />}
+      />
       <Sheet visible={naming} onClose={() => setNaming(false)}>
         {naming && (
           <NameSheet

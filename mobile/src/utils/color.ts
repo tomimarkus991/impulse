@@ -41,3 +41,18 @@ export const shiftHue = (hex: string, deg: number) => {
   const to = (v: number) => Math.round((v + m) * 255);
   return `#${((1 << 24) | (to(r1) << 16) | (to(g1) << 8) | to(b1)).toString(16).slice(1)}`;
 };
+
+/** "r,g,b" of a "#rrggbb" colour, or null when it isn't one */
+export const rgbOf = (hex: string) => {
+  const n = parseInt(hex.replace("#", "").slice(0, 6), 16);
+  if (!/^#?[0-9a-f]{6}/i.test(hex) || Number.isNaN(n)) return null;
+  return `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`;
+};
+
+/** A colour light enough that white on it barely shows (the white Resume and Finish pills) */
+export const isLight = (hex: string) => {
+  const rgb = rgbOf(hex);
+  if (!rgb) return false;
+  const [r, g, b] = rgb.split(",").map(Number);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.75;
+};

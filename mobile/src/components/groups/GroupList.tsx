@@ -66,17 +66,22 @@ export const GroupList = ({
   groups,
   names,
   onPress,
+  empty,
 }: {
   groups: GroupSummary[];
   /** Exercise names by id, for the line of exercises on each card */
   names: Map<string, string>;
   onPress: (groupId: string) => void;
+  /** Shown in place of the one-line note when there are no groups (the Training tab's own) */
+  empty?: React.ReactNode;
 }) => {
   if (!groups.length)
     return (
-      <P className="pt-6 px-4 text-base text-center text-[#a1a1a6]">
-        No groups yet. Select rows in a routine and tap Group, or tap New.
-      </P>
+      empty ?? (
+        <P className="pt-6 px-4 text-base text-center text-[#a1a1a6]">
+          No groups yet. Select rows in a routine and tap Group, or tap New.
+        </P>
+      )
     );
   return (
     <SheetScrollView contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
