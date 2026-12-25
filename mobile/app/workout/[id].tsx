@@ -75,6 +75,7 @@ import { SpotWarmupCard, useSpotWarmupHidden } from "../../src/components/warmup
 import { useBodyRows } from "../../src/hooks/useBodyRows";
 import { soreAgo, soreSpots, spotWarmupFor } from "../../src/workout/spotWarmups";
 import {
+  cardDone,
   type DrillCandidate,
   drillPool,
   nextDrill,
@@ -669,7 +670,9 @@ const Loaded = ({
     // shows no button for an exercise first done in it
     cachedProgressSets().then(sets => {
       if (live)
-        setProgressIds(new Set(sets.filter(s => s.workoutId !== workout.id).map(s => s.exerciseId)));
+        setProgressIds(
+          new Set(sets.filter(s => s.workoutId !== workout.id).map(s => s.exerciseId))
+        );
     });
     return () => {
       live = false;
@@ -780,9 +783,7 @@ const Loaded = ({
               planLoadKg,
             });
           const started = startAt(
-            planned
-              ? (plans.get(we.exerciseId)?.loadKg ?? planReached.get(we.exerciseId))
-              : null
+            planned ? (plans.get(we.exerciseId)?.loadKg ?? planReached.get(we.exerciseId)) : null
           );
           const { last, bump, reason, loadStepKg } = started;
           // A step taken here: the sets logged before it keep the old kg as their target
@@ -896,9 +897,7 @@ const Loaded = ({
   const workoutPlans = useMemo(
     () =>
       isActive
-        ? [...new Set(detail.exercises.map(we => we.exerciseId))].flatMap(
-            id => plans.get(id) ?? []
-          )
+        ? [...new Set(detail.exercises.map(we => we.exerciseId))].flatMap(id => plans.get(id) ?? [])
         : [],
     [detail.exercises, plans, isActive]
   );
@@ -936,8 +935,7 @@ const Loaded = ({
         dismissed: dismissals.get(we.exerciseId) ?? [],
         today,
       });
-      if (offer)
-        result.set(we.id, { kind: "offer", offer, work: tendonWork(we.exercise.name) });
+      if (offer) result.set(we.id, { kind: "offer", offer, work: tendonWork(we.exercise.name) });
     }
     return result;
   }, [detail.exercises, isActive, plans, planSessions, pain, dismissals, planHere, planReached]);
@@ -1936,6 +1934,16 @@ const Loaded = ({
       : [];
   const drillSwapByWe = new Map<string, DrillSwap>();
   const haveIds = detail.exercises.map(we => we.exerciseId);
+  // Each sore card with the drills its Another goes through; one added with swaps is done
+  const soreCards = sore
+    .map(spot => ({
+      spot,
+      pool:
+        drillPools.find(p => p.spot.key === spot.warmup.key)?.drills ??
+        drillPool(spot.warmup, drillLibrary),
+      skipped: drillSkips[spot.warmup.key] ?? [],
+    }))
+    .filter(c => !cardDone(c.spot.warmup.drills, c.pool, haveIds, c.skipped));
   for (const we of detail.exercises) {
     if (we.section !== "warmup" || we.status === "skipped" || we.sets.length) continue;
     const pool = poolOf(we.exerciseId, drillPools);
@@ -2593,15 +2601,21 @@ const Loaded = ({
                 )}
               </View>
             )}
-            {sore.length > 0 && (
+            {soreCards.length > 0 && (
               <View className="gap-3 mb-4">
-                {sore.map(spot => (
+                {soreCards.map(({ spot, pool, skipped }) => (
                   <SpotWarmupCard
                     key={spot.warmup.key}
                     spot={spot}
                     ago={soreAgo(spot, body!.now)}
                     exerciseById={exerciseById}
-                    onAdd={() => addReady(`${spot.warmup.label} drills`, spot.warmup.drills)}
+                    pool={pool}
+                    haveIds={haveIds}
+                    skipped={skipped}
+                    onSkip={id =>
+                      setDrillSkips({ ...drillSkips, [spot.warmup.key]: [...skipped, id] })
+                    }
+                    onAdd={drills => addReady(`${spot.warmup.label} drills`, drills)}
                     onHide={() => spotHidden.hide(spot.warmup.key)}
                   />
                 ))}
@@ -2613,27 +2627,27 @@ const Loaded = ({
                 dismissed: readinessDismissed,
                 reopened: readinessReopened,
               }) && (
-              <View className="mb-4">
-                <ReadinessCard
-                  value={workout.readiness}
-                  onPick={value => {
-                    setReadinessReopened(false);
-                    // Wrecked or Tired: offer a light version instead of skipping
-                    setLightOffer(value <= 2 && version === "full" ? value : null);
-                    updateWorkout(workout.id, { readiness: value }).then(() => {
-                      reload();
-                      // The calendar card's readiness battery reads the workout status
-                      reloadWorkoutStatus();
-                    });
-                  }}
-                  onDismiss={() => {
-                    setReadinessReopened(false);
-                    setReadinessDismissed(true);
-                    dismissReadiness(workout.id);
-                  }}
-                />
-              </View>
-            )}
+                <View className="mb-4">
+                  <ReadinessCard
+                    value={workout.readiness}
+                    onPick={value => {
+                      setReadinessReopened(false);
+                      // Wrecked or Tired: offer a light version instead of skipping
+                      setLightOffer(value <= 2 && version === "full" ? value : null);
+                      updateWorkout(workout.id, { readiness: value }).then(() => {
+                        reload();
+                        // The calendar card's readiness battery reads the workout status
+                        reloadWorkoutStatus();
+                      });
+                    }}
+                    onDismiss={() => {
+                      setReadinessReopened(false);
+                      setReadinessDismissed(true);
+                      dismissReadiness(workout.id);
+                    }}
+                  />
+                </View>
+              )}
             {!mobility && isActive && version === "full" && lightOptions.some(o => o.example) && (
               <View
                 className="mb-4"

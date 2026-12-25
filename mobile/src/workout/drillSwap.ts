@@ -73,3 +73,39 @@ export const nextDrill = (
   const out = new Set([...have, ...skipped]);
   return pool.find(d => !out.has(d.exerciseId)) ?? null;
 };
+
+/**
+ * The sore-spot card's drills before Add: the spot's own, each one skipped earlier this workout
+ * swapped for the next free drill. One with nothing left to take its place stays.
+ */
+export const cardDrills = (
+  own: WarmupDrill[],
+  pool: WarmupDrill[],
+  have: Iterable<string>,
+  skipped: Iterable<string>
+): WarmupDrill[] => {
+  const skips = [...skipped];
+  const shown = own.map(d => d.exerciseId);
+  return own.map((d, i) => {
+    if (!skips.includes(d.exerciseId)) return d;
+    const next = nextDrill(pool, [...have, ...shown], skips);
+    if (!next) return d;
+    shown[i] = next.exerciseId;
+    return next;
+  });
+};
+
+/**
+ * The sore-spot card has been added with swaps: every own drill still out of the workout was
+ * skipped, and one of the spot's drills is in. soreSpots alone only sees the own drills.
+ */
+export const cardDone = (
+  ownLeft: WarmupDrill[],
+  pool: WarmupDrill[],
+  have: Iterable<string>,
+  skipped: Iterable<string>
+) => {
+  const skips = new Set(skipped);
+  const haveSet = new Set(have);
+  return ownLeft.every(d => skips.has(d.exerciseId)) && pool.some(d => haveSet.has(d.exerciseId));
+};

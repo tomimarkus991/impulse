@@ -1,9 +1,12 @@
 import { Storage } from "expo-sqlite/kv-store";
 import React, { useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import Animated, { Easing, FadeIn, FadeOut } from "react-native-reanimated";
 import type { SelectExercise } from "../../db/types";
+import { cardDrills, nextDrill } from "../../workout/drillSwap";
+import type { WarmupDrill } from "../../workout/readyWarmups";
 import type { SoreSpot } from "../../workout/spotWarmups";
+import { Icon } from "../ui/Icon";
 import { Picture } from "../exercises/ExercisePicture";
 import { P } from "../P";
 import { StartCardShell } from "../guardrails/StartCardParts";
@@ -36,12 +39,17 @@ export const useSpotWarmupHidden = (prefix: string) => {
 
 /**
  * "Traps / neck sore 3 days ago" with the start cards, above the warm-up: gentle drills for a spot
- * that was sore lately. Add puts them first in Warm-up; Not today hides it here.
+ * that was sore lately. Another swaps one drill for the next gentle one; Add puts them first in
+ * Warm-up; Not today hides it here.
  */
 export const SpotWarmupCard = ({
   spot,
   ago,
   exerciseById,
+  pool,
+  haveIds,
+  skipped,
+  onSkip,
   onAdd,
   onHide,
 }: {
@@ -49,11 +57,31 @@ export const SpotWarmupCard = ({
   /** "sore 3 days ago" */
   ago: string;
   exerciseById: Map<string, SelectExercise>;
-  onAdd: () => void;
+  /** Every drill Another can go through for this spot (drillPool) */
+  pool: WarmupDrill[];
+  /** Exercises already in the workout */
+  haveIds: string[];
+  /** Drills skipped for this spot this workout, shared with the Another on added drills */
+  skipped: string[];
+  /** Another passed over this drill */
+  onSkip: (exerciseId: string) => void;
+  /** Adds the drills the card shows */
+  onAdd: (drills: WarmupDrill[]) => void;
   onHide: () => void;
 }) => {
-  const { label, drills } = spot.warmup;
+  const { label } = spot.warmup;
+  const [drills, setDrills] = useState(() =>
+    cardDrills(spot.warmup.drills, pool, haveIds, skipped)
+  );
   const n = drills.length;
+  const shownIds = drills.map(d => d.exerciseId);
+  // The drill Another would bring in: the first one not in the workout, on the card or skipped
+  const next = nextDrill(pool, [...haveIds, ...shownIds], skipped);
+  const another = (i: number) => {
+    if (!next) return;
+    onSkip(drills[i].exerciseId);
+    setDrills(ds => ds.map((d, j) => (j === i ? next : d)));
+  };
   return (
     <Animated.View
       entering={FadeIn.duration(280).easing(Easing.out(Easing.cubic))}
@@ -67,7 +95,7 @@ export const SpotWarmupCard = ({
           {
             label: `Add ${n} ${n === 1 ? "drill" : "drills"}`,
             effect: "They play first in the warm-up",
-            onPress: onAdd,
+            onPress: () => onAdd(drills),
             main: true,
           },
         ]}
@@ -75,7 +103,7 @@ export const SpotWarmupCard = ({
         onKeep={onHide}
       >
         <View className="gap-1.5 my-1.5">
-          {drills.map(drill => {
+          {drills.map((drill, i) => {
             const exercise = exerciseById.get(drill.exerciseId);
             if (!exercise) return null;
             return (
@@ -94,6 +122,25 @@ export const SpotWarmupCard = ({
                   {exercise.name}
                 </P>
                 <P className="text-[13px] text-[#a1a1a6]">{drillTarget(drill, exercise)}</P>
+                {next && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Another drill instead of ${exercise.name}`}
+                    onPress={() => another(i)}
+                    hitSlop={8}
+                    className="flex-row items-center gap-1 px-2 h-7 rounded-lg active:opacity-70"
+                    style={{ backgroundColor: "rgba(255,55,95,0.15)" }}
+                  >
+                    <Icon name="swap" size={14} color={SORE_PINK} />
+                    <P
+                      className="text-[13px]"
+                      fontFamily="Rubik-SemiBold"
+                      style={{ color: SORE_PINK }}
+                    >
+                      Another
+                    </P>
+                  </Pressable>
+                )}
               </View>
             );
           })}

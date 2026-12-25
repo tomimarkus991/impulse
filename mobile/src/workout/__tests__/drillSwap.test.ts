@@ -1,5 +1,12 @@
 import { describe, expect, it } from "@jest/globals";
-import { drillPool, nextDrill, poolOf, type DrillCandidate } from "../drillSwap";
+import {
+  cardDone,
+  cardDrills,
+  drillPool,
+  nextDrill,
+  poolOf,
+  type DrillCandidate,
+} from "../drillSwap";
 import type { SpotWarmup } from "../spotWarmups";
 
 const spot: SpotWarmup = {
@@ -75,5 +82,49 @@ describe("poolOf", () => {
     const pools = [{ spot, drills: drillPool(spot, library) }];
     expect(poolOf("zHug", pools)?.spot.key).toBe("lower_back");
     expect(poolOf("deadlift", pools)).toBeUndefined();
+  });
+});
+
+describe("cardDrills", () => {
+  const pool = [
+    { exerciseId: "a", target: 8 },
+    { exerciseId: "b", target: 30 },
+    { exerciseId: "c", target: 8 },
+    { exerciseId: "d", target: 30 },
+  ];
+  const own = pool.slice(0, 2);
+
+  it("shows the spot's own drills when none were skipped", () => {
+    expect(cardDrills(own, pool, [], [])).toEqual(own);
+  });
+
+  it("puts the next free drill in a skipped drill's place", () => {
+    expect(cardDrills(own, pool, [], ["a"]).map(d => d.exerciseId)).toEqual(["c", "b"]);
+  });
+
+  it("passes over drills already in the workout or skipped", () => {
+    expect(cardDrills(own, pool, ["c"], ["a"]).map(d => d.exerciseId)).toEqual(["d", "b"]);
+  });
+
+  it("keeps a skipped drill when nothing is left to take its place", () => {
+    expect(cardDrills(own, pool, ["c", "d"], ["a"]).map(d => d.exerciseId)).toEqual(["a", "b"]);
+  });
+});
+
+describe("cardDone", () => {
+  const pool = ["a", "b", "c", "d"].map(exerciseId => ({ exerciseId, target: 8 }));
+  const left = (...ids: string[]) => ids.map(exerciseId => ({ exerciseId, target: 8 }));
+
+  it("stays while one of its own drills is neither in nor skipped", () => {
+    expect(cardDone(left("a", "b"), pool, [], ["a"])).toBe(false);
+  });
+
+  it("stays when every own drill was swapped away but nothing was added", () => {
+    expect(cardDone(left("a", "b"), pool, [], ["a", "b"])).toBe(false);
+  });
+
+  it("goes once the swapped-in drills are added", () => {
+    // b is in, so soreSpots already left it out; a was swapped for c
+    expect(cardDone(left("a"), pool, ["c", "b"], ["a"])).toBe(true);
   });
 });
