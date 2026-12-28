@@ -192,7 +192,16 @@ const restLabel = (secondsLeft: number) => `Rest ${formatClock(secondsLeft * 100
  * The rest countdown with −30 s, +30 s and Skip; nothing when no timer runs. In the hero it is the
  * biggest thing on screen: a large countdown, what's next, and a bar that drains.
  */
-const RestStrip = ({ compact, color }: { compact?: boolean; color: string }) => {
+const RestStrip = ({
+  compact,
+  color,
+  workoutClock,
+}: {
+  compact?: boolean;
+  color: string;
+  /** The slim bar's workout time, small under the countdown, so it stays in view while resting */
+  workoutClock?: string;
+}) => {
   const { timer, secondsLeft } = useRestTimer();
   if (!timer) return null;
   const left = formatClock(secondsLeft * 1000);
@@ -234,13 +243,25 @@ const RestStrip = ({ compact, color }: { compact?: boolean; color: string }) => 
         accessibilityLabel={restLabel(secondsLeft)}
       >
         <Icon name="timer" size={18} color="#fff" />
-        <P
-          className="flex-1 text-[26px] leading-[30px] text-white"
-          fontFamily="Rubik-ExtraBold"
-          style={{ fontVariant: ["tabular-nums"] }}
-        >
-          {left}
-        </P>
+        <View className="flex-1">
+          <P
+            className={`text-[26px] text-white ${workoutClock ? "leading-[28px]" : "leading-[30px]"}`}
+            fontFamily="Rubik-ExtraBold"
+            style={{ fontVariant: ["tabular-nums"] }}
+          >
+            {left}
+          </P>
+          {workoutClock ? (
+            <P
+              className="text-[11px] leading-[13px] text-white/80"
+              fontFamily="Rubik-SemiBold"
+              style={{ fontVariant: ["tabular-nums"] }}
+              accessibilityLabel={`Workout ${workoutClock}`}
+            >
+              Workout {workoutClock}
+            </P>
+          ) : null}
+        </View>
         {buttons}
       </Animated.View>
     );
@@ -339,7 +360,7 @@ export const WorkoutHero = ({
 }: HeroProps) => {
   const insets = useSafeAreaInsets();
   const clock = useClockText(workout);
-  // While resting, the rest countdown replaces the workout clock
+  // While resting, the rest panel replaces the Rest button and the note; the clock stays
   const { timer } = useRestTimer();
   const resting = active && !!timer;
   return (
@@ -413,16 +434,14 @@ export const WorkoutHero = ({
         </View>
       )}
       <View className="flex-row items-center gap-3 mt-1.5">
-        {!resting && (
-          <P
-            className="text-[17px] leading-8 text-white/90"
-            fontFamily="Rubik-SemiBold"
-            style={{ fontVariant: ["tabular-nums"] }}
-            accessibilityLabel={`${active ? "Elapsed" : "Duration"} ${clock}`}
-          >
-            {clock}
-          </P>
-        )}
+        <P
+          className="text-[17px] leading-8 text-white/90"
+          fontFamily="Rubik-SemiBold"
+          style={{ fontVariant: ["tabular-nums"] }}
+          accessibilityLabel={`${active ? "Elapsed" : "Duration"} ${clock}`}
+        >
+          {clock}
+        </P>
         {!resting && note ? (
           // Right after the clock: "12:03 · easing in 60%"
           <P className="-ml-2 text-[17px] leading-8 text-white/90" fontFamily="Rubik-Medium">
@@ -530,7 +549,7 @@ export const SlimBar = ({
         <View className="flex-row items-center gap-3 h-[34px]">
           {resting ? (
             <View className="flex-1">
-              <RestStrip compact color={color} />
+              <RestStrip compact color={color} workoutClock={clock} />
             </View>
           ) : (
             <P
