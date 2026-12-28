@@ -127,7 +127,7 @@ export const DraftSheet = ({
             {`${draft.preset.title} · ${format(draft.start, "EEE d, HH:mm")}`}
           </P>
           <P className="text-[14px] text-[#a1a1a6]">
-            {`Draft, copied from ${format(draft.sourceStart, "EEEE d MMM")}`}
+            {draft.sourceStart ? `Draft, copied from ${format(draft.sourceStart, "EEEE d MMM")}` : ""}
           </P>
         </View>
         {mode === "main" && (
