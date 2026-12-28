@@ -1,6 +1,6 @@
 # Impulse roadmap
 
-**Updated:** 2026-12-22
+**Updated:** 2026-12-28
 
 Impulse helps a calisthenics athlete avoid injury while keeping training volume and progress up, through workout
 logging, check-ins, progress views, rule-based guardrails and later an AI coach. Personal first, usable by others later.
@@ -17,24 +17,20 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 
 | # | Item | What | Status |
 |---|---|---|---|
-| 26 | Bridge training | Exercise settings (a number or a list, up to 2), with Belt bridge (notch) and Wall bridge (feet, touch) | Specced: [spec](docs/superpowers/specs/2026-12-22-exercise-settings-design.md) |
-| 28 | Week card and training suggestions | The Progress tab's week card explains its advice and suggests plan changes; grows into a suggestion engine | Built: Last week suggestion cards ([design](docs/superpowers/specs/2026-12-21-week-suggestions-design.md)), this week's planned sets on the card, the Next workout card (the group furthest behind over 7 days, only the missing sets, capped at 10 per group and 6 per pattern, skipped for 2 days after training, Start), nudged on free days by a calendar banner, the Progress tab dot and a notification |
-| 29 | Suggested next week and goal progress | The calendar drafts next week from last week and your goals; goal progress lines | Built: from Friday, next week shows last week's sessions as drafts (Accept, Accept all, Move, Swap to mobility, Drop, Dismiss). Next, after 9: drafts from goals, goal progress lines, re-weighting a skipped day |
+| 29 | Suggested next week and goal progress | The calendar drafts next week from last week and your goals; goal progress lines | Built: from Friday, next week shows last week's sessions as drafts (Accept, Accept all, Move, Swap to mobility, Drop, Dismiss). Next: goal progress lines (from the number goals in `goal`), drafts from goals (the Progress tab's training goal), and a note when a planned day is missed: leave it skipped, don't cram it into the rest of the week |
 
 ## Next
 
 | # | Item | What | Status |
 |---|---|---|---|
-| 11 | Send workouts | Send a routine as a link; the receiver adds it as their own without an account | Specced, ready to build: [spec](docs/superpowers/specs/2026-12-05-send-workouts-design.md) (was GitHub issue #4) |
-| 18 | Period tracking | Log the cycle and use the phase in readiness and guardrails. Before onboarding, so a new user sets it up from the start | Needs a spec |
-| 9 | Onboarding and hints | First-launch tutorial, hints when a feature first matters, swipe-to-skip hint. Also picks the goals that 29 needs | Needs a spec. After 18 |
+| 9 | Onboarding and hints | First-launch tutorial, hints when a feature first matters, swipe-to-skip hint. Also picks the goals that 29 needs | Needs a spec. After 29 |
+| 18 | Period tracking | Log the cycle and use the phase in readiness and guardrails. Onboarding gets a step for it once built | Needs a spec. After 9 |
 
 ## Ideas
 
 | # | Item | What | Depends on |
 |---|---|---|---|
 | 33 | Reps in reserve per set | After each set, a quick "how many more could you have done? 0 / 1 / 2 / 3+" instead of judging the whole workout 1–10 at the end | 30 |
-| 30 | Tendon-paced load plan | Slow monthly load steps for tendon-heavy helpers, with a safety check before each step | 3, 4, 16, 22 |
 | 10 | Food and water | Calorie, protein and water logging with targets from the 7-day weight average | 8 |
 | 6 | AI coach | Questions over your data, plan changes, return-from-break plans, explaining guardrails. Server-side | 1–5 |
 | 12 | Trainer view of client workouts | A client grants a trainer read access to their logged workouts | 11, 4 |
@@ -66,6 +62,10 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 | 34 | Library updates reach existing phones (renames and field fixes overwrite the phone's copy on each app start) | no spec |
 | 31 | Mobility routines: six ready-made routines on Training → Mobility; Play makes a routine once and opens the guided timer | no spec |
 | 32 | Notification settings: the weigh-in has its own switch and time (08:00), the light version offer is Auto (usual start + 2 h, else 19:00) or a fixed time | no spec |
+| 11 | Send workouts: a preset as a link the receiver adds as their own | [spec](docs/superpowers/specs/2026-12-05-send-workouts-design.md) |
+| 26 | Bridge training: exercise settings (a number or a list, up to 2); Belt bridge, Wall bridge and Bridge hold come with them | [spec](docs/superpowers/specs/2026-12-22-exercise-settings-design.md) |
+| 28 | Week card and training suggestions: Last week suggestion cards, this week's planned sets, the Next workout card and its nudges | [spec](docs/superpowers/specs/2026-12-21-week-suggestions-design.md) |
+| 30 | Plan: slow load steps for an exercise, with a safety check before each step (was Tendon-paced load plan) | [spec](docs/superpowers/specs/2026-12-22-tendon-load-plan-design.md) |
 
 ## Cross-cutting decisions
 
@@ -108,30 +108,16 @@ logged workouts read-only, from the client's uploaded snapshot. The send-workout
 **18 Period tracking.** Log period days, flow and symptoms, and use the phase in readiness and the guardrails, so
 training load fits the cycle.
 
-**26 Bridge training.** Belt bridge: stand, tilt the pelvis, push the chest to the ceiling with the arms up holding a
-numbered belt, and lean back until the belt touches the ground; progress is the belt notch (1 is the longest, and the
-belt gets shorter as the bridge gets deeper). Wall bridge progressions: feet raised on a height, touch the wall with the
-nose, then chin, then chest, then lower on chairs; logged as a stage from an ordered list, since none of today's
-tracking types (reps, time, load, band) can hold it.
-
-**28 Suggestion engine (later steps).** A rolling 7–14 day balance of weekly sets per movement bucket against target
-ratios from the user's goal, aware of how recently each was trained, then a "suggested next workout" card that fills
-3–5 exercises for the most neglected bucket. Build order: tag every exercise cleanly, a read-only balance card, the
-single-workout nudge, then onboarding goals (9) and a suggested next week (29).
-
 **29 Suggested next week and goal progress.** The calendar drafts next week from last week and the user's goals: draft
-sessions to accept with one tap, move to another day, swap ("Swap to mobility") or fill with exercises. A skipped day
-re-weights the rest of the week instead of failing it. Goals, the days and time available, equipment and an optional
-baseline drive it. Goal progress shows as "now +10 kg × 5, goal +20 kg × 5" with a consistency line, and small records
-surface in the calendar. Could later build whole workouts.
+sessions to accept with one tap, move to another day, swap ("Swap to mobility") or fill with exercises. Goals, the days
+and time available, equipment and an optional baseline drive it. Goal progress shows as "now +10 kg × 5, goal +20 kg × 5"
+with a consistency line, and small records surface in the calendar. Could later build whole workouts.
 
-**30 Tendon-paced load plan.** For tendon-heavy helper exercises such as straight arm raises (a planche helper), where
-load should rise slowly, about +1 kg a month. An exercise gets a plan: the current load, a target (10 kg) and a monthly
-step. The app says when the next step is due and checks it is safe first: every set at the current load done cleanly
-for a few sessions, low RPE, and no pain in that area in the check-ins or body log. Otherwise it holds the load and says
-why. After an injury it starts below the old best and climbs back at the same pace. Example: the July best was higher,
-an August blood draw injured the tendon, and on 2026-12-21 8 kg × 10 felt good, so the next step is 9 kg once 8 kg has
-been solid for a month.
+A skipped day stays skipped: nothing moves into the rest of the week, since cramming its sets into fewer days is a
+load spike, the pattern behind the injuries in the 18-month log. When a planned day is missed, a note says so: one
+missed session costs next to nothing, and strength and muscle hold for about 2–3 weeks without training (Bosquet et
+al. 2013, detraining meta-analysis; check the source before quoting it in the app). The Next workout card's
+"furthest behind" pick already shifts the order without adding volume.
 
 **31 Mobility routines.** The guided timer (15) plays sections inside a workout. This adds ready-made mobility sessions
 ("10 min hips") that play on their own, without being part of a routine.
