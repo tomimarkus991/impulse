@@ -8,7 +8,7 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 ## How to use this file
 
 - Every item keeps its number forever (specs, plans and commits refer to it). The number says nothing about order.
-- A new item gets the next free number (**35**) and goes into **Ideas**, with its notes at the bottom.
+- A new item gets the next free number (**36**) and goes into **Ideas**, with its notes at the bottom.
 - Moving an item means moving its row: Ideas → Next → Now → Done. Done rows link to the spec.
 - Scope lives in the spec (`docs/superpowers/specs/`). An item without a spec keeps its notes in
   [Notes for items without a spec](#notes-for-items-without-a-spec).
@@ -24,13 +24,14 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 | # | Item | What | Status |
 |---|---|---|---|
 | 9 | Onboarding and hints | First-launch tutorial, hints when a feature first matters, swipe-to-skip hint. Also picks the goals that 29 needs | Needs a spec. After 29 |
+| 33 | Reps in reserve per set | After each work set, "how many more could you have done? 0 / 1 / 2 / 3+" (holds in seconds scaled to the hold); prefills the finish page's 1–10; a done card stays open until another card's set is ticked | [Spec](docs/superpowers/specs/2026-12-28-reps-in-reserve-design.md), not built |
 | 18 | Period tracking | Log the cycle and use the phase in readiness and guardrails. Onboarding gets a step for it once built | Needs a spec. After 9 |
 
 ## Ideas
 
 | # | Item | What | Depends on |
 |---|---|---|---|
-| 33 | Reps in reserve per set | After each set, a quick "how many more could you have done? 0 / 1 / 2 / 3+" instead of judging the whole workout 1–10 at the end | 30 |
+| 35 | Next-time suggestions from reps in reserve | Progression (22) uses the per-set answers: 3+ on every work set suggests the next step now, any 0 holds the load | 33 |
 | 10 | Food and water | Calorie, protein and water logging with targets from the 7-day weight average | 8 |
 | 6 | AI coach | Questions over your data, plan changes, return-from-break plans, explaining guardrails. Server-side | 1–5 |
 | 12 | Trainer view of client workouts | A client grants a trainer read access to their logged workouts | 11, 4 |
@@ -122,14 +123,12 @@ al. 2013, detraining meta-analysis; check the source before quoting it in the ap
 **31 Mobility routines.** The guided timer (15) plays sections inside a workout. This adds ready-made mobility sessions
 ("10 min hips") that play on their own, without being part of a routine.
 
-**33 Reps in reserve per set.** Rating a whole workout 1–10 at the end is hard, especially after sets taken to failure. Ask
-per set instead: "how many more could you have done? 0 / 1 / 2 / 3+" (reps in reserve), one tap, skippable. The tendon
-plan (30) then counts a session as clean only if its sets left 2 or more in reserve, and the progress suggestions can
-tell a hard week from a light one. Touches set logging, so it needs a spec.
-
 **34 Library updates reach existing phones.** `seedExercises.ts` copies a library exercise's name, kind, per side, load
 style, pattern and areas into the phone database once, so later fixes (like the 2026-12-24 renames) only reach new
 installs. Text, muscles, equipment and level already come from `exercises.json` by id on every update. Library
 exercises are read-only for users (`ExerciseLibrary.tsx` allows editing only personal ones, plus everything in dev
 builds), so on each app start the copied columns can be overwritten from the library. The changed rows then go out with
 the next snapshot upload. Dev-build edits to library exercises would be overwritten too.
+
+**35 Next-time suggestions from reps in reserve.** Left out of spec 33 on 2026-12-28: progression (22) has many
+rules (ladders, bands, the goal's top), and a few weeks of per-set answers are needed before tuning it.
