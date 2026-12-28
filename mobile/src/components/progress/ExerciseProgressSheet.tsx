@@ -293,7 +293,8 @@ export const ExerciseProgressSheet = ({
               />
             )}
           </View>
-          {sessions.slice(0, 3).map((s, i) => {
+          {/* Every past session, the sheet scrolling through them */}
+          {sessions.map((s, i) => {
             const change = changeFor(i);
             const value = valueOf.get(s.workoutId);
             return (
