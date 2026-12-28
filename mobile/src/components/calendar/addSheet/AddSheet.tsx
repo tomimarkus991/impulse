@@ -20,7 +20,8 @@ import { useModal } from "../../../hooks/ModalContext";
 import { useSelect } from "../../../hooks/SelectContext";
 import { onDataChanged } from "../../../data/onDataChanged";
 import { isRestPreset, MAX_PINNED, pinnedPresets, visiblePresets } from "../../../utils/presets";
-import { hasTemplate, logPastWorkout } from "../../../db/workoutSession";
+import { hasTemplate, logPastWorkout, updateWorkout } from "../../../db/workoutSession";
+import { deleteWorkout } from "../../../db/workouts";
 import { loadUsualTimes } from "../../../db/sectionTimes";
 import { defaultLogTimes, isPastDay, logEnd } from "../../../workout/pastLog";
 import type { LogTimes } from "../PastLogFields";
@@ -55,7 +56,9 @@ export const AddSheet = () => {
   // Days a typed event lasts; presets are always one day
   const [spanDays, setSpanDays] = useState(1);
   const [dayOff, setDayOff] = useState<DayOff>(null);
+  // The toast after adding, or after logging a past day (with the workout Undo removes too)
   const [addedEvent, setAddedEvent] = useState<SelectEvent | null>(null);
+  const [loggedWorkoutId, setLoggedWorkoutId] = useState<string | null>(null);
   // A tile is being dragged in All presets: the sheet must not take the drag too
   const [sorting, setSorting] = useState(false);
   // The body log tab to open on, or null while it is closed
@@ -63,6 +66,8 @@ export const AddSheet = () => {
   // A routine picked on a day gone by: when it was done, to log it straight away
   // Tagged with the routine and day they were loaded for, so a stale pick never shows
   const [loggedTimes, setLoggedTimes] = useState<{ key: string; times: LogTimes } | null>(null);
+  // How hard it was, optional: tagged like the times, so it clears with a new pick
+  const [loggedRpe, setLoggedRpe] = useState<{ key: string; rpe: number } | null>(null);
 
   const date = selectedDate ?? new Date();
 
@@ -139,6 +144,9 @@ export const AddSheet = () => {
   }, [logKey]);
   const logTimes = logKey && loggedTimes?.key === logKey ? loggedTimes.times : null;
   const setLogTimes = (times: LogTimes) => logKey && setLoggedTimes({ key: logKey, times });
+  const rpe = logKey && loggedRpe?.key === logKey ? loggedRpe.rpe : null;
+  const setRpe = (n: number | null) =>
+    setLoggedRpe(logKey && n != null ? { key: logKey, rpe: n } : null);
 
   const insertEvent = async (t: NonNullable<typeof target>) => {
     const [event] = await db
@@ -173,9 +181,12 @@ export const AddSheet = () => {
         startedAt: logTimes.start,
         finishedAt: logEnd(logTimes.start, logTimes.minutes),
       });
+      if (rpe != null) await updateWorkout(id, { rpe });
+      // Done: back to the calendar, where the day now reads as trained
       close();
       reloadWorkoutStatus();
-      router.push({ pathname: "/workout/[id]", params: { id, log: "1" } });
+      setLoggedWorkoutId(id);
+      setAddedEvent(event);
     } finally {
       logBusy.current = false;
     }
@@ -186,11 +197,17 @@ export const AddSheet = () => {
 
     const event = await insertEvent(target);
     close();
+    setLoggedWorkoutId(null);
     setAddedEvent(event);
   };
 
   const undoAdd = async (event: SelectEvent) => {
     setAddedEvent(null);
+    if (loggedWorkoutId) {
+      deleteWorkout(loggedWorkoutId);
+      setLoggedWorkoutId(null);
+      reloadWorkoutStatus();
+    }
     deleteEvent(event.id);
 
     setEvents(prev => {
@@ -318,7 +335,14 @@ export const AddSheet = () => {
             onAdd={addEvent}
             pastLog={
               logTimes && target
-                ? { times: logTimes, onChange: setLogTimes, onLog: logWorkout, title: target.title }
+                ? {
+                    times: logTimes,
+                    onChange: setLogTimes,
+                    rpe,
+                    onChangeRpe: setRpe,
+                    onLog: logWorkout,
+                    title: target.title,
+                  }
                 : null
             }
             onOpenAll={() => openAll("add")}
@@ -362,6 +386,7 @@ export const AddSheet = () => {
       {addedEvent && (
         <AddedToast
           event={addedEvent}
+          verb={loggedWorkoutId ? "logged" : "added"}
           onUndo={() => undoAdd(addedEvent)}
           onDismiss={() => setAddedEvent(null)}
         />

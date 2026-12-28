@@ -13,6 +13,7 @@ import { RealButton } from "../../ui/RealButton";
 import { EndsRow } from "../EndsRow";
 import { DayOffToggles } from "../DayOffToggles";
 import { PastLogFields, type LogTimes } from "../PastLogFields";
+import { RpePicker } from "../../workout/RpePicker";
 import type { DayOff } from "../../../workout/trip";
 import { ColorSwatches, inputTextStyle } from "./ColorSwatches";
 import { PresetTile } from "./PresetTile";
@@ -40,6 +41,9 @@ interface Props {
   pastLog: {
     times: LogTimes;
     onChange: (times: LogTimes) => void;
+    /** How hard it was, 1–10; optional, since it may be long forgotten */
+    rpe: number | null;
+    onChangeRpe: (rpe: number | null) => void;
     onLog: () => void;
     title: string;
   } | null;
@@ -269,12 +273,39 @@ export const AddView = ({
             <P className="text-[15px] text-[#a1a1a6]">When did you do {pastLog.title}?</P>
           </View>
           <PastLogFields times={pastLog.times} onChange={pastLog.onChange} />
+          <View className="gap-2 mt-1">
+            <View className="flex-row items-center gap-2">
+              <P className="text-[15px] text-[#a1a1a6]" fontFamily="Rubik-Medium">
+                How hard was it?
+              </P>
+              <View className="px-2 py-0.5 rounded-full bg-[#2c2c2b]">
+                <P className="text-[12px] text-[#8e8e93]">Optional</P>
+              </View>
+              {pastLog.rpe != null && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear how hard it was"
+                  hitSlop={8}
+                  onPress={() => pastLog.onChangeRpe(null)}
+                  className="ml-auto"
+                >
+                  <P className="text-[15px] text-primary" fontFamily="Rubik-Medium">
+                    Clear
+                  </P>
+                </Pressable>
+              )}
+            </View>
+            {/* Tapping the picked number again takes it back off */}
+            <RpePicker
+              value={pastLog.rpe}
+              onChange={n => pastLog.onChangeRpe(n === pastLog.rpe ? null : n)}
+            />
+          </View>
           <RealButton
             title={`Log ${pastLog.title}`}
             color={addColor ?? undefined}
             onPress={pastLog.onLog}
           />
-          <RealButton variant="neutral" title="Only add to calendar" onPress={onAdd} />
         </View>
       ) : (
         // "Add Push to Thu 24", in the picked training's colour

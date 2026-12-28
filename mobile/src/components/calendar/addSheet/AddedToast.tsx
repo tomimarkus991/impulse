@@ -13,11 +13,13 @@ const VISIBLE_MS = 4000;
 
 interface Props {
   event: SelectEvent;
+  /** "Push added" when planned, "Push logged" when a past day's workout was logged */
+  verb?: "added" | "logged";
   onUndo: () => void;
   onDismiss: () => void;
 }
 
-export const AddedToast = ({ event, onUndo, onDismiss }: Props) => {
+export const AddedToast = ({ event, verb = "added", onUndo, onDismiss }: Props) => {
   const insets = useSafeAreaInsets();
   // Scrolled to the bottom, the new event sits where the toast would: show it at the top instead.
   // Read once, so the toast doesn't jump while it's up
@@ -45,7 +47,7 @@ export const AddedToast = ({ event, onUndo, onDismiss }: Props) => {
       </View>
       <View className="flex-1">
         <P className="text-base" fontFamily="Rubik-Medium" numberOfLines={1}>
-          {event.title} added
+          {event.title} {verb}
         </P>
         <P className="text-[13px] text-[#a1a1a6]">{format(event.start, "EEE d MMM")}</P>
       </View>
