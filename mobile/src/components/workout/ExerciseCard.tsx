@@ -108,6 +108,9 @@ import { BandChip } from "./BandChip";
 import { type DrillSwap, DrillSwapLine } from "./DrillSwapLine";
 import { isActivity, type ActivityClock } from "../../workout/activityClock";
 import { Confetti } from "./Confetti";
+import { ReserveChips } from "./ReserveChips";
+import { asksReserve, heldSeconds, RESERVE_COLORS, reserveLabel } from "../../workout/reserve";
+import { rowKind } from "../../workout/timedRows";
 
 export type CardHandlers = {
   /** ✓ on an unconfirmed row: the ghost, or the target when there is no history */
@@ -138,6 +141,10 @@ export type CardHandlers = {
   onUndoSet: (we: SessionExercise, setId: string) => void;
   /** Hold on a confirmed set: quick tags and a note */
   onNote: (setId: string) => void;
+  /** A chip under the set just ticked, or in its reserve label's row: the set's reps in reserve */
+  onReserve: (setId: string, reserve: number | null) => void;
+  /** Tap a set's "2 left": its chips open again */
+  onAskReserve: (setId: string) => void;
   /**
    * "Tag or note" on a row not logged yet: the tags are picked first and kept on the planned row
    * until its ✓
@@ -559,6 +566,7 @@ const SetRow = ({
   stripValues,
   pr = null,
   planRange = null,
+  asking = false,
   h,
 }: {
   we: SessionExercise;
@@ -590,6 +598,8 @@ const SetRow = ({
   bumped?: BumpKind | null;
   /** A plan exercise's rep range ("8–10"): an open row not changed by hand shows it for its count */
   planRange?: string | null;
+  /** The set was just ticked: its reps-in-reserve chips show under it */
+  asking?: boolean;
   h: CardHandlers;
 }) => {
   const kind = we.exercise.kind as ExerciseKind;
@@ -721,6 +731,12 @@ const SetRow = ({
         : undefined;
   // The exercise's latest set: its ✓ undoes it
   const latest = !!set && row.index === we.sets.length - 1;
+  // Reps in reserve (spec 33): this card's row kind, since a timed row is a hold whatever its exercise
+  const reserveKind = rowKind(kind, we.timed);
+  const asksHere = !!set && asksReserve(set, reserveKind, we.section, we.timed);
+  const held = set && reserveKind === "time" ? heldSeconds(toDraft(set).segments) : 0;
+  const reserveText =
+    asksHere && set!.reserve != null ? reserveLabel(reserveKind, held, set!.reserve) : null;
 
   // A small pop from the ✓ when this row's set is logged now (not for sets logged before opening)
   const [burst, setBurst] = useState(0);
@@ -1009,7 +1025,7 @@ const SetRow = ({
           </View>
         ) : null}
       </View>
-      {labels.length > 0 || note ? (
+      {labels.length > 0 || note || reserveText ? (
         // Under the set, lined up with its text: coloured tags, then the note; tap to change them
         <Pressable
           accessibilityRole="button"
@@ -1018,6 +1034,24 @@ const SetRow = ({
           onPress={openNote}
           className="flex-row flex-wrap items-center gap-1.5 pb-2.5 pl-11 -mt-1"
         >
+          {reserveText ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${reserveText}, change`}
+              disabled={!editable}
+              onPress={() => h.onAskReserve(set!.id)}
+              className="justify-center px-2 h-6 rounded-[7px]"
+              style={{ backgroundColor: `${RESERVE_COLORS[set!.reserve!]}2E` }}
+            >
+              <P
+                className="text-[13px]"
+                fontFamily="Rubik-SemiBold"
+                style={{ color: RESERVE_COLORS[set!.reserve!] }}
+              >
+                {reserveText}
+              </P>
+            </Pressable>
+          ) : null}
           {labels.map(l => (
             <View
               key={l.text}
@@ -1032,6 +1066,17 @@ const SetRow = ({
           {note ? <P className="flex-shrink text-[14px] text-[#a1a1a6]">{note}</P> : null}
         </Pressable>
       ) : null}
+      {asking && asksHere && editable && (
+        // Under the set just ticked: one tap, or nothing; it closes on the next ✓
+        <View className="pb-2.5 pl-11 pr-1">
+          <ReserveChips
+            kind={reserveKind}
+            held={held}
+            value={set!.reserve ?? null}
+            onPick={v => h.onReserve(set!.id, v)}
+          />
+        </View>
+      )}
       {bar && <GoalBar zoneStart={bar.zoneStart} fill={bar.fill} />}
     </View>
   );
@@ -1679,6 +1724,7 @@ export const ExerciseCard = ({
   nextSet,
   prSets,
   collapsed,
+  askingSetId = null,
   celebrate,
   color,
   ghostsByExercise,
@@ -1714,6 +1760,8 @@ export const ExerciseCard = ({
   /** Logged sets that set a new best in this workout, by set id (livePr) */
   prSets?: Map<string, PrKind>;
   collapsed: boolean;
+  /** The set whose reps-in-reserve chips are open */
+  askingSetId?: string | null;
   celebrate: boolean;
   color: string;
   /** The planned rows per workout_exercise id: its starting rows, or the bumped ones while the
@@ -2034,6 +2082,7 @@ export const ExerciseCard = ({
                 editable={editable && we.status !== "skipped"}
                 bumped={bumpedFor(we, row)}
                 planRange={planRangeFor(we, row)}
+                asking={row.confirmed && !!askingSetId && we.sets[row.index]?.id === askingSetId}
                 settings={settingsByExercise.get(we.id)?.settings}
                 stripValues={settingsByExercise.get(we.id)?.values}
                 h={handlers}

@@ -20,9 +20,10 @@ export type ProgressSet = {
   segments: SegmentDraft[];
   /** The workout's bodyweight, or the last weighed before it (fillBodyweight); null when unknown */
   bodyweightKg?: number | null;
-  /** For the hold readout's context line: the set's tags JSON and rest, the workout's ratings */
+  /** For the hold readout's context line: the set's tags JSON, rest and reps in reserve, the workout's ratings */
   tags?: string;
   restSec?: number | null;
+  reserve?: number | null;
   readiness?: number | null;
   rpe?: number | null;
   /** The set's settings values (spec 26); absent for sets without */

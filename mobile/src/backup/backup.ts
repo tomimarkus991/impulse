@@ -411,6 +411,8 @@ const parseWorkoutSet = (value: unknown, i: number): SelectWorkoutSet => {
     exerciseId: str(r.exerciseId),
     // Absent from backups made before exercise settings (spec 26)
     settings: str(r.settings),
+    // Absent from backups made before reps in reserve (spec 33)
+    reserve: num(r.reserve),
   };
 };
 

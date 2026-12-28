@@ -52,7 +52,11 @@ export const startingRows = (
  * and for an open "8+" goal, which has no top.
  */
 export const goalTop = (kind: ExerciseKind, min: number | null, max: number | null) =>
-  (kind === "reps" || kind === "time") && min != null && max != null && min < max && max !== MAX_TARGET
+  (kind === "reps" || kind === "time") &&
+  min != null &&
+  max != null &&
+  min < max &&
+  max !== MAX_TARGET
     ? max
     : null;
 
@@ -78,11 +82,18 @@ export const capRows = (
 };
 
 /** A work set's reps (or seconds for a hold): the best full segment, a per-side set's weaker side. */
-export const reached = (set: SetDraft, kind: ExerciseKind) => {
+export const reached = (set: Pick<SetDraft, "segments">, kind: ExerciseKind) => {
   const full = set.segments.filter(s => s.kind === "full");
   const value = (side: string) =>
-    Math.max(0, ...full.filter(s => s.side === side || s.side === "both").map(s => (kind === "time" ? s.seconds : s.reps) ?? 0));
-  return full.some(s => s.side !== "both") ? Math.min(value("left"), value("right")) : value("both");
+    Math.max(
+      0,
+      ...full
+        .filter(s => s.side === side || s.side === "both")
+        .map(s => (kind === "time" ? s.seconds : s.reps) ?? 0)
+    );
+  return full.some(s => s.side !== "both")
+    ? Math.min(value("left"), value("right"))
+    : value("both");
 };
 
 export type BumpKind = "kg" | "band" | "time";
@@ -141,7 +152,10 @@ export const bumpRows = ({
     if (shape !== "none" && shapeOf(work[Math.min(i, work.length - 1)]) !== shape) return null;
     if (shape === "kg") return "kg";
     // A band no longer owned (archived) has no known lighter step
-    if (shape === "band") return r.segments[0].bands.every(b => bands.some(o => o.id === b.equipmentId)) ? "band" : null;
+    if (shape === "band")
+      return r.segments[0].bands.every(b => bands.some(o => o.id === b.equipmentId))
+        ? "band"
+        : null;
     return kind === "time" ? "time" : null;
   };
   const rowKinds = rows.map(kindOf);
@@ -180,7 +194,12 @@ export const bumpRows = ({
     return { ...set, segments: set.segments.map((s, i) => (lead.has(i) ? f(s) : s)) };
   };
   const withCount = (set: SetDraft): SetDraft =>
-    targetMin == null ? set : onLeads(set, s => ({ ...s, ...(kind === "time" ? { seconds: targetMin } : { reps: targetMin }) }));
+    targetMin == null
+      ? set
+      : onLeads(set, s => ({
+          ...s,
+          ...(kind === "time" ? { seconds: targetMin } : { reps: targetMin }),
+        }));
   return {
     kinds,
     rowKinds,
@@ -190,7 +209,8 @@ export const bumpRows = ({
       if (!r || !k) return r;
       const s0 = r.segments[0];
       if (k === "kg") return withCount(replaceLoad(r, round((s0.loadKg ?? 0) + loadStepKg)));
-      if (k === "band") return withCount(withBands(r, lighterBands(s0.bands.map(b => b.equipmentId))));
+      if (k === "band")
+        return withCount(withBands(r, lighterBands(s0.bands.map(b => b.equipmentId))));
       return onLeads(r, s => ({ ...s, seconds: (s.seconds ?? 0) + timeStepSec }));
     }),
   };
@@ -205,7 +225,9 @@ export const bumpReason = (
   timeStepSec: number
 ) => {
   const what = kinds
-    .map(k => (k === "kg" ? `+${loadStepKg} kg` : k === "band" ? "Lighter band" : `+${timeStepSec} s`))
+    .map(k =>
+      k === "kg" ? `+${loadStepKg} kg` : k === "band" ? "Lighter band" : `+${timeStepSec} s`
+    )
     .join(", ");
   const hits = lastWork.filter(s => !s.warmup).map(s => reached(s, exerciseKind));
   const list = exerciseKind === "time" ? `${hits.join(", ")} s` : hits.join(", ");
@@ -239,7 +261,11 @@ export type StepSuggestion<T extends Laddered = Laddered> =
 export type OnceReason = "past" | "today";
 
 /** What a routine row or a card plans: its kg (one for all, or per set) and its bands */
-export type PlannedLoad = { loadKg: number | null; setLoadsKg: string | null; bands: string | null };
+export type PlannedLoad = {
+  loadKg: number | null;
+  setLoadsKg: string | null;
+  bands: string | null;
+};
 
 /** True when the plan already has kg or a band on some set: Use on add weight did this already */
 export const plansLoad = ({ loadKg, setLoadsKg, bands }: PlannedLoad) =>
@@ -307,7 +333,8 @@ export const stepSuggestion = <T extends Laddered>({
   today?: TodayRun | null;
 }): StepSuggestion<T> | null => {
   const kind = exercise.kind;
-  if (blocked || plansLoad(planned) || presetId == null || (kind !== "reps" && kind !== "time")) return null;
+  if (blocked || plansLoad(planned) || presetId == null || (kind !== "reps" && kind !== "time"))
+    return null;
   type Run = Pick<HistoryEntry, "startedAt" | "sets" | "targetMax" | "plannedSets">;
   const now: Run[] = today && today.sets.some(s => !s.warmup) ? [today] : [];
   // A skipped card has no work sets: it neither counts nor resets the run

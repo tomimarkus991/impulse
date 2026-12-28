@@ -72,6 +72,22 @@ describe("cleanSession", () => {
   });
   it("needs a set at the load", () =>
     expect(cleanSession(session("2026-12-02", { sets: [{ loadKg: 7, reached: 10, tags: [] }] }), 8)).toBe(false));
+  it("fails a session with a set answered 0 more, at or below the load", () => {
+    const at = [{ loadKg: 8, reached: 10, tags: [], reserve: 0 }];
+    const below = [
+      { loadKg: 8, reached: 10, tags: [], reserve: 2 },
+      { loadKg: 6, reached: 10, tags: [], reserve: 0 },
+    ];
+    expect(cleanSession(session("2026-12-02", { sets: at }), 8)).toBe(false);
+    expect(cleanSession(session("2026-12-02", { sets: below }), 8)).toBe(false);
+  });
+  it("passes unanswered sets and answers above 0", () => {
+    const sets = [
+      { loadKg: 8, reached: 10, tags: [], reserve: null },
+      { loadKg: 8, reached: 10, tags: [], reserve: 1 },
+    ];
+    expect(cleanSession(session("2026-12-02", { sets }), 8)).toBe(true);
+  });
   it("skips the reps check without a targetMin", () =>
     expect(cleanSession(session("2026-12-02", { targetMin: null, sets: [{ loadKg: 8, reached: 3, tags: [] }] }), 8)).toBe(true));
 });

@@ -75,6 +75,7 @@ import m0070 from './0070_knee_hugs_per_side.sql';
 import m0071 from './0071_left_right_third_pass.sql';
 import m0072 from './0072_exercise_settings.sql';
 import m0073 from './0073_load_plan.sql';
+import m0074 from './0074_set_reserve.sql';
 
   export default {
     journal,
@@ -152,7 +153,8 @@ m0069,
 m0070,
 m0071,
 m0072,
-m0073
+m0073,
+m0074
     }
   }
   

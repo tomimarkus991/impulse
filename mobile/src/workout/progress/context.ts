@@ -1,22 +1,34 @@
 import { differenceInCalendarWeeks } from "date-fns";
 import { readinessLevel } from "../readiness";
 import { FEEL_TAGS, parseSetTags, TAG_LABEL } from "../setTags";
+import { heldSeconds, reserveLabel } from "../reserve";
+import type { SegmentDraft } from "../types";
 import type { ProgressSet } from "./types";
 
 /**
  * What was logged around a session, for the chart's hold readout: how ready you felt, the
- * workout's RPE, the best set's feel tags and its rest. "Tired · Effort 8/10 · Hard · 45 s rest", or
+ * workout's RPE, the best set's feel tags and its rest. "Tired · Effort 8/10 · 2 left · Hard · 45 s rest", or
  * null when none of it was logged, so a low point can explain itself.
  */
 export const sessionContext = (
-  best: Pick<ProgressSet, "readiness" | "rpe" | "tags" | "restSec">
+  best: Pick<ProgressSet, "readiness" | "rpe" | "tags" | "restSec" | "reserve"> & {
+    segments?: SegmentDraft[];
+  }
 ): string | null => {
   const tags = parseSetTags(best.tags).tags.filter(t =>
     (FEEL_TAGS as readonly string[]).includes(t)
   );
+  // A set with no reps is a hold: its reserve is in seconds. ProgressSet has no kind; use one if it gets it
+  const segments = best.segments ?? [];
+  const hold = segments.length > 0 && segments.every(s => s.reps == null);
+  const reserve =
+    best.reserve != null
+      ? reserveLabel(hold ? "time" : "reps", hold ? heldSeconds(segments) : 0, best.reserve)
+      : null;
   const parts = [
     readinessLevel(best.readiness ?? null)?.label,
     best.rpe != null ? `Effort ${best.rpe}/10` : null,
+    reserve,
     ...tags.map(t => TAG_LABEL[t]),
     best.restSec != null ? `${best.restSec} s rest` : null,
   ].filter(Boolean);
