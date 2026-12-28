@@ -19,6 +19,8 @@ import { P } from "../../P";
 import { HeroBackdrop } from "../../presets/PresetHero";
 import { PresetEditForm } from "../../presets/PresetEditForm";
 import { RealButton, cardLift } from "../../ui/RealButton";
+import { Lip } from "../../ui/Lip";
+import { TILE_HEIGHT as LIPPED_HEIGHT, TILE_LIP } from "./PresetTile";
 import { SheetScrollView } from "../../ui/Sheet";
 import { ColorSwatches, inputTextStyle } from "./ColorSwatches";
 
@@ -40,7 +42,7 @@ interface Props {
 }
 
 const GAP = 8;
-const TILE_HEIGHT = 72;
+const TILE_HEIGHT = LIPPED_HEIGHT;
 
 /** A preset tile: tap picks it, ⋯ opens its menu, hold and drag moves it (the whole tile is the handle). */
 const Tile = ({
@@ -55,25 +57,41 @@ const Tile = ({
   onMenu: () => void;
 }) => {
   const text = textColorOn(preset.color);
+  const [pressed, setPressed] = useState(false);
   return (
     <Sortable.Handle>
-      <Sortable.Touchable onTap={onPick}>
+      <Sortable.Touchable
+        onTap={onPick}
+        onTouchesDown={() => setPressed(true)}
+        onTouchesUp={() => setPressed(false)}
+      >
         <View
           accessible
           accessibilityRole="button"
           accessibilityLabel={`${preset.title}, hold and drag to move`}
-          className="justify-end px-4 pb-3 overflow-hidden rounded-[18px]"
-          style={[{ width, height: TILE_HEIGHT, backgroundColor: preset.color }, cardLift]}
         >
-          <HeroBackdrop seed={preset.id} bubbles={4} />
-          <P
-            className="pr-8 text-xl"
-            fontFamily="Rubik-SemiBold"
-            numberOfLines={1}
-            style={{ color: text }}
+          {/* Pressed like a RealButton: the tile sinks onto its darker lip */}
+          <Lip
+            pressed={pressed}
+            lip={TILE_LIP}
+            sink={3}
+            color={preset.color}
+            lipColor="rgba(0,0,0,0.35)"
+            radius={18}
+            height={TILE_HEIGHT}
+            width={width}
+            faceClassName="justify-end px-4 pb-3 overflow-hidden"
           >
-            {preset.title}
-          </P>
+            <HeroBackdrop seed={preset.id} bubbles={4} />
+            <P
+              className="pr-8 text-xl"
+              fontFamily="Rubik-SemiBold"
+              numberOfLines={1}
+              style={{ color: text }}
+            >
+              {preset.title}
+            </P>
+          </Lip>
         </View>
       </Sortable.Touchable>
       <View className="absolute top-1.5 right-1.5">

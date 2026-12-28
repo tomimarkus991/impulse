@@ -16,7 +16,7 @@ import { PastLogFields, type LogTimes } from "../PastLogFields";
 import { RpePicker } from "../../workout/RpePicker";
 import type { DayOff } from "../../../workout/trip";
 import { ColorSwatches, inputTextStyle } from "./ColorSwatches";
-import { PresetTile } from "./PresetTile";
+import { PresetTile, TILE_HEIGHT, TILE_LIP } from "./PresetTile";
 
 interface Props {
   presets: SelectPreset[];
@@ -185,25 +185,37 @@ export const AddView = ({
                 accessibilityRole="button"
                 accessibilityLabel={`More presets, ${others.length} more`}
                 onPress={onOpenAll}
-                className="h-[72px] rounded-[18px] px-4 pt-3 pb-3 justify-between bg-[#2c2c2b]"
               >
-                <View className="flex-row">
-                  {others.slice(0, 4).map((preset, i) => (
-                    <View
-                      key={preset.id}
-                      className="rounded-full size-3.5 border-2 border-[#2c2c2b]"
-                      style={{ backgroundColor: preset.color, marginLeft: i === 0 ? 0 : -4 }}
-                    />
-                  ))}
-                </View>
-                <View className="flex-row items-baseline gap-1.5">
-                  <P className="text-xl" fontFamily="Rubik-SemiBold">
-                    More
-                  </P>
-                  {others.length > 0 && (
-                    <P className="text-[15px] text-[#a1a1a6]">+{others.length}</P>
-                  )}
-                </View>
+                {({ pressed }) => (
+                  <Lip
+                    pressed={pressed}
+                    lip={TILE_LIP}
+                    sink={3}
+                    color="#2c2c2b"
+                    lipColor="#1a1a19"
+                    radius={18}
+                    height={TILE_HEIGHT}
+                    faceClassName="px-4 pt-3 pb-3 justify-between"
+                  >
+                    <View className="flex-row">
+                      {others.slice(0, 4).map((preset, i) => (
+                        <View
+                          key={preset.id}
+                          className="rounded-full size-3.5 border-2 border-[#2c2c2b]"
+                          style={{ backgroundColor: preset.color, marginLeft: i === 0 ? 0 : -4 }}
+                        />
+                      ))}
+                    </View>
+                    <View className="flex-row items-baseline gap-1.5">
+                      <P className="text-xl" fontFamily="Rubik-SemiBold">
+                        More
+                      </P>
+                      {others.length > 0 && (
+                        <P className="text-[15px] text-[#a1a1a6]">+{others.length}</P>
+                      )}
+                    </View>
+                  </Lip>
+                )}
               </Pressable>
             </View>,
           ]}
