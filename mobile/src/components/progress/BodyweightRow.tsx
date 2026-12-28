@@ -50,8 +50,16 @@ export const BodyweightRow = () => {
   const trend = latest ? trendSummary(weightTrend(weighIns, now)) : null;
   const change = latest && prev ? latest.kg - prev.kg : null;
 
+  const openChart = () => router.push("/measurements");
+
   return (
-    <View className="rounded-[18px] bg-[#222221] py-3 pl-3.5 pr-3 flex-row items-center gap-2.5">
+    // The whole card opens the chart; the + inside still adds a weigh-in
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Open bodyweight chart"
+      onPress={openChart}
+      className="rounded-[18px] bg-[#222221] py-3 pl-3.5 pr-3 flex-row items-center gap-2.5 active:opacity-80"
+    >
       <View className="flex-1">
         {latest ? (
           <>
@@ -86,13 +94,13 @@ export const BodyweightRow = () => {
           <P className="text-[15px] text-[#a1a1a6]">No weigh-ins yet</P>
         )}
       </View>
-      <SquareButton label="Bodyweight chart" onPress={() => router.push("/measurements")}>
+      <SquareButton label="Bodyweight chart" onPress={openChart}>
         <Icon name="graph" size={26} />
       </SquareButton>
       <SquareButton label="Add bodyweight" blue onPress={() => setWeighing(true)}>
         <Icon name="add" size={22} color="#FFFFFF" />
       </SquareButton>
       {weighing && <WeighInSheet onClose={() => setWeighing(false)} />}
-    </View>
+    </Pressable>
   );
 };
