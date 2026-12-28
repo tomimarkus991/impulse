@@ -3338,13 +3338,13 @@
       "max"
     ],
     "instructions": [
-      "Learn the Head Bridge first.",
-      "Warm up your shoulders and back first. Lie on your back, face up, on a mat, knees bent and feet flat, hip-width apart, close to your hips.",
-      "Push through your hands and feet to lift your hips and back off the floor, then straighten your arms as far as you can.",
-      "Hold with your head relaxed between your arms, pushing your shoulders toward and over your hands.",
-      "To come down, tuck your chin and bend your arms slowly to lower your upper back, then the rest of you, to the mat."
+      "Warm up your shoulders, upper back and wrists first.",
+      "Lie on your back with your head near a wall. Put your hands flat beside your ears, fingers pointing toward your shoulders, close to the wall.",
+      "Put your feet up on the height you are working on, or flat on the floor for the hardest version.",
+      "Push up into a bridge, straighten your arms, and press your shoulders toward the wall until your nose, chin, neck or chest touches it.",
+      "Hold there and breathe calmly, then tuck your chin and lower down slowly."
     ],
-    "equipment": "body only",
+    "equipment": "other",
     "level": "intermediate",
     "source": null,
     "batch": 1,
@@ -3352,16 +3352,65 @@
     "checked": true,
     "calisthenics": true,
     "mistakes": [
-      "Bending the arms instead of pushing them as straight as you can",
-      "Letting the knees fall out to the sides instead of keeping them in line with the feet",
-      "Putting all the bend in the lower back instead of pushing the shoulders over the hands",
-      "Dropping down fast instead of tucking the chin and lowering slowly"
+      "Bending the arms instead of pushing them straight",
+      "Letting the knees fall out to the sides",
+      "Forcing the touch with a jerk instead of pressing the shoulders over slowly",
+      "Lowering the feet before the higher touch feels easy"
     ],
     "benefits": [
-      "Opens the shoulders and the upper back",
-      "Strengthens the back, shoulders and glutes",
-      "Builds toward harder back-bending skills"
-    ]
+      "Opens the shoulders past the hands",
+      "Gives clear steps toward a full bridge on the floor",
+      "Strengthens the back, shoulders and glutes"
+    ],
+    "settings": [
+      {
+        "id": "feet",
+        "name": "Feet",
+        "type": "list",
+        "options": [
+          {
+            "id": "bench",
+            "name": "Bench"
+          },
+          {
+            "id": "chair",
+            "name": "Chair"
+          },
+          {
+            "id": "step",
+            "name": "Step"
+          },
+          {
+            "id": "floor",
+            "name": "Floor"
+          }
+        ]
+      },
+      {
+        "id": "touch",
+        "name": "Touch",
+        "type": "list",
+        "options": [
+          {
+            "id": "nose",
+            "name": "Nose"
+          },
+          {
+            "id": "chin",
+            "name": "Chin"
+          },
+          {
+            "id": "neck",
+            "name": "Neck"
+          },
+          {
+            "id": "chest",
+            "name": "Chest"
+          }
+        ]
+      }
+    ],
+    "sameMove": "wall-bridge"
   },
   {
     "id": "41eff370-23c7-45c5-a9e6-402f2cf8e7f1",
@@ -58964,7 +59013,8 @@
           }
         ]
       }
-    ]
+    ],
+    "sameMove": "wall-bridge"
   },
   {
     "id": "9fbb4d5a-5e5b-4326-acf2-1f1b2a0e7392",
