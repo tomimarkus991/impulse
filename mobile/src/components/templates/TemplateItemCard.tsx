@@ -25,6 +25,7 @@ import type { Load } from "../../workout/setBlocks";
 import { BandChips } from "../workout/LoadPanel";
 import { KgPicker, KgStepChips } from "./KgPicker";
 import { PickedBands } from "./PickedBands";
+import { PresetPlanSection } from "./PresetPlanSection";
 import { RepGoalTiles } from "./RepGoalTiles";
 import { P } from "../P";
 import { RealButton, cardLift } from "../ui/RealButton";
@@ -959,6 +960,10 @@ export const TemplateItemCard = ({
                 onAddBands={onAddBands}
                 onChange={onChange}
               />
+            )}
+            {/* The exercise's plan: a weighted work exercise's kg climb, shared by every routine */}
+            {plansLoad(kind, loadStyle) && !planningOnly && !warmup && exercise && (
+              <PresetPlanSection exercise={exercise} targetMin={item.targetMin} />
             )}
             {/* Warm-ups have no rest timer */}
             {!warmup && <RestSection item={item} onChange={onChange} />}
