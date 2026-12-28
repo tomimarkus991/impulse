@@ -1,0 +1,66 @@
+{
+  "planPath": "docs/superpowers/plans/2026-12-28-goal-progress.md",
+  "tasks": [
+    {
+      "id": 0,
+      "subject": "Task 1: countsForGoal, shared by the badge and the card",
+      "status": "pending"
+    },
+    {
+      "id": 1,
+      "subject": "Task 2: Goal rows (the card's data)",
+      "status": "pending",
+      "blockedBy": [
+        0
+      ]
+    },
+    {
+      "id": 2,
+      "subject": "Task 3: Goal pills (coming and gained)",
+      "status": "pending",
+      "blockedBy": [
+        1
+      ]
+    },
+    {
+      "id": 3,
+      "subject": "Task 4: DB loaders",
+      "status": "pending"
+    },
+    {
+      "id": 4,
+      "subject": "Task 5: Hooks",
+      "status": "pending",
+      "blockedBy": [
+        2,
+        3
+      ]
+    },
+    {
+      "id": 5,
+      "subject": "Task 6: The Goals card on the Progress tab",
+      "status": "pending",
+      "blockedBy": [
+        4
+      ]
+    },
+    {
+      "id": 6,
+      "subject": "Task 7: The goal pill on the week view's cards",
+      "status": "pending",
+      "blockedBy": [
+        4
+      ]
+    },
+    {
+      "id": 7,
+      "subject": "Task 8: Full check and the emulator test",
+      "status": "pending",
+      "blockedBy": [
+        5,
+        6
+      ]
+    }
+  ],
+  "lastUpdated": "2026-12-28T17:21:24.394382"
+}

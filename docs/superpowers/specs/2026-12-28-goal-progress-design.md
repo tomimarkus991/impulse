@@ -68,7 +68,7 @@ type GoalRow = {
 ### A · Goals card
 
 Placed on the Progress tab under `BodyweightRow` and above the Watch out card (`app/(tabs)/progress.tsx:266`).
-Title "Goals · 3". Each row:
+Title "GOALS · 3", uppercase like the tab's other labels ("WATCH OUT · 9"). Each row:
 
 - The exercise name.
 - "now **+10 kg × 5** · goal +20 kg × 5" (now in the record yellow `#ffd60a`).
