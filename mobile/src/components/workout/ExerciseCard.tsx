@@ -1089,11 +1089,14 @@ const WarmupBoxView = ({
   box,
   bandNames,
   h,
+  next = false,
 }: {
   we: SessionExercise;
   box: WarmupBox;
   bandNames: Map<string, string>;
   h: CardHandlers;
+  /** The workout's next set is this exercise's: its first warm-up set glows, not the working set */
+  next?: boolean;
 }) => {
   // Done as an easier ladder step, the sets read in that step's units
   const as = box.step?.exercise ?? we.exercise;
@@ -1174,23 +1177,49 @@ const WarmupBoxView = ({
         </Pressable>
       )}
       {planned ? (
-        box.sets.map((s, i) => (
-          <View key={i} className="flex-row items-center gap-3 h-10">
-            <Icon name="flame" size={18} color={WARMUP_COLOR} />
-            <P className="flex-1 text-[17px]" fontFamily="Arimo-Bold" numberOfLines={1}>
-              {shown(s)}
-            </P>
-            {i === 0 && (
-              <RealButton
-                variant="neutral"
-                size="pillSm"
-                icon="check"
-                accessibilityLabel={`Confirm warm-up ${text(s)}`}
-                onPress={() => h.onConfirmWarmup(we, s, box.sets.length === 1)}
-              />
-            )}
-          </View>
-        ))
+        box.sets.map((s, i) => {
+          const glow = next && i === 0;
+          const row = (
+            <View
+              className={
+                glow
+                  ? "flex-row items-center gap-3 min-h-[58px] px-2 rounded-xl"
+                  : "flex-row items-center gap-3 h-10"
+              }
+              style={
+                glow
+                  ? { borderWidth: 2, borderColor: NEXT_GREEN, backgroundColor: NEXT_FILL }
+                  : null
+              }
+            >
+              <Icon name="flame" size={18} color={WARMUP_COLOR} />
+              <P className="flex-1 text-[17px]" fontFamily="Arimo-Bold" numberOfLines={1}>
+                {shown(s)}
+              </P>
+              {i === 0 && (
+                // The set to ✓ next: the same big green ✓ in a light ring as a working set's
+                <View
+                  style={
+                    glow
+                      ? { borderWidth: 2, borderColor: "#86EFAC", borderRadius: 15, padding: 2 }
+                      : undefined
+                  }
+                >
+                  <RealButton
+                    variant="neutral"
+                    size={glow ? "pill" : "pillSm"}
+                    color={glow ? NEXT_CHECK : undefined}
+                    textColor={glow ? "#FFFFFF" : undefined}
+                    icon="check"
+                    accessibilityLabel={`Confirm warm-up ${text(s)}`}
+                    onPress={() => h.onConfirmWarmup(we, s, box.sets.length === 1)}
+                  />
+                </View>
+              )}
+            </View>
+          );
+          return glow ? <NextGlow key={i}>{row}</NextGlow> : <Fragment key={i}>{row}</Fragment>;
+        })
       ) : (
         <View className="flex-row flex-wrap gap-1.5">
           {box.sets.map((s, i) => (
@@ -1835,9 +1864,16 @@ export const ExerciseCard = ({
       drill={drillSwapByExercise?.get(we.id)}
     />
   );
+  const boxOf = (we: SessionExercise) =>
+    editable && we.status !== "skipped" ? warmupByExercise.get(we.id) : undefined;
+  // While its warm-up box shows, the exercise's next set is the box's first warm-up set
+  const warmupNext = (we: SessionExercise) =>
+    editable && nextSet?.memberId === we.id && !!boxOf(we)?.sets.length;
   const warmup = (we: SessionExercise) => {
-    const box = editable && we.status !== "skipped" ? warmupByExercise.get(we.id) : null;
-    return box ? <WarmupBoxView we={we} box={box} bandNames={bandNames} h={handlers} /> : null;
+    const box = boxOf(we);
+    return box ? (
+      <WarmupBoxView we={we} box={box} bandNames={bandNames} h={handlers} next={warmupNext(we)} />
+    ) : null;
   };
   /**
    * Above the workout's next set: its goal with the kg, then what that set reached last time, so
@@ -1886,7 +1922,12 @@ export const ExerciseCard = ({
                 lastRests={lastRestsByExercise.get(we.id) ?? []}
                 round={inLane ? `R${row.label}` : undefined}
                 // The workout's next set glows; in a superset it hops between lanes in round order
-                outlined={editable && nextSet?.memberId === we.id && nextSet.row === row.index}
+                outlined={
+                  editable &&
+                  nextSet?.memberId === we.id &&
+                  nextSet.row === row.index &&
+                  !warmupNext(we)
+                }
                 pr={row.confirmed ? prSets?.get(we.sets[row.index]?.id) : null}
                 bandNames={bandNames}
                 bandsById={bandsById}
