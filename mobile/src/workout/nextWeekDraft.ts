@@ -5,20 +5,23 @@
  * time, and plan nothing until accepted (so no notifications and no "missed" marks).
  */
 import { addDays, addWeeks, format, getDay, isBefore, startOfDay } from "date-fns";
-import type { SelectEvent, SelectPreset } from "../db/types";
+import type { Pattern, SelectEvent, SelectPreset } from "../db/types";
 import { eventDays } from "../utils/eventSpan";
 import { isRestPreset } from "../utils/presets";
 import { weekStartOf } from "../utils/week";
 import { resolveEventPreset } from "./planWorkout";
+import type { WeekTarget } from "./progress/patternModes";
 
 export type WeekDraft = {
-  /** Stable within its week: the day, the routine and the time ("2026-12-28:3:18:00") */
+  /** Stable within its week: the day, the routine and the time ("2026-12-28:3:18:00"); "goal" for the goal draft */
   key: string;
   preset: SelectPreset;
   start: Date;
   end: Date;
-  /** The session it was copied from */
-  sourceStart: Date;
+  /** The session it was copied from; none for the goal draft */
+  sourceStart?: Date;
+  /** Only on the goal draft: the focus pattern it's for, next week's sets of it, and its focus range */
+  goal?: { pattern: Pattern; sets: number; range: WeekTarget };
 };
 
 /** Drafts show from Friday on, for the week after */
