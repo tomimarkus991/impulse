@@ -178,6 +178,8 @@ export type CardHandlers = {
   onWarmupStep: (we: SessionExercise) => void;
   /** ✓ on a planned warm-up; `last` is the final one, before the first working set */
   onConfirmWarmup: (we: SessionExercise, draft: SetDraft, last: boolean) => void;
+  /** A warm-up set still to do (its place in the box) opens to change or delete it */
+  onEditWarmup: (we: SessionExercise, index: number) => void;
   /** A duration or distance exercise's clock (see ActivityPanel); `startedAt` when set by hand */
   onActivityStart: (we: SessionExercise, startedAt?: number) => void;
   onActivityPause: (we: SessionExercise) => void;
@@ -1208,10 +1210,19 @@ const WarmupBoxView = ({
                   : null
               }
             >
-              <Icon name="flame" size={18} color={WARMUP_COLOR} />
-              <P className="flex-1 text-[17px]" fontFamily="Arimo-Bold" numberOfLines={1}>
-                {shown(s)}
-              </P>
+              {/* A tap changes the set (or deletes it) for today; done as a step it stays as is */}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Change warm-up ${text(s)}`}
+                disabled={!!box.step || we.exercise.kind === "distance"}
+                onPress={() => h.onEditWarmup(we, i)}
+                className="flex-1 flex-row items-center gap-3 self-stretch active:opacity-60"
+              >
+                <Icon name="flame" size={18} color={WARMUP_COLOR} />
+                <P className="flex-1 text-[17px]" fontFamily="Arimo-Bold" numberOfLines={1}>
+                  {shown(s)}
+                </P>
+              </Pressable>
               {i === 0 && (
                 // The set to ✓ next: the same big green ✓ in a light ring as a working set's
                 <View

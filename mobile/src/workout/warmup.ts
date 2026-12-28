@@ -290,6 +290,24 @@ export const parseWarmupPlan = (text: string | null): SetDraft[] | null => {
   }
 };
 
+/**
+ * The warm-up plan after one set still to do (`index` in the box's sets) is changed, or removed
+ * with null. `done` warm-ups are logged: they keep their place at the front.
+ */
+export const editWarmupPlan = (
+  plan: SetDraft[] | null,
+  done: number,
+  left: SetDraft[],
+  index: number,
+  draft: SetDraft | null
+): SetDraft[] => {
+  const head = Array.from({ length: done }, (_, i) => plan?.[i] ?? left[0]);
+  const rest = left.flatMap((s, i) =>
+    i !== index ? [s] : draft ? [{ ...draft, warmup: true }] : []
+  );
+  return [...head, ...rest];
+};
+
 export type WarmupBox = {
   kind: "planned";
   /** The sets still to do, and how many there were */

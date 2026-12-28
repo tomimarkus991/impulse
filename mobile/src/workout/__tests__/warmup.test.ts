@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import type { SetDraft } from "../types";
 import {
+  editWarmupPlan,
   parseWarmupPlan,
   onStep,
   stepWarmupSets,
@@ -347,5 +348,26 @@ describe("ladder-step warm-ups", () => {
     expect(
       stepWarmupSets(hspu({ first: set(5, null, [{ equipmentId: "b", wraps: 1 }]) }), pike)
     ).toEqual([]);
+  });
+});
+
+describe("editWarmupPlan", () => {
+  const w = (kg: number): SetDraft =>
+    ({
+      warmup: true,
+      segments: [{ kind: "full", reps: 3, loadKg: kg, seconds: null, side: null }],
+    }) as unknown as SetDraft;
+
+  it("changes one set still to do and keeps the logged ones in front", () => {
+    const plan = [w(0), w(5), w(7.5)];
+    expect(editWarmupPlan(plan, 1, [w(5), w(7.5)], 0, { ...w(2.5), warmup: false })).toEqual([
+      w(0),
+      w(2.5),
+      w(7.5),
+    ]);
+  });
+
+  it("deletes a set with null, and plans the suggestion when nothing was saved", () => {
+    expect(editWarmupPlan(null, 0, [w(0), w(5), w(7.5)], 1, null)).toEqual([w(0), w(7.5)]);
   });
 });

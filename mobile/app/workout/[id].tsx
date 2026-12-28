@@ -296,6 +296,7 @@ import { afterConfirm, manualRest, restForSet } from "../../src/workout/restTime
 import {
   LAST_WARMUP_REST_SEC,
   WARMUP_REST_SEC,
+  editWarmupPlan,
   parseWarmupPlan,
   onStep,
   stepWarmupSets,
@@ -356,7 +357,14 @@ import type { HistoryEntry, SetDraft } from "../../src/workout/types";
  * The set editor's target: a logged set (`setId`), a planned row not logged yet (`ghostIndex`;
  * Save keeps the change without logging it), or neither for a new set that Save logs.
  */
-type Editing = { we: SessionExercise; setId?: string; ghostIndex?: number; draft: SetDraft | null };
+type Editing = {
+  we: SessionExercise;
+  setId?: string;
+  ghostIndex?: number;
+  /** A warm-up set still to do, by its place in the warm-up box: Save changes today's plan */
+  warmupIndex?: number;
+  draft: SetDraft | null;
+};
 
 const FALLBACK_COLOR = "#0A84FF";
 
@@ -2470,6 +2478,11 @@ const Loaded = ({
         reload();
       }),
     onWarmupStep: we => guard(() => setWarmupStepFor(we)),
+    onEditWarmup: (we, index) =>
+      guard(() => {
+        const s = warmupByWe.get(we.id)?.sets[index];
+        if (s) setEditing({ we, warmupIndex: index, draft: { ...s, warmup: true } });
+      }),
     onConfirmWarmup: whenOpen((we, draft: SetDraft, last: boolean) =>
       guard(() =>
         save(
@@ -2678,6 +2691,19 @@ const Loaded = ({
   };
 
   // The editor's Delete: the set goes, and so does the rest it started when it was the latest
+  /** A warm-up set still to do changed (or deleted with null) in today's plan; nothing is logged */
+  const saveWarmupEdit = (we: SessionExercise, index: number, draft: SetDraft | null) => {
+    setEditing(null);
+    const box = warmupByWe.get(we.id);
+    if (!box) return;
+    const done = we.sets.filter(s => s.warmup).length;
+    setWarmupPlan(
+      we.id,
+      editWarmupPlan(parseWarmupPlan(we.warmupPlan), done, box.sets, index, draft)
+    );
+    reload();
+  };
+
   const deleteEditing = async (we: SessionExercise, setId: string) => {
     setEditing(null);
     deleteSet(setId);
@@ -3362,6 +3388,7 @@ const Loaded = ({
           // A warm-up from a row not logged yet is logged, so a row for set 1 comes in under it
           onSave={async draft => {
             const { we, setId, ghostIndex, draft: before } = editing;
+            if (editing.warmupIndex != null) return saveWarmupEdit(we, editing.warmupIndex, draft);
             const planned = !setId && ghostIndex != null && !draft.warmup;
             if (planned) await savePlanned(we, ghostIndex, draft);
             else await save(we, draft, setId);
@@ -3386,7 +3413,7 @@ const Loaded = ({
           }}
           // A planned row can be logged right here, like its ✓; its tags and note go with it
           onLog={
-            !editing.setId && editing.ghostIndex != null
+            !editing.setId && editing.ghostIndex != null && editing.warmupIndex == null
               ? async draft => {
                   const { we, draft: before } = editing;
                   await save(we, { ...draft, pending: draft.pending ?? before?.pending });
@@ -3409,7 +3436,13 @@ const Loaded = ({
             editing.draft?.segments[0]?.seconds ?? editing.we.targetMin
           )}
           onTimeStep={n => setExerciseStep(editing.we.exerciseId, { timeStepSec: n }).then(reload)}
-          onDelete={editing.setId ? () => deleteEditing(editing.we, editing.setId!) : undefined}
+          onDelete={
+            editing.warmupIndex != null
+              ? () => saveWarmupEdit(editing.we, editing.warmupIndex!, null)
+              : editing.setId
+                ? () => deleteEditing(editing.we, editing.setId!)
+                : undefined
+          }
         />
       )}
 
