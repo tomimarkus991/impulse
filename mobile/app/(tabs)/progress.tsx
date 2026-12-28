@@ -7,6 +7,9 @@ import { WatchOutCard } from "../../src/components/guardrails/WatchOutCard";
 import { ProgressTabCard } from "../../src/components/achievements/ProgressTabCard";
 import { ExerciseList } from "../../src/components/progress/ExerciseList";
 import { BodyweightRow } from "../../src/components/progress/BodyweightRow";
+import { GoalsCard } from "../../src/components/progress/GoalsCard";
+import { GoalSheet as AchievementGoalSheet } from "../../src/components/achievements/GoalSheet";
+import { TendonPlanSheet } from "../../src/components/workout/TendonPlanSheet";
 import { NewPrCard } from "../../src/components/progress/NewPrCard";
 import { StreakCard } from "../../src/components/progress/StreakCard";
 import { RecordCards } from "../../src/components/progress/RecordCards";
@@ -25,7 +28,13 @@ import { useBodyRows } from "../../src/hooks/useBodyRows";
 import { useGuardrails } from "../../src/hooks/useGuardrails";
 import { useNewPrContext } from "../../src/hooks/useNewPr";
 import { useNextNudgeContext } from "../../src/hooks/useNextNudge";
+import { useGoalRows } from "../../src/hooks/useGoalProgress";
+import { useLoadPlans } from "../../src/hooks/useLoadPlans";
 import { useProgress } from "../../src/hooks/useProgress";
+import { libraryLoadStep } from "../../src/db/seed/library";
+import { loadStepFor } from "../../src/workout/loadCard";
+import { lastWorkoutKg } from "../../src/workout/loadPlan";
+import type { GoalRow } from "../../src/workout/goalProgress";
 import { ymd } from "../../src/workout/guardrails/history";
 import { mainLifts } from "../../src/workout/progress/mainLifts";
 import type { NextWorkout } from "../../src/workout/progress/nextWorkout";
@@ -51,6 +60,19 @@ export default function ProgressScreen() {
   // A new `now` only when the data or the day changes, so the cards below can be reused as they are
   const today = ymd(new Date());
   const now = useMemo(() => new Date(), [data, today]);
+  const goals = useGoalRows(data, now);
+  const plans = useLoadPlans();
+  const [addingGoal, setAddingGoal] = useState(false);
+  // The exercise whose plan sheet is open
+  const [planFor, setPlanFor] = useState<string | null>(null);
+  const openGoal = (row: GoalRow) => {
+    if (row.kind === "goal") router.push({ pathname: "/achievements/[id]", params: { id: row.key } });
+    // A reached plan is archived, so its sheet would offer a new one: its history is on the exercise's page
+    else if (row.reachedAt) open(row.exerciseId);
+    else setPlanFor(row.exerciseId);
+  };
+  const planExercise = planFor ? data?.exerciseRows.find(e => e.id === planFor) : undefined;
+  const planSets = planFor && data ? data.sets.filter(s => s.exerciseId === planFor) : [];
   const main = useMemo(() => (data ? mainLifts(data.sets) : new Set<string>()), [data]);
   const highlight = newPr?.card?.workoutId ?? null;
   // The cards below the first screen mount a frame after the rest, so the tab shows sooner
@@ -243,6 +265,9 @@ export default function ProgressScreen() {
         // Weigh-ins and body logs need no workout, so their sections show here too
         <View className="px-4 gap-3">
           <BodyweightRow />
+          {goals.rows && (
+            <GoalsCard rows={goals.rows} onOpen={openGoal} onAdd={() => setAddingGoal(true)} />
+          )}
           <P className="text-[#a1a1a6]">Log a workout to see your progress here</P>
           {watchOut}
         </View>
@@ -264,11 +289,42 @@ export default function ProgressScreen() {
             />
           )}
           <BodyweightRow />
+          {goals.rows && (
+            <GoalsCard rows={goals.rows} onOpen={openGoal} onAdd={() => setAddingGoal(true)} />
+          )}
           {watchOut}
           {records}
           {below}
         </ScrollView>
       ) : null}
+      {addingGoal && data && (
+        <AchievementGoalSheet
+          exercises={data.exerciseRows}
+          sets={data.sets}
+          bands={data.bands}
+          onClose={() => setAddingGoal(false)}
+          onAdded={() => {
+            setAddingGoal(false);
+            goals.reload();
+          }}
+        />
+      )}
+      {planExercise && data && (
+        <TendonPlanSheet
+          exercise={planExercise}
+          plan={plans.plans.get(planExercise.id)}
+          startLoadKg={lastWorkoutKg(planSets)}
+          defaultStepKg={loadStepFor(planExercise.loadStepKg, libraryLoadStep(planExercise.id))}
+          history={planSets}
+          bands={data.bands}
+          onClose={() => setPlanFor(null)}
+          onSaved={() => {
+            setPlanFor(null);
+            plans.reload();
+            goals.reload();
+          }}
+        />
+      )}
       {toast && (
         <WorkoutToast
           key={toast.id}
