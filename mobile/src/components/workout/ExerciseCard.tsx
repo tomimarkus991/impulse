@@ -18,7 +18,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { SettingsStrip } from "./SettingsStrip";
-import { StopShortHint } from "./StopShortHint";
+import { NextBox } from "./NextBox";
 import {
   lastTimeText,
   settingRank,
@@ -48,6 +48,7 @@ import { toDraft } from "../../db/workoutSession";
 import { formatSet, splitLeadingReps, splitSideReps, splitSideTime } from "../../workout/formatSet";
 import { formatSeconds, formatTarget } from "../../workout/formatTarget";
 import { goalBar, goalText, nextSetGoal } from "../../workout/goalBar";
+import { nextSetTarget, warmupTarget, workRowOf } from "../../workout/nextTarget";
 import { parsePlannedDrafts } from "../../workout/plannedDrafts";
 import type { CardGroup } from "../../workout/groupRuns";
 import { skipLabel, type SkipLabel } from "../../workout/pain";
@@ -197,6 +198,8 @@ const CHECK_SLOT = 36;
 /** The set to ✓ next: its border, glow and ✓ */
 const NEXT_GREEN = "#4ADE80";
 const NEXT_FILL = "#2f3a31";
+/** The next box round the next set: a darker green than the row, so the row stands out in it */
+const NEXT_BOX_FILL = "#0f2a17";
 const NEXT_CHECK = "#22C55E";
 
 /**
@@ -240,6 +243,8 @@ const NextGlow = ({ children }: { children: React.ReactNode }) => {
   );
 };
 const WARMUP_COLOR = "#FF9F0A";
+/** The next warm-up box's fill: the warm-up colour, dark */
+const WARMUP_FILL = "#2a1d0a";
 /** The line under a logged set that fell short of its planned row */
 const MISSED_ORANGE = "#FF9F0A";
 /** A superset row's round label ("R1") in its lane */
@@ -1108,13 +1113,16 @@ const WarmupBoxView = ({
   bandNames,
   h,
   next = false,
+  then,
 }: {
   we: SessionExercise;
   box: WarmupBox;
   bandNames: Map<string, string>;
   h: CardHandlers;
-  /** The workout's next set is this exercise's: its first warm-up set glows, not the working set */
+  /** The workout's next set is this exercise's: its first warm-up set gets the next box */
   next?: boolean;
+  /** "Then: Set 1 · 8–10 reps · +10 kg", under the box while it holds the next set */
+  then?: string | null;
 }) => {
   // Done as an easier ladder step, the sets read in that step's units
   const as = box.step?.exercise ?? we.exercise;
@@ -1201,13 +1209,8 @@ const WarmupBoxView = ({
             <View
               className={
                 glow
-                  ? "flex-row items-center gap-3 min-h-[58px] px-2 rounded-xl"
+                  ? "flex-row items-center gap-3 min-h-[52px] px-2 rounded-xl bg-[#3a2a12]"
                   : "flex-row items-center gap-3 h-10"
-              }
-              style={
-                glow
-                  ? { borderWidth: 2, borderColor: NEXT_GREEN, backgroundColor: NEXT_FILL }
-                  : null
               }
             >
               {/* A tap changes the set (or deletes it) for today; done as a step it stays as is */}
@@ -1245,7 +1248,23 @@ const WarmupBoxView = ({
               )}
             </View>
           );
-          return glow ? <NextGlow key={i}>{row}</NextGlow> : <Fragment key={i}>{row}</Fragment>;
+          return glow ? (
+            <NextBox
+              key={i}
+              target={warmupTarget(
+                box.total - box.sets.length + 1,
+                box.total,
+                text(s),
+                as.kind as ExerciseKind
+              )}
+              color={WARMUP_COLOR}
+              fill={WARMUP_FILL}
+            >
+              {row}
+            </NextBox>
+          ) : (
+            <Fragment key={i}>{row}</Fragment>
+          );
         })
       ) : (
         <View className="flex-row flex-wrap gap-1.5">
@@ -1256,6 +1275,7 @@ const WarmupBoxView = ({
           ))}
         </View>
       )}
+      {next && then ? <P className="text-[13px] text-[#a1a1a6] pl-1">{then}</P> : null}
     </View>
   );
 };
@@ -1397,7 +1417,6 @@ const MemberHeader = ({
         </Pressable>
       )}
     </View>
-    {planChip && editable && <StopShortHint />}
     {drill && editable && <DrillSwapLine swap={drill} />}
     {going && <GoingLabel paused={going === "paused"} />}
     {/* Sets, target and rest only: each set row shows its own kg and bands. A goal range leads in blue */}
@@ -1899,16 +1918,56 @@ export const ExerciseCard = ({
   const warmup = (we: SessionExercise) => {
     const box = boxOf(we);
     return box ? (
-      <WarmupBoxView we={we} box={box} bandNames={bandNames} h={handlers} next={warmupNext(we)} />
+      <WarmupBoxView
+        we={we}
+        box={box}
+        bandNames={bandNames}
+        h={handlers}
+        next={warmupNext(we)}
+        then={thenLineFor(we)}
+      />
     ) : null;
   };
+  /** The next box's target for a work row: what to do, why, and what that set did before */
+  const nextTargetFor = (we: SessionExercise, rowIndex: number) => {
+    if (activity || we.timed) return null;
+    const work = workRowOf(we.sets, ghostsOf(we), rowIndex);
+    if (!work) return null;
+    const logged = we.sets.filter(s => !s.warmup);
+    const prev = work.setNo > 1 ? logged[work.setNo - 2] : undefined;
+    return nextSetTarget({
+      kind: we.exercise.kind as ExerciseKind,
+      targetMin: we.targetMin,
+      targetMax: we.targetMax,
+      ghost: work.ghost,
+      addedKg: we.exercise.loadStyle === "bodyweight",
+      plan: !!planIds?.has(we.exerciseId),
+      setNo: work.setNo,
+      setCount: work.setCount,
+      last: (lastByExercise.get(we.id) ?? [])[work.setNo - 1] ?? null,
+      prevToday: prev ? toDraft(prev) : null,
+    });
+  };
+  /** Under the warm-up box: the first work set after it ("Then: Set 1 · 8–10 reps · +10 kg") */
+  const thenLineFor = (we: SessionExercise) => {
+    const first = rowsCache.get(we.id)?.find(r => r.label !== "W" && !r.confirmed);
+    const t = first ? nextTargetFor(we, first.index) : null;
+    if (!t) return null;
+    // "Next · Set 1 of 3 · +10 kg" → "Then: Set 1 · 8–10 reps · +10 kg"
+    const [, setPart, kgPart] = t.head.split(" · ");
+    return ["Then: " + setPart.replace(/ of \d+$/, ""), t.aim, kgPart].filter(Boolean).join(" · ");
+  };
+  /** The workout's next set, when it is this row (not the warm-up box's) */
+  const isNextRow = (we: SessionExercise, row: CardRow) =>
+    editable && nextSet?.memberId === we.id && nextSet.row === row.index && !warmupNext(we);
   /**
    * Above the workout's next set: its goal with the kg, then what that set reached last time, so
    * the goal stays in sight however many sets are done (goalBar/nextSetGoal)
    */
   const goalLineFor = (we: SessionExercise, row: CardRow) => {
     const isNext = editable && nextSet?.memberId === we.id && nextSet.row === row.index;
-    if (!isNext || row.label === "W" || activity || we.timed) return null;
+    // While the warm-up box holds the next set, its Then line says what set 1 is
+    if (!isNext || warmupNext(we) || row.label === "W" || activity || we.timed) return null;
     const line = nextSetGoal({
       kind: we.exercise.kind as ExerciseKind,
       targetMin: we.targetMin,
@@ -1936,9 +1995,10 @@ export const ExerciseCard = ({
     // Rows already there when the card opens or closes don't animate; added and removed ones do
     <LayoutAnimationConfig skipEntering skipExiting>
       <View className="gap-1.5">
-        {rowsCache.get(we.id)!.map(row => (
-          <Fragment key={row.index}>
-            {goalLineFor(we, row)}
+        {rowsCache.get(we.id)!.map(row => {
+          const next =
+            isNextRow(we, row) && row.label !== "W" ? nextTargetFor(we, row.index) : null;
+          const motion = (
             <RowMotion fresh={isFresh(we, row)} leaving={isLeaving(we, row)}>
               <SetRow
                 we={we}
@@ -1966,8 +2026,19 @@ export const ExerciseCard = ({
                 h={handlers}
               />
             </RowMotion>
-          </Fragment>
-        ))}
+          );
+          // The next set sits in its box: the target to follow above its row and ✓
+          return next ? (
+            <NextBox key={row.index} target={next} color={NEXT_GREEN} fill={NEXT_BOX_FILL}>
+              {motion}
+            </NextBox>
+          ) : (
+            <Fragment key={row.index}>
+              {goalLineFor(we, row)}
+              {motion}
+            </Fragment>
+          );
+        })}
       </View>
     </LayoutAnimationConfig>
   );

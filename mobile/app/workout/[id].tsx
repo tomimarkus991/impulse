@@ -233,6 +233,7 @@ import {
 } from "../../src/db/workoutSession";
 import { useEvent } from "../../src/hooks/EventContext";
 import { formatSet } from "../../src/workout/formatSet";
+import { nextLine, nextSetTarget, warmupTarget, workRowOf } from "../../src/workout/nextTarget";
 import { fillRows, setsLabel } from "../../src/workout/fillSets";
 import { draftWithLoad, pickLastEntry } from "../../src/workout/ghostValues";
 import { stepSuggestion, type BumpKind } from "../../src/workout/progression";
@@ -1667,6 +1668,40 @@ const Loaded = ({
     c.map(e => ({ id: e.id, status: e.status, sets: e.sets, rows: rowCount(e) }))
   );
   const nextSet = isActive ? nextSetAt(upCards, lastLoggedCard(upCards)) : null;
+  // The rest bar's "Next: …" line: the next warm-up, or the next work set's target (nextTarget)
+  const upNextText = (() => {
+    const we = nextSet && detail.exercises.find(e => e.id === nextSet.memberId);
+    if (!we) return null;
+    const box = warmupByWe.get(we.id);
+    const kind = we.exercise.kind as ExerciseKind;
+    if (box?.sets.length)
+      return nextLine(
+        we.exercise.name,
+        warmupTarget(
+          box.total - box.sets.length + 1,
+          box.total,
+          formatSet(box.sets[0].segments, kind, we.exercise.loadStyle as LoadStyle, bandNames),
+          kind
+        )
+      );
+    const work = workRowOf(we.sets, ghostsByExercise.get(we.id) ?? [], nextSet.row);
+    const t =
+      work && !we.timed
+        ? nextSetTarget({
+            kind,
+            targetMin: we.targetMin,
+            targetMax: we.targetMax,
+            ghost: work.ghost,
+            addedKg: we.exercise.loadStyle === "bodyweight",
+            plan: planIds.has(we.exerciseId),
+            setNo: work.setNo,
+            setCount: work.setCount,
+            last: null,
+            prevToday: null,
+          })
+        : null;
+    return t ? nextLine(we.exercise.name, t) : null;
+  })();
   // An offer shows once a work set with kg is logged, or as its exercise comes up next
   const shownPlanBanners = new Map(
     [...planBannerByWe].filter(([weId, banner]) => {
@@ -2845,6 +2880,7 @@ const Loaded = ({
               onMenu={() => setMenuOpen(true)}
               onRest={startRestByHand}
               note={fixLines.find(l => l.hero)?.hero ?? null}
+              upNext={upNextText}
             />
           </View>
           {/* Room for the paused warm-up bar, which sits here until the header scrolls away */}
@@ -3243,6 +3279,7 @@ const Loaded = ({
         done={progress.done}
         planned={progress.planned}
         onRest={startRestByHand}
+        upNext={upNextText}
       />
 
       {allDone && <FinishDock bottom={insets.bottom} onFinish={() => setConfirmingEnd(true)} />}

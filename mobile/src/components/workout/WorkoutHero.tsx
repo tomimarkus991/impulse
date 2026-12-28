@@ -196,11 +196,14 @@ const RestStrip = ({
   compact,
   color,
   workoutClock,
+  upNext,
 }: {
   compact?: boolean;
   color: string;
   /** The slim bar's workout time, small under the countdown, so it stays in view while resting */
   workoutClock?: string;
+  /** What comes next ("Next: Pull-up · Set 2 of 3 · 8–10 reps · +10 kg"), read live */
+  upNext?: string | null;
 }) => {
   const { timer, secondsLeft } = useRestTimer();
   if (!timer) return null;
@@ -282,9 +285,9 @@ const RestStrip = ({
         <P className="text-[13px] uppercase tracking-wider text-white" fontFamily="Rubik-Bold">
           Rest
         </P>
-        {timer.body ? (
-          <P className="flex-1 text-[15px] text-right text-white/80" numberOfLines={1}>
-            {timer.body}
+        {(upNext ?? timer.body) ? (
+          <P className="flex-1 text-[15px] text-right text-white/80" numberOfLines={2}>
+            {upNext ?? timer.body}
           </P>
         ) : null}
       </View>
@@ -327,6 +330,8 @@ type HeroProps = {
   onRest?: () => void;
   /** A running guardrail fix after the clock: "easing in 60%" */
   note?: string | null;
+  /** What comes next, on the rest panel while resting (nextLine) */
+  upNext?: string | null;
 };
 
 /** The rest countdown on the routine's colour, for a sheet over the workout; nothing when not resting */
@@ -357,6 +362,7 @@ export const WorkoutHero = ({
   onMenu,
   onRest,
   note,
+  upNext,
 }: HeroProps) => {
   const insets = useSafeAreaInsets();
   const clock = useClockText(workout);
@@ -479,7 +485,7 @@ export const WorkoutHero = ({
           {progress.done} / {progress.planned} sets
         </P>
       </View>
-      {active && <RestStrip color={color} />}
+      {active && <RestStrip color={color} upNext={upNext} />}
     </Animated.View>
   );
 };
@@ -487,6 +493,8 @@ export const WorkoutHero = ({
 export const SLIM_BAR_HEIGHT = 56;
 /** What the slim bar grows by while resting, for the workout time under the countdown */
 const REST_EXTRA = 12;
+/** And by this for the "Next: …" line under it */
+const NEXT_EXTRA = 18;
 
 // Past this many planned sets the ticks get too thin to read; a fill bar with "5/24" replaces them
 const MAX_TICKS = 20;
@@ -519,6 +527,7 @@ export const SlimBar = ({
   done,
   planned,
   onRest,
+  upNext,
 }: {
   visible: boolean;
   title: string;
@@ -530,6 +539,8 @@ export const SlimBar = ({
   planned: number;
   /** Starts a rest by hand; a Rest button shows while it is set and no rest runs */
   onRest?: () => void;
+  /** What comes next: a line under the countdown while resting (nextLine) */
+  upNext?: string | null;
 }) => {
   const insets = useSafeAreaInsets();
   const clock = useClockText(workout);
@@ -550,7 +561,9 @@ export const SlimBar = ({
       {/* Resting, the countdown has the workout time under it: the bar grows so it clears the bar below */}
       <View
         className="justify-center gap-1.5 px-4"
-        style={{ height: SLIM_BAR_HEIGHT + (resting ? REST_EXTRA : 0) }}
+        style={{
+          height: SLIM_BAR_HEIGHT + (resting ? REST_EXTRA + (upNext ? NEXT_EXTRA : 0) : 0),
+        }}
       >
         <View className={`flex-row items-center gap-3 ${resting ? "h-[46px]" : "h-[34px]"}`}>
           {resting ? (
@@ -597,6 +610,15 @@ export const SlimBar = ({
             </P>
           )}
         </View>
+        {resting && upNext ? (
+          <P
+            className="text-[13px] leading-[16px] text-white"
+            fontFamily="Rubik-SemiBold"
+            numberOfLines={1}
+          >
+            {upNext}
+          </P>
+        ) : null}
         {/* While resting the line is the rest countdown (green), otherwise set progress (white) */}
         {resting ? (
           <ProgressBar

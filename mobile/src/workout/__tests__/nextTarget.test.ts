@@ -1,0 +1,98 @@
+import { describe, expect, it } from "@jest/globals";
+import { nextLine, nextSetTarget, PLAN_RULE, warmupTarget, workRowOf } from "../nextTarget";
+import type { SetDraft } from "../types";
+
+const set = (reps: number, kg: number | null = null): SetDraft =>
+  ({
+    warmup: false,
+    segments: [{ kind: "full", side: "both", reps, loadKg: kg, seconds: null }],
+  }) as unknown as SetDraft;
+
+const base = {
+  kind: "reps" as const,
+  targetMin: 8,
+  targetMax: 12,
+  addedKg: true,
+  plan: false,
+  setNo: 2,
+  setCount: 3,
+  last: null,
+  prevToday: null,
+};
+
+describe("nextSetTarget", () => {
+  it("aims a plan at the goal's bottom to two above, stopping short", () => {
+    expect(
+      nextSetTarget({ ...base, plan: true, ghost: set(9, 10), last: set(9), prevToday: set(10) })
+    ).toEqual({
+      head: "Next · Set 2 of 3 · +10 kg",
+      aim: "8–10 reps",
+      rule: PLAN_RULE,
+      history: "Last time set 2: 9 · Set 1 today: 10",
+    });
+  });
+
+  it("keeps a plan's aim under the goal's top", () => {
+    expect(nextSetTarget({ ...base, plan: true, targetMax: 9, ghost: set(9) })?.aim).toBe(
+      "8–9 reps"
+    );
+  });
+
+  it("matches or beats the planned reps without a plan, capped at the goal's top", () => {
+    expect(nextSetTarget({ ...base, ghost: set(10, 12) })).toMatchObject({
+      head: "Next · Set 2 of 3 · +12 kg",
+      aim: "10+ reps",
+      rule: null,
+      history: null,
+    });
+    expect(nextSetTarget({ ...base, ghost: set(12) })?.aim).toBe("12 reps");
+  });
+
+  it("falls back to the goal without a planned value, and to nothing without either", () => {
+    expect(nextSetTarget({ ...base, ghost: null })?.aim).toBe("8–12 reps");
+    expect(nextSetTarget({ ...base, targetMin: null, targetMax: null, ghost: null })).toBeNull();
+  });
+
+  it("names a weighted exercise's kg without a plus, and skips other kinds", () => {
+    expect(nextSetTarget({ ...base, addedKg: false, ghost: set(10, 40) })?.head).toBe(
+      "Next · Set 2 of 3 · 40 kg"
+    );
+    expect(nextSetTarget({ ...base, kind: "distance", ghost: set(10) })).toBeNull();
+  });
+});
+
+describe("warmupTarget", () => {
+  it("is the warm-up's place, its set and the easy rule", () => {
+    expect(warmupTarget(2, 3, "3 reps · +5 kg")).toEqual({
+      head: "Next · Warm-up 2 of 3",
+      aim: "3 reps · +5 kg",
+      rule: "Easy: far from failure, just get the feel",
+      history: null,
+    });
+  });
+
+  it("names a bare count as reps", () => {
+    expect(warmupTarget(1, 1, "4").aim).toBe("4 reps");
+    expect(warmupTarget(1, 2, "3 · +5 kg").aim).toBe("3 reps · +5 kg");
+    expect(warmupTarget(1, 1, "30 s", "time").aim).toBe("30 s");
+  });
+});
+
+describe("workRowOf", () => {
+  it("numbers work rows after the warm-ups and repeats the last planned set past the plan", () => {
+    const ghosts = [set(10), set(9)];
+    const sets = [{ warmup: true }, { warmup: false }];
+    expect(workRowOf(sets, ghosts, 0)).toBeNull();
+    expect(workRowOf(sets, ghosts, 2)).toEqual({ setNo: 2, setCount: 2, ghost: set(9) });
+  });
+});
+
+describe("nextLine", () => {
+  it("puts the name, the place, the aim and the kg on one line", () => {
+    const t = nextSetTarget({ ...base, plan: true, ghost: set(9, 10) })!;
+    expect(nextLine("Pull-up", t)).toBe("Next: Pull-up · Set 2 of 3 · 8–10 reps · +10 kg");
+    expect(nextLine("Pull-up", warmupTarget(2, 3, "3 reps · +5 kg"))).toBe(
+      "Next: Pull-up · Warm-up 2 of 3 · 3 reps · +5 kg"
+    );
+  });
+});
