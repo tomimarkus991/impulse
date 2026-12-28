@@ -1,0 +1,10 @@
+{
+  "planPath": "docs/superpowers/plans/2026-12-28-missed-day-note.md",
+  "tasks": [
+    {"id": 1, "subject": "Task 1: Which session gets the note", "status": "pending"},
+    {"id": 2, "subject": "Task 2: Remember dismissed notes", "status": "pending", "blockedBy": [1]},
+    {"id": 3, "subject": "Task 3: The note in the week view", "status": "pending", "blockedBy": [1, 2]},
+    {"id": 4, "subject": "Task 4: Full check, emulator and roadmap", "status": "pending", "blockedBy": [3]}
+  ],
+  "lastUpdated": "2026-12-28T00:00:00Z"
+}
