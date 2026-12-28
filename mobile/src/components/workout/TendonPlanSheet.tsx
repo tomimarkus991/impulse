@@ -268,7 +268,7 @@ export const TendonPlanSheet = ({
         <View className="gap-3">
           <View className="gap-0.5">
             <P className="text-xl" fontFamily="Rubik-SemiBold">
-              Tendon plan
+              Plan
             </P>
             <P className="text-[15px] text-[#a1a1a6]">{exercise.name}</P>
           </View>
@@ -294,7 +294,7 @@ export const TendonPlanSheet = ({
       <View className="gap-3">
         <View className="gap-0.5">
           <P className="text-xl" fontFamily="Rubik-SemiBold">
-            Tendon plan
+            Plan
           </P>
           <P className="text-[15px] text-[#a1a1a6]">{exercise.name}</P>
         </View>

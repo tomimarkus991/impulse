@@ -72,12 +72,12 @@ export const TendonPlanBlock = ({
     <View className="bg-[#2c2c2b] rounded-xl px-3 py-2.5 gap-2">
       <View className="flex-row items-center justify-between min-h-[36px]">
         <P className="text-[15px]" fontFamily="Rubik-SemiBold">
-          Tendon plan
+          Plan
         </P>
         {plan ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Edit tendon plan"
+            accessibilityLabel="Edit plan"
             hitSlop={8}
             onPress={() => setEditing(true)}
             className="active:opacity-60"
@@ -92,7 +92,7 @@ export const TendonPlanBlock = ({
               variant="neutral"
               size="pillSm"
               title="Set up"
-              accessibilityLabel="Set up a tendon plan"
+              accessibilityLabel="Set up a plan"
               onPress={() => setEditing(true)}
             />
           )

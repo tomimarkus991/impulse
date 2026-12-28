@@ -150,7 +150,7 @@ export type CardHandlers = {
   onStepNotYet: (we: SessionExercise) => void;
   /** "Set up plan" or "Use 9 kg" on the tendon plan banner */
   onPlanUse?: (we: SessionExercise) => void;
-  /** The "Tendon plan" chip: opens the plan's sheet to change or stop it */
+  /** The "Plan" chip: opens the plan's sheet to change or stop it */
   onPlanChip?: (we: SessionExercise) => void;
   /** "Not now" or "Not yet" on the tendon plan banner */
   onPlanLater?: (we: SessionExercise) => void;
@@ -1292,7 +1292,7 @@ const MemberHeader = ({
   step?: StepStripData;
   /** The tendon plan banner, where the step strip sits (a plan's exercise never gets a step) */
   plan?: PlanBanner;
-  /** A tendon plan is active on the exercise: the "Tendon plan" chip by the name */
+  /** A tendon plan is active on the exercise: the "Plan" chip by the name */
   planChip?: boolean;
   /** A guardrail fix's line ("60% · 2 sets, +12 kg"), while it applies and wasn't undone */
   guard?: string;
@@ -1339,7 +1339,7 @@ const MemberHeader = ({
       {planChip && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Edit the tendon plan of ${we.exercise.name}`}
+          accessibilityLabel={`Edit the plan of ${we.exercise.name}`}
           disabled={!(editable && h.onPlanChip)}
           onPress={() => h.onPlanChip?.(we)}
           hitSlop={8}
@@ -1347,7 +1347,7 @@ const MemberHeader = ({
           style={{ backgroundColor: "rgba(100,210,255,0.15)" }}
         >
           <P className="text-[12px]" fontFamily="Rubik-SemiBold" style={{ color: "#64d2ff" }}>
-            Tendon plan
+            Plan
           </P>
           {editable && h.onPlanChip && <Icon name="chevron-right" size={12} color="#64d2ff" />}
         </Pressable>
@@ -1694,7 +1694,7 @@ export const ExerciseCard = ({
   stepByExercise?: Map<string, StepStripData>;
   /** The tendon plan banner per workout_exercise id: an offer, a due or held step, a reached target */
   planBannerByExercise?: Map<string, PlanBanner>;
-  /** Exercise ids with an active tendon plan: their headers get the "Tendon plan" chip */
+  /** Exercise ids with an active tendon plan: their headers get the "Plan" chip */
   planIds?: ReadonlySet<string>;
   /** Per workout_exercise id and planned row, the bump's kind on a row it stepped up, else null */
   bumpedByExercise: Map<string, (BumpKind | null)[]>;

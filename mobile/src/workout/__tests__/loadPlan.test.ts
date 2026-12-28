@@ -183,23 +183,23 @@ describe("planNextTime", () => {
     expect(next(plan(), [session("2026-12-10"), session("2026-12-15")])).toEqual({
       tone: "waiting",
       change: "stays at 8 kg",
-      reason: "Tendon plan · this workout was clean · step to 9 kg: week 2 of 4, 2 of 6 clean sessions",
+      reason: "Plan · this workout was clean · step to 9 kg: week 2 of 4, 2 of 6 clean sessions",
     });
   });
   it("says when this workout didn't count", () => {
     const bad = session("2026-12-15", { sets: [{ loadKg: 8, reached: 10, tags: ["failed"] }] });
     expect(next(plan(), [bad]).reason).toBe(
-      "Tendon plan · this workout didn't count · step to 9 kg: week 2 of 4, 0 of 6 clean sessions"
+      "Plan · this workout didn't count · step to 9 kg: week 2 of 4, 0 of 6 clean sessions"
     );
   });
   it("leaves the workout out on the day the load changed", () => {
     expect(next(plan({ loadSince: today }), [session(today)]).reason).toBe(
-      "Tendon plan · step to 9 kg: week 0 of 4, 1 of 6 clean sessions"
+      "Plan · step to 9 kg: week 0 of 4, 1 of 6 clean sessions"
     );
   });
   it("names a past workout on a page reopened later", () => {
     expect(next(plan(), [session("2026-12-14")], [], "w-2026-12-14").reason).toBe(
-      "Tendon plan · this workout was clean · step to 9 kg: week 2 of 4, 1 of 6 clean sessions"
+      "Plan · this workout was clean · step to 9 kg: week 2 of 4, 1 of 6 clean sessions"
     );
   });
   it("is ready once due", () => {
@@ -207,21 +207,21 @@ describe("planNextTime", () => {
     expect(next(plan({ loadSince: "2026-11-01" }), sessions)).toEqual({
       tone: "due",
       change: "ready for 9 kg",
-      reason: "Tendon plan · 8 kg clean for 4 weeks. Step up on its card next workout",
+      reason: "Plan · 8 kg clean for 4 weeks. Step up on its card next workout",
     });
   });
   it("holds on recent pain", () => {
     expect(next(plan(), [session(today)], [pain("2026-12-07")])).toEqual({
       tone: "held",
       change: "stays at 8 kg",
-      reason: "Tendon plan · Left elbow pain logged on Dec 7. Counting starts again once it's clean",
+      reason: "Plan · Left elbow pain logged on Dec 7. Counting starts again once it's clean",
     });
   });
   it("says a reached target brings normal progression back", () => {
     expect(next(plan({ loadKg: 10 }), [])).toEqual({
       tone: "done",
       change: "target reached",
-      reason: "Tendon plan done at 10 kg · normal progression from next time",
+      reason: "Plan done at 10 kg · normal progression from next time",
     });
   });
 });

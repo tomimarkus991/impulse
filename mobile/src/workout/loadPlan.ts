@@ -449,20 +449,20 @@ export const planNextTime = (
     return {
       tone: "done",
       change: "target reached",
-      reason: `Tendon plan done at ${load} · normal progression from next time`,
+      reason: `Plan done at ${load} · normal progression from next time`,
     };
   const next = `${kgText(stepUp(plan, today).loadKg)} kg`;
   if (status.kind === "due")
     return {
       tone: "due",
       change: `ready for ${next}`,
-      reason: `Tendon plan · ${load} clean for ${plan.weeksPerStep} weeks. Step up on its card next workout`,
+      reason: `Plan · ${load} clean for ${plan.weeksPerStep} weeks. Step up on its card next workout`,
     };
   if (status.kind === "held")
     return {
       tone: "held",
       change: `stays at ${load}`,
-      reason: `Tendon plan · ${status.reason}. Counting starts again once it's clean`,
+      reason: `Plan · ${status.reason}. Counting starts again once it's clean`,
     };
   const session = sessions.find(x => x.workoutId === workoutId);
   const counts = session && session.date >= status.countFrom && session.date !== plan.loadSince;
@@ -475,7 +475,7 @@ export const planNextTime = (
     tone: "waiting",
     change: `stays at ${load}`,
     reason:
-      `Tendon plan${workoutText} · step to ${next}: week ${status.weeksDone} of ${plan.weeksPerStep}, ` +
+      `Plan${workoutText} · step to ${next}: week ${status.weeksDone} of ${plan.weeksPerStep}, ` +
       `${Math.min(status.cleanSessions, CLEAN_SESSIONS)} of ${CLEAN_SESSIONS} clean sessions`,
   };
 };

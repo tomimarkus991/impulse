@@ -119,7 +119,7 @@ describe("nextBump", () => {
 
 describe("tendon plan lines", () => {
   it("shows the plan's line, ahead of a bump", () => {
-    const plan = { tone: "waiting" as const, change: "stays at 6 kg", reason: "Tendon plan · …" };
+    const plan = { tone: "waiting" as const, change: "stays at 6 kg", reason: "Plan · …" };
     expect(
       nextTimeLines({
         exercises: [ex({ plan, bump: { text: "+1 kg", reason: "Every set hit 12" } })],
