@@ -19,7 +19,11 @@ import { useEvent } from "../../../hooks/EventContext";
 import { useModal } from "../../../hooks/ModalContext";
 import { useSelect } from "../../../hooks/SelectContext";
 import { onDataChanged } from "../../../data/onDataChanged";
-import { MAX_PINNED, pinnedPresets, visiblePresets } from "../../../utils/presets";
+import { isRestPreset, MAX_PINNED, pinnedPresets, visiblePresets } from "../../../utils/presets";
+import { hasTemplate, logPastWorkout } from "../../../db/workoutSession";
+import { loadUsualTimes } from "../../../db/sectionTimes";
+import { defaultLogTimes, isPastDay, logEnd } from "../../../workout/pastLog";
+import type { LogTimes } from "../PastLogFields";
 import { Sheet } from "../../ui/Sheet";
 import { AddedToast } from "./AddedToast";
 import { AddView } from "./AddView";
@@ -39,7 +43,7 @@ const DAY_KEY = "dd-MM-yyyy";
 export const AddSheet = () => {
   const { isCreateEventModalVisible: visible, setIsCreateEventModalVisible } = useModal();
   const endPick = useEndPick();
-  const { presets, setPresets, setEvents, reloadEvents } = useEvent();
+  const { presets, setPresets, setEvents, reloadEvents, reloadWorkoutStatus } = useEvent();
   const { selectedDate, setSelectedDate } = useSelect();
 
   const [view, setView] = useState<SheetView>("add");
@@ -56,6 +60,9 @@ export const AddSheet = () => {
   const [sorting, setSorting] = useState(false);
   // The body log tab to open on, or null while it is closed
   const [logging, setLogging] = useState<BodyLogKind | null>(null);
+  // A routine picked on a day gone by: when it was done, to log it straight away
+  // Tagged with the routine and day they were loaded for, so a stale pick never shows
+  const [loggedTimes, setLoggedTimes] = useState<{ key: string; times: LogTimes } | null>(null);
 
   const date = selectedDate ?? new Date();
 
@@ -108,16 +115,39 @@ export const AddSheet = () => {
 
   const days = target && !target.presetId ? spanDays : 1;
 
-  const addEvent = async () => {
-    if (!target) return;
+  // A past day asks when the routine was done, with the routine's usual length
+  const dateIso = date.toISOString();
+  const logKey =
+    visible &&
+    selectedPreset &&
+    !isRestPreset(selectedPreset) &&
+    isPastDay({ start: dateIso }, new Date())
+      ? `${selectedPreset.id}|${dateIso}`
+      : null;
+  useEffect(() => {
+    if (!logKey || !selectedPresetId) return;
+    let live = true;
+    hasTemplate(selectedPresetId).then(async has => {
+      if (!has || !live) return;
+      const usual = await loadUsualTimes(selectedPresetId);
+      if (live)
+        setLoggedTimes({ key: logKey, times: defaultLogTimes({ start: dateIso }, usual.totalMs) });
+    });
+    return () => {
+      live = false;
+    };
+  }, [logKey]);
+  const logTimes = logKey && loggedTimes?.key === logKey ? loggedTimes.times : null;
+  const setLogTimes = (times: LogTimes) => logKey && setLoggedTimes({ key: logKey, times });
 
+  const insertEvent = async (t: NonNullable<typeof target>) => {
     const [event] = await db
       .insert(eventsTable)
       .values({
-        ...target,
+        ...t,
         start: date.toISOString(),
         end: spanEnd(date, days).toISOString(),
-        ...dayOffFlags(target.presetId ? null : dayOff),
+        ...dayOffFlags(t.presetId ? null : dayOff),
       })
       .returning();
 
@@ -128,7 +158,33 @@ export const AddSheet = () => {
       return next;
     });
     onDataChanged();
+    return event;
+  };
 
+  const logBusy = useRef(false);
+  const logWorkout = async () => {
+    if (!target?.presetId || !logTimes || logBusy.current) return; // double tap
+    logBusy.current = true;
+    try {
+      const event = await insertEvent(target);
+      const id = logPastWorkout({
+        eventId: event.id,
+        presetId: target.presetId,
+        startedAt: logTimes.start,
+        finishedAt: logEnd(logTimes.start, logTimes.minutes),
+      });
+      close();
+      reloadWorkoutStatus();
+      router.push({ pathname: "/workout/[id]", params: { id, log: "1" } });
+    } finally {
+      logBusy.current = false;
+    }
+  };
+
+  const addEvent = async () => {
+    if (!target) return;
+
+    const event = await insertEvent(target);
     close();
     setAddedEvent(event);
   };
@@ -260,6 +316,11 @@ export const AddSheet = () => {
             }
             addColor={target?.color ? target.color : null}
             onAdd={addEvent}
+            pastLog={
+              logTimes && target
+                ? { times: logTimes, onChange: setLogTimes, onLog: logWorkout, title: target.title }
+                : null
+            }
             onOpenAll={() => openAll("add")}
             onOpenEdit={() => openAll("add")}
             onLogBody={setLogging}

@@ -12,6 +12,7 @@ import { Lip } from "../../ui/Lip";
 import { RealButton } from "../../ui/RealButton";
 import { EndsRow } from "../EndsRow";
 import { DayOffToggles } from "../DayOffToggles";
+import { PastLogFields, type LogTimes } from "../PastLogFields";
 import type { DayOff } from "../../../workout/trip";
 import { ColorSwatches, inputTextStyle } from "./ColorSwatches";
 import { PresetTile } from "./PresetTile";
@@ -35,6 +36,13 @@ interface Props {
   addLabel: string | null;
   addColor: string | null;
   onAdd: () => void;
+  /** A routine picked on a day gone by: when it was done, and logging it right away */
+  pastLog: {
+    times: LogTimes;
+    onChange: (times: LogTimes) => void;
+    onLog: () => void;
+    title: string;
+  } | null;
   onOpenAll: () => void;
   onOpenEdit: () => void;
   /** Opens the body log for pain, feels off, massage or unwell */
@@ -113,6 +121,7 @@ export const AddView = ({
   addLabel,
   addColor,
   onAdd,
+  pastLog,
   onOpenAll,
   onOpenEdit,
   onLogBody,
@@ -250,13 +259,32 @@ export const AddView = ({
         )}
       </View>
 
-      {/* "Add Push to Thu 24", in the picked training's colour */}
-      <RealButton
-        title={addLabel ?? "Pick a training"}
-        color={addLabel && addColor ? addColor : undefined}
-        disabled={!addLabel}
-        onPress={onAdd}
-      />
+      {pastLog ? (
+        // A day gone by: log what was done instead of planning it
+        <View className="gap-2.5">
+          <View className="gap-0.5">
+            <P className="text-[17px]" fontFamily="Rubik-SemiBold">
+              {format(date, "EEE d MMM")} has passed
+            </P>
+            <P className="text-[15px] text-[#a1a1a6]">When did you do {pastLog.title}?</P>
+          </View>
+          <PastLogFields times={pastLog.times} onChange={pastLog.onChange} />
+          <RealButton
+            title={`Log ${pastLog.title}`}
+            color={addColor ?? undefined}
+            onPress={pastLog.onLog}
+          />
+          <RealButton variant="neutral" title="Only add to calendar" onPress={onAdd} />
+        </View>
+      ) : (
+        // "Add Push to Thu 24", in the picked training's colour
+        <RealButton
+          title={addLabel ?? "Pick a training"}
+          color={addLabel && addColor ? addColor : undefined}
+          disabled={!addLabel}
+          onPress={onAdd}
+        />
+      )}
 
       <View className="flex-row items-center gap-3">
         <View className="flex-1 h-px bg-[#333332]" />
