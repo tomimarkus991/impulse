@@ -1,0 +1,220 @@
+/**
+ * Goal progress (roadmap 29, spec 2026-12-28-goal-progress-design): the Goals card's rows and the
+ * calendar's goal pills, from number goals and Plans. Pure, so every rule is tested here.
+ */
+import { addDays, addWeeks, differenceInCalendarDays, format, startOfDay } from "date-fns";
+import { bestFor, countsForGoal, goalMet, goalTarget, goalValue } from "../achievements/goals";
+import type { GoalSpec } from "../achievements/types";
+import { weekStartOf } from "../utils/week";
+import { fromYmd } from "./guardrails/history";
+import { kgText, type PlanEventRow } from "./loadPlan";
+import type { BandInfo, ProgressSet } from "./progress/types";
+
+/** "Now" is the best of these last days, today included */
+export const NOW_DAYS = 28;
+/** A reached goal stays on the card this many days */
+export const REACHED_DAYS = 7;
+
+export type GoalInput =
+  | { kind: "goal"; id: string; exerciseId: string; spec: GoalSpec; createdAt: string }
+  | {
+      kind: "plan";
+      id: string;
+      exerciseId: string;
+      loadKg: number;
+      targetKg: number;
+      archivedAt: string | null;
+      /** This plan's events (load_plan_event with its planId) */
+      events: PlanEventRow[];
+    };
+
+/** What the card and the pills need of an exercise */
+export type GoalExercise = { name: string; external: boolean };
+
+export type GoalRow = {
+  /** "goal-<id>" (the badge id, so the achievement page opens by it) or "plan-<id>" */
+  key: string;
+  kind: "goal" | "plan";
+  goalId: string;
+  exerciseId: string;
+  name: string;
+  target: string;
+  /** Null: no set in the last NOW_DAYS days */
+  now: string | null;
+  /** The 4 Monday weeks ending with this one, oldest first: a set of the exercise that week */
+  weeks: boolean[];
+  /** Shown only when above now; the date as "5 Oct 2026" */
+  best: { text: string; value: number; date: string } | null;
+  nowValue: number | null;
+  targetValue: number;
+  /** nowValue / targetValue, 0–1 */
+  fraction: number;
+  /** "27 Dec 2026", or null when not reached */
+  reachedAt: string | null;
+  /** The same day as a Date, for the 7 day window */
+  reachedOn: Date | null;
+  /** For the pills: "+10 → +20 kg", "8 → 12", "20 → 30 s"; "→ 12" with no now */
+  range: string;
+};
+
+const dateText = (d: Date) => format(d, "d MMM yyyy");
+const kgAmount = (kg: number, external: boolean) => `${external ? "" : "+"}${kgText(kg)} kg`;
+
+/** A value of the goal's metric in its words: "+15 kg × 5", "60 kg", "8 reps", "20 s, no band" */
+export const amountText = (g: GoalSpec, v: number) => {
+  switch (g.metric) {
+    case "load": {
+      const reps = g.minReps ?? 1;
+      return `${kgAmount(v, g.external)}${reps > 1 ? ` × ${reps}` : ""}`;
+    }
+    case "reps":
+      return `${v} reps`;
+    case "hold":
+      return `${v} s`;
+    case "no_band":
+      return g.time ? `${v} s, no band` : `${v} reps, no band`;
+  }
+};
+
+/** The pill's short "now → target" */
+const rangeText = (unit: "kg" | "reps" | "s", now: number | null, target: number, external: boolean) => {
+  const num = (v: number) => (unit === "kg" ? `${external ? "" : "+"}${kgText(v)}` : `${v}`);
+  const tail = unit === "kg" ? " kg" : unit === "s" ? " s" : "";
+  return `${now == null ? "" : `${num(now)} `}→ ${num(target)}${tail}`;
+};
+
+const unitOf = (g: GoalSpec): "kg" | "reps" | "s" =>
+  g.metric === "load" ? "kg" : g.metric === "hold" || (g.metric === "no_band" && g.time) ? "s" : "reps";
+
+/** The first day of NOW_DAYS ending `day` */
+const windowStart = (day: Date) => addDays(startOfDay(day), -(NOW_DAYS - 1));
+
+const weeksTrained = (sets: ProgressSet[], now: Date) => {
+  const thisWeek = weekStartOf(now);
+  return [3, 2, 1, 0].map(back => {
+    const from = addWeeks(thisWeek, -back).getTime();
+    const to = addWeeks(thisWeek, -back + 1).getTime();
+    return sets.some(s => {
+      const t = Date.parse(s.startedAt);
+      return t >= from && t < to;
+    });
+  });
+};
+
+/** The highest `value(set)` and the day of the first set that gave it */
+const bestWithDate = (sets: ProgressSet[], value: (s: ProgressSet) => number | null) => {
+  let best: { value: number; at: string } | null = null;
+  for (const s of sets) {
+    const v = value(s);
+    if (v != null && (best == null || v > best.value)) best = { value: v, at: s.startedAt };
+  }
+  return best;
+};
+
+const heaviestKg = (s: ProgressSet) => {
+  const kgs = s.segments.filter(g => g.kind === "full").map(g => g.loadKg ?? 0);
+  const most = Math.max(0, ...kgs);
+  return most > 0 ? most : null;
+};
+
+const goalRow = (
+  input: Extract<GoalInput, { kind: "goal" }>,
+  e: GoalExercise,
+  own: ProgressSet[],
+  bands: Map<string, BandInfo>,
+  now: Date
+): GoalRow => {
+  const g = input.spec;
+  const recent = own.filter(s => Date.parse(s.startedAt) >= windowStart(now).getTime());
+  const nowValue = bestFor(g, recent, bands);
+  const ever = bestWithDate(own, s => goalValue(g, s.segments, bands));
+  const target = goalTarget(g);
+  const reached = own.find(
+    s => countsForGoal(s, input.createdAt) && goalMet(g, goalValue(g, s.segments, bands))
+  );
+  return {
+    key: `goal-${input.id}`,
+    kind: "goal",
+    goalId: input.id,
+    exerciseId: input.exerciseId,
+    name: e.name,
+    target: amountText(g, target),
+    now: nowValue == null ? null : amountText(g, nowValue),
+    weeks: weeksTrained(own, now),
+    best:
+      ever && (nowValue == null || ever.value > nowValue)
+        ? { text: amountText(g, ever.value), value: ever.value, date: dateText(new Date(ever.at)) }
+        : null,
+    nowValue,
+    targetValue: target,
+    fraction: nowValue == null || target <= 0 ? 0 : Math.min(1, nowValue / target),
+    reachedAt: reached ? dateText(new Date(reached.completedAt ?? reached.startedAt)) : null,
+    reachedOn: reached ? new Date(reached.completedAt ?? reached.startedAt) : null,
+    range: rangeText(unitOf(g), nowValue, target, g.external),
+  };
+};
+
+const planRow = (
+  input: Extract<GoalInput, { kind: "plan" }>,
+  e: GoalExercise,
+  own: ProgressSet[],
+  now: Date
+): GoalRow => {
+  const ever = bestWithDate(own, heaviestKg);
+  const reached = input.events.find(ev => ev.kind === "reached");
+  return {
+    key: `plan-${input.id}`,
+    kind: "plan",
+    goalId: input.id,
+    exerciseId: input.exerciseId,
+    name: e.name,
+    target: kgAmount(input.targetKg, e.external),
+    now: kgAmount(input.loadKg, e.external),
+    weeks: weeksTrained(own, now),
+    best:
+      ever && ever.value > input.loadKg
+        ? { text: kgAmount(ever.value, e.external), value: ever.value, date: dateText(new Date(ever.at)) }
+        : null,
+    nowValue: input.loadKg,
+    targetValue: input.targetKg,
+    fraction: input.targetKg <= 0 ? 0 : Math.min(1, input.loadKg / input.targetKg),
+    reachedAt: reached ? dateText(fromYmd(reached.date)) : null,
+    reachedOn: reached ? fromYmd(reached.date) : null,
+    range: rangeText("kg", input.loadKg, input.targetKg, e.external),
+  };
+};
+
+/**
+ * The Goals card's rows. A goal or active plan always shows; a reached one only for REACHED_DAYS
+ * days; an archived plan that didn't reach its target not at all. Reached first, then the
+ * closest to done, then by name.
+ */
+export const goalRows = (
+  inputs: GoalInput[],
+  exercises: Map<string, GoalExercise>,
+  sets: ProgressSet[],
+  bands: Map<string, BandInfo>,
+  now: Date
+): GoalRow[] => {
+  const byExercise = new Map<string, ProgressSet[]>();
+  for (const s of sets) byExercise.set(s.exerciseId, [...(byExercise.get(s.exerciseId) ?? []), s]);
+  const rows = inputs.flatMap(input => {
+    const e = exercises.get(input.exerciseId);
+    if (!e) return [];
+    const own = byExercise.get(input.exerciseId) ?? [];
+    if (input.kind === "plan") {
+      const row = planRow(input, e, own, now);
+      if (input.archivedAt != null && row.reachedAt == null) return [];
+      return [row];
+    }
+    return [goalRow(input, e, own, bands, now)];
+  });
+  return rows
+    .filter(r => r.reachedOn == null || differenceInCalendarDays(now, r.reachedOn) < REACHED_DAYS)
+    .sort(
+      (a, b) =>
+        Number(b.reachedAt != null) - Number(a.reachedAt != null) ||
+        b.fraction - a.fraction ||
+        a.name.localeCompare(b.name)
+    );
+};
