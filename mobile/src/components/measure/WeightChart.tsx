@@ -102,6 +102,24 @@ const spanLine = (
     : withEdge;
 };
 
+/** The line up to `end`, with a point on `end` where it runs past it */
+const clipLine = (line: Pt[], end: Date): Pt[] => {
+  const t = end.getTime();
+  const i = line.findIndex(p => p.day.getTime() > t);
+  if (i === -1) return line;
+  if (i === 0) return [];
+  const a = line[i - 1];
+  const b = line[i];
+  const share = (t - a.day.getTime()) / (b.day.getTime() - a.day.getTime());
+  return [
+    ...line.slice(0, i),
+    {
+      day: new Date(t),
+      average: Math.round((a.average + (b.average - a.average) * share) * 10) / 10,
+    },
+  ];
+};
+
 /** One button in the range row */
 const RangeButton = ({
   label,
@@ -249,10 +267,12 @@ export const WeightChart = ({
       return t >= ps.from.getTime() && t <= ps.to.getTime();
     });
     // The whole year, carried in and out from the weigh-ins either side like this year's line
-    const shifted = spanLine(oldestFirst, ps.from, ps.to, false, true)
-      .map(p => ({ day: addYears(p.day, 1), average: p.average }))
-      .filter(p => p.day.getTime() <= end.getTime());
-    return { line: shifted, stats: weighInStats(pts) };
+    const shifted = spanLine(oldestFirst, ps.from, ps.to, false, true).map(p => ({
+      day: addYears(p.day, 1),
+      average: p.average,
+    }));
+    // This year runs only to today: cut the line there rather than drop its last stretch
+    return { line: clipLine(shifted, end), stats: weighInStats(pts) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [oldestFirst, prevYear, end.getTime()]);
   const stats = span ? weighInStats(points) : null;
