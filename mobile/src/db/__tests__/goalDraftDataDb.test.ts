@@ -31,8 +31,9 @@ describe("loadGoalDraftData", () => {
         { id: "gd3", presetId: 40, exerciseId: "gd-hang", position: 2, sets: 2, section: "warmup" },
       ])
       .run();
-    event(40, "2026-12-20T16:00:00.000Z", "2026-12-20T17:00:00.000Z");
+    // Newest inserted first, so only the sort picks it
     event(40, "2026-12-30T05:30:00.000Z", "2026-12-30T07:00:00.000Z");
+    event(40, "2026-12-20T16:00:00.000Z", "2026-12-20T17:00:00.000Z");
     // A trip, a busy day and an event from the week itself don't count
     event(40, "2027-01-01T10:00:00.000Z", "2027-01-01T11:00:00.000Z", { trip: true });
     event(40, "2027-01-02T10:00:00.000Z", "2027-01-02T11:00:00.000Z", { busy: true });

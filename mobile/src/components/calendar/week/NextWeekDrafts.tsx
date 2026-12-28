@@ -41,6 +41,8 @@ export const useWeekDrafts = (weekStart: Date) => {
     const { source, target } = await loadDraftWeeks(weekStart);
     const drafts = draftWeek({ weekStart, source, target, presets, dropped: state.dropped });
     // Next to the copies: at most one more, for the training goal (roadmap 29)
+    // Without copies it never shows, so skip the queries
+    if (!drafts.length) return { dismissed: state.dismissed, drafts };
     const { presetSets, lastEvents } = await loadGoalDraftData(weekStart);
     const extra = goalDraft({
       weekStart,
@@ -237,8 +239,9 @@ export const useDraftActions = (weekStart: Date) => {
   const [open, setOpen] = useState<WeekDraft | null>(null);
 
   const acceptAll = async () => {
-    if (drafts.some(d => d.goal)) dropWeekDraft(week, GOAL_DRAFT_KEY);
     await planDrafts(drafts);
+    // Stored once it's planned, so a failed insert doesn't lose it for the week
+    if (drafts.some(d => d.goal)) dropWeekDraft(week, GOAL_DRAFT_KEY);
     reloadEvents();
   };
   const dismissAll = () => {
@@ -252,11 +255,11 @@ export const useDraftActions = (weekStart: Date) => {
     setOpen(null);
     const preset = change?.mobility ? await ensureMobilityPreset(change.mobility) : draft.preset;
     if (change?.mobility) setPresets(await loadPresets());
+    const when = change?.day ? onDay(draft, change.day) : { start: draft.start, end: draft.end };
+    await planDrafts([{ ...when, preset }]);
     // A moved draft leaves its own day free: it isn't offered there again. A goal draft, once
     // planned however, doesn't come back this week
     if (change?.day || draft.goal) dropWeekDraft(week, draft.key);
-    const when = change?.day ? onDay(draft, change.day) : { start: draft.start, end: draft.end };
-    await planDrafts([{ ...when, preset }]);
     reloadEvents();
   };
   const drop = (draft: WeekDraft) => {
