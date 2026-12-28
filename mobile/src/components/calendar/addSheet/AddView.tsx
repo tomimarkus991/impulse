@@ -14,7 +14,7 @@ import { EndsRow } from "../EndsRow";
 import { DayOffToggles } from "../DayOffToggles";
 import type { DayOff } from "../../../workout/trip";
 import { ColorSwatches, inputTextStyle } from "./ColorSwatches";
-import { PresetTile, textColorOn } from "./PresetTile";
+import { PresetTile } from "./PresetTile";
 
 interface Props {
   presets: SelectPreset[];
@@ -124,26 +124,26 @@ export const AddView = ({
   return (
     <View className="gap-5">
       <View className="flex-row items-center gap-2">
-        <Pressable
+        <RealButton
+          variant="neutral"
+          size="pill"
+          icon="chevron-left"
           accessibilityLabel="Previous day"
           onPress={() => onChangeDay(-1)}
-          className="items-center justify-center rounded-full size-11 bg-[#2c2c2b]"
-        >
-          <Icon name="chevron-left" size={20} color="#E5E5E7" />
-        </Pressable>
+        />
         <View className="items-center flex-1">
           <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">Add training</P>
           <P className="text-[22px]" fontFamily="Rubik-SemiBold">
             {format(date, "EEE d MMM")}
           </P>
         </View>
-        <Pressable
+        <RealButton
+          variant="neutral"
+          size="pill"
+          icon="chevron-right"
           accessibilityLabel="Next day"
           onPress={() => onChangeDay(1)}
-          className="items-center justify-center rounded-full size-11 bg-[#2c2c2b]"
-        >
-          <Icon name="chevron-right" size={20} color="#E5E5E7" />
-        </Pressable>
+        />
       </View>
 
       <View className="gap-2">
@@ -215,17 +215,18 @@ export const AddView = ({
             className="flex-1 h-[52px] rounded-[14px] px-4 text-[17px] text-white bg-[#2c2c2b]"
             style={[inputTextStyle, { fontFamily: "Rubik-Regular" }]}
           />
-          <Pressable
+          <RealButton
+            variant="neutral"
             accessibilityLabel="Custom colour"
+            className="w-[52px]"
             onPress={() => {
               // The keyboard would cover the swatches
               Keyboard.dismiss();
               setIsPickingColor(open => !open);
             }}
-            className="items-center justify-center w-[52px] h-[52px] rounded-[14px] bg-[#2c2c2b]"
           >
             <View className="rounded-full size-[26px]" style={{ backgroundColor: customColor }} />
-          </Pressable>
+          </RealButton>
         </View>
         {isPickingColor && (
           <ColorSwatches
@@ -249,25 +250,13 @@ export const AddView = ({
         )}
       </View>
 
-      <View className="flex-row">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !addLabel }}
-          disabled={!addLabel}
-          onPress={onAdd}
-          className="items-center justify-center flex-1 px-4 h-14 rounded-2xl"
-          style={{ backgroundColor: addLabel && addColor ? addColor : "#2c2c2b" }}
-        >
-          <P
-            className="text-[17px]"
-            fontFamily="Rubik-SemiBold"
-            numberOfLines={1}
-            style={{ color: addLabel && addColor ? textColorOn(addColor) : "#8e8e93" }}
-          >
-            {addLabel ?? "Pick a training"}
-          </P>
-        </Pressable>
-      </View>
+      {/* "Add Push to Thu 24", in the picked training's colour */}
+      <RealButton
+        title={addLabel ?? "Pick a training"}
+        color={addLabel && addColor ? addColor : undefined}
+        disabled={!addLabel}
+        onPress={onAdd}
+      />
 
       <View className="flex-row items-center gap-3">
         <View className="flex-1 h-px bg-[#333332]" />
