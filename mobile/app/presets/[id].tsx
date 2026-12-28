@@ -1415,7 +1415,11 @@ export default function TemplateEditorScreen() {
             >
               <OpenCardHeader
                 name={byId.get(stuckItem.exerciseId)?.name ?? "Unknown exercise"}
-                summary={cardSummary(stuckItem, byId.get(stuckItem.exerciseId), bandNames)}
+                summary={cardSummary(
+                  stuckItem,
+                  timedExercise(byId.get(stuckItem.exerciseId), stuckItem.timed),
+                  bandNames
+                )}
                 onDone={() => toggleOpen(stuckItem.id)}
                 supersetGroup={stuckItem.supersetGroup}
               />

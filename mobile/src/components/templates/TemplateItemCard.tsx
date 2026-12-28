@@ -18,6 +18,7 @@ import { SECTION_LABEL } from "../../workout/labels";
 import { KG_STEP, usesBar } from "../../workout/plates";
 import { SETS_MAX, stepTargets, type TargetField, type Targets } from "../../workout/targetStep";
 import { goalOf, GOALS, type Goal } from "../../workout/repGoal";
+import { DEFAULT_TIMED_SEC, toTimedTarget } from "../../workout/timedRows";
 import { loadsFor, parseSetLoads, setLoadsChanges } from "../../workout/setLoads";
 import { bandsFor, parseSetBands, setBandsText } from "../../workout/setBands";
 import type { Load } from "../../workout/setBlocks";
@@ -48,6 +49,7 @@ type Changes = Partial<
     | "loadKg"
     | "setLoadsKg"
     | "bands"
+    | "timed"
   >
 >;
 
@@ -318,17 +320,22 @@ const TARGET_STEP: Record<Exclude<ExerciseKind, "distance">, number> = {
  * Sets and the target range as − / + rows (hold to repeat). The rows change at once and save once
  * the steps stop, not on every step. A distance keeps typed km fields: its targets are kept in
  * metres and a step that suits a 5 km run doesn't suit a 400 m sprint. Reps pick a goal instead;
- * their min / max rows sit behind "Custom range".
+ * their min / max rows sit behind "Custom range". A warm-up row is plain seconds instead.
  */
 const SetsRepsFields = ({
   item,
   kind,
   unit,
+  warmup,
+  perSide,
   onChange,
 }: {
   item: SelectTemplateItem;
   kind: ExerciseKind;
   unit: string;
+  /** In the Warm-up section: one seconds row, no goals or min / max */
+  warmup: boolean;
+  perSide: boolean;
   onChange: (changes: Changes) => void;
 }) => {
   const fromItem = (): Targets => ({ sets: item.sets, min: item.targetMin, max: item.targetMax });
@@ -453,6 +460,46 @@ const SetsRepsFields = ({
       />
     </>
   );
+
+  // A warm-up is just seconds. A reps or minutes row shows its time and becomes a timed row (the
+  // warm-up timer's seconds) at the first step; distance keeps its km fields
+  if (warmup && kind !== "distance") {
+    const asTime = kind === "time";
+    const secs = asTime
+      ? shown.max === MAX_TARGET
+        ? null
+        : (shown.max ?? shown.min)
+      : toTimedTarget(kind, shown.min, shown.max, perSide).targetMax;
+    const stepSecs = (dir: 1 | -1) => {
+      const base = secs ?? DEFAULT_TIMED_SEC;
+      const next = Math.min(MAX_TARGET - 1, Math.max(5, secs == null ? base : base + dir * 5));
+      if (next === secs) return;
+      Haptics.selectionAsync().catch(() => {});
+      if (asTime) set({ ...latest.current, min: next, max: next });
+      else change.current({ timed: true, targetMin: next, targetMax: next });
+    };
+    return (
+      <CardSection title="Sets & seconds">
+        {setsRow}
+        <StepRow
+          // A timed row's seconds cover both sides; a plain time exercise's are each side
+          label={
+            !perSide
+              ? "Seconds"
+              : item.timed || !asTime
+                ? "Seconds, both sides"
+                : "Seconds, each side"
+          }
+          text={text(secs)}
+          empty={secs == null}
+          onStep={stepSecs}
+          canLess={secs == null || secs > 5}
+          canMore={secs == null || secs < MAX_TARGET - 1}
+          right={hasMax ? null : undefined}
+        />
+      </CardSection>
+    );
+  }
 
   if (goalKind)
     return (
@@ -882,7 +929,14 @@ export const TemplateItemCard = ({
                 }
               />
             )}
-            <SetsRepsFields item={item} kind={kind} unit={unit} onChange={onChange} />
+            <SetsRepsFields
+              item={item}
+              kind={kind}
+              unit={unit}
+              warmup={warmup}
+              perSide={!!exercise?.perSide}
+              onChange={onChange}
+            />
             {plansLoad(kind, loadStyle) && !planningOnly && (
               <LoadFields
                 item={item}
