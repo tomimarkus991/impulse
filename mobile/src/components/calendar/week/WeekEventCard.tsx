@@ -6,6 +6,7 @@ import { useEvent } from "../../../hooks/EventContext";
 import { isRestPreset } from "../../../utils/presets";
 import { eventSubline } from "../../../utils/week";
 import { endedBeforeToday, isMissed, outcomeIcon } from "../../../workout/eventOutcome";
+import type { GoalPill } from "../../../workout/goalProgress";
 import { resolveEventPreset } from "../../../workout/planWorkout";
 import { readinessLevel, withReadinessLabel } from "../../../workout/readiness";
 import { rpeInfo, withRpeLabel } from "../../../workout/rpe";
@@ -31,6 +32,8 @@ interface Props {
   distances: Map<number, number>;
   /** eventId → outcome note, e.g. why you didn't train */
   notes: Map<number, string>;
+  /** Goal pills: coming sessions by routine id, done ones by event id */
+  goalPills?: { coming: Map<number, GoalPill>; done: Map<number, GoalPill> };
   /** "Day 2 of 3" on each day of a multi-day event */
   spanLabel?: string | null;
   onPress: () => void;
@@ -44,6 +47,7 @@ export const WeekEventCard = ({
   durations,
   distances,
   notes,
+  goalPills,
   spanLabel,
   onPress,
 }: Props) => {
@@ -71,6 +75,13 @@ export const WeekEventCard = ({
     isRestPreset(preset ?? event),
     endedBeforeToday(event, preset != null, new Date())
   );
+  const rest = isRestPreset(preset ?? event);
+  const goalPill =
+    status === "finished"
+      ? goalPills?.done.get(event.id)
+      : status === undefined && !missed && !rest && !event.trip && preset
+        ? goalPills?.coming.get(preset.id)
+        : undefined;
   const readinessValue = workoutReadiness.get(event.id);
   const readiness = readinessLevel(readinessValue ?? null);
   const rpe = workoutRpe.get(event.id);
@@ -136,6 +147,57 @@ export const WeekEventCard = ({
                 >
                   {subline}
                 </P>
+              </View>
+            )}
+            {goalPill && (
+              <View
+                className="flex-row items-center gap-1 mt-1.5"
+                accessibilityLabel={`Goal: ${goalPill.name} ${goalPill.value}`}
+              >
+                <View
+                  className="flex-row items-center"
+                  style={{
+                    backgroundColor:
+                      goalPill.kind === "gain" ? "rgba(48,209,88,0.22)" : "rgba(255,214,10,0.2)",
+                    borderRadius: 6,
+                    paddingHorizontal: 6,
+                    paddingVertical: 2,
+                    flexShrink: 1,
+                    gap: 4,
+                  }}
+                >
+                  {/* The name shrinks; the numbers always show */}
+                  <P
+                    className="text-[12px] flex-shrink"
+                    fontFamily="Rubik-SemiBold"
+                    numberOfLines={1}
+                    style={{ color: goalPill.kind === "gain" ? "#30D158" : "#FFD60A" }}
+                  >
+                    {goalPill.kind === "gain" ? "▲ " : "🎯 "}
+                    {goalPill.name}
+                  </P>
+                  <P
+                    className="text-[12px]"
+                    fontFamily="Rubik-SemiBold"
+                    style={{ color: goalPill.kind === "gain" ? "#30D158" : "#FFD60A" }}
+                  >
+                    {goalPill.value}
+                  </P>
+                </View>
+                {goalPill.more > 0 && (
+                  <View
+                    style={{
+                      backgroundColor: "rgba(0,0,0,0.35)",
+                      borderRadius: 6,
+                      paddingHorizontal: 5,
+                      paddingVertical: 2,
+                    }}
+                  >
+                    <P className="text-[12px] text-white" fontFamily="Rubik-SemiBold">
+                      +{goalPill.more}
+                    </P>
+                  </View>
+                )}
               </View>
             )}
           </View>

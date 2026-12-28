@@ -20,6 +20,8 @@ import {
   loadOutcomeNotes,
 } from "../../../db/workouts";
 import { useEvent } from "../../../hooks/EventContext";
+import { loadGoalPills } from "../../../hooks/useGoalProgress";
+import type { GoalPill } from "../../../workout/goalProgress";
 import { PagerHandle, slideTo } from "../slideTo";
 import { WeekPage } from "./WeekPage";
 
@@ -77,6 +79,10 @@ export const WeekPager = ({
   const [durations, setDurations] = useState<Map<number, SessionTime>>(new Map());
   const [distances, setDistances] = useState<Map<number, number>>(new Map());
   const [notes, setNotes] = useState<Map<number, string>>(new Map());
+  const [goalPills, setGoalPills] = useState<{
+    coming: Map<number, GoalPill>;
+    done: Map<number, GoalPill>;
+  }>({ coming: new Map(), done: new Map() });
 
   // Templates are edited on other screens, so refresh on focus as well as when sessions change
   useFocusEffect(
@@ -85,6 +91,9 @@ export const WeekPager = ({
       loadSessionTimes().then(setDurations);
       loadFinishedDistances().then(setDistances);
       loadOutcomeNotes().then(setNotes);
+      loadGoalPills(new Date())
+        .then(setGoalPills)
+        .catch(e => console.warn("Failed to load goal pills", e));
     }, [workoutStatus, dataVersion])
   );
 
@@ -156,6 +165,7 @@ export const WeekPager = ({
               durations={durations}
               distances={distances}
               notes={notes}
+              goalPills={goalPills}
             />
           </Page>
         ))}

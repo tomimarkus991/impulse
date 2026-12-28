@@ -10,6 +10,7 @@ import { useSelect } from "../../../hooks/SelectContext";
 import { useBodyLogDays } from "../../../hooks/useBodyLogDays";
 import { dayOfLabel, eventDays, spreadOverDays } from "../../../utils/eventSpan";
 import { weekDays } from "../../../utils/week";
+import type { GoalPill } from "../../../workout/goalProgress";
 import { ymd } from "../../../workout/guardrails/history";
 import { P } from "../../P";
 import { Icon } from "../../ui/Icon";
@@ -32,6 +33,8 @@ interface Props {
   /** eventId → metres of a finished session's runs and rides */
   distances: Map<number, number>;
   notes: Map<number, string>;
+  /** Goal pills: coming sessions by routine id, done ones by event id */
+  goalPills: { coming: Map<number, GoalPill>; done: Map<number, GoalPill> };
 }
 
 /** One week as seven day rows, Monday to Sunday. Taps behave like the month grid's days. */
@@ -45,6 +48,7 @@ export const WeekPage = React.memo(
     durations,
     distances,
     notes,
+    goalPills,
   }: Props) => {
     const { events: byStart } = useEvent();
     // A multi-day event shows on each of its days, above that day's other events
@@ -184,6 +188,7 @@ export const WeekPage = React.memo(
                       durations={durations}
                       distances={distances}
                       notes={notes}
+                      goalPills={goalPills}
                       spanLabel={dayOfLabel(event, day)}
                       onPress={() => {
                         setSelectedEvent(event);
