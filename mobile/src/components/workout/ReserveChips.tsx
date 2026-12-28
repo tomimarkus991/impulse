@@ -20,15 +20,22 @@ export const ReserveChips = ({
   held,
   value,
   onPick,
+  question,
 }: {
   kind: ExerciseKind;
   /** The set's time held, for a hold's chips; ignored for reps */
   held: number;
   value: number | null;
   onPick: (value: number | null) => void;
+  /** Draws the question, so the long-press sheet can match its own headings */
+  question?: (text: string) => React.ReactNode;
 }) => (
   <View className="gap-1.5">
-    <P className="text-[14px] text-[#d1d1d6]">{reserveQuestion(kind)}</P>
+    {question ? (
+      question(reserveQuestion(kind))
+    ) : (
+      <P className="text-[14px] text-[#d1d1d6]">{reserveQuestion(kind)}</P>
+    )}
     <View className="flex-row gap-1.5">
       {RESERVE_VALUES.map(v => {
         const color = RESERVE_COLORS[v];

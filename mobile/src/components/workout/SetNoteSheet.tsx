@@ -301,7 +301,13 @@ export const SetNoteSheet = ({
             ))}
           </View>
           {heading === "How it felt" && reserve && (
-            <ReserveChips kind={reserve.kind} held={reserve.held} value={res} onPick={setRes} />
+            <ReserveChips
+              kind={reserve.kind}
+              held={reserve.held}
+              value={res}
+              onPick={setRes}
+              question={text => <TagHeading>{text}</TagHeading>}
+            />
           )}
           {heading === "How you did it" && perSide && assistSide(tags.tags) && (
             <AssistSides
