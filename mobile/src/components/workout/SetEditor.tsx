@@ -28,6 +28,10 @@ import {
 import {
   assistSide,
   hintedStyle,
+  isStyleTag,
+  parseSetTags,
+  serializeSetTags,
+  type SetTags,
   STYLE_TAGS,
   StyleTag,
   styleTagsFor,
@@ -39,8 +43,9 @@ import {
 import type { SetDraft } from "../../workout/types";
 import type { ExerciseSetting, SetSettings } from "../../workout/settings";
 import { SettingsStrip } from "./SettingsStrip";
-import { AssistSides, StyleHint, TagChip, TagHeading } from "./SetNoteSheet";
+import { AssistSides, FeltFields, StyleHint, TagChip, TagHeading } from "./SetNoteSheet";
 import { P } from "../P";
+import { Field } from "../ui/Field";
 import { Lip } from "../ui/Lip";
 import { RealButton } from "../ui/RealButton";
 import { RollingNumber } from "../ui/RollingNumber";
@@ -422,7 +427,6 @@ export const SetEditor = ({
   onLoadStep,
   timeStepSec,
   onTimeStep,
-  onTagOrNote,
   onDelete,
 }: {
   title: string;
@@ -458,8 +462,6 @@ export const SetEditor = ({
   /** The seconds − / + change a timed exercise by, and where a new pick is saved */
   timeStepSec: number;
   onTimeStep: (step: number) => void;
-  /** A confirmed set only: saves what's here, then opens its tag and note sheet */
-  onTagOrNote?: (draft: SetDraft) => void;
   /** A logged set only: deletes it */
   onDelete?: () => void;
 }) => {
@@ -485,11 +487,28 @@ export const SetEditor = ({
   const [settingValues, setSettingValues] = useState<SetSettings>(
     () => initial?.settings ?? startSettings ?? {}
   );
+  // How it felt, where it hurt and the note, right here: they go with the set as its pending tags
+  const [felt, setFelt] = useState<SetTags>(() => {
+    const picked = parseSetTags(initial?.pending?.tags);
+    return { tags: picked.tags.filter(t => !isStyleTag(t)), pain: initial?.pending?.pain ?? [] };
+  });
+  const [note, setNote] = useState(initial?.pending?.note ?? "");
+  // Left off a draft that never had any, so opening and closing the editor changes nothing
+  const hasFelt = !!initial?.pending || felt.tags.length > 0 || note.trim() !== "";
   // The settings go in every exit's draft, so a change to a setting alone is kept on swipe-close
   const draft = (): SetDraft => ({
     ...toDraft(state),
     ...(kind === "reps" ? { style } : {}),
     ...(settings?.length ? { settings: settingValues } : {}),
+    ...(hasFelt
+      ? {
+          pending: {
+            tags: serializeSetTags(felt),
+            note,
+            pain: felt.tags.includes("pain") ? felt.pain : [],
+          },
+        }
+      : {}),
   });
   // Swiping the sheet away keeps what was changed, even with a side not viewed yet
   const [opened] = useState(() => draftSnapshot(draft()));
@@ -671,6 +690,8 @@ export const SetEditor = ({
           </View>
         ))}
 
+      <FeltFields value={felt} onChange={setFelt} />
+
       {kind === "reps" && (
         <View className="gap-2">
           <TagHeading>How you did it</TagHeading>
@@ -706,14 +727,7 @@ export const SetEditor = ({
         </View>
       )}
 
-      {onTagOrNote && (
-        <RealButton
-          variant="neutral"
-          icon="tag"
-          title="Tag or note"
-          onPress={() => onTagOrNote(draft())}
-        />
-      )}
+      <Field label="Note" value={note} onChangeText={setNote} multiline />
       {unseen ? (
         <RealButton
           title={`Next: ${SIDE_LABEL[unseen.side]} side`}

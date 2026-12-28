@@ -798,7 +798,11 @@ const SetRow = ({
             h.onOpenRow(we, {
               setId: set?.id,
               ghostIndex: set ? undefined : (row.ghostIndex ?? undefined),
-              draft,
+              // A logged set's editor shows its how it felt, pain spots and note too
+              draft:
+                set && draft
+                  ? { ...draft, pending: { tags: set.tags, note: set.note ?? "", pain: set.pain } }
+                  : draft,
             })
           }
           onLongPress={openNote}

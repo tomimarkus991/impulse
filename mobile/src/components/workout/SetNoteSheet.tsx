@@ -157,6 +157,72 @@ export const TagHeading = ({ children }: { children: string }) => (
 );
 
 /**
+ * The set editor's "How it felt" chips and where it hurt once Pain is on, so they need no second
+ * sheet. `value` holds only how-it-felt tags; the editor keeps the style tags itself.
+ */
+export const FeltFields = ({
+  value,
+  onChange,
+}: {
+  value: SetTags;
+  onChange: (next: SetTags) => void;
+}) => {
+  const [asking, setAsking] = useState(false);
+  const pain = value.tags.includes("pain");
+  const spotCount = value.pain.length;
+  const spots = `${spotCount} pain ${spotCount === 1 ? "spot" : "spots"}`;
+  return (
+    <>
+      <View className="gap-2">
+        <TagHeading>How it felt</TagHeading>
+        <View className="flex-row flex-wrap gap-2">
+          {FEEL_TAGS.map(tag => (
+            <TagChip
+              key={tag}
+              small
+              label={TAG_LABEL[tag]}
+              color={TAG_COLOR[tag]}
+              icon={TAG_ICON[tag]}
+              selected={value.tags.includes(tag)}
+              onPress={() =>
+                tag === "pain" && pain && spotCount > 0
+                  ? setAsking(true)
+                  : onChange(toggleTag(value, tag))
+              }
+            />
+          ))}
+        </View>
+        {pain && (
+          <PainPicker
+            spots={value.pain}
+            onPick={spot => onChange(togglePainSpot(value, spot))}
+            onScore={(spot, n) => onChange({ ...value, pain: withScore(value.pain, spot, n) })}
+          />
+        )}
+      </View>
+      {asking && (
+        <AskSheet
+          title={`Discard ${spots}?`}
+          body={`Turning Pain off forgets where it hurt: you have ${spots} marked.`}
+          onCancel={() => setAsking(false)}
+        >
+          <RealButton
+            variant="danger"
+            icon="trash"
+            title="Discard"
+            onPress={() => {
+              onChange(toggleTag(value, "pain"));
+              setAsking(false);
+            }}
+          />
+          <RealButton variant="neutral" title="Keep them" onPress={() => setAsking(false)} />
+        </AskSheet>
+      )}
+    </>
+  );
+};
+
+/**
  * Hold a confirmed set to open this: quick tags (several at once), where it hurt on the body when
  * Pain is on, and a free note. Shown under the set as coloured labels.
  */

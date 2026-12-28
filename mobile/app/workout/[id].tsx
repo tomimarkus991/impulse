@@ -342,7 +342,12 @@ import {
   takeOutOfSuperset,
   ungroup,
 } from "../../src/workout/templateLayout";
-import { isStyleTag, serializeSetTags, tagsOnConfirm } from "../../src/workout/setTags";
+import {
+  isStyleTag,
+  parseSetTags,
+  serializeSetTags,
+  tagsOnConfirm,
+} from "../../src/workout/setTags";
 import { lastWorkSets } from "../../src/workout/vsLast";
 import { exerciseRegions } from "../../src/workout/guardrails/regions";
 import type { HistoryEntry, SetDraft } from "../../src/workout/types";
@@ -3355,6 +3360,23 @@ const Loaded = ({
             const planned = !setId && ghostIndex != null && !draft.warmup;
             if (planned) await savePlanned(we, ghostIndex, draft);
             else await save(we, draft, setId);
+            // A logged set's how it felt and note, picked in the editor, replace its own
+            const felt = (p: SetDraft["pending"]) =>
+              p &&
+              JSON.stringify([
+                parseSetTags(p.tags).tags.filter(t => !isStyleTag(t)),
+                p.pain ?? [],
+                p.note.trim(),
+              ]);
+            if (setId && draft.pending && felt(draft.pending) !== felt(before?.pending)) {
+              const tags = parseSetTags(tagsOnConfirm(draft.pending.tags, draft.style));
+              updateSetNote(
+                { id: setId, workoutExerciseId: we.id },
+                { ...tags, pain: draft.pending.pain ?? [] },
+                draft.pending.note
+              );
+              reload();
+            }
             offerFill(we, before, draft, planned ? { ghostIndex } : setId ? { setId } : "new");
           }}
           // A planned row can be logged right here, like its ✓; its tags and note go with it
@@ -3382,22 +3404,6 @@ const Loaded = ({
             editing.draft?.segments[0]?.seconds ?? editing.we.targetMin
           )}
           onTimeStep={n => setExerciseStep(editing.we.exerciseId, { timeStepSec: n }).then(reload)}
-          onTagOrNote={
-            editing.setId
-              ? async draft => {
-                  const setId = editing.setId!;
-                  await save(editing.we, draft, setId);
-                  setNotingSetId(setId);
-                }
-              : editing.ghostIndex != null
-                ? async draft => {
-                    // The row's edits are kept first, then its tags are picked for its ✓
-                    const { we, ghostIndex } = editing;
-                    await savePlanned(we, ghostIndex!, draft);
-                    setNotingPlanned({ we, index: ghostIndex!, draft });
-                  }
-                : undefined
-          }
           onDelete={editing.setId ? () => deleteEditing(editing.we, editing.setId!) : undefined}
         />
       )}
