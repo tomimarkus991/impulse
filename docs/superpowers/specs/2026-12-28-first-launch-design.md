@@ -19,12 +19,14 @@ A full-screen flow at `app/onboarding.tsx`, shown once on a fresh install before
 The screens:
 
 1. **Welcome.**
-   - Heading: "Calisthenics, planned and logged", then one line about the app.
+   - Heading: "Plan, log and balance your training".
+   - Line under it: "Bodyweight or gym. See what's behind and what to train next."
+   - The copy names no single style of training: the app is for calisthenics and regular gym training alike.
    - The **Get started** button, with "4 quick questions · skip any" under it.
 2. **Level.** "How much have you trained?"
    - New to this: "Under 6 months, or starting again"
-   - Some experience: "Pull-ups and dips are fine"
-   - Advanced: "Working on skills like levers or handstands"
+   - Some experience: "Training steadily for 6 months or more"
+   - Advanced: "Years in, working toward specific goals"
    - Footer: "Change it any time in Settings".
    - Tapping an option moves on.
 3. **Where you train.** "Where do you train?" with Gym / Home / Both.
