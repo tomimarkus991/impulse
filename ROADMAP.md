@@ -23,7 +23,7 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 
 | # | Item | What | Status |
 |---|---|---|---|
-| 9 | Onboarding and hints | First-launch tutorial, hints when a feature first matters, swipe-to-skip hint, a guide through building the first workout (warm-up, main and accessory sections). Also picks the goals that 29 needs | In progress: swipe-to-skip hint [spec](docs/superpowers/specs/2026-12-28-skip-hint-design.md). Next: first workout guide, then first-launch steps and feature hints |
+| 9 | Onboarding and hints | First-launch tutorial, hints when a feature first matters, swipe-to-skip hint, a guide through building the first workout (warm-up, main and accessory sections). Also picks the goals that 29 needs | Specs done, build next in this order: ① first-launch steps [spec](docs/superpowers/specs/2026-12-28-first-launch-design.md), ② feature hints [spec](docs/superpowers/specs/2026-12-28-feature-hints-design.md), ④ first workout guide [spec](docs/superpowers/specs/2026-12-28-first-workout-guide-design.md), ③ swipe-to-skip hint [spec](docs/superpowers/specs/2026-12-28-skip-hint-design.md) |
 | 18 | Period tracking | Log the cycle and use the phase in readiness and guardrails. Onboarding gets a step for it once built | Needs a spec. After 9 |
 
 ## Ideas
