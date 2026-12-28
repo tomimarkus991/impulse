@@ -37,7 +37,7 @@ The screens:
    - The choices are the Progress tab goal sheet's (`GOALS` in `src/workout/progress/patternModes.ts`), without Custom: Balanced, Pull-up strength, Handstand push-up, Front lever, Legs / running.
    - Multi-select. Picking Balanced clears the others, and picking another goal clears Balanced.
    - **Next** saves through `setTrainingGoal({ goals })`. Balanced saves `{ goals: [] }`.
-5. **Notifications.** "Want a nudge?", followed by the three things the app sends: the daily summary, a reminder when a planned workout hasn't started, and the next workout on a free day.
+5. **Notifications.** "Want a nudge?", followed by the four things the app sends: the daily summary, a reminder when a planned workout hasn't started, the next workout on a free day, and a morning weigh-in reminder (on by default, `notificationSettings.ts:27`).
    - **Allow notifications** calls `askNotifications()`. Android shows its prompt only at this point. Then it calls `rescheduleReminders()`.
    - **Not now** moves on without asking.
 6. The flow closes onto the Calendar with `router.replace("/")`.
@@ -98,6 +98,7 @@ The card:
 - Number the tags: beginner 0, intermediate 1, advanced 2, expert 3, elite 4.
 - Each level has a band: New to this 0–1, Some experience 1–2, Advanced 2–4.
 - An exercise's distance is 0 inside the band. Outside it, the distance is how far the tag is from the band. A null tag counts as 0.
+- A weighted exercise (`loadStyle === "external"`) always counts as 0. Its tag says how hard the movement is to learn, while the kg is what makes it harder. Of the 514 weighted library exercises none is tagged expert or elite, so without this rule Advanced would push bench, squat and deadlift (intermediate) below bodyweight skills.
 - With no level set, every distance is 0 and nothing changes.
 
 The pure function `levelDistance(level, tag)` lives in `src/workout/levelRank.ts`. Two places use it:
@@ -158,7 +159,7 @@ Two rows go in the Training section of `app/settings.tsx`, above Equipment:
 
 ## Testing
 
-- `src/workout/__tests__/levelRank.test.ts`: the bands, null tags, and no level leaving the order unchanged.
+- `src/workout/__tests__/levelRank.test.ts`: the bands, null tags, weighted exercises at 0, and no level leaving the order unchanged.
 - `src/workout/__tests__/exerciseSuggestions.test.ts`: added cases where New and Advanced reorder the same pattern, and nothing is removed.
 - `src/workout/progress/__tests__/nextWorkout.test.ts`: level reorders exercises never done, and an exercise done recently keeps its place.
 - `src/settings/__tests__/profile.test.ts`: parsing missing and broken values, and a round trip.

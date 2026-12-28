@@ -39,7 +39,7 @@ How it behaves:
 
 | id | Where and when | Title | Body |
 |---|---|---|---|
-| `reserve` | Workout: the first time a logged set shows the "N left" chip (`ExerciseCard.tsx`, the `reserveText` chip, from `reserveLabel` in `reserve.ts`) | "{chip}" = what you had left | How many more reps (or seconds) you could have done. 1–2 left is a good hard set; 0 holds back a kg plan's next step. Tap to change. |
+| `reserve` | Workout: the first time a logged set shows the "N left" chip (`ExerciseCard.tsx`, the `reserveText` chip, from `reserveLabel` in `reserve.ts`) | "{chip}" = what you had left | How many more reps (or seconds) you could have done. Most working sets end with 1–3 left. Tap to change. |
 | `rest` | Workout: the first time a rest countdown shows. It points at the countdown in the hero, or in `SlimBar` when the hero is scrolled away (`WorkoutHero.tsx`). Not shown over sheets (`RestBanner`). | Rest between sets | It starts after a set. −30 s and +30 s change it, Skip rest ends it. |
 | `steps` | Set editor: the first time it opens. It points at the first step chip row in `SetEditor` (reps or seconds), not the kg row in `LoadCard`. | How much − / + changes | Pick the step here, e.g. 1 rep or 15 s. |
 | `effort` | Finish screen: the first time "How hard was it?" shows a prefilled value (`FinishPage`, `prefill`), after the Elite reveal (`CardMoment`) has closed | We guessed {n} | From your "left" answers. Tap a number if it felt different. |
