@@ -127,7 +127,9 @@ export const RollingClock = ({
     return () => clearInterval(id);
   }, [seconds]);
 
-  const text = format(shown);
+  // A jump (a new step, a tick) shows at once, in the render that brought it: waiting for the
+  // effect showed the old step's last second on the new step while its set was being logged
+  const text = format(tallyPath(shown, seconds).length === 1 ? seconds : shown);
   const render = (c: string) => (
     <P
       className={className}
