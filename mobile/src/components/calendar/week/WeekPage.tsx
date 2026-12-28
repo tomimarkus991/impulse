@@ -1,6 +1,6 @@
 import { addWeeks, format, isSameDay, isToday } from "date-fns";
 import type { SessionTime } from "../../../db/workouts";
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { LayoutChangeEvent, Pressable, ScrollViewInstance, View } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
 import { SelectEvent } from "../../../db/types";
@@ -9,11 +9,15 @@ import { useModal } from "../../../hooks/ModalContext";
 import { useSelect } from "../../../hooks/SelectContext";
 import { useBodyLogDays } from "../../../hooks/useBodyLogDays";
 import { dayOfLabel, eventDays, spreadOverDays } from "../../../utils/eventSpan";
-import { weekDays } from "../../../utils/week";
+import { dismissMissedNote, loadDismissedMissedNotes } from "../../../settings/missedNote";
+import { weekDays, weekStartOf } from "../../../utils/week";
 import type { GoalPill } from "../../../workout/goalProgress";
 import { ymd } from "../../../workout/guardrails/history";
+import { missedNoteEvent } from "../../../workout/missedNote";
+import { pausedDays } from "../../../workout/trip";
 import { P } from "../../P";
 import { Icon } from "../../ui/Icon";
+import { MissedDayNote } from "./MissedDayNote";
 import { WeekEventCard } from "./WeekEventCard";
 import { TravelDayHint } from "./TravelDayHint";
 import { DraftBanner, DraftCard, DraftSheet, useDraftActions } from "./NextWeekDrafts";
@@ -50,7 +54,7 @@ export const WeekPage = React.memo(
     notes,
     goalPills,
   }: Props) => {
-    const { events: byStart } = useEvent();
+    const { events: byStart, presets, workoutStatus } = useEvent();
     // A multi-day event shows on each of its days, above that day's other events
     const events = useMemo(
       () => spreadOverDays(byStart, day => format(day, "dd-MM-yyyy")),
@@ -69,6 +73,29 @@ export const WeekPage = React.memo(
     const suggestions = useTravelSuggestions(
       days.some(d => isTravelDay(events.get(format(d, "dd-MM-yyyy")) ?? []))
     );
+
+    // Under the latest missed session of this week: leave it skipped (roadmap 29)
+    const now = new Date();
+    const current = isSameDay(days[0], weekStartOf(now));
+    const [dismissed, setDismissed] = useState<Set<number>>(() =>
+      current ? loadDismissedMissedNotes() : new Set()
+    );
+    // A multi-day event repeats on each of its days: keep it once
+    const weekEvents = [
+      ...new Map(days.flatMap(d => events.get(format(d, "dd-MM-yyyy")) ?? []).map(e => [e.id, e])).values(),
+    ];
+    const missedNote = missedNoteEvent(weekEvents, {
+      weekStart: days[0],
+      presets,
+      statusOf: id => workoutStatus.get(id),
+      now,
+      dismissed,
+      pausedDays: pausedDays(weekEvents),
+    });
+    const hideMissedNote = (eventId: number) => {
+      dismissMissedNote(eventId);
+      setDismissed(s => new Set([...s, eventId]));
+    };
 
     // Today's row sits in the middle of the screen. Rows above it grow as events load, so keep
     // re-centring on layout changes until the person scrolls the list themselves.
@@ -200,6 +227,9 @@ export const WeekPage = React.memo(
                   <View className="justify-center flex-1">
                     <View style={{ height: 1, backgroundColor: "#262625" }} />
                   </View>
+                )}
+                {missedNote && eventsForDay.some(e => e.id === missedNote.id) && (
+                  <MissedDayNote title={missedNote.title} onDismiss={() => hideMissedNote(missedNote.id)} />
                 )}
                 {isTravelDay(eventsForDay) && <TravelDayHint suggestions={suggestions} />}
               </View>
