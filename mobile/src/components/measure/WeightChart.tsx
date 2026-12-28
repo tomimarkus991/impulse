@@ -56,6 +56,8 @@ const TOP = 10;
 const BOTTOM = 20;
 const GUTTER = 30;
 const SIDE = 6;
+/** Room the label of last year's line needs after the line ends */
+const PREV_LABEL_W = 34;
 /** About the widest x-axis label, "Dec 2026" at 10 px */
 const LABEL_W = 48;
 
@@ -461,6 +463,29 @@ export const WeightChart = ({
                   strokeLinejoin="round"
                 />
               )}
+              {/* Its year by its end, so the line says what it is without the legend */}
+              {prevYear != null &&
+                prev &&
+                prev.line.length > 1 &&
+                (() => {
+                  const last = prev.line[prev.line.length - 1];
+                  const lx = x(last.day.getTime());
+                  const ly = y(last.average);
+                  // Too close to the right edge for the label after it: above the end instead
+                  const above = lx > width - PREV_LABEL_W;
+                  return (
+                    <SvgText
+                      x={above ? lx : lx + 5}
+                      y={above ? ly - 7 : ly + 4}
+                      fill={GREY}
+                      fontSize={11}
+                      fontWeight="600"
+                      textAnchor={above ? "end" : "start"}
+                    >
+                      {prevYear}
+                    </SvgText>
+                  );
+                })()}
               {dots.map(i => {
                 const p = points[i];
                 return (
