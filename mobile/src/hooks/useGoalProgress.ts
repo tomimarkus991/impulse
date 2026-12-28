@@ -53,7 +53,7 @@ export const goalInputs = (
 
 /**
  * The Goals card's rows. Sets, exercises and bands come from the Progress tab's own data; goals and
- * plans load on focus and when the database changes.
+ * plans load on focus, on a calendar reload and on `reload()`.
  */
 export const useGoalRows = (
   data: { sets: ProgressSet[]; exerciseRows: SelectExercise[]; bands: Map<string, BandInfo> } | null,

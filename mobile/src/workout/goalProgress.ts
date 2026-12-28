@@ -196,8 +196,15 @@ export const goalRows = (
   bands: Map<string, BandInfo>,
   now: Date
 ): GoalRow[] => {
+  // Only exercises with a goal or plan: the Progress tab passes every set
+  const wanted = new Set(inputs.map(i => i.exerciseId));
   const byExercise = new Map<string, ProgressSet[]>();
-  for (const s of sets) byExercise.set(s.exerciseId, [...(byExercise.get(s.exerciseId) ?? []), s]);
+  for (const s of sets) {
+    if (!wanted.has(s.exerciseId)) continue;
+    const list = byExercise.get(s.exerciseId);
+    if (list) list.push(s);
+    else byExercise.set(s.exerciseId, [s]);
+  }
   const rows = inputs.flatMap(input => {
     const e = exercises.get(input.exerciseId);
     if (!e) return [];
@@ -247,10 +254,15 @@ const goalGains = (
 ): Gain[] => {
   const g = input.spec;
   const target = goalTarget(g);
+  // Per set, like the badge: a goal made mid-workout counts that workout's later sets
   const byWorkout = new Map<string, ProgressSet[]>();
-  for (const s of own) byWorkout.set(s.workoutId, [...(byWorkout.get(s.workoutId) ?? []), s]);
+  for (const s of own) {
+    if (!countsForGoal(s, input.createdAt)) continue;
+    const list = byWorkout.get(s.workoutId);
+    if (list) list.push(s);
+    else byWorkout.set(s.workoutId, [s]);
+  }
   return [...byWorkout].flatMap(([workoutId, ws]) => {
-    if (!countsForGoal(ws[0], input.createdAt)) return [];
     const v = bestFor(g, ws, bands);
     if (v == null) return [];
     // The 28 days before the workout's day

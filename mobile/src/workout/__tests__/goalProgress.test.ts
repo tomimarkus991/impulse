@@ -201,6 +201,15 @@ describe("gainPills", () => {
     expect(pills.size).toBe(0);
   });
 
+  it("counts a workout's sets after a goal made mid-workout", () => {
+    const sets = [
+      { ...set("pu", local(2026, 12, 28, 9), { reps: 5, loadKg: 10 }), workoutId: "a" },
+      { ...set("pu", local(2026, 12, 28, 11), { reps: 5, loadKg: 12.5 }), workoutId: "a" },
+    ];
+    const pills = gainPills([goal(loadGoal, local(2026, 12, 28, 10))], names, sets, [w("a", local(2026, 12, 28, 9))], bands);
+    expect(pills.get("a")?.value).toBe("first +12.5 kg × 5");
+  });
+
   it("puts a plan's step on that day's workout with the exercise, else the last finished", () => {
     const plan: GoalInput = {
       kind: "plan", id: "p1", exerciseId: "pu", loadKg: 12.5, targetKg: 25, archivedAt: null,

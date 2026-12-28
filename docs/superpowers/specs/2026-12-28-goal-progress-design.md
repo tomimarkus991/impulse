@@ -78,13 +78,14 @@ Title "GOALS · 3", uppercase like the tab's other labels ("WATCH OUT · 9"). Ea
   exercise has a working set that week, and the text "3 of the last 4 weeks", "every week for 4 weeks" or "not in
   the last 4 weeks". This week counts as trained once it has a set.
 - **No set in 4 weeks:** "now: none in 4 weeks", the bar empty, best ever still shown.
-- **Reached:** a ✓ and "Reached 5 Jan 2027" in place of the now line, for 7 days after the day it was reached; then
+- **Reached:** a ✓ and "Reached 5 Jan 2027 · +20 kg × 5" (the goal) in place of the now line, for 7 days after the day it was reached; then
   the row leaves the card (the badge stays in achievements). A number goal's reached day is the day of the first set
   that met it (`goalMet`), counting only sets from the goal's `createdAt` day on, as the badge does
   (`evaluate.ts:266`); a plan's is its `reached` event's date.
 - **Order:** reached first, then the highest `fraction`, then by name.
 - **Tap:** a number goal opens its achievement page, `/achievements/goal-<id>` (`app/achievements/[id].tsx:94`); a
-  plan opens `TendonPlanSheet` for its exercise, filled the way `TendonPlanBlock.tsx:138` fills it.
+  plan opens `TendonPlanSheet` for its exercise, filled the way `TendonPlanBlock.tsx:138` fills it. A reached plan
+  is archived, so its sheet would offer a new plan: its row opens the exercise's progress page instead.
 - **+ Goal** at the card's top right opens the achievements `GoalSheet` (`src/components/achievements/GoalSheet.tsx`).
   A different `GoalSheet` (volume goals, `src/components/progress/GoalSheet.tsx`) exists: import the achievements
   one by its full path.
@@ -100,8 +101,8 @@ Shown on a session card in the calendar's week view (`src/components/calendar/we
   when long), now → target. No now: "Wall HSPU → 12".
 - **Done:** when the session's workout logged a set that beat that goal's "now" from before the workout (the
   28-day best ending the day before), a green ▲ pill shows the new value: "▲ Pull-up +12.5 kg × 5". With no now
-  before it, any set that has a value counts: "▲ Pull-up first +10 kg × 5". Only workouts from the goal's
-  `createdAt` day on. For a plan: the workout on the day of one of its `stepped` or `reached` events (with two that
+  before it, any set that has a value counts: "▲ Pull-up first +10 kg × 5". Only sets that count for the
+  goal (`countsForGoal`, as the badge does): a goal made mid-workout counts that workout's later sets. For a plan: the workout on the day of one of its `stepped` or `reached` events (with two that
   day, the one that has the exercise, else the one finished last), and the pill
   shows the new step: "▲ Pull-up +12.5 kg". Plan events are read for every plan, archived ones included, with a new
   query next to `loadPlanEvents` (`loadPlans.ts:75`, which reads one exercise), so older done sessions keep their
