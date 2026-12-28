@@ -24,7 +24,6 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 | # | Item | What | Status |
 |---|---|---|---|
 | 9 | Onboarding and hints | First-launch tutorial, hints when a feature first matters, swipe-to-skip hint. Also picks the goals that 29 needs | Needs a spec. After 29 |
-| 33 | Reps in reserve per set | After each work set, "how many more could you have done? 0 / 1 / 2 / 3+" (holds in seconds scaled to the hold); prefills the finish page's 1–10; a done card stays open until another card's set is ticked | [Spec](docs/superpowers/specs/2026-12-28-reps-in-reserve-design.md), not built |
 | 18 | Period tracking | Log the cycle and use the phase in readiness and guardrails. Onboarding gets a step for it once built | Needs a spec. After 9 |
 
 ## Ideas
@@ -67,6 +66,7 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 | 26 | Bridge training: exercise settings (a number or a list, up to 2); Belt bridge, Wall bridge and Bridge hold come with them | [spec](docs/superpowers/specs/2026-12-22-exercise-settings-design.md) |
 | 28 | Week card and training suggestions: Last week suggestion cards, this week's planned sets, the Next workout card and its nudges | [spec](docs/superpowers/specs/2026-12-21-week-suggestions-design.md) |
 | 30 | Plan: slow load steps for an exercise, with a safety check before each step (was Tendon-paced load plan) | [spec](docs/superpowers/specs/2026-12-22-tendon-load-plan-design.md) |
+| 33 | Reps in reserve per set: after each work set, how many more reps (or seconds of hold) were left; prefills the finish page's effort; a done card stays open until another card's set is ticked | [spec](docs/superpowers/specs/2026-12-28-reps-in-reserve-design.md) |
 
 ## Cross-cutting decisions
 
