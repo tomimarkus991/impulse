@@ -215,13 +215,18 @@ export const useWarmupTimer = ({
     if (!c || c.phase === "done" || c.pausedAt != null) return;
     const t = tick(c, stepsRef.current, breakSec, Date.now());
     writeLogs(t.logs);
-    // The 3·2·1 ends a step, and a per-side step's switch; the left side's end is the switch
+    // The 3·2·1 leads into what comes next: the end of the break before a step, a per-side step's
+    // switch, and a step's own end only when no break (or one too short for it) follows
     const part = partAt(t.state, t.elapsed);
+    const at = stepsRef.current.findIndex(s => stepKey(s) === t.state.key);
+    const noBreakAfter = breakSec <= COUNTDOWN_LEAD_SEC || at === stepsRef.current.length - 1;
     const prev = prevPart.current?.part === part.part ? prevPart.current.left : null;
     if (part.part === "switch" && prevPart.current?.part === "left")
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
     if (
-      (part.part === "both" || part.part === "right" || part.part === "switch") &&
+      (part.part === "rest" ||
+        part.part === "switch" ||
+        ((part.part === "both" || part.part === "right") && noBreakAfter)) &&
       startsCountdown(prev, part.left)
     ) {
       playRestCountdown();
