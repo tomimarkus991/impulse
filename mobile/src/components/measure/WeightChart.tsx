@@ -1,4 +1,4 @@
-import { addYears, format } from "date-fns";
+import { addYears, format, startOfDay } from "date-fns";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -56,8 +56,8 @@ const TOP = 10;
 const BOTTOM = 20;
 const GUTTER = 30;
 const SIDE = 6;
-/** Room the label of last year's line needs after the line ends */
-const PREV_LABEL_W = 34;
+/** How near a weigh-in dot or band has to be for a hold to pick it over the line, in px */
+const SNAP = 14;
 /** About the widest x-axis label, "Dec 2026" at 10 px */
 const LABEL_W = 48;
 
@@ -65,6 +65,17 @@ const LABEL_W = 48;
 const Swatch = ({ color, label }: { color: string; label: string }) => (
   <View className="flex-row items-center gap-1.5">
     <View className="w-3 h-2.5 rounded-sm" style={{ backgroundColor: color, opacity: 0.5 }} />
+    <P className="text-[12px] text-[#8e8e93]">{label}</P>
+  </View>
+);
+
+/** A legend key for a line */
+const Key = ({ color, label, faint }: { color: string; label: string; faint?: boolean }) => (
+  <View className="flex-row items-center gap-1.5">
+    <View
+      className="w-3.5 h-[3px] rounded-full"
+      style={{ backgroundColor: color, opacity: faint ? 0.6 : 1 }}
+    />
     <P className="text-[12px] text-[#8e8e93]">{label}</P>
   </View>
 );
@@ -100,6 +111,17 @@ const spanLine = (
   return exit && (!withEdge.at(-1) || exit.day > withEdge.at(-1)!.day)
     ? [...withEdge, exit]
     : withEdge;
+};
+
+/** The line's value at time `t`, between its points; null outside it */
+const lineAt = (line: Pt[], t: number): number | null => {
+  if (!line.length || t < line[0].day.getTime() || t > line.at(-1)!.day.getTime()) return null;
+  const i = line.findIndex(p => p.day.getTime() >= t);
+  const b = line[i];
+  if (i === 0 || b.day.getTime() === t) return b.average;
+  const a = line[i - 1];
+  const share = (t - a.day.getTime()) / (b.day.getTime() - a.day.getTime());
+  return a.average + (b.average - a.average) * share;
 };
 
 /** The line up to `end`, with a point on `end` where it runs past it */
@@ -278,8 +300,9 @@ export const WeightChart = ({
   const stats = span ? weighInStats(points) : null;
   const vsPrev =
     stats && prev?.stats ? Math.round((stats.average - prev.stats.average) * 10) / 10 : null;
-  // A held weigh-in (index into points) or time-off band (index into bands)
-  const [held, setHeld] = useState<{ kind: "point" | "band"; i: number } | null>(null);
+  // A held weigh-in (index into points), time-off band (index into bands), or a day on the line
+  // (its start, in ms) where no weigh-in is near the finger
+  const [held, setHeld] = useState<{ kind: "point" | "band" | "day"; i: number } | null>(null);
   // Sick and injured days, drawn as on the exercise charts
   const [illness, setIllness] = useState<IllnessRun[]>([]);
   useEffect(() => {
@@ -330,7 +353,16 @@ export const WeightChart = ({
   targetsRef.current = targets;
   const dotsRef = useRef(dots);
   dotsRef.current = dots;
-  const heldRef = useRef<number | null>(null);
+  // The day under the finger, kept on the line
+  const dayAtRef = useRef((_fx: number): number | null => null);
+  dayAtRef.current = fx => {
+    if (line.length < 2 || t1 <= t0) return null;
+    const t = t0 + ((fx - GUTTER - SIDE) / (width - GUTTER - SIDE * 2)) * (t1 - t0);
+    const lo = line[0].day.getTime();
+    const hi = line.at(-1)!.day.getTime();
+    return startOfDay(new Date(Math.min(Math.max(t, lo), hi))).getTime();
+  };
+  const heldRef = useRef<string | null>(null);
   const swipeRef = useRef((_dir: -1 | 1) => {});
   swipeRef.current = dir => {
     if (year == null) return;
@@ -342,11 +374,23 @@ export const WeightChart = ({
   const gesture = useMemo(() => {
     const snap = (fx: number) => {
       const k = nearestIndex(targetsRef.current, fx);
-      if (k < 0 || k === heldRef.current) return;
-      heldRef.current = k;
+      const near = k >= 0 && Math.abs(targetsRef.current[k] - fx) <= SNAP;
+      // Away from every dot and band, follow the line so the number moves with the finger
+      const day = near ? null : dayAtRef.current(fx);
+      if (day == null && k < 0) return;
       const n = dotsRef.current.length;
-      setHeld(k < n ? { kind: "point", i: dotsRef.current[k] } : { kind: "band", i: k - n });
-      Haptics.selectionAsync().catch(() => {});
+      const next =
+        day != null
+          ? { kind: "day" as const, i: day }
+          : k < n
+            ? { kind: "point" as const, i: dotsRef.current[k] }
+            : { kind: "band" as const, i: k - n };
+      const key = `${next.kind}:${next.i}`;
+      if (key === heldRef.current) return;
+      // A tick when landing on a weigh-in or band, not on every day slid past
+      if (next.kind !== "day") Haptics.selectionAsync().catch(() => {});
+      heldRef.current = key;
+      setHeld(next);
     };
     const hold = Gesture.Pan()
       .activateAfterLongPress(200)
@@ -369,15 +413,21 @@ export const WeightChart = ({
   if (!latest) return <P className="px-1 text-[15px] text-[#a1a1a6]">No weigh-ins yet</P>;
   const h = held?.kind === "point" ? points[held.i] : null;
   const hb = held?.kind === "band" ? bands[held.i]?.band : null;
+  const hd = held?.kind === "day" ? held.i : null;
+  const hdKg = hd != null ? lineAt(line, hd) : null;
 
   return (
     <View>
       <View className="flex-row items-baseline gap-1.5 px-1">
         <P className="text-[34px]" fontFamily="Rubik-SemiBold">
-          {(h ?? (span ? points.at(-1) : undefined) ?? latest).kg.toFixed(1)}
+          {(hdKg ?? (h ?? (span ? points.at(-1) : undefined) ?? latest).kg).toFixed(1)}
         </P>
         <P className="text-[15px] text-[#a1a1a6]">kg</P>
-        {h ? (
+        {hd != null && hdKg != null ? (
+          <P className="text-[14px] ml-1.5 text-[#a1a1a6]">
+            {`${format(new Date(hd), "EEE d MMM yyyy")} · average`}
+          </P>
+        ) : h ? (
           <P className="text-[14px] ml-1.5 text-[#a1a1a6]">
             {`${format(new Date(h.at), "EEE d MMM yyyy · HH:mm")}${isAfternoon(h.at) ? " · afternoon" : ""}`}
           </P>
@@ -483,29 +533,44 @@ export const WeightChart = ({
                   strokeLinejoin="round"
                 />
               )}
-              {/* Its year by its end, so the line says what it is without the legend */}
+              {/* Its year in the middle of it, so the line says what it is without the legend */}
               {prevYear != null &&
                 prev &&
                 prev.line.length > 1 &&
                 (() => {
-                  const last = prev.line[prev.line.length - 1];
-                  const lx = x(last.day.getTime());
-                  const ly = y(last.average);
-                  // Too close to the right edge for the label after it: above the end instead
-                  const above = lx > width - PREV_LABEL_W;
+                  const from = prev.line[0].day.getTime();
+                  const mid = from + (prev.line.at(-1)!.day.getTime() - from) / 2;
+                  const v = lineAt(prev.line, mid);
+                  if (v == null) return null;
+                  // Above the grey line, or under it when this year's line runs just above
+                  const own = lineAt(line, mid);
+                  const under = own != null && own > v && y(v) - y(own) < 16;
                   return (
                     <SvgText
-                      x={above ? lx : lx + 5}
-                      y={above ? ly - 7 : ly + 4}
+                      x={x(mid)}
+                      y={under ? y(v) + 14 : y(v) - 6}
                       fill={GREY}
                       fontSize={11}
                       fontWeight="600"
-                      textAnchor={above ? "end" : "start"}
+                      textAnchor="middle"
                     >
                       {prevYear}
                     </SvgText>
                   );
                 })()}
+              {hd != null && hdKg != null && (
+                <>
+                  <Line
+                    x1={x(hd)}
+                    x2={x(hd)}
+                    y1={0}
+                    y2={plotBottom}
+                    stroke="#E5E5E7"
+                    strokeOpacity={0.5}
+                  />
+                  <Circle cx={x(hd)} cy={y(hdKg)} r={4} fill={BLUE} />
+                </>
+              )}
               {dots.map(i => {
                 const p = points[i];
                 return (
@@ -557,36 +622,28 @@ export const WeightChart = ({
           </View>
         </GestureDetector>
       )}
-      <View className="px-1 mt-1 gap-1">
-        <P className="text-[12px] text-[#8e8e93]">
-          {`● weigh-in ━ 7-day average · hold to read a ${bands.length ? "day or a band" : "day"}`}
-        </P>
-        {prevYear != null && prev && prev.line.length > 1 && (
+      <View className="px-1 mt-1.5 gap-1.5">
+        <View className="flex-row flex-wrap items-center gap-x-3.5 gap-y-1">
+          <Key color={BLUE} label={year != null ? String(year) : "Average"} />
+          {prevYear != null && prev && prev.line.length > 1 && (
+            <Key color={GREY} faint label={String(prevYear)} />
+          )}
+          {anySick && <Swatch color={ORANGE} label="Sick" />}
+          {anyInjured && <Swatch color={RED} label="Injured" />}
+          <P className="ml-auto text-[12px] text-[#6b6b6e]">Hold to read</P>
+        </View>
+        {year != null && prevYear != null && vsPrev != null && (
           <P className="text-[12px] text-[#8e8e93]">
-            <P className="text-[12px]" style={{ color: GREY, opacity: 0.7 }}>
-              ━
+            {`${year} averages `}
+            <P
+              className="text-[12px]"
+              fontFamily="Rubik-SemiBold"
+              style={{ color: changeColor(vsPrev) }}
+            >
+              {`${signed(vsPrev)} kg`}
             </P>
-            {` ${prevYear}`}
-            {vsPrev != null && (
-              <>
-                {` · vs ${prevYear}: `}
-                <P
-                  className="text-[12px]"
-                  fontFamily="Rubik-SemiBold"
-                  style={{ color: changeColor(vsPrev) }}
-                >
-                  {`${signed(vsPrev)} kg`}
-                </P>
-                {" on average"}
-              </>
-            )}
+            {` vs ${prevYear}`}
           </P>
-        )}
-        {(anySick || anyInjured) && (
-          <View className="flex-row items-center gap-3.5">
-            {anySick && <Swatch color={ORANGE} label="Sick" />}
-            {anyInjured && <Swatch color={RED} label="Injured" />}
-          </View>
         )}
       </View>
     </View>
