@@ -48,6 +48,7 @@ import { toDraft } from "../../db/workoutSession";
 import { formatSet, splitLeadingReps, splitSideReps, splitSideTime } from "../../workout/formatSet";
 import { formatSeconds, formatTarget } from "../../workout/formatTarget";
 import { goalBar, goalText, nextSetGoal } from "../../workout/goalBar";
+import { parsePlannedDrafts } from "../../workout/plannedDrafts";
 import type { CardGroup } from "../../workout/groupRuns";
 import { skipLabel, type SkipLabel } from "../../workout/pain";
 import {
@@ -641,15 +642,24 @@ const SetRow = ({
   // A logged work set against the same set number last time
   const workIndex =
     set && !set.warmup ? we.sets.slice(0, row.index).filter(s => !s.warmup).length : null;
-  const lastSet = workIndex != null ? lastWork[workIndex] : undefined;
+  // A row not logged yet that was changed by hand (the editor, or "Same for sets 2–4?") holds the
+  // user's own numbers: it compares with last time like a logged set, as the bump's green is gone
+  const edited =
+    !set && ghost && !ghost.warmup && row.ghostIndex != null
+      ? parsePlannedDrafts(we.plannedDrafts)[row.ghostIndex]
+      : null;
+  const compared = set ? toDraft(set) : edited && !edited.warmup ? ghost : null;
+  const compareIndex = set ? workIndex : compared ? row.ghostIndex! : null;
+  const lastSet = compareIndex != null ? lastWork[compareIndex] : undefined;
+  const comparedStyle = set ? parseSetTags(set.tags).tags : (compared?.style ?? []);
   // Done another way than last time (Slow, Paused...): the numbers don't compare, so no colours
-  const otherStyle = !!set && !!lastSet && !sameStyle(parseSetTags(set.tags).tags, lastSet.style);
-  const trend = set && lastSet && !otherStyle ? compareSet(toDraft(set), lastSet, kind) : null;
+  const otherStyle = !!compared && !!lastSet && !sameStyle(comparedStyle, lastSet.style);
+  const trend = compared && lastSet && !otherStyle ? compareSet(compared, lastSet, kind) : null;
   const sideTrend =
-    sideReps && set && lastSet && !otherStyle ? compareSides(toDraft(set), lastSet, kind) : null;
+    sideReps && compared && lastSet && !otherStyle ? compareSides(compared, lastSet, kind) : null;
   // All the kg came off: no kg in the text to colour red, so say how much is gone
   const kgDrop =
-    set && trend?.load === "worse" && !splitKg(text) ? kgDropText(toDraft(set), lastSet) : null;
+    compared && trend?.load === "worse" && !splitKg(text) ? kgDropText(compared, lastSet) : null;
   // An unconfirmed row the bump stepped up shows the stepped value green: the kg, the seconds, or
   // the band chips (with no band left after the lightest, the main number instead)
   const bump = set ? null : bumped;
@@ -888,7 +898,9 @@ const SetRow = ({
                   {` ${kgDrop}`}
                 </P>
               ) : null}
-              {otherStyle ? <P className="text-[13px] text-[#8e8e93]"> · different style</P> : null}
+              {otherStyle && set ? (
+                <P className="text-[13px] text-[#8e8e93]"> · different style</P>
+              ) : null}
             </P>
           </View>
           {chips.length > 0 && (
