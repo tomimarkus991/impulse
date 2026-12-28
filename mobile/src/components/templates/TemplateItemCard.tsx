@@ -328,6 +328,7 @@ const SetsRepsFields = ({
   kind,
   unit,
   warmup,
+  secondsOnly = false,
   perSide,
   onChange,
 }: {
@@ -336,6 +337,8 @@ const SetsRepsFields = ({
   unit: string;
   /** In the Warm-up section: one seconds row, no goals or min / max */
   warmup: boolean;
+  /** A closed warm-up card: only its seconds row; sets wait for the open card */
+  secondsOnly?: boolean;
   perSide: boolean;
   onChange: (changes: Changes) => void;
 }) => {
@@ -479,25 +482,29 @@ const SetsRepsFields = ({
       if (asTime) set({ ...latest.current, min: next, max: next });
       else change.current({ timed: true, targetMin: next, targetMax: next });
     };
+    const secondsRow = (
+      <StepRow
+        // A timed row's seconds cover both sides; a plain time exercise's are each side
+        label={
+          !perSide
+            ? "Seconds"
+            : item.timed || !asTime
+              ? "Seconds, both sides"
+              : "Seconds, each side"
+        }
+        text={text(secs)}
+        empty={secs == null}
+        onStep={stepSecs}
+        canLess={secs == null || secs > 5}
+        canMore={secs == null || secs < MAX_TARGET - 1}
+        right={hasMax ? null : undefined}
+      />
+    );
+    if (secondsOnly) return secondsRow;
     return (
       <CardSection title="Sets & seconds">
         {setsRow}
-        <StepRow
-          // A timed row's seconds cover both sides; a plain time exercise's are each side
-          label={
-            !perSide
-              ? "Seconds"
-              : item.timed || !asTime
-                ? "Seconds, both sides"
-                : "Seconds, each side"
-          }
-          text={text(secs)}
-          empty={secs == null}
-          onStep={stepSecs}
-          canLess={secs == null || secs > 5}
-          canMore={secs == null || secs < MAX_TARGET - 1}
-          right={hasMax ? null : undefined}
-        />
+        {secondsRow}
       </CardSection>
     );
   }
@@ -913,6 +920,7 @@ export const TemplateItemCard = ({
               kind={kind}
               unit={unit}
               warmup
+              secondsOnly
               perSide={!!exercise?.perSide}
               onChange={onChange}
             />

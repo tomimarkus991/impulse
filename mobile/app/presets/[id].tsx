@@ -1239,7 +1239,7 @@ export default function TemplateEditorScreen() {
           ref={scrollRef}
           onScroll={onScroll}
           scrollEventThrottle={16}
-          contentContainerClassName="gap-3 px-5 pb-36"
+          contentContainerClassName={`gap-3 px-5 ${selectMode || placingItem ? "pb-36" : "pb-10"}`}
           // The hero sits over the list's top
           contentContainerStyle={{ paddingTop: (heroHeight || barHeight) + 16 }}
           keyboardShouldPersistTaps="handled"
@@ -1399,6 +1399,40 @@ export default function TemplateEditorScreen() {
             ];
           })}
           {!placingItem && addButton}
+          {/* Starting is rarely why a preset is open: the button waits at the end of the list */}
+          {!selectMode && !placingItem && items.length > 0 && preset && (
+            <View className="mt-3">
+              <RealButton
+                icon="play"
+                title="Start workout"
+                color={preset?.color}
+                onPress={async () => {
+                  if (!preset || starting.current) return;
+                  starting.current = true;
+                  if (!(await ensureNoActiveWorkout(reloadWorkoutStatus))) {
+                    starting.current = false;
+                    return;
+                  }
+                  const { workoutId } = await startWorkoutNow(preset, presets);
+                  reloadEvents();
+                  reloadWorkoutStatus();
+                  // A mobility routine opens straight in the guided timer, as Play does
+                  if (isMobilityPreset(preset))
+                    router.replace({
+                      pathname: "/workout/[id]",
+                      params: { id: workoutId, play: "main" },
+                    });
+                  else router.replace(`/workout/${workoutId}`);
+                }}
+              />
+              {estimateMs != null && (
+                // Rounded to 5 min: it's a guess, not a promise
+                <P className="mt-1.5 text-center text-[13px] text-[#8e8e93]">
+                  {`About ${formatDuration(Math.max(1, Math.round(estimateMs / 300_000)) * 300_000)}`}
+                </P>
+              )}
+            </View>
+          )}
         </Animated.ScrollView>
 
         {/* The open card's header, pinned under the hero while its long body scrolls by */}
@@ -1427,7 +1461,7 @@ export default function TemplateEditorScreen() {
           </Animated.View>
         )}
 
-        {!typing && (selectMode || placingItem || (items.length > 0 && preset)) && (
+        {!typing && (selectMode || placingItem) && (
           <View className="absolute bottom-0 left-0 right-0 gap-2 px-5 pt-3 pb-8 bg-background">
             {placingItem ? (
               <>
@@ -1550,39 +1584,7 @@ export default function TemplateEditorScreen() {
                   </View>
                 )}
               </>
-            ) : (
-              <>
-                <RealButton
-                  icon="play"
-                  title="Start workout"
-                  color={preset?.color}
-                  onPress={async () => {
-                    if (!preset || starting.current) return;
-                    starting.current = true;
-                    if (!(await ensureNoActiveWorkout(reloadWorkoutStatus))) {
-                      starting.current = false;
-                      return;
-                    }
-                    const { workoutId } = await startWorkoutNow(preset, presets);
-                    reloadEvents();
-                    reloadWorkoutStatus();
-                    // A mobility routine opens straight in the guided timer, as Play does
-                    if (isMobilityPreset(preset))
-                      router.replace({
-                        pathname: "/workout/[id]",
-                        params: { id: workoutId, play: "main" },
-                      });
-                    else router.replace(`/workout/${workoutId}`);
-                  }}
-                />
-                {estimateMs != null && (
-                  // Rounded to 5 min: it's a guess, not a promise
-                  <P className="mt-1.5 text-center text-[13px] text-[#8e8e93]">
-                    {`About ${formatDuration(Math.max(1, Math.round(estimateMs / 300_000)) * 300_000)}`}
-                  </P>
-                )}
-              </>
-            )}
+            ) : null}
           </View>
         )}
       </KeyboardAvoidingView>

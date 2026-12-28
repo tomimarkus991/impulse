@@ -7,7 +7,7 @@ import type { SelectExercise } from "../../db/types";
 import { useLoadPlans } from "../../hooks/useLoadPlans";
 import { fromYmd, ymd } from "../../workout/guardrails/history";
 import { loadStepFor } from "../../workout/loadCard";
-import { canPlanLoad, lastWorkoutKg, planClimb, type LoadPlan } from "../../workout/loadPlan";
+import { lastWorkoutKg, planClimb, type LoadPlan } from "../../workout/loadPlan";
 import { fillBodyweight } from "../../workout/progress/strength";
 import type { BandInfo, ProgressSet } from "../../workout/progress/types";
 import { P } from "../P";
@@ -40,9 +40,9 @@ const planLines = (plan: LoadPlan, today: string, added: boolean) => {
 };
 
 /**
- * A routine exercise's plan, in its open card: what the plan climbs and Edit, or Set up for a
- * weighted exercise. The plan is the exercise's, so a change here shows in every routine and
- * workout.
+ * A routine exercise's plan, in its open card: what the plan climbs and Edit, or Set up for any
+ * exercise that takes kg, weighted before or not. The plan is the exercise's, so a change here
+ * shows in every routine and workout.
  */
 export const PresetPlanSection = ({
   exercise,
@@ -79,7 +79,6 @@ export const PresetPlanSection = ({
     };
   }, [exercise.id]);
 
-  if (!plan && !(sets && canPlanLoad(exercise.loadStyle, sets))) return null;
   const lines = plan ? planLines(plan, ymd(new Date()), exercise.loadStyle === "bodyweight") : null;
 
   return (
