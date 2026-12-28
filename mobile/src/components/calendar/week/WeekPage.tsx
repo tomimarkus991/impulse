@@ -141,7 +141,8 @@ export const WeekPage = React.memo(
       >
         {drafts.drafts.length > 0 && (
           <DraftBanner
-            count={drafts.drafts.length}
+            count={drafts.drafts.filter(d => !d.goal).length}
+            goalName={drafts.drafts.some(d => d.goal) ? drafts.goalName : null}
             onAcceptAll={drafts.acceptAll}
             onDismiss={drafts.dismissAll}
           />
