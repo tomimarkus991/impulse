@@ -51,6 +51,11 @@ describe("missedNoteEvent", () => {
     expect(missedNoteEvent([mon], ctx({}, { [mon.id]: "cancelled" }))?.id).toBe(mon.id);
   });
 
+  it("picks today's session once it's marked Didn't train", () => {
+    const today = event(local(2026, 12, 30, 18), 1);
+    expect(missedNoteEvent([today], ctx({}, { [today.id]: "cancelled" }))?.id).toBe(today.id);
+  });
+
   it("skips today's unstarted, active and finished sessions", () => {
     const today = event(local(2026, 12, 30, 18), 1);
     const active = event(local(2026, 12, 29, 9), 1);
