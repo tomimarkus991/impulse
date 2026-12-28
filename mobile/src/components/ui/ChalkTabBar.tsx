@@ -19,6 +19,8 @@ const TABS: Record<string, { label: string; icon: IconName }> = {
   coach: { label: "Coach", icon: "sparkles" },
   presets: { label: "Training", icon: "barbell" },
 };
+/** Screens that stay routable but get no tab for now */
+const HIDDEN = new Set(["coach"]);
 
 const BAR_HEIGHT = 50;
 const ICON_SIZE = 22;
@@ -185,9 +187,11 @@ export const ChalkTabBar = ({
   const cloudOpacity = useSharedValue(0);
   const [puff, setPuff] = useState<{ id: number; index: number } | null>(null);
 
-  const tabWidth = width / state.routes.length;
+  const routes = state.routes.filter(r => !HIDDEN.has(r.name));
+  const current = routes.findIndex(r => r.key === state.routes[state.index]?.key);
+  const tabWidth = width / routes.length;
   // Over the tapped tab, which may not be selected yet on the frame of the tap
-  const cloudX = (puff?.index ?? state.index) * tabWidth + (tabWidth - CLOUD.width) / 2;
+  const cloudX = (puff?.index ?? Math.max(current, 0)) * tabWidth + (tabWidth - CLOUD.width) / 2;
 
   const dustUp = (index: number) => {
     if (reduceMotion) return;
@@ -224,12 +228,12 @@ export const ChalkTabBar = ({
           </Animated.View>
         )}
         {width > 0 && puff && <Puff key={puff.id} id={puff.id} x={(puff.index + 0.5) * tabWidth} />}
-        {state.routes.map((route, index) => {
+        {routes.map((route, index) => {
           const tab = TABS[route.name] ?? {
             label: route.name,
             icon: "circle",
           };
-          const selected = state.index === index;
+          const selected = current === index;
 
           return (
             <TabButton
