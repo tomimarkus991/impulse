@@ -17,7 +17,7 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 
 | # | Item | What | Status |
 |---|---|---|---|
-| 29 | Suggested next week and goal progress | The calendar drafts next week from last week and your goals; goal progress lines | Built: from Friday, next week shows last week's sessions as drafts (Accept, Accept all, Move, Swap to mobility, Drop, Dismiss), and goal progress lines (a Goals card on the Progress tab, goal pills on the calendar's week cards). Next: drafts from goals (the Progress tab's training goal), and a note when a planned day is missed: leave it skipped, don't cram it into the rest of the week |
+| 29 | Suggested next week and goal progress | The calendar drafts next week from last week and your goals; goal progress lines | Built: from Friday, next week shows last week's sessions as drafts (Accept, Accept all, Move, Swap to mobility, Drop, Dismiss), and goal progress lines (a Goals card on the Progress tab, goal pills on the calendar's week cards), and a note under a missed session in the week view: leave it skipped, don't cram it into the rest of the week. Next: drafts from goals (the Progress tab's training goal) |
 
 ## Next
 
