@@ -5,6 +5,7 @@ import type { SegmentDraft } from "../workout/types";
 import { type Level, levelFromStored } from "./levels";
 import { glyphOf } from "./mark";
 import type { Badge, GoalMetric, GoalSpec, Mark } from "./types";
+import { dayKey } from "./weeks";
 
 type Measured = Pick<SelectExercise, "kind" | "loadStyle">;
 
@@ -101,6 +102,21 @@ export const goalValue = (
 
 export const goalMet = (g: GoalSpec, value: number | null) =>
   value != null && value >= goalTarget(g);
+
+/**
+ * Spec 3.5: only sets confirmed after the goal was made count. Logged results have no real time
+ * (saved at noon), so they count by day.
+ */
+export const countsForGoal = (
+  s: Pick<ProgressSet, "source" | "startedAt" | "completedAt">,
+  createdAt: string
+) => {
+  const made = Date.parse(createdAt);
+  const at = s.completedAt ?? s.startedAt;
+  return s.source === "log"
+    ? dayKey(new Date(at)) >= dayKey(new Date(made))
+    : Date.parse(at) > made;
+};
 
 /** The best reading over `sets` (the exercise's), null when none has one. */
 export const bestFor = (g: GoalSpec, sets: ProgressSet[], bands: Map<string, BandInfo>) =>

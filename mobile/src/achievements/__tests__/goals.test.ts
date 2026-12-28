@@ -1,9 +1,11 @@
+process.env.TZ = "Europe/Tallinn";
 import { describe, expect, it } from "@jest/globals";
 import type { SelectExercise, SelectGoal } from "../../db/types";
 import type { ProgressSet } from "../../workout/progress/types";
 import type { SegmentDraft } from "../../workout/types";
 import {
   bestFor,
+  countsForGoal,
   goalBadges,
   goalLabel,
   goalMetricsFor,
@@ -262,5 +264,23 @@ describe("goalStart", () => {
     expect(goalStart(21, 2.5)).toBe(22.5);
     expect(goalStart(null, 5)).toBe(5);
     expect(goalStart(0.3, 0.1)).toBe(0.4);
+  });
+});
+
+describe("countsForGoal", () => {
+  const made = "2026-12-20T10:00:00.000Z";
+  it("counts a set confirmed after the goal was made", () => {
+    expect(
+      countsForGoal({ source: "app", startedAt: "2026-12-20T09:00:00.000Z", completedAt: "2026-12-20T10:05:00.000Z" }, made)
+    ).toBe(true);
+  });
+  it("skips a set confirmed before it", () => {
+    expect(
+      countsForGoal({ source: "app", startedAt: "2026-12-20T09:00:00.000Z", completedAt: "2026-12-20T09:30:00.000Z" }, made)
+    ).toBe(false);
+  });
+  it("counts a logged result by day, since it is saved at noon", () => {
+    expect(countsForGoal({ source: "log", startedAt: "2026-12-20T08:00:00.000Z" }, made)).toBe(true);
+    expect(countsForGoal({ source: "log", startedAt: "2026-12-19T10:00:00.000Z" }, made)).toBe(false);
   });
 });

@@ -10,7 +10,7 @@ import type { PainRow } from "../workout/guardrails/types";
 import type { Outcome } from "../workout/progress/chart";
 import type { BandInfo, ProgressExercise, ProgressSet, SetValues } from "../workout/progress/types";
 import type { Badge, BadgeState, EarnedBy, FinishedWorkout, PlannedDay } from "./types";
-import { goalLabel, goalMet, goalTarget, goalValue } from "./goals";
+import { countsForGoal, goalLabel, goalMet, goalTarget, goalValue } from "./goals";
 import { firstShiny } from "./shiny";
 import { balancedWeeks, dayKey, noGapWeeks, type JudgedWeek } from "./weeks";
 
@@ -263,16 +263,10 @@ export const evaluate = (input: EvaluateInput): BadgeState[] => {
         });
       }
       case "goal": {
-        // Spec 3.5: only sets confirmed after the goal was made count. Logged
-        // results have no real time (saved at noon), so they count by day.
-        const made = Date.parse(src.createdAt);
-        const madeDay = dayKey(new Date(made));
         let best: number | null = null;
         for (const s of byExercise.get(src.exerciseId) ?? []) {
+          if (!countsForGoal(s, src.createdAt)) continue;
           const at = s.completedAt ?? s.startedAt;
-          const later =
-            s.source === "log" ? dayKey(new Date(at)) >= madeDay : Date.parse(at) > made;
-          if (!later) continue;
           const v = goalValue(src, s.segments, bands);
           if (goalMet(src, v))
             return unlocked(badge, at, { workoutId: s.workoutId, setId: s.setId });
