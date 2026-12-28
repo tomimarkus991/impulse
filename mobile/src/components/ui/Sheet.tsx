@@ -227,6 +227,7 @@ export const Sheet = ({
   locked = false,
   fill = false,
   dragToClose = true,
+  hideScrollbar = false,
   onBack,
   stepBack,
   overlay,
@@ -244,6 +245,8 @@ export const Sheet = ({
   locked?: boolean;
   fill?: boolean;
   dragToClose?: boolean;
+  /** No scroll bar down the side while the content scrolls */
+  hideScrollbar?: boolean;
 }) => {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
@@ -424,6 +427,7 @@ export const Sheet = ({
                         scrollEventThrottle={16}
                         bounces={false}
                         overScrollMode="never"
+                        showsVerticalScrollIndicator={!hideScrollbar}
                       >
                         {children}
                       </Animated.ScrollView>

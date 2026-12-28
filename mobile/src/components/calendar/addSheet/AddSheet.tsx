@@ -302,6 +302,7 @@ export const AddSheet = () => {
         }
         tall={view === "all"}
         fill={view === "all"}
+        hideScrollbar
       >
         {view === "add" && (
           <AddView
