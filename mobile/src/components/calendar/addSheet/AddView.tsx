@@ -243,7 +243,7 @@ export const AddView = ({
           <RealButton
             variant="neutral"
             accessibilityLabel="Custom colour"
-            className="w-[52px]"
+            square
             onPress={() => {
               // The keyboard would cover the swatches
               Keyboard.dismiss();

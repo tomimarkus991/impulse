@@ -103,6 +103,7 @@ export const RealButton = ({
   accessibilityLabel,
   color,
   textColor: textOverride,
+  square = false,
 }: {
   title?: string;
   children?: React.ReactNode;
@@ -120,6 +121,8 @@ export const RealButton = ({
   color?: string;
   /** Text and icon colour over `color`, when the default (white, dark on yellow) isn't wanted */
   textColor?: string;
+  /** A rounded square as wide as it is tall, for custom `children` (e.g. a colour dot) */
+  square?: boolean;
 }) => {
   const v = color
     ? {
@@ -134,7 +137,7 @@ export const RealButton = ({
   const s = SIZES[size];
   const textColor = disabled ? DISABLED.text : v.text;
   // An icon on its own: a rounded square, never a circle (a lip on a circle looks off)
-  const iconOnly = !!icon && title == null && children == null;
+  const iconOnly = square || (!!icon && title == null && children == null);
   const outline = variant === "outline";
   const colors = disabled ? DISABLED : v;
   // A routine colour runs into its neighbour on the colour wheel

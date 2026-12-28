@@ -40,6 +40,10 @@ import { sheetFollows } from "./sheetDrag";
 
 /** The sheet's colour, for panels drawn over its content */
 export const SHEET_COLOR = "#222221";
+/** The sheet's side padding */
+const SIDE = 20;
+/** Room under the last item inside the scroller, for its shadow; taken off the sheet's own padding */
+const BOTTOM_ROOM = 14;
 
 // Drag further than this, or flick down faster, and the sheet closes
 const CLOSE_DISTANCE = 120;
@@ -388,11 +392,11 @@ export const Sheet = ({
               <Animated.View
                 style={[
                   {
-                    paddingHorizontal: 20,
+                    paddingHorizontal: SIDE,
                     borderTopLeftRadius: 28,
                     borderTopRightRadius: 28,
                     backgroundColor: SHEET_COLOR,
-                    paddingBottom: insets.bottom + 20,
+                    paddingBottom: insets.bottom + (fill ? 20 : 20 - BOTTOM_ROOM),
                     maxHeight: "92%",
                     height: tall ? "92%" : undefined,
                   },
@@ -422,7 +426,14 @@ export const Sheet = ({
                     <GestureDetector gesture={scroll}>
                       <Animated.ScrollView
                         keyboardShouldPersistTaps="handled"
-                        contentContainerStyle={{ gap: 16 }}
+                        // The scroller spans the sheet's side padding and holds it itself, so
+                        // button shadows at the edges aren't clipped by it
+                        style={{ marginHorizontal: -SIDE }}
+                        contentContainerStyle={{
+                          gap: 16,
+                          paddingHorizontal: SIDE,
+                          paddingBottom: BOTTOM_ROOM,
+                        }}
                         onScroll={onScroll}
                         scrollEventThrottle={16}
                         bounces={false}
