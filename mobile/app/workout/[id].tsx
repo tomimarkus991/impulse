@@ -45,7 +45,10 @@ import {
   type UsedTarget,
 } from "../../src/db/targetHints";
 import { retargetRows, shortTarget, targetHintText } from "../../src/workout/targetHint";
-import { ExerciseMenuSheet } from "../../src/components/workout/ExerciseMenuSheet";
+import {
+  ExerciseMenuSheet,
+  type PlanChanges,
+} from "../../src/components/workout/ExerciseMenuSheet";
 import { AddWarmupSheet } from "../../src/components/workout/AddWarmupSheet";
 import { SkipSetSheet } from "../../src/components/workout/SkipSetSheet";
 import { WarmupMenuSheet } from "../../src/components/workout/WarmupMenuSheet";
@@ -124,6 +127,7 @@ import {
   offerFor,
   offerShows,
   offerStartKg,
+  kgText,
   planBanner,
   planStatus,
   type PlanBanner,
@@ -954,7 +958,10 @@ const Loaded = ({
       new Map(
         [...suggestionByWe].map(([id, s]) => {
           const kind = detail.exercises.find(we => we.id === id)!.exercise.kind;
-          return [id, { target: stepTarget(s), reason: stepReason(kind, s.targetMax, s.once) }] as const;
+          return [
+            id,
+            { target: stepTarget(s), reason: stepReason(kind, s.targetMax, s.once) },
+          ] as const;
         })
       ),
     [suggestionByWe, detail.exercises]
@@ -2029,6 +2036,26 @@ const Loaded = ({
   };
 
   /** One more planned row under the card's rows (logged or not); ✓ logs it like any other */
+  /** The ⋯ plan page's save: only what it changed; kg and sets stay in this workout */
+  const applyPlan = async (we: SessionExercise, plan: PlanChanges, alsoRoutine: boolean) => {
+    const routine = alsoRoutine ? workout.presetId : null;
+    if (plan.kg !== undefined) {
+      await setSessionExerciseLoad(we.id, plan.kg);
+      // The open rows take it too, so a kg lighter than last time's sticks
+      const rows = rowsAtKg(we, ghostsByExercise.get(we.id) ?? [], plan.kg);
+      if (rows.length) setSessionPlannedRows(we.id, rows);
+    }
+    if (plan.sets != null) await setSessionExerciseSets(we.id, plan.sets);
+    if (plan.goal) setSessionExerciseTarget(we, plan.goal.min, plan.goal.max, routine);
+    if (plan.restSec !== undefined && restTarget)
+      setSessionExerciseRest(restTarget, plan.restSec, routine);
+  };
+  /** "15 → 20 kg · +1 kg every 4 weeks": a tendon plan on the plan page; null with none */
+  const planLine = (plan: ReturnType<typeof plans.get>) =>
+    plan
+      ? `${kgText(plan.loadKg)} → ${kgText(plan.targetKg)} kg · +${kgText(plan.stepKg)} kg every ${plan.weeksPerStep} ${plan.weeksPerStep === 1 ? "week" : "weeks"}`
+      : null;
+
   const addPlannedSet = async (we: SessionExercise) => {
     const work = we.sets.filter(s => !s.warmup).length;
     const rows = Math.max(ghostsByExercise.get(we.id)?.length ?? 0, work) + 1;
@@ -3735,15 +3762,15 @@ const Loaded = ({
             offerUndo(`Skipped ${menuFor.exercise.name}`, menuFor.exercise.name);
           }}
           nextKg={nextRowKg(menuFor, ghostsByExercise.get(menuFor.id) ?? [])}
-          onLoad={async kg => {
-            await setSessionExerciseLoad(menuFor.id, kg);
-            // The open rows take it too, so a kg lighter than last time's sticks
-            const rows = rowsAtKg(menuFor, ghostsByExercise.get(menuFor.id) ?? [], kg);
-            if (rows.length) setSessionPlannedRows(menuFor.id, rows);
-            setMenuFor(null);
-            reload();
-            offerUndo(`Changed kg · ${menuFor.exercise.name}`, menuFor.exercise.name);
-          }}
+          kgStep={menuFor.exercise.loadStepKg ?? libraryLoadStep(menuFor.exerciseId) ?? 1}
+          sets={
+            menuFor.supersetGroup != null
+              ? null
+              : Math.max(
+                  ghostsByExercise.get(menuFor.id)?.length ?? 0,
+                  menuFor.sets.filter(s => !s.warmup).length
+                )
+          }
           rest={
             restTarget && restTarget.section !== "warmup"
               ? {
@@ -3753,21 +3780,28 @@ const Loaded = ({
                 }
               : null
           }
-          onRest={(restSec, alsoRoutine) => {
-            if (!restTarget) return;
-            setSessionExerciseRest(restTarget, restSec, alsoRoutine ? workout.presetId : null);
-            setMenuFor(null);
-            reload();
-            // Undo puts this workout back; a rest saved to the routine stays there
-            offerUndo(`Changed rest · ${menuFor.exercise.name}`, menuFor.exercise.name);
-          }}
           goalInRoutine={goalInRoutine}
-          onGoal={(min, max, alsoRoutine) => {
-            setSessionExerciseTarget(menuFor, min, max, alsoRoutine ? workout.presetId : null);
+          onPlan={async (plan, alsoRoutine) => {
+            await applyPlan(menuFor, plan, alsoRoutine);
             setMenuFor(null);
             reload();
-            // Undo puts this workout back; a goal saved to the routine stays there
-            offerUndo(`Changed goal · ${menuFor.exercise.name}`, menuFor.exercise.name);
+            // Undo puts this workout back; what was saved to the routine stays there
+            offerUndo(`Changed plan · ${menuFor.exercise.name}`, menuFor.exercise.name);
+          }}
+          kgGoal={
+            // A slow kg climb (the tendon plan), for a running workout's reps and holds
+            isActive &&
+            menuFor.section !== "warmup" &&
+            (menuFor.exercise.kind === "reps" || menuFor.exercise.kind === "time")
+              ? { text: planLine(plans.get(menuFor.exerciseId)) }
+              : undefined
+          }
+          onKgGoal={async plan => {
+            await applyPlan(menuFor, plan, false);
+            menuSnapshot.current = null;
+            setMenuFor(null);
+            await reload();
+            setPlanSheetFor(menuFor);
           }}
           order={cards
             .filter(c => c[0].section === menuFor.section)

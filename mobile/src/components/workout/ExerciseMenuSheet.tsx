@@ -20,12 +20,14 @@ import { togglePainSpot } from "../../workout/setTags";
 import { PainPicker } from "./PainPicker";
 
 import { loadsFor } from "../../workout/setLoads";
-import { Field, toNumber } from "../ui/Field";
+import { Field } from "../ui/Field";
 import { RealButton } from "../ui/RealButton";
 import { RestPicker } from "../ui/RestPicker";
 import { Sheet, SheetScrollView } from "../ui/Sheet";
 import { ExerciseDetails } from "../exercises/ExerciseInfo";
-import { MaxChip, StepRow } from "../templates/TemplateItemCard";
+import { CardSection, MaxChip, StepRow } from "../templates/TemplateItemCard";
+import { RepGoalTiles } from "../templates/RepGoalTiles";
+import { goalOf, GOALS } from "../../workout/repGoal";
 import { MAX_TARGET } from "../../workout/formatTarget";
 import { goalText } from "../../workout/goalBar";
 import { targetLabel } from "../../workout/targetHint";
@@ -43,11 +45,17 @@ type Mode =
   | "stepInfo"
   /** Switch tapped: "Replace Wall HSPU?" */
   | "stepConfirm"
-  | "kg"
-  | "rest"
-  /** The reps or seconds range for this workout */
-  | "goal"
+  /** Sets, goal, kg and rest on one page, with the way into a kg goal */
+  | "plan"
   | "move";
+
+/** What the plan page changed; a field left out stayed as it was */
+export type PlanChanges = {
+  sets?: number | null;
+  kg?: number | null;
+  goal?: { min: number | null; max: number | null };
+  restSec?: number | null;
+};
 
 /** "Why skip it today?": a spot (hurts, protecting, feels off) or just skip */
 export const REASONS: {
@@ -137,18 +145,21 @@ const Tile = ({
   value,
   label,
   onPress,
+  wide = false,
 }: {
   icon: IconName;
   value: string;
   label: string;
   onPress: () => void;
+  /** The whole row, for the plan */
+  wide?: boolean;
 }) => (
   <Pressable
     accessibilityRole="button"
     accessibilityLabel={`${label}: ${value}`}
     onPress={onPress}
     className="px-3.5 py-2.5 rounded-[16px] bg-[#3a3a39] active:bg-[#4a4a49]"
-    style={{ flexBasis: "47%", flexGrow: 1 }}
+    style={{ flexBasis: wide ? "100%" : "47%", flexGrow: 1 }}
   >
     <Icon name={icon} size={19} />
     <P className="text-base mt-1.5" fontFamily="Rubik-SemiBold" numberOfLines={1}>
@@ -259,12 +270,14 @@ export const ExerciseMenuSheet = ({
   onSwap,
   onAddWarmup,
   onSkip,
-  onLoad,
   nextKg,
+  kgStep,
   rest,
-  onRest,
+  sets,
   goalInRoutine,
-  onGoal,
+  onPlan,
+  kgGoal,
+  onKgGoal,
   order,
   onMove,
   onMoveSection,
@@ -287,8 +300,6 @@ export const ExerciseMenuSheet = ({
   onAddWarmup?: () => void;
   /** "Skip today" with a note and, unless it was just skipped, the spots it was skipped for */
   onSkip: (note: string, skip: SkipPain | null) => void;
-  /** Sets one kg for the sets not logged yet */
-  onLoad: (kg: number | null) => void;
   /** The next set's kg as it will be logged (menuLoad/nextRowKg): the routine's or last time's */
   nextKg: number | null;
   /**
@@ -296,11 +307,21 @@ export const ExerciseMenuSheet = ({
    * the exercise, to offer saving it there too. Null for warm-ups, which don't rest.
    */
   rest: { restSec: number | null; superset: boolean; inRoutine: boolean } | null;
-  onRest: (restSec: number | null, alsoRoutine: boolean) => void;
-  /** Whether the routine has the exercise, to offer saving a changed goal there too */
+  /** How far one kg step moves, e.g. 2.5 */
+  kgStep: number;
+  /** The sets this workout plans for it, logged ones included; null hides the row (a superset) */
+  sets: number | null;
+  /** Whether the routine has the exercise, to offer saving the plan there too */
   goalInRoutine: boolean;
-  /** Saves the reps or seconds range, for this workout and maybe the routine */
-  onGoal: (min: number | null, max: number | null, alsoRoutine: boolean) => void;
+  /**
+   * Saves the plan page: kg and sets for this workout, goal and rest for this workout and, with
+   * `alsoRoutine`, the routine
+   */
+  onPlan: (plan: PlanChanges, alsoRoutine: boolean) => void;
+  /** The kg goal (tendon plan) line: "15 → 20 kg · +1 kg every 4 weeks", or null with none yet */
+  kgGoal?: { text: string | null };
+  /** Opens the kg goal's setup; the page's changes are saved for this workout first */
+  onKgGoal?: (plan: PlanChanges) => void;
   /** This workout's cards in the exercise's section, in order, for Move */
   order: { ids: string[]; name: string }[];
   /** Moves its card one place; the sheet stays open for the next tap */
@@ -323,8 +344,11 @@ export const ExerciseMenuSheet = ({
   const [mode, setMode] = useState<Mode>("menu");
   const [text, setText] = useState("");
   const [restSec, setRestSec] = useState<number | null>(null);
-  // The range while Change goal steps it; sets is unused
+  // The plan page's goal range (its sets is unused), sets and kg
   const [range, setRange] = useState<Targets>({ sets: 1, min: null, max: null });
+  const [planSets, setPlanSets] = useState<number | null>(sets);
+  const [planKg, setPlanKg] = useState<number | null>(null);
+  const [customOpen, setCustomOpen] = useState(false);
   const [reason, setReason] = useState<PainReason>("pain");
   const [spots, setSpots] = useState<PainEntry[]>([]);
   // The step tapped in Change step, shown before switching to it
@@ -352,6 +376,48 @@ export const ExerciseMenuSheet = ({
     nextKg ?? loadsFor(we.targetLoadKg, we.targetSetLoadsKg, we.sets.length + 1).at(-1) ?? null;
   // Work sets logged (confirmed or skipped): they stay put when the step changes
   const doneSets = we.sets.filter(s => !s.warmup).length;
+  const goalKind = hasGoalRange ? (kind as "reps" | "time") : null;
+  const goal = goalKind ? goalOf(range.min, range.max, goalKind) : "custom";
+  const openPlan = () => {
+    setRange({ sets: 1, min: we.targetMin, max: we.targetMax });
+    setPlanSets(sets);
+    setPlanKg(currentKg);
+    setRestSec(rest?.restSec ?? null);
+    setCustomOpen(!!goalKind && goalOf(we.targetMin, we.targetMax, goalKind) === "custom");
+    setMode("plan");
+  };
+  const planChanges = (): PlanChanges => ({
+    sets: planSets !== sets ? planSets : undefined,
+    kg: planKg !== currentKg ? planKg : undefined,
+    goal:
+      hasGoalRange && (range.min !== we.targetMin || range.max !== we.targetMax)
+        ? { min: range.min, max: range.max }
+        : undefined,
+    restSec: rest && restSec !== rest.restSec ? restSec : undefined,
+  });
+  const stepKg = (dir: 1 | -1) => {
+    const base = planKg ?? 0;
+    const next = Math.max(0, Math.round((base + dir * kgStep) * 100) / 100);
+    if (next === base && planKg != null) return;
+    Haptics.selectionAsync().catch(() => {});
+    setPlanKg(next || null);
+  };
+  const kgText = (kg: number | null) => (kg == null ? "none" : `${addedKg ? "+" : ""}${kg}`);
+  const planValue = [
+    sets && hasGoalRange && goalValue !== "none" ? `${sets} × ${goalValue}` : null,
+    !hasGoalRange && sets ? `${sets} sets` : null,
+    hasGoalRange && !sets ? goalValue : null,
+    currentKg != null ? `${kgText(currentKg)} kg` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const planLabel = [
+    "plan",
+    kgGoal?.text,
+    rest?.restSec ? `rest ${formatClock(rest.restSec * 1000)}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const ladders = useMemo(
     () => (current ? laddersFor(current, exercises) : []),
     [current, exercises]
@@ -391,7 +457,7 @@ export const ExerciseMenuSheet = ({
     );
 
   return (
-    <Sheet visible onClose={onClose} dragToClose={mode !== "rest"}>
+    <Sheet visible onClose={onClose} dragToClose={mode !== "plan"}>
       <View className="flex-row items-center gap-1">
         {(mode === "where" || mode === "skip") && <BackButton onPress={() => setMode("why")} />}
         {mode === "stepConfirm" && (
@@ -410,15 +476,11 @@ export const ExerciseMenuSheet = ({
                     ? "Change step"
                     : mode === "stepConfirm"
                       ? `Replace ${name}?`
-                      : mode === "kg"
-                        ? `${addedKg ? "Added kg" : "Kg"} for ${name}`
-                        : mode === "rest"
-                          ? `Rest for ${name}`
-                          : mode === "goal"
-                            ? `Goal for ${name}`
-                            : mode === "move"
-                              ? "Move in this workout"
-                              : name}
+                      : mode === "plan"
+                        ? `Plan · ${name}`
+                        : mode === "move"
+                          ? "Move in this workout"
+                          : name}
         </P>
       </View>
       {mode === "menu" && superset && (
@@ -429,41 +491,14 @@ export const ExerciseMenuSheet = ({
       {mode === "menu" && (
         <View className="gap-2">
           <View className="flex-row flex-wrap gap-2">
+            {/* Sets, goal, kg and rest in one place: what to do today */}
             {we.status !== "skipped" && (
               <Tile
-                icon="barbell"
-                value={currentKg != null ? `${currentKg} kg` : "none"}
-                label={addedKg ? "added kg" : "kg"}
-                onPress={() => {
-                  setText(currentKg?.toString() ?? "");
-                  setMode("kg");
-                }}
-              />
-            )}
-            {we.status !== "skipped" && rest && (
-              <Tile
-                icon="timer"
-                value={rest.restSec ? formatClock(rest.restSec * 1000) : "none"}
-                label="rest"
-                onPress={() => {
-                  setRestSec(rest.restSec);
-                  setMode("rest");
-                }}
-              />
-            )}
-            {we.status !== "skipped" && hasGoalRange && (
-              <Tile
                 icon="flag"
-                value={
-                  goalValue !== "none" && currentKg
-                    ? `${goalValue} · ${addedKg ? "+" : ""}${currentKg} kg`
-                    : goalValue
-                }
-                label="goal"
-                onPress={() => {
-                  setRange({ sets: 1, min: we.targetMin, max: we.targetMax });
-                  setMode("goal");
-                }}
+                value={planValue || "Set a goal"}
+                label={planLabel}
+                onPress={openPlan}
+                wide
               />
             )}
             <Tile
@@ -619,87 +654,112 @@ export const ExerciseMenuSheet = ({
           />
         </>
       )}
-      {mode === "kg" && (
-        <>
-          <P className="text-[15px] text-[#a1a1a6]">
-            {we.sets.length
-              ? `For the sets you haven't logged yet. The ${we.sets.length} logged ${we.sets.length === 1 ? "set keeps its" : "sets keep their"} kg, and the routine stays as it is.`
-              : "For every set in this workout. The routine stays as it is."}
-          </P>
-          <Field
-            label={addedKg ? "Added kg" : "Kg"}
-            keyboardType="decimal-pad"
-            placeholder="none"
-            value={text}
-            onChangeText={setText}
-            autoFocus
-          />
-          <RealButton title="Save" onPress={() => onLoad(toNumber(text) || null)} />
-        </>
-      )}
-      {mode === "rest" && rest && (
-        <>
-          <P className="text-[15px] text-[#a1a1a6]">
-            {rest.superset
-              ? "Rest after the group's last exercise, from your next ✓. 0:00 for no timer."
-              : "Rest after each set, from your next ✓. 0:00 for no timer."}
-          </P>
-          <RestPicker value={restSec} onChange={setRestSec} size={40} />
-          <RealButton title="Save for this workout" onPress={() => onRest(restSec, false)} />
-          {rest.inRoutine && (
-            <RealButton
-              variant="outline"
-              title="Save to the routine too"
-              onPress={() => onRest(restSec, true)}
-            />
-          )}
-        </>
-      )}
-      {mode === "goal" && (
+      {mode === "plan" && (
         <>
           <P className="text-[15px] text-[#a1a1a6]">
             {we.sets.length
               ? "For this workout. Logged sets keep their numbers."
               : "For this workout."}
           </P>
-          <View className="gap-3">
+          {planSets != null && (
             <StepRow
-              label={`Min ${goalUnit}`}
-              text={range.min == null ? "–" : String(range.min)}
-              empty={range.min == null}
-              onStep={dir => stepRange("min", dir)}
-              canLess={range.min != null}
-              canMore={range.min == null || range.min < MAX_TARGET - 1}
+              label="Sets"
+              text={String(planSets)}
+              empty={false}
+              onStep={dir => {
+                const next = Math.min(20, Math.max(Math.max(1, doneSets), planSets + dir));
+                if (next === planSets) return;
+                Haptics.selectionAsync().catch(() => {});
+                setPlanSets(next);
+              }}
+              canLess={planSets > Math.max(1, doneSets)}
+              canMore={planSets < 20}
               right={null}
             />
+          )}
+          {goalKind && (
+            <CardSection title="What are you training?">
+              <RepGoalTiles
+                kind={goalKind}
+                selected={goal === "custom" ? null : goal}
+                onPick={g => setRange(r => ({ ...r, min: GOALS[g].min, max: GOALS[g].max }))}
+                customOpen={customOpen}
+                onToggleCustom={() => setCustomOpen(o => !o)}
+              />
+              {customOpen && (
+                <View className="gap-3">
+                  <StepRow
+                    label={`Min ${goalUnit}`}
+                    text={range.min == null ? "–" : String(range.min)}
+                    empty={range.min == null}
+                    onStep={dir => stepRange("min", dir)}
+                    canLess={range.min != null}
+                    canMore={range.min == null || range.min < MAX_TARGET - 1}
+                    right={null}
+                  />
+                  <StepRow
+                    label={`Max ${goalUnit}`}
+                    text={
+                      range.max === MAX_TARGET ? "MAX" : range.max == null ? "–" : String(range.max)
+                    }
+                    empty={range.max == null}
+                    onStep={dir => stepRange("max", dir)}
+                    canLess={range.max !== MAX_TARGET && range.max != null}
+                    canMore={
+                      range.max !== MAX_TARGET && (range.max == null || range.max < MAX_TARGET - 1)
+                    }
+                    right={
+                      <MaxChip
+                        on={range.max === MAX_TARGET}
+                        onPress={() =>
+                          setRange(r => ({ ...r, max: r.max === MAX_TARGET ? null : MAX_TARGET }))
+                        }
+                      />
+                    }
+                  />
+                </View>
+              )}
+            </CardSection>
+          )}
+          <CardSection title="Kg">
             <StepRow
-              label={`Max ${goalUnit}`}
-              text={range.max === MAX_TARGET ? "MAX" : range.max == null ? "–" : String(range.max)}
-              empty={range.max == null}
-              onStep={dir => stepRange("max", dir)}
-              canLess={range.max !== MAX_TARGET && range.max != null}
-              canMore={
-                range.max !== MAX_TARGET && (range.max == null || range.max < MAX_TARGET - 1)
-              }
-              right={
-                <MaxChip
-                  on={range.max === MAX_TARGET}
-                  onPress={() =>
-                    setRange(r => ({ ...r, max: r.max === MAX_TARGET ? null : MAX_TARGET }))
-                  }
-                />
-              }
+              label={addedKg ? "Added kg" : "Kg"}
+              text={kgText(planKg)}
+              empty={planKg == null}
+              onStep={stepKg}
+              canLess={planKg != null}
+              canMore
+              width={72}
+              right={null}
             />
-          </View>
-          <RealButton
-            title="Save for this workout"
-            onPress={() => onGoal(range.min, range.max, false)}
-          />
+            {kgGoal && onKgGoal && (
+              <Group>
+                <Row
+                  icon="step"
+                  label={kgGoal.text ? "Kg goal" : "Work up to a kg goal"}
+                  description={kgGoal.text ?? "Slow steps: tendons adapt slower than muscle"}
+                  right={<Icon name="chevron-right" size={18} color="#8e8e93" />}
+                  onPress={() => onKgGoal(planChanges())}
+                />
+              </Group>
+            )}
+          </CardSection>
+          {rest && (
+            <CardSection title="Rest">
+              <P className="text-[13px] text-[#8e8e93]">
+                {rest.superset
+                  ? "After the group's last exercise, from your next ✓. 0:00 for no timer."
+                  : "After each set, from your next ✓. 0:00 for no timer."}
+              </P>
+              <RestPicker value={restSec} onChange={setRestSec} size={40} />
+            </CardSection>
+          )}
+          <RealButton title="Save for this workout" onPress={() => onPlan(planChanges(), false)} />
           {goalInRoutine && (
             <RealButton
               variant="outline"
               title="Save to the routine too"
-              onPress={() => onGoal(range.min, range.max, true)}
+              onPress={() => onPlan(planChanges(), true)}
             />
           )}
         </>
