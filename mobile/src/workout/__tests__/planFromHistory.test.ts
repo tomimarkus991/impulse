@@ -134,7 +134,12 @@ describe("planFromHistory", () => {
       opts,
     });
     expect(p.form).toEqual({ loadKg: 15, targetKg: 30, stepKg: 2.5, weeksPerStep: 1 });
-    expect(p.why).toBe("You've held +30 kg before, so the climb back is quicker.");
+    expect(p.reasons).toEqual({
+      loadKg: "What your recent sets allow",
+      targetKg: "Your old best (Mar 2026)",
+      stepKg: "About 2.5% of all you lift",
+      weeksPerStep: "Quicker: you've held +30 kg before",
+    });
   });
 
   it("keeps the 2-step rule and the normal pace with no higher best", () => {
@@ -147,7 +152,12 @@ describe("planFromHistory", () => {
       opts: { tendon: true },
     });
     expect(p.form).toEqual({ loadKg: 32.5, targetKg: 37.5, stepKg: 2.5, weeksPerStep: 4 });
-    expect(p.why).toBeNull();
+    expect(p.reasons).toEqual({
+      loadKg: "What your recent sets allow",
+      targetKg: "Two steps up",
+      stepKg: "The exercise's step",
+      weeksPerStep: "Tendons adapt slowly",
+    });
   });
 
   it("keeps the target a step above the start when the old best is barely higher", () => {
@@ -179,6 +189,7 @@ describe("planFromHistory", () => {
       opts: { tendon: true },
     });
     expect(p.form).toEqual({ loadKg: 8, targetKg: 10, stepKg: 1, weeksPerStep: 4 });
+    expect(p.reasons.loadKg).toBe("Your last workout");
   });
 });
 

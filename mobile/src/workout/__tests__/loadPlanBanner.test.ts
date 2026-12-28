@@ -8,7 +8,10 @@ import {
   isLightTendonLift,
   planDefaults,
   tendonWork,
-  planRuleLine,
+  planClimb,
+  planRules,
+  stepWhy,
+  workoutKgs,
   regionLabel,
   type LoadPlan,
   type PlanStatus,
@@ -245,37 +248,79 @@ describe("the setup sheet's values", () => {
   });
 });
 
-describe("planRuleLine", () => {
-  it("names the weeks, the regions and the rough target date", () => {
+describe("planRules", () => {
+  it("names the weeks, the clean sessions, the regions and stop short", () => {
     expect(
-      planRuleLine(planDefaults(8, 1), ["elbow", "shoulder", "lower_back"], "2026-12-22")
-    ).toBe(
-      "A step needs 4 weeks and 6 clean sessions: all reps done, no pain / bad form / failed tags, " +
-        "no pain in elbow, shoulder or lower back. Stop 2–3 reps short: a set to failure doesn't count. " +
-        "Target reached around February 2027."
-    );
+      planRules(planDefaults(8, 1), ["elbow", "shoulder", "lower_back"]).map(r => [r.icon, r.text])
+    ).toEqual([
+      ["calendar", "4 weeks at a load"],
+      ["check-circle", "6 clean sessions"],
+      ["pain", "No elbow, shoulder or lower back pain"],
+      ["flame", "Stop 2–3 reps short"],
+    ]);
   });
 
-  it("leaves the pain part out with no regions", () => {
-    expect(planRuleLine({ ...planDefaults(8, 1), weeksPerStep: 1 }, [], "2026-12-22")).toBe(
-      "A step needs 1 week and 6 clean sessions: all reps done, no pain / bad form / failed tags. " +
-        "Stop 2–3 reps short: a set to failure doesn't count. Target reached around January 2027."
-    );
+  it("leaves the pain tile out with no regions", () => {
+    const rules = planRules({ ...planDefaults(8, 1), weeksPerStep: 1 }, []);
+    expect(rules.map(r => r.text)).toEqual([
+      "1 week at a load",
+      "6 clean sessions",
+      "Stop 2–3 reps short",
+    ]);
+    expect(rules[0].why).toMatch(/^Each load stays at least 1 week: /);
+  });
+});
+
+describe("planClimb", () => {
+  it("steps from the load to the target, a step per weeks", () => {
+    expect(
+      planClimb({ loadKg: 12, targetKg: 16, stepKg: 1.25, weeksPerStep: 2 }, "2026-12-28")
+    ).toEqual([
+      { date: "2026-12-28", kg: 12 },
+      { date: "2027-01-11", kg: 13.25 },
+      { date: "2027-01-25", kg: 14.5 },
+      { date: "2027-02-08", kg: 15.75 },
+      { date: "2027-02-22", kg: 16 },
+    ]);
   });
 
-  it("leads with why when given", () => {
+  it("is today alone when the load is the target", () => {
     expect(
-      planRuleLine(
-        { ...planDefaults(8, 1), weeksPerStep: 1 },
-        [],
-        "2026-12-22",
-        "You've held 30 kg before, so the climb back is quicker."
+      planClimb({ loadKg: 10, targetKg: 10, stepKg: 1, weeksPerStep: 4 }, "2026-12-28")
+    ).toEqual([{ date: "2026-12-28", kg: 10 }]);
+  });
+});
+
+describe("stepWhy", () => {
+  it("names the share of the load, of all lifted, or the exercise's step", () => {
+    expect(stepWhy(20, 1, { tendon: true, light: true })).toBe("About 2.5% of the load");
+    expect(stepWhy(12, 1, { tendon: false, bodyweightKg: 80 })).toBe("About 2.5% of all you lift");
+    expect(stepWhy(8, 1, { tendon: true })).toBe("The exercise's step");
+    expect(stepWhy(8, 5, { tendon: false, bodyweightKg: 80 })).toBe("The exercise's step");
+  });
+});
+
+describe("workoutKgs", () => {
+  const set = (workoutId: string, startedAt: string, kg: number | null) => ({
+    workoutId,
+    startedAt,
+    segments: [{ loadKg: kg }],
+  });
+
+  it("is each workout's heaviest kg within the days, oldest first", () => {
+    expect(
+      workoutKgs(
+        [
+          set("w0", "2026-06-01T10:00:00", 20),
+          set("w1", "2026-12-01T10:00:00", 10),
+          set("w1", "2026-12-01T10:05:00", 12),
+          set("w2", "2026-12-20T10:00:00", null),
+        ],
+        "2026-12-28"
       )
-    ).toMatch(/^You've held 30 kg before, so the climb back is quicker\. A step needs 1 week/);
-  });
-
-  it("labels regions in lower case", () => {
-    expect(regionLabel("trapezius_neck")).toBe("trapezius / neck");
-    expect(regionLabel("front_delts")).toBe("front delts");
+    ).toEqual([
+      { date: "2026-12-01", kg: 12 },
+      { date: "2026-12-20", kg: 0 },
+    ]);
   });
 });

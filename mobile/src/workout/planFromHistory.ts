@@ -1,7 +1,7 @@
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
 import type { LoadStyle } from "../db/types";
 import { fromYmd } from "./guardrails/history";
-import { kgText, planDefaults, type PlanForm } from "./loadPlan";
+import { kgText, planDefaults, stepWhy, type PlanForm } from "./loadPlan";
 import { defaultSegments } from "./planWorkout";
 import { fillBodyweight, setScore } from "./progress/strength";
 import type { BandInfo, ProgressSet } from "./progress/types";
@@ -172,8 +172,8 @@ export const isComeback = (h: PlanHistory, startKg: number) =>
 
 export type PlanPrefill = {
   form: PlanForm;
-  /** The rule line's lead, on a comeback: "You've held 30 kg before, so the climb back is quicker." */
-  why: string | null;
+  /** Why each value is what it is, for the setup sheet's suggestion lines */
+  reasons: Record<keyof PlanForm, string>;
 };
 
 /**
@@ -205,9 +205,21 @@ export const planFromHistory = (
   const targetKg = oldBest > start ? round2(Math.max(oldBest, start + base.stepKg)) : base.targetKg;
   const comeback = isComeback(h, start);
   const kg = loadStyle === "external" ? `${kgText(oldBest)} kg` : `+${kgText(oldBest)} kg`;
+  const when = h.oldBest && parseISO(h.oldBest.startedAt);
+  const tendon = opts?.tendon ?? true;
   return {
     form: { ...base, targetKg, weeksPerStep: comeback ? 1 : base.weeksPerStep },
-    why: comeback ? `You've held ${kg} before, so the climb back is quicker.` : null,
+    reasons: {
+      loadKg: start > todayKg ? "What your recent sets allow" : "Your last workout",
+      targetKg:
+        oldBest > start && when ? `Your old best (${format(when, "MMM yyyy")})` : "Two steps up",
+      stepKg: stepWhy(start, stepKg, opts),
+      weeksPerStep: comeback
+        ? `Quicker: you've held ${kg} before`
+        : tendon
+          ? "Tendons adapt slowly"
+          : "A steady climb",
+    },
   };
 };
 

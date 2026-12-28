@@ -378,24 +378,64 @@ export const regionLabel = (region: string) =>
 const joinOr = (items: string[]) =>
   items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} or ${items.at(-1)}`;
 
-/**
- * The setup sheet's rule line under the four rows; `why` leads it when given ("You've held 30 kg
- * before, so the climb back is quicker.")
- */
-export const planRuleLine = (
-  form: PlanForm,
-  regions: string[],
-  today: string,
-  why: string | null = null
+/** One rule tile on the setup sheet: its icon, the short rule and why (a tap) */
+export type PlanRule = {
+  icon: "calendar" | "check-circle" | "pain" | "flame";
+  text: string;
+  why: string;
+};
+
+/** The setup sheet's "A step counts when" tiles: the weeks, the clean sessions, the pain, stop short */
+export const planRules = (form: PlanForm, regions: string[]): PlanRule[] => {
+  const where = joinOr(regions.map(regionLabel));
+  return [
+    {
+      icon: "calendar",
+      text: `${plural(form.weeksPerStep, "week")} at a load`,
+      why:
+        `Each load stays at least ${plural(form.weeksPerStep, "week")}: tendons adapt slower than ` +
+        "muscles, so they get time to catch up before the next step.",
+    },
+    {
+      icon: "check-circle",
+      text: `${CLEAN_SESSIONS} clean sessions`,
+      why:
+        `${CLEAN_SESSIONS} sessions at the load must be clean: all reps done, and no pain, bad form ` +
+        "or failed tag on its sets.",
+    },
+    ...(regions.length
+      ? [
+          {
+            icon: "pain" as const,
+            text: `No ${where} pain`,
+            why: `Pain logged in the ${where} holds the count until a session is clean again.`,
+          },
+        ]
+      : []),
+    { icon: "flame", text: STOP_SHORT, why: STOP_SHORT_WHY },
+  ];
+};
+
+/** The climb the setup sheet draws: each step's day and kg, from today's load to the target */
+export const planClimb = (form: PlanForm, today: string) => {
+  const steps = Math.max(0, Math.ceil((form.targetKg - form.loadKg) / form.stepKg - 1e-9));
+  return Array.from({ length: steps + 1 }, (_, i) => ({
+    date: ymd(addDays(fromYmd(today), i * form.weeksPerStep * 7)),
+    kg: Math.min(round2(form.loadKg + i * form.stepKg), form.targetKg),
+  }));
+};
+
+/** Why a new plan's step is what planDefaults made it, for the sheet's suggestion line */
+export const stepWhy = (
+  loadKg: number,
+  stepKg: number,
+  opts: { tendon?: boolean; light?: boolean; bodyweightKg?: number | null } = {}
 ) => {
-  const where = regions.length ? `, no pain in ${joinOr(regions.map(regionLabel))}` : "";
-  return (
-    (why ? `${why} ` : "") +
-    `A step needs ${plural(form.weeksPerStep, "week")} and ${CLEAN_SESSIONS} clean sessions: all reps done, ` +
-    `no pain / bad form / failed tags${where}. ` +
-    `${STOP_SHORT}: a set to failure doesn't count. ` +
-    `Target reached ${targetDate(form, today)}.`
-  );
+  const { tendon = true, light = false, bodyweightKg = null } = opts;
+  if (tendon && light) return "About 2.5% of the load";
+  if (!tendon && bodyweightKg != null && planDefaults(loadKg, stepKg, opts).stepKg > stepKg)
+    return "About 2.5% of all you lift";
+  return "The exercise's step";
 };
 
 // ---------- the progress page's Tendon plan block ----------
@@ -522,4 +562,24 @@ export const lastWorkoutKg = (
     0,
     ...sets.filter(s => s.workoutId === last).flatMap(s => s.segments.map(g => g.loadKg ?? 0))
   );
+};
+
+/** Each workout's heaviest kg in the last `days` days (oldest first), for the setup sheet's graph */
+export const workoutKgs = (
+  sets: { workoutId: string; startedAt: string; segments: { loadKg: number | null }[] }[],
+  today: string,
+  days = 120
+) => {
+  const from = ymd(addDays(fromYmd(today), -days));
+  const out: { date: string; kg: number }[] = [];
+  let last: string | null = null;
+  for (const s of sets) {
+    const date = ymd(new Date(s.startedAt));
+    if (date < from) continue;
+    const kg = Math.max(0, ...s.segments.map(g => g.loadKg ?? 0));
+    if (s.workoutId === last) out[out.length - 1].kg = Math.max(out[out.length - 1].kg, kg);
+    else out.push({ date, kg });
+    last = s.workoutId;
+  }
+  return out;
 };

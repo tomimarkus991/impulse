@@ -1,5 +1,6 @@
+import { format } from "date-fns";
 import React, { useMemo, useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { editPlan, exercisePlanRegions, startPlan, stopPlan } from "../../db/loadPlans";
 import { loadLatestWeighIn } from "../../db/measurements";
 import { isTendonHeavy } from "../../db/seed/library";
@@ -9,15 +10,18 @@ import {
   setSessionPlannedRows,
   setWarmupPlan,
 } from "../../db/workoutSession";
-import { ymd } from "../../workout/guardrails/history";
+import { fromYmd, ymd } from "../../workout/guardrails/history";
 import {
   kgText,
   MAX_WEEKS,
   MIN_STEP_KG,
   isLightTendonLift,
   nudgePlan,
-  planRuleLine,
+  planClimb,
+  planRules,
+  workoutKgs,
   type LoadPlan,
+  type PlanRule,
   type PlanForm,
 } from "../../workout/loadPlan";
 import {
@@ -32,46 +36,144 @@ import {
 } from "../../workout/planFromHistory";
 import type { BandInfo, ProgressSet } from "../../workout/progress/types";
 import { P } from "../P";
+import { Icon, type IconName } from "../ui/Icon";
 import { RealButton } from "../ui/RealButton";
 import { Sheet } from "../ui/Sheet";
 import { StepButton } from "../ui/StepButton";
+import { PlanClimbChart } from "./PlanClimbChart";
 
-/** One labelled −/+ row: the label left, − value + right */
-const StepRow = ({
+const GREY = "#a1a1a6";
+const GREEN = "#30D158";
+const BLUE = "#0A84FF";
+
+/**
+ * One value tile: its icon and label, − value + and the suggestion under it. A value at the
+ * suggestion shows a green ✓ and why; off it, a "Use …" chip puts the suggestion back.
+ */
+const Tile = ({
+  icon,
   label,
   value,
+  unit,
   onStep,
   canDown,
   canUp = true,
+  suggestion,
+  onSuggest,
 }: {
+  icon: IconName;
   label: string;
   value: string;
+  unit: string;
   onStep: (dir: 1 | -1) => void;
   canDown: boolean;
   canUp?: boolean;
+  /** The suggested value as shown, and why; absent for none */
+  suggestion?: { value: string; why: string; on: boolean };
+  onSuggest: () => void;
 }) => (
-  <View className="flex-row items-center justify-between bg-[#2c2c2b] rounded-xl pl-3.5 pr-2 py-2 gap-3">
-    <P className="text-[16px] text-[#a1a1a6] flex-shrink">{label}</P>
-    <View className="flex-row items-center gap-2">
+  <View
+    className="flex-1 bg-[#2c2c2b] rounded-xl px-2.5 py-2 gap-1.5"
+    style={suggestion && !suggestion.on ? { borderWidth: 1.5, borderColor: `${BLUE}66` } : null}
+  >
+    <View className="flex-row items-center gap-1.5">
+      <Icon name={icon} size={18} />
+      <P className="text-[13px]" style={{ color: GREY }}>
+        {label}
+      </P>
+    </View>
+    <View className="flex-row items-center justify-between">
       <StepButton
         icon="remove"
+        size={32}
         label={`${label} down`}
         disabled={!canDown}
         onStep={() => onStep(-1)}
       />
-      <P
-        className="text-[17px] text-white text-center min-w-[84px]"
-        fontFamily="Rubik-SemiBold"
-        style={{ fontVariant: ["tabular-nums"] }}
-      >
-        {value}
-      </P>
-      <StepButton icon="add" label={`${label} up`} disabled={!canUp} onStep={() => onStep(1)} />
+      <View className="flex-row items-baseline gap-0.5 flex-shrink">
+        <P
+          className="text-[19px] text-white"
+          fontFamily="Rubik-SemiBold"
+          style={{ fontVariant: ["tabular-nums"] }}
+        >
+          {value}
+        </P>
+        <P className="text-[12px]" style={{ color: GREY }}>
+          {unit}
+        </P>
+      </View>
+      <StepButton
+        icon="add"
+        size={32}
+        label={`${label} up`}
+        disabled={!canUp}
+        onStep={() => onStep(1)}
+      />
     </View>
+    {suggestion &&
+      (suggestion.on ? (
+        <View className="flex-row items-center gap-1">
+          <Icon name="check" size={12} color={GREEN} />
+          <P className="text-[12px] flex-shrink" style={{ color: GREEN }} numberOfLines={2}>
+            {suggestion.why}
+          </P>
+        </View>
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Use the suggested ${label.toLowerCase()}: ${suggestion.value}. ${suggestion.why}`}
+          hitSlop={6}
+          onPress={onSuggest}
+          className="self-start rounded-lg px-2 py-1 active:opacity-60"
+          style={{ backgroundColor: `${BLUE}22` }}
+        >
+          <P className="text-[12px]" style={{ color: BLUE }} fontFamily="Rubik-Medium">
+            Use {suggestion.value}
+          </P>
+        </Pressable>
+      ))}
   </View>
 );
 
-const GREY = "#a1a1a6";
+/** "A step counts when": a tile per rule, a tap shows why under them */
+const Rules = ({ rules }: { rules: PlanRule[] }) => {
+  const [open, setOpen] = useState<number | null>(null);
+  return (
+    <View className="gap-1.5">
+      <P className="text-[13px]" style={{ color: GREY }}>
+        A step counts when
+      </P>
+      <View className="flex-row flex-wrap gap-1.5">
+        {rules.map((r, i) => (
+          <Pressable
+            key={r.text}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: open === i }}
+            accessibilityLabel={`${r.text}. Why`}
+            onPress={() => setOpen(o => (o === i ? null : i))}
+            className="flex-row items-center gap-2 rounded-[10px] px-2 py-2 active:opacity-60"
+            style={{
+              width: "49%",
+              backgroundColor: open === i ? "#3a3a39" : "#2c2c2b",
+            }}
+          >
+            <Icon name={r.icon} size={16} color={r.icon === "check-circle" ? GREEN : undefined} />
+            <P className="text-[13px] flex-shrink">{r.text}</P>
+          </Pressable>
+        ))}
+      </View>
+      {open != null && rules[open] ? (
+        <P className="text-[13px] leading-[18px]" style={{ color: GREY }}>
+          {rules[open].why}
+        </P>
+      ) : (
+        <P className="text-[12px]" style={{ color: "#636366" }}>
+          Tap a rule to see why.
+        </P>
+      )}
+    </View>
+  );
+};
 
 /** One label / value line in a box */
 const Line = ({ label, value, sub }: { label: string; value: string; sub?: string }) => (
@@ -141,8 +243,9 @@ const TestBox = ({ test, loadStyle }: { test: TestPlan; loadStyle: LoadStyle }) 
 };
 
 /**
- * Sets up a tendon plan (from the offer on the workout card) or changes one: current load,
- * target, step and weeks per step, the rule a step follows and roughly when the target is reached.
+ * Sets up a tendon plan (from the offer on the workout card) or changes one: a graph of the past and
+ * the climb to the target, a tile per value (start, target, step, weeks a step) with its suggestion
+ * and why, and the rules a step follows as tiles that tell why on a tap.
  * A changed load restarts the plan's clock (editPlan).
  *
  * A new plan is prefilled from `history` (workout/planFromHistory) under a "From your history" box.
@@ -223,12 +326,33 @@ export const TendonPlanSheet = ({
         }
       : prefill.form
   );
-  // The comeback's why shows while the quicker pace it explains is still picked
-  const why =
-    !plan && prefill.why && form.weeksPerStep === prefill.form.weeksPerStep ? prefill.why : null;
+  // A plan being changed keeps its load as the suggestion: a new load restarts its clock
+  const suggested: PlanForm = plan ? { ...prefill.form, loadKg: plan.loadKg } : prefill.form;
+  const reasons = plan ? { ...prefill.reasons, loadKg: "Where the plan is now" } : prefill.reasons;
   const [busy, setBusy] = useState(false);
   const regions = useMemo(() => exercisePlanRegions(exercise), [exercise]);
   const step = (field: keyof PlanForm) => (dir: 1 | -1) => setForm(f => nudgePlan(f, field, dir));
+
+  const kgLabel = (kg: number) =>
+    loadStyle === "external" ? `${kgText(kg)} kg` : `+${kgText(kg)} kg`;
+  const kgValue = (kg: number) => (loadStyle === "external" ? kgText(kg) : `+${kgText(kg)}`);
+  const hint = (field: keyof PlanForm, value: string) => ({
+    value,
+    why: reasons[field],
+    on: form[field] === suggested[field],
+  });
+  /** The suggestion back in its field; the target stays a step above the load */
+  const use = (field: keyof PlanForm) => () =>
+    setForm(f => {
+      const next = { ...f, [field]: suggested[field] };
+      return { ...next, targetKg: Math.max(next.targetKg, next.loadKg + next.stepKg) };
+    });
+  const [past] = useState(() => workoutKgs(history, today));
+  const climb = planClimb(form, today);
+  const climbEnd = format(
+    fromYmd(climb.at(-1)!.date),
+    climb.at(-1)!.date.slice(0, 4) === today.slice(0, 4) ? "MMM d" : "MMM d yyyy"
+  );
 
   const run = async (action: () => Promise<unknown>) => {
     if (busy) return;
@@ -298,33 +422,65 @@ export const TendonPlanSheet = ({
           </P>
           <P className="text-[15px] text-[#a1a1a6]">{exercise.name}</P>
         </View>
-        {showHistory && <HistoryBox h={h} loadStyle={loadStyle} today={today} />}
-        <StepRow
-          label="Current load"
-          value={`${kgText(form.loadKg)} kg`}
-          onStep={step("loadKg")}
-          canDown={form.loadKg > 0}
-        />
-        <StepRow
-          label="Target"
-          value={`${kgText(form.targetKg)} kg`}
-          onStep={step("targetKg")}
-          canDown={form.targetKg > form.loadKg + form.stepKg}
-        />
-        <StepRow
-          label="Step"
-          value={`${kgText(form.stepKg)} kg`}
-          onStep={step("stepKg")}
-          canDown={form.stepKg > MIN_STEP_KG}
-        />
-        <StepRow
-          label="Weeks per step"
-          value={`${form.weeksPerStep} wk`}
-          onStep={step("weeksPerStep")}
-          canDown={form.weeksPerStep > 1}
-          canUp={form.weeksPerStep < MAX_WEEKS}
-        />
-        <P className="text-[14px] text-[#a1a1a6]">{planRuleLine(form, regions, today, why)}</P>
+        <View className="bg-[#2c2c2b] rounded-xl px-2 pt-2.5 pb-1">
+          <View className="flex-row items-center justify-between px-1">
+            <P className="text-[13px]" style={{ color: GREY }}>
+              Your climb
+            </P>
+            <P className="text-[13px]" style={{ color: GREEN }} fontFamily="Rubik-SemiBold">
+              {climb.length > 1
+                ? `${kgLabel(form.targetKg)} by ${climbEnd}`
+                : `${kgLabel(form.targetKg)} now`}
+            </P>
+          </View>
+          <PlanClimbChart past={past} climb={climb} bestKg={h.best?.kg ?? null} kgLabel={kgLabel} />
+        </View>
+        <View className="flex-row gap-2">
+          <Tile
+            icon="barbell"
+            label="Start"
+            value={kgValue(form.loadKg)}
+            unit="kg"
+            onStep={step("loadKg")}
+            canDown={form.loadKg > 0}
+            suggestion={hint("loadKg", kgLabel(suggested.loadKg))}
+            onSuggest={use("loadKg")}
+          />
+          <Tile
+            icon="flag"
+            label="Target"
+            value={kgValue(form.targetKg)}
+            unit="kg"
+            onStep={step("targetKg")}
+            canDown={form.targetKg > form.loadKg + form.stepKg}
+            suggestion={hint("targetKg", kgLabel(suggested.targetKg))}
+            onSuggest={use("targetKg")}
+          />
+        </View>
+        <View className="flex-row gap-2">
+          <Tile
+            icon="step"
+            label="Step"
+            value={kgText(form.stepKg)}
+            unit="kg"
+            onStep={step("stepKg")}
+            canDown={form.stepKg > MIN_STEP_KG}
+            suggestion={hint("stepKg", `${kgText(suggested.stepKg)} kg`)}
+            onSuggest={use("stepKg")}
+          />
+          <Tile
+            icon="calendar"
+            label="Weeks a step"
+            value={String(form.weeksPerStep)}
+            unit="wk"
+            onStep={step("weeksPerStep")}
+            canDown={form.weeksPerStep > 1}
+            canUp={form.weeksPerStep < MAX_WEEKS}
+            suggestion={hint("weeksPerStep", `${suggested.weeksPerStep} wk`)}
+            onSuggest={use("weeksPerStep")}
+          />
+        </View>
+        <Rules rules={planRules(form, regions)} />
         <RealButton title={plan ? "Save" : "Start plan"} disabled={busy} onPress={save} />
         {plan && (
           <RealButton
