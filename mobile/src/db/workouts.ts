@@ -103,6 +103,18 @@ export const loadOutcomeNotes = async () => {
   return new Map(rows.map(r => [r.eventId as number, r.note as string]));
 };
 
+/** Finished workouts on a calendar event: where each session's goal pill goes */
+export const loadFinishedWorkouts = () =>
+  db
+    .select({
+      id: workoutsTable.id,
+      eventId: workoutsTable.eventId,
+      startedAt: workoutsTable.startedAt,
+      finishedAt: workoutsTable.finishedAt,
+    })
+    .from(workoutsTable)
+    .where(and(eq(workoutsTable.status, "finished"), isNotNull(workoutsTable.eventId)));
+
 /**
  * Calendar events and sessions around the given days, for the presets tab's week strip.
  * Stored times are UTC, so a day of slack each side; presetWeek picks the exact local days.

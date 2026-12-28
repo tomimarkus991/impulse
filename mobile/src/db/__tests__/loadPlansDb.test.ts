@@ -5,6 +5,8 @@ import {
   editPlan,
   exercisePlanRegions,
   loadActivePlans,
+  loadAllPlanEvents,
+  loadAllPlans,
   loadDismissals,
   loadPlanEvents,
   loadPlanSessions,
@@ -307,6 +309,21 @@ describe("loadPlanSessions", () => {
           { loadKg: 8, reached: 7, tags: ["pain"] },
         ],
       },
+    ]);
+  });
+});
+
+describe("loadAllPlans and loadAllPlanEvents", () => {
+  it("keep stopped plans and read every exercise, oldest first", async () => {
+    const a = await startPlan(plan, day("2026-12-01"));
+    const b = await startPlan({ ...plan, exerciseId: "ex2" }, day("2026-12-03"));
+    await stopPlan(a.id, day("2026-12-05"));
+    expect((await loadAllPlans()).map(p => p.id)).toEqual([a.id, b.id]);
+    expect(await loadActivePlans()).toEqual([b]);
+    expect((await loadAllPlanEvents()).map(e => [e.exerciseId, e.kind, e.date])).toEqual([
+      ["ex1", "started", "2026-12-01"],
+      ["ex2", "started", "2026-12-03"],
+      ["ex1", "stopped", "2026-12-05"],
     ]);
   });
 });

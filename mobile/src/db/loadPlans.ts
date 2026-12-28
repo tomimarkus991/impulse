@@ -71,6 +71,14 @@ export const loadReachedPlans = async (since: string): Promise<LoadPlan[]> =>
       .orderBy(loadPlanTable.createdAt)
   ).map(toPlan);
 
+/** Every plan, stopped and reached ones too, oldest first: goal progress keeps their history */
+export const loadAllPlans = (): Promise<SelectLoadPlan[]> =>
+  db.select().from(loadPlanTable).orderBy(asc(loadPlanTable.createdAt));
+
+/** Every plan event, oldest first, for the calendar's step pills (loadPlanEvents reads one exercise) */
+export const loadAllPlanEvents = (): Promise<SelectLoadPlanEvent[]> =>
+  db.select().from(loadPlanEventTable).orderBy(asc(loadPlanEventTable.date), sql`rowid asc`);
+
 /** An exercise's plan history and dismissed offers, newest first */
 export const loadPlanEvents = (exerciseId: string): Promise<SelectLoadPlanEvent[]> =>
   db

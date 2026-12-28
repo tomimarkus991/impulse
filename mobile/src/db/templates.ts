@@ -39,6 +39,16 @@ export const loadTemplateCounts = async () => {
   return new Map(rows.map(row => [row.presetId, row.total]));
 };
 
+/** Each routine's exercise ids, for the calendar's goal pills */
+export const loadPresetExerciseIds = async () => {
+  const rows = await db
+    .select({ presetId: templateItemsTable.presetId, exerciseId: templateItemsTable.exerciseId })
+    .from(templateItemsTable);
+  const map = new Map<number, Set<string>>();
+  for (const r of rows) map.set(r.presetId, (map.get(r.presetId) ?? new Set()).add(r.exerciseId));
+  return map;
+};
+
 export const addTemplateItem = async (input: TemplateItemInput) => {
   const [row] = await db
     .insert(templateItemsTable)
