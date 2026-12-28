@@ -218,3 +218,108 @@ export const goalRows = (
         a.name.localeCompare(b.name)
     );
 };
+
+/** `name` shrinks with an ellipsis, `value` always shows: "Wall HSPU" + "8 → 12" */
+export type GoalPill = { kind: "next" | "gain"; name: string; value: string; more: number };
+
+/** A finished workout, for placing gains on calendar sessions */
+export type GoalWorkout = { id: string; startedAt: string; finishedAt: string | null };
+
+/**
+ * A coming session's pill: of the rows not reached whose exercise the routine has, the one closest
+ * to done, "Lift 8 → 10 kg", and how many more there are.
+ */
+export const comingPill = (rows: GoalRow[], exerciseIds: Set<string>): GoalPill | null => {
+  const open = rows
+    .filter(r => r.reachedAt == null && exerciseIds.has(r.exerciseId))
+    .sort((a, b) => b.fraction - a.fraction || a.name.localeCompare(b.name));
+  if (!open.length) return null;
+  return { kind: "next", name: open[0].name, value: open[0].range, more: open.length - 1 };
+};
+
+type Gain = { workoutId: string; name: string; value: string; size: number };
+
+const goalGains = (
+  input: Extract<GoalInput, { kind: "goal" }>,
+  e: GoalExercise,
+  own: ProgressSet[],
+  bands: Map<string, BandInfo>
+): Gain[] => {
+  const g = input.spec;
+  const target = goalTarget(g);
+  const byWorkout = new Map<string, ProgressSet[]>();
+  for (const s of own) byWorkout.set(s.workoutId, [...(byWorkout.get(s.workoutId) ?? []), s]);
+  return [...byWorkout].flatMap(([workoutId, ws]) => {
+    if (!countsForGoal(ws[0], input.createdAt)) return [];
+    const v = bestFor(g, ws, bands);
+    if (v == null) return [];
+    // The 28 days before the workout's day
+    const day = startOfDay(new Date(ws[0].startedAt));
+    const from = windowStart(addDays(day, -1)).getTime();
+    const before = own.filter(s => {
+      const t = Date.parse(s.startedAt);
+      return t >= from && t < day.getTime();
+    });
+    const prior = bestFor(g, before, bands);
+    if (prior != null && v <= prior) return [];
+    const value = `${prior == null ? "first " : ""}${amountText(g, v)}`;
+    return [{ workoutId, name: e.name, value, size: target > 0 ? (v - (prior ?? 0)) / target : 0 }];
+  });
+};
+
+const planGains = (
+  input: Extract<GoalInput, { kind: "plan" }>,
+  e: GoalExercise,
+  own: ProgressSet[],
+  workouts: GoalWorkout[]
+): Gain[] => {
+  // The load before each step: the last started, restarted or stepped kg before it
+  let previousKg = 0;
+  // A step that meets the target writes "stepped" and "reached" on the same day: one gain a day
+  const seen = new Set<string>();
+  return [...input.events].sort((a, b) => a.date.localeCompare(b.date)).flatMap(ev => {
+    const before = previousKg;
+    if (ev.loadKg != null && ["started", "restarted", "stepped", "reached"].includes(ev.kind))
+      previousKg = ev.loadKg;
+    if ((ev.kind !== "stepped" && ev.kind !== "reached") || ev.loadKg == null) return [];
+    if (seen.has(ev.date)) return [];
+    seen.add(ev.date);
+    const sameDay = workouts.filter(w => format(new Date(w.startedAt), "yyyy-MM-dd") === ev.date);
+    const withExercise = sameDay.find(w => own.some(s => s.workoutId === w.id));
+    const last = [...sameDay].sort((a, b) =>
+      (a.finishedAt ?? a.startedAt).localeCompare(b.finishedAt ?? b.startedAt)
+    ).at(-1);
+    const w = withExercise ?? last;
+    if (!w) return [];
+    const size = input.targetKg > 0 ? (ev.loadKg - before) / input.targetKg : 0;
+    return [{ workoutId: w.id, name: e.name, value: kgAmount(ev.loadKg, e.external), size }];
+  });
+};
+
+/**
+ * Done sessions' pills by workout id: each workout that beat a goal's 28 day best from before it
+ * (or logged its first value), or where a plan stepped up. With several, the biggest gain as a
+ * share of its target, and how many more.
+ */
+export const gainPills = (
+  inputs: GoalInput[],
+  exercises: Map<string, GoalExercise>,
+  sets: ProgressSet[],
+  workouts: GoalWorkout[],
+  bands: Map<string, BandInfo>
+): Map<string, GoalPill> => {
+  const gains = inputs.flatMap(input => {
+    const e = exercises.get(input.exerciseId);
+    if (!e) return [];
+    const own = sets.filter(s => s.exerciseId === input.exerciseId);
+    return input.kind === "goal" ? goalGains(input, e, own, bands) : planGains(input, e, own, workouts);
+  });
+  const byWorkout = new Map<string, Gain[]>();
+  for (const g of gains) byWorkout.set(g.workoutId, [...(byWorkout.get(g.workoutId) ?? []), g]);
+  return new Map(
+    [...byWorkout].map(([id, gs]) => {
+      const top = [...gs].sort((a, b) => b.size - a.size)[0];
+      return [id, { kind: "gain" as const, name: top.name, value: top.value, more: gs.length - 1 }];
+    })
+  );
+};

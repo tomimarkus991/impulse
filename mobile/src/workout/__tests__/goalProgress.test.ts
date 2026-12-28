@@ -3,7 +3,7 @@ process.env.TZ = "Europe/Tallinn";
 import { describe, expect, it } from "@jest/globals";
 import type { GoalSpec } from "../../achievements/types";
 import type { ProgressSet } from "../progress/types";
-import { amountText, goalRows, type GoalInput } from "../goalProgress";
+import { amountText, comingPill, gainPills, goalRows, type GoalInput } from "../goalProgress";
 
 const local = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h);
 // 2026-12-28 is a Monday
@@ -148,5 +148,106 @@ describe("goalRows", () => {
       "A lift",
       "B lift",
     ]);
+  });
+});
+
+describe("comingPill", () => {
+  const rows = (fractions: number[]) =>
+    goalRows(
+      fractions.map((f, i) => ({
+        kind: "plan" as const, id: `p${i}`, exerciseId: `e${i}`, loadKg: f * 10, targetKg: 10, archivedAt: null, events: [],
+      })),
+      new Map(fractions.map((_, i) => [`e${i}`, { name: `Lift ${i}`, external: true }])),
+      [],
+      bands,
+      now
+    );
+
+  it("names the goal closest to done among the routine's exercises, and counts the rest", () => {
+    const pill = comingPill(rows([0.2, 0.8, 0.5]), new Set(["e0", "e1", "e2"]));
+    expect(pill).toEqual({ kind: "next", name: "Lift 1", value: "8 → 10 kg", more: 2 });
+  });
+  it("is null when the routine has no goal's exercise", () => {
+    expect(comingPill(rows([0.2]), new Set(["other"]))).toBeNull();
+  });
+});
+
+describe("gainPills", () => {
+  const w = (id: string, at: Date) => ({ id, startedAt: at.toISOString(), finishedAt: at.toISOString() });
+
+  it("marks a workout that beat the 28 day best before it", () => {
+    const sets = [
+      { ...set("pu", local(2026, 12, 14), { reps: 5, loadKg: 10 }), workoutId: "a" },
+      { ...set("pu", local(2026, 12, 28), { reps: 5, loadKg: 12.5 }), workoutId: "b" },
+    ];
+    const pills = gainPills([goal(loadGoal)], names, sets, [w("a", local(2026, 12, 14)), w("b", local(2026, 12, 28))], bands);
+    expect(pills.get("b")).toEqual({ kind: "gain", name: "Weighted pull-up", value: "+12.5 kg × 5", more: 0 });
+    expect(pills.has("a")).toBe(true); // the first set ever is a gain too
+    expect(pills.get("a")?.value).toBe("first +10 kg × 5");
+  });
+
+  it("gives no pill to a workout that only matched the best", () => {
+    const sets = [
+      { ...set("pu", local(2026, 12, 14), { reps: 5, loadKg: 10 }), workoutId: "a" },
+      { ...set("pu", local(2026, 12, 28), { reps: 5, loadKg: 10 }), workoutId: "b" },
+    ];
+    const pills = gainPills([goal(loadGoal)], names, sets, [w("a", local(2026, 12, 14)), w("b", local(2026, 12, 28))], bands);
+    expect(pills.has("b")).toBe(false);
+  });
+
+  it("skips workouts before the goal was made", () => {
+    const sets = [{ ...set("pu", local(2026, 12, 14), { reps: 5, loadKg: 10 }), workoutId: "a" }];
+    const pills = gainPills([goal(loadGoal, local(2026, 12, 20))], names, sets, [w("a", local(2026, 12, 14))], bands);
+    expect(pills.size).toBe(0);
+  });
+
+  it("puts a plan's step on that day's workout with the exercise, else the last finished", () => {
+    const plan: GoalInput = {
+      kind: "plan", id: "p1", exerciseId: "pu", loadKg: 12.5, targetKg: 25, archivedAt: null,
+      events: [{ id: "e1", date: "2026-12-28", kind: "stepped", loadKg: 12.5 }],
+    };
+    const day = local(2026, 12, 28, 9);
+    const later = local(2026, 12, 28, 18);
+    const withEx = [{ ...set("pu", day, { reps: 5, loadKg: 12.5 }), workoutId: "a" }];
+    const both = [w("a", day), w("b", later)];
+    expect(gainPills([plan], names, withEx, both, bands).get("a")).toEqual({
+      kind: "gain", name: "Weighted pull-up", value: "+12.5 kg", more: 0,
+    });
+    expect(gainPills([plan], names, [], both, bands).has("b")).toBe(true);
+  });
+
+  it("names the biggest gain when one workout moved two goals", () => {
+    const names2 = new Map([
+      ["x", { name: "X", external: true }],
+      ["y", { name: "Y", external: true }],
+    ]);
+    const spec: GoalSpec = { metric: "load", value: 100, minReps: 1, time: false, external: true };
+    const g = (id: string, exerciseId: string): GoalInput => ({
+      kind: "goal", id, exerciseId, spec, createdAt: local(2026, 9, 1).toISOString(),
+    });
+    const sets = [
+      { ...set("x", local(2026, 12, 14), { reps: 1, loadKg: 50 }), workoutId: "a" },
+      { ...set("y", local(2026, 12, 14), { reps: 1, loadKg: 50 }), workoutId: "a" },
+      { ...set("x", local(2026, 12, 28), { reps: 1, loadKg: 55 }), workoutId: "b" },
+      { ...set("y", local(2026, 12, 28), { reps: 1, loadKg: 60 }), workoutId: "b" },
+    ];
+    const pills = gainPills([g("1", "x"), g("2", "y")], names2, sets, [w("a", local(2026, 12, 14)), w("b", local(2026, 12, 28))], bands);
+    expect(pills.get("b")).toEqual({ kind: "gain", name: "Y", value: "60 kg", more: 1 });
+  });
+
+  it("counts a step that reached the target once, not as stepped and reached", () => {
+    const plan: GoalInput = {
+      kind: "plan", id: "p1", exerciseId: "pu", loadKg: 25, targetKg: 25, archivedAt: null,
+      events: [
+        { id: "e0", date: "2026-12-01", kind: "started", loadKg: 22.5 },
+        { id: "e1", date: "2026-12-28", kind: "stepped", loadKg: 25 },
+        { id: "e2", date: "2026-12-28", kind: "reached", loadKg: 25 },
+      ],
+    };
+    const day = local(2026, 12, 28, 9);
+    const sets = [{ ...set("pu", day, { reps: 5, loadKg: 25 }), workoutId: "a" }];
+    expect(gainPills([plan], names, sets, [w("a", day)], bands).get("a")).toEqual({
+      kind: "gain", name: "Weighted pull-up", value: "+25 kg", more: 0,
+    });
   });
 });
