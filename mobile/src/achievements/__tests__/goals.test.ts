@@ -6,6 +6,7 @@ import type { SegmentDraft } from "../../workout/types";
 import {
   bestFor,
   countsForGoal,
+  uncountedBest,
   goalBadges,
   goalLabel,
   goalMetricsFor,
@@ -282,5 +283,20 @@ describe("countsForGoal", () => {
   it("counts a logged result by day, since it is saved at noon", () => {
     expect(countsForGoal({ source: "log", startedAt: "2026-12-20T08:00:00.000Z" }, made)).toBe(true);
     expect(countsForGoal({ source: "log", startedAt: "2026-12-19T10:00:00.000Z" }, made)).toBe(false);
+  });
+});
+
+describe("uncountedBest", () => {
+  const made = "2026-12-18T19:35:00.000Z";
+  const g = spec({ metric: "load", value: 24, minReps: 1, external: true });
+  const at = (iso: string, loadKg: number) =>
+    ({ source: "app", startedAt: iso, completedAt: iso, segments: [seg({ reps: 5, loadKg })] }) as unknown as ProgressSet;
+  it("gives the best from before the goal when nothing since beats it", () => {
+    expect(uncountedBest(g, made, [at("2026-12-15T19:50:00.000Z", 23)], bands)).toBe(23);
+    expect(uncountedBest(g, made, [at("2026-12-15T19:50:00.000Z", 23), at("2026-12-20T10:00:00.000Z", 22)], bands)).toBe(23);
+  });
+  it("is null once a set since the goal matches it, or with no sets", () => {
+    expect(uncountedBest(g, made, [at("2026-12-15T19:50:00.000Z", 23), at("2026-12-20T10:00:00.000Z", 23)], bands)).toBeNull();
+    expect(uncountedBest(g, made, [], bands)).toBeNull();
   });
 });

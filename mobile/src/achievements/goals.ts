@@ -118,6 +118,21 @@ export const countsForGoal = (
     : Date.parse(at) > made;
 };
 
+/**
+ * The best set from before the goal was made, when it beats every set since. The badge doesn't count it
+ * (countsForGoal), so its page says why it shows 0 while the Goals card shows that best as now.
+ */
+export const uncountedBest = (
+  g: GoalSpec,
+  createdAt: string,
+  sets: ProgressSet[],
+  bands: Map<string, BandInfo>
+) => {
+  const all = bestFor(g, sets, bands);
+  const counted = bestFor(g, sets.filter(s => countsForGoal(s, createdAt)), bands);
+  return all != null && (counted == null || all > counted) ? all : null;
+};
+
 /** The best reading over `sets` (the exercise's), null when none has one. */
 export const bestFor = (g: GoalSpec, sets: ProgressSet[], bands: Map<string, BandInfo>) =>
   most(sets.map(s => goalValue(g, s.segments, bands)));

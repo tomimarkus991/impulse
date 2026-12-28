@@ -9,12 +9,14 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { momentOf } from "../../src/achievements/celebrate";
 import { KIND_TITLE, levelOrdinal } from "../../src/achievements/grid";
 import { LEVEL_NAME, ordinal } from "../../src/achievements/levels";
+import { uncountedBest } from "../../src/achievements/goals";
 import { archiveGoal } from "../../src/db/goals";
 import { P } from "../../src/components/P";
 import { CardMoment } from "../../src/components/achievements/CardMoment";
 import { BadgeCard } from "../../src/components/badges/BadgeCard";
 import { ScreenHeader } from "../../src/components/ui/ScreenHeader";
 import { useAchievements } from "../../src/hooks/useAchievements";
+import { amountText } from "../../src/workout/goalProgress";
 import { laddersFor } from "../../src/workout/progressions";
 
 const day = (iso: string) => format(new Date(iso), "d MMM yyyy");
@@ -125,6 +127,16 @@ export default function BadgeScreen() {
       }));
   }
 
+  // A goal's best from before it was made: the badge skips it, so say why it reads 0 here
+  const before =
+    src.type === "goal" && !state.unlockedAt
+      ? uncountedBest(src, src.createdAt, data.sets.filter(s => s.exerciseId === src.exerciseId), data.bands)
+      : null;
+  const beforeLine =
+    src.type === "goal" && before != null
+      ? `Your best: ${amountText(src, before)} · sets from ${format(new Date(src.createdAt), "d MMM")} count`
+      : null;
+
   const n = levelOrdinal(data.states, state);
   const { ladder: step } = badge;
   const levelLine = [
@@ -219,6 +231,9 @@ export default function BadgeScreen() {
               />
             </View>
             <P className="text-[13px] text-[#8e8e93] text-center mt-2">{state.label}</P>
+            {beforeLine ? (
+              <P className="text-[13px] text-[#8e8e93] text-center mt-1">{beforeLine}</P>
+            ) : null}
           </View>
         )}
         {steps.length > 0 && (
