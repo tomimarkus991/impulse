@@ -48,7 +48,7 @@ import { toDraft } from "../../db/workoutSession";
 import { formatSet, splitLeadingReps, splitSideReps, splitSideTime } from "../../workout/formatSet";
 import { formatSeconds, formatTarget } from "../../workout/formatTarget";
 import { goalBar, goalText, nextSetGoal } from "../../workout/goalBar";
-import { nextSetTarget, warmupTarget, workRowOf } from "../../workout/nextTarget";
+import { nextSetTarget, planRange, warmupTarget, workRowOf } from "../../workout/nextTarget";
 import { parsePlannedDrafts } from "../../workout/plannedDrafts";
 import type { CardGroup } from "../../workout/groupRuns";
 import { skipLabel, type SkipLabel } from "../../workout/pain";
@@ -558,6 +558,7 @@ const SetRow = ({
   settings = [],
   stripValues,
   pr = null,
+  planRange = null,
   h,
 }: {
   we: SessionExercise;
@@ -587,6 +588,8 @@ const SetRow = ({
   editable: boolean;
   /** What the progression bump stepped up on this row, if it did: that value shows green */
   bumped?: BumpKind | null;
+  /** A plan exercise's rep range ("8–10"): an open row not changed by hand shows it for its count */
+  planRange?: string | null;
   h: CardHandlers;
 }) => {
   const kind = we.exercise.kind as ExerciseKind;
@@ -864,7 +867,7 @@ const SetRow = ({
                     }
                     fontFamily="Arimo-Bold"
                   >
-                    {reps.count}
+                    {!set && !edited && planRange ? planRange : reps.count}
                   </P>
                   <P className="text-[13px] text-[#8e8e93]"> reps</P>
                   <KgText text={reps.rest} trend={loadTrend} gold={pr === "load"} />
@@ -1957,6 +1960,15 @@ export const ExerciseCard = ({
     const [, setPart, kgPart] = t.head.split(" · ");
     return ["Then: " + setPart.replace(/ of \d+$/, ""), t.aim, kgPart].filter(Boolean).join(" · ");
   };
+  /** An open plan row's rep range ("8–10"), past the next set (whose box says it already) */
+  const planRangeFor = (we: SessionExercise, row: CardRow) =>
+    planIds?.has(we.exerciseId) &&
+    we.exercise.kind === "reps" &&
+    !row.confirmed &&
+    row.label !== "W" &&
+    !isNextRow(we, row)
+      ? (planRange(we.targetMin, we.targetMax)?.text ?? null)
+      : null;
   /** The workout's next set, when it is this row (not the warm-up box's) */
   const isNextRow = (we: SessionExercise, row: CardRow) =>
     editable && nextSet?.memberId === we.id && nextSet.row === row.index && !warmupNext(we);
@@ -2021,6 +2033,7 @@ export const ExerciseCard = ({
                 exerciseNames={exerciseNames}
                 editable={editable && we.status !== "skipped"}
                 bumped={bumpedFor(we, row)}
+                planRange={planRangeFor(we, row)}
                 settings={settingsByExercise.get(we.id)?.settings}
                 stripValues={settingsByExercise.get(we.id)?.values}
                 h={handlers}

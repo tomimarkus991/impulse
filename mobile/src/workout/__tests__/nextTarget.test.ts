@@ -1,5 +1,13 @@
 import { describe, expect, it } from "@jest/globals";
-import { nextLine, nextSetTarget, PLAN_RULE, warmupTarget, workRowOf } from "../nextTarget";
+import {
+  nextLine,
+  nextSetTarget,
+  PLAN_RULE,
+  planGhostRows,
+  planRange,
+  warmupTarget,
+  workRowOf,
+} from "../nextTarget";
 import type { SetDraft } from "../types";
 
 const set = (reps: number, kg: number | null = null): SetDraft =>
@@ -94,5 +102,39 @@ describe("nextLine", () => {
     expect(nextLine("Pull-up", warmupTarget(2, 3, "3 reps · +5 kg"))).toBe(
       "Next: Pull-up · Warm-up 2 of 3 · 3 reps · +5 kg"
     );
+  });
+});
+
+describe("below the goal", () => {
+  it("raises last time's number to the goal's bottom", () => {
+    expect(nextSetTarget({ ...base, ghost: set(5) })?.aim).toBe("8+ reps");
+  });
+
+  it("keeps a number already inside the goal", () => {
+    expect(nextSetTarget({ ...base, ghost: set(9) })?.aim).toBe("9+ reps");
+  });
+});
+
+describe("planRange", () => {
+  it("runs from the goal's bottom two up, capped at the top", () => {
+    expect(planRange(8, 12)?.text).toBe("8–10");
+    expect(planRange(8, 9)?.text).toBe("8–9");
+    expect(planRange(8, 8)?.text).toBe("8");
+    expect(planRange(null, 12)).toBeNull();
+  });
+});
+
+describe("planGhostRows", () => {
+  it("moves each work set's reps into the plan's range", () => {
+    const rows = planGhostRows([set(10), set(9), set(7), set(12), null], "reps", 8, 12);
+    expect(rows.map(r => r?.segments[0].reps ?? null)).toEqual([10, 9, 8, 10, null]);
+  });
+
+  it("leaves warm-ups, other kinds and goal-less exercises alone", () => {
+    const warm = { ...set(4), warmup: true };
+    expect(planGhostRows([warm], "reps", 8, 12)[0]).toBe(warm);
+    const t = set(5);
+    expect(planGhostRows([t], "time", 8, 12)[0]).toBe(t);
+    expect(planGhostRows([t], "reps", null, null)[0]).toBe(t);
   });
 });

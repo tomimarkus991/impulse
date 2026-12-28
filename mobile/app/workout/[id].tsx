@@ -233,7 +233,7 @@ import {
 } from "../../src/db/workoutSession";
 import { useEvent } from "../../src/hooks/EventContext";
 import { formatSet } from "../../src/workout/formatSet";
-import { nextLine, nextSetTarget, warmupTarget, workRowOf } from "../../src/workout/nextTarget";
+import { nextLine, nextSetTarget, planGhostRows, warmupTarget, workRowOf } from "../../src/workout/nextTarget";
 import { fillRows, setsLabel } from "../../src/workout/fillSets";
 import { draftWithLoad, pickLastEntry } from "../../src/workout/ghostValues";
 import { stepSuggestion, type BumpKind } from "../../src/workout/progression";
@@ -1110,9 +1110,13 @@ const Loaded = ({
       new Map(
         detail.exercises.map(we => {
           const bump = activeBumpByWe.get(we.id);
-          // Rows changed in the set editor but not logged yet replace their ghosts
+          const base = bump ? bump.rows : startByWe.get(we.id)!.rows;
+          // Rows changed in the set editor but not logged yet replace their ghosts; on a plan the
+          // rest aim inside its range, so ✓ never logs last time's 7 below an 8–10 plan
           const rows = applyPlannedDrafts(
-            bump ? bump.rows : startByWe.get(we.id)!.rows,
+            planIds.has(we.exerciseId)
+              ? planGhostRows(base, we.exercise.kind as ExerciseKind, we.targetMin, we.targetMax)
+              : base,
             we.plannedDrafts,
             settingsByWe.get(we.id)?.start ?? null
           );
@@ -1120,7 +1124,7 @@ const Loaded = ({
           return [we.id, isActivity(we.exercise.kind, we.timed) ? rows.slice(0, 1) : rows];
         })
       ),
-    [detail.exercises, startByWe, activeBumpByWe, settingsByWe]
+    [detail.exercises, startByWe, activeBumpByWe, settingsByWe, planIds]
   );
 
   /**

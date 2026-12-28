@@ -27,6 +27,41 @@ export const WARMUP_RULE = "Easy: far from failure, just get the feel";
 /** A plan's aim runs from the goal's bottom this many reps up */
 const PLAN_SPAN = 2;
 
+/** A plan's rep range: the goal's bottom to two above it, capped at the top ("8–10") */
+export const planRange = (targetMin: number | null, targetMax: number | null) => {
+  if (targetMin == null || targetMin <= 0) return null;
+  const top = targetMax != null && targetMax !== MAX_TARGET ? targetMax : null;
+  const hi =
+    top != null ? Math.max(targetMin, Math.min(targetMin + PLAN_SPAN, top)) : targetMin + PLAN_SPAN;
+  return { lo: targetMin, hi, text: hi > targetMin ? `${targetMin}–${hi}` : String(targetMin) };
+};
+
+/**
+ * A plan exercise's planned rows, with each work set's reps moved into the plan's range: last
+ * time's 7 becomes 8, a 12 becomes 10. Warm-ups and other kinds stay as they are.
+ */
+export const planGhostRows = (
+  rows: (SetDraft | null)[],
+  kind: ExerciseKind,
+  targetMin: number | null,
+  targetMax: number | null
+) => {
+  const range = kind === "reps" ? planRange(targetMin, targetMax) : null;
+  if (!range) return rows;
+  return rows.map(r =>
+    r && !r.warmup
+      ? {
+          ...r,
+          segments: r.segments.map(s =>
+            s.kind === "full" && s.reps != null
+              ? { ...s, reps: Math.min(range.hi, Math.max(range.lo, s.reps)) }
+              : s
+          ),
+        }
+      : r
+  );
+};
+
 const valueOf = (s: SetDraft | null, kind: ExerciseKind) => (s ? reached(s, kind) : 0);
 
 export const nextSetTarget = ({
@@ -63,12 +98,17 @@ export const nextSetTarget = ({
   const unit = kind === "reps" ? " reps" : "";
   const top = targetMax != null && targetMax !== MAX_TARGET ? targetMax : null;
   const planned = valueOf(ghost, kind);
+  const min = targetMin != null && targetMin > 0 ? targetMin : null;
+  const range = plan && kind === "reps" ? planRange(targetMin, targetMax) : null;
   let aim: string | null;
-  if (plan && kind === "reps" && targetMin != null && targetMin > 0) {
-    const hi = top != null ? Math.min(targetMin + PLAN_SPAN, top) : targetMin + PLAN_SPAN;
-    aim = hi > targetMin ? `${targetMin}–${hi} reps` : `${targetMin} reps`;
+  if (range) {
+    aim = `${range.text} reps`;
   } else if (planned > 0) {
-    aim = top != null && planned >= top ? `${fmt(top)}${unit}` : `${fmt(planned)}+${unit}`;
+    // Below the goal, last time's number isn't the aim: the goal's bottom is
+    aim =
+      top != null && planned >= top
+        ? `${fmt(top)}${unit}`
+        : `${fmt(min != null && planned < min ? min : planned)}+${unit}`;
   } else {
     aim = goalText(kind, targetMin, targetMax)?.replace(/^Goal /, "") ?? null;
   }
