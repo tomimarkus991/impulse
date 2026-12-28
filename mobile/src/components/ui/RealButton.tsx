@@ -178,13 +178,11 @@ export const RealButton = ({
             width={iconOnly ? s.height : undefined}
             style={{
               opacity: disabled ? 0.6 : 1,
-              ...(!disabled && {
-                shadowColor: v.glow,
-                shadowOpacity: v.glowOpacity,
-                shadowRadius: v.glowRadius,
-                shadowOffset: { width: 0, height: 4 },
-                elevation: outline ? 0 : down ? 1 : 5,
-              }),
+              // A real blurred shadow: Android's elevation shadow bands into rings at the corners
+              ...(!disabled &&
+                !outline && {
+                  boxShadow: `0px ${down ? 1 : 4}px ${down ? v.glowRadius / 2 : v.glowRadius}px ${withAlpha(v.glow, v.glowOpacity)}`,
+                }),
             }}
             faceStyle={{
               paddingHorizontal: iconOnly ? 0 : s.px,
@@ -235,6 +233,14 @@ export const RealButton = ({
       }}
     </Pressable>
   );
+};
+
+/** `#rrggbb` (or `#rgb`) at the given opacity, as an rgba() string for boxShadow */
+const withAlpha = (hex: string, alpha: number) => {
+  const h = hex.replace("#", "");
+  const full = h.length === 3 ? [...h].map(c => c + c).join("") : h.slice(0, 6);
+  const n = parseInt(full, 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 };
 
 /** Subtle lift for static cards and panels: a drop shadow, no lip (they aren't buttons). */
