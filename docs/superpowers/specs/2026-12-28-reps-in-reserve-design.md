@@ -23,7 +23,7 @@ a set stopped 2 short from a set ground out to the last rep.
 
 A work set (not `warmup`, not `skipped`) of an exercise whose row kind is `reps` or `time` (a hold), outside the
 Warm-up section. `duration` and `distance` rows never ask. Rows in the Warm-up section never ask, even though their
-sets are not flagged `warmup` and the warm-up timer treats them as `time` (`mobile/src/db/warmupTimer.ts:245`). A
+sets are not flagged `warmup` and the warm-up timer treats them as `time` (`mobile/src/db/warmupTimer.ts:245`). Timed rows never ask either, wherever they sit: a mobility routine's drills in Main are timed rows (`mobile/src/workout/mobilityRoutines.ts:213`), while a real hold like a front lever is not (decided 2026-12-28). A
 per-side set asks once, for the weaker side, the side the Plan already checks.
 
 ### The question (B)

@@ -1,10 +1,32 @@
 import { describe, expect, it } from "@jest/globals";
+import type { SegmentDraft } from "../../types";
 import { sessionContext, stalledWeeks } from "../context";
 
 describe("sessionContext", () => {
   it("joins readiness, RPE, feel tags and rest", () => {
     expect(sessionContext({ readiness: 2, rpe: 8, tags: '["hard","slow"]', restSec: 45 }))
       .toBe("Tired · Effort 8/10 · Hard · 45 s rest");
+  });
+  it("adds the best set's reps in reserve after the effort", () => {
+    const segments: SegmentDraft[] = [
+      { kind: "full", side: "both", reps: 8, seconds: null, loadKg: 10, bands: [] },
+    ];
+    expect(
+      sessionContext({
+        readiness: 2,
+        rpe: 8,
+        tags: "[]",
+        restSec: 45,
+        reserve: 2,
+        segments: segments,
+      })
+    ).toBe("Tired · Effort 8/10 · 2 left · 45 s rest");
+  });
+  it("scales a hold's reserve to its time", () => {
+    const segments: SegmentDraft[] = [
+      { kind: "full", side: "both", reps: null, seconds: 30, loadKg: null, bands: [] },
+    ];
+    expect(sessionContext({ reserve: 1, segments: segments })).toBe("5 s left");
   });
   it("is null when nothing was logged", () => {
     expect(sessionContext({ readiness: null, rpe: null, tags: "[]", restSec: null })).toBeNull();

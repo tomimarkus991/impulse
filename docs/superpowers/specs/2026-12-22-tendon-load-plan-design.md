@@ -79,6 +79,8 @@ least one work set (not warm-up, not skipped) at ≥ `load` kg, and:
 - every work set of the exercise at ≥ `load` reached the exercise's planned reps (`targetMin`;
   seconds for a hold; a per-side set's weaker side; skipped when `targetMin` is null), and
 - no work set of the exercise is tagged `pain`, `badForm` or `failed` (`workout/setTags.ts`).
+- no work set of the exercise is answered 0 in reps in reserve (spec 33,
+  `2026-12-28-reps-in-reserve-design.md`); unanswered sets pass.
 
 The workout's RPE is not checked: a hard session on other exercises must not hold the plan. The
 card shows "Stop 2–3 reps short" under the exercise name instead (a tap says why), and a set taken to

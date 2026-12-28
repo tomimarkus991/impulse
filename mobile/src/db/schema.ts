@@ -219,6 +219,9 @@ export const workoutSetsTable = sqliteTable("workout_set", {
   exerciseId: text(),
   // JSON { settingId: number | optionId }, the exercise's settings for this set; null when none
   settings: text(),
+  // How many more reps the set had left (0, 1, 2, 3 = "3+"); for a hold, the same chip index, the
+  // seconds shown come from the time held (workout/reserve). Null when not answered
+  reserve: int(),
 });
 
 export const workoutSetSegmentsTable = sqliteTable("workout_set_segment", {

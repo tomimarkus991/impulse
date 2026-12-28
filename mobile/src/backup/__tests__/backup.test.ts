@@ -228,6 +228,7 @@ const workoutData = {
       restSec: 150,
       exerciseId: null,
       settings: null,
+      reserve: 2,
     } satisfies SelectWorkoutSet,
   ],
   workoutSetSegments: [
@@ -356,6 +357,23 @@ describe("backup v2", () => {
 
     expect(current.restSec).toBe(150);
     expect(old.restSec).toBeNull();
+  });
+
+  it("keeps a set's reserve, and reads older sets without one as null", () => {
+    const { reserve: _r, ...oldSet } = workoutData.workoutSets[0];
+    const current = parseBackup(JSON.stringify(createBackup([event], [preset], now, workoutData)))
+      .workoutSets[0];
+    const old = parseBackup(
+      JSON.stringify(
+        createBackup([event], [preset], now, {
+          ...workoutData,
+          workoutSets: [oldSet as (typeof workoutData.workoutSets)[number]],
+        })
+      )
+    ).workoutSets[0];
+
+    expect(current.reserve).toBe(2);
+    expect(old.reserve).toBeNull();
   });
 
   it("keeps a workout's source", () => {

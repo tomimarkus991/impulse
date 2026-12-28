@@ -313,6 +313,7 @@ export const loadPlanSessions = async (
         loadKg: Math.max(0, ...s.segments.map(g => g.loadKg ?? 0)),
         reached: reached(toDraft(s), kind),
         tags: parseTags(s.tags),
+        reserve: s.reserve,
       }));
     const same = sessions.at(-1)?.workoutId === r.workoutId ? sessions.at(-1) : undefined;
     if (same) same.sets.push(...work);

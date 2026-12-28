@@ -297,7 +297,7 @@ describe("loadPlanSessions", () => {
         date: "2026-12-05",
         rpe: null,
         targetMin: 8,
-        sets: [{ loadKg: 0, reached: 12, tags: [] }],
+        sets: [{ loadKg: 0, reached: 12, tags: [], reserve: null }],
       },
       {
         workoutId: late,
@@ -305,8 +305,8 @@ describe("loadPlanSessions", () => {
         rpe: 6,
         targetMin: 8,
         sets: [
-          { loadKg: 8, reached: 10, tags: ["hard"] },
-          { loadKg: 8, reached: 7, tags: ["pain"] },
+          { loadKg: 8, reached: 10, tags: ["hard"], reserve: null },
+          { loadKg: 8, reached: 7, tags: ["pain"], reserve: null },
         ],
       },
     ]);

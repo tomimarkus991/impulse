@@ -23,7 +23,7 @@ export const STOP_SHORT = "Stop 2–3 reps short";
 export const STOP_SHORT_WHY =
   "Tendons adapt slower than muscles, so this plan raises the load in small steps. A set taken to " +
   "failure is where form slips and the tendon takes the most strain. Stopping 2–3 reps short still " +
-  "trains it, and keeps the session clean. A missed rep or a failed tag holds the next step. Only " +
+  "trains it, and keeps the session clean. A missed rep, a failed tag or a set with 0 left holds the next step. Only " +
   "this exercise's own sets count, so going hard on other exercises doesn't hold it.";
 /** Days pain must be quiet before the after-pain offer */
 export const PAIN_QUIET_DAYS = 7;
@@ -47,8 +47,8 @@ export type PlanSession = {
   date: string;
   rpe: number | null;
   targetMin: number | null;
-  /** Work sets (no warm-ups, no skipped): the heaviest kg, reps reached (seconds for a hold), tags */
-  sets: { loadKg: number; reached: number; tags: string[] }[];
+  /** Work sets (no warm-ups, no skipped): the heaviest kg, reps reached (seconds for a hold), tags, and the "how many more" answer (null when unanswered) */
+  sets: { loadKg: number; reached: number; tags: string[]; reserve?: number | null }[];
 };
 
 export type PlanStatus = {
@@ -111,7 +111,8 @@ export const cleanSession = (s: PlanSession, loadKg: number) => {
   const atLoad = s.sets.filter(x => x.loadKg >= loadKg);
   if (!atLoad.length) return false;
   if (s.targetMin != null && atLoad.some(x => x.reached < s.targetMin!)) return false;
-  return !s.sets.some(x => x.tags.some(t => BAD_TAGS.includes(tagBase(t))));
+  // A set with nothing left (spec 33) holds the step like a failed tag, at any load
+  return !s.sets.some(x => x.reserve === 0 || x.tags.some(t => BAD_TAGS.includes(tagBase(t))));
 };
 
 export const planStatus = (

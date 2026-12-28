@@ -230,6 +230,7 @@ import {
   resumeWorkout,
   setBumpUndone,
   replaceSessionDrill,
+  setSetReserve,
 } from "../../src/db/workoutSession";
 import { useEvent } from "../../src/hooks/EventContext";
 import { formatSet } from "../../src/workout/formatSet";
@@ -264,7 +265,8 @@ import {
   type LightOption,
 } from "../../src/components/workout/LightVersionOffer";
 import { SlidingTabs } from "../../src/components/ui/SlidingTabs";
-import { drillSeconds, toTimedTarget, untimedHistory } from "../../src/workout/timedRows";
+import { drillSeconds, rowKind, toTimedTarget, untimedHistory } from "../../src/workout/timedRows";
+import { asksReserve, heldSeconds } from "../../src/workout/reserve";
 import { shiftedRows, shiftedSeconds } from "../../src/workout/timedStep";
 import { setTimedSeconds } from "../../src/db/warmupTimer";
 import { discardCopy } from "../../src/workout/discardCopy";
@@ -648,6 +650,12 @@ const Loaded = ({
   const [askSkip, setAskSkip] = useState<{ actionId: string; body: string } | null>(null);
   // Cards the user opened or closed by hand, against their default (done/skipped = collapsed)
   const [toggled, setToggled] = useState<Set<string>>(new Set());
+  /** The set whose reps-in-reserve chips are open: the last one ticked that asks (spec 33) */
+  const [askingSetId, setAskingSetId] = useState<string | null>(null);
+  /** Cards that turned done during this visit: they stay open until a set in another card is ticked */
+  const [heldOpen, setHeldOpen] = useState<Set<string>>(new Set());
+  /** The exercise of the last set ticked by hand: only a card finished that way is held open */
+  const tickedWe = useRef<string | null>(null);
   // Done sections fold into one row; these were opened by hand (tapping the header folds them again)
   const [openedSections, setOpenedSections] = useState<Set<Section>>(new Set());
   const [celebrating, setCelebrating] = useState<Set<string>>(new Set());
@@ -1757,12 +1765,14 @@ const Loaded = ({
   // A section opened by hand that stops being done (an undo, an added exercise) folds again next time
   if ([...openedSections].some(sec => !done.has(sec)))
     setOpenedSections(new Set([...openedSections].filter(sec => done.has(sec))));
-  // Held open: a card mid-confetti, or done since the last render (its confetti starts next)
+  // Held open: a card mid-confetti, held open since it turned done, or done since the last render
+  // (its confetti starts next)
   const holding = new Set(
     cards
       .filter(
         c =>
           celebrating.has(c[0].id) ||
+          heldOpen.has(c[0].id) ||
           (isActive && states.get(c[0].id) === "done" && !settled.has(c[0].id))
       )
       .map(c => c[0].section)
@@ -1801,7 +1811,8 @@ const Loaded = ({
     ? "accessory"
     : "main";
 
-  // Confetti when a card becomes done during this visit; cards already done on open just collapse
+  // Confetti when a card becomes done during this visit; it stays open (heldOpen). Cards already
+  // done on open start collapsed.
   const seen = useRef<Map<string, CardState> | null>(null);
   useEffect(() => {
     const prev = seen.current;
@@ -1815,6 +1826,14 @@ const Loaded = ({
       fresh.forEach(([id]) => next.delete(id));
       return next;
     });
+    // Open until a set in another card is ticked, so the last set's reps-in-reserve chips stay in
+    // view. Only a card finished by a hand ✓: the guided timer's cards fold as before
+    const ticked = tickedWe.current;
+    tickedWe.current = null;
+    const held = fresh
+      .map(([id]) => id)
+      .filter(id => cards.find(c => c[0].id === id)?.some(m => m.id === ticked));
+    if (held.length) setHeldOpen(h => new Set([...h, ...held]));
     // `states` is rebuilt every render; the detail it comes from is the real dependency
   }, [detail]);
 
@@ -2069,6 +2088,14 @@ const Loaded = ({
       // The rest timer that ran before this set, if it belongs to this exercise or its superset
       const restSec = restForSet(takeLastRest(), we.id, detail.exercises);
       newId = confirmSet(we.id, draft, loadStyle, workout.bodyweightKg, restSec);
+      const kind = rowKind(we.exercise.kind, we.timed);
+      setAskingSetId(
+        asksReserve({ ...draft, skipped: false }, kind, we.section, we.timed) ? newId : null
+      );
+      // A ✓ in another card folds the cards held open since they turned done
+      const cardId = cards.find(c => c.some(m => m.id === we.id))?.[0].id;
+      setHeldOpen(h => (cardId && h.has(cardId) ? new Set([cardId]) : new Set()));
+      tickedWe.current = we.id;
       if (rest) {
         await startRestTimer(rest.seconds, we.id, rest.text);
         // Once per workout: a muted phone skips the beeps, so say so instead of failing quietly
@@ -2584,6 +2611,12 @@ const Loaded = ({
         reload();
       }),
     onEditRest: set => setRestEdit(set),
+    onReserve: (setId, reserve) => {
+      setSetReserve(setId, reserve);
+      setAskingSetId(null);
+      reload();
+    },
+    onAskReserve: setId => setAskingSetId(setId),
     onSkipSet: whenOpen(we =>
       guard(() => {
         setSkipWhy(skipSet(we.id));
@@ -2593,6 +2626,7 @@ const Loaded = ({
     onUndoSet: (we, setId) =>
       guard(async () => {
         deleteSet(setId);
+        setAskingSetId(a => (a === setId ? null : a));
         // The rest it started goes too
         if (getStoredRestTimer()?.workoutExerciseId === we.id) await clearRestTimer();
         reload();
@@ -2808,13 +2842,23 @@ const Loaded = ({
     router.back();
   };
 
-  const toggle = (id: string) =>
+  const toggle = (id: string) => {
+    // A card held open since it turned done folds on its first tap
+    if (heldOpen.has(id)) {
+      setHeldOpen(h => {
+        const next = new Set(h);
+        next.delete(id);
+        return next;
+      });
+      return;
+    }
     setToggled(t => {
       const next = new Set(t);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
+  };
 
   let lastSection: string | null = null;
   let readyShown = false;
@@ -3157,8 +3201,10 @@ const Loaded = ({
                       state={state}
                       nextSet={nextSet}
                       prSets={prSets}
-                      // A card closes the moment it's done; its confetti bursts in the gutter meanwhile
-                      collapsed={state !== "open" && !toggled.has(id)}
+                      // A done card stays open until a set in another card is ticked (heldOpen); its
+                      // confetti bursts in the gutter
+                      collapsed={state !== "open" && !toggled.has(id) && !heldOpen.has(id)}
+                      askingSetId={askingSetId}
                       celebrate={celebrating.has(id)}
                       color={color}
                       ghostsByExercise={ghostsByExercise}
@@ -3689,9 +3735,16 @@ const Loaded = ({
           initialTags={noting.set.tags}
           initialPain={noting.set.pain}
           initialNote={noting.set.note}
+          reserve={(() => {
+            const kind = rowKind(noting.we.exercise.kind, noting.we.timed);
+            if (!asksReserve(noting.set, kind, noting.we.section, noting.we.timed)) return null;
+            const held = kind === "time" ? heldSeconds(toDraft(noting.set).segments) : 0;
+            return { kind, held, value: noting.set.reserve ?? null };
+          })()}
           onClose={() => setNotingSetId(null)}
-          onSave={(tags, note) => {
+          onSave={(tags, note, reserve) => {
             updateSetNote(noting.set, tags, note);
+            if (reserve !== (noting.set.reserve ?? null)) setSetReserve(noting.set.id, reserve);
             setNotingSetId(null);
             reload();
           }}

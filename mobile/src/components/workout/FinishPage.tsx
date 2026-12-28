@@ -32,6 +32,7 @@ import {
 import { routineOrder, routineSupersets } from "../../workout/routineOrder";
 import { addedWarmup } from "../../workout/readyWarmups";
 import { skipLabel } from "../../workout/pain";
+import { rpeFromReserve } from "../../workout/reserve";
 import { sectionTimes, UsualTimes } from "../../workout/sectionTimes";
 import { loadUsualTimes } from "../../db/sectionTimes";
 import {
@@ -205,8 +206,27 @@ export const FinishPage = ({
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [celebrate, setCelebrate] = useState(celebrateOnOpen);
-  const [rpe, setRpe] = useState(workout.rpe);
+  // No effort picked yet: the sets' reps in reserve pick it (spec 33), saved at once and changeable.
+  // Only on finishing: results reopened later never write an effort on their own
+  const [prefill] = useState(() =>
+    workout.rpe != null || !celebrateOnOpen
+      ? null
+      : rpeFromReserve(
+          detail.exercises
+            .filter(e => e.section !== "warmup")
+            .flatMap(e => e.sets.filter(s => !s.warmup && !s.skipped).map(s => s.reserve))
+        )
+  );
+  const [rpe, setRpe] = useState(workout.rpe ?? prefill);
   const [savedRpe, setSavedRpe] = useState(workout.rpe);
+  // As the picker does: write, then the calendar's effort and the badges re-read it
+  useEffect(() => {
+    if (prefill == null) return;
+    updateWorkout(workout.id, { rpe: prefill }).then(() => {
+      reloadWorkoutStatus();
+      setSavedRpe(prefill);
+    });
+  }, []);
   const { unlocks, context, loaded } = useWorkoutUnlocks(workout.id, savedRpe);
   const celebration = finishCelebration(unlocks, workout.id);
   // The reveal plays for the first unlocks the page loads, never for a later reload (RPE saved)

@@ -607,9 +607,11 @@ export const confirmSet = (
                 .from(workoutExercisesTable)
                 .where(eq(workoutExercisesTable.id, workoutExerciseId))
             )
-        )
+      )
       .get();
-    const settings = exercise ? currentValues(exerciseSettings(exercise), draft.settings) : draft.settings;
+    const settings = exercise
+      ? currentValues(exerciseSettings(exercise), draft.settings)
+      : draft.settings;
     tx.insert(workoutSetsTable)
       .values({
         id: setId,
@@ -736,6 +738,12 @@ export const updateSetNote = (
 /** A logged set's rest before it, changed by hand (the timer missed a longer rest); null removes it */
 export const setSetRest = (setId: string, restSec: number | null) => {
   db.update(workoutSetsTable).set({ restSec }).where(eq(workoutSetsTable.id, setId)).run();
+  markDataChanged();
+};
+
+/** A logged set's reps in reserve (spec 33), 0–3; null clears it */
+export const setSetReserve = (setId: string, reserve: number | null) => {
+  db.update(workoutSetsTable).set({ reserve }).where(eq(workoutSetsTable.id, setId)).run();
   markDataChanged();
 };
 

@@ -28,22 +28,10 @@ import { Icon, type IconName } from "../ui/Icon";
 import { Lip } from "../ui/Lip";
 import { RealButton } from "../ui/RealButton";
 import { Sheet } from "../ui/Sheet";
+import { tint } from "../ui/tint";
 import { PainPicker } from "./PainPicker";
-
-const FACE = "#3a3a39";
-
-/** `color` laid at `alpha` over the dark chip face, as one solid colour (the lip darkens it) */
-const tint = (color: string, alpha = 0.17) => {
-  const rgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-  const [face, top] = [rgb(FACE), rgb(color)];
-  return `#${face
-    .map((f, i) =>
-      Math.round(f + (top[i] - f) * alpha)
-        .toString(16)
-        .padStart(2, "0")
-    )
-    .join("")}`;
-};
+import { ReserveChips } from "./ReserveChips";
+import type { ExerciseKind } from "../../db/types";
 
 // Failed's grey sinks into its own tint, so its icon goes a shade lighter
 const ICON_ON_TINT: Record<string, string> = { [TAG_COLOR.failed]: "#aeaeb2" };
@@ -236,6 +224,7 @@ export const SetNoteSheet = ({
   initialNote,
   perSide = false,
   onBar = false,
+  reserve,
   onSave,
   onClose,
 }: {
@@ -248,12 +237,15 @@ export const SetNoteSheet = ({
   initialTags: string;
   initialPain: PainEntry[];
   initialNote: string | null;
-  onSave: (tags: SetTags, note: string) => void;
+  /** The set's reps in reserve (spec 33), when it asks; the chips show under How it felt */
+  reserve?: { kind: ExerciseKind; held: number; value: number | null } | null;
+  onSave: (tags: SetTags, note: string, reserve: number | null) => void;
   onClose: () => void;
 }) => {
   const [tags, setTags] = useState(() => ({ ...parseSetTags(initialTags), pain: initialPain }));
   const [note, setNote] = useState(initialNote ?? "");
   const [ask, setAsk] = useState<Ask>(null);
+  const [res, setRes] = useState(reserve?.value ?? null);
   const [picked, setPicked] = useState<StyleTag | null>(null);
   const pain = tags.tags.includes("pain");
   const spotCount = tags.pain.length;
@@ -261,7 +253,8 @@ export const SetNoteSheet = ({
   const changed =
     serializeSetTags(tags) !== serializeSetTags(parseSetTags(initialTags)) ||
     JSON.stringify(tags.pain) !== JSON.stringify(initialPain) ||
-    note.trim() !== (initialNote ?? "").trim();
+    note.trim() !== (initialNote ?? "").trim() ||
+    res !== (reserve?.value ?? null);
 
   const toggle = (tag: Tag) => {
     if (tag === "pain" && pain && spotCount > 0) setAsk("dropPain");
@@ -270,7 +263,7 @@ export const SetNoteSheet = ({
   };
   // Back, a drag down and a tap outside all come here; changes save, like the set editor's
   const close = () => {
-    if (changed) onSave(tags, note);
+    if (changed) onSave(tags, note, res);
     else onClose();
   };
   const spots = `${spotCount} pain ${spotCount === 1 ? "spot" : "spots"}`;
@@ -307,6 +300,17 @@ export const SetNoteSheet = ({
               />
             ))}
           </View>
+          {heading === "How it felt" && reserve && (
+            <View className="mt-3">
+              <ReserveChips
+                kind={reserve.kind}
+                held={reserve.held}
+                value={res}
+                onPick={setRes}
+                question={text => <TagHeading>{text}</TagHeading>}
+              />
+            </View>
+          )}
           {heading === "How you did it" && perSide && assistSide(tags.tags) && (
             <AssistSides
               side={assistSide(tags.tags)!}
@@ -327,7 +331,7 @@ export const SetNoteSheet = ({
         </View>
       )}
       <Field label="Note" value={note} onChangeText={setNote} multiline />
-      <RealButton title="Save" onPress={() => onSave(tags, note)} />
+      <RealButton title="Save" onPress={() => onSave(tags, note, res)} />
       {ask === "dropPain" && (
         <AskSheet
           title={`Discard ${spots}?`}
