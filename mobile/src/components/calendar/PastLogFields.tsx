@@ -1,9 +1,9 @@
-import DateTimePicker from "@react-native-community/datetimepicker";
 import { format, set } from "date-fns";
 import React, { useState } from "react";
-import { Platform, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { formatDuration } from "../../workout/sectionTimes";
 import { P } from "../P";
+import { ClockSheet } from "../ui/ClockSheet";
 import { StepButton } from "../ui/StepButton";
 
 /** "Took" steps by a quarter of an hour, up to 12 hours */
@@ -62,23 +62,14 @@ export const PastLogFields = ({
         />
       </View>
       {pickingStart && (
-        <DateTimePicker
-          value={times.start}
-          mode="time"
-          is24Hour
-          display={Platform.OS === "ios" ? "spinner" : "default"}
-          themeVariant="dark"
-          onChange={(e, picked) => {
-            if (Platform.OS === "android") setPickingStart(false);
-            if (e.type === "set" && picked)
-              // Only the time changes: the workout stays on its day
-              onChange({
-                ...times,
-                start: set(times.start, {
-                  hours: picked.getHours(),
-                  minutes: picked.getMinutes(),
-                }),
-              });
+        <ClockSheet
+          title="Started at"
+          value={{ hour: times.start.getHours(), minute: times.start.getMinutes() }}
+          onClose={() => setPickingStart(false)}
+          onSave={({ hour, minute }) => {
+            setPickingStart(false);
+            // Only the time changes: the workout stays on its day
+            onChange({ ...times, start: set(times.start, { hours: hour, minutes: minute }) });
           }}
         />
       )}

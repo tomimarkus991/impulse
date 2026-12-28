@@ -1,5 +1,4 @@
 import { Icon } from "../src/components/ui/Icon";
-import DateTimePicker from "@react-native-community/datetimepicker";
 import { format, set } from "date-fns";
 import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
@@ -48,26 +47,29 @@ import {
   useOverlayPref,
 } from "../src/settings/overlayBubblePref";
 import { Divider, Row, Section } from "../src/settings/SettingsRows";
-import { SlidingTabs } from "../src/components/ui/SlidingTabs";
+import { ClockSheet } from "../src/components/ui/ClockSheet";
 import { markRestoredFromServer } from "../src/sync/upload";
 import { startRestTimer } from "../src/workout/restTimerStore";
 import { loadBreakSec, saveBreakSec } from "../src/workout/warmupTimer/store";
 import { syncUnfinishedReminder } from "../src/workout/unfinishedReminder";
 
+const CLOCK_TITLES = {
+  digest: "Daily summary",
+  weighIn: "Morning weigh-in",
+  lightOffer: "Light version offer",
+  nextWorkout: "Next workout",
+} as const;
+
 export default function SettingsScreen() {
   const { setPresets, reloadEvents } = useEvent();
   const [settings, setSettings] = useState<NotificationSettings>(getNotificationSettings);
   const [permissionBlocked, setPermissionBlocked] = useState(false);
-  /** Which notification's time the picker below the section sets */
+  /** Which notification's time the clock sheet sets */
   const [picking, setPicking] = useState<
     "digest" | "weighIn" | "lightOffer" | "nextWorkout" | null
   >(null);
-  /** Android's picker is a dialog: it opens with the row, and closes on its own */
-  const [dialog, setDialog] = useState(false);
-  const togglePicking = (which: "digest" | "weighIn" | "lightOffer" | "nextWorkout") => {
+  const togglePicking = (which: "digest" | "weighIn" | "lightOffer" | "nextWorkout") =>
     setPicking(open => (open === which ? null : which));
-    setDialog(true);
-  };
   const [busy, setBusy] = useState<"backup" | "import" | null>(null);
   const [askBackup, setAskBackup] = useState(false);
   /** A message in the app's own sheet, closed with OK */
@@ -346,37 +348,29 @@ export default function SettingsScreen() {
           />
         </Section>
 
-        {picking === "lightOffer" && (
-          <SlidingTabs
-            options={[
-              { value: "auto", label: "Auto" },
-              { value: "fixed", label: "Fixed time" },
-            ]}
-            value={settings.lightOfferTime ? "fixed" : "auto"}
-            onChange={v => {
-              updateSettings({ lightOfferTime: v === "fixed" ? FALLBACK_OFFER : null });
-              setDialog(v === "fixed");
+        {picking && (
+          <ClockSheet
+            title={CLOCK_TITLES[picking]}
+            value={pickedTime ?? FALLBACK_OFFER}
+            onClose={() => setPicking(null)}
+            onSave={t => {
+              setPickedTime(t);
+              setPicking(null);
             }}
-          />
-        )}
-        {picking && pickedTime && (Platform.OS === "ios" || dialog) && (
-          <DateTimePicker
-            value={asDate(pickedTime)}
-            mode="time"
-            is24Hour
-            display={Platform.OS === "ios" ? "spinner" : "default"}
-            themeVariant="dark"
-            onChange={(event, date) => {
-              if (Platform.OS === "android") {
-                setDialog(false);
-                // The light offer's Auto / Fixed time stays open, so Auto is one tap away
-                if (picking !== "lightOffer") setPicking(null);
-              }
-              if (event.type === "set" && date) {
-                setPickedTime({ hour: date.getHours(), minute: date.getMinutes() });
-              }
-            }}
-          />
+          >
+            {picking === "lightOffer" && (
+              // Auto follows the workout's usual start, so it has no time of its own to pick
+              <RealButton
+                variant="outline"
+                title={settings.lightOfferTime ? "Use Auto instead" : "Auto is on"}
+                disabled={!settings.lightOfferTime}
+                onPress={() => {
+                  updateSettings({ lightOfferTime: null });
+                  setPicking(null);
+                }}
+              />
+            )}
+          </ClockSheet>
         )}
 
         {permissionBlocked &&

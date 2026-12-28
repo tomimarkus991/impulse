@@ -1,6 +1,5 @@
-import DateTimePicker from "@react-native-community/datetimepicker";
 import React, { useEffect, useState } from "react";
-import { Platform, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import type { SessionExercise } from "../../db/workoutSession";
 import { toDraft } from "../../db/workoutSession";
 import {
@@ -16,6 +15,7 @@ import { formatRun } from "../../workout/run";
 import type { SetDraft } from "../../workout/types";
 import { P } from "../P";
 import { Icon } from "../ui/Icon";
+import { ClockSheet } from "../ui/ClockSheet";
 import { RealButton } from "../ui/RealButton";
 import { LivingFace } from "../ui/LivingFace";
 
@@ -146,18 +146,19 @@ export const ActivityPanel = ({
           </View>
         )}
         {pickingTime && (
-          <DateTimePicker
-            value={new Date(shownStart ?? Date.now())}
-            mode="time"
-            is24Hour
-            display={Platform.OS === "ios" ? "spinner" : "default"}
-            themeVariant="dark"
-            onChange={(event, picked) => {
-              if (Platform.OS === "android") setPickingTime(false);
-              if (event.type === "set" && picked) {
-                setNow(Date.now());
-                setStartPick({ at: startAtTime(picked, Date.now()) });
-              }
+          <ClockSheet
+            title="Started at"
+            value={(() => {
+              const d = new Date(shownStart ?? now);
+              return { hour: d.getHours(), minute: d.getMinutes() };
+            })()}
+            onClose={() => setPickingTime(false)}
+            onSave={({ hour, minute }) => {
+              setPickingTime(false);
+              setNow(Date.now());
+              const picked = new Date();
+              picked.setHours(hour, minute, 0, 0);
+              setStartPick({ at: startAtTime(picked, Date.now()) });
             }}
           />
         )}
