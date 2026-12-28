@@ -904,6 +904,19 @@ export const TemplateItemCard = ({
             </Pressable>
           </View>
         </View>
+        {/* A warm-up's seconds are what gets changed most, so a closed warm-up card shows them */}
+        {!open && !selecting && warmup && kind !== "distance" && (
+          <View className="px-4 pb-4">
+            <SetsRepsFields
+              item={item}
+              kind={kind}
+              unit={unit}
+              warmup
+              perSide={!!exercise?.perSide}
+              onChange={onChange}
+            />
+          </View>
+        )}
         {open && (
           <View className="gap-4 px-4 pb-4">
             {onInfo && exercise && (
