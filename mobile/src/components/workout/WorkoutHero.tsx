@@ -485,6 +485,8 @@ export const WorkoutHero = ({
 };
 
 export const SLIM_BAR_HEIGHT = 56;
+/** What the slim bar grows by while resting, for the workout time under the countdown */
+const REST_EXTRA = 12;
 
 // Past this many planned sets the ticks get too thin to read; a fill bar with "5/24" replaces them
 const MAX_TICKS = 20;
@@ -545,8 +547,12 @@ export const SlimBar = ({
       style={[{ backgroundColor: color, paddingTop: insets.top }, style]}
     >
       <HeroBackdrop bubbles={3} />
-      <View className="justify-center gap-1.5 px-4" style={{ height: SLIM_BAR_HEIGHT }}>
-        <View className="flex-row items-center gap-3 h-[34px]">
+      {/* Resting, the countdown has the workout time under it: the bar grows so it clears the bar below */}
+      <View
+        className="justify-center gap-1.5 px-4"
+        style={{ height: SLIM_BAR_HEIGHT + (resting ? REST_EXTRA : 0) }}
+      >
+        <View className={`flex-row items-center gap-3 ${resting ? "h-[46px]" : "h-[34px]"}`}>
           {resting ? (
             <View className="flex-1">
               <RestStrip compact color={color} workoutClock={clock} />

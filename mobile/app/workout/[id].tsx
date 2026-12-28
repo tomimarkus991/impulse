@@ -3044,7 +3044,9 @@ const Loaded = ({
                     />
                   ) : null}
                   {header && !isFolded && (
-                    <View className="flex-row flex-wrap items-center gap-2 gap-y-2 pb-2 pl-9">
+                    <View
+                      className={`flex-row flex-wrap items-center gap-2 gap-y-2 pl-9 ${header === "accessory" ? "pb-4" : "pb-2"}`}
+                    >
                       <SectionHeader
                         section={header as Section}
                         // An opened done section folds again from its header
@@ -3141,14 +3143,17 @@ const Loaded = ({
                       />
                     )}
                   {mainAddHere && !isFolded && (
-                    <AddExerciseRow
-                      onPress={() =>
-                        guard(() => {
-                          pickSection.current = "main";
-                          setPicking(true);
-                        })
-                      }
-                    />
+                    // Room before the Accessory line that follows
+                    <View className="pb-6">
+                      <AddExerciseRow
+                        onPress={() =>
+                          guard(() => {
+                            pickSection.current = "main";
+                            setPicking(true);
+                          })
+                        }
+                      />
+                    </View>
                   )}
                 </Animated.View>
               );
