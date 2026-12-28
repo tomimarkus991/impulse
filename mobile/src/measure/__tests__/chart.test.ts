@@ -15,6 +15,7 @@ import {
   weightRangeChange,
   weightRangeStart,
   weighInsInRange,
+  spacedDots,
 } from "../chart";
 
 const now = new Date("2026-12-16T12:00:00");
@@ -271,5 +272,21 @@ describe("lineExit", () => {
   it("is null with nothing weighed after the span", () => {
     const { from, to } = yearSpan(2026, now);
     expect(lineExit(list, weightAverageLine(list, from, to), to)).toBeNull();
+  });
+});
+
+describe("spacedDots", () => {
+  it("keeps every dot when they are far enough apart", () => {
+    expect(spacedDots([0, 20, 40], 10)).toEqual([0, 1, 2]);
+  });
+
+  it("drops dots closer than the gap to the last kept one, always keeping the newest", () => {
+    // oldest first: 0, 3, 6, 9, 12, 15
+    expect(spacedDots([0, 3, 6, 9, 12, 15], 10)).toEqual([0, 5]);
+  });
+
+  it("keeps a lone dot", () => {
+    expect(spacedDots([5], 10)).toEqual([0]);
+    expect(spacedDots([], 10)).toEqual([]);
   });
 });

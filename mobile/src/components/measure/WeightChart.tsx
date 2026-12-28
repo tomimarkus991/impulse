@@ -21,6 +21,7 @@ import {
   weightRangeChange,
   weightRangeStart,
   weighInsInRange,
+  spacedDots,
   type WeightRange,
 } from "../../measure/chart";
 import { changeColor, signed } from "../../measure/display";
@@ -43,6 +44,8 @@ import { P } from "../P";
 
 const BLUE = "#0A84FF";
 const GREY = "#8e8e93";
+/** The least room between two drawn weigh-in dots, in px */
+const DOT_GAP = 10;
 /** Readout text for a held band: lighter than the band colours so it reads on black */
 const SICK_TEXT = "#FFB340";
 const INJURED_TEXT = "#FF6961";
@@ -282,6 +285,8 @@ export const WeightChart = ({
     t1 === t0 ? width / 2 : GUTTER + SIDE + ((t - t0) / (t1 - t0)) * (width - GUTTER - SIDE * 2);
   const y = (v: number) => TOP + ((hi - v) / (hi - lo)) * (H - BOTTOM - TOP);
   const xs = points.map(p => x(Date.parse(p.at)));
+  // Only some weigh-ins get a dot (and a hold target) when they crowd: indices into points
+  const dots = spacedDots(xs, DOT_GAP);
   const plotBottom = H - BOTTOM;
   // Sick and injured time off as soft bands, nearby runs joined so many short ones stay calm
   const bands =
@@ -297,12 +302,12 @@ export const WeightChart = ({
   const anySick = bands.some(b => b.band.sick);
   const anyInjured = bands.some(b => b.band.injured);
 
-  // Hold targets: the weigh-ins, then the middle of each band
-  const targets = [...xs, ...bands.map(b => b.mid)];
+  // Hold targets: the drawn weigh-ins, then the middle of each band
+  const targets = [...dots.map(i => xs[i]), ...bands.map(b => b.mid)];
   const targetsRef = useRef(targets);
   targetsRef.current = targets;
-  const pointCount = useRef(xs.length);
-  pointCount.current = xs.length;
+  const dotsRef = useRef(dots);
+  dotsRef.current = dots;
   const heldRef = useRef<number | null>(null);
   const swipeRef = useRef((_dir: -1 | 1) => {});
   swipeRef.current = dir => {
@@ -317,8 +322,8 @@ export const WeightChart = ({
       const k = nearestIndex(targetsRef.current, fx);
       if (k < 0 || k === heldRef.current) return;
       heldRef.current = k;
-      const n = pointCount.current;
-      setHeld(k < n ? { kind: "point", i: k } : { kind: "band", i: k - n });
+      const n = dotsRef.current.length;
+      setHeld(k < n ? { kind: "point", i: dotsRef.current[k] } : { kind: "band", i: k - n });
       Haptics.selectionAsync().catch(() => {});
     };
     const hold = Gesture.Pan()
@@ -456,16 +461,19 @@ export const WeightChart = ({
                   strokeLinejoin="round"
                 />
               )}
-              {points.map((p, i) => (
-                <Circle
-                  key={p.id}
-                  cx={xs[i]}
-                  cy={y(p.kg)}
-                  r={h === p ? 4 : 1.8}
-                  fill={BLUE}
-                  opacity={h === p ? 1 : 0.7}
-                />
-              ))}
+              {dots.map(i => {
+                const p = points[i];
+                return (
+                  <Circle
+                    key={p.id}
+                    cx={xs[i]}
+                    cy={y(p.kg)}
+                    r={h === p ? 4 : 1.8}
+                    fill={BLUE}
+                    opacity={h === p ? 1 : 0.7}
+                  />
+                );
+              })}
               {line.length > 1 && (
                 <Polyline
                   points={line.map(p => `${x(p.day.getTime())},${y(p.average)}`).join(" ")}

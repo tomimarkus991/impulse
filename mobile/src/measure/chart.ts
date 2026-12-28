@@ -215,3 +215,21 @@ export const lineExit = (
   const share = (day.getTime() - prev.day.getTime()) / (next.day.getTime() - prev.day.getTime());
   return { day, average: round1(prev.average + (next.average - prev.average) * share) };
 };
+
+/**
+ * Which weigh-in dots to draw (indices into `xs`, oldest first): each at least `gap` px from the one
+ * before, so a busy range stays readable and the time-off bands stay easy to hold. The newest dot
+ * is always kept; it takes the place of a kept dot too close to it.
+ */
+export const spacedDots = (xs: number[], gap: number): number[] => {
+  const kept: number[] = [];
+  xs.forEach((x, i) => {
+    if (!kept.length || x - xs[kept.at(-1)!] >= gap) kept.push(i);
+  });
+  const newest = xs.length - 1;
+  if (newest >= 0 && kept.at(-1) !== newest) {
+    if (kept.length > 1 && xs[newest] - xs[kept.at(-1)!] < gap) kept[kept.length - 1] = newest;
+    else kept.push(newest);
+  }
+  return kept;
+};
