@@ -76,9 +76,9 @@ const Tile = ({
     className="flex-1 bg-[#2c2c2b] rounded-xl px-2.5 py-2 gap-1.5"
     style={suggestion && !suggestion.on ? { borderWidth: 1.5, borderColor: `${BLUE}66` } : null}
   >
-    <View className="flex-row items-center gap-1.5">
-      <Icon name={icon} size={18} />
-      <P className="text-[13px]" style={{ color: GREY }}>
+    <View className="flex-row items-center gap-2">
+      <Icon name={icon} size={20} />
+      <P className="text-[16px] text-white" fontFamily="Rubik-SemiBold">
         {label}
       </P>
     </View>
@@ -112,12 +112,13 @@ const Tile = ({
     </View>
     {suggestion &&
       (suggestion.on ? (
-        <View className="flex-row items-center gap-1">
-          <Icon name="check" size={12} color={GREEN} />
-          <P className="text-[12px] flex-shrink" style={{ color: GREEN }} numberOfLines={2}>
-            {suggestion.why}
+        // Says outright that the value is the suggestion, then why in plain words
+        <P className="text-[13px] leading-[17px]" style={{ color: "#a1a1a6" }} numberOfLines={3}>
+          <P className="text-[13px]" style={{ color: GREEN }} fontFamily="Rubik-SemiBold">
+            Suggested:
           </P>
-        </View>
+          {` ${lowerFirst(suggestion.why)}`}
+        </P>
       ) : (
         <Pressable
           accessibilityRole="button"
@@ -135,15 +136,18 @@ const Tile = ({
   </View>
 );
 
+/** "Two steps up" → "two steps up", to follow "Suggested:" */
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
 /** "A step counts when": a tile per rule, a tap shows why under them */
 const Rules = ({ rules }: { rules: PlanRule[] }) => {
   const [open, setOpen] = useState<number | null>(null);
   return (
-    <View className="gap-1.5">
-      <P className="text-[13px]" style={{ color: GREY }}>
+    <View className="gap-2">
+      <P className="text-[16px] text-white" fontFamily="Rubik-SemiBold">
         A step counts when
       </P>
-      <View className="flex-row flex-wrap gap-1.5">
+      <View className="flex-row flex-wrap justify-between gap-y-2">
         {rules.map((r, i) => (
           <Pressable
             key={r.text}
@@ -151,14 +155,14 @@ const Rules = ({ rules }: { rules: PlanRule[] }) => {
             accessibilityState={{ expanded: open === i }}
             accessibilityLabel={`${r.text}. Why`}
             onPress={() => setOpen(o => (o === i ? null : i))}
-            className="flex-row items-center gap-2 rounded-[10px] px-2 py-2 active:opacity-60"
+            className="flex-row items-center gap-2.5 rounded-xl px-2.5 py-3 min-h-[58px] active:opacity-60"
             style={{
               width: "49%",
               backgroundColor: open === i ? "#3a3a39" : "#2c2c2b",
             }}
           >
-            <Icon name={r.icon} size={16} color={r.icon === "check-circle" ? GREEN : undefined} />
-            <P className="text-[13px] flex-shrink">{r.text}</P>
+            <Icon name={r.icon} size={20} color={r.icon === "check-circle" ? GREEN : undefined} />
+            <P className="text-[15px] flex-shrink">{r.text}</P>
           </Pressable>
         ))}
       </View>
@@ -167,7 +171,7 @@ const Rules = ({ rules }: { rules: PlanRule[] }) => {
           {rules[open].why}
         </P>
       ) : (
-        <P className="text-[12px]" style={{ color: "#636366" }}>
+        <P className="text-[13px]" style={{ color: GREY }}>
           Tap a rule to see why.
         </P>
       )}

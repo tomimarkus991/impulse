@@ -1,17 +1,20 @@
 import { format } from "date-fns";
 import React, { useState } from "react";
 import { View } from "react-native";
-import Svg, { Circle, G, Line, Path, Polyline, Text as SvgText } from "react-native-svg";
+import Svg, { Circle, G, Line, Path, Polyline, Rect, Text as SvgText } from "react-native-svg";
 import { fromYmd } from "../../workout/guardrails/history";
 
 const GREEN = "#30D158";
 const AMBER = "#FF9F0A";
 const PAST = "#636366";
 const DOT = "#8e8e93";
-const AXIS = "#636366";
-const HEIGHT = 140;
-const TOP = 26;
-const BOTTOM = 26;
+const AXIS = "#8e8e93";
+const AMBER_CHIP = "#3a2a12";
+const HEIGHT = 156;
+/** Room above the top step for the target's flag */
+const TOP = 34;
+const BOTTOM = 30;
+const LABEL = 12;
 const SIDE = 8;
 /** The past's share of the width when there is one; the climb gets the rest */
 const PAST_SHARE = 0.4;
@@ -55,7 +58,9 @@ export const PlanClimbChart = ({
   const split = SIDE + (before.length ? inner * PAST_SHARE : 0);
   const days = (a: string, b: string) => (fromYmd(b).getTime() - fromYmd(a).getTime()) / 864e5;
   const pastDays = before.length ? Math.max(1, days(before[0].date, today.date)) : 1;
-  const climbDays = Math.max(1, days(today.date, end.date));
+  // One more step's time after the target, so the line reaches it, then runs flat under its flag
+  const stepDays = climb.length > 1 ? days(climb[0].date, climb[1].date) : 7;
+  const climbDays = Math.max(1, days(today.date, end.date) + stepDays);
   const xPast = (d: string) => SIDE + (1 - days(d, today.date) / pastDays) * (split - SIDE);
   const xClimb = (d: string) => split + (days(today.date, d) / climbDays) * (SIDE + inner - split);
 
@@ -72,6 +77,9 @@ export const PlanClimbChart = ({
   const tx = xClimb(today.date);
   const ex = SIDE + inner;
   const bestY = bestKg != null ? y(bestKg) : null;
+  const bestText = bestKg != null ? `Best ever ${kgLabel(bestKg)}` : "";
+  // The flag stands where the climb reaches the target: the last step's corner
+  const fx = xClimb(end.date);
 
   return (
     <View style={{ height: HEIGHT }} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
@@ -88,8 +96,17 @@ export const PlanClimbChart = ({
                 strokeWidth={1.2}
                 strokeDasharray="3 4"
               />
-              <SvgText x={SIDE + 2} y={bestY - 5} fill={AMBER} fontSize={10}>
-                {`best ever ${kgLabel(bestKg!)}`}
+              {/* On a dark chip, so the climb's fill and lines don't run through it */}
+              <Rect
+                x={SIDE}
+                y={bestY - 22}
+                width={bestText.length * 7.4 + 12}
+                height={19}
+                rx={5}
+                fill={AMBER_CHIP}
+              />
+              <SvgText x={SIDE + 6} y={bestY - 8} fill={AMBER} fontSize={13} fontWeight="600">
+                {bestText}
               </SvgText>
             </G>
           )}
@@ -109,13 +126,13 @@ export const PlanClimbChart = ({
           <Path d={fill} fill={GREEN} opacity={0.1} />
           <Path d={stairs} fill="none" stroke={GREEN} strokeWidth={3} strokeLinejoin="round" />
           <Circle cx={tx} cy={y(today.kg)} r={5} fill="#fff" />
-          {/* The target's flag on the last step */}
-          <G transform={`translate(${ex - 12}, ${y(end.kg) - 22})`}>
-            <Path d="M2 0V20" stroke="#fff" strokeWidth={1.6} strokeLinecap="round" />
-            <Path d="M2 1H14L11 5L14 9H2Z" fill={GREEN} />
+          {/* The target's flag, its pole standing on the corner where the climb reaches it */}
+          <G transform={`translate(${fx - 1}, ${y(end.kg) - 27})`}>
+            <Path d="M1 0V26" stroke="#fff" strokeWidth={2} strokeLinecap="round" />
+            <Path d="M1 1H17L13 6.5L17 12H1Z" fill={GREEN} />
           </G>
           {before.length > 0 && (
-            <SvgText x={SIDE} y={HEIGHT - 6} fill={AXIS} fontSize={10}>
+            <SvgText x={SIDE} y={HEIGHT - 6} fill={AXIS} fontSize={LABEL}>
               {month(before[0].date)}
             </SvgText>
           )}
@@ -123,13 +140,20 @@ export const PlanClimbChart = ({
             x={tx}
             y={HEIGHT - 6}
             fill="#fff"
-            fontSize={10}
+            fontSize={LABEL}
+            fontWeight="600"
             textAnchor={before.length ? "middle" : "start"}
           >
             Today
           </SvgText>
           {climb.length > 1 && (
-            <SvgText x={ex} y={HEIGHT - 6} fill={AXIS} fontSize={10} textAnchor="end">
+            <SvgText
+              x={Math.min(fx, ex - 12)}
+              y={HEIGHT - 6}
+              fill={AXIS}
+              fontSize={LABEL}
+              textAnchor="middle"
+            >
               {month(end.date)}
             </SvgText>
           )}

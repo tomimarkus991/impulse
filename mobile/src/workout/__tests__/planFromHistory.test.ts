@@ -135,10 +135,10 @@ describe("planFromHistory", () => {
     });
     expect(p.form).toEqual({ loadKg: 15, targetKg: 30, stepKg: 2.5, weeksPerStep: 1 });
     expect(p.reasons).toEqual({
-      loadKg: "What your recent sets allow",
-      targetKg: "Your old best (Mar 2026)",
-      stepKg: "About 2.5% of all you lift",
-      weeksPerStep: "Quicker: you've held +30 kg before",
+      loadKg: "Your recent sets show you can handle this",
+      targetKg: "Back to your best from Mar 2026",
+      stepKg: "Small jumps: about 2.5% of you plus the kg",
+      weeksPerStep: "You've done +30 kg before, so it comes back faster",
     });
   });
 
@@ -153,10 +153,10 @@ describe("planFromHistory", () => {
     });
     expect(p.form).toEqual({ loadKg: 32.5, targetKg: 37.5, stepKg: 2.5, weeksPerStep: 4 });
     expect(p.reasons).toEqual({
-      loadKg: "What your recent sets allow",
-      targetKg: "Two steps up",
-      stepKg: "The exercise's step",
-      weeksPerStep: "Tendons adapt slowly",
+      loadKg: "Your recent sets show you can handle this",
+      targetKg: "A first goal, two steps above your start",
+      stepKg: "The smallest jump set for this exercise",
+      weeksPerStep: "Tendons get stronger slower than muscles",
     });
   });
 
@@ -189,7 +189,7 @@ describe("planFromHistory", () => {
       opts: { tendon: true },
     });
     expect(p.form).toEqual({ loadKg: 8, targetKg: 10, stepKg: 1, weeksPerStep: 4 });
-    expect(p.reasons.loadKg).toBe("Your last workout");
+    expect(p.reasons.loadKg).toBe("What you lifted last workout");
   });
 });
 

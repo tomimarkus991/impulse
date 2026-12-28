@@ -432,10 +432,10 @@ export const stepWhy = (
   opts: { tendon?: boolean; light?: boolean; bodyweightKg?: number | null } = {}
 ) => {
   const { tendon = true, light = false, bodyweightKg = null } = opts;
-  if (tendon && light) return "About 2.5% of the load";
+  if (tendon && light) return "Small jumps: about 2.5% of the weight";
   if (!tendon && bodyweightKg != null && planDefaults(loadKg, stepKg, opts).stepKg > stepKg)
-    return "About 2.5% of all you lift";
-  return "The exercise's step";
+    return "Small jumps: about 2.5% of you plus the kg";
+  return "The smallest jump set for this exercise";
 };
 
 // ---------- the progress page's Tendon plan block ----------

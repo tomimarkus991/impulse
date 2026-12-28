@@ -293,10 +293,16 @@ describe("planClimb", () => {
 
 describe("stepWhy", () => {
   it("names the share of the load, of all lifted, or the exercise's step", () => {
-    expect(stepWhy(20, 1, { tendon: true, light: true })).toBe("About 2.5% of the load");
-    expect(stepWhy(12, 1, { tendon: false, bodyweightKg: 80 })).toBe("About 2.5% of all you lift");
-    expect(stepWhy(8, 1, { tendon: true })).toBe("The exercise's step");
-    expect(stepWhy(8, 5, { tendon: false, bodyweightKg: 80 })).toBe("The exercise's step");
+    expect(stepWhy(20, 1, { tendon: true, light: true })).toBe(
+      "Small jumps: about 2.5% of the weight"
+    );
+    expect(stepWhy(12, 1, { tendon: false, bodyweightKg: 80 })).toBe(
+      "Small jumps: about 2.5% of you plus the kg"
+    );
+    expect(stepWhy(8, 1, { tendon: true })).toBe("The smallest jump set for this exercise");
+    expect(stepWhy(8, 5, { tendon: false, bodyweightKg: 80 })).toBe(
+      "The smallest jump set for this exercise"
+    );
   });
 });
 

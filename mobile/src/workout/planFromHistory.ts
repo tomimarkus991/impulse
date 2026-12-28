@@ -210,15 +210,20 @@ export const planFromHistory = (
   return {
     form: { ...base, targetKg, weeksPerStep: comeback ? 1 : base.weeksPerStep },
     reasons: {
-      loadKg: start > todayKg ? "What your recent sets allow" : "Your last workout",
+      loadKg:
+        start > todayKg
+          ? "Your recent sets show you can handle this"
+          : "What you lifted last workout",
       targetKg:
-        oldBest > start && when ? `Your old best (${format(when, "MMM yyyy")})` : "Two steps up",
+        oldBest > start && when
+          ? `Back to your best from ${format(when, "MMM yyyy")}`
+          : "A first goal, two steps above your start",
       stepKg: stepWhy(start, stepKg, opts),
       weeksPerStep: comeback
-        ? `Quicker: you've held ${kg} before`
+        ? `You've done ${kg} before, so it comes back faster`
         : tendon
-          ? "Tendons adapt slowly"
-          : "A steady climb",
+          ? "Tendons get stronger slower than muscles"
+          : "Time for each step to start feeling easy",
     },
   };
 };
