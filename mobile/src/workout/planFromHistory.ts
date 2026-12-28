@@ -28,7 +28,7 @@ const TEST_REPS = 5;
 const TEST_WARMUP_REPS = 3;
 const TEST_WARMUP_SHARES = [0.45, 0.75];
 
-type Ctx = { loadStyle: LoadStyle; bands: Map<string, BandInfo> };
+export type Ctx = { loadStyle: LoadStyle; bands: Map<string, BandInfo> };
 
 /** A set as the history box names it: its kg (added kg on bodyweight), reps and day */
 export type HistorySet = {
@@ -57,6 +57,15 @@ const asHistory = (s: ProgressSet, ctx: Ctx): HistorySet | null => {
 
 const bestOf = (xs: HistorySet[]) =>
   xs.reduce<HistorySet | null>((b, x) => (b == null || x.score > b.score ? x : b), null);
+
+/** The best set ever, by estimated max: the sheet's "Best ever" and the Goals card's. `sets` oldest first */
+export const bestSetEver = (sets: ProgressSet[], ctx: Ctx) =>
+  bestOf(
+    fillBodyweight(sets).flatMap(s => {
+      const h = asHistory(s, ctx);
+      return h ? [h] : [];
+    })
+  );
 
 const daysAgo = (startedAt: string, today: string) =>
   differenceInCalendarDays(fromYmd(today), parseISO(startedAt));

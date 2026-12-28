@@ -8,6 +8,7 @@ import type { GoalSpec } from "../achievements/types";
 import { weekStartOf } from "../utils/week";
 import { fromYmd } from "./guardrails/history";
 import { kgText, type PlanEventRow } from "./loadPlan";
+import { bestSetEver } from "./planFromHistory";
 import type { BandInfo, ProgressSet } from "./progress/types";
 
 /** "Now" is the best of these last days, today included */
@@ -111,12 +112,6 @@ const bestWithDate = (sets: ProgressSet[], value: (s: ProgressSet) => number | n
   return best;
 };
 
-const heaviestKg = (s: ProgressSet) => {
-  const kgs = s.segments.filter(g => g.kind === "full").map(g => g.loadKg ?? 0);
-  const most = Math.max(0, ...kgs);
-  return most > 0 ? most : null;
-};
-
 const goalRow = (
   input: Extract<GoalInput, { kind: "goal" }>,
   e: GoalExercise,
@@ -158,9 +153,11 @@ const planRow = (
   input: Extract<GoalInput, { kind: "plan" }>,
   e: GoalExercise,
   own: ProgressSet[],
+  bands: Map<string, BandInfo>,
   now: Date
 ): GoalRow => {
-  const ever = bestWithDate(own, heaviestKg);
+  // The Plan sheet's best ever (by estimated max), so both screens show one number: +25 × 6 beats +30 × 1
+  const ever = bestSetEver(own, { loadStyle: e.external ? "external" : "bodyweight", bands });
   const reached = input.events.find(ev => ev.kind === "reached");
   return {
     key: `plan-${input.id}`,
@@ -172,8 +169,12 @@ const planRow = (
     now: kgAmount(input.loadKg, e.external),
     weeks: weeksTrained(own, now),
     best:
-      ever && ever.value > input.loadKg
-        ? { text: kgAmount(ever.value, e.external), value: ever.value, date: dateText(new Date(ever.at)) }
+      ever && ever.kg > input.loadKg
+        ? {
+            text: `${kgAmount(ever.kg, e.external)}${ever.reps > 1 ? ` × ${ever.reps}` : ""}`,
+            value: ever.kg,
+            date: dateText(new Date(ever.startedAt)),
+          }
         : null,
     nowValue: input.loadKg,
     targetValue: input.targetKg,
@@ -210,7 +211,7 @@ export const goalRows = (
     if (!e) return [];
     const own = byExercise.get(input.exerciseId) ?? [];
     if (input.kind === "plan") {
-      const row = planRow(input, e, own, now);
+      const row = planRow(input, e, own, bands, now);
       if (input.archivedAt != null && row.reachedAt == null) return [];
       return [row];
     }

@@ -55,8 +55,11 @@ type GoalRow = {
 - **Number goal, now:** `bestFor` over the exercise's sets of the **last 28 days** (today included).
 - **Number goal, best ever:** `bestFor` over all its sets, with the date of the set that set it. Shown only when it
   is above now.
-- **Plan, now:** the plan's `loadKg` (its current step). **Plan, best ever:** the heaviest kg logged on the
-  exercise, shown only when above `loadKg`.
+- **Plan, now:** the plan's `loadKg` (its current step). **Plan, best ever:** the Plan sheet's best set
+  (`bestSetEver`, by estimated max, so +25 kg × 6 beats +30 kg × 1), as "+25 kg × 6", shown only when its kg is
+  above `loadKg`. Both screens show one number.
+- **The badge page** of a goal not yet met shows, under its "0 / 24 kg", "Your best: 23 kg · sets from 18 Dec
+  count" when the best set came before the goal was made: the badge doesn't count it, the card's now does.
 - Text uses the goal's own format, as the badge does (`goals.ts:122`): "+10 kg × 5" for a load goal on a bodyweight
   exercise, "60 kg × 5" on an external one, "8 reps", "45 s", and for `no_band` (value in reps or seconds, target in
   `minReps`, `goals.ts:60`) "8 reps, no band" or "20 s, no band". Plans use the same kg style: "+12.5 kg" on a

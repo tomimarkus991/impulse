@@ -103,10 +103,22 @@ describe("goalRows", () => {
       archivedAt: null,
       events: [],
     };
-    const sets = [set("pu", local(2026, 11, 2), { reps: 5, loadKg: 12.5 })];
+    const sets = [{ ...set("pu", local(2026, 11, 2), { reps: 5, loadKg: 12.5 }), bodyweightKg: 75 }];
     const [row] = goalRows([plan], names, sets, bands, now);
-    expect([row.now, row.target, row.best?.text]).toEqual(["+10 kg", "+25 kg", "+12.5 kg"]);
+    expect([row.now, row.target, row.best?.text]).toEqual(["+10 kg", "+25 kg", "+12.5 kg × 5"]);
     expect(row.fraction).toBeCloseTo(0.4);
+  });
+
+  it("takes a plan's best ever by estimated max, as the Plan sheet does", () => {
+    const plan: GoalInput = {
+      kind: "plan", id: "p1", exerciseId: "pu", loadKg: 10, targetKg: 25, archivedAt: null, events: [],
+    };
+    const sets = [
+      { ...set("pu", local(2025, 8, 20), { reps: 1, loadKg: 30 }), bodyweightKg: 75 },
+      { ...set("pu", local(2025, 9, 10), { reps: 6, loadKg: 25 }), bodyweightKg: 75 },
+    ];
+    const [row] = goalRows([plan], names, sets, bands, now);
+    expect(row.best).toEqual({ text: "+25 kg × 6", value: 25, date: "10 Sep 2025" });
   });
 
   it("keeps a reached plan for 7 days and leaves out a stopped one", () => {
