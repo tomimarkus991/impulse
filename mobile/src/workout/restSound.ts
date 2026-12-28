@@ -14,21 +14,40 @@ export const startsCountdown = (previousLeft: number | null, left: number) =>
   left > 0;
 
 let player: AudioPlayer | null = null;
+let preparing: Promise<AudioPlayer> | null = null;
+
+/**
+ * Creates the beeps' player (once) and waits until its sound is loaded: a play() on a player
+ * still loading stays silent, which made the first 3 · 2 · 1 of a session miss now and then.
+ */
+export const prepareRestCountdown = () => {
+  preparing ??= (async () => {
+    await setAudioModeAsync({
+      playsInSilentMode: true,
+      interruptionMode: "duckOthers",
+      shouldPlayInBackground: false,
+      allowsRecording: false,
+    });
+    const p = createAudioPlayer(require("../../assets/sounds/rest_countdown.wav"));
+    // Loading takes a few ms; give up waiting after 2 s and play anyway
+    for (let waited = 0; !p.isLoaded && waited < 2000; waited += 50) {
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    player = p;
+    return p;
+  })().catch(error => {
+    preparing = null;
+    throw error;
+  });
+  return preparing;
+};
 
 /** Plays the 2-1-0 beeps over any music (ducking it), also with the ringer on silent. */
 export const playRestCountdown = async () => {
   try {
-    if (!player) {
-      await setAudioModeAsync({
-        playsInSilentMode: true,
-        interruptionMode: "duckOthers",
-        shouldPlayInBackground: false,
-        allowsRecording: false,
-      });
-      player = createAudioPlayer(require("../../assets/sounds/rest_countdown.wav"));
-    }
-    await player.seekTo(0);
-    player.play();
+    const p = player ?? (await prepareRestCountdown());
+    await p.seekTo(0);
+    p.play();
   } catch (error) {
     // A missing beep must never break the timer
     console.warn("Failed to play the rest countdown", error);

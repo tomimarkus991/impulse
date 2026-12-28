@@ -8,6 +8,7 @@ import type { LoadStyle, Section } from "../../db/types";
 import {
   COUNTDOWN_LEAD_SEC,
   playRestCountdown,
+  prepareRestCountdown,
   startsCountdown,
   stopRestCountdown,
 } from "../../workout/restSound";
@@ -204,6 +205,11 @@ export const useWarmupTimer = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workoutId, historyReady]);
 
+  // Loads the 3 · 2 · 1 beeps ahead, so the first countdown isn't lost to a sound still loading
+  useEffect(() => {
+    prepareRestCountdown().catch(() => {});
+  }, []);
+
   const runTick = useCallback(() => {
     const c = clockRef.current;
     if (!c || c.phase === "done" || c.pausedAt != null) return;
@@ -353,11 +359,16 @@ export const useWarmupTimer = ({
       return;
     }
     let shown: number | null = null;
+    // Once, from the second the beeps lead in at; a busy frame that skips that second still beeps
+    let beeped = false;
     const step = () => {
       const n = getReadyLeft(readyFrom, Date.now());
       if (n === shown) return;
       shown = n;
-      if (n === GET_READY_SEC - COUNTDOWN_LEAD_SEC + 1) playRestCountdown();
+      if (!beeped && n > 0 && n <= GET_READY_SEC - COUNTDOWN_LEAD_SEC + 1) {
+        beeped = true;
+        playRestCountdown();
+      }
       if (n > 0) {
         setGetReady(n);
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
