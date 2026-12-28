@@ -29,9 +29,26 @@ type Still = "yes" | "mostly_gone";
 const STILL = ["yes", "mostly_gone"] as const;
 const STILL_LABEL: Record<Still, string> = { yes: "Yes", mostly_gone: "Mostly gone" };
 
-const Label = ({ children }: { children: string }) => (
-  <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">{children}</P>
+const Label = ({ children, missing }: { children: string; missing?: boolean }) => (
+  <View className="flex-row items-baseline gap-2">
+    <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">{children}</P>
+    {missing && (
+      <P className="text-[13px]" fontFamily="Rubik-Medium" style={{ color: UNWELL_TEAL }}>
+        pick one
+      </P>
+    )}
+  </View>
 );
+
+/** What Save still waits for, as its title ("Pick how bad it is"); null once it can save */
+export const unwellMissing = (draft: Pick<UnwellDraft, "since" | "severity" | "still">) =>
+  !draft.severity
+    ? "Pick how bad it is"
+    : !draft.since
+      ? "Pick since when"
+      : !draft.still
+        ? "Pick if you still feel it"
+        : null;
 
 /**
  * The three Unwell questions and what they make: since when, how bad and whether it is still
@@ -96,7 +113,8 @@ export const useUnwellDraft = (
 export type UnwellDraft = ReturnType<typeof useUnwellDraft>;
 
 /**
- * Since / How bad / Still feel it? (not for a new log on a past day), as teal chips; no body spot
+ * How bad / Since / Still feel it? (not for a new log on a past day), as teal chips; no body spot.
+ * How bad has no default, so it comes first and says "pick one" until it is picked.
  */
 export const UnwellForm = ({ draft }: { draft: UnwellDraft }) => {
   const [picking, setPicking] = useState(false);
@@ -104,6 +122,16 @@ export const UnwellForm = ({ draft }: { draft: UnwellDraft }) => {
   const endPick = useEndPick();
   return (
     <>
+      <View className="gap-2">
+        <Label missing={!draft.severity}>How bad</Label>
+        <Chips
+          options={SEVERITIES}
+          labels={SEVERITY_LABEL}
+          value={draft.severity}
+          color={UNWELL_TEAL}
+          onChange={draft.setSeverity}
+        />
+      </View>
       <View className="gap-2">
         <Label>Since</Label>
         <Chips
@@ -135,16 +163,6 @@ export const UnwellForm = ({ draft }: { draft: UnwellDraft }) => {
             }}
           />
         )}
-      </View>
-      <View className="gap-2">
-        <Label>How bad</Label>
-        <Chips
-          options={SEVERITIES}
-          labels={SEVERITY_LABEL}
-          value={draft.severity}
-          color={UNWELL_TEAL}
-          onChange={draft.setSeverity}
-        />
       </View>
       {draft.askStill && (
         <View className="gap-2">

@@ -25,7 +25,7 @@ import { SlidingTabs } from "../ui/SlidingTabs";
 import { PainPicker } from "../workout/PainPicker";
 import { Chips } from "./Chips";
 import { MassageForm } from "./MassageForm";
-import { UNWELL_TEAL, UnwellForm, useUnwellDraft } from "./UnwellForm";
+import { UNWELL_TEAL, UnwellForm, unwellMissing, useUnwellDraft } from "./UnwellForm";
 
 const Label = ({ children }: { children: string }) => (
   <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">{children}</P>
@@ -174,7 +174,12 @@ export const BodyLogSheet = ({
       )}
 
       {isUnwell ? (
-        <RealButton title="Save" color={UNWELL_TEAL} disabled={!unwell.input} onPress={save} />
+        <RealButton
+          title={unwellMissing(unwell) ?? "Save"}
+          color={UNWELL_TEAL}
+          disabled={!unwell.input}
+          onPress={save}
+        />
       ) : massage ? (
         <RealButton title="Save massage" disabled={spots.length === 0} onPress={save} />
       ) : (

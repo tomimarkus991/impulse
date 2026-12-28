@@ -3,7 +3,7 @@ import { View } from "react-native";
 import type { UnwellInput } from "../../db/bodyLog";
 import { withScore, type PainEntry, type PainReason, type SkipPain } from "../../workout/pain";
 import { togglePainSpot } from "../../workout/setTags";
-import { UNWELL_TEAL, UnwellForm, useUnwellDraft } from "../bodyLog/UnwellForm";
+import { UNWELL_TEAL, UnwellForm, unwellMissing, useUnwellDraft } from "../bodyLog/UnwellForm";
 import { P } from "../P";
 import { RealButton } from "../ui/RealButton";
 import { Sheet } from "../ui/Sheet";
@@ -72,7 +72,7 @@ export const SkipSetSheet = ({
         <>
           <UnwellForm draft={unwell} />
           <RealButton
-            title="Save · skip this set"
+            title={unwellMissing(unwell) ?? "Save · skip this set"}
             color={UNWELL_TEAL}
             disabled={!unwell.input}
             onPress={() => unwell.input && onUnwell(unwell.input)}
