@@ -248,8 +248,8 @@ export const WeightChart = ({
       const t = Date.parse(p.at);
       return t >= ps.from.getTime() && t <= ps.to.getTime();
     });
-    // Only its own weigh-ins: a line carried in or out would be made up
-    const shifted = weightAverageLine(oldestFirst, ps.from, ps.to)
+    // The whole year, carried in and out from the weigh-ins either side like this year's line
+    const shifted = spanLine(oldestFirst, ps.from, ps.to, false, true)
       .map(p => ({ day: addYears(p.day, 1), average: p.average }))
       .filter(p => p.day.getTime() <= end.getTime());
     return { line: shifted, stats: weighInStats(pts) };
