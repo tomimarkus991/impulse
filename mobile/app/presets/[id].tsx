@@ -100,6 +100,8 @@ import { useEvent } from "../../src/hooks/EventContext";
 import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
 import { SECTION_COLOR } from "../../src/components/workout/SectionTimesCard";
 import { isWarmupName } from "../../src/workout/warmupRoutine";
+import { SectionGuide } from "../../src/components/presets/SectionGuide";
+import { guideState } from "../../src/workout/guideState";
 import { drillSeconds, rowKind } from "../../src/workout/timedRows";
 import { Storage } from "expo-sqlite/kv-store";
 import { isPrepBefore, PrepSuggestion, prepSuggestions } from "../../src/workout/prepExercises";
@@ -303,7 +305,10 @@ export default function TemplateEditorScreen() {
   const toggleOpen = (id: string) => (openIds.includes(id) ? setOpenIds([]) : open(id));
   const [picking, setPicking] = useState(false);
   const overlapAsk = useGroupOverlapAsk();
-  /** The section the picker adds to: Warm-up from its own add button, else the usual one */
+  /**
+   * The section the picker adds to: from a section's own add button (Warm-up's, the guide's), else
+   * the usual one
+   */
   const [pickTo, setPickTo] = useState<Section | null>(null);
   // Closes the picker's open info or filter panel; set by the picker
   const pickerBack = useRef<(() => boolean) | null>(null);
@@ -1108,6 +1113,13 @@ export default function TemplateEditorScreen() {
   // Not in select mode or while placing a copy; a Warm-up routine's own Add already fills Warm-up
   const canAddWarmup =
     !selectMode && !placingItem && sorted.length > 0 && !!preset && !isWarmupName(preset.title);
+  // The first workout guide (roadmap 9 ④): section cards on an empty preset. Its slim rows come
+  // with the firstStart hint, which ends the guide; until then it counts as done
+  const guide = guideState(preset, items, true);
+  const pickFor = (section: Section) => {
+    setPickTo(section);
+    setPicking(true);
+  };
   const prepAt = new Map(
     (selectMode || placingItem ? [] : prepSuggestions(items, hiddenPreps))
       .filter(p => byId.has(p.prepId))
@@ -1255,11 +1267,17 @@ export default function TemplateEditorScreen() {
               />
             </View>
           )}
-          {sorted.length === 0 && (
-            <P className="text-center text-[#a1a1a6]">
-              No exercises yet. Without exercises this preset stays a plain calendar event.
-            </P>
-          )}
+          {sorted.length === 0 &&
+            (guide === "cards" ? (
+              <Animated.View {...motion}>
+                <SectionGuide onAdd={pickFor} />
+              </Animated.View>
+            ) : (
+              // Rest, mobility routines and a Warm-up routine keep the plain line
+              <P className="text-center text-[#a1a1a6]">
+                No exercises yet. Without exercises this preset stays a plain calendar event.
+              </P>
+            ))}
           {/* One flat list of headers and cards, not a container per section: a card that changes
             section keeps its place in the tree, so it glides over and its picker slides with it */}
           {SECTIONS.flatMap(section => {
@@ -1398,7 +1416,8 @@ export default function TemplateEditorScreen() {
                 : []),
             ];
           })}
-          {!placingItem && addButton}
+          {/* Each guide card has its own add button */}
+          {!placingItem && guide !== "cards" && addButton}
           {/* Starting is rarely why a preset is open: the button waits at the end of the list */}
           {!selectMode && !placingItem && items.length > 0 && preset && (
             <View className="mt-3">
@@ -1648,7 +1667,10 @@ export default function TemplateEditorScreen() {
             // A routine plans bands but not style tags: only "banded …" searches offer this
             addWith={{ styles: false, bands, onAdd: (e, p) => add(e, p.bands) }}
             onCreate={setCreatingName}
-            suggestFor={pickTo === "warmup" ? "Warm-up" : preset?.title}
+            // Accessory (the guide's add) suggests core work, a name suggestedPatterns knows
+            suggestFor={
+              pickTo === "warmup" ? "Warm-up" : pickTo === "accessory" ? "Core" : preset?.title
+            }
             warmupOnly={pickTo === "warmup"}
           />
         )}
