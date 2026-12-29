@@ -139,7 +139,7 @@ export const CoachMarkBubble = ({
           accessibilityRole="button"
           accessibilityLabel="Close tip"
           onPress={onClose}
-          hitSlop={12}
+          hitSlop={16}
         >
           <Icon name="close" size={16} color="#8e8e93" />
         </Pressable>
