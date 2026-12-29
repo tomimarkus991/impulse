@@ -8,11 +8,8 @@ import { loadPresets } from "../../db/presets";
 import { eventsTable, workoutsTable } from "../../db/schema";
 import { startWorkout } from "../../db/workoutSession";
 import { useEvent } from "../../hooks/EventContext";
-import {
-  LIGHT_OFFER_TYPE,
-  NOT_TODAY,
-  TRAVEL_OFFER_TYPE,
-} from "../../notifications/lightOfferNotifications";
+import { lightOfferTap } from "../../notifications/lightOffer";
+import { LIGHT_OFFER_TYPE, TRAVEL_OFFER_TYPE } from "../../notifications/lightOfferNotifications";
 import { resolveEventPreset } from "../../workout/planWorkout";
 import { ensureNoActiveWorkout } from "./useStartWorkout";
 
@@ -48,8 +45,9 @@ const startLighter = async (eventId: number, presetId: number, onChanged: () => 
 };
 
 /**
- * Handles a tap on a light version offer, also when it launched the app: the notification or
- * "Start lighter" opens the workout on Lighter, "Not today" only clears it.
+ * Handles a tap on a light version offer, also when it launched the app: "Start lighter" opens
+ * the workout on Lighter, the notification itself the routine's page, "Not today" only clears it
+ * (lightOfferTap).
  */
 export const LightOfferNotificationOpener = () => {
   const { reloadWorkoutStatus } = useEvent();
@@ -66,9 +64,10 @@ export const LightOfferNotificationOpener = () => {
       Notifications.dismissNotificationAsync(response!.notification.request.identifier).catch(
         () => {}
       );
-      if (response!.actionIdentifier === NOT_TODAY) return;
-      if (typeof data.eventId !== "number" || typeof data.presetId !== "number") return;
-      startLighter(data.eventId, data.presetId, () => reload.current()).catch(e =>
+      const tap = lightOfferTap(response!.actionIdentifier, data);
+      if (tap.kind === "routine") router.push(`/presets/${tap.presetId}`);
+      if (tap.kind !== "lighter") return;
+      startLighter(tap.eventId, tap.presetId, () => reload.current()).catch(e =>
         console.warn("Failed to open the light version", e)
       );
     };

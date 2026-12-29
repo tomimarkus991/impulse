@@ -15,7 +15,8 @@ const reschedule = async () => {
   if (!settings.weighIn) return;
   if (!(await Notifications.getPermissionsAsync()).granted) return;
   const now = new Date();
-  for (const date of weighInTimes(now, loadTodayWeighIn(now) != null, settings.weighInTime)) {
+  const weighed = loadTodayWeighIn(now) != null;
+  for (const date of weighInTimes(now, weighed, settings.weighInTime, settings.weighInDays)) {
     await Notifications.scheduleNotificationAsync({
       content: {
         title: "Morning weigh-in",

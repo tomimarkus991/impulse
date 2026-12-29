@@ -22,7 +22,9 @@ import { lastWorkSets } from "../workout/vsLast";
 import {
   LIGHT_OFFER_DAYS,
   lightOfferContent,
+  NOT_TODAY,
   planLightOffers,
+  START_LIGHTER,
   planTravelOffers,
   travelOfferContent,
 } from "./lightOffer";
@@ -32,8 +34,7 @@ export const LIGHT_OFFER_TYPE = "light-offer";
 export const TRAVEL_OFFER_TYPE = "travel-offer";
 export const LIGHT_OFFER_CATEGORY = "light-offer";
 export const LIGHT_OFFER_CHANNEL_ID = "light-offer";
-export const START_LIGHTER = "start-lighter";
-export const NOT_TODAY = "not-today";
+export { NOT_TODAY, START_LIGHTER };
 
 /** The notification's buttons; "Not today" needs nothing from the app, so it stays closed */
 export const setupLightOfferCategory = () =>

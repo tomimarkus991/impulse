@@ -4,7 +4,10 @@ import { describe, expect, it } from "@jest/globals";
 import type { SelectEvent, SelectPreset } from "../../db/types";
 import {
   lightOfferContent,
+  lightOfferTap,
+  NOT_TODAY,
   planLightOffers,
+  START_LIGHTER,
   planTravelOffers,
   travelOfferContent,
   usualStartTime,
@@ -313,5 +316,26 @@ describe("travelOfferContent", () => {
       title: "Travel day",
       body: "Short on time? A quick bodyweight set still counts.",
     });
+  });
+});
+
+describe("lightOfferTap", () => {
+  const data = { type: "light-offer", eventId: 4, presetId: 2 };
+  const BODY = "expo.modules.notifications.actions.DEFAULT";
+
+  it("opens the routine's page on a tap on the notification itself, starting nothing", () => {
+    expect(lightOfferTap(BODY, data)).toEqual({ kind: "routine", presetId: 2 });
+  });
+  it("starts the Lighter version from its button", () => {
+    expect(lightOfferTap(START_LIGHTER, data)).toEqual({
+      kind: "lighter",
+      eventId: 4,
+      presetId: 2,
+    });
+  });
+  it("does nothing on Not today or without the ids", () => {
+    expect(lightOfferTap(NOT_TODAY, data)).toEqual({ kind: "none" });
+    expect(lightOfferTap(BODY, { type: "light-offer" })).toEqual({ kind: "none" });
+    expect(lightOfferTap(START_LIGHTER, { presetId: 2 })).toEqual({ kind: "none" });
   });
 });

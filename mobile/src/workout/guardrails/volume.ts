@@ -28,8 +28,22 @@ export const volumeCeiling = (pattern: string, avg: number): number | null =>
         Math.floor((avg * JUMP_TENTHS + 1e-9) / 10)
       );
 
+/**
+ * Whether the 4 weeks before `now`'s week all come after the first working set (log results
+ * don't count, as in weeklyVolume). The average counts weeks without sets as 0, so before that a
+ * steady new user's third week reads as a jump. The first set's own week counts, mid-week or not.
+ */
+export const hasFourWeeks = (sets: GuardrailInput["sets"], now: Date) => {
+  const first = sets.reduce(
+    (min, s) => (s.source === "log" ? min : Math.min(min, Date.parse(s.startedAt))),
+    Infinity
+  );
+  return first < addWeeks(monday(now), -3).getTime();
+};
+
 export const volumeWarnings = ({ sets, exercises, outcomes, now }: GuardrailInput): Warning[] => {
   const fourBack = addWeeks(monday(now), -4).getTime();
+  if (!hasFourWeeks(sets, now)) return [];
   if (illBetween(outcomes, fourBack, now.getTime())) return [];
   const weekEnd = addWeeks(monday(now), 1).toISOString();
   return weeklyVolume(sets, exercises, now).rows.flatMap((r): Warning[] => {

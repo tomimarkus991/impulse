@@ -28,6 +28,7 @@ import { rescheduleBodyLogReminders } from "../src/notifications/bodyLogNotifica
 import { FALLBACK_OFFER } from "../src/notifications/lightOffer";
 import { rescheduleLightOffers } from "../src/notifications/lightOfferNotifications";
 import { rescheduleWeighInReminders } from "../src/notifications/weighInNotifications";
+import { toggleWeighInDay } from "../src/notifications/weighInReminder";
 import type { DigestTime } from "../src/notifications/digest";
 import { rescheduleNextWorkoutNudge } from "../src/notifications/nextWorkoutNudge";
 import {
@@ -48,6 +49,7 @@ import {
 } from "../src/settings/overlayBubblePref";
 import { Divider, Row, Section } from "../src/settings/SettingsRows";
 import { ClockSheet } from "../src/components/ui/ClockSheet";
+import { RealChip } from "../src/components/ui/RealChip";
 import { markRestoredFromServer } from "../src/sync/upload";
 import { startRestTimer } from "../src/workout/restTimerStore";
 import { loadBreakSec, saveBreakSec } from "../src/workout/warmupTimer/store";
@@ -286,10 +288,18 @@ export default function SettingsScreen() {
             }
           />
           {settings.weighIn && (
-            <TimeRow
-              value={format(asDate(settings.weighInTime), "HH:mm")}
-              onPress={() => togglePicking("weighIn")}
-            />
+            <>
+              <TimeRow
+                value={format(asDate(settings.weighInTime), "HH:mm")}
+                onPress={() => togglePicking("weighIn")}
+              />
+              <WeekdayChips
+                days={settings.weighInDays}
+                onToggle={day =>
+                  updateSettings({ weighInDays: toggleWeighInDay(settings.weighInDays, day) })
+                }
+              />
+            </>
           )}
           <Divider />
           <Row
@@ -535,6 +545,29 @@ export default function SettingsScreen() {
     </SafeAreaView>
   );
 }
+
+/** Monday first, as getDay numbers */
+const WEEK = [1, 2, 3, 4, 5, 6, 0];
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** The weekdays a reminder comes on, Mon–Sun, under its time (toggleWeighInDay keeps one on) */
+const WeekdayChips = ({ days, onToggle }: { days: number[]; onToggle: (day: number) => void }) => (
+  <View className="flex-row gap-1.5 px-4 pt-1 pb-4">
+    {WEEK.map(day => {
+      const on = days.includes(day);
+      return (
+        <RealChip
+          key={day}
+          fill
+          label={DAY_NAMES[day][0]}
+          accessibilityLabel={`${DAY_NAMES[day]}, ${on ? "on" : "off"}`}
+          selected={on}
+          onPress={() => onToggle(day)}
+        />
+      );
+    })}
+  </View>
+);
 
 /** A notification's time, under its switch; tapping opens the picker below the section */
 const TimeRow = ({

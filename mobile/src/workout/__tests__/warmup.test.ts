@@ -71,6 +71,26 @@ describe("warmupSets", () => {
     ).toEqual(["20 × 5", "32.5 × 3"]);
   });
 
+  it("never goes below the empty bar on a barbell", () => {
+    const ohp = { exerciseId: "ohp", pattern: "vertical_push", first: set(5, 40) };
+    // 40 % of 40 kg is 15 kg, under the 20 kg bar; a dumbbell press keeps it
+    expect(show(warmupSets(input({ ...ohp, onBar: true })))).toEqual([
+      "20 × 5",
+      "25 × 3",
+      "32.5 × 2",
+    ]);
+    expect(show(warmupSets(input(ohp))).at(0)).toBe("15 × 5");
+  });
+
+  it("keeps one empty-bar set when two steps land on the bar", () => {
+    const first = set(5, 30);
+    expect(show(warmupSets(input({ first, onBar: true })))).toEqual(["20 × 5", "25 × 2"]);
+  });
+
+  it("gives no warm-up when the work is the empty bar", () => {
+    expect(warmupSets(input({ first: set(5, 20), onBar: true }))).toEqual([]);
+  });
+
   it("keeps only the top set after the same pattern", () => {
     const earlier = [{ exerciseId: "bench", pattern: "horizontal_push" }];
     expect(show(warmupSets(input({ exerciseId: "incline", first: set(8, 60), earlier })))).toEqual([

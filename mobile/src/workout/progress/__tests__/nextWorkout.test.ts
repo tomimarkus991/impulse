@@ -246,7 +246,13 @@ describe("isFreeDay", () => {
   // Midday local, so the day doesn't shift with the test machine's zone
   const at = new Date(2026, 11, 24, 12);
   const iso = (h: number) => new Date(2026, 11, 24, h).toISOString();
-  const none = { planned: [], sets: [], away: new Set<string>(), now: at };
+  const none = {
+    planned: [],
+    sets: [],
+    away: new Set<string>(),
+    events: new Set<string>(),
+    now: at,
+  };
 
   it("is free with nothing planned, done or away", () => {
     expect(isFreeDay(none)).toBe(true);
@@ -271,6 +277,11 @@ describe("isFreeDay", () => {
     );
     expect(isFreeDay({ ...none, sets: [set("squat", iso(8))] })).toBe(false);
     expect(isFreeDay({ ...none, sets: [set("squat", iso(8), "log")] })).toBe(true);
+  });
+
+  it("isn't with a typed event today, such as a run", () => {
+    expect(isFreeDay({ ...none, events: new Set(["2026-12-24"]) })).toBe(false);
+    expect(isFreeDay({ ...none, events: new Set(["2026-12-25"]) })).toBe(true);
   });
 
   it("isn't on a trip or busy day", () => {
