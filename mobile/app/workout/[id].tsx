@@ -1,5 +1,12 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Alert, KeyboardAvoidingView, Pressable, View } from "react-native";
 import Animated, {
   Easing,
@@ -278,7 +285,13 @@ import {
 } from "../../src/components/workout/LightVersionOffer";
 import { SlidingTabs } from "../../src/components/ui/SlidingTabs";
 import { drillSeconds, rowKind, toTimedTarget, untimedHistory } from "../../src/workout/timedRows";
-import { asksReserve, heldSeconds } from "../../src/workout/reserve";
+import { asksReserve, heldSeconds, reserveLabel } from "../../src/workout/reserve";
+import { fillHint, HINTS } from "../../src/workout/hints";
+import { isHintSeen, useHintSeen } from "../../src/settings/hintsSeen";
+import { useHint } from "../../src/components/hints/useHint";
+import { useHintScroll } from "../../src/components/hints/hintScroll";
+import { SLIDE_IN_MS } from "../../src/components/hints/useAfter";
+import { HintMark } from "../../src/components/hints/CoachMark";
 import { shiftedRows, shiftedSeconds } from "../../src/workout/timedStep";
 import { setTimedSeconds } from "../../src/db/warmupTimer";
 import { discardCopy } from "../../src/workout/discardCopy";
@@ -326,6 +339,7 @@ import {
   clearRestTimer,
   getStoredRestTimer,
   startRestTimer,
+  subscribeRestTimer,
   takeLastRest,
 } from "../../src/workout/restTimerStore";
 import {
@@ -2007,8 +2021,68 @@ const Loaded = ({
   }, [playParam, isActive, editable, historyReady, timerSections]);
   /** The paused bar's height, so the list's top clears it */
   const [warmupBarHeight, setWarmupBarHeight] = useState(0);
-  const onScroll = useAnimatedScrollHandler(e => {
-    scrollY.value = e.contentOffset.y;
+
+  // Sets actually logged: a set skipped this once holds a row but logs nothing
+  const setCount = detail.exercises.reduce(
+    (n, we) => n + we.sets.filter(s => !s.skipped).length,
+    0
+  );
+  // Coach marks (roadmap 9 ②). Their targets stay clear of the slim bar and the Finish button
+  const hintEdges = {
+    top: pinned ? insets.top + SLIM_BAR_HEIGHT : insets.top,
+    bottom: insets.bottom + (allDone ? FINISH_DOCK_HEIGHT : 0),
+  };
+  // reserve: the first "N left" answer, once its card has glided into place
+  const [reserveHintSet, setReserveHintSet] = useState<string | null>(null);
+  const [reserveHintReady, setReserveHintReady] = useState(false);
+  useEffect(() => {
+    if (!reserveHintSet) return;
+    const t = setTimeout(() => setReserveHintReady(true), SLIDE_IN_MS);
+    return () => clearTimeout(t);
+  }, [reserveHintSet]);
+  const reserveHint = useHint("reserve", isActive && reserveHintReady, hintEdges);
+  const { targetRef: reserveRef } = reserveHint;
+  // The chip's own text, for the title
+  let reserveChip = "";
+  for (const we of detail.exercises) {
+    const s = we.sets.find(x => x.id === reserveHintSet);
+    if (s?.reserve == null) continue;
+    const kind = rowKind(we.exercise.kind as ExerciseKind, we.timed);
+    reserveChip = reserveLabel(
+      kind,
+      kind === "time" ? heldSeconds(toDraft(s).segments) : 0,
+      s.reserve
+    );
+  }
+  // rest: the first countdown, after the reserve hint so the two come in the order they matter
+  const resting = useSyncExternalStore(subscribeRestTimer, () => getStoredRestTimer() !== null);
+  const reserveSeen = useHintSeen("reserve");
+  const restHint = useHint(
+    "rest",
+    isActive && resting && askingSetId == null && (reserveSeen || reserveHintSet == null)
+  );
+  const { targetRef: restRef } = restHint;
+  // readiness: the card at the start
+  const readinessShows =
+    !mobility &&
+    showReadiness(workout, {
+      loggedSets: setCount,
+      dismissed: readinessDismissed,
+      reopened: readinessReopened,
+    });
+  const readinessHint = useHint("readiness", isActive && readinessShows, hintEdges);
+  const { targetRef: readinessRef } = readinessHint;
+  // A scroll hides them (not seen); once it rests, any whose target is still on screen comes back
+  const hintScroll = useHintScroll(reserveHint, restHint, readinessHint);
+  const { moving: hintsMoving, endDrag: hintsEndDrag, settled: hintsSettled } = hintScroll;
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: e => {
+      scrollY.value = e.contentOffset.y;
+    },
+    onBeginDrag: () => runOnJS(hintsMoving)(),
+    onEndDrag: () => runOnJS(hintsEndDrag)(),
+    onMomentumBegin: () => runOnJS(hintsMoving)(),
+    onMomentumEnd: () => runOnJS(hintsSettled)(),
   });
   const pinAt = Math.max(1, heroHeight - insets.top - SLIM_BAR_HEIGHT);
   // The paused warm-up bar rides just under the header, then sticks under the slim bar
@@ -2716,9 +2790,14 @@ const Loaded = ({
     onReserve: (setId, reserve) => {
       setSetReserve(setId, reserve);
       setAskingSetId(null);
+      if (!isHintSeen("reserve")) setReserveHintSet(s => s ?? setId);
       reload();
     },
-    onAskReserve: setId => setAskingSetId(setId),
+    onAskReserve: setId => {
+      // Tapping the chip the coach mark explains closes it for good
+      if (setId === reserveHintSet) reserveHint.close();
+      setAskingSetId(setId);
+    },
     onSkipSet: whenOpen(we =>
       guard(() => {
         setSkipWhy(skipSet(we.id));
@@ -2894,11 +2973,6 @@ const Loaded = ({
       })[0]
     : undefined;
 
-  // Sets actually logged: a set skipped this once holds a row but logs nothing
-  const setCount = detail.exercises.reduce(
-    (n, we) => n + we.sets.filter(s => !s.skipped).length,
-    0
-  );
   const discardMenu = discardCopy(setCount);
 
   // Back to wherever the workout was opened from; opening it again resumes it
@@ -3031,6 +3105,7 @@ const Loaded = ({
               onRest={startRestByHand}
               note={fixLines.find(l => l.hero)?.hero ?? null}
               upNext={upNextText}
+              restRef={pinned ? undefined : restRef}
             />
           </View>
           {/* Room for the paused warm-up bar, which sits here until the header scrolls away */}
@@ -3133,33 +3208,30 @@ const Loaded = ({
                 ))}
               </View>
             )}
-            {!mobility &&
-              showReadiness(workout, {
-                loggedSets: setCount,
-                dismissed: readinessDismissed,
-                reopened: readinessReopened,
-              }) && (
-                <View className="mb-4">
-                  <ReadinessCard
-                    value={workout.readiness}
-                    onPick={value => {
-                      setReadinessReopened(false);
-                      // Wrecked or Tired: offer a light version instead of skipping
-                      setLightOffer(value <= 2 && version === "full" ? value : null);
-                      updateWorkout(workout.id, { readiness: value }).then(() => {
-                        reload();
-                        // The calendar card's readiness battery reads the workout status
-                        reloadWorkoutStatus();
-                      });
-                    }}
-                    onDismiss={() => {
-                      setReadinessReopened(false);
-                      setReadinessDismissed(true);
-                      dismissReadiness(workout.id);
-                    }}
-                  />
-                </View>
-              )}
+            {readinessShows && (
+              <View ref={readinessRef} collapsable={false} className="mb-4">
+                <ReadinessCard
+                  value={workout.readiness}
+                  onPick={value => {
+                    readinessHint.close();
+                    setReadinessReopened(false);
+                    // Wrecked or Tired: offer a light version instead of skipping
+                    setLightOffer(value <= 2 && version === "full" ? value : null);
+                    updateWorkout(workout.id, { readiness: value }).then(() => {
+                      reload();
+                      // The calendar card's readiness battery reads the workout status
+                      reloadWorkoutStatus();
+                    });
+                  }}
+                  onDismiss={() => {
+                    readinessHint.close();
+                    setReadinessReopened(false);
+                    setReadinessDismissed(true);
+                    dismissReadiness(workout.id);
+                  }}
+                />
+              </View>
+            )}
             {!mobility && isActive && version === "full" && lightOptions.some(o => o.example) && (
               <View
                 className="mb-4"
@@ -3307,6 +3379,9 @@ const Loaded = ({
                       // confetti bursts in the gutter
                       collapsed={state !== "open" && !toggled.has(id) && !heldOpen.has(id)}
                       askingSetId={askingSetId}
+                      reserveHint={
+                        reserveHintSet ? { setId: reserveHintSet, ref: reserveRef } : null
+                      }
                       celebrate={celebrating.has(id)}
                       color={color}
                       ghostsByExercise={ghostsByExercise}
@@ -3432,6 +3507,21 @@ const Loaded = ({
         planned={progress.planned}
         onRest={startRestByHand}
         upNext={upNextText}
+        restRef={pinned ? restRef : undefined}
+      />
+
+      <HintMark
+        id="reserve"
+        hint={reserveHint}
+        title={fillHint(HINTS.reserve.title, { chip: reserveChip })}
+        body={HINTS.reserve.body}
+      />
+      <HintMark id="rest" hint={restHint} title={HINTS.rest.title} body={HINTS.rest.body} />
+      <HintMark
+        id="readiness"
+        hint={readinessHint}
+        title={HINTS.readiness.title}
+        body={HINTS.readiness.body}
       />
 
       {allDone && <FinishDock bottom={insets.bottom} onFinish={() => setConfirmingEnd(true)} />}
