@@ -10,6 +10,7 @@ import {
 import type { PatternModes } from "../workout/progress/weeklyGuide";
 import type { ProgressExercise } from "../workout/progress/types";
 import {
+  cachedEventDays,
   cachedExercises,
   cachedPausedDays,
   cachedPlannedSessions,
@@ -74,15 +75,16 @@ export const loadNextNudge = async (
   now: Date,
   modes: PatternModes
 ): Promise<NextWorkout | null> => {
-  const [sets, rows, credits, away, routines, planned] = await Promise.all([
+  const [sets, rows, credits, away, routines, planned, events] = await Promise.all([
     cachedProgressSets(),
     cachedExercises(),
     cachedTimerCredits(),
     cachedPausedDays(),
     cachedSuggestionRoutines(),
     cachedPlannedSessions(),
+    cachedEventDays(),
   ]);
-  if (!isFreeDay({ planned, sets, away, now })) return null;
+  if (!isFreeDay({ planned, sets, away, events, now })) return null;
   const exercises = new Map<string, ProgressExercise>(
     rows.map(e => [
       e.id,

@@ -1,4 +1,4 @@
-import { startOfWeek, subDays } from "date-fns";
+import { format, startOfWeek, subDays } from "date-fns";
 import { and, eq, gte, inArray, isNotNull, ne } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import type { PlannedSession } from "../workout/progress/plannedVolume";
@@ -137,4 +137,32 @@ export const loadPlannedSessions = async (): Promise<PlannedSession[]> => {
     });
   }
   return out;
+};
+
+/**
+ * The yyyy-MM-dd days (local) with an event from 8 days back on, typed ("Run") or from a routine,
+ * for the nudge's free day (isFreeDay). An event marked Didn't train, Sick or Injured leaves its
+ * day free, as a skipped routine event does in loadPlannedSessions. Wide like that window, so a
+ * cached result stays right when the day changes.
+ */
+export const loadEventDays = async (): Promise<Set<string>> => {
+  const since = subDays(new Date(), 8).toISOString();
+  const off = new Set(
+    db
+      .select({ eventId: workoutsTable.eventId, status: workoutsTable.status })
+      .from(workoutsTable)
+      .where(isNotNull(workoutsTable.eventId))
+      .all()
+      .filter(r => SKIPPED.has(r.status))
+      .map(r => r.eventId)
+  );
+  return new Set(
+    db
+      .select({ id: eventsTable.id, start: eventsTable.start })
+      .from(eventsTable)
+      .where(gte(eventsTable.start, since))
+      .all()
+      .filter(e => !off.has(e.id))
+      .map(e => format(new Date(e.start), "yyyy-MM-dd"))
+  );
 };

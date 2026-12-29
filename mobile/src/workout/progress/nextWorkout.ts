@@ -284,22 +284,26 @@ export const nextWhy = (w: NextWorkout) => {
 
 /**
  * A day the nudge may show: nothing planned on it that's still to come (a routine event, Rest
- * included, or a workout in progress), no working set logged on it yet, and not a trip or busy day.
+ * included, or a workout in progress), no other event on it (a typed "Run" is the day's plan too),
+ * no working set logged on it yet, and not a trip or busy day. `events` holds yyyy-MM-dd days
+ * (loadEventDays); `planned` stays routine-only, as its sets count toward the week elsewhere.
  */
 export const isFreeDay = ({
   planned,
   sets,
   away,
+  events,
   now,
 }: {
   planned: PlannedSession[];
   sets: ProgressSet[];
   away: ReadonlySet<string>;
+  events: ReadonlySet<string>;
   now: Date;
 }) => {
   const day = format(now, "yyyy-MM-dd");
   const onDay = (iso: string) => format(new Date(iso), "yyyy-MM-dd") === day;
-  if (away.has(day)) return false;
+  if (away.has(day) || events.has(day)) return false;
   if (planned.some(p => p.kind === "active" || (!p.skipped && onDay(p.start)))) return false;
   return !sets.some(s => s.source !== "log" && onDay(s.startedAt));
 };
