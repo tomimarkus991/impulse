@@ -101,7 +101,11 @@ import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
 import { SECTION_COLOR } from "../../src/components/workout/SectionTimesCard";
 import { isWarmupName } from "../../src/workout/warmupRoutine";
 import { SectionGuide, SlimAddRow } from "../../src/components/presets/SectionGuide";
-import { isHintSeen } from "../../src/settings/hintsSeen";
+import { HintMark } from "../../src/components/hints/CoachMark";
+import { useHintScroll } from "../../src/components/hints/hintScroll";
+import { useHint } from "../../src/components/hints/useHint";
+import { isHintSeen, markHintSeen } from "../../src/settings/hintsSeen";
+import { HINTS } from "../../src/workout/hints";
 import { guideState } from "../../src/workout/guideState";
 import { drillSeconds, rowKind } from "../../src/workout/timedRows";
 import { Storage } from "expo-sqlite/kv-store";
@@ -329,8 +333,35 @@ export default function TemplateEditorScreen() {
   const [heroHeight, setHeroHeight] = useState(0);
   const barHeight = insets.top + HERO_BAR;
   const scrollY = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler(e => {
-    scrollY.value = e.contentOffset.y;
+  // The first Start (roadmap 9 ④): a coach mark on Start workout, once, on a preset with a Main
+  // exercise. Not on Rest, or a mobility routine, whose Start opens the guided timer instead; not
+  // while the picker is up (adding the first Main row from it makes the rest true)
+  const startHintReady =
+    !!preset &&
+    !isRestPreset(preset) &&
+    !isMobilityPreset(preset) &&
+    !selectMode &&
+    !placing &&
+    !picking &&
+    items.some(i => i.section === "main");
+  // The hero sits over the list's top: content never goes under its full height, only under the
+  // slim bar it collapses into
+  const firstStart = useHint("firstStart", startHintReady, { top: barHeight });
+  const { targetRef: firstStartRef, measure: measureFirstStart } = firstStart;
+  // A scroll hides it (not seen); once the list rests with Start fully on screen, it comes back
+  const {
+    moving: hintMoving,
+    endDrag: hintEndDrag,
+    settled: hintSettled,
+  } = useHintScroll(firstStart);
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: e => {
+      scrollY.value = e.contentOffset.y;
+    },
+    onBeginDrag: () => runOnJS(hintMoving)(),
+    onEndDrag: () => runOnJS(hintEndDrag)(),
+    onMomentumBegin: () => runOnJS(hintMoving)(),
+    onMomentumEnd: () => runOnJS(hintSettled)(),
   });
   const collapse = useHeroCollapse(scrollY, heroHeight, barHeight, reduceMotion);
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
@@ -1438,30 +1469,36 @@ export default function TemplateEditorScreen() {
           {!placingItem && guide !== "cards" && addButton}
           {/* Starting is rarely why a preset is open: the button waits at the end of the list */}
           {!selectMode && !placingItem && items.length > 0 && preset && (
-            <View className="mt-3">
-              <RealButton
-                icon="play"
-                title="Start workout"
-                color={preset?.color}
-                onPress={async () => {
-                  if (!preset || starting.current) return;
-                  starting.current = true;
-                  if (!(await ensureNoActiveWorkout(reloadWorkoutStatus))) {
-                    starting.current = false;
-                    return;
-                  }
-                  const { workoutId } = await startWorkoutNow(preset, presets);
-                  reloadEvents();
-                  reloadWorkoutStatus();
-                  // A mobility routine opens straight in the guided timer, as Play does
-                  if (isMobilityPreset(preset))
-                    router.replace({
-                      pathname: "/workout/[id]",
-                      params: { id: workoutId, play: "main" },
-                    });
-                  else router.replace(`/workout/${workoutId}`);
-                }}
-              />
+            // Measured on every move: rows added or opened above push the button around
+            <View className="mt-3" onLayout={() => measureFirstStart()}>
+              <View ref={firstStartRef} collapsable={false}>
+                <RealButton
+                  icon="play"
+                  title="Start workout"
+                  color={preset?.color}
+                  onPress={async () => {
+                    if (!preset || starting.current) return;
+                    starting.current = true;
+                    if (!(await ensureNoActiveWorkout(reloadWorkoutStatus))) {
+                      starting.current = false;
+                      return;
+                    }
+                    const { workoutId } = await startWorkoutNow(preset, presets);
+                    // Starting ends the first workout guide; marked now, as the unmount after
+                    // router.replace only dismisses the hint
+                    markHintSeen("firstStart");
+                    reloadEvents();
+                    reloadWorkoutStatus();
+                    // A mobility routine opens straight in the guided timer, as Play does
+                    if (isMobilityPreset(preset))
+                      router.replace({
+                        pathname: "/workout/[id]",
+                        params: { id: workoutId, play: "main" },
+                      });
+                    else router.replace(`/workout/${workoutId}`);
+                  }}
+                />
+              </View>
               {estimateMs != null && (
                 // Rounded to 5 min: it's a guess, not a promise
                 <P className="mt-1.5 text-center text-[13px] text-[#8e8e93]">
@@ -1914,6 +1951,13 @@ export default function TemplateEditorScreen() {
         />
       )}
       {!picking && toastView}
+      {/* In the screen's own tree, over the list (piece ② Hosts) */}
+      <HintMark
+        id="firstStart"
+        hint={firstStart}
+        title={HINTS.firstStart.title}
+        body={HINTS.firstStart.body}
+      />
     </SafeAreaView>
   );
 }
