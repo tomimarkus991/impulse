@@ -22,7 +22,7 @@ import { useEvent } from "../src/hooks/EventContext";
 import {
   rescheduleDailyDigest,
   sendTestNotification,
-  setupNotifications,
+  askNotifications,
 } from "../src/notifications/dailyDigest";
 import { rescheduleBodyLogReminders } from "../src/notifications/bodyLogNotifications";
 import { FALLBACK_OFFER } from "../src/notifications/lightOffer";
@@ -113,7 +113,7 @@ export default function SettingsScreen() {
 
   /** Turning a notification on asks for permission when it isn't there yet */
   const askPermission = async () => {
-    const granted = await setupNotifications();
+    const granted = await askNotifications();
     setPermissionBlocked(!granted);
     return granted;
   };
@@ -131,7 +131,7 @@ export default function SettingsScreen() {
   const toggleLightOffer = async (lightOffer: boolean) => {
     updateSettings({ lightOffer });
     if (!lightOffer) return;
-    const granted = await setupNotifications();
+    const granted = await askNotifications();
     setPermissionBlocked(!granted);
     if (granted) rescheduleLightOffers();
   };
@@ -140,7 +140,7 @@ export default function SettingsScreen() {
     updateSettings({ enabled });
     if (!enabled) return;
 
-    const granted = await setupNotifications();
+    const granted = await askNotifications();
     setPermissionBlocked(!granted);
     if (granted) {
       rescheduleDailyDigest();

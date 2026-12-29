@@ -25,21 +25,15 @@ import { syncLeftRightCheck } from "../src/db/seed/leftRightCheck";
 import { EventProvider, useEvent } from "../src/hooks/EventContext";
 import { SelectProvider } from "../src/hooks/SelectContext";
 import { ReportRoot } from "../src/devReport/ReportOverlay";
-import { rescheduleDailyDigest, setupNotifications } from "../src/notifications/dailyDigest";
-import { rescheduleBodyLogReminders } from "../src/notifications/bodyLogNotifications";
-import { rescheduleLightOffers } from "../src/notifications/lightOfferNotifications";
-import { rescheduleNextWorkoutNudge } from "../src/notifications/nextWorkoutNudge";
+import { setupNotifications } from "../src/notifications/dailyDigest";
+import { rescheduleReminders } from "../src/notifications/rescheduleReminders";
 import { MEASURE_TYPE } from "../src/notifications/measureReminder";
-import {
-  rescheduleWeighInReminders,
-  watchWeighIns,
-} from "../src/notifications/weighInNotifications";
+import { watchWeighIns } from "../src/notifications/weighInNotifications";
 import { WEIGH_IN_TYPE } from "../src/notifications/weighInReminder";
 import { LightOfferNotificationOpener } from "../src/components/workout/LightOfferOpener";
 import { uploadSnapshot } from "../src/sync/upload";
 import {
   PAUSED_NOTIFICATION_TYPE,
-  syncUnfinishedReminder,
   UNFINISHED_NOTIFICATION_TYPE,
 } from "../src/workout/unfinishedReminder";
 import { useRestTimer } from "../src/workout/useRestTimer";
@@ -182,26 +176,16 @@ const UnfinishedNotificationOpener = () => {
 function RootLayoutNav() {
   useEffect(() => {
     (async () => {
+      // Channels only: the permission is asked on the first-launch steps or a Settings switch
       await setupNotifications();
-      rescheduleDailyDigest();
-      rescheduleBodyLogReminders();
-      rescheduleLightOffers();
-      rescheduleNextWorkoutNudge();
-      rescheduleWeighInReminders();
-      // The permission prompt may have just been answered; retry a reminder that couldn't be set
-      syncUnfinishedReminder();
+      rescheduleReminders();
       uploadSnapshot();
     })();
 
     const subscription = AppState.addEventListener("change", state => {
       if (state === "active") {
-        rescheduleDailyDigest();
-        rescheduleBodyLogReminders();
-        rescheduleLightOffers();
-        rescheduleNextWorkoutNudge();
-        rescheduleWeighInReminders();
         // Notifications may have been allowed in the system settings meanwhile
-        syncUnfinishedReminder();
+        rescheduleReminders();
         uploadSnapshot();
       }
     });

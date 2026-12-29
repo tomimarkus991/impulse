@@ -18,6 +18,11 @@ import { buildDigests, getDigestWindow } from "./digest";
 const ANDROID_CHANNEL_ID = "daily-digest";
 const DIGEST_DATA_TYPE = "daily-digest";
 
+/**
+ * At launch: the notification handler, Android's channels and the reminders' buttons. It never asks
+ * for permission (the first-launch Allow button and Settings do, with askNotifications); it returns
+ * whether notifications are allowed.
+ */
 export const setupNotifications = async () => {
   Notifications.setNotificationHandler({
     // In the app the rest bar beeps instead, so rest notifications stay hidden and silent
@@ -65,16 +70,20 @@ export const setupNotifications = async () => {
       importance: Notifications.AndroidImportance.DEFAULT,
     });
   }
-  // A failed category only loses the reminder's buttons; the permission ask below must still run
+  // A failed category only loses the reminder's buttons
   await setupBodyLogCategory().catch(e => console.warn("Failed to set body log buttons", e));
   await setupLightOfferCategory().catch(e => console.warn("Failed to set light offer buttons", e));
 
+  return (await Notifications.getPermissionsAsync()).granted;
+};
+
+/**
+ * Brings up the system's permission prompt when it still can (Android shows it only once asked):
+ * the first-launch Allow button and the Settings switches. True when notifications are allowed.
+ */
+export const askNotifications = async () => {
   const permissions = await Notifications.getPermissionsAsync();
-
-  if (permissions.granted || !permissions.canAskAgain) {
-    return permissions.granted;
-  }
-
+  if (permissions.granted || !permissions.canAskAgain) return permissions.granted;
   return (await Notifications.requestPermissionsAsync()).granted;
 };
 
