@@ -54,6 +54,16 @@ describe("weeklyVolume", () => {
     expect(weeklyVolume(sets, exercises, new Date(2025, 10, 26, 12), [])).toMatchObject({ push: 1, pull: 0 });
     expect(weeklyVolume(sets, exercises, NOW, [])).toMatchObject({ push: 0, pull: 1 });
   });
+  it("counts an accessory set as half, this week and in the weeks before", () => {
+    const acc = (d: number) => ({ ...set("pull", 2025, 12, d), section: "accessory" as const });
+    const v = weeklyVolume(
+      [set("pull", 2025, 12, 9), acc(9), acc(9), acc(9), { ...set("pull", 2025, 12, 9), section: "main" as const }, acc(2)],
+      exercises,
+      NOW
+    );
+    expect(v.rows[0]).toMatchObject({ thisWeek: 3.5, weeks: [0, 0, 0, 0.5] });
+    expect(v.pull).toBe(3.5);
+  });
   it("lists patterns in PATTERNS order", () => {
     const v = weeklyVolume([set("dip", 2025, 12, 9), set("pull", 2025, 12, 9)], exercises, NOW);
     expect(v.rows.map(r => r.pattern)).toEqual(["vertical_pull", "vertical_push"]);

@@ -62,4 +62,28 @@ describe("loadPlannedSessions", () => {
     const sessions = await loadPlannedSessions();
     expect(sessions.some(s => s.start === missed.start)).toBe(false);
   });
+
+  it("counts a routine's accessory sets as half", async () => {
+    db.insert(presetsTable).values({ id: 9, title: "Legs", color: "#0f0" }).run();
+    db.insert(templateItemsTable)
+      .values([
+        { id: "acc-m", presetId: 9, exerciseId: "pistol", position: 0, sets: 2 },
+        {
+          id: "acc-a",
+          presetId: 9,
+          exerciseId: "shin",
+          position: 1,
+          sets: 3,
+          section: "accessory",
+        },
+        { id: "acc-w", presetId: 9, exerciseId: "squat", position: 2, sets: 1, section: "warmup" },
+      ])
+      .run();
+    event(9, "Legs", day(6));
+    const legs = (await loadPlannedSessions()).find(s => s.presetId === 9)!;
+    expect(legs.rows).toEqual([
+      { exerciseId: "pistol", sets: 2 },
+      { exerciseId: "shin", sets: 1.5 },
+    ]);
+  });
 });
