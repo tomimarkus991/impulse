@@ -27,6 +27,7 @@ import { KgPicker, KgStepChips } from "./KgPicker";
 import { PickedBands } from "./PickedBands";
 import { PresetPlanSection } from "./PresetPlanSection";
 import { RepGoalTiles } from "./RepGoalTiles";
+import { SectionHelpLine } from "./SectionHelpLine";
 import { P } from "../P";
 import { RealButton, cardLift } from "../ui/RealButton";
 import { optionsOf } from "../ui/Chips";
@@ -942,14 +943,18 @@ export const TemplateItemCard = ({
               </Pressable>
             )}
             {!groupRow && !planningOnly && (
-              <SlidingTabs
-                options={optionsOf(SECTION_LABEL)}
-                value={item.section as Section}
-                // Warm-ups have no rest, so a move to Warm-up drops it
-                onChange={section =>
-                  onChange(section === "warmup" ? { section, restSec: null } : { section })
-                }
-              />
+              // The line sits closer to its tabs than the body's gap-4
+              <View className="gap-2">
+                <SlidingTabs
+                  options={optionsOf(SECTION_LABEL)}
+                  value={item.section as Section}
+                  // Warm-ups have no rest, so a move to Warm-up drops it
+                  onChange={section =>
+                    onChange(section === "warmup" ? { section, restSec: null } : { section })
+                  }
+                />
+                <SectionHelpLine section={item.section as Section} />
+              </View>
             )}
             <SetsRepsFields
               item={item}
