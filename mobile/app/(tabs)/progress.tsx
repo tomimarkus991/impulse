@@ -1,6 +1,6 @@
-import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, type ScrollViewInstance, View } from "react-native";
+import { ScrollView, type ScrollViewInstance, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { P } from "../../src/components/P";
 import { WatchOutCard } from "../../src/components/guardrails/WatchOutCard";
@@ -15,6 +15,9 @@ import { StreakCard } from "../../src/components/progress/StreakCard";
 import { RecordCards } from "../../src/components/progress/RecordCards";
 import { NextWorkoutCard } from "../../src/components/progress/NextWorkoutCard";
 import { WeekVolumeCard } from "../../src/components/progress/WeekVolumeCard";
+import { CoachMark } from "../../src/components/hints/CoachMark";
+import { useTour } from "../../src/components/hints/useTour";
+import { HINTS, PROGRESS_TOUR } from "../../src/workout/hints";
 import { type Toast, UNDO_MS, WorkoutToast } from "../../src/components/workout/WorkoutToast";
 import {
   addSuggestedSets,
@@ -80,6 +83,19 @@ export default function ProgressScreen() {
     const id = requestAnimationFrame(() => setReady(true));
     return () => cancelAnimationFrame(id);
   }, [data, ready]);
+  // The Progress tour (roadmap 9 ②): balance, next workout, achievements, once there is a workout.
+  // It keeps its coach marks inside the list, below the title and above the tab bar
+  const window = useWindowDimensions();
+  const focused = useIsFocused();
+  const [listEdges, setListEdges] = useState<{ top: number; bottom: number } | null>(null);
+  const scrollY = useRef(0);
+  const tour = useTour(
+    PROGRESS_TOUR,
+    ready && focused && listEdges != null && !!data && data.sets.length > 0,
+    dy => scroll.current?.scrollTo({ y: Math.max(0, scrollY.current + dy) }),
+    listEdges ?? undefined
+  );
+  const { refs: tourRefs } = tour;
   const [toast, setToast] = useState<Toast | null>(null);
   const toastId = useRef(0);
   // A second tap before the first Add has written would read the same template and add twice
@@ -203,6 +219,7 @@ export default function ProgressScreen() {
             routines={data.routines}
             planned={data.planned}
             onAdd={addSuggestion}
+            balanceRef={tourRefs.balance}
           />
           <NextWorkoutCard
             sets={data.sets}
@@ -213,8 +230,9 @@ export default function ProgressScreen() {
             now={now}
             onStart={startNext}
             onLayoutY={setNextY}
+            targetRef={tourRefs.next}
           />
-          <ProgressTabCard />
+          <ProgressTabCard targetRef={tourRefs.achievements} />
           <View onLayout={e => (listY.current = e.nativeEvent.layout.y)}>
             <ExerciseList
               best={data.best}
@@ -230,7 +248,7 @@ export default function ProgressScreen() {
           </View>
         </>
       ),
-    [data, now, ready, addSuggestion, startNext]
+    [data, now, ready, addSuggestion, startNext, tourRefs]
   );
 
   return (
@@ -255,6 +273,15 @@ export default function ProgressScreen() {
           ref={scroll}
           contentContainerClassName="px-4 pb-24 gap-3"
           keyboardShouldPersistTaps="handled"
+          onLayout={() =>
+            scroll.current?.measureInWindow((_x, y, _width, height) =>
+              setListEdges({ top: y, bottom: window.height - y - height })
+            )
+          }
+          onScroll={e => (scrollY.current = e.nativeEvent.contentOffset.y)}
+          scrollEventThrottle={16}
+          // A scroll by hand ends the tour without marking anything seen
+          onScrollBeginDrag={tour.stop}
         >
           {newPr?.card && (
             <NewPrCard
@@ -309,6 +336,18 @@ export default function ProgressScreen() {
           key={toast.id}
           toast={toast}
           onDone={() => setToast(t => (t?.id === toast.id ? null : t))}
+        />
+      )}
+      {tour.step && tour.anchor && (
+        <CoachMark
+          key={tour.step}
+          anchor={tour.anchor}
+          title={HINTS[tour.step].title}
+          body={HINTS[tour.step].body}
+          icon={HINTS[tour.step].icon}
+          step={{ at: PROGRESS_TOUR.indexOf(tour.step) + 1, of: PROGRESS_TOUR.length }}
+          action={{ label: tour.step === "achievements" ? "Got it" : "Next", onPress: tour.next }}
+          onClose={tour.close}
         />
       )}
     </SafeAreaView>

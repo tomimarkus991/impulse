@@ -6,15 +6,22 @@ import { useAchievements } from "../../hooks/useAchievements";
 import { P } from "../P";
 import { BadgeCard } from "../badges/BadgeCard";
 import { Chevron } from "../progress/parts";
+import type { HintRef } from "../hints/hintController";
 
 /** Spec 2.1: newest three unlocks, the count, and the next-closest badge. */
-export const ProgressTabCard = () => {
+export const ProgressTabCard = ({
+  targetRef,
+}: {
+  /** The Progress tour's achievements step (roadmap 9 ②) */
+  targetRef?: HintRef;
+}) => {
   const data = useAchievements();
   if (!data) return null;
   const { unlocked, total } = unlockedCount(data.states);
   const next = nextClosest(data.states);
   return (
     <Pressable
+      ref={targetRef}
       accessibilityRole="button"
       onPress={() => router.push("/achievements")}
       className="flex-row items-center bg-[#2c2c2b] rounded-xl px-3 py-3 gap-3"
