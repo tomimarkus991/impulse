@@ -64,7 +64,7 @@ import {
   spotOthers,
   type EaseOff,
 } from "../../src/workout/easeOff";
-import { severePain, type PainEntry } from "../../src/workout/pain";
+import { severePain, todaySpots, type PainEntry } from "../../src/workout/pain";
 import { EndWorkoutSheet } from "../../src/components/workout/EndWorkoutSheet";
 import { FinishDock, FINISH_DOCK_HEIGHT } from "../../src/components/workout/FinishDock";
 import { Toast, UNDO_MS, WorkoutToast } from "../../src/components/workout/WorkoutToast";
@@ -3960,6 +3960,7 @@ const Loaded = ({
         <ExerciseMenuSheet
           we={menuFor}
           exercises={exercises}
+          todaySpots={todaySpots(detail.exercises)}
           onClose={() => {
             if (moved.current) {
               offerUndo(`Moved ${menuFor.exercise.name}`, menuFor.exercise.name);

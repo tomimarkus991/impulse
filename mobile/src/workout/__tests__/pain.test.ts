@@ -10,6 +10,7 @@ import {
   severePain,
   skipsFromRows,
   STOP_PAIN,
+  todaySpots,
   withScore,
   type PainEntry,
   type SkipPain,
@@ -282,5 +283,23 @@ describe("severePain", () => {
         ex("we2", [set("s2", [], { reason: "off", spots: [lats] })]),
       ])
     ).toEqual([]);
+  });
+});
+
+describe("todaySpots", () => {
+  const back = (score: number) =>
+    ({ kind: "muscle", part: "lower_back", side: "left", score }) as PainEntry;
+  const knee = { kind: "joint", part: "knee", side: "right", score: 0 } as PainEntry;
+  it("takes set pain and skipped spots, each once at its highest score", () => {
+    expect(
+      todaySpots([
+        { sets: [{ pain: [back(5)] }, { pain: [{ ...back(0) }] }], skipPain: null },
+        { sets: [], skipPain: { reason: "protect", spots: [back(0), knee] } },
+        { sets: [{ pain: [back(3)] }] },
+      ])
+    ).toEqual([back(5), knee]);
+  });
+  it("is empty without any", () => {
+    expect(todaySpots([{ sets: [{ pain: null }], skipPain: null }])).toEqual([]);
   });
 });

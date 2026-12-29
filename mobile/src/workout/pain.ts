@@ -76,6 +76,26 @@ export const withScore = <T extends PainEntry>(entries: T[], spot: PainSpot, sco
   entries.map(e => (sameSpot(e, spot) ? { ...e, score: clamp(score) } : e));
 
 /**
+ * The spots this workout already named, for a skip to start from: pain on its sets and the spots
+ * of exercises skipped today, each once at its highest score, newest first
+ */
+export const todaySpots = (
+  exercises: { sets: { pain?: PainEntry[] | null }[]; skipPain?: SkipPain | null }[]
+): PainEntry[] => {
+  const out: PainEntry[] = [];
+  const all = exercises.flatMap(we => [
+    ...we.sets.flatMap(s => (s.pain ?? []).filter(e => e.score > 0)),
+    ...(we.skipPain?.spots ?? []),
+  ]);
+  for (const e of all.reverse()) {
+    const had = out.find(o => sameSpot(o, e));
+    if (!had) out.push({ ...e });
+    else had.score = Math.max(had.score, e.score);
+  }
+  return out;
+};
+
+/**
  * Rows to insert for these entries on `date`, linked to a set and/or workout when given, or to a
  * skipped exercise (workoutExerciseId) with its reason. Protect and off spots store score 0.
  */

@@ -10,6 +10,7 @@ import { ProgressionLadder } from "../exercises/ProgressionLadder";
 import { P } from "../P";
 import { formatClock } from "../../workout/formatClock";
 import {
+  DEFAULT_PAIN_SCORE,
   REASON_ICON,
   withScore,
   type PainEntry,
@@ -288,6 +289,7 @@ export const ExerciseMenuSheet = ({
   onRemove,
   warmups,
   onWarmups,
+  todaySpots = [],
   onClose,
 }: {
   we: SessionExercise;
@@ -339,6 +341,8 @@ export const ExerciseMenuSheet = ({
   /** Whether warm-up suggestions are on for the exercise; the switch is hidden when null */
   warmups: boolean | null;
   onWarmups: (on: boolean) => void;
+  /** The spots this workout already named (todaySpots): a skip's spot page starts with them */
+  todaySpots?: PainEntry[];
   onClose: () => void;
 }) => {
   const [mode, setMode] = useState<Mode>("menu");
@@ -613,8 +617,14 @@ export const ExerciseMenuSheet = ({
               onPress={() => {
                 setText("");
                 if (!r.reason) return setMode("skip");
-                // Another reason starts over: a protected spot has no score to carry
-                if (r.reason !== reason) setSpots([]);
+                // Another reason starts over from today's spots, so a second skip needs no picking
+                if (r.reason !== reason || !spots.length)
+                  // A protected spot has no score: as pain it starts at the usual one
+                  setSpots(
+                    todaySpots.map(e =>
+                      r.reason === "pain" && e.score <= 0 ? { ...e, score: DEFAULT_PAIN_SCORE } : e
+                    )
+                  );
                 setReason(r.reason);
                 setMode("where");
               }}
