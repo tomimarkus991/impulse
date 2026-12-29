@@ -1,3 +1,5 @@
+import type { IconName } from "../components/ui/Icon";
+
 /**
  * The feature hints (roadmap 9 ②): one coach mark per control a new user can't read yet, shown
  * once, when the control first matters. The copy lives here so it is checked in one place.
@@ -17,56 +19,69 @@ export type HintId =
   | "readiness"
   | "firstStart";
 
-export type HintText = { title: string; body: string };
+/** A hint's copy, and the icon in its bubble's header */
+export type HintText = { title: string; body: string; icon: IconName };
 
 export const HINTS: Record<HintId, HintText> = {
   reserve: {
     title: "“{chip}” = what you had left",
     body: "How many more reps (or seconds) you could have done. Most working sets end with 1–3 left. Tap to change.",
+    icon: "battery",
   },
   rest: {
     title: "Rest between sets",
     body: "It starts after a set. −30 s and +30 s change it, Skip ends it.",
+    icon: "timer",
   },
   steps: {
     title: "How much − / + changes",
     body: "Pick the step here, e.g. 5 s or 15 s.",
+    icon: "step",
   },
   effort: {
     title: "We guessed {n}",
     body: "From your “left” answers. Tap a number if it felt different.",
+    icon: "flame",
   },
   badge: {
     title: "Your first badge",
     body: "Badges run Beginner to Elite. Harder steps, more reps, longer holds or more kg, and steady training unlock more.",
+    icon: "trophy",
   },
   balance: {
     title: "Push vs pull balance",
     body: "Sets this week. Aim for at least as much pull as push to keep shoulders healthy.",
+    icon: "stats",
   },
   next: {
     title: "Next workout",
     body: "The group furthest behind its weekly sets, skipping any trained in the last 2 days. Start begins a workout with these exercises added.",
+    icon: "calendar",
   },
   achievements: {
     title: "Achievements",
     body: "Badges for moves, strength, streaks and smart training, plus goals you set.",
+    icon: "star",
   },
   changeStep: {
     title: "Change step",
     body: "Swap to an easier or harder step of this move, for this workout only.",
+    icon: "swap",
   },
   fromCode: {
     title: "Add from code",
     body: "Paste a code a friend shared to copy their workout.",
+    icon: "download",
   },
   readiness: {
     title: "How do you feel?",
     body: "Tired or Wrecked offers a lighter version of today's workout.",
+    icon: "bolt",
   },
   firstStart: {
     title: "Ready to go",
     body: "Start when you're set up. Tick each set as you finish it; swipe a set left to skip it.",
+    icon: "barbell",
   },
 };
 

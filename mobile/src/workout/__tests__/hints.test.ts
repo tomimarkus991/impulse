@@ -9,10 +9,17 @@ describe("hints", () => {
     }
   });
 
+  it("gives every hint an icon", () => {
+    for (const [id, text] of Object.entries(HINTS)) {
+      expect([id, typeof text.icon]).toEqual([id, "string"]);
+    }
+  });
+
   it("keeps firstStart's copy for piece ④", () => {
     expect(HINTS.firstStart).toEqual({
       title: "Ready to go",
       body: "Start when you're set up. Tick each set as you finish it; swipe a set left to skip it.",
+      icon: "barbell",
     });
   });
 
