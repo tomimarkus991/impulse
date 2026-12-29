@@ -122,7 +122,7 @@ export const CoachMarkBubble = ({
               width: 32,
               height: 32,
               borderRadius: 10,
-              backgroundColor: "rgba(10,132,255,0.2)",
+              backgroundColor: "rgba(255,255,255,0.08)",
             }}
           >
             <Icon name={icon} size={22} />
