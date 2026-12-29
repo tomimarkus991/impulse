@@ -1,3 +1,4 @@
+import type { SelectPreset } from "../db/types";
 import { isRestPreset } from "../utils/presets";
 import { isMobilityPreset } from "./mobilityRoutines";
 import { isWarmupName } from "./warmupRoutine";
@@ -19,4 +20,16 @@ export const guideState = (
     return null;
   if (!items.length) return "cards";
   return guideDone ? null : "slim";
+};
+
+/**
+ * The Training tab's note: every visible preset other than Rest is still empty. False with no
+ * such preset, where the note would point at nothing.
+ */
+export const allWorkoutsEmpty = (
+  presets: Pick<SelectPreset, "id" | "title" | "archived">[],
+  counts: ReadonlyMap<number, number>
+) => {
+  const workouts = presets.filter(p => !p.archived && !isRestPreset(p));
+  return workouts.length > 0 && workouts.every(p => !counts.get(p.id));
 };
