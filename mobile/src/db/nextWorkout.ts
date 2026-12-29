@@ -2,11 +2,13 @@ import { and, eq, inArray } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import { SEED_ORDER } from "../workout/exerciseSuggestions";
 import {
+  isEmptyWeek,
   isFreeDay,
   nextWorkout,
   type NextExercise,
   type NextWorkout,
 } from "../workout/progress/nextWorkout";
+import type { Level } from "../workout/levelRank";
 import type { PatternModes } from "../workout/progress/weeklyGuide";
 import type { ProgressExercise } from "../workout/progress/types";
 import {
@@ -19,7 +21,7 @@ import {
   cachedTimerCredits,
 } from "./historyCache";
 import { exercisesTable, presetsTable, workoutExercisesTable } from "./schema";
-import type { ExerciseKind, LoadStyle } from "./types";
+import type { ExerciseKind, LoadStyle, SelectExercise } from "./types";
 import { addSessionExercise, startWorkoutNow } from "./workoutSession";
 
 /**
@@ -67,25 +69,8 @@ export const startNextWorkout = async (presetId: number, picks: NextExercise[]) 
   return workoutId;
 };
 
-/**
- * The nudge for the calendar banner, the Progress tab dot and the notification: the next workout
- * on a free day at `now`, else null. Reads the Progress tab's cached history.
- */
-export const loadNextNudge = async (
-  now: Date,
-  modes: PatternModes
-): Promise<NextWorkout | null> => {
-  const [sets, rows, credits, away, routines, planned, events] = await Promise.all([
-    cachedProgressSets(),
-    cachedExercises(),
-    cachedTimerCredits(),
-    cachedPausedDays(),
-    cachedSuggestionRoutines(),
-    cachedPlannedSessions(),
-    cachedEventDays(),
-  ]);
-  if (!isFreeDay({ planned, sets, away, events, now })) return null;
-  const exercises = new Map<string, ProgressExercise>(
+const toExercises = (rows: SelectExercise[]) =>
+  new Map<string, ProgressExercise>(
     rows.map(e => [
       e.id,
       {
@@ -100,14 +85,73 @@ export const loadNextNudge = async (
       },
     ])
   );
+
+/**
+ * The nudge for the calendar banner, the Progress tab dot and the notification: the next workout
+ * on a free day at `now`, else null. Null too before the first finished workout: nothing can be
+ * behind yet, and the calendar's empty week card speaks instead. Reads the Progress tab's cached history.
+ */
+export const loadNextNudge = async (
+  now: Date,
+  modes: PatternModes,
+  level: Level | null
+): Promise<NextWorkout | null> => {
+  const [sets, rows, credits, away, routines, planned, events] = await Promise.all([
+    cachedProgressSets(),
+    cachedExercises(),
+    cachedTimerCredits(),
+    cachedPausedDays(),
+    cachedSuggestionRoutines(),
+    cachedPlannedSessions(),
+    cachedEventDays(),
+  ]);
+  if (!sets.length) return null;
+  if (!isFreeDay({ planned, sets, away, events, now })) return null;
   return nextWorkout({
     sets,
-    exercises,
+    exercises: toExercises(rows),
     routines,
     seedOrder: SEED_ORDER,
     now,
     modes,
     credits,
     planned,
+    level,
   });
+};
+
+/**
+ * The empty week card's ready workout: the next workout on any day, while nothing is finished yet.
+ * Null once something is. On a fresh install it is Pull, on the starter Pull preset (families order).
+ */
+export const loadFirstWorkout = async (
+  now: Date,
+  modes: PatternModes,
+  level: Level | null
+): Promise<NextWorkout | null> => {
+  const [sets, rows, credits, routines, planned] = await Promise.all([
+    cachedProgressSets(),
+    cachedExercises(),
+    cachedTimerCredits(),
+    cachedSuggestionRoutines(),
+    cachedPlannedSessions(),
+  ]);
+  if (sets.length) return null;
+  return nextWorkout({
+    sets,
+    exercises: toExercises(rows),
+    routines,
+    seedOrder: SEED_ORDER,
+    now,
+    modes,
+    credits,
+    planned,
+    level,
+  });
+};
+
+/** Whether the calendar shows the empty week card (isEmptyWeek). */
+export const loadWeekEmpty = async (now: Date) => {
+  const [sets, planned] = await Promise.all([cachedProgressSets(), cachedPlannedSessions()]);
+  return isEmptyWeek({ sets, planned, now });
 };

@@ -1,4 +1,4 @@
-import { format, startOfDay } from "date-fns";
+import { addWeeks, format, startOfDay, startOfWeek } from "date-fns";
 import { isWarmup } from "../../db/seed/library";
 import { PATTERNS } from "../../db/types";
 import type { PlannedSession } from "./plannedVolume";
@@ -8,6 +8,7 @@ import { targetOf, type PatternModes } from "./weeklyGuide";
 import { familyOf, pickRoutine, type SuggestionRoutine } from "./weekSuggestions";
 import { weeklyVolume } from "./weeklyVolume";
 import { volumeCeiling } from "../guardrails/volume";
+import { exerciseLevelDistance, type Level } from "../levelRank";
 
 /** The groups a next workout can be built around. Wrist work is too small to fill a workout. */
 const FAMILIES = ["pull", "push", "legs", "core", "mobility"] as const;
@@ -70,8 +71,9 @@ const patternsOf = (family: Family) =>
  * is left to recover. The routine it starts as counts too: only the gap it leaves is added, at most
  * 10 sets for the group and 6 per pattern in the session, and never so many that a pattern goes
  * past its range or sets off the volume warning (guardrails/volume). The exercises done most
- * recently come first, then the library's easiest. `picked` is the routine the user chose. Null
- * when no group is short, or nothing can be added without junk volume.
+ * recently come first, then the library's easiest. Among those never done, the ones nearer the
+ * user's `level` come first (levelRank). `picked` is the routine the user chose. Null when no group
+ * is short, or nothing can be added without junk volume.
  */
 export const nextWorkout = ({
   sets,
@@ -83,6 +85,7 @@ export const nextWorkout = ({
   credits = [],
   planned = [],
   picked,
+  level,
 }: {
   sets: ProgressSet[];
   exercises: Map<string, ProgressExercise>;
@@ -93,6 +96,8 @@ export const nextWorkout = ({
   credits?: TimerCredit[];
   planned?: PlannedSession[];
   picked?: number | null;
+  /** The user's level: reorders exercises never done, never hides one */
+  level?: Level | null;
 }): NextWorkout | null => {
   const from = now.getTime() - WINDOW_DAYS * DAY;
   const counts = new Map<string, number>();
@@ -212,7 +217,8 @@ export const nextWorkout = ({
     }
   }
 
-  // Each pattern's exercises: the latest done first, then the library's order, none the routine has
+  // Each pattern's exercises: the latest done first, then nearest the level, then the library's
+  // order, none the routine has. Done ones keep their place: the level only orders the new ones
   const rank = (e: ProgressExercise) => lastDone.get(e.id) ?? "";
   const pool = (pattern: string) =>
     [...exercises.values()]
@@ -227,6 +233,7 @@ export const nextWorkout = ({
       .sort(
         (a, b) =>
           rank(b).localeCompare(rank(a)) ||
+          exerciseLevelDistance(level, a) - exerciseLevelDistance(level, b) ||
           (seedOrder.get(a.id) ?? Infinity) - (seedOrder.get(b.id) ?? Infinity)
       );
   // As few exercises as the sets need (4 sets each at most), the sets spread evenly over them
@@ -306,6 +313,29 @@ export const isFreeDay = ({
   if (away.has(day) || events.has(day)) return false;
   if (planned.some(p => p.kind === "active" || (!p.skipped && onDay(p.start)))) return false;
   return !sets.some(s => s.source !== "log" && onDay(s.startedAt));
+};
+
+/**
+ * The calendar's empty week card: nothing finished yet (`sets` holds finished workouts only), no
+ * workout in progress, and no session planned from today to the week's end, so "empty" is never wrong.
+ */
+export const isEmptyWeek = ({
+  sets,
+  planned,
+  now,
+}: {
+  sets: ProgressSet[];
+  planned: PlannedSession[];
+  now: Date;
+}) => {
+  if (sets.length) return false;
+  const from = startOfDay(now).getTime();
+  const end = addWeeks(startOfWeek(now, { weekStartsOn: 1 }), 1).getTime();
+  return !planned.some(p => {
+    if (p.kind === "active") return true;
+    const t = Date.parse(p.start);
+    return !p.skipped && t >= from && t < end;
+  });
 };
 
 /** The notification: "Pull is behind", with the count and how many exercises the card has. */

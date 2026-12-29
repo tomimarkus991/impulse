@@ -2,6 +2,7 @@ import { format } from "date-fns";
 import React, { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import type { Pattern } from "../../db/types";
+import { useLevel } from "../../settings/profile";
 import { useTrainingGoal } from "../../settings/trainingGoal";
 import { SEED_ORDER } from "../../workout/exerciseSuggestions";
 import { PATTERN_LABEL } from "../../workout/labels";
@@ -52,6 +53,7 @@ export const NextWorkoutCard = ({
   // Shared with the week card, so a goal changed there redraws this card at once
   const goal = useTrainingGoal();
   const modes = useMemo(() => modesOf(goal), [goal]);
+  const level = useLevel();
   const w = useMemo(
     () =>
       nextWorkout({
@@ -64,8 +66,9 @@ export const NextWorkoutCard = ({
         credits,
         planned,
         picked,
+        level,
       }),
-    [sets, exercises, routines, now, modes, credits, planned, picked]
+    [sets, exercises, routines, now, modes, credits, planned, picked, level]
   );
   if (!w) return null;
   const why = nextWhy(w);

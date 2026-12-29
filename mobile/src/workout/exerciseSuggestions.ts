@@ -1,6 +1,7 @@
 import type { Pattern, SelectExercise } from "../db/types";
 import seed from "../db/seed/exercises.json";
 import { isWarmup } from "../db/seed/library";
+import { exerciseLevelDistance, type Level } from "./levelRank";
 import { isWarmupName } from "./warmupRoutine";
 
 const PUSH: Pattern[] = ["vertical_push", "horizontal_push"];
@@ -30,12 +31,14 @@ export const SEED_ORDER = new Map(seed.map((e, i) => [e.id, i]));
  * A preset named Warm-up gets the library's warm-up exercises, in seed order.
  * Patterns take turns, so "Upper body" gets both pulls and pushes rather than only pulls.
  * The app's own exercises come first in their seed order; the user's own follow by name.
+ * With a level, the exercises nearer it come first in each pattern (levelRank); none is dropped.
  */
 export const suggestExercises = (
   presetTitle: string,
   exercises: SelectExercise[],
   addedIds: string[],
-  max = 32
+  max = 32,
+  level: Level | null = null
 ): SelectExercise[] => {
   const added = new Set(addedIds);
   const rank = (e: SelectExercise) => SEED_ORDER.get(e.id) ?? Number.MAX_SAFE_INTEGER;
@@ -49,7 +52,12 @@ export const suggestExercises = (
   const queues = patterns.map(p =>
     exercises
       .filter(e => e.pattern === p && !e.archived && !added.has(e.id))
-      .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
+      .sort(
+        (a, b) =>
+          exerciseLevelDistance(level, a) - exerciseLevelDistance(level, b) ||
+          rank(a) - rank(b) ||
+          a.name.localeCompare(b.name)
+      )
   );
   const picked: SelectExercise[] = [];
   while (picked.length < max && queues.some(q => q.length)) {

@@ -3,6 +3,7 @@ import * as Notifications from "expo-notifications";
 import { loadNextNudge } from "../db/nextWorkout";
 import { getNotificationSettings } from "../settings/notificationSettings";
 import { getTrainingGoal } from "../settings/trainingGoal";
+import { getLevel } from "../settings/profile";
 import { nudgeContent } from "../workout/progress/nextWorkout";
 import { modesOf } from "../workout/progress/patternModes";
 import { MEASURE_CHANNEL_ID } from "./measureReminder";
@@ -28,13 +29,14 @@ const reschedule = async () => {
 
   const now = new Date();
   const modes = modesOf(getTrainingGoal());
+  const level = getLevel();
   for (const days of [0, 1]) {
     const date = set(addDays(startOfDay(now), days), {
       hours: settings.nextWorkoutTime.hour,
       minutes: settings.nextWorkoutTime.minute,
     });
     if (date <= now) continue;
-    const w = await loadNextNudge(date, modes);
+    const w = await loadNextNudge(date, modes, level);
     if (!w) continue;
     await Notifications.scheduleNotificationAsync({
       content: { ...nudgeContent(w), data: { type: NEXT_WORKOUT_TYPE } },

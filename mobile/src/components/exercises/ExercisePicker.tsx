@@ -42,6 +42,7 @@ import { BandChip } from "../workout/BandChip";
 import { exerciseInfo } from "../../db/exerciseInfo";
 import { isCalisthenics, isPersonal } from "../../db/seed/library";
 import { suggestExercises } from "../../workout/exerciseSuggestions";
+import { useLevel } from "../../settings/profile";
 import { PATTERN_COLOR, PATTERN_LABEL } from "../../workout/labels";
 import { P } from "../P";
 import { Field } from "../ui/Field";
@@ -660,12 +661,13 @@ const ExerciseList = ({
     .filter(id => !leaving.has(id))
     .sort()
     .join(",");
+  const level = useLevel();
   const suggestions = useMemo(() => {
     if (trimmed || filterCount > 0) return [];
     const hidden = hiddenKey ? hiddenKey.split(",") : [];
     if (suggested) return suggested.items.filter(e => !hidden.includes(e.id));
-    return suggestFor ? suggestExercises(suggestFor, exercises, hidden) : [];
-  }, [suggestFor, suggested, trimmed, filterCount, exercises, hiddenKey]);
+    return suggestFor ? suggestExercises(suggestFor, exercises, hidden, undefined, level) : [];
+  }, [suggestFor, suggested, trimmed, filterCount, exercises, hiddenKey, level]);
   const suggestedLabel = suggested?.label ?? `Suggested for ${suggestFor}`;
 
   // The exercise whose ✓ was tapped, where it can go in twice: asks what to do

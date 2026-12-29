@@ -22,6 +22,7 @@ import { SlidingTabs } from "../../src/components/ui/SlidingTabs";
 import { GoneSheet } from "../../src/components/bodyLog/GoneSheet";
 import { StillThereSheet } from "../../src/components/bodyLog/StillThereSheet";
 import { EndPickBar } from "../../src/components/calendar/EndPickBar";
+import { EmptyWeekCard } from "../../src/components/calendar/EmptyWeekCard";
 import { NextNudgeBanner } from "../../src/components/calendar/NextNudgeBanner";
 import { NextNudgeOpener } from "../../src/components/progress/NextNudgeOpener";
 import {
@@ -36,6 +37,7 @@ import { useModal } from "../../src/hooks/ModalContext";
 import { useSelect } from "../../src/hooks/SelectContext";
 import { useMonthEvents } from "../../src/hooks/useMonthEvents";
 import { TravelOfferNotificationOpener } from "../../src/components/workout/LightOfferOpener";
+import { type Toast, WorkoutToast } from "../../src/components/workout/WorkoutToast";
 import { BodyLogNotificationOpener } from "../../src/notifications/bodyLogNotifications";
 import { monthOfWeek, weekForMonth, weekStartOf, weekTitle } from "../../src/utils/week";
 
@@ -67,6 +69,8 @@ export default function TabOneScreen() {
   const pickedFrom = useRef<CalendarView>("week");
   const { setIsCreateEventModalVisible } = useModal();
   const { setSelectedDate } = useSelect();
+  // "Couldn't start" from the empty week card
+  const [toast, setToast] = useState<Toast | null>(null);
 
   const currentMonth = useMemo(() => addMonths(anchorMonth, monthIndex), [anchorMonth, monthIndex]);
   const currentWeek = useMemo(() => addWeeks(anchorWeek, weekIndex), [anchorWeek, weekIndex]);
@@ -163,10 +167,19 @@ export default function TabOneScreen() {
             }
             accessory={<SlidingTabs options={VIEWS} value={tab} onChange={changeView} />}
           />
-          {/* "Nothing planned today" only fits the page that shows today */}
+          {/* The banner and the empty week card only fit the page that shows today; at most one shows */}
           {(view === "week"
             ? isSameWeek(currentWeek, new Date(), WEEK)
-            : isSameMonth(currentMonth, new Date())) && <NextNudgeBanner />}
+            : isSameMonth(currentMonth, new Date())) && (
+            <>
+              <EmptyWeekCard
+                onFail={() =>
+                  setToast({ id: Date.now(), title: "Couldn't start", detail: "Try again" })
+                }
+              />
+              <NextNudgeBanner />
+            </>
+          )}
           {view === "week" ? (
             <WeekPager
               controlRef={weekPager}
@@ -210,6 +223,13 @@ export default function TabOneScreen() {
             }}
           />
           {pick && <EndPickBar pick={pick} onDone={() => endPick(true)} />}
+          {toast && (
+            <WorkoutToast
+              key={toast.id}
+              toast={toast}
+              onDone={() => setToast(t => (t?.id === toast.id ? null : t))}
+            />
+          )}
         </SafeAreaView>
       </SafeAreaProvider>
     </EndPickContext.Provider>
