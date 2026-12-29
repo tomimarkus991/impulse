@@ -18,8 +18,9 @@ import { OverlayWorkoutBubble } from "../src/components/workout/OverlayWorkoutBu
 import { WorkoutBubble } from "../src/components/workout/WorkoutBubble";
 import { ModalProvider } from "../src/hooks/ModalContext";
 import { ensureRestPreset } from "../src/db/presets";
-import { presetsTable } from "../src/db/schema";
+import { presetsTable, workoutsTable } from "../src/db/schema";
 import { REST_COLOR, REST_TITLE } from "../src/utils/presets";
+import { isOnboardingDone, markOnboardingDone } from "../src/settings/onboarding";
 import { seedExercises } from "../src/db/seed/seedExercises";
 import { syncLeftRightCheck } from "../src/db/seed/leftRightCheck";
 import { EventProvider, useEvent } from "../src/hooks/EventContext";
@@ -80,6 +81,11 @@ export default function RootLayout() {
       await ensureRestPreset();
       await seedExercises();
       syncLeftRightCheck();
+      // An install updating from before the first-launch steps already has workouts: it skips them
+      if (!isOnboardingDone()) {
+        const anyWorkout = await db.select({ id: workoutsTable.id }).from(workoutsTable).limit(1);
+        if (anyWorkout.length) markOnboardingDone();
+      }
       setInitialized(true);
     })();
   }, [success]);
@@ -211,6 +217,10 @@ function RootLayoutNav() {
                 <ThemeProvider value={navigationTheme}>
                   <Stack>
                     <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                    <Stack.Screen
+                      name="onboarding"
+                      options={{ headerShown: false, gestureEnabled: false }}
+                    />
                     <Stack.Screen name="settings" options={{ headerShown: false }} />
                     <Stack.Screen name="measure" options={{ headerShown: false }} />
                     <Stack.Screen name="measurements" options={{ headerShown: false }} />
