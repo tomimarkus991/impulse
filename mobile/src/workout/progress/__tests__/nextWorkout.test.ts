@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import {
   coveredText,
+  isEmptyWeek,
   isFreeDay,
   nextWhy,
   nextWorkout,
@@ -310,5 +311,66 @@ describe("nudgeContent", () => {
       title: "Pull is behind",
       body: "5 of 15 sets in the last 7 days. Tap for 4 exercises to add.",
     });
+  });
+});
+
+describe("nextWorkout with a level", () => {
+  // Library ids, so their tags are read: Pistol squat is advanced, the diagonal bound beginner
+  const PISTOL = "d6d4e589-9336-41b7-824f-019bc6b389e3";
+  const BOUND = "379f1246-850f-57a8-8618-4c6e6913f72e";
+  const input = {
+    ...base,
+    exercises: new Map<string, ProgressExercise>([
+      ...exercises,
+      [PISTOL, ex(PISTOL, "legs")],
+      [BOUND, ex(BOUND, "legs")],
+    ]),
+    seedOrder: new Map([
+      [PISTOL, 0],
+      [BOUND, 1],
+    ]),
+  };
+  const ids = (w: NextWorkout | null) => w?.exercises.map(e => e.id);
+
+  it("puts exercises nearer the level first among ones never done", () => {
+    const s = full(["legs"]);
+    expect(ids(nextWorkout({ ...input, sets: s }))).toEqual([PISTOL, BOUND]);
+    expect(ids(nextWorkout({ ...input, sets: s, level: "new" }))).toEqual([BOUND, PISTOL]);
+    expect(ids(nextWorkout({ ...input, sets: s, level: "advanced" }))).toEqual([PISTOL, BOUND]);
+  });
+
+  it("keeps an exercise done recently in its place", () => {
+    // Done 10 days ago: outside the 7-day count, but still the latest done
+    const s = full(["legs"]).concat(sets(PISTOL, "2026-12-14T10:00:00Z", 2));
+    expect(ids(nextWorkout({ ...input, sets: s, level: "new" }))).toEqual([PISTOL, BOUND]);
+  });
+});
+
+describe("isEmptyWeek", () => {
+  // now is Thursday 24 Dec; the week ends Monday 28 Dec
+  it("is empty with nothing finished and nothing planned", () => {
+    expect(isEmptyWeek({ sets: [], planned: [], now })).toBe(true);
+  });
+
+  it("isn't once anything is finished", () => {
+    expect(isEmptyWeek({ sets: [set("pullup", "2026-12-20T10:00:00Z")], planned: [], now })).toBe(false);
+  });
+
+  it("isn't with a session planned from today to the week's end", () => {
+    expect(isEmptyWeek({ sets: [], planned: [event("2026-12-26T10:00:00Z", [])], now })).toBe(false);
+  });
+
+  it("is with only past, skipped or next week's sessions", () => {
+    const planned = [
+      event("2026-12-23T10:00:00Z", []),
+      event("2026-12-26T10:00:00Z", [], true),
+      event("2026-12-29T10:00:00Z", []),
+    ];
+    expect(isEmptyWeek({ sets: [], planned, now })).toBe(true);
+  });
+
+  it("isn't while a workout is in progress", () => {
+    const active: PlannedSession = { kind: "active", start: "2026-12-20T10:00:00Z", rows: [] };
+    expect(isEmptyWeek({ sets: [], planned: [active], now })).toBe(false);
   });
 });
