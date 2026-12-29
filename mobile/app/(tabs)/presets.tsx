@@ -1,10 +1,20 @@
 import { format, isToday } from "date-fns";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useIsFocused } from "expo-router";
 import React, { useCallback, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  type ScrollViewInstance,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { NewPresetForm } from "../../src/components/calendar/addSheet/AllPresetsView";
 import { AddFromCodeSheet } from "../../src/components/presets/AddFromCodeSheet";
+import { HintMark } from "../../src/components/hints/CoachMark";
+import { useHintScroll } from "../../src/components/hints/hintScroll";
+import { useHint } from "../../src/components/hints/useHint";
+import { HINTS } from "../../src/workout/hints";
 import { Icon } from "../../src/components/ui/Icon";
 import { P } from "../../src/components/P";
 import { ExerciseLibrary } from "../../src/components/training/ExerciseLibrary";
@@ -169,6 +179,11 @@ export default function PresetsScreen() {
   const todayIndex = days.findIndex(d => isToday(d));
   const [isCreating, setIsCreating] = useState(false);
   const [addingFromCode, setAddingFromCode] = useState(false);
+  // The fromCode coach mark (roadmap 9 ②), inside the list: below the tabs, above the tab bar
+  const window = useWindowDimensions();
+  const focused = useIsFocused();
+  const list = useRef<ScrollViewInstance>(null);
+  const [listEdges, setListEdges] = useState<{ top: number; bottom: number } | null>(null);
 
   const reload = useCallback(async () => {
     const [nextPresets, nextCounts, nextActivity] = await Promise.all([
@@ -208,6 +223,14 @@ export default function PresetsScreen() {
   const visible = visiblePresets(presets);
   const ordered = [...pinnedPresets(visible), ...otherPresets(visible)];
   const week = presetWeek(days, ordered, activity.events, activity.workouts, new Date());
+  const fromCodeHint = useHint(
+    "fromCode",
+    focused && part === "presets" && !addingFromCode && listEdges != null,
+    listEdges ?? undefined
+  );
+  const { targetRef: fromCodeRef } = fromCodeHint;
+  // A scroll hides it; once the list rests with the row fully on screen, it shows
+  const fromCodeScroll = useHintScroll(fromCodeHint);
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
@@ -230,7 +253,17 @@ export default function PresetsScreen() {
       </View>
 
       {part === "presets" && (
-        <ScrollView className="flex-1 px-5" keyboardShouldPersistTaps="handled">
+        <ScrollView
+          ref={list}
+          className="flex-1 px-5"
+          keyboardShouldPersistTaps="handled"
+          onLayout={() =>
+            list.current?.measureInWindow((_x, y, _width, height) =>
+              setListEdges({ top: y, bottom: window.height - y - height })
+            )
+          }
+          {...fromCodeScroll.props}
+        >
           {isCreating && (
             <View className="pt-2 pb-4">
               <NewPresetForm
@@ -267,8 +300,12 @@ export default function PresetsScreen() {
 
           {/* For a share link that didn't open the app (Send workouts) */}
           <Pressable
+            ref={fromCodeRef}
             accessibilityRole="button"
-            onPress={() => setAddingFromCode(true)}
+            onPress={() => {
+              fromCodeHint.close();
+              setAddingFromCode(true);
+            }}
             className="flex-row items-center h-[60px] gap-3 mb-6 active:opacity-60"
           >
             <Icon name="download" size={20} color="#0A84FF" />
@@ -290,6 +327,12 @@ export default function PresetsScreen() {
         </View>
       )}
       {addingFromCode && <AddFromCodeSheet onClose={() => setAddingFromCode(false)} />}
+      <HintMark
+        id="fromCode"
+        hint={fromCodeHint}
+        title={HINTS.fromCode.title}
+        body={HINTS.fromCode.body}
+      />
     </SafeAreaView>
   );
 }
