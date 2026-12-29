@@ -59,6 +59,22 @@ describe("createHint", () => {
     expect(hint.view().show).toBe(true);
   });
 
+  it("measures again when its bounds change, as the screen's layout settles", () => {
+    // Measured before the safe area padding moved the screen down
+    let y = 200;
+    const hint = mount("rest", { measureInWindow: done => done(20, y, 80, 30) });
+    y = 345;
+    hint.update({ ready: true, bounds: { ...bounds, top: 185 } });
+    expect(hint.view().anchor).toEqual({ x: 20, y: 345, width: 80, height: 30 });
+  });
+
+  it("stays hidden after a scroll when only its bounds change", () => {
+    const hint = mount("rest");
+    hint.dismiss();
+    hint.update({ ready: true, bounds: { ...bounds, top: 60 } });
+    expect(hint.view().show).toBe(false);
+  });
+
   it("makes a second hint wait, then shows it when the slot frees", () => {
     const first = mount("reserve");
     const second = mount("rest", node(20, 400));

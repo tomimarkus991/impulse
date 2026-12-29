@@ -94,12 +94,18 @@ export const createHint = (id: HintId) => {
     },
     update: (next: { ready: boolean; bounds: HintBounds }) => {
       const was = ready;
+      const moved = (Object.keys(bounds) as (keyof HintBounds)[]).some(
+        k => bounds[k] !== next.bounds[k]
+      );
       ready = next.ready;
       bounds = next.bounds;
       if (!ready) {
         dismissed = false;
         hide();
       } else if (!was) measureNow();
+      // New bounds mean the screen's layout moved (the safe area arriving, a list's onLayout), so
+      // a target measured before that is somewhere else now
+      else if (moved && !dismissed) measureNow();
     },
     /** The target's View, or null when it goes */
     setTarget: ((node: HintTarget | null) => {
