@@ -66,7 +66,7 @@ export const HINTS: Record<HintId, HintText> = {
   changeStep: {
     title: "Change step",
     body: "Swap to an easier or harder step of this move, for this workout only.",
-    icon: "swap",
+    icon: "step",
   },
   fromCode: {
     title: "Add from code",
