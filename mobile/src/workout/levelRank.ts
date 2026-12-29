@@ -5,7 +5,13 @@ export type Level = "new" | "some" | "advanced";
 export const LEVELS: Level[] = ["new", "some", "advanced"];
 
 type Tag = NonNullable<LibraryInfo["level"]>;
-const RANK: Record<Tag, number> = { beginner: 0, intermediate: 1, advanced: 2, expert: 3, elite: 4 };
+const RANK: Record<Tag, number> = {
+  beginner: 0,
+  intermediate: 1,
+  advanced: 2,
+  expert: 3,
+  elite: 4,
+};
 /** The tags that fit each level. The library's tags are rough (Push-up is intermediate), so the bands overlap */
 const BAND: Record<Level, [number, number]> = { new: [0, 1], some: [1, 2], advanced: [2, 4] };
 
