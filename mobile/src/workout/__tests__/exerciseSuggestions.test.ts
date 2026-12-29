@@ -82,3 +82,41 @@ describe("samePattern", () => {
     expect(samePattern(library.find(e => e.id === "squat")!, library)).toEqual([]);
   });
 });
+
+// Library ids with their tags: Pistol squat advanced (seed 66), Bodyweight Squat beginner (157),
+// Explosive pull-up advanced (2); Pull-up is intermediate (0)
+const PISTOL = "d6d4e589-9336-41b7-824f-019bc6b389e3";
+const BW_SQUAT = "76a059ae-1d97-5568-8a4f-3a8bd55d9833";
+const EXPLOSIVE = "53367f45-dbb7-40a7-b5df-ef20e956c27c";
+
+describe("suggestExercises with a level", () => {
+  const legs = [ex(BW_SQUAT, "Bodyweight Squat", "legs"), ex(PISTOL, "Pistol squat", "legs")];
+  const pulls = [
+    ex(PULL_UP, "Pull-up", "vertical_pull"),
+    ex(EXPLOSIVE, "Explosive pull-up", "vertical_pull"),
+  ];
+  const names = (list: SelectExercise[]) => list.map(e => e.name);
+
+  it("puts the easier exercise first for someone new", () => {
+    expect(names(suggestExercises("Legs", legs, []))).toEqual(["Pistol squat", "Bodyweight Squat"]);
+    expect(names(suggestExercises("Legs", legs, [], 32, "new"))).toEqual([
+      "Bodyweight Squat",
+      "Pistol squat",
+    ]);
+  });
+
+  it("puts the harder exercise first for someone advanced", () => {
+    expect(names(suggestExercises("Pull", pulls, []))).toEqual(["Pull-up", "Explosive pull-up"]);
+    expect(names(suggestExercises("Pull", pulls, [], 32, "advanced"))).toEqual([
+      "Explosive pull-up",
+      "Pull-up",
+    ]);
+  });
+
+  it("never removes an exercise", () => {
+    const all = suggestExercises("Pull", library, [], 10);
+    for (const level of ["new", "some", "advanced"] as const) {
+      expect(suggestExercises("Pull", library, [], 10, level)).toHaveLength(all.length);
+    }
+  });
+});
