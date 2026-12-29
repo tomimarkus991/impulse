@@ -57,7 +57,13 @@ import { SwapSetsSheet } from "../../src/components/workout/SwapSetsSheet";
 import { DiscardWorkoutSheet } from "../../src/components/workout/DiscardWorkoutSheet";
 import { StopTrainingSheet } from "../../src/components/workout/StopTrainingSheet";
 import { EaseOffSheet, type EaseChoice } from "../../src/components/workout/EaseOffSheet";
-import { easeOffFor, mildSetPain, type EaseOff } from "../../src/workout/easeOff";
+import {
+  easeOffFor,
+  fixSpotOf,
+  mildSetPain,
+  spotOthers,
+  type EaseOff,
+} from "../../src/workout/easeOff";
 import { severePain, type PainEntry } from "../../src/workout/pain";
 import { EndWorkoutSheet } from "../../src/components/workout/EndWorkoutSheet";
 import { FinishDock, FINISH_DOCK_HEIGHT } from "../../src/components/workout/FinishDock";
@@ -234,7 +240,13 @@ import {
 } from "../../src/db/workoutSession";
 import { useEvent } from "../../src/hooks/EventContext";
 import { formatSet } from "../../src/workout/formatSet";
-import { nextLine, nextSetTarget, planGhostRows, warmupTarget, workRowOf } from "../../src/workout/nextTarget";
+import {
+  nextLine,
+  nextSetTarget,
+  planGhostRows,
+  warmupTarget,
+  workRowOf,
+} from "../../src/workout/nextTarget";
 import { fillRows, setsLabel } from "../../src/workout/fillSets";
 import { draftWithLoad, pickLastEntry } from "../../src/workout/ghostValues";
 import { stepSuggestion, type BumpKind } from "../../src/workout/progression";
@@ -283,7 +295,7 @@ import {
 } from "../../src/workout/plannedDrafts";
 import { isPaused } from "../../src/workout/pause";
 import { WelcomeBackSheet } from "../../src/components/workout/WelcomeBackSheet";
-import { rewarmSpotDrills } from "../../src/db/guardrails";
+import { rewarmSpotDrills, undoAction } from "../../src/db/guardrails";
 import {
   LONG_PAUSE_MS,
   leftToDo,
@@ -353,7 +365,9 @@ import {
   tagsOnConfirm,
 } from "../../src/workout/setTags";
 import { lastWorkSets } from "../../src/workout/vsLast";
-import { exerciseRegions } from "../../src/workout/guardrails/regions";
+import { spotLabel } from "../../src/workout/guardrails/pain";
+import { exerciseRegions, regionOf } from "../../src/workout/guardrails/regions";
+import type { Fix, Warning } from "../../src/workout/guardrails/types";
 import type { HistoryEntry, SetDraft } from "../../src/workout/types";
 
 /**
@@ -709,7 +723,13 @@ const Loaded = ({
   // The workout as it was when the ••• menu opened: Undo puts it back for a while after a change
   const menuSnapshot = useRef<SessionSnapshot | null>(null);
   const moved = useRef(false);
-  const offerUndo = (title: string, name: string, detail = "Tap Undo to put it back") => {
+  const offerUndo = (
+    title: string,
+    name: string,
+    detail = "Tap Undo to put it back",
+    /** Undoes what the session snapshot doesn't hold, before it is restored */
+    alsoUndo?: () => void
+  ) => {
     const snapshot = menuSnapshot.current;
     menuSnapshot.current = null;
     if (!snapshot) return;
@@ -721,6 +741,7 @@ const Loaded = ({
       action: {
         label: "Undo",
         onPress: () => {
+          alsoUndo?.();
           restoreSession(snapshot);
           reload();
           setToast({ id: toastId.current++, title: "Undone", detail: `${name} is back as it was` });
@@ -1198,9 +1219,13 @@ const Loaded = ({
   }, [todayByWe, prHistory]);
 
   /**
-   * Milder pain (1–6) newly logged on a set asks "Ease off for today?" (workout/easeOff); pain
+   * Milder pain (1–6) newly logged on a set asks "<Spot> hurt just now" (workout/easeOff): also
+   * once the exercise has no sets left, for the exercises still to do that load the spot. Pain
    * already there when the screen opens was answered before. Pain of 7+ opens the stop sheet.
    */
+  // Only an active workout shows start cards and fix lines: a finished one loads no history; the pain sheet
+  // reads its exercises for easier steps
+  const guardrails = useGuardrails({ enabled: isActive });
   const [easeOff, setEaseOff] = useState<EaseOff | null>(null);
   const seenMild = useRef<Set<string> | null>(null);
   useEffect(() => {
@@ -1224,29 +1249,106 @@ const Loaded = ({
     if (!sore) return;
     const lastReps =
       sore.sets.filter(s => !s.warmup && !s.skipped).at(-1)?.segments[0]?.reps ?? null;
+    const loading = spotOthers(
+      worst.entry,
+      sore.id,
+      detail.exercises.map(we => ({
+        weId: we.id,
+        exerciseId: we.exerciseId,
+        name: we.exercise.name,
+        section: we.section,
+        status: we.status,
+        regions: exerciseRegions(we.exercise),
+        started: we.sets.some(s => !s.warmup && !s.skipped),
+        setsLeft: we.status === "skipped" ? 0 : todayByWe.get(we.id)!.open.length,
+      }))
+    );
+    const all = guardrails.data ? [...guardrails.data.input.exercises.values()] : [];
+    const steps = easierSteps(
+      loading.map(o => o.exerciseId),
+      all
+    );
+    const others = loading.map(o => {
+      const step = steps.get(o.exerciseId);
+      const stepName = step && guardrails.data?.names.get(step);
+      return {
+        weId: o.weId,
+        exerciseId: o.exerciseId,
+        name: o.name,
+        sets: o.setsLeft,
+        easier: step && stepName ? { id: step, name: stepName } : null,
+      };
+    });
     setEaseOff(
-      easeOffFor(worst, items, {
-        open: openRows(sore, ghostsByExercise.get(sore.id) ?? []),
-        lastReps,
-        targetMin: sore.targetMin,
-        targetMax: sore.targetMax,
-        loadStepKg: sore.exercise.loadStepKg ?? libraryLoadStep(sore.exerciseId),
-      })
+      easeOffFor(
+        worst,
+        items,
+        {
+          open: openRows(sore, ghostsByExercise.get(sore.id) ?? []),
+          lastReps,
+          targetMin: sore.targetMin,
+          targetMax: sore.targetMax,
+          loadStepKg: sore.exercise.loadStepKg ?? libraryLoadStep(sore.exerciseId),
+        },
+        others
+      )
     );
     // todayByWe follows the detail and the ghosts
   }, [todayByWe, isActive]);
-  /** "Ease off": the ticked rows, under one Undo */
-  const easeOffNow = (ease: EaseOff, choice: EaseChoice) => {
-    setEaseOff(null);
-    menuSnapshot.current = snapshotSession(workout.id);
-    const holder = ease.rest && detail.exercises.find(e => e.id === ease.rest!.holderId);
-    if (choice.rest && ease.rest && holder) setSessionExerciseRest(holder, ease.rest.restSec, null);
-    if (choice.lighter && ease.lighter?.rows.length)
-      setSessionPlannedRows(ease.weId, ease.lighter.rows);
-    if (choice.move && ease.move) saveSessionLayout(ease.move.changes);
-    reload();
-    offerUndo(`Eased off · ${ease.name}`, ease.name);
-  };
+  /**
+   * "Ease off": the ticked rows, under one Undo. The others go easier as an ease back in of the
+   * spot and are skipped with the spot kept, as a start card's pain fixes do.
+   */
+  const easeOffNow = (ease: EaseOff, choice: EaseChoice) =>
+    guard(() => {
+      setEaseOff(null);
+      menuSnapshot.current = snapshotSession(workout.id);
+      const picked = (v: string) =>
+        ease.others.filter(o => choice.others[o.weId] === v).map(o => o.exerciseId);
+      const skipped = new Set(
+        ease.others.filter(o => choice.others[o.weId] === "skip").map(o => o.weId)
+      );
+      if (choice.rest && ease.rest)
+        for (const h of ease.rest.holders) {
+          const holder = !skipped.has(h.forWeId) && detail.exercises.find(e => e.id === h.holderId);
+          if (holder) setSessionExerciseRest(holder, h.restSec, null);
+        }
+      if (choice.lighter && ease.lighter?.rows.length)
+        setSessionPlannedRows(ease.weId, ease.lighter.rows);
+      if (choice.move && ease.move) saveSessionLayout(ease.move.changes);
+      const spot = fixSpotOf(ease.entry);
+      const region = regionOf(spot);
+      const label = spotLabel(ease.entry);
+      const warning = (fix: Fix, key = `pain:${region}`): Warning => ({
+        rule: "pain",
+        key,
+        severity: "amber",
+        subject: label[0].toUpperCase() + label.slice(1),
+        title: `${label[0].toUpperCase() + label.slice(1)} hurt just now`,
+        reason: `Scored ${ease.entry.score} on ${ease.name}`,
+        level: ease.entry.score,
+        fix,
+        spot,
+        painFix: fix.kind === "skip" ? "skip" : "easeSpot",
+      });
+      const skipIds = picked("skip");
+      const easyIds = picked("easier");
+      // A skip is done once written, so the ease back in after it can take the spot's key. One
+      // already running for the spot (an ease back in from the start card) keeps it: this one
+      // takes a key of its own
+      const apply = (fix: Fix) =>
+        applyFixNow(workout.id, warning(fix)) ??
+        applyFixNow(workout.id, warning(fix, `pain:${region}:${workout.id}:${fix.kind}`));
+      const actionIds = [
+        skipIds.length && apply({ kind: "skip", exerciseIds: skipIds, spot }),
+        easyIds.length && apply({ kind: "easeSpot", exerciseIds: easyIds, spot, step: 1 }),
+      ].filter((id): id is string => !!id);
+      reloadGuardrails();
+      offerUndo(`Eased off · ${ease.name}`, ease.name, undefined, () => {
+        for (const id of actionIds) undoAction(id);
+        guardrails.reload();
+      });
+    });
 
   // The full progress page is a route of its own: it reads today's sets from here, per exercise
   // (one done twice in a workout counts as one session), while the workout runs
@@ -1437,8 +1539,6 @@ const Loaded = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [versionParam, isActive, historyReady]);
 
-  // Only an active workout shows start cards and fix lines: a finished one loads no history
-  const guardrails = useGuardrails({ enabled: isActive });
   // One tap per guardrail button: a second tap before the reload would apply or record twice
   const guardrailBusy = useRef(false);
   useEffect(() => {
@@ -1709,7 +1809,8 @@ const Loaded = ({
             plan: planIds.has(we.exerciseId),
             setNo: work.setNo,
             setCount: work.setCount,
-            last: null,
+            // Last time's set tells an eased row's aim from the goal's (the line shows no history)
+            last: (lastToCompare.get(we.id) ?? [])[work.setNo - 1] ?? null,
             prevToday: null,
           })
         : null;

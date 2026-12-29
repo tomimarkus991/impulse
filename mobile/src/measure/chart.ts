@@ -1,4 +1,5 @@
 import { addDays, differenceInCalendarDays, format, startOfDay, subMonths } from "date-fns";
+import { fromYmd, ymd } from "../workout/guardrails/history";
 import type { IllnessRun } from "../workout/progress/chart";
 import { isAfternoon, round1, TREND_DAYS, weightTrend } from "./rules";
 
@@ -113,18 +114,59 @@ export type TimeOffBand = {
   to: Date;
   injured: boolean;
   sick: boolean;
+  /** Short pain or a feels-off spot, from the body log: its own band, never joined with time off */
+  pain: boolean;
   /** How many runs of time off it joins */
   runs: number;
   /** Days off in all, gaps between joined runs left out */
   days: number;
 };
 
+/** A run of days for a band: a sick or injured workout run, or a body log as one */
+export type TimeOffRun = Pick<IllnessRun, "at" | "days" | "until"> & {
+  status: IllnessRun["status"] | "pain";
+};
+
+/** Pain or a feels-off spot that lasts this many days or more counts as an injury */
+export const INJURY_DAYS = 7;
+
+export type TimeOffLog = {
+  date: string;
+  kind: string;
+  status: string;
+  lasted: string | null;
+  goneOn: string | null;
+};
+
 /**
- * The weight chart's sick and injured marks: each run covers its days (start of the first to the
- * end of the last, `until` for a long injury), and runs less than a week apart join into one band,
- * injured if any part was. Many short runs read as a few soft bands instead of a wall of lines.
+ * Body logs as runs for the weight chart: Unwell is sick from its first day to its last (its
+ * goneOn; today while still there). Pain and feels off keep the day they went, so they run to the
+ * day before it when they lasted days (two days when it is unknown), one day when shorter, or to
+ * today while still there; a week or more is an injury, anything shorter "pain". Massages have no
+ * run.
  */
-export const timeOffBands = (runs: IllnessRun[]): TimeOffBand[] => {
+export const bodyLogRuns = (logs: TimeOffLog[], today: Date): TimeOffRun[] =>
+  logs.flatMap(l => {
+    const unwell = l.kind === "unwell";
+    if (!unwell && l.kind !== "pain" && l.kind !== "off") return [];
+    const first = fromYmd(l.date);
+    const end =
+      l.status === "ongoing"
+        ? ymd(today)
+        : unwell
+          ? (l.goneOn ?? l.date)
+          : l.lasted === "days"
+            ? ymd(addDays(l.goneOn ? fromYmd(l.goneOn) : addDays(first, 2), -1))
+            : l.date;
+    // Gone the day it started: that day only
+    const last = end < l.date ? l.date : end;
+    const days = differenceInCalendarDays(fromYmd(last), first) + 1;
+    const status = unwell ? "sick" : days >= INJURY_DAYS ? "injured" : "pain";
+    return [{ at: first.toISOString(), until: fromYmd(last).toISOString(), days, status }];
+  });
+
+/** Runs of the same kind (time off, or pain) joined into bands */
+const joinRuns = (runs: TimeOffRun[]): TimeOffBand[] => {
   const sorted = [...runs].sort((a, b) => a.at.localeCompare(b.at));
   const bands: TimeOffBand[] = [];
   for (const r of sorted) {
@@ -132,6 +174,7 @@ export const timeOffBands = (runs: IllnessRun[]): TimeOffBand[] => {
     const last = r.until ? startOfDay(new Date(r.until)) : addDays(from, r.days - 1);
     const to = addDays(last, 1);
     const injured = r.status === "injured";
+    const pain = r.status === "pain";
     const prev = bands.at(-1);
     const days = differenceInCalendarDays(to, from);
     if (prev && differenceInCalendarDays(from, prev.to) < BAND_GAP_DAYS) {
@@ -139,12 +182,24 @@ export const timeOffBands = (runs: IllnessRun[]): TimeOffBand[] => {
       prev.days += Math.max(0, differenceInCalendarDays(to, from < prev.to ? prev.to : from));
       if (to > prev.to) prev.to = to;
       prev.injured ||= injured;
-      prev.sick ||= !injured;
+      prev.sick ||= !injured && !pain;
       prev.runs += 1;
-    } else bands.push({ from, to, injured, sick: !injured, runs: 1, days });
+    } else bands.push({ from, to, injured, sick: !injured && !pain, pain, runs: 1, days });
   }
   return bands;
 };
+
+/**
+ * The weight chart's sick, injured and pain marks: each run covers its days (start of the first to
+ * the end of the last, `until` when known), and runs less than a week apart join into one band,
+ * injured if any part was. Many short runs read as a few soft bands instead of a wall of lines.
+ * Short pain joins only other short pain, so it never hides in a sick or injured band.
+ */
+export const timeOffBands = (runs: TimeOffRun[]): TimeOffBand[] =>
+  [
+    ...joinRuns(runs.filter(r => r.status !== "pain")),
+    ...joinRuns(runs.filter(r => r.status === "pain")),
+  ].sort((a, b) => a.from.getTime() - b.from.getTime());
 
 /** A first-to-last day range, as short as reads clearly: 3–21 Dec 2024, 28 Nov–3 Dec 2024 */
 export const dayRange = (from: Date, last: Date) => {
@@ -160,7 +215,13 @@ export const dayRange = (from: Date, last: Date) => {
 
 /** A held band read out: "Sick · 3–21 Dec 2024 · 17 days", a joined one with its stretches */
 export const bandLabel = (b: TimeOffBand) => {
-  const what = b.sick && b.injured ? "Sick & injured" : b.injured ? "Injured" : "Sick";
+  const what = b.pain
+    ? "Pain or off"
+    : b.sick && b.injured
+      ? "Sick & injured"
+      : b.injured
+        ? "Injured"
+        : "Sick";
   const parts = [what, dayRange(b.from, addDays(b.to, -1))];
   if (b.runs > 1) parts.push(`${b.runs} stretches`);
   parts.push(`${b.days} day${b.days === 1 ? "" : "s"}`);

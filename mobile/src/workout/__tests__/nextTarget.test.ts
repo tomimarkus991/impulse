@@ -31,13 +31,27 @@ const base = {
 describe("nextSetTarget", () => {
   it("aims a plan at the goal's bottom to two above, stopping short", () => {
     expect(
-      nextSetTarget({ ...base, plan: true, ghost: set(9, 10), last: set(9), prevToday: set(10) })
+      nextSetTarget({ ...base, plan: true, ghost: set(10, 10), last: set(9), prevToday: set(10) })
     ).toEqual({
       head: "Next · Set 2 of 3 · +10 kg",
       aim: "8–10 reps",
       rule: PLAN_RULE,
       history: "Last time set 2: 9 · Set 1 today: 10",
     });
+  });
+
+  it("aims at an eased row as it is, with last time under it", () => {
+    expect(nextSetTarget({ ...base, ghost: set(5), last: set(9) })).toMatchObject({
+      aim: "5 reps",
+      history: "Last time set 2: 9",
+    });
+  });
+
+  it("leaves out last time when the row is already prefilled with it", () => {
+    expect(nextSetTarget({ ...base, ghost: set(9), last: set(9) })?.history).toBeNull();
+    expect(
+      nextSetTarget({ ...base, ghost: set(9), last: set(9), prevToday: set(10) })?.history
+    ).toBe("Set 1 today: 10");
   });
 
   it("keeps a plan's aim under the goal's top", () => {
@@ -74,7 +88,7 @@ describe("warmupTarget", () => {
     expect(warmupTarget(2, 3, "3 reps · +5 kg")).toEqual({
       head: "Next · Warm-up 2 of 3",
       aim: "3 reps · +5 kg",
-      rule: "Easy: far from failure, just get the feel",
+      rule: "Easy, just get the feel",
       history: null,
     });
   });

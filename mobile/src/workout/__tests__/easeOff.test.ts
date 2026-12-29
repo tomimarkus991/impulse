@@ -11,7 +11,10 @@ import {
   lighterReps,
   mildSetPain,
   moveAfterOthers,
+  spotOthers,
+  easierText,
   type EaseItem,
+  type SpotRow,
 } from "../easeOff";
 import type { PainEntry } from "../pain";
 import type { SetDraft } from "../types";
@@ -162,7 +165,10 @@ describe("easeOffFor", () => {
   const items = [item("hspu", 0), item("dip", 1)];
   it("adds the score's rest to the exercise's own, and offers all three", () => {
     const e = easeOffFor({ weId: "hspu", entry: head(5) }, items, lighter)!;
-    expect(e.rest).toEqual({ holderId: "hspu", restSec: 210, extraSec: 120 });
+    expect(e.rest).toEqual({
+      holders: [{ holderId: "hspu", restSec: 210, forWeId: "hspu" }],
+      extraSec: 120,
+    });
     expect(e.move!.text).toBe("Move hspu after dip");
     expect(e.lighter!.text).toBe("Aim for 5 reps, not 8–12");
     expect(e.defaults).toEqual(easeDefaults(5));
@@ -176,10 +182,77 @@ describe("easeOffFor", () => {
       ],
       lighter
     )!;
-    expect(e.rest).toEqual({ holderId: "b", restSec: 240, extraSec: 60 });
+    expect(e.rest).toEqual({
+      holders: [{ holderId: "b", restSec: 240, forWeId: "a" }],
+      extraSec: 60,
+    });
     expect(e.move).toBeNull();
   });
-  it("no sheet once the exercise has no sets left", () => {
+  it("no sheet once the exercise has no sets left and nothing else loads the spot", () => {
     expect(easeOffFor({ weId: "dip", entry: wrist(3) }, [item("dip", 0, 0)], lighter)).toBeNull();
+  });
+  it("with no sets left, offers the others and resting longer between theirs", () => {
+    const other = { weId: "curl", exerciseId: "x-curl", name: "Curl", sets: 3, easier: null };
+    const e = easeOffFor(
+      { weId: "dip", entry: wrist(5) },
+      [item("dip", 0, 0), item("curl", 1)],
+      lighter,
+      [other]
+    )!;
+    expect(e.others).toEqual([other]);
+    expect(e.rest).toEqual({
+      holders: [{ holderId: "curl", restSec: 210, forWeId: "curl" }],
+      extraSec: 120,
+    });
+    expect(e.move).toBeNull();
+    expect(e.lighter).toBeNull();
+  });
+});
+
+describe("spotOthers", () => {
+  const r = (weId: string, extra: Partial<SpotRow> = {}): SpotRow => ({
+    weId,
+    exerciseId: `x-${weId}`,
+    name: weId,
+    section: "main",
+    status: "planned",
+    regions: ["lower_back"],
+    started: false,
+    setsLeft: 3,
+    ...extra,
+  });
+  const spot = { kind: "muscle", part: "lower_back" };
+  it("lists the exercises still to do that load the spot, each once", () => {
+    const rows = [
+      r("pistol", { started: true, setsLeft: 0 }),
+      r("hyper"),
+      r("jeff", { section: "accessory" }),
+      r("jeff2", { exerciseId: "x-jeff" }),
+      r("curl", { regions: ["biceps"] }),
+      r("cat", { section: "warmup" }),
+      r("skipped", { status: "skipped" }),
+      r("done", { setsLeft: 0 }),
+    ];
+    expect(spotOthers(spot, "pistol", rows).map(x => x.weId)).toEqual(["hyper", "jeff"]);
+  });
+  it("leaves out one started elsewhere and the sore exercise's other cards", () => {
+    const rows = [
+      r("pistol"),
+      r("pistol2", { exerciseId: "x-pistol" }),
+      r("hyper", { started: true }),
+      r("hyper2", { exerciseId: "x-hyper" }),
+    ];
+    expect(spotOthers(spot, "pistol", rows)).toEqual([]);
+  });
+});
+
+describe("easierText", () => {
+  it("names the easier step, else 60% of the sets", () => {
+    const o = { weId: "a", exerciseId: "x", name: "Pistol squat", sets: 3, easier: null };
+    expect(easierText(o)).toBe("3 sets at 60%");
+    expect(easierText({ ...o, sets: 1 })).toBe("1 set at 60%");
+    expect(easierText({ ...o, easier: { id: "n", name: "Pistol negative" } })).toBe(
+      "Pistol negative instead"
+    );
   });
 });

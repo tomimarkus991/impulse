@@ -272,3 +272,16 @@ export const loadBodyRows = async (from: string): Promise<BodyRow[]> => {
   // kind and side are stored as text; the pain writers only store these values
   return rows as BodyRow[];
 };
+
+/** Every Unwell, pain and feels-off log, for the weight chart's bands */
+export const loadTimeOffLogs = () =>
+  db
+    .select({
+      date: bodyLogTable.date,
+      kind: bodyLogTable.kind,
+      status: bodyLogTable.status,
+      lasted: bodyLogTable.lasted,
+      goneOn: bodyLogTable.goneOn,
+    })
+    .from(bodyLogTable)
+    .where(inArray(bodyLogTable.kind, ["unwell", "pain", "off"]));

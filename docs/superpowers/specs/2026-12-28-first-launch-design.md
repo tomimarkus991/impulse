@@ -37,7 +37,7 @@ The screens:
    - The choices are the Progress tab goal sheet's (`GOALS` in `src/workout/progress/patternModes.ts`), without Custom: Balanced, Pull-up strength, Handstand push-up, Front lever, Legs / running.
    - Multi-select. Picking Balanced clears the others, and picking another goal clears Balanced.
    - **Next** saves through `setTrainingGoal({ goals })`. Balanced saves `{ goals: [] }`.
-5. **Notifications.** "Want a nudge?", followed by the four things the app sends: the daily summary, a reminder when a planned workout hasn't started, the next workout on a free day, and a morning weigh-in reminder (on by default, `notificationSettings.ts:27`).
+5. **Notifications.** "Want a nudge?", followed by the four things the app sends: the daily summary, a reminder when a planned workout hasn't started, the next workout on a free day, and a weigh-in reminder (on by default, Mondays only unless changed in Settings; see the weigh-in days fix on branch `fix/persona-bugs`).
    - **Allow notifications** calls `askNotifications()`. Android shows its prompt only at this point. Then it calls `rescheduleReminders()`.
    - **Not now** moves on without asking.
 6. The flow closes onto the Calendar with `router.replace("/")`.

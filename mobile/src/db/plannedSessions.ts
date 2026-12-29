@@ -2,6 +2,7 @@ import { format, startOfWeek, subDays } from "date-fns";
 import { and, eq, gte, inArray, isNotNull, ne } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import type { PlannedSession } from "../workout/progress/plannedVolume";
+import { setWeight } from "../workout/progress/weeklyVolume";
 import {
   eventsTable,
   templateItemsTable,
@@ -19,7 +20,8 @@ const SKIPPED = new Set(["cancelled", "sick", "injured"]);
  * back as `skipped`, for the advice (skippedByPattern). A day made up later the same week (the
  * routine trained on another day, which "Start now" puts on a new event) is left out. Warm-up section rows are left out, as the
  * progress history leaves them out of the done sets (loadProgressSets). The window is wide so a
- * cached result stays right when the day changes without a data change.
+ * cached result stays right when the day changes without a data change. An accessory row's sets
+ * count half, as in the done sets (setWeight).
  */
 export const loadPlannedSessions = async (): Promise<PlannedSession[]> => {
   const since = subDays(new Date(), 8).toISOString();
@@ -55,6 +57,7 @@ export const loadPlannedSessions = async (): Promise<PlannedSession[]> => {
           presetId: templateItemsTable.presetId,
           exerciseId: templateItemsTable.exerciseId,
           sets: templateItemsTable.sets,
+          section: templateItemsTable.section,
         })
         .from(templateItemsTable)
         .where(
@@ -73,7 +76,7 @@ export const loadPlannedSessions = async (): Promise<PlannedSession[]> => {
     ...(off.has(e.id) ? { skipped: true } : {}),
     rows: items
       .filter(i => i.presetId === e.presetId)
-      .map(i => ({ exerciseId: i.exerciseId, sets: i.sets })),
+      .map(i => ({ exerciseId: i.exerciseId, sets: i.sets * setWeight(i.section) })),
   }));
 
   const active = db
@@ -89,6 +92,7 @@ export const loadPlannedSessions = async (): Promise<PlannedSession[]> => {
       exerciseId: workoutExercisesTable.exerciseId,
       plannedSets: workoutExercisesTable.plannedSets,
       status: workoutExercisesTable.status,
+      section: workoutExercisesTable.section,
     })
     .from(workoutExercisesTable)
     .where(
@@ -132,7 +136,7 @@ export const loadPlannedSessions = async (): Promise<PlannedSession[]> => {
           // Its done sets aren't in the history until the workout is finished, so they count here;
           // a set skipped this once is neither done nor planned
           const count = x.status === "skipped" ? done : Math.max(x.plannedSets - skipped, done);
-          return { exerciseId: x.exerciseId, sets: count };
+          return { exerciseId: x.exerciseId, sets: count * setWeight(x.section) };
         }),
     });
   }

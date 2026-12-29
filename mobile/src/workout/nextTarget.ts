@@ -18,12 +18,12 @@ export type NextTarget = {
   aim: string;
   /** "Stop with 2–3 reps left in the tank" on a plan; null when nothing more to say */
   rule: string | null;
-  /** "Last time set 2: 9 · Set 1 today: 10"; null without either */
+  /** "Last time set 2: 9 · Set 1 today: 10"; last time only when the row holds another number */
   history: string | null;
 };
 
 export const PLAN_RULE = "Stop with 2–3 reps left in the tank";
-export const WARMUP_RULE = "Easy: far from failure, just get the feel";
+export const WARMUP_RULE = "Easy, just get the feel";
 /** A plan's aim runs from the goal's bottom this many reps up */
 const PLAN_SPAN = 2;
 
@@ -100,9 +100,13 @@ export const nextSetTarget = ({
   const planned = valueOf(ghost, kind);
   const min = targetMin != null && targetMin > 0 ? targetMin : null;
   const range = plan && kind === "reps" ? planRange(targetMin, targetMax) : null;
+  const lastValue = valueOf(last, kind);
   let aim: string | null;
   if (range) {
     aim = `${range.text} reps`;
+  } else if (planned > 0 && lastValue > planned) {
+    // Below last time, the set was eased today (a pain ease off, an ease back in): that's the aim
+    aim = `${fmt(planned)}${unit}`;
   } else if (planned > 0) {
     // Below the goal, last time's number isn't the aim: the goal's bottom is
     aim =
@@ -115,10 +119,10 @@ export const nextSetTarget = ({
   if (!aim) return null;
   const kg = ghost?.segments[0]?.loadKg ?? 0;
   const kgPart = kg > 0 ? ` · ${addedKg ? "+" : ""}${kg} kg` : "";
-  const lastValue = valueOf(last, kind);
   const prevValue = valueOf(prevToday, kind);
   const history = [
-    lastValue > 0 ? `Last time set ${setNo}: ${fmt(lastValue)}` : null,
+    // The row already shows last time's number when it's prefilled with it
+    lastValue > 0 && lastValue !== planned ? `Last time set ${setNo}: ${fmt(lastValue)}` : null,
     prevValue > 0 && setNo > 1 ? `Set ${setNo - 1} today: ${fmt(prevValue)}` : null,
   ].filter(Boolean);
   return {

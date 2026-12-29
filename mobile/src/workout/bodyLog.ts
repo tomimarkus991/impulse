@@ -89,7 +89,10 @@ export type BodyLogDraft = {
   lasted: Lasted | null;
   /** A massage's; dropped for pain and feels off */
   massageType?: MassageType | null;
-  /** The day a gone Unwell log went (yyyy-MM-dd), when it was picked; dropped for other kinds */
+  /**
+   * The day a gone log went (yyyy-MM-dd), when it was picked: Unwell's Ended, or pain and feels
+   * off that lasted days. Dropped for a massage and for pain that lasted less than days.
+   */
   goneOn?: string | null;
   /** A massage's 1–5; dropped for pain and feels off */
   intensity?: number | null;
@@ -119,7 +122,10 @@ export const bodyLogRows = (
       note: d.note.trim() || null,
       status,
       lasted: status === "gone" && !massage ? d.lasted : null,
-      goneOn: unwell && status === "gone" ? (d.goneOn ?? null) : null,
+      goneOn:
+        status === "gone" && (unwell || (!massage && d.lasted === "days"))
+          ? (d.goneOn ?? null)
+          : null,
       massageType: massage ? (d.massageType ?? null) : null,
       intensity: massage ? (d.intensity ?? null) : null,
       severity: unwell ? (d.severity ?? null) : null,
@@ -171,11 +177,18 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 type LogLines = { icon: IconName; title: string; sub: string };
 
-/** "Massage · Traps, Lower back" over "Deep tissue · intensity 4" */
+/** A massage names up to this many areas; more read as a count beside the figure that shows them */
+const MASSAGE_NAMED_AREAS = 2;
+
+/** "Massage · Traps, Lower back" (or "Massage · 7 areas") over "Deep tissue · intensity 4" */
 const massageLines = (log: SelectBodyLog, spots: PainEntry[]): LogLines => {
+  // Both sides of a muscle are one area
+  const parts = [...new Map(spots.map(s => [s.part, { ...s, side: null }])).values()];
   const areas = isGroupOn(spots, "full_body")
     ? "Full body"
-    : spots.map(s => cap(painSpotLabel(s))).join(", ");
+    : parts.length > MASSAGE_NAMED_AREAS
+      ? `${parts.length} areas`
+      : parts.map(s => cap(painSpotLabel(s))).join(", ");
   const type = MASSAGE_TYPE_LABEL[log.massageType as MassageType];
   const sub = [type ?? "Massage", log.intensity != null ? `intensity ${log.intensity}` : null]
     .filter(Boolean)

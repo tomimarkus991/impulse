@@ -1,13 +1,16 @@
 import { replaceLoad } from "./ghostValues";
+import { regionOf } from "./guardrails/regions";
+import type { FixSpot } from "./guardrails/types";
 import { STOP_PAIN, type PainEntry } from "./pain";
 import { DEFAULT_REST_SEC } from "./restInput";
 import { sortLayout, type LayoutChange } from "./templateLayout";
 import type { SetDraft } from "./types";
 
 /**
- * Milder pain (1–6) logged on a set opens "Ease off for today?": rest longer, do the other
- * exercises first, and go lighter on the sets left. The score picks what is ticked and how much.
- * Pain of STOP_PAIN or more opens the stop sheet instead.
+ * Milder pain (1–6) logged on a set opens "<Spot> hurt just now": rest longer, do the other
+ * exercises first, and go lighter on the sets left, and the exercises still to do that load the
+ * same spot go easier, are skipped or stay as they are. The score picks what is ticked and how
+ * much. Pain of STOP_PAIN or more opens the stop sheet instead.
  */
 
 type Holder = {
@@ -206,51 +209,130 @@ export const easeCopy = (entry: PainEntry) => {
     : "Mild pain. More rest between sets usually settles it.";
 };
 
+/** An exercise of the workout, as spotOthers needs it; `regions` from exerciseRegions */
+export type SpotRow = {
+  weId: string;
+  exerciseId: string;
+  name: string;
+  section: string;
+  status: string;
+  regions: string[];
+  /** A work set is logged on it */
+  started: boolean;
+  /** Sets not logged yet */
+  setsLeft: number;
+};
+
+/** One exercise still to do that loads the sore spot */
+export type SpotOther = {
+  weId: string;
+  exerciseId: string;
+  name: string;
+  sets: number;
+  /** The easier step "Easier" swaps in; null goes to 60% instead */
+  easier: { id: string; name: string } | null;
+};
+
+export type OtherChoice = "easier" | "skip" | "asis";
+
+/**
+ * The exercises still to do, outside Warm-up, that load the pain spot's region, each once. One
+ * started anywhere in the workout stays out: a skip or an easier step would change its done sets.
+ * The sore exercise has its own rows.
+ */
+export const spotOthers = (
+  spot: { kind: string; part: string },
+  soreWeId: string,
+  rows: SpotRow[]
+): SpotRow[] => {
+  const region = regionOf(spot);
+  const sore = rows.find(r => r.weId === soreWeId);
+  const started = new Set(rows.filter(r => r.started).map(r => r.exerciseId));
+  const seen = new Set<string>();
+  return rows.filter(r => {
+    if (r.weId === soreWeId || r.exerciseId === sore?.exerciseId) return false;
+    if (r.section === "warmup" || r.status === "skipped" || r.setsLeft === 0) return false;
+    if (started.has(r.exerciseId) || seen.has(r.exerciseId)) return false;
+    if (!r.regions.includes(region)) return false;
+    seen.add(r.exerciseId);
+    return true;
+  });
+};
+
+/** "3 sets at 60%", "Pistol squat negative instead" */
+export const easierText = (o: SpotOther) =>
+  o.easier ? `${o.easier.name} instead` : `${o.sets} ${o.sets === 1 ? "set" : "sets"} at 60%`;
+
 export type EaseOff = {
   weId: string;
   name: string;
   entry: PainEntry;
-  /** Rest longer: the exercise that keeps the rest and its new rest; null in Warm-up */
-  rest: { holderId: string; restSec: number; extraSec: number } | null;
+  /** The sore exercise's sets not logged yet */
+  setsLeft: number;
+  /**
+   * Rest longer: each exercise that keeps a rest, its new rest and the exercise it is for (the
+   * sore one while it has sets left, else the others); null in Warm-up or with none
+   */
+  rest: {
+    holders: { holderId: string; restSec: number; forWeId: string }[];
+    extraSec: number;
+  } | null;
   /** Do accessories first; null when nothing is left after it */
   move: { text: string; changes: LayoutChange[] } | null;
   /** Lighter sets; null when there is nothing to lighten */
   lighter: LighterPlan | null;
   defaults: { rest: boolean; move: boolean; lighter: boolean };
+  /** The exercises still to do that load the same spot (spotOthers) */
+  others: SpotOther[];
 };
 
+/** The pain entry's spot, as a skip or an ease back in keeps it */
+export const fixSpotOf = (entry: PainEntry): FixSpot => ({
+  kind: entry.kind,
+  part: entry.part,
+  side: entry.side ?? null,
+});
+
 /**
- * What the sheet offers for one pain; null when the exercise has no sets left (each row works on
- * those) or no row applies
+ * What the sheet offers for one pain; null when no row applies. With no sets left on the sore
+ * exercise, only the others (and resting longer between theirs) are offered.
  */
 export const easeOffFor = (
   pain: { weId: string; entry: PainEntry },
   items: EaseItem[],
-  lighter: Omit<Parameters<typeof lighterPlan>[0], "score">
+  lighter: Omit<Parameters<typeof lighterPlan>[0], "score">,
+  others: SpotOther[] = []
 ): EaseOff | null => {
   const own = items.find(i => i.id === pain.weId);
-  if (!own || own.setsLeft === 0) return null;
+  if (!own) return null;
+  const left = own.setsLeft > 0;
+  if (!left && !others.length) return null;
   const score = pain.entry.score;
-  const holder = restHolder(items, own.id)!;
   const extraSec = extraRestSec(score);
-  const moved = moveAfterOthers(items, own.id);
-  const rest =
-    own.section === "warmup"
-      ? null
-      : { holderId: holder.id, restSec: (holder.restSec ?? DEFAULT_REST_SEC) + extraSec, extraSec };
+  const holderFor = (weId: string) => {
+    const h = restHolder(items, weId);
+    return h && h.section !== "warmup"
+      ? [{ holderId: h.id, restSec: (h.restSec ?? DEFAULT_REST_SEC) + extraSec, forWeId: weId }]
+      : [];
+  };
+  const holders = left ? holderFor(own.id) : others.flatMap(o => holderFor(o.weId));
+  const rest = holders.length ? { holders, extraSec } : null;
+  const moved = left ? moveAfterOthers(items, own.id) : null;
   const move = moved && {
     text: `Move ${own.name} after ${joinNames(moved.names)}`,
     changes: moved.changes,
   };
-  const lighterSets = lighterPlan({ score, ...lighter });
-  if (!rest && !move && !lighterSets) return null;
+  const lighterSets = left ? lighterPlan({ score, ...lighter }) : null;
+  if (!rest && !move && !lighterSets && !others.length) return null;
   return {
     weId: own.id,
     name: own.name,
     entry: pain.entry,
+    setsLeft: own.setsLeft,
     rest,
     move,
     lighter: lighterSets,
     defaults: easeDefaults(score),
+    others,
   };
 };

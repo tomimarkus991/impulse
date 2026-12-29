@@ -7,13 +7,22 @@ const PUSH = ["vertical_push", "horizontal_push"];
 const PULL = ["vertical_pull", "horizontal_pull"];
 const monday = (d: Date) => startOfWeek(d, { weekStartsOn: 1 });
 
+/**
+ * How much one set counts toward a pattern's weekly sets: an accessory set (a shin raise after the
+ * pistols) half, so lighter extras don't fill a pattern like the main work does
+ */
+export const ACCESSORY_WEIGHT = 0.5;
+export const setWeight = (section: string | null | undefined) =>
+  section === "accessory" ? ACCESSORY_WEIGHT : 1;
+
 /** `weeks`: the 4 full weeks before, oldest first, whose mean is `avg` */
 export type PatternRow = { pattern: string; thisWeek: number; avg: number; weeks: number[] };
 
 /**
  * The working sets per pattern in the week holding `now` (this week, or an earlier one paged back
  * to), the mean of the 4 full weeks before it (zero weeks count), and push / pull that week
- * (spec 2.4). Log results don't count. Weeks run Monday to Sunday, local.
+ * (spec 2.4). Log results don't count; an accessory set counts half (setWeight). Weeks run Monday
+ * to Sunday, local.
  */
 export const weeklyVolume = (
   sets: ProgressSet[],
@@ -41,7 +50,7 @@ export const weeklyVolume = (
     if (!pattern) continue;
     const t = Date.parse(s.startedAt);
     if (t < fourBack || t >= nextStart) continue;
-    add(pattern, t, 1);
+    add(pattern, t, setWeight(s.section));
   }
   // Timer runs with no sets, counted by their routine's credit (workout/progress/timerCredits)
   for (const c of credits) {

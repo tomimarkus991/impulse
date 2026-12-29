@@ -10,6 +10,7 @@ import {
   type BodyLogDraft,
 } from "../bodyLog";
 import { groupSpots } from "../massage";
+import type { PainEntry } from "../pain";
 
 const ids = () => {
   let n = 0;
@@ -52,6 +53,20 @@ describe("bodyLogRows", () => {
   it("stores a feels-off log's spots with reason off and score 0", () => {
     const { pain } = bodyLogRows(draft({ kind: "off" }), ids());
     expect(pain.map(p => [p.reason, p.score])).toEqual([["off", 0]]);
+  });
+  it("keeps a picked end day only for gone pain or feels off that lasted days", () => {
+    const gone = { status: "gone" as const, goneOn: "2026-09-08" };
+    expect(bodyLogRows(draft({ ...gone, lasted: "days" }), ids()).log.goneOn).toBe("2026-09-08");
+    expect(bodyLogRows(draft({ ...gone, kind: "off", lasted: "days" }), ids()).log.goneOn).toBe(
+      "2026-09-08"
+    );
+    expect(bodyLogRows(draft({ ...gone, lasted: "hours" }), ids()).log.goneOn).toBeNull();
+    expect(
+      bodyLogRows(draft({ goneOn: "2026-09-08", lasted: "days" }), ids()).log.goneOn
+    ).toBeNull();
+    expect(
+      bodyLogRows(draft({ ...gone, kind: "massage", lasted: "days" }), ids()).log.goneOn
+    ).toBeNull();
   });
   it("keeps the id of a log being edited", () => {
     expect(bodyLogRows(draft(), ids(), "old").log.id).toBe("old");
@@ -154,6 +169,16 @@ describe("logLines", () => {
     });
     expect(logLines({ ...m, massageType: null, intensity: null }, [traps], new Date()).sub).toBe(
       "Massage"
+    );
+  });
+  it("counts a massage's areas past two, both sides as one", () => {
+    const m = { ...log, kind: "massage", massageType: "deep_tissue", intensity: 4 };
+    const spot = (part: string, side: "left" | "right" | null = null) =>
+      ({ kind: "muscle", part, side, score: 0 }) as PainEntry;
+    const both = [spot("traps", "left"), spot("traps", "right")];
+    expect(logLines(m, both, new Date()).title).toBe("Massage · Traps");
+    expect(logLines(m, [...both, spot("lats"), spot("glutes")], new Date()).title).toBe(
+      "Massage · 3 areas"
     );
   });
   it("calls a massage of every muscle full body", () => {

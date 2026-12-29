@@ -66,4 +66,15 @@ describe("pickPreview", () => {
     expect(out.get("2026-09-02")).toEqual(mark({ unwell: true }));
     expect(out.get("2026-09-03")).toEqual(mark({ pain: true, unwell: true }));
   });
+
+  it("puts plasters on the picked days only, keeping other marks", () => {
+    const logDays = new Map([
+      ["2026-09-01", mark({ pain: true })],
+      ["2026-09-03", mark({ unwell: true })],
+    ]);
+    const out = pickPreview(pick("2026-09-03", { kind: "plaster" }), [], logDays).logDays;
+    expect(out.get("2026-09-01")).toEqual(mark({}));
+    expect(out.get("2026-09-02")).toEqual(mark({ pain: true }));
+    expect(out.get("2026-09-03")).toEqual(mark({ pain: true, unwell: true }));
+  });
 });

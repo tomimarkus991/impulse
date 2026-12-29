@@ -1,14 +1,14 @@
 # Impulse roadmap
 
-**Updated:** 2026-12-28
+**Updated:** 2026-12-29
 
-Impulse helps a calisthenics athlete avoid injury while keeping training volume and progress up, through workout
+Impulse helps calisthenics athletes and gym goers balance their plan and avoid injury while keeping training volume and progress up, through workout
 logging, check-ins, progress views, rule-based guardrails and later an AI coach. Personal first, usable by others later.
 
 ## How to use this file
 
 - Every item keeps its number forever (specs, plans and commits refer to it). The number says nothing about order.
-- A new item gets the next free number (**36**) and goes into **Ideas**, with its notes at the bottom.
+- A new item gets the next free number (**38**) and goes into **Ideas**, with its notes at the bottom.
 - Moving an item means moving its row: Ideas → Next → Now → Done. Done rows link to the spec.
 - Scope lives in the spec (`docs/superpowers/specs/`). An item without a spec keeps its notes in
   [Notes for items without a spec](#notes-for-items-without-a-spec).
@@ -17,19 +17,20 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 
 | # | Item | What | Status |
 |---|---|---|---|
-| 29 | Suggested next week and goal progress | The calendar drafts next week from last week and your goals; goal progress lines | Built: from Friday, next week shows last week's sessions as drafts (Accept, Accept all, Move, Swap to mobility, Drop, Dismiss), and goal progress lines (a Goals card on the Progress tab, goal pills on the calendar's week cards), a note under a missed session in the week view: leave it skipped, don't cram it into the rest of the week, and one extra draft for the training goal's furthest-behind focus pattern ("★ For your goal: vertical pull 6 of 9–15 sets") |
+| 9 | Onboarding and hints | First-launch tutorial, hints when a feature first matters, swipe-to-skip hint, a guide through building the first workout (warm-up, main and accessory sections). Also picks the goals that 29 needs | In progress, built in this order: ① first-launch steps [spec](docs/superpowers/specs/2026-12-28-first-launch-design.md), ② feature hints [spec](docs/superpowers/specs/2026-12-28-feature-hints-design.md), ④ first workout guide [spec](docs/superpowers/specs/2026-12-28-first-workout-guide-design.md), ③ swipe-to-skip hint [spec](docs/superpowers/specs/2026-12-28-skip-hint-design.md), ⑤ plain words and findable features [spec](docs/superpowers/specs/2026-12-29-plain-words-design.md) |
 
 ## Next
 
 | # | Item | What | Status |
 |---|---|---|---|
-| 9 | Onboarding and hints | First-launch tutorial, hints when a feature first matters, swipe-to-skip hint, a guide through building the first workout (warm-up, main and accessory sections). Also picks the goals that 29 needs | Specs done, build next in this order: ① first-launch steps [spec](docs/superpowers/specs/2026-12-28-first-launch-design.md), ② feature hints [spec](docs/superpowers/specs/2026-12-28-feature-hints-design.md), ④ first workout guide [spec](docs/superpowers/specs/2026-12-28-first-workout-guide-design.md), ③ swipe-to-skip hint [spec](docs/superpowers/specs/2026-12-28-skip-hint-design.md) |
 | 18 | Period tracking | Log the cycle and use the phase in readiness and guardrails. Onboarding gets a step for it once built | Needs a spec. After 9 |
 
 ## Ideas
 
 | # | Item | What | Depends on |
 |---|---|---|---|
+| 37 | Paid tier | Monetize the app: many features go behind a paywall | — |
+| 36 | Gym goers | Gym names and aliases in search, weighted lifts ranked first for gym training, ranges that fit a gym split, 2.5 kg barbell steps, bands only where they fit, lateral raises out of Pull, kg badges and gym goals, missing machines | ① (where you train) |
 | 35 | Next-time suggestions from reps in reserve | Progression (22) uses the per-set answers: 3+ on every work set suggests the next step now, any 0 holds the load | 33 |
 | 10 | Food and water | Calorie, protein and water logging with targets from the 7-day weight average | 8 |
 | 6 | AI coach | Questions over your data, plan changes, return-from-break plans, explaining guardrails. Server-side | 1–5 |
@@ -67,6 +68,7 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 | 28 | Week card and training suggestions: Last week suggestion cards, this week's planned sets, the Next workout card and its nudges | [spec](docs/superpowers/specs/2026-12-21-week-suggestions-design.md) |
 | 30 | Plan: slow load steps for an exercise, with a safety check before each step (was Tendon-paced load plan) | [spec](docs/superpowers/specs/2026-12-22-tendon-load-plan-design.md) |
 | 33 | Reps in reserve per set: after each work set, how many more reps (or seconds of hold) were left; prefills the finish page's effort; a done card stays open until another card's set is ticked | [spec](docs/superpowers/specs/2026-12-28-reps-in-reserve-design.md) |
+| 29 | Suggested next week and goal progress: next week drafted from last week, goal progress lines, the missed-session note, one extra draft for the goal | [goal progress](docs/superpowers/specs/2026-12-28-goal-progress-design.md), [missed day](docs/superpowers/specs/2026-12-28-missed-day-note-design.md), [goal draft](docs/superpowers/specs/2026-12-28-goal-draft-design.md) |
 
 ## Cross-cutting decisions
 
@@ -132,3 +134,40 @@ the next snapshot upload. Dev-build edits to library exercises would be overwrit
 
 **35 Next-time suggestions from reps in reserve.** Left out of spec 33 on 2026-12-28: progression (22) has many
 rules (ladders, bands, the goal's top), and a few weeks of per-set answers are needed before tuning it.
+
+**36 Gym goers.** From the persona review on 2026-12-29: the app is for regular gym goers too, but its library and
+balance logic are tuned for calisthenics. Search misses gym names ("ohp" finds nothing, "bench press" doesn't show the
+barbell lift in the top 4, "RDL" shows Hurdle Hops), so the library needs an `aliases` field and plain names for about 15
+staples. Suggestions put calisthenics first (bench is 14th for Push); with "Where you train" set to Gym, weighted
+exercises could rank first. The weekly ranges are labelled for a calisthenics routine (`patternModes.ts:7`): one leg day
+passes Legs 8–15, and Straight arm and wrist ranges keep saying "Pull is behind" to people who row. The kg step is 1 kg
+on barbells (`loadCard.ts`), so 100 kg becomes 101 kg; barbells want 2.5 kg and a 2.5 chip. Band chips show on bench
+and cable moves. Lateral raises are tagged `straight_arm`, so they count as Pull (32 weighted exercises carry that
+tag). No badge is about weighted lifts, and the goals have no "Strength" or "Build muscle". Pec deck, chest-supported
+row and assisted pull-up machines are missing, and the kg picker stops at 200 kg. Dumbbell and cable weights are drawn
+as plates, and an E-Z bar assumes 20 kg.
+
+**37 Paid tier.** Raised on 2026-12-29: monetize the app by putting many features behind a paywall. Open: which
+features are paid, price and model (subscription or one-time), and what happens to data from a paid feature when a
+subscription ends. Build it before the public launch; invite-only testing doesn't need it.
+
+*Piracy.* A check on the phone can be patched out of the APK, and the phone is the source of truth, so anything that
+runs locally (guardrails, progress, drafts) can be unlocked by a cracked copy. Only what the API answers is safe: the
+API checks the subscription before it answers, and trusts no "pro" flag sent by the phone. Today the API has sign-in,
+snapshot upload and download (`SnapshotController`) and share links (`ShareController`), so cloud backup and restore
+is the one paid candidate a cracked APK can't reach. Later the AI coach (6) and trainer view (12) are server-side too.
+Local features can still sit behind the paywall; a cracked copy of them mostly reaches people who wouldn't pay.
+Extra hurdles: the Play Integrity API (the API refuses modified or sideloaded APKs), Play Console's automatic
+protection, R8 shrinking.
+
+*Billing.* Two options, both on Google Play Billing:
+- RevenueCat (`react-native-purchases`): ready-made paywall and purchase flow, a webhook tells the API when a
+  subscription starts, renews or ends, and iOS works with the same code. Free up to a revenue limit, then a share of
+  revenue (check current pricing; from memory about 1% above $2.5k a month).
+- Play Billing directly (`react-native-iap`): no fee, but the API must check each purchase with the Google Play
+  Developer API and follow renewals and cancellations through real-time notifications (Pub/Sub). iOS is separate work.
+Leaning RevenueCat: less server code, and the API still decides from its own record of the subscription.
+
+Server-side split, sketched: a `subscription` table per user, kept current by the webhook; a check on the paid
+endpoints (snapshot download first) returns 402 without an active subscription; the app reads the user's plan from
+the API to show or hide paid features, and keeps the last answer for offline use.

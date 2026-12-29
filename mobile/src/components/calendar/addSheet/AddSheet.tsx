@@ -1,4 +1,5 @@
 import { addDays, format } from "date-fns";
+import type { LoggedBody } from "../../../db/bodyLog";
 import { router, useFocusEffect } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
@@ -63,6 +64,8 @@ export const AddSheet = () => {
   const [sorting, setSorting] = useState(false);
   // The body log tab to open on, or null while it is closed
   const [logging, setLogging] = useState<BodyLogKind | null>(null);
+  // A logged body log being edited; kept out here, as the sheet unmounts while an end is picked
+  const [editingLog, setEditingLog] = useState<LoggedBody | null>(null);
   // A routine picked on a day gone by: when it was done, to log it straight away
   // Tagged with the routine and day they were loaded for, so a stale pick never shows
   const [loggedTimes, setLoggedTimes] = useState<{ key: string; times: LogTimes } | null>(null);
@@ -349,6 +352,7 @@ export const AddSheet = () => {
             onOpenAll={() => openAll("add")}
             onOpenEdit={() => openAll("add")}
             onLogBody={setLogging}
+            onEditLog={setEditingLog}
           />
         )}
 
@@ -382,6 +386,13 @@ export const AddSheet = () => {
 
       {logging && (
         <BodyLogSheet date={ymd(date)} initialKind={logging} onClose={() => setLogging(null)} />
+      )}
+      {editingLog && (
+        <BodyLogSheet
+          date={editingLog.log.date}
+          editing={editingLog}
+          onClose={() => setEditingLog(null)}
+        />
       )}
 
       {addedEvent && (

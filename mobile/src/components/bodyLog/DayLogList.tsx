@@ -9,8 +9,8 @@ import { DayPainSheet } from "../calendar/DayPainSheet";
 import { P } from "../P";
 import { Icon, type IconName } from "../ui/Icon";
 import { RealButton } from "../ui/RealButton";
-import { BodyLogSheet } from "./BodyLogSheet";
 import { GoneSheet } from "./GoneSheet";
+import { LoggedFigure } from "./LoggedFigure";
 
 const Label = ({ children }: { children: string }) => (
   <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">{children}</P>
@@ -22,28 +22,34 @@ const Row = ({
   sub,
   onPress,
   onGone,
+  children,
 }: {
   icon: IconName;
   title: string;
   sub?: string;
   onPress: () => void;
   onGone?: () => void;
+  /** Shown under the lines, across the row */
+  children?: React.ReactNode;
 }) => (
   <Pressable
     accessibilityRole="button"
     onPress={onPress}
-    className="flex-row items-center gap-3 rounded-[14px] bg-[#2c2c2b] px-4 py-3"
+    className="gap-3 rounded-[14px] bg-[#2c2c2b] px-4 py-3"
   >
-    <View className="flex-1">
-      <View className="flex-row items-center gap-1.5">
-        <Icon name={icon} size={16} />
-        <P className="flex-shrink text-[15px]" fontFamily="Rubik-SemiBold">
-          {title}
-        </P>
+    <View className="flex-row items-center gap-3">
+      <View className="flex-1">
+        <View className="flex-row items-center gap-1.5">
+          <Icon name={icon} size={16} />
+          <P className="flex-shrink text-[15px]" fontFamily="Rubik-SemiBold">
+            {title}
+          </P>
+        </View>
+        {sub && <P className="text-[13px] text-[#8e8e93]">{sub}</P>}
       </View>
-      {sub && <P className="text-[13px] text-[#8e8e93]">{sub}</P>}
+      {onGone && <RealButton size="pill" variant="neutral" title="It's gone" onPress={onGone} />}
     </View>
-    {onGone && <RealButton size="pill" variant="neutral" title="It's gone" onPress={onGone} />}
+    {children}
   </Pressable>
 );
 
@@ -55,10 +61,17 @@ const EMPTY: Lists = { day: [], ongoing: [], old: [] };
 /**
  * A day's body logs: the ones that started on `date`, the ones still there from before, and pain
  * logged with the old Log pain (no log), which still opens the old sheet so it stays editable.
+ * Tapping a log hands it to `onEdit`: the list sits inside a day sheet that unmounts while an end
+ * is picked on the month, so the edit sheet must live outside it.
  */
-export const DayLogList = ({ date }: { date: string }) => {
+export const DayLogList = ({
+  date,
+  onEdit,
+}: {
+  date: string;
+  onEdit: (logged: LoggedBody) => void;
+}) => {
   const [lists, setLists] = useState<Lists>(EMPTY);
-  const [editing, setEditing] = useState<LoggedBody | null>(null);
   const [goneId, setGoneId] = useState<string | null>(null);
   const [editingOld, setEditingOld] = useState(false);
   const [version, setVersion] = useState(0);
@@ -90,9 +103,12 @@ export const DayLogList = ({ date }: { date: string }) => {
         icon={icon}
         title={title}
         sub={sub}
-        onPress={() => setEditing(l)}
+        onPress={() => onEdit(l)}
         onGone={l.log.status === "ongoing" ? () => setGoneId(l.log.id) : undefined}
-      />
+      >
+        {/* A massage often covers many areas: the figure shows where, in place of a long list */}
+        {l.log.kind === "massage" && l.spots.length > 0 && <LoggedFigure spots={l.spots} />}
+      </Row>
     );
   };
 
@@ -116,9 +132,6 @@ export const DayLogList = ({ date }: { date: string }) => {
           <Label>Still there</Label>
           {ongoing.map(row)}
         </View>
-      )}
-      {editing && (
-        <BodyLogSheet date={editing.log.date} editing={editing} onClose={() => setEditing(null)} />
       )}
       {goneId && <GoneSheet logId={goneId} onClose={() => setGoneId(null)} />}
       {editingOld && (
