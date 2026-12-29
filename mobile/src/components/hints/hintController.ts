@@ -118,6 +118,13 @@ export const createHint = (id: HintId) => {
       dismissed = false;
       measureNow();
     },
+    /**
+     * Measures again while it shows (content above the target changed size), so the mark follows
+     * its target; a hint hidden by a scroll stays hidden
+     */
+    relayout: () => {
+      if (view.show) measureNow();
+    },
     /** ✕, Got it, or the control itself tapped: seen for good */
     close: () => {
       markHintSeen(id);

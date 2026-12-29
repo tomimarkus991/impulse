@@ -75,6 +75,25 @@ describe("createHint", () => {
     expect(hint.view().show).toBe(false);
   });
 
+  it("follows its target when the content above it changes size", () => {
+    // The rest strip ends and the hero shrinks: the rows below move up
+    let y = 600;
+    const hint = mount("reserve", { measureInWindow: done => done(20, y, 80, 30) });
+    y = 400;
+    hint.relayout();
+    expect(hint.view().anchor).toEqual({ x: 20, y: 400, width: 80, height: 30 });
+  });
+
+  it("stays hidden on a relayout after a scroll, and when not showing", () => {
+    const hint = mount("reserve");
+    hint.dismiss();
+    hint.relayout();
+    expect(hint.view().show).toBe(false);
+    const later = mount("rest", node(20, 200), false);
+    later.relayout();
+    expect(later.view().show).toBe(false);
+  });
+
   it("makes a second hint wait, then shows it when the slot frees", () => {
     const first = mount("reserve");
     const second = mount("rest", node(20, 400));

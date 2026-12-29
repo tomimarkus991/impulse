@@ -2084,6 +2084,13 @@ const Loaded = ({
   // A scroll hides them (not seen); once it rests, any whose target is still on screen comes back
   const hintScroll = useHintScroll(reserveHint, restHint, readinessHint);
   const { moving: hintsMoving, endDrag: hintsEndDrag, settled: hintsSettled } = hintScroll;
+  // The hero sits in the list: when it changes size (the rest strip ends), the rows below move
+  const { relayout: relayoutReserve } = reserveHint;
+  const { relayout: relayoutReadiness } = readinessHint;
+  useEffect(() => {
+    relayoutReserve();
+    relayoutReadiness();
+  }, [heroHeight, relayoutReserve, relayoutReadiness]);
   const onScroll = useAnimatedScrollHandler({
     onScroll: e => {
       scrollY.value = e.contentOffset.y;

@@ -8,7 +8,7 @@ import { createHint } from "./hintController";
  * A coach mark for one control (roadmap 9 ②). Put `targetRef` on the control's View
  * (`collapsable={false}`) and render `<CoachMark>` with `anchor` while `show` is true. It measures
  * when it becomes ready and when its target appears; call `measure()` again after the target
- * moves (on layout, once a scroll settles). The control's own onPress calls `close()`; a scroll
+ * moves (once a scroll settles), or `relayout()` when content above it changes size. The control's own onPress calls `close()`; a scroll
  * calls `dismiss()`. `edges` are the distances from the window's top and bottom that something
  * covers (a slim bar, a tab bar); the safe area by default. Destructure `targetRef` before
  * passing it on (`const { targetRef } = hint; <View ref={targetRef} />`): the React Compiler's
@@ -30,6 +30,7 @@ export const useHint = (id: HintId, ready: boolean, edges?: { top?: number; bott
     anchor,
     targetRef: hint.setTarget,
     measure: hint.measure,
+    relayout: hint.relayout,
     close: hint.close,
     dismiss: hint.dismiss,
   };
