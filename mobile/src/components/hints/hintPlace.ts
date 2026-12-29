@@ -26,8 +26,8 @@ export const MARK_GAP = 4;
 /** The arrow's height, and how close its middle may come to the bubble's rounded corners */
 export const ARROW = 8;
 const ARROW_INSET = 18;
-/** A rough bubble height (title, two lines, Got it), to pick the side with room */
-export const MARK_HEIGHT = 120;
+/** A rough bubble height (icon row, two or three lines, the button and its lip), to pick the side with room */
+export const MARK_HEIGHT = 180;
 
 export type MarkPlace = {
   left: number;

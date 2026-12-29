@@ -83,6 +83,8 @@ export const createTour = (ids: readonly HintId[], deps: TourDeps) => {
       if (scrolled) return advance();
       // Its top a third of the way down the part of the list that shows
       screen.scrollBy(y - (b.top + (b.height - b.top - b.bottom) / 3));
+      // A measure left over from a stopped run could get here too: never keep two waits
+      cancelWait?.();
       cancelWait = deps.wait(TOUR_SETTLE_MS, () => {
         cancelWait = null;
         tryStep(true);
