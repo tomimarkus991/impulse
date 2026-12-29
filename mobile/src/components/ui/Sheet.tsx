@@ -36,6 +36,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { trackOpenSheet } from "./openSheets";
 import { sheetFollows } from "./sheetDrag";
 
 /** The sheet's colour, for panels drawn over its content */
@@ -270,6 +271,8 @@ export const Sheet = ({
   useEffect(() => {
     if (visible) translateY.value = 0;
   }, [visible, translateY]);
+  // Counted while open, so a screen's coach marks wait behind it
+  useEffect(() => (visible ? trackOpenSheet() : undefined), [visible]);
 
   const close = () => {
     if (!locked) onClose();

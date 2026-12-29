@@ -32,6 +32,7 @@ import { Field } from "../../src/components/ui/Field";
 import { PopoverMenu, PopoverMenuItem } from "../../src/components/ui/PopoverMenu";
 import { AskSheet } from "../../src/components/ui/AskSheet";
 import { RealButton } from "../../src/components/ui/RealButton";
+import { useAnySheetOpen } from "../../src/components/ui/openSheets";
 import { Sheet } from "../../src/components/ui/Sheet";
 import { StepRow } from "../../src/components/templates/TemplateItemCard";
 import { BodyweightSheet } from "../../src/components/workout/BodyweightSheet";
@@ -2032,23 +2033,10 @@ const Loaded = ({
     top: pinned ? insets.top + SLIM_BAR_HEIGHT : insets.top,
     bottom: insets.bottom + (allDone ? FINISH_DOCK_HEIGHT : 0),
   };
-  const [readySheet, setReadySheet] = useState(false);
-  const [gapSheet, setGapSheet] = useState(false);
-  // Any sheet up: the hints wait, so they never hold the slot behind it (the sheets have their own)
-  const sheetOpen =
-    !!editing ||
-    menuOpen ||
-    !!menuFor ||
-    stepMenuFor !== null ||
-    addingBands ||
-    picking ||
-    !!swapping ||
-    !!restEdit ||
-    !!stopPain ||
-    confirmingEnd ||
-    confirmingDiscard ||
-    readySheet ||
-    gapSheet;
+  // Any sheet or menu up, the screen's own or the app's (the bubble ask): the hints wait, so they
+  // never hold the slot behind it (the sheets have their own)
+  const anySheetOpen = useAnySheetOpen();
+  const sheetOpen = anySheetOpen || menuOpen || stepMenuFor !== null;
   // reserve: the first "N left" answer, once its card has glided into place
   const [reserveHintSet, setReserveHintSet] = useState<string | null>(null);
   const [reserveHintReady, setReserveHintReady] = useState(false);
@@ -2378,6 +2366,8 @@ const Loaded = ({
       Storage.setItemSync(readyHiddenKey, "1");
     } catch {}
   };
+  const [readySheet, setReadySheet] = useState(false);
+  const [gapSheet, setGapSheet] = useState(false);
 
   /**
    * The running activity clock (a duration or distance exercise), one per workout. Kept in storage
