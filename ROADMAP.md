@@ -36,6 +36,12 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 | 6 | AI coach | Questions over your data, plan changes, return-from-break plans, explaining guardrails. Server-side | 1–5 |
 | 12 | Trainer view of client workouts | A client grants a trainer read access to their logged workouts | 11, 4 |
 
+## Bug fixes
+
+| Bug | What we know | Status |
+|---|---|---|
+| Warm-up side text flips | In the second half of a both-ways warm-up (seen on Ankle Circles), the side text switches to the other side mid-timer | Not reproduced on the emulator. Unknown whether −5 s/+5 s, pause or leaving the app came first |
+
 ## Done
 
 | # | Item | Spec |
