@@ -2,7 +2,7 @@ import { Icon } from "../src/components/ui/Icon";
 import { format, set } from "date-fns";
 import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Alert, Linking, Platform, Pressable, ScrollView, Switch, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Backup, BackupError } from "../src/backup/backup";
@@ -48,6 +48,8 @@ import {
   useOverlayPref,
 } from "../src/settings/overlayBubblePref";
 import { Divider, Row, Section } from "../src/settings/SettingsRows";
+import { resetHints } from "../src/settings/hintsSeen";
+import { type Toast, WorkoutToast } from "../src/components/workout/WorkoutToast";
 import { ClockSheet } from "../src/components/ui/ClockSheet";
 import { Sheet } from "../src/components/ui/Sheet";
 import { LevelOptions } from "../src/components/onboarding/LevelOptions";
@@ -85,6 +87,8 @@ export default function SettingsScreen() {
     source: "file" | "server";
   } | null>(null);
   const [breakSec, setBreakSec] = useState(loadBreakSec);
+  const [toast, setToast] = useState<Toast | null>(null);
+  const toastId = useRef(0);
   const changeBreak = (sec: number) => {
     saveBreakSec(sec);
     setBreakSec(loadBreakSec());
@@ -478,6 +482,20 @@ export default function SettingsScreen() {
               />
             </>
           )}
+          <Divider />
+          <Row
+            icon="refresh"
+            title="Reset hints"
+            subtitle="Show tips again"
+            onPress={() => {
+              resetHints();
+              setToast({
+                id: toastId.current++,
+                title: "Hints will show again",
+                detail: "Each one comes back the next time it fits",
+              });
+            }}
+          />
         </Section>
 
         <Section title="Data">
@@ -563,6 +581,13 @@ export default function SettingsScreen() {
         <AskSheet title={notice.title} body={notice.body} onCancel={() => setNotice(null)}>
           <RealButton variant="neutral" title="OK" onPress={() => setNotice(null)} />
         </AskSheet>
+      )}
+      {toast && (
+        <WorkoutToast
+          key={toast.id}
+          toast={toast}
+          onDone={() => setToast(t => (t?.id === toast.id ? null : t))}
+        />
       )}
       {profileSheet === "level" && (
         <Sheet visible onClose={() => setProfileSheet(null)}>
