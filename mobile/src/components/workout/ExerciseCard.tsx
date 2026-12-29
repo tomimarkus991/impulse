@@ -1253,11 +1253,19 @@ const WarmupBoxView = ({
       {planned ? (
         box.sets.map((s, i) => {
           const glow = next && i === 0;
+          const glowTarget = glow
+            ? warmupTarget(
+                box.total - box.sets.length + 1,
+                box.total,
+                text(s),
+                as.kind as ExerciseKind
+              )
+            : null;
           const row = (
             <View
               className={
                 glow
-                  ? "flex-row items-center gap-3 min-h-[52px] px-2 rounded-xl bg-[#3a2a12]"
+                  ? "flex-row items-center gap-3 min-h-[52px] px-2.5 py-1.5 rounded-[16px]"
                   : "flex-row items-center gap-3 h-10"
               }
             >
@@ -1269,10 +1277,22 @@ const WarmupBoxView = ({
                 onPress={() => h.onEditWarmup(we, i)}
                 className="flex-1 flex-row items-center gap-3 self-stretch active:opacity-60"
               >
-                <Icon name="flame" size={18} color={WARMUP_COLOR} />
-                <P className="flex-1 text-[17px]" fontFamily="Arimo-Bold" numberOfLines={1}>
-                  {shown(s)}
-                </P>
+                {glow ? (
+                  // The next warm-up: its target once, big, with the easy rule under it
+                  <View className="flex-1 py-1">
+                    <P className="text-[26px] leading-[30px] text-white" fontFamily="Rubik-Bold">
+                      {glowTarget!.aim}
+                    </P>
+                    <P className="text-[14px] text-[#d1d1d6]">{glowTarget!.rule}</P>
+                  </View>
+                ) : (
+                  <>
+                    <Icon name="flame" size={18} color={WARMUP_COLOR} />
+                    <P className="flex-1 text-[17px]" fontFamily="Arimo-Bold" numberOfLines={1}>
+                      {shown(s)}
+                    </P>
+                  </>
+                )}
               </Pressable>
               {i === 0 && (
                 // The set to ✓ next: the same big green ✓ in a light ring as a working set's
@@ -1297,19 +1317,18 @@ const WarmupBoxView = ({
             </View>
           );
           return glow ? (
-            <NextBox
+            // One box: the frame above already says which warm-up it is
+            <View
               key={i}
-              target={warmupTarget(
-                box.total - box.sets.length + 1,
-                box.total,
-                text(s),
-                as.kind as ExerciseKind
-              )}
-              color={WARMUP_COLOR}
-              fill={WARMUP_FILL}
+              style={{
+                borderWidth: 2,
+                borderColor: WARMUP_COLOR,
+                backgroundColor: WARMUP_FILL,
+                borderRadius: 16,
+              }}
             >
               {row}
-            </NextBox>
+            </View>
           ) : (
             <Fragment key={i}>{row}</Fragment>
           );
