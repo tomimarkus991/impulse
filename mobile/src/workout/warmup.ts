@@ -1,4 +1,5 @@
 import type { BandUse, LoadStyle } from "../db/types";
+import { BAR_KG } from "./plates";
 import type { SegmentDraft, SetDraft } from "./types";
 
 /**
@@ -53,6 +54,8 @@ export type WarmupInput = {
   bodyweightKg: number | null;
   /** The user's bands (not archived) */
   bands: WarmupBand[];
+  /** A barbell exercise (usesBar): its kg includes the bar, so no set goes lighter than it */
+  onBar?: boolean;
 };
 
 const warmupOf = (first: SetDraft, reps: number, loadKg: number | null, bands: BandUse[] = []) => ({
@@ -153,8 +156,11 @@ export const warmupSets = (input: WarmupInput): SetDraft[] => {
     if (w <= 0) return [];
     const sets: SetDraft[] = [];
     for (const [p, r] of shorten(ramp(reps), input)) {
-      const kg = round(p * w);
+      // A barbell can't go under the empty bar: 40 % of a 40 kg press is the 20 kg bar, not 15 kg
+      const kg = input.onBar ? Math.max(BAR_KG, round(p * w)) : round(p * w);
       if (kg <= 0 || kg >= w) continue;
+      // Two steps on the empty bar: one set, the first with more reps, as the bar is light anyway
+      if (input.onBar && kg === BAR_KG && sets.at(-1)?.segments[0].loadKg === kg) continue;
       // Two steps landing on the same kg: keep the later one, with fewer reps
       if (sets.at(-1)?.segments[0].loadKg === kg) sets.pop();
       sets.push(warmupOf(first, Math.min(r, 6, reps), kg));

@@ -1614,6 +1614,7 @@ const Loaded = ({
     earlier: warmupEarlier,
     bodyweightKg: workout.bodyweightKg,
     bands: bands.filter(b => !b.archived),
+    onBar: usesBar(we.exercise.loadStyle as LoadStyle, exerciseInfo(we.exercise).equipment),
   });
   /** The warm-up box per exercise, only while the workout runs (see workout/warmup) */
   const warmupByWe = useMemo(() => {
