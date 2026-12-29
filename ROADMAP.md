@@ -1,14 +1,14 @@
 # Impulse roadmap
 
-**Updated:** 2026-12-28
+**Updated:** 2026-12-29
 
-Impulse helps a calisthenics athlete avoid injury while keeping training volume and progress up, through workout
+Impulse helps calisthenics athletes and gym goers balance their plan and avoid injury while keeping training volume and progress up, through workout
 logging, check-ins, progress views, rule-based guardrails and later an AI coach. Personal first, usable by others later.
 
 ## How to use this file
 
 - Every item keeps its number forever (specs, plans and commits refer to it). The number says nothing about order.
-- A new item gets the next free number (**36**) and goes into **Ideas**, with its notes at the bottom.
+- A new item gets the next free number (**37**) and goes into **Ideas**, with its notes at the bottom.
 - Moving an item means moving its row: Ideas → Next → Now → Done. Done rows link to the spec.
 - Scope lives in the spec (`docs/superpowers/specs/`). An item without a spec keeps its notes in
   [Notes for items without a spec](#notes-for-items-without-a-spec).
@@ -23,13 +23,14 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 
 | # | Item | What | Status |
 |---|---|---|---|
-| 9 | Onboarding and hints | First-launch tutorial, hints when a feature first matters, swipe-to-skip hint, a guide through building the first workout (warm-up, main and accessory sections). Also picks the goals that 29 needs | Specs done, build next in this order: ① first-launch steps [spec](docs/superpowers/specs/2026-12-28-first-launch-design.md), ② feature hints [spec](docs/superpowers/specs/2026-12-28-feature-hints-design.md), ④ first workout guide [spec](docs/superpowers/specs/2026-12-28-first-workout-guide-design.md), ③ swipe-to-skip hint [spec](docs/superpowers/specs/2026-12-28-skip-hint-design.md) |
+| 9 | Onboarding and hints | First-launch tutorial, hints when a feature first matters, swipe-to-skip hint, a guide through building the first workout (warm-up, main and accessory sections). Also picks the goals that 29 needs | Specs done, build next in this order: ① first-launch steps [spec](docs/superpowers/specs/2026-12-28-first-launch-design.md), ② feature hints [spec](docs/superpowers/specs/2026-12-28-feature-hints-design.md), ④ first workout guide [spec](docs/superpowers/specs/2026-12-28-first-workout-guide-design.md), ③ swipe-to-skip hint [spec](docs/superpowers/specs/2026-12-28-skip-hint-design.md), ⑤ plain words and findable features [spec](docs/superpowers/specs/2026-12-29-plain-words-design.md) |
 | 18 | Period tracking | Log the cycle and use the phase in readiness and guardrails. Onboarding gets a step for it once built | Needs a spec. After 9 |
 
 ## Ideas
 
 | # | Item | What | Depends on |
 |---|---|---|---|
+| 36 | Gym goers | Gym names and aliases in search, weighted lifts ranked first for gym training, ranges that fit a gym split, 2.5 kg barbell steps, bands only where they fit, lateral raises out of Pull, kg badges and gym goals, missing machines | ① (where you train) |
 | 35 | Next-time suggestions from reps in reserve | Progression (22) uses the per-set answers: 3+ on every work set suggests the next step now, any 0 holds the load | 33 |
 | 10 | Food and water | Calorie, protein and water logging with targets from the 7-day weight average | 8 |
 | 6 | AI coach | Questions over your data, plan changes, return-from-break plans, explaining guardrails. Server-side | 1–5 |
@@ -132,3 +133,15 @@ the next snapshot upload. Dev-build edits to library exercises would be overwrit
 
 **35 Next-time suggestions from reps in reserve.** Left out of spec 33 on 2026-12-28: progression (22) has many
 rules (ladders, bands, the goal's top), and a few weeks of per-set answers are needed before tuning it.
+
+**36 Gym goers.** From the persona review on 2026-12-29: the app is for regular gym goers too, but its library and
+balance logic are tuned for calisthenics. Search misses gym names ("ohp" finds nothing, "bench press" doesn't show the
+barbell lift in the top 4, "RDL" shows Hurdle Hops), so the library needs an `aliases` field and plain names for about 15
+staples. Suggestions put calisthenics first (bench is 14th for Push); with "Where you train" set to Gym, weighted
+exercises could rank first. The weekly ranges are labelled for a calisthenics routine (`patternModes.ts:7`): one leg day
+passes Legs 8–15, and Straight arm and wrist ranges keep saying "Pull is behind" to people who row. The kg step is 1 kg
+on barbells (`loadCard.ts`), so 100 kg becomes 101 kg; barbells want 2.5 kg and a 2.5 chip. Band chips show on bench
+and cable moves. Lateral raises are tagged `straight_arm`, so they count as Pull (32 weighted exercises carry that
+tag). No badge is about weighted lifts, and the goals have no "Strength" or "Build muscle". Pec deck, chest-supported
+row and assisted pull-up machines are missing, and the kg picker stops at 200 kg. Dumbbell and cable weights are drawn
+as plates, and an E-Z bar assumes 20 kg.
