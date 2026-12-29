@@ -71,4 +71,10 @@ describe("rpeFromReserve", () => {
     expect(rpeFromReserve([null])).toBeNull();
     expect(rpeFromReserve([])).toBeNull();
   });
+  it("stays at 8 or under unless a set had nothing left", () => {
+    expect(rpeFromReserve([1, 1, 1])).toBe(8);
+    expect(rpeFromReserve([1, 2])).toBe(8);
+    expect(rpeFromReserve([1, 1, 0])).toBe(9);
+    expect(rpeFromReserve([0, 0])).toBe(10);
+  });
 });

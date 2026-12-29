@@ -49,10 +49,13 @@ export const reserveLabel = (kind: ExerciseKind, held: number, value: number) =>
 
 /**
  * The finish page's effort from the answers: 10 minus each, averaged and rounded, so 3+ counts as 7.
- * Null when no set was answered.
+ * Capped at 8 unless some set had nothing left: "1 left" on every set is a hard session, not a 9,
+ * and a guessed 9 would count toward "Running on empty" (guardrails/empty.ts). Null when no set
+ * was answered.
  */
 export const rpeFromReserve = (values: (number | null | undefined)[]) => {
   const answered = values.filter((v): v is number => v != null);
   if (!answered.length) return null;
-  return Math.round(answered.reduce((sum, v) => sum + (10 - v), 0) / answered.length);
+  const average = Math.round(answered.reduce((sum, v) => sum + (10 - v), 0) / answered.length);
+  return answered.includes(0) ? average : Math.min(average, 8);
 };
