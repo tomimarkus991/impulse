@@ -293,10 +293,12 @@ export default function PresetsScreen() {
           {/* First workout guide: the starter presets stay empty until one is opened. Names none, so
             renamed or new presets don't make it wrong */}
           {emptyNote && (
-            <P className="pt-1 pb-3 text-[14px] text-[#a1a1a6]">
-              Each workout starts empty. Open one to add exercises. Rest marks a rest day on the
-              calendar.
-            </P>
+            <View className="mt-1 mb-3 rounded-xl bg-[#1c1c1e] border-l-[3px] border-l-[#0A84FF] px-3 py-2.5">
+              <P className="text-[14px] text-[#c7c7cc]">
+                Each workout starts empty. Open one to add exercises. Rest marks a rest day on the
+                calendar.
+              </P>
+            </View>
           )}
           {ordered.length > 0 && <DayHeader days={days} todayIndex={todayIndex} />}
           {ordered.map(preset => (
