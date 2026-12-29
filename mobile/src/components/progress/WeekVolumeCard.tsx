@@ -5,12 +5,7 @@ import { Pressable, View } from "react-native";
 import type { Pattern } from "../../db/types";
 import { setTrainingGoal, useTrainingGoal } from "../../settings/trainingGoal";
 import { SEED_ORDER } from "../../workout/exerciseSuggestions";
-import {
-  goalForWhy,
-  goalLabel,
-  modesOf,
-  withMode,
-} from "../../workout/progress/patternModes";
+import { goalForWhy, goalLabel, modesOf, withMode } from "../../workout/progress/patternModes";
 import type { ProgressExercise, ProgressSet } from "../../workout/progress/types";
 import type { TimerCredit } from "../../workout/progress/timerCredits";
 import {
@@ -33,6 +28,9 @@ import { GoalSheet } from "./GoalSheet";
 import { ModeSheet } from "./ModeSheet";
 import { BAND, PatternRow } from "./PatternRow";
 import { RoutinePickSheet } from "./RoutinePickSheet";
+import { ExercisePickSheet } from "./ExercisePickSheet";
+import { useLevel } from "../../settings/profile";
+import { PATTERN_LABEL } from "../../workout/labels";
 import { SuggestionCard } from "./SuggestionCard";
 
 const Arrow = ({
@@ -73,7 +71,8 @@ const weekTitle = (offset: number, start: Date) =>
  * lighter tail on each bar, its number and colour go by where the week lands if they're all done,
  * and the patterns the plan leaves short become suggestion cards whose Add goes through `onAdd`,
  * which writes, shows the toast and calls `onUndone` if the user taps Undo. Earlier weeks get the
- * advice as plain lines.
+ * advice as plain lines. By default it's a summary (short rows, 2 short cards, no paging); "Ranges,
+ * averages and earlier weeks" opens all of the above.
  */
 export const WeekVolumeCard = ({
   sets,
@@ -95,6 +94,13 @@ export const WeekVolumeCard = ({
   const [offset, setOffset] = useState(0);
   // The routine picked with "change", by pattern; forgotten when the week is paged away
   const [picked, setPicked] = useState<Map<string, number>>(new Map());
+  // The exercise picked from a card's Exercise pill, by pattern; forgotten like `picked`
+  const [pickedExercise, setPickedExercise] = useState<Map<string, string>>(new Map());
+  // The add card whose exercise is being changed; kept after closing, so the sheet keeps its list
+  // while it slides away
+  const [choosing, setChoosing] = useState<Suggestion | null>(null);
+  const [chooseOpen, setChooseOpen] = useState(false);
+  const level = useLevel();
   // Adds by keyOf (pattern, routine, mode and the ask), so a reload that changes the card's text
   // can't show a stale "Added"; kept across paging for as long as the tab stays mounted
   const [added, setAdded] = useState<Set<string>>(new Set());
@@ -109,9 +115,12 @@ export const WeekVolumeCard = ({
   const [modeFor, setModeFor] = useState<Pattern | null>(null);
   // The last opened pattern, so the ⋯ sheet keeps its title and check while it slides closed
   const [modeShown, setModeShown] = useState<Pattern | null>(null);
+  // The ranges legend, averages, week paging and the cards' detail; off, the card is a summary
+  const [details, setDetails] = useState(false);
   const page = (to: number) => {
     setOffset(to);
     setPicked(new Map());
+    setPickedExercise(new Map());
   };
   const first = sets.find(s => s.source !== "log");
   if (!first) return null;
@@ -159,12 +168,14 @@ export const WeekVolumeCard = ({
           planned: toCome,
           upcoming: upcomingRoutines(planned, now),
           skipped: skippedByPattern(planned, exercises, now),
+          level,
+          pickedExercise,
         })
       : null;
   // What the card asks is part of the key: after an Add the plan grows, and a pattern still short
   // asks again for the rest, which is a new card, not "Added"
   const keyOf = (card: Suggestion) =>
-    `${card.kind}:${card.pattern}:${card.routine?.id}:${card.mode}:${card.n}:${card.inRoutine}`;
+    `${card.kind}:${card.pattern}:${card.exercise?.id}:${card.routine?.id}:${card.mode}:${card.n}:${card.inRoutine}`;
   const setAddedKey = (key: string, on: boolean) =>
     setAdded(prev => {
       const next = new Set(prev);
@@ -182,44 +193,70 @@ export const WeekVolumeCard = ({
   const anyPlanned = rows.some(r => plannedOf(r.pattern) > 0);
   return (
     <View className="bg-[#2c2c2b] rounded-2xl p-3.5">
-      <View className="flex-row items-center gap-2 mb-2.5">
-        <Arrow
-          icon="chevron-left"
-          label="Earlier week"
-          enabled={offset > oldest}
-          onPress={() => page(offset - 1)}
-        />
-        <P
-          className="flex-1 text-[13px] text-[#8e8e93] uppercase text-center"
-          style={{ letterSpacing: 0.8 }}
-          numberOfLines={1}
-        >
-          {weekTitle(offset, start)} · sets
-        </P>
-        <Arrow
-          icon="chevron-right"
-          label="Later week"
-          enabled={offset < 0}
-          onPress={() => page(offset + 1)}
-        />
-      </View>
+      {!details && (
+        <View className="flex-row items-center gap-2 mb-2.5">
+          <P
+            className="flex-1 text-[13px] text-[#8e8e93] uppercase"
+            style={{ letterSpacing: 0.8 }}
+            numberOfLines={1}
+          >
+            This week · sets
+          </P>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Goal: ${goalLabel(goal)}. Change`}
+            onPress={() => setGoalOpen(true)}
+            hitSlop={6}
+            className="shrink active:opacity-70"
+          >
+            <P className="text-[12px]" style={{ color: "#64D2FF" }} numberOfLines={1}>
+              Goal: {goalLabel(goal)} ›
+            </P>
+          </Pressable>
+        </View>
+      )}
+      {details && (
+        <View className="flex-row items-center gap-2 mb-2.5">
+          <Arrow
+            icon="chevron-left"
+            label="Earlier week"
+            enabled={offset > oldest}
+            onPress={() => page(offset - 1)}
+          />
+          <P
+            className="flex-1 text-[13px] text-[#8e8e93] uppercase text-center"
+            style={{ letterSpacing: 0.8 }}
+            numberOfLines={1}
+          >
+            {weekTitle(offset, start)} · sets
+          </P>
+          <Arrow
+            icon="chevron-right"
+            label="Later week"
+            enabled={offset < 0}
+            onPress={() => page(offset + 1)}
+          />
+        </View>
+      )}
       {/* Under the header, whose one line has no room for it */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Goal: ${goalLabel(goal)}. Change`}
-        onPress={() => setGoalOpen(true)}
-        hitSlop={6}
-        className="self-center -mt-1 mb-2.5 active:opacity-70"
-      >
-        {/* Several goals can wrap, so a second line stays centred under the first */}
-        <P className="text-[12px] text-center" style={{ color: "#8E8E93" }}>
-          Goal:{" "}
-          <P className="text-[12px]" style={{ color: "#64D2FF" }}>
-            {goalLabel(goal)}
-          </P>{" "}
-          ›
-        </P>
-      </Pressable>
+      {details && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Goal: ${goalLabel(goal)}. Change`}
+          onPress={() => setGoalOpen(true)}
+          hitSlop={6}
+          className="self-center -mt-1 mb-2.5 active:opacity-70"
+        >
+          {/* Several goals can wrap, so a second line stays centred under the first */}
+          <P className="text-[12px] text-center" style={{ color: "#8E8E93" }}>
+            Goal:{" "}
+            <P className="text-[12px]" style={{ color: "#64D2FF" }}>
+              {goalLabel(goal)}
+            </P>{" "}
+            ›
+          </P>
+        </Pressable>
+      )}
       {!rows.length && (
         <P className="text-[14px] text-[#8e8e93] text-center py-3">No sets that week</P>
       )}
@@ -233,10 +270,11 @@ export const WeekVolumeCard = ({
             planned={plannedOf(r.pattern)}
             wide={anyPlanned}
             scale={scale}
+            compact={!details}
           />
         ))}
       </View>
-      {rows.length > 0 && (
+      {details && rows.length > 0 && (
         <View className="flex-row flex-wrap items-center mt-2.5">
           {anyPlanned && <P className="text-[12px] text-[#6b6b6e]">done → with planned · </P>}
           <View
@@ -256,7 +294,7 @@ export const WeekVolumeCard = ({
       {items
         ? items.length > 0 && (
             <View className="mt-3 pt-3 border-t border-[#3a3a39] gap-2">
-              {items.map(item =>
+              {(details ? items : items.slice(0, 2)).map(item =>
                 item.kind === "line" ? (
                   <AdviceLine key={item.text} text={item.text} />
                 ) : (
@@ -267,6 +305,7 @@ export const WeekVolumeCard = ({
                     added={!!item.card.routine && added.has(keyOf(item.card))}
                     mode={item.card.mode}
                     goal={goalForWhy(goal, item.card.pattern as Pattern)}
+                    detailed={details}
                     onMore={() => {
                       setModeFor(item.card.pattern as Pattern);
                       setModeShown(item.card.pattern as Pattern);
@@ -275,6 +314,10 @@ export const WeekVolumeCard = ({
                       const key = keyOf(item.card);
                       setAddedKey(key, true);
                       onAdd(item.card, () => setAddedKey(key, false));
+                    }}
+                    onChangeExercise={() => {
+                      setChoosing(item.card);
+                      setChooseOpen(true);
                     }}
                     onChange={() =>
                       setChanging({
@@ -295,6 +338,20 @@ export const WeekVolumeCard = ({
             </View>
           )}
       {rows.length > 0 && <BalanceBar push={push} pull={pull} past={offset < 0} />}
+      <Pressable
+        onPress={() => {
+          if (details) page(0);
+          setDetails(d => !d);
+        }}
+        hitSlop={6}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: details }}
+        className="self-center mt-3 active:opacity-70"
+      >
+        <P className="text-[12px]" style={{ color: "#64D2FF" }}>
+          {details ? "Less ⌃" : "Ranges, averages and earlier weeks ›"}
+        </P>
+      </Pressable>
       <RoutinePickSheet
         visible={changing !== null}
         routines={
@@ -305,6 +362,19 @@ export const WeekVolumeCard = ({
           setChanging(null);
         }}
         onClose={() => setChanging(null)}
+      />
+      <ExercisePickSheet
+        visible={chooseOpen}
+        title={`${PATTERN_LABEL[choosing?.pattern as Pattern] ?? "Which"} exercise?`}
+        options={choosing?.options ?? []}
+        current={choosing?.exercise?.id}
+        routine={choosing?.routine?.title}
+        exercises={exercises}
+        onPick={id => {
+          if (choosing) setPickedExercise(prev => new Map(prev).set(choosing.pattern, id));
+          setChooseOpen(false);
+        }}
+        onClose={() => setChooseOpen(false)}
       />
       <GoalSheet
         visible={goalOpen}

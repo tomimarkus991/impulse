@@ -3,7 +3,7 @@ import { View } from "react-native";
 import type { Pattern } from "../../db/types";
 import { PATTERN_LABEL } from "../../workout/labels";
 import type { Mode, WeekTarget } from "../../workout/progress/patternModes";
-import { statusWord } from "../../workout/progress/weeklyGuide";
+import { statusWord, targetStatus } from "../../workout/progress/weeklyGuide";
 import type { PatternRow as Row } from "../../workout/progress/weeklyVolume";
 import { P } from "../P";
 import { Icon } from "../ui/Icon";
@@ -11,6 +11,15 @@ import { ModeTag } from "./SuggestionCard";
 
 const patternName = (p: string) =>
   PATTERN_LABEL[p as Pattern] ?? p.charAt(0).toUpperCase() + p.slice(1).replace(/_/g, " ");
+
+// The compact row's shorter names, so the bar keeps its room
+const SHORT_LABEL: Partial<Record<Pattern, string>> = {
+  vertical_pull: "V. pull",
+  horizontal_pull: "H. pull",
+  vertical_push: "V. push",
+  horizontal_push: "H. push",
+  wrist_forearm: "Wrist",
+};
 
 const OK = "#30D158";
 const OFF = "#FF9F0A";
@@ -36,6 +45,7 @@ export const PatternRow = ({
   planned = 0,
   wide = false,
   scale,
+  compact = false,
 }: {
   row: Row;
   target: WeekTarget | null;
@@ -44,19 +54,28 @@ export const PatternRow = ({
   /** Room for "done → total" on every row once any row has one, so the bars keep one scale */
   wide?: boolean;
   scale: number;
+  /** The week card's short form: a short name, no tag, and the total with ✓ or how far off */
+  compact?: boolean;
 }) => {
   const total = row.thisWeek + planned;
   const word = statusWord(total, t, mode);
   const bandEnd = t ? (t.max ?? scale) : 0;
+  const status = targetStatus(total, t, mode);
   return (
     <View className="flex-row items-center gap-2">
-      {/* The tag goes under the name: beside it, the 112px column cut the name to "Horizo…" */}
-      <View className="w-[112px] items-start gap-0.5">
-        <P className="text-[14px] text-[#c7c7cc]" numberOfLines={1}>
-          {patternName(row.pattern)}
+      {compact ? (
+        <P className="w-[64px] text-[14px] text-[#c7c7cc]" numberOfLines={1}>
+          {SHORT_LABEL[row.pattern as Pattern] ?? patternName(row.pattern)}
         </P>
-        <ModeTag mode={mode} />
-      </View>
+      ) : (
+        // The tag goes under the name: beside it, the 112px column cut the name to "Horizo…"
+        <View className="w-[112px] items-start gap-0.5">
+          <P className="text-[14px] text-[#c7c7cc]" numberOfLines={1}>
+            {patternName(row.pattern)}
+          </P>
+          <ModeTag mode={mode} />
+        </View>
+      )}
       <View className="flex-1 h-2.5 rounded-full bg-[#3a3a39]">
         {t && (
           // The suggested range, behind the bar
@@ -97,31 +116,52 @@ export const PatternRow = ({
           style={{ top: -3, bottom: -3, left: `${(row.avg / scale) * 100}%`, marginLeft: -1 }}
         />
       </View>
-      <P
-        className={`${wide ? "w-[52px]" : "w-[26px]"} text-[14px] text-right text-[#e5e5e7]`}
-        fontFamily="Rubik-Medium"
-        numberOfLines={1}
-      >
-        {planned > 0 && (
-          <P className="text-[12px]" style={{ color: "#8E8E93" }}>
-            {num(row.thisWeek)} →{" "}
+      {compact ? (
+        <View className="w-[58px] flex-row items-center justify-end gap-1">
+          <P className="text-[14px] text-[#e5e5e7]" fontFamily="Rubik-Medium">
+            {num(total)}
           </P>
-        )}
-        {num(total)}
-      </P>
-      <View className="w-[78px] flex-row items-center justify-end gap-0.5">
-        {word?.ok && <Icon name="check" size={12} color={OK} />}
-        {word && (
+          {status === "in" && <Icon name="check" size={12} color={OK} />}
+          {t && status === "under" && (
+            <P className="text-[12px]" fontFamily="Rubik-SemiBold" style={{ color: OFF }}>
+              −{Math.ceil(t.min - total)}
+            </P>
+          )}
+          {t?.max != null && status === "over" && (
+            <P className="text-[12px]" fontFamily="Rubik-SemiBold" style={{ color: OFF }}>
+              +{Math.ceil(total - t.max)}
+            </P>
+          )}
+        </View>
+      ) : (
+        <>
           <P
-            className="text-[12px]"
-            fontFamily="Rubik-SemiBold"
+            className={`${wide ? "w-[52px]" : "w-[26px]"} text-[14px] text-right text-[#e5e5e7]`}
+            fontFamily="Rubik-Medium"
             numberOfLines={1}
-            style={{ color: word.ok ? OK : OFF }}
           >
-            {word.text}
+            {planned > 0 && (
+              <P className="text-[12px]" style={{ color: "#8E8E93" }}>
+                {num(row.thisWeek)} →{" "}
+              </P>
+            )}
+            {num(total)}
           </P>
-        )}
-      </View>
+          <View className="w-[78px] flex-row items-center justify-end gap-0.5">
+            {word?.ok && <Icon name="check" size={12} color={OK} />}
+            {word && (
+              <P
+                className="text-[12px]"
+                fontFamily="Rubik-SemiBold"
+                numberOfLines={1}
+                style={{ color: word.ok ? OK : OFF }}
+              >
+                {word.text}
+              </P>
+            )}
+          </View>
+        </>
+      )}
     </View>
   );
 };
