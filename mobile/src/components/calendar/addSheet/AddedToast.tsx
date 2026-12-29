@@ -6,7 +6,7 @@ import Animated, { FadeInDown, FadeInUp, FadeOutDown, FadeOutUp } from "react-na
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SelectEvent } from "../../../db/types";
 import { P } from "../../P";
-import { calendarAtBottom } from "../calendarScroll";
+import { toastAtTop } from "../calendarScroll";
 import { textColorOn } from "./PresetTile";
 
 const VISIBLE_MS = 4000;
@@ -21,9 +21,9 @@ interface Props {
 
 export const AddedToast = ({ event, verb = "added", onUndo, onDismiss }: Props) => {
   const insets = useSafeAreaInsets();
-  // Scrolled to the bottom, the new event sits where the toast would: show it at the top instead.
-  // Read once, so the toast doesn't jump while it's up
-  const [top] = useState(calendarAtBottom);
+  // Scrolled to the bottom, or added to the month's last row, the new event sits where the toast
+  // would: show it at the top instead. Read once, so the toast doesn't jump while it's up
+  const [top] = useState(() => toastAtTop(new Date(event.start)));
 
   useEffect(() => {
     const timeout = setTimeout(onDismiss, VISIBLE_MS);
