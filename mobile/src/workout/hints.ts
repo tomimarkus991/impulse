@@ -59,8 +59,8 @@ export const HINTS: Record<HintId, HintText> = {
     icon: "calendar",
   },
   achievements: {
-    title: "Achievements",
-    body: "Badges for moves, strength, streaks and smart training, plus goals you set.",
+    title: "Achievements are in Body",
+    body: "Badges for moves, strength and streaks, next to your streak and weigh-ins.",
     icon: "star",
   },
   changeStep: {

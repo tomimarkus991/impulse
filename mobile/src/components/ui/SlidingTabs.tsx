@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
+import type { HintRef } from "../hints/hintController";
 import { Icon, type IconName } from "./Icon";
 import { LIVING, LivingFace } from "./LivingFace";
 import Animated, {
@@ -18,7 +19,16 @@ import Animated, {
  * `icon` sits left of the label: in colour on the picked tab, one dimmed colour on the rest.
  * `dot` is a small circle in that colour after the label (the edit form's changed tabs).
  */
-type Option<T extends string> = { value: T; label: string; icon?: IconName; dot?: string };
+type Option<T extends string> = {
+  value: T;
+  label: string;
+  icon?: IconName;
+  dot?: string;
+  /** What the dot means, read after the label; "changed" by default */
+  dotLabel?: string;
+  /** Gets this tab's view, so a coach mark can point at it */
+  targetRef?: HintRef;
+};
 
 const PAD = 4;
 const SLIDE = { duration: 220, easing: Easing.out(Easing.cubic) };
@@ -34,6 +44,8 @@ const Item = ({
   label,
   icon,
   dot,
+  dotLabel = "changed",
+  targetRef,
   index,
   x,
   pillWidth,
@@ -44,6 +56,8 @@ const Item = ({
   label: string;
   icon?: IconName;
   dot?: string;
+  dotLabel?: string;
+  targetRef?: HintRef;
   index: number;
   /** Where the pill is, so the label lights up as the pill arrives rather than after a render */
   x: SharedValue<number>;
@@ -72,8 +86,9 @@ const Item = ({
 
   return (
     <Pressable
+      ref={targetRef}
       accessibilityRole="tab"
-      accessibilityLabel={dot ? `${label}, changed` : undefined}
+      accessibilityLabel={dot ? `${label}, ${dotLabel}` : undefined}
       accessibilityState={{ selected }}
       onPress={onPress}
       onPressIn={() => (scale.value = withTiming(0.9, { duration: 100 }))}
@@ -222,6 +237,8 @@ export const SlidingTabs = <T extends string>({
           label={o.label}
           icon={o.icon}
           dot={o.dot}
+          dotLabel={o.dotLabel}
+          targetRef={o.targetRef}
           index={i}
           x={x}
           pillWidth={pillWidth}

@@ -9,6 +9,7 @@ import {
   actionText,
   addText,
   routineText,
+  swapText,
   weeksCaption,
   whyParts,
   type Suggestion,
@@ -154,6 +155,8 @@ export const SuggestionCard = ({
   onAdd,
   onChange,
   onMore,
+  onChangeExercise,
+  detailed = true,
 }: {
   card: Suggestion;
   exercise: ProgressExercise | undefined;
@@ -164,8 +167,13 @@ export const SuggestionCard = ({
   onAdd: () => void;
   onChange: () => void;
   onMore: () => void;
+  /** Opens the exercises to choose from; an add card with a choice only */
+  onChangeExercise?: () => void;
+  /** With the why line, the 4 weeks before and Why it matters; the short form has only the action */
+  detailed?: boolean;
 }) => {
   const [open, setOpen] = useState(false);
+  const swap = swapText(card);
   const name = PATTERN_LABEL[card.pattern as Pattern] ?? card.pattern;
   const why = WHY_IT_MATTERS[card.pattern as Pattern];
   const range = targetOf(card.pattern, { [card.pattern]: card.mode });
@@ -207,16 +215,21 @@ export const SuggestionCard = ({
           <Icon name="more" size={16} color="#E5E5E7" />
         </Pressable>
       </View>
-      <P className="text-[13px] mt-1.5" style={{ color: "#e5e5e7" }}>
-        <Parts parts={whyParts(card, goal)} />
-      </P>
-      <View className="flex-row items-center gap-2.5 mt-2">
-        {range && <MiniWeeks weeks={card.weeks} min={range.min} max={range.max} mode={mode} />}
-        <P className="flex-1 text-[11.5px]" style={{ color: "#a1a1a6" }}>
-          <Parts parts={weeksCaption(card)} />
-        </P>
-      </View>
-      {why && (
+      {detailed && (
+        <>
+          <P className="text-[13px] mt-1.5" style={{ color: "#e5e5e7" }}>
+            <Parts parts={whyParts(card, goal)} />
+          </P>
+          <View className="flex-row items-center gap-2.5 mt-2">
+            {range && <MiniWeeks weeks={card.weeks} min={range.min} max={range.max} mode={mode} />}
+            <P className="flex-1 text-[11.5px]" style={{ color: "#a1a1a6" }}>
+              <Parts parts={weeksCaption(card)} />
+            </P>
+          </View>
+        </>
+      )}
+      {swap && <P className="text-[12px] mt-1.5 text-[#a1a1a6]">{swap}</P>}
+      {detailed && why && (
         <>
           <Pressable
             onPress={() => setOpen(o => !o)}
@@ -258,6 +271,18 @@ export const SuggestionCard = ({
               {addText(card)}
             </P>
             <View className="flex-row flex-wrap items-center gap-x-1.5 gap-y-1 mt-1">
+              {onChangeExercise && card.kind === "add" && (card.options?.length ?? 0) > 1 && (
+                <Pressable
+                  onPress={onChangeExercise}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${card.exercise.name}. Change exercise`}
+                  className="flex-row items-center gap-1 rounded-full bg-[#3a3a39] px-2 py-0.5 active:opacity-70"
+                >
+                  <P className="text-[12px] text-[#e5e5e7]">Exercise</P>
+                  <Icon name="chevron-down" size={12} color="#E5E5E7" />
+                </Pressable>
+              )}
               <Pressable
                 onPress={onChange}
                 hitSlop={6}

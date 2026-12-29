@@ -18,6 +18,8 @@ import { WeekVolumeCard } from "../../src/components/progress/WeekVolumeCard";
 import { CoachMark } from "../../src/components/hints/CoachMark";
 import { useTour } from "../../src/components/hints/useTour";
 import { HINTS, PROGRESS_TOUR } from "../../src/workout/hints";
+import { SummaryStrip } from "../../src/components/progress/SummaryStrip";
+import { SlidingTabs } from "../../src/components/ui/SlidingTabs";
 import { type Toast, UNDO_MS, WorkoutToast } from "../../src/components/workout/WorkoutToast";
 import {
   addSuggestedSets,
@@ -40,6 +42,20 @@ import { ymd } from "../../src/workout/guardrails/history";
 import { mainLifts } from "../../src/workout/progress/mainLifts";
 import type { Suggestion } from "../../src/workout/progress/weekSuggestions";
 
+type Tab = "week" | "lifts" | "body";
+
+const TABS: { value: Tab; label: string; icon: "calendar" | "barbell" | "scale" }[] = [
+  { value: "week", label: "Week", icon: "calendar" },
+  { value: "lifts", label: "Lifts", icon: "barbell" },
+  { value: "body", label: "Body", icon: "scale" },
+];
+
+// The tour's achievements step points at the Body tab, above the list
+const OUTSIDE_LIST = ["achievements"] as const;
+
+// The Lifts tab's dot while a New PR card waits there, in the records' gold
+const PR_DOT = "#FFD60A";
+
 export default function ProgressScreen() {
   const { data } = useProgress();
   const guardrails = useGuardrails();
@@ -52,6 +68,13 @@ export default function ProgressScreen() {
   // The calendar banner and the notification open the tab at the Next workout card
   const { focus } = useLocalSearchParams<{ focus?: string }>();
   const [nextY, setNextY] = useState<number | null>(null);
+  const [tab, setTab] = useState<Tab>("week");
+  // A nudge opening the tab at the Next workout card shows the Week tab, whichever was open
+  const [seenFocus, setSeenFocus] = useState(focus);
+  if (focus !== seenFocus) {
+    setSeenFocus(focus);
+    if (focus === "next") setTab("week");
+  }
   const scroll = useRef<ScrollViewInstance>(null);
   // Where the exercise list starts in the scroll content
   const listY = useRef(0);
@@ -83,17 +106,18 @@ export default function ProgressScreen() {
     const id = requestAnimationFrame(() => setReady(true));
     return () => cancelAnimationFrame(id);
   }, [data, ready]);
-  // The Progress tour (roadmap 9 ②): balance, next workout, achievements, once there is a workout.
-  // It keeps its coach marks inside the list, below the title and above the tab bar
+  // The Progress tour (roadmap 9 ②), on the Week tab once there is a workout: balance and next
+  // workout inside the list (below the tabs, above the tab bar), then the Body tab for achievements
   const window = useWindowDimensions();
   const focused = useIsFocused();
   const [listEdges, setListEdges] = useState<{ top: number; bottom: number } | null>(null);
   const scrollY = useRef(0);
   const tour = useTour(
     PROGRESS_TOUR,
-    ready && focused && listEdges != null && !!data && data.sets.length > 0,
+    ready && focused && tab === "week" && listEdges != null && !!data && data.sets.length > 0,
     dy => scroll.current?.scrollTo({ y: Math.max(0, scrollY.current + dy) }),
-    listEdges ?? undefined
+    listEdges ?? undefined,
+    OUTSIDE_LIST
   );
   const { refs: tourRefs } = tour;
   const [toast, setToast] = useState<Toast | null>(null);
@@ -192,24 +216,22 @@ export default function ProgressScreen() {
     // The highlight too, or the outline would outlive ✕
     [data, main, highlight]
   );
-  const below = useMemo(
+  // The Week tab's cards; Lifts and Body build only when picked
+  const week = useMemo(
     () =>
       !data ? null : !ready ? (
         <BelowPlaceholder />
       ) : (
         <>
-          <StreakCard
+          <SummaryStrip
             workoutStarts={data.workoutStarts}
             illness={data.illness}
             away={data.away}
+            sets={data.sets}
+            exercises={data.exercises}
+            credits={data.credits}
+            planned={data.planned}
             now={now}
-            onRecordPress={(from, to) =>
-              router.push({
-                pathname: "/progress/year",
-                params: { from: from.toISOString(), to: to.toISOString() },
-              })
-            }
-            onYear={() => router.push("/progress/year")}
           />
           <WeekVolumeCard
             sets={data.sets}
@@ -232,23 +254,61 @@ export default function ProgressScreen() {
             onLayoutY={setNextY}
             targetRef={tourRefs.next}
           />
-          <ProgressTabCard targetRef={tourRefs.achievements} />
-          <View onLayout={e => (listY.current = e.nativeEvent.layout.y)}>
-            <ExerciseList
-              best={data.best}
-              exercises={data.exercises}
-              bandNames={data.bandNames}
-              now={now}
-              onOpen={open}
-              // After the list's minHeight lands, so there is room to scroll that far
-              onSearchFocus={() =>
-                requestAnimationFrame(() => scroll.current?.scrollTo({ y: listY.current }))
-              }
-            />
-          </View>
         </>
       ),
     [data, now, ready, addSuggestion, startNext, tourRefs]
+  );
+  const lifts = data && (
+    <>
+      {newPr?.card && (
+        <NewPrCard
+          events={newPr.card.events}
+          exercises={data.exercises}
+          bandNames={data.bandNames}
+          now={now}
+          onOpen={open}
+          onMore={() => router.push("/progress/latest")}
+          onClose={() => newPr.dismiss(newPr.card!.workoutId)}
+        />
+      )}
+      {goals.rows && (
+        <GoalsCard rows={goals.rows} onOpen={openGoal} onAdd={() => setAddingGoal(true)} />
+      )}
+      {records}
+      <View onLayout={e => (listY.current = e.nativeEvent.layout.y)}>
+        <ExerciseList
+          best={data.best}
+          exercises={data.exercises}
+          bandNames={data.bandNames}
+          now={now}
+          onOpen={open}
+          // After the list's minHeight lands, so there is room to scroll that far
+          onSearchFocus={() =>
+            requestAnimationFrame(() => scroll.current?.scrollTo({ y: listY.current }))
+          }
+        />
+      </View>
+    </>
+  );
+  const bodyTab = data && (
+    <>
+      <BodyweightRow />
+      {watchOut}
+      <StreakCard
+        workoutStarts={data.workoutStarts}
+        illness={data.illness}
+        away={data.away}
+        now={now}
+        onRecordPress={(from, to) =>
+          router.push({
+            pathname: "/progress/year",
+            params: { from: from.toISOString(), to: to.toISOString() },
+          })
+        }
+        onYear={() => router.push("/progress/year")}
+      />
+      <ProgressTabCard />
+    </>
   );
 
   return (
@@ -269,39 +329,44 @@ export default function ProgressScreen() {
           {watchOut}
         </View>
       ) : data ? (
-        <ScrollView
-          ref={scroll}
-          contentContainerClassName="px-4 pb-24 gap-3"
-          keyboardShouldPersistTaps="handled"
-          onLayout={() =>
-            scroll.current?.measureInWindow((_x, y, _width, height) =>
-              setListEdges({ top: y, bottom: window.height - y - height })
-            )
-          }
-          onScroll={e => (scrollY.current = e.nativeEvent.contentOffset.y)}
-          scrollEventThrottle={16}
-          // A scroll by hand ends the tour without marking anything seen
-          onScrollBeginDrag={tour.stop}
-        >
-          {newPr?.card && (
-            <NewPrCard
-              events={newPr.card.events}
-              exercises={data.exercises}
-              bandNames={data.bandNames}
-              now={now}
-              onOpen={open}
-              onMore={() => router.push("/progress/latest")}
-              onClose={() => newPr.dismiss(newPr.card!.workoutId)}
+        <>
+          <View className="px-4 pb-3">
+            <SlidingTabs
+              options={TABS.map(t =>
+                t.value === "lifts" && newPr?.card
+                  ? { ...t, dot: PR_DOT, dotLabel: "new record" }
+                  : t.value === "body"
+                    ? { ...t, targetRef: tourRefs.achievements }
+                    : t
+              )}
+              value={tab}
+              // Another tab ends the tour: its steps are on Week
+              onChange={t => {
+                if (t !== tab) tour.stop();
+                setTab(t);
+              }}
+              fontSize={14}
             />
-          )}
-          <BodyweightRow />
-          {goals.rows && (
-            <GoalsCard rows={goals.rows} onOpen={openGoal} onAdd={() => setAddingGoal(true)} />
-          )}
-          {watchOut}
-          {records}
-          {below}
-        </ScrollView>
+          </View>
+          <ScrollView
+            // A fresh scroll per tab, so each opens at its top
+            key={tab}
+            ref={scroll}
+            contentContainerClassName="px-4 pb-24 gap-3"
+            keyboardShouldPersistTaps="handled"
+            onLayout={() =>
+              scroll.current?.measureInWindow((_x, y, _width, height) =>
+                setListEdges({ top: y, bottom: window.height - y - height })
+              )
+            }
+            onScroll={e => (scrollY.current = e.nativeEvent.contentOffset.y)}
+            scrollEventThrottle={16}
+            // A scroll by hand ends the tour without marking anything seen
+            onScrollBeginDrag={tour.stop}
+          >
+            {tab === "week" ? week : tab === "lifts" ? lifts : bodyTab}
+          </ScrollView>
+        </>
       ) : null}
       {addingGoal && data && (
         <AchievementGoalSheet
@@ -354,7 +419,7 @@ export default function ProgressScreen() {
   );
 }
 
-/** Stands in for the streak, week volume, achievements and exercise list for their first frame */
+/** Stands in for the Week tab's cards for their first frame */
 const BelowPlaceholder = () => (
   <View className="gap-3">
     {PLACEHOLDER_HEIGHTS.map((h, i) => (
@@ -363,6 +428,5 @@ const BelowPlaceholder = () => (
   </View>
 );
 
-// Estimated (measure on a phone): streak, week volume with push/pull, achievements, then a
-// screenful of the list
-const PLACEHOLDER_HEIGHTS = [230, 380, 70, 600];
+// Estimated: the summary strip, the week card in its short form, the next workout
+const PLACEHOLDER_HEIGHTS = [56, 420, 220];

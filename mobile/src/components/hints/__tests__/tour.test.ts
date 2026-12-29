@@ -95,6 +95,44 @@ describe("createTour", () => {
     expect(isHintSeen("balance")).toBe(false);
   });
 
+  it("shows an outside step above the list without scrolling to it", () => {
+    const tab: HintTarget = { measureInWindow: done => done(270, 60, 120, 40) };
+    const withTab = createTour(PROGRESS_TOUR, {
+      target: id => (id === "achievements" ? tab : null),
+      wait: () => () => {},
+    });
+    withTab.update({
+      bounds,
+      scrollBy: () => {
+        throw new Error("scrolled");
+      },
+      outside: { ids: ["achievements"], bounds: { ...bounds, top: 24 } },
+    });
+    withTab.start();
+    expect(withTab.view()).toEqual({
+      step: "achievements",
+      anchor: { x: 270, y: 60, width: 120, height: 40 },
+    });
+  });
+
+  it("skips an outside step that doesn't fit its bounds, without scrolling", () => {
+    const tab: HintTarget = { measureInWindow: done => done(270, 10, 120, 40) };
+    const scrollBy = jest.fn();
+    const tour = createTour(PROGRESS_TOUR, {
+      target: id => (id === "achievements" ? tab : null),
+      wait: () => () => {},
+    });
+    tour.update({
+      bounds,
+      scrollBy,
+      outside: { ids: ["achievements"], bounds: { ...bounds, top: 24 } },
+    });
+    tour.start();
+    expect(tour.view().step).toBeNull();
+    expect(scrollBy).not.toHaveBeenCalled();
+    expect(isHintSeen("achievements")).toBe(false);
+  });
+
   it("marks all three seen on ✕", () => {
     const { tour } = list({ balance: 50, next: 200, achievements: 350 });
     tour.start();

@@ -13,12 +13,15 @@ const START_MS = 300;
  * step's View (`collapsable={false}`), render `<CoachMark>` for `step` at `anchor`, and call
  * `stop()` from the list's onScrollBeginDrag: a scroll by hand ends the tour. `scrollBy` scrolls
  * the list by that much. `edges` are what covers the window's top and bottom, as in useHint.
+ * `outside` steps point at something outside the list (a tab above it): they only need to fit
+ * inside the safe area, and the list isn't scrolled for them.
  */
 export const useTour = <Id extends HintId>(
   ids: readonly Id[],
   ready: boolean,
   scrollBy: (dy: number) => void,
-  edges?: { top?: number; bottom?: number }
+  edges?: { top?: number; bottom?: number },
+  outside?: readonly Id[]
 ) => {
   const window = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -47,7 +50,15 @@ export const useTour = <Id extends HintId>(
   const top = edges?.top ?? insets.top;
   const bottom = edges?.bottom ?? insets.bottom;
   useEffect(() => {
-    tour.update({ bounds: { width: window.width, height: window.height, top, bottom }, scrollBy });
+    const { width, height } = window;
+    tour.update({
+      bounds: { width, height, top, bottom },
+      scrollBy,
+      outside: outside && {
+        ids: outside,
+        bounds: { width, height, top: insets.top, bottom: insets.bottom },
+      },
+    });
   });
   useEffect(() => {
     if (!ready) return;

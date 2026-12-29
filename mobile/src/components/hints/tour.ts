@@ -17,8 +17,16 @@ export type TourDeps = {
   wait: (ms: number, then: () => void) => () => void;
 };
 
-/** The screen's side: where targets must sit, and how to scroll its list (down for positive) */
-export type TourScreen = { bounds: HintBounds; scrollBy: (dy: number) => void };
+/**
+ * The screen's side: where targets must sit, and how to scroll its list (down for positive).
+ * `outside` steps' targets sit outside the list (a tab above it): they must fit their own bounds,
+ * and are never scrolled to.
+ */
+export type TourScreen = {
+  bounds: HintBounds;
+  scrollBy: (dy: number) => void;
+  outside?: { ids: readonly HintId[]; bounds: HintBounds };
+};
 
 const NONE: TourView = { step: null, anchor: null };
 
@@ -71,7 +79,8 @@ export const createTour = (ids: readonly HintId[], deps: TourDeps) => {
       const anchor = { x, y, width, height };
       // Rendered as nothing (NextWorkoutCard with no group behind): skipped
       if (!width || !height) return advance();
-      const b = screen.bounds;
+      const outside = screen.outside?.ids.includes(id) ? screen.outside.bounds : null;
+      const b = outside ?? screen.bounds;
       if (insideBounds(anchor, b)) {
         if (!claimHintSlot(id)) {
           waitingSlot = true;
@@ -80,7 +89,7 @@ export const createTour = (ids: readonly HintId[], deps: TourDeps) => {
         set({ step: id, anchor });
         return;
       }
-      if (scrolled) return advance();
+      if (scrolled || outside) return advance();
       // Its top a third of the way down the part of the list that shows
       screen.scrollBy(y - (b.top + (b.height - b.top - b.bottom) / 3));
       // A measure left over from a stopped run could get here too: never keep two waits

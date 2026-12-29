@@ -1,5 +1,6 @@
 import { format } from "date-fns";
-import { isWarmup } from "../../db/seed/library";
+import { isWarmup, libraryInfo, type LibraryInfo } from "../../db/seed/library";
+import { levelDistance, type Level } from "../levelRank";
 import type { Pattern } from "../../db/types";
 import { suggestedPatterns } from "../exerciseSuggestions";
 import { PATTERN_LABEL } from "../labels";
@@ -51,11 +52,30 @@ export type Suggestion = {
   inRoutine: boolean;
   /** The pattern's mode, whose range the gap and range are measured against */
   mode: Mode;
+  /**
+   * An add's last-logged exercise of the pattern, when the card picked another: `sets` it already
+   * has in the routine when that row is full (else 0), `hips` when it works mostly the hip flexors
+   */
+  swap?: { name: string; sets: number; routine: string; hips: boolean };
+  /** An add's exercises to choose from, in pick order, for the card's Exercise sheet */
+  options?: ExerciseOption[];
 };
 
 export type WeekItem = { kind: "card"; card: Suggestion } | { kind: "line"; text: string };
 
 const MAX_SETS = 4;
+// A routine row with this many sets is full: more go to another exercise of the pattern
+const ROW_FULL = 3;
+// Raising a row never takes it past this
+const ROW_CAP = 4;
+
+/** The library's level tag of an exercise; null for the user's own */
+const libraryLevel = (exerciseId: string): LibraryInfo["level"] =>
+  libraryInfo(exerciseId)?.level ?? null;
+
+/** The library's first main muscle of an exercise; undefined for the user's own */
+const libraryPrimary = (exerciseId: string): string | undefined =>
+  libraryInfo(exerciseId)?.muscles.primary[0];
 
 // Patterns that train the same thing, so a routine full of pull-ups is the place for rows
 const FAMILY: Partial<Record<Pattern, string>> = {
@@ -78,28 +98,111 @@ const usual = (avg: number) => {
   return sets === 0 ? "under 1" : `${sets}`;
 };
 
-/** The exercise of the pattern logged last (log results don't count), else the library's first. */
-const pickExercise = (
+/** The working sets the routine already has of the exercise, outside its warm-up */
+const setsIn = (routine: SuggestionRoutine | null, exerciseId: string) =>
+  routine?.rows
+    .filter(x => x.exerciseId === exerciseId && x.section !== "warmup")
+    .reduce((n, x) => n + x.sets, 0) ?? 0;
+
+/** One exercise a card's Exercise sheet offers, with what ranks it. */
+export type ExerciseOption = {
+  id: string;
+  name: string;
+  /** Its latest logged start, ISO; null if never logged */
+  lastDone: string | null;
+  /** Working sets the card's routine already has of it */
+  sets: number;
+  /** A core exercise that works mostly the hip flexors */
+  hips: boolean;
+  /** The library's level tag; null for the user's own */
+  level: LibraryInfo["level"];
+};
+
+// How many exercises the Exercise sheet lists
+const MAX_OPTIONS = 8;
+
+/**
+ * The pattern's exercises in the order a card picks them: full rows in the routine last, then for
+ * core the hip-flexor ones after the rest, then the logged ones (log results don't count) latest
+ * first, then the library's nearest the user's level, then the library's order.
+ */
+const exerciseOptions = (
   pattern: string,
   sets: ProgressSet[],
   exercises: Map<string, ProgressExercise>,
-  seedOrder: ReadonlyMap<string, number>
-): Suggestion["exercise"] => {
-  let latest: ProgressSet | null = null;
+  seedOrder: ReadonlyMap<string, number>,
+  routine: SuggestionRoutine | null,
+  primaryOf: (exerciseId: string) => string | undefined,
+  levelOf: (exerciseId: string) => LibraryInfo["level"],
+  level: Level | null | undefined
+): (ExerciseOption & { full: boolean })[] => {
+  const lastDone = new Map<string, string>();
   for (const s of sets) {
     if (s.source === "log") continue;
     const e = exercises.get(s.exerciseId);
     if (!e || e.archived || e.pattern !== pattern) continue;
-    if (!latest || s.startedAt > latest.startedAt) latest = s;
+    const seen = lastDone.get(e.id);
+    if (!seen || s.startedAt > seen) lastDone.set(e.id, s.startedAt);
   }
-  if (latest) {
-    const e = exercises.get(latest.exerciseId)!;
-    return { id: e.id, name: e.name, lastDone: latest.startedAt };
-  }
-  const [first] = [...exercises.values()]
-    .filter(e => !e.archived && e.pattern === pattern && seedOrder.has(e.id) && !isWarmup(e.id))
-    .sort((a, b) => seedOrder.get(a.id)! - seedOrder.get(b.id)!);
-  return first ? { id: first.id, name: first.name, lastDone: null } : null;
+  const rank = (id: string) => seedOrder.get(id) ?? Infinity;
+  const options = [...exercises.values()]
+    .filter(
+      e =>
+        !e.archived &&
+        e.pattern === pattern &&
+        (lastDone.has(e.id) || (seedOrder.has(e.id) && !isWarmup(e.id)))
+    )
+    .map(e => {
+      const inRoutine = setsIn(routine, e.id);
+      const tag = levelOf(e.id);
+      return {
+        id: e.id,
+        name: e.name,
+        lastDone: lastDone.get(e.id) ?? null,
+        sets: inRoutine,
+        hips: pattern === "core" && primaryOf(e.id) === "hip_flexors",
+        level: tag,
+        full: inRoutine >= ROW_FULL,
+        distance: levelDistance(level, tag, e.loadStyle),
+      };
+    });
+  options.sort(
+    (a, b) =>
+      Number(a.full) - Number(b.full) ||
+      Number(a.hips) - Number(b.hips) ||
+      Number(!!b.lastDone) - Number(!!a.lastDone) ||
+      (b.lastDone ?? "").localeCompare(a.lastDone ?? "") ||
+      a.distance - b.distance ||
+      rank(a.id) - rank(b.id)
+  );
+  return options.map(({ distance: _, ...o }) => o);
+};
+
+/**
+ * The exercise to add for the pattern: the `picked` one, else the first of exerciseOptions. `swap`
+ * names the latest logged when the card passed it over for a reason (full or hip flexors).
+ */
+const pickExercise = (
+  options: (ExerciseOption & { full: boolean })[],
+  picked: string | undefined,
+  routine: SuggestionRoutine | null
+): { exercise: Suggestion["exercise"]; swap?: Suggestion["swap"] } => {
+  const chosen = options.find(o => o.id === picked) ?? options[0];
+  if (!chosen) return { exercise: null };
+  const exercise = { id: chosen.id, name: chosen.name, lastDone: chosen.lastDone };
+  const latest = options
+    .filter(o => o.lastDone)
+    .sort((a, b) => b.lastDone!.localeCompare(a.lastDone!))[0];
+  if (picked || !latest || latest.id === chosen.id || !routine) return { exercise };
+  return {
+    exercise,
+    swap: {
+      name: latest.name,
+      sets: latest.full ? latest.sets : 0,
+      routine: routine.title,
+      hips: latest.hips,
+    },
+  };
 };
 
 /**
@@ -203,6 +306,10 @@ export const weekSuggestions = ({
   planned = new Map(),
   upcoming = new Map(),
   skipped = new Map(),
+  primaryOf = libraryPrimary,
+  levelOf = libraryLevel,
+  level,
+  pickedExercise = new Map(),
 }: {
   rows: PatternRow[];
   push: number;
@@ -216,6 +323,14 @@ export const weekSuggestions = ({
   planned?: ReadonlyMap<string, number>;
   upcoming?: ReadonlyMap<number, string>;
   skipped?: ReadonlyMap<string, Skipped>;
+  /** An exercise's first main muscle; the library's by default */
+  primaryOf?: (exerciseId: string) => string | undefined;
+  /** An exercise's library level tag; the library's by default */
+  levelOf?: (exerciseId: string) => LibraryInfo["level"];
+  /** The user's level: orders the exercises never logged */
+  level?: Level | null;
+  /** The exercise the user chose from a card's Exercise pill, by pattern */
+  pickedExercise?: ReadonlyMap<string, string>;
 }): WeekItem[] => {
   // A skipped day still counts as the plan: one bad day shouldn't ask for more sets
   const plannedOf = (pattern: string) =>
@@ -267,12 +382,25 @@ export const weekSuggestions = ({
       };
     }
     const gap = Math.ceil(t.min - row.thisWeek - plannedOf(item.pattern));
-    const exercise = pickExercise(item.pattern, sets, exercises, seedOrder);
     const routine = chosen ?? pickRoutine(item.pattern, routines, exercises, upcoming);
+    const options = exerciseOptions(
+      item.pattern,
+      sets,
+      exercises,
+      seedOrder,
+      routine,
+      primaryOf,
+      levelOf,
+      level
+    );
+    const { exercise, swap } = pickExercise(options, pickedExercise.get(item.pattern), routine);
     const inRoutine =
       !!exercise &&
       !!routine &&
       routine.rows.some(x => x.exerciseId === exercise.id && x.section !== "warmup" && !x.groupId);
+    // A raised row stops at ROW_CAP, but always asks for at least 1
+    const room =
+      inRoutine && exercise ? Math.max(1, ROW_CAP - setsIn(routine, exercise.id)) : MAX_SETS;
     return {
       kind: "card",
       card: {
@@ -286,11 +414,13 @@ export const weekSuggestions = ({
         offWeeks: row.weeks.filter(w => w < t.min).length,
         weeks: row.weeks,
         range: rangeText(t),
-        n: Math.min(gap, MAX_SETS),
+        n: Math.min(gap, MAX_SETS, room),
         exercise,
         routine: routine && routineOf(routine),
         inRoutine,
         mode,
+        ...(swap && { swap }),
+        options: options.slice(0, MAX_OPTIONS).map(({ full: _, ...o }) => o),
       },
     };
   });
@@ -370,6 +500,17 @@ export const weeksCaption = (c: Suggestion): TextPart[] => {
       tone: "plain",
     },
   ];
+};
+
+/** Why the card names another exercise than the last logged one; null when it doesn't. */
+export const swapText = (c: Suggestion) => {
+  if (!c.swap || !c.exercise) return null;
+  const why = [
+    ...(c.swap.hips ? ["works mostly the hip flexors"] : []),
+    ...(c.swap.sets > 0 ? [`already has ${c.swap.sets} sets in ${c.swap.routine}`] : []),
+  ];
+  if (!why.length) return null;
+  return `${c.swap.name} ${why.join(" and ")}, so this adds ${c.exercise.name}`;
 };
 
 /** The action without the routine, which the card's routine pill names. */

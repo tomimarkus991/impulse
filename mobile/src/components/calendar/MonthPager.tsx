@@ -11,6 +11,8 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { SelectEvent } from "../../db/types";
+import { addMonths } from "date-fns";
+import { setCalendarMonth } from "./calendarScroll";
 import { MonthPage } from "./MonthPage";
 import { PagerHandle, slideTo } from "./slideTo";
 
@@ -68,6 +70,12 @@ export const MonthPager = ({
     index.value = monthIndex;
     offset.value = -monthIndex * width;
   }, [width]);
+
+  // Tells the "added" toast which month is in view; Week view has none
+  useEffect(() => {
+    setCalendarMonth(addMonths(anchorMonth, monthIndex));
+  }, [anchorMonth, monthIndex]);
+  useEffect(() => () => setCalendarMonth(null), []);
 
   // Start the slide first, then update React, so the slide doesn't wait for the render
   useImperativeHandle(controlRef, () => ({

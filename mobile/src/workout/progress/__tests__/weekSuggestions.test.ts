@@ -5,6 +5,7 @@ import {
   actionText,
   addText,
   routineText,
+  swapText,
   weekSuggestions,
   weeksCaption,
   whyParts,
@@ -567,5 +568,159 @@ describe("texts", () => {
     expect(actionText(card({}))).toBe("Add 4 × Ring row to Pull");
     expect(actionText(card({ inRoutine: true }))).toBe("Add 4 sets to Ring row in Pull");
     expect(actionText(card({ inRoutine: true, n: 1 }))).toBe("Add 1 set to Ring row in Pull");
+  });
+});
+
+describe("weekSuggestions' exercise pick", () => {
+  const pick = new Map(
+    [
+      ex("pullup", "vertical_pull"),
+      ex("chinup", "vertical_pull"),
+      ex("compact", "core"),
+      ex("hanging", "core"),
+      ex("hollow", "core"),
+    ].map(e => [e.id, e])
+  );
+  const primary: Record<string, string> = { compact: "hip_flexors", hanging: "abs", hollow: "abs" };
+  const primaryOf = (id: string) => primary[id];
+  const at = { ...base, exercises: pick, primaryOf, seedOrder: new Map([["hanging", 0]]) };
+
+  it("picks another logged exercise when the last one already has 3 sets in the routine", () => {
+    const sets = [set("chinup", "2026-12-01T10:00:00Z"), set("pullup", "2026-12-12T10:00:00Z")];
+    const [card] = cards(
+      weekSuggestions({
+        ...at,
+        rows: [row("vertical_pull", 3)],
+        sets,
+        routines: [routine(1, "Pull", [r("pullup", 3)])],
+      })
+    );
+    expect(card.exercise?.id).toBe("chinup");
+    expect(card.inRoutine).toBe(false);
+    expect(card.swap).toEqual({ name: "pullup", sets: 3, routine: "Pull", hips: false });
+  });
+
+  it("goes to the library when the only logged exercise is full", () => {
+    const sets = [set("pullup", "2026-12-12T10:00:00Z")];
+    const [card] = cards(
+      weekSuggestions({
+        ...at,
+        seedOrder: new Map([["chinup", 0]]),
+        rows: [row("vertical_pull", 3)],
+        sets,
+        routines: [routine(1, "Pull", [r("pullup", 4)])],
+      })
+    );
+    expect(card.exercise).toEqual({ id: "chinup", name: "chinup", lastDone: null });
+  });
+
+  it("puts an abs-first core exercise before a hip-flexor one, and says why", () => {
+    const sets = [set("compact", "2026-12-12T10:00:00Z")];
+    const [card] = cards(
+      weekSuggestions({
+        ...at,
+        rows: [row("core", 3)],
+        sets,
+        routines: [routine(1, "Legs", [r("compact", 3)])],
+      })
+    );
+    expect(card.exercise?.id).toBe("hanging");
+    expect(card.swap).toEqual({ name: "compact", sets: 3, routine: "Legs", hips: true });
+    expect(swapText(card)).toBe(
+      "compact works mostly the hip flexors and already has 3 sets in Legs, so this adds hanging"
+    );
+  });
+
+  it("prefers a logged abs exercise to a newer hip-flexor one with room", () => {
+    const sets = [set("hollow", "2026-12-01T10:00:00Z"), set("compact", "2026-12-12T10:00:00Z")];
+    const [card] = cards(
+      weekSuggestions({
+        ...at,
+        rows: [row("core", 3)],
+        sets,
+        routines: [routine(1, "Legs", [r("compact", 1)])],
+      })
+    );
+    expect(card.exercise?.id).toBe("hollow");
+    expect(card.swap).toEqual({ name: "compact", sets: 0, routine: "Legs", hips: true });
+    expect(swapText(card)).toBe("compact works mostly the hip flexors, so this adds hollow");
+  });
+
+  it("keeps the logged exercise with no swap when it has room", () => {
+    const sets = [set("pullup", "2026-12-12T10:00:00Z")];
+    const [card] = cards(
+      weekSuggestions({
+        ...at,
+        rows: [row("vertical_pull", 4)],
+        sets,
+        routines: [routine(1, "Pull", [r("pullup", 2)])],
+      })
+    );
+    expect(card.exercise?.id).toBe("pullup");
+    expect(card.swap).toBeUndefined();
+    // Raised to 4 at most
+    expect(card.n).toBe(2);
+  });
+
+  it("raises a full row by 1 when nothing else trains the pattern", () => {
+    const only = new Map([["pullup", ex("pullup", "vertical_pull")]]);
+    const [card] = cards(
+      weekSuggestions({
+        ...at,
+        exercises: only,
+        seedOrder: new Map(),
+        rows: [row("vertical_pull", 3)],
+        sets: [set("pullup", "2026-12-12T10:00:00Z")],
+        routines: [routine(1, "Pull", [r("pullup", 4)])],
+      })
+    );
+    expect(card.exercise?.id).toBe("pullup");
+    expect(card.n).toBe(1);
+  });
+
+  it("names the picked exercise, without a swap reason", () => {
+    const sets = [set("pullup", "2026-12-12T10:00:00Z")];
+    const [card] = cards(
+      weekSuggestions({
+        ...at,
+        seedOrder: new Map([["chinup", 0]]),
+        rows: [row("vertical_pull", 3)],
+        sets,
+        routines: [routine(1, "Pull", [r("pullup", 3)])],
+        pickedExercise: new Map([["vertical_pull", "pullup"]]),
+      })
+    );
+    expect(card.exercise?.id).toBe("pullup");
+    expect(card.swap).toBeUndefined();
+    expect(card.n).toBe(1);
+  });
+
+  it("puts a never-done exercise nearer the level first, after the logged ones", () => {
+    const lv = new Map(
+      [ex("hollow", "core"), ex("dragon", "core"), ex("hanging", "core")].map(e => [e.id, e])
+    );
+    const tags = { dragon: "expert", hanging: "intermediate" } as const;
+    const [card] = cards(
+      weekSuggestions({
+        ...at,
+        exercises: lv,
+        seedOrder: new Map([
+          ["dragon", 0],
+          ["hanging", 1],
+        ]),
+        levelOf: id => tags[id as keyof typeof tags] ?? null,
+        level: "some",
+        rows: [row("core", 3)],
+        sets: [set("hollow", "2026-12-01T10:00:00Z")],
+        routines: [routine(1, "Legs", [r("hollow", 3)])],
+      })
+    );
+    expect(card.exercise?.id).toBe("hanging");
+    expect(card.options?.map(o => o.id)).toEqual(["hanging", "dragon", "hollow"]);
+    expect(card.options?.[2]).toMatchObject({
+      sets: 3,
+      hips: false,
+      lastDone: "2026-12-01T10:00:00Z",
+    });
   });
 });

@@ -1,3 +1,4 @@
+import { endOfMonth, isBefore, startOfDay, startOfWeek } from "date-fns";
 import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 
 /** How close to the end still counts as the bottom, so a slight bounce doesn't flip it */
@@ -22,3 +23,19 @@ export const calendarAtBottom = () => atBottom;
 export const resetCalendarScroll = () => {
   atBottom = false;
 };
+
+/** Whether a day falls in the month grid's last row (that row may run into the next month). */
+export const isInLastWeek = (day: Date, month: Date) =>
+  !isBefore(startOfDay(day), startOfWeek(endOfMonth(month)));
+
+// The month in view, while the calendar shows months: an event added to its last row sits where the
+// toast would, so the toast shows at the top
+let monthInView: Date | null = null;
+
+export const setCalendarMonth = (month: Date | null) => {
+  monthInView = month;
+};
+
+/** Whether the "added" toast should show at the top, so it doesn't cover the new event's day. */
+export const toastAtTop = (eventStart: Date) =>
+  atBottom || (monthInView !== null && isInLastWeek(eventStart, monthInView));
