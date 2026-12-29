@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, View } from "react-native";
 import { P } from "../P";
-import { Icon, type IconName } from "../ui/Icon";
+import { Icon, type IconName, iconHue } from "../ui/Icon";
 import { Lip } from "../ui/Lip";
 import { RealButton } from "../ui/RealButton";
 import { ARROW } from "./hintPlace";
@@ -10,6 +10,12 @@ export const MARK_FACE = "#2c2c2b";
 export const MARK_BLUE = "#0A84FF";
 const MARK_LIP = "#0a3d7a";
 const BORDER = 2;
+
+/** The icon's own colour, soft (about 18%), behind it; a faint grey for a one-colour icon */
+export const tileColor = (icon: IconName) => {
+  const hue = iconHue(icon);
+  return hue && /^#[0-9a-f]{6}$/i.test(hue) ? `${hue}2e` : "rgba(255,255,255,0.08)";
+};
 const LIP = 4;
 const RADIUS = 16;
 
@@ -122,7 +128,7 @@ export const CoachMarkBubble = ({
               width: 32,
               height: 32,
               borderRadius: 10,
-              backgroundColor: "rgba(255,255,255,0.08)",
+              backgroundColor: tileColor(icon),
             }}
           >
             <Icon name={icon} size={22} />

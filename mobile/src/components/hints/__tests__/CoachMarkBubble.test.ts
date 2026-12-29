@@ -1,6 +1,6 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import type { ReactElement, ReactNode } from "react";
-import { CoachMarkBubble } from "../CoachMarkBubble";
+import { CoachMarkBubble, tileColor } from "../CoachMarkBubble";
 
 // No component renderer in this repo: the bubble has no hooks, so call it and walk its elements
 type Props = {
@@ -73,5 +73,16 @@ describe("CoachMarkBubble", () => {
     const action = { label: "Next", onPress: jest.fn() };
     expect(labelled(bubble(action, { at: 1, of: 3 }).tree, "Tip 1 of 3")).toBeDefined();
     expect(labelled(bubble(action).tree, "Tip 1 of 3")).toBeUndefined();
+  });
+});
+
+describe("tileColor", () => {
+  it("is the icon's own colour, soft", () => {
+    expect(tileColor("bolt")).toBe("#FF9F0A2e");
+    expect(tileColor("calendar")).toBe("#FF453A2e");
+  });
+
+  it("is a faint grey for a one-colour control", () => {
+    expect(tileColor("chart")).toBe("rgba(255,255,255,0.08)");
   });
 });
