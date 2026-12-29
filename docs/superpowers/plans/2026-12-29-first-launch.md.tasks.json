@@ -4,73 +4,99 @@
     {
       "id": 0,
       "subject": "Task 1: Level distance",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": 1,
       "subject": "Task 2: Profile and onboarding stores",
-      "status": "pending",
-      "blockedBy": [0]
+      "status": "completed",
+      "blockedBy": [
+        0
+      ]
     },
     {
       "id": 2,
       "subject": "Task 3: Level in the picker's suggestions",
-      "status": "pending",
-      "blockedBy": [0, 1]
+      "status": "completed",
+      "blockedBy": [
+        0,
+        1
+      ]
     },
     {
       "id": 3,
       "subject": "Task 4: Level in the next workout, and the empty week rule",
-      "status": "pending",
-      "blockedBy": [0, 1]
+      "status": "completed",
+      "blockedBy": [
+        0,
+        1
+      ]
     },
     {
       "id": 4,
       "subject": "Task 5: Loaders: no nudge before the first finished workout, the first workout, the empty week",
-      "status": "pending",
-      "blockedBy": [3]
+      "status": "completed",
+      "blockedBy": [
+        3
+      ]
     },
     {
       "id": 5,
       "subject": "Task 6: The nudge hook's empty week, and a shared start",
-      "status": "pending",
-      "blockedBy": [4]
+      "status": "completed",
+      "blockedBy": [
+        4
+      ]
     },
     {
       "id": 6,
       "subject": "Task 7: The empty week card on the calendar",
-      "status": "pending",
-      "blockedBy": [5]
+      "status": "completed",
+      "blockedBy": [
+        5
+      ]
     },
     {
       "id": 7,
       "subject": "Task 8: Ask for notifications only when the user says so",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": 8,
       "subject": "Task 9: The flow's rules",
-      "status": "pending",
-      "blockedBy": [1]
+      "status": "completed",
+      "blockedBy": [
+        1
+      ]
     },
     {
       "id": 9,
       "subject": "Task 10: The flow screen, shown once",
-      "status": "pending",
-      "blockedBy": [7, 8]
+      "status": "completed",
+      "blockedBy": [
+        7,
+        8
+      ]
     },
     {
       "id": 10,
       "subject": "Task 11: Level and place in Settings",
-      "status": "pending",
-      "blockedBy": [7, 9]
+      "status": "completed",
+      "blockedBy": [
+        7,
+        9
+      ]
     },
     {
       "id": 11,
       "subject": "Task 12: Full check and the emulator test",
       "status": "pending",
-      "blockedBy": [2, 6, 10]
+      "blockedBy": [
+        2,
+        6,
+        10
+      ]
     }
   ],
-  "lastUpdated": "2026-12-29T12:00:00+02:00"
+  "lastUpdated": "2026-12-29T14:34:52+02:00"
 }
