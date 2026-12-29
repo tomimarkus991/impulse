@@ -135,7 +135,7 @@ export default function OnboardingScreen() {
           {flow.step === "level" && (
             <>
               <Title>How much have you trained?</Title>
-              <LevelOptions value={null} onPick={level => run({ type: "level", level })} />
+              <LevelOptions value={flow.level} onPick={level => run({ type: "level", level })} />
               <P className="text-[13px] text-center text-[#8e8e93]">
                 Change it any time in Settings
               </P>

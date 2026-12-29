@@ -10,8 +10,14 @@ export const QUESTIONS: Step[] = ["level", "place", "goal", "notify"];
 /** The goal screen's picks: Balanced, or the Progress tab's named goals (Custom isn't offered) */
 export type GoalPick = "balanced" | NamedGoal;
 
-export type Flow = { step: Step; place: PlaceKind | null; gear: Gear[]; goals: GoalPick[] };
-export const START: Flow = { step: "welcome", place: null, gear: [], goals: [] };
+export type Flow = {
+  step: Step;
+  level: Level | null;
+  place: PlaceKind | null;
+  gear: Gear[];
+  goals: GoalPick[];
+};
+export const START: Flow = { step: "welcome", level: null, place: null, gear: [], goals: [] };
 
 /** What a tap saves at once, so answers given before the app is killed stay */
 export type Save =
@@ -51,7 +57,10 @@ export const advance = (f: Flow, a: FlowAction): { flow: Flow; save: Save | null
     case "back":
       return { flow: { ...f, step: before(f.step) }, save: null };
     case "level":
-      return { flow: { ...f, step: after(f.step) }, save: { kind: "level", level: a.level } };
+      return {
+        flow: { ...f, level: a.level, step: after(f.step) },
+        save: { kind: "level", level: a.level },
+      };
     case "place":
       // The gym needs no list of gear, so it moves on at once
       if (a.place === "gym")

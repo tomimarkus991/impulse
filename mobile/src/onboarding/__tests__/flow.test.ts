@@ -56,6 +56,11 @@ describe("Level", () => {
     expect(saves).toEqual([{ kind: "level", level: "advanced" }]);
     expect(flow.step).toBe("place");
   });
+
+  it("keeps the picked level ticked after going back", () => {
+    const { flow } = run(at("level"), { type: "level", level: "advanced" }, { type: "back" });
+    expect(flow).toMatchObject({ step: "level", level: "advanced" });
+  });
 });
 
 describe("Where you train", () => {
