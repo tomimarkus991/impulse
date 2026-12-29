@@ -24,22 +24,24 @@ import {
 /**
  * A fix tapped on a workout-start card (spec 1.3): queued, then written into the open workout.
  * A new ease-in replacing one already written here replans the workout, so the other fixes
- * written here stay and only the old ease-in's part goes.
+ * written here stay and only the old ease-in's part goes. Returns the action's id, or null when
+ * nothing was queued.
  */
-export const applyFixNow = (workoutId: string, warning: Warning | Watched) => {
+export const applyFixNow = (workoutId: string, warning: Warning | Watched): string | null => {
   const fix = warning.fix;
-  if (!fix) return;
+  if (!fix) return null;
   const actions = actionsSync(db);
   const replacesHere = supersededEaseIns(fix, actions, new Date()).some(
     old => actions.find(a => a.id === old)?.appliedWorkoutId === workoutId
   );
   // Undoes the old ease-in
   const id = queueFix(warning);
-  if (!id) return;
+  if (!id) return null;
   db.transaction(tx =>
     replacesHere ? replanGuardrailFixes(tx, workoutId, id) : applyGuardrailFixes(tx, workoutId, id)
   );
   markDataChanged();
+  return id;
 };
 
 /**
