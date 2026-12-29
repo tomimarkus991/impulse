@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { AppState } from "react-native";
 import { loadNextNudge } from "../db/nextWorkout";
 import { useTrainingGoal } from "../settings/trainingGoal";
+import { useLevel } from "../settings/profile";
 import type { NextWorkout } from "../workout/progress/nextWorkout";
 import { modesOf } from "../workout/progress/patternModes";
 
@@ -36,11 +37,12 @@ export const useNextNudge = (): NextNudge => {
   const [workout, setWorkout] = useState<NextWorkout | null>(null);
   const [seen, setSeen] = useState(readSeen);
   const goal = useTrainingGoal();
+  const level = useLevel();
   const load = useCallback(() => {
-    loadNextNudge(new Date(), modesOf(goal))
+    loadNextNudge(new Date(), modesOf(goal), level)
       .then(setWorkout)
       .catch(() => {});
-  }, [goal]);
+  }, [goal, level]);
 
   useFocusEffect(load);
   useEffect(() => {
