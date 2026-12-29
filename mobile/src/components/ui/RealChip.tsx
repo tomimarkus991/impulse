@@ -12,19 +12,28 @@ export const RealChip = ({
   label,
   selected,
   badge,
+  accessibilityLabel,
+  fill,
   onPress,
 }: {
   label: string;
   selected?: boolean;
   /** A small tag after the label, e.g. "Suggested" */
   badge?: string;
+  /** For a label that says too little read out, e.g. "M" for Monday */
+  accessibilityLabel?: string;
+  /** Shares a row with its siblings, without side padding, e.g. 7 weekday chips */
+  fill?: boolean;
   onPress: () => void;
 }) => (
   <Pressable
     accessibilityRole="button"
-    accessibilityLabel={badge ? `${label}, ${badge.toLowerCase()}` : undefined}
+    accessibilityLabel={
+      accessibilityLabel ?? (badge ? `${label}, ${badge.toLowerCase()}` : undefined)
+    }
     accessibilityState={{ selected: !!selected }}
     onPress={onPress}
+    style={fill ? { flex: 1 } : undefined}
   >
     {({ pressed }) => (
       <Lip
@@ -47,7 +56,7 @@ export const RealChip = ({
           alignItems: "center",
           justifyContent: "center",
           gap: 6,
-          paddingHorizontal: 16,
+          paddingHorizontal: fill ? 0 : 16,
         }}
       >
         <P className="text-[14px] text-white">{label}</P>
