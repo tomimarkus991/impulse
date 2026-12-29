@@ -100,7 +100,8 @@ import { useEvent } from "../../src/hooks/EventContext";
 import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
 import { SECTION_COLOR } from "../../src/components/workout/SectionTimesCard";
 import { isWarmupName } from "../../src/workout/warmupRoutine";
-import { SectionGuide } from "../../src/components/presets/SectionGuide";
+import { SectionGuide, SlimAddRow } from "../../src/components/presets/SectionGuide";
+import { isHintSeen } from "../../src/settings/hintsSeen";
 import { guideState } from "../../src/workout/guideState";
 import { drillSeconds, rowKind } from "../../src/workout/timedRows";
 import { Storage } from "expo-sqlite/kv-store";
@@ -1113,9 +1114,9 @@ export default function TemplateEditorScreen() {
   // Not in select mode or while placing a copy; a Warm-up routine's own Add already fills Warm-up
   const canAddWarmup =
     !selectMode && !placingItem && sorted.length > 0 && !!preset && !isWarmupName(preset.title);
-  // The first workout guide (roadmap 9 ④): section cards on an empty preset. Its slim rows come
-  // with the firstStart hint, which ends the guide; until then it counts as done
-  const guide = guideState(preset, items, true);
+  // The first workout guide (roadmap 9 ④): section cards on an empty preset, then slim add rows in
+  // its empty sections until the firstStart hint is seen (closed, or Start workout tapped)
+  const guide = guideState(preset, items, isHintSeen("firstStart"));
   const pickFor = (section: Section) => {
     setPickTo(section);
     setPicking(true);
@@ -1283,8 +1284,18 @@ export default function TemplateEditorScreen() {
           {SECTIONS.flatMap(section => {
             const inSection = sorted.filter(i => i.section === section);
             const addWarmup = section === "warmup" && canAddWarmup;
+            // While the guide runs, an empty Main or Accessory shows a slim add row (Warm-up keeps its
+            // own button and ready warm-up); not in select mode or while placing a copy
+            const slimSection =
+              guide === "slim" &&
+              section !== "warmup" &&
+              !inSection.length &&
+              !selectMode &&
+              !placingItem
+                ? section
+                : null;
             // While placing a copy, an empty section shows too, for its slot; Warm-up for its button
-            if (!inSection.length && !placingItem && !addWarmup) return [];
+            if (!inSection.length && !placingItem && !addWarmup && !slimSection) return [];
             // Group rows can't be picked: their sets, targets and order belong to the group
             const pickable = inSection
               .filter(i => i.id !== copySource && !i.groupId)
@@ -1385,6 +1396,13 @@ export default function TemplateEditorScreen() {
                           ＋ Add warm-up
                         </P>
                       </Pressable>
+                    </Animated.View>,
+                  ]
+                : []),
+              ...(slimSection
+                ? [
+                    <Animated.View key={`slim-${section}`} {...motion}>
+                      <SlimAddRow section={slimSection} onPress={() => pickFor(slimSection)} />
                     </Animated.View>,
                   ]
                 : []),
