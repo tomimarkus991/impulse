@@ -1,12 +1,17 @@
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { BackHandler, Pressable, ScrollView, View } from "react-native";
+import { BackHandler, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import Animated, { Easing, FadeInDown } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { P } from "../src/components/P";
 import { GoalOptions } from "../src/components/onboarding/GoalOptions";
 import { LevelOptions } from "../src/components/onboarding/LevelOptions";
+import { IconTile } from "../src/components/onboarding/OptionCard";
 import { PlaceFields } from "../src/components/onboarding/PlaceFields";
-import { Icon } from "../src/components/ui/Icon";
+import { StepBar } from "../src/components/onboarding/StepBar";
+import { WelcomeCards } from "../src/components/onboarding/WelcomeCards";
+import { Decrypt } from "../src/components/ui/Decrypt";
+import { Icon, type IconName } from "../src/components/ui/Icon";
 import { RealButton } from "../src/components/ui/RealButton";
 import { askNotifications } from "../src/notifications/dailyDigest";
 import { rescheduleReminders } from "../src/notifications/rescheduleReminders";
@@ -23,12 +28,25 @@ import { setLevel, setPlace } from "../src/settings/profile";
 import { setTrainingGoal } from "../src/settings/trainingGoal";
 
 // What the app sends, as Settings' Notifications section lists them
-const NUDGES = [
-  "A daily summary of what's planned",
-  "A reminder when a planned workout hasn't started",
-  "The next workout on a free day",
-  "A weigh-in reminder on Mondays (change the days in Settings)",
+const NUDGES: { text: string; icon: IconName; color: string }[] = [
+  { text: "A daily summary of what's planned", icon: "calendar", color: "#FF453A" },
+  { text: "A reminder when a planned workout hasn't started", icon: "clock", color: "#0A84FF" },
+  { text: "The next workout on a free day", icon: "barbell", color: "#FF9F0A" },
+  {
+    text: "A weigh-in reminder on Mondays (change the days in Settings)",
+    icon: "scale",
+    color: "#8E8E93",
+  },
 ];
+
+const HEADLINE = "Plan, log and balance your training";
+// Welcome's beats: the cards deal, the headline decrypts, then the rest fades up
+const DECRYPT_AT = 900;
+const DECRYPT_MS = 1000;
+// A pick that moves on waits this long, so its tick and glint play first
+const PICK_MS = 450;
+const fadeUp = (delay: number) =>
+  FadeInDown.duration(280).delay(delay).easing(Easing.out(Easing.cubic));
 
 // Saved as each answer is given, so a flow killed halfway keeps them
 const persist = (s: Save) => {
@@ -38,7 +56,7 @@ const persist = (s: Save) => {
 };
 
 const Title = ({ children }: { children: string }) => (
-  <P className="text-[28px] leading-[34px]" fontFamily="Rubik-SemiBold">
+  <P className="text-[28px] leading-[34px]" fontFamily="Rubik-Bold">
     {children}
   </P>
 );
@@ -50,11 +68,25 @@ const Title = ({ children }: { children: string }) => (
 export default function OnboardingScreen() {
   const [flow, setFlow] = useState<Flow>(START);
   const [asking, setAsking] = useState(false);
+  const { width } = useWindowDimensions();
+  // A level or Gym just tapped, shown picked until the flow moves on
+  const [pending, setPending] = useState<FlowAction | null>(null);
   const run = (a: FlowAction) => {
     const r = advance(flow, a);
     if (r.save) persist(r.save);
     setFlow(r.flow);
   };
+
+  useEffect(() => {
+    if (!pending) return;
+    const id = setTimeout(() => {
+      const r = advance(flow, pending);
+      if (r.save) persist(r.save);
+      setFlow(r.flow);
+      setPending(null);
+    }, PICK_MS);
+    return () => clearTimeout(id);
+  }, [pending, flow]);
 
   // Back goes to the previous screen; on Welcome it leaves the app as usual
   useEffect(() => {
@@ -91,43 +123,45 @@ export default function OnboardingScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
       {q >= 0 && (
-        <View className="flex-row items-center justify-center px-5 min-h-[48px]">
-          <View
-            className="flex-row gap-2"
-            accessible
-            accessibilityLabel={`Question ${q + 1} of ${QUESTIONS.length}`}
-          >
-            {QUESTIONS.map((s, i) => (
-              <View
-                key={s}
-                className="size-2 rounded-full"
-                style={{ backgroundColor: i <= q ? "#0A84FF" : "#48484a" }}
-              />
-            ))}
-          </View>
+        <View className="flex-row items-center gap-4 px-5 min-h-[48px]">
+          <StepBar at={q} of={QUESTIONS.length} />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Skip this question"
             onPress={() => run({ type: "next" })}
-            disabled={asking}
+            disabled={asking || !!pending}
             hitSlop={12}
-            className="absolute right-5 active:opacity-70"
+            className="active:opacity-70"
           >
             <P className="text-[16px] text-[#a1a1a6]">Skip</P>
           </Pressable>
         </View>
       )}
       {flow.step === "welcome" ? (
-        <View className="flex-1 justify-end gap-10 px-6 pb-6">
-          <View className="gap-3">
-            <Title>Plan, log and balance your training</Title>
-            <P className="text-[17px] text-[#a1a1a6]">
-              {"Bodyweight or gym. See what's behind and what to train next."}
-            </P>
+        <View className="flex-1 px-6 pt-4 pb-6">
+          <View className="flex-1 justify-center">
+            <WelcomeCards width={width - 48} />
           </View>
-          <View className="gap-3">
-            <RealButton title="Get started" onPress={() => run({ type: "next" })} />
-            <P className="text-[13px] text-center text-[#8e8e93]">4 quick questions · skip any</P>
+          <View className="gap-8">
+            <View className="gap-3">
+              <Decrypt
+                text={HEADLINE}
+                size={32}
+                lineHeight={38}
+                fontFamily="Rubik-Bold"
+                delay={DECRYPT_AT}
+                duration={DECRYPT_MS}
+              />
+              <Animated.View entering={fadeUp(DECRYPT_AT + DECRYPT_MS)}>
+                <P className="text-[17px] text-[#a1a1a6]">
+                  Bodyweight or gym. Your first card is one workout away.
+                </P>
+              </Animated.View>
+            </View>
+            <Animated.View className="gap-3" entering={fadeUp(DECRYPT_AT + DECRYPT_MS + 150)}>
+              <RealButton title="Get started" onPress={() => run({ type: "next" })} />
+              <P className="text-[13px] text-center text-[#8e8e93]">4 quick questions · skip any</P>
+            </Animated.View>
           </View>
         </View>
       ) : (
@@ -135,7 +169,10 @@ export default function OnboardingScreen() {
           {flow.step === "level" && (
             <>
               <Title>How much have you trained?</Title>
-              <LevelOptions value={flow.level} onPick={level => run({ type: "level", level })} />
+              <LevelOptions
+                value={pending?.type === "level" ? pending.level : flow.level}
+                onPick={level => !pending && setPending({ type: "level", level })}
+              />
               <P className="text-[13px] text-center text-[#8e8e93]">
                 Change it any time in Settings
               </P>
@@ -145,9 +182,13 @@ export default function OnboardingScreen() {
             <>
               <Title>Where do you train?</Title>
               <PlaceFields
-                place={flow.place}
+                place={pending?.type === "place" ? pending.place : flow.place}
                 gear={flow.gear}
-                onPlace={place => run({ type: "place", place })}
+                onPlace={place =>
+                  place === "gym"
+                    ? !pending && setPending({ type: "place", place })
+                    : run({ type: "place", place })
+                }
                 onGear={gear => run({ type: "gear", gear })}
               />
               {flow.place && flow.place !== "gym" && (
@@ -171,12 +212,27 @@ export default function OnboardingScreen() {
           )}
           {flow.step === "notify" && (
             <>
-              <Title>Want a nudge?</Title>
-              <View className="gap-3">
+              <View className="gap-5">
+                <View
+                  className="items-center justify-center"
+                  style={{
+                    width: 84,
+                    height: 84,
+                    borderRadius: 26,
+                    backgroundColor: "#FFD60A",
+                    borderBottomWidth: 0,
+                    boxShadow: "0px 6px 0px #a37f00, 0px 10px 24px rgba(255, 214, 10, 0.3)",
+                  }}
+                >
+                  <Icon name="bell" size={48} color="#1c1c1e" />
+                </View>
+                <Title>Want a nudge?</Title>
+              </View>
+              <View className="gap-3.5">
                 {NUDGES.map(n => (
-                  <View key={n} className="flex-row items-center gap-3">
-                    <Icon name="bell" size={18} />
-                    <P className="flex-1 text-[16px] text-[#d1d1d6]">{n}</P>
+                  <View key={n.text} className="flex-row items-center gap-3">
+                    <IconTile icon={n.icon} color={n.color} size={40} />
+                    <P className="flex-1 text-[16px] text-[#d1d1d6]">{n.text}</P>
                   </View>
                 ))}
               </View>

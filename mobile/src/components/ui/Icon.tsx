@@ -132,6 +132,28 @@ const BROWN = ["#AC8E68", "#d9c6ad"] as const;
 const PINK = ["#FF6482", "#ffb0bf"] as const;
 
 /** Two-tone object icons */
+/** The level icons' three rising bars; the unlit ones stay faint in the same hue. */
+const LevelBars = ({ lit, a }: { lit: number; a: string }) => (
+  <G>
+    {[
+      [5, 19],
+      [13, 12],
+      [21, 5],
+    ].map(([x, y], i) => (
+      <Rect
+        key={x}
+        x={x}
+        y={y}
+        width={6}
+        height={28 - y}
+        rx={2}
+        fill={a}
+        opacity={i < lit ? 1 : 0.3}
+      />
+    ))}
+  </G>
+);
+
 const OBJECTS = {
   barbell: {
     tones: [...ORANGE],
@@ -874,6 +896,32 @@ const OBJECTS = {
         <Rect x={21} y={11} width={6} height={17} rx={2} fill={b} />
       </G>
     ),
+  },
+  /** A house: training at home */
+  home: {
+    tones: [...GREEN],
+    draw: ({ a, b }) => (
+      <G>
+        <Rect x={7} y={13} width={18} height={15} rx={3} fill={b} />
+        <Path d="M4.5 15.5L16 5.5l11.5 10" stroke={a} strokeWidth={4} {...S} />
+        <Rect x={13.5} y={19} width={5} height={9} rx={1.5} fill={a} />
+      </G>
+    ),
+  },
+  /** Rising bars, the first one lit: new to training */
+  levelLow: {
+    tones: [...GREEN],
+    draw: ({ a }) => <LevelBars lit={1} a={a} />,
+  },
+  /** Rising bars, two lit: some experience */
+  levelMid: {
+    tones: [...BLUE],
+    draw: ({ a }) => <LevelBars lit={2} a={a} />,
+  },
+  /** Rising bars, all lit: advanced */
+  levelHigh: {
+    tones: [...PURPLE],
+    draw: ({ a }) => <LevelBars lit={3} a={a} />,
   },
   /** Bathroom scale: bodyweight */
   scale: {
