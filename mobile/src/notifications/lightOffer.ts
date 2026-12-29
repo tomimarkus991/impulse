@@ -134,6 +134,31 @@ export const planTravelOffers = (
 };
 
 /** The notification's text: the workout's name, and the Lighter version one exercise a line */
+/** The offer's buttons (lightOfferNotifications sets them up) */
+export const START_LIGHTER = "start-lighter";
+export const NOT_TODAY = "not-today";
+
+export type LightOfferTap =
+  | { kind: "none" }
+  | { kind: "routine"; presetId: number }
+  | { kind: "lighter"; eventId: number; presetId: number };
+
+/**
+ * What a tap on the offer does. "Start lighter" starts the workout on Lighter; a tap on the
+ * notification itself only opens the routine's page, as it may be a look at the shade rather
+ * than a choice to train now, and a started workout runs its clock. "Not today" does nothing.
+ */
+export const lightOfferTap = (
+  action: string,
+  data: Record<string, unknown> | undefined
+): LightOfferTap => {
+  if (action === NOT_TODAY || typeof data?.presetId !== "number") return { kind: "none" };
+  if (action !== START_LIGHTER) return { kind: "routine", presetId: data.presetId };
+  return typeof data.eventId === "number"
+    ? { kind: "lighter", eventId: data.eventId, presetId: data.presetId }
+    : { kind: "none" };
+};
+
 export const lightOfferContent = (title: string, lines: string[]) => ({
   title: `${title.trim() || "Workout"} still waiting · try it lighter?`,
   body: lines.length ? lines.join("\n") : "A lighter version beats skipping it.",
