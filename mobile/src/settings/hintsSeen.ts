@@ -50,11 +50,13 @@ export const markHintSeen = (id: HintId) => markHintsSeen([id]);
 /** Settings' Reset hints: every coach mark, and piece ③'s skip hint, show again */
 export const resetHints = () => {
   current = [];
-  try {
-    Storage.removeItemSync(KEY);
-    Storage.removeItemSync(SKIP_HINT_KEY);
-  } catch {
-    // Not cleared: the hints stay seen
+  // One try each, so a failed first key still clears the second
+  for (const key of [KEY, SKIP_HINT_KEY]) {
+    try {
+      Storage.removeItemSync(key);
+    } catch {
+      // Not cleared: they show again until the app restarts
+    }
   }
   changed();
 };

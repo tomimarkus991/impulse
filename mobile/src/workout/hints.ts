@@ -80,5 +80,5 @@ export const PROGRESS_TOUR = [
 /** Fills `{name}` placeholders: fillHint("We guessed {n}", { n: 9 }) is "We guessed 9" */
 export const fillHint = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (whole, name: string) =>
-    name in values ? String(values[name]) : whole
+    Object.hasOwn(values, name) ? String(values[name]) : whole
   );
