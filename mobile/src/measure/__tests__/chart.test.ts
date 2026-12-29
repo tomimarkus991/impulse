@@ -171,7 +171,7 @@ describe("timeOffBands", () => {
     ]);
   });
 
-  it("joins runs less than a week apart, injured if any of them was", () => {
+  it("joins runs of the same kind less than a week apart", () => {
     const bands = timeOffBands([
       run("2025-08-06", "injured", 4),
       run("2025-08-14", "injured", 3),
@@ -190,7 +190,7 @@ describe("timeOffBands", () => {
     expect(bands[1].injured).toBe(false);
   });
 
-  it("takes a long injury's last day from until, and sorts what it gets", () => {
+  it("takes a long injury's last day from until, and keeps sickness next to it apart", () => {
     const bands = timeOffBands([
       run("2025-10-20", "sick"),
       run("2025-09-12", "injured", 36, "2025-10-17"),
@@ -198,12 +198,21 @@ describe("timeOffBands", () => {
     expect(bands).toEqual([
       {
         from: new Date("2025-09-12T00:00:00"),
-        to: new Date("2025-10-21T00:00:00"),
+        to: new Date("2025-10-18T00:00:00"),
         injured: true,
+        sick: false,
+        pain: false,
+        runs: 1,
+        days: 36,
+      },
+      {
+        from: new Date("2025-10-20T00:00:00"),
+        to: new Date("2025-10-21T00:00:00"),
+        injured: false,
         sick: true,
         pain: false,
-        runs: 2,
-        days: 37,
+        runs: 1,
+        days: 1,
       },
     ]);
   });
@@ -274,8 +283,8 @@ describe("bandLabel", () => {
   });
 
   it("says a joined band's stretches, across months and years", () => {
-    expect(bandLabel(band("2024-12-28", "2025-01-10", { injured: true, runs: 3, days: 9 }))).toBe(
-      "Sick & injured · 28 Dec 2024–9 Jan 2025 · 3 stretches · 9 days"
+    expect(bandLabel(band("2024-12-28", "2025-01-10", { runs: 3, days: 9 }))).toBe(
+      "Sick · 28 Dec 2024–9 Jan 2025 · 3 stretches · 9 days"
     );
     expect(dayRange(new Date(2024, 10, 28), new Date(2024, 11, 3))).toBe("28 Nov–3 Dec 2024");
   });

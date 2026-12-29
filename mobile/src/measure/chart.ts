@@ -165,7 +165,7 @@ export const bodyLogRuns = (logs: TimeOffLog[], today: Date): TimeOffRun[] =>
     return [{ at: first.toISOString(), until: fromYmd(last).toISOString(), days, status }];
   });
 
-/** Runs of the same kind (time off, or pain) joined into bands */
+/** Runs of one kind (sick, injured or pain) joined into bands */
 const joinRuns = (runs: TimeOffRun[]): TimeOffBand[] => {
   const sorted = [...runs].sort((a, b) => a.at.localeCompare(b.at));
   const bands: TimeOffBand[] = [];
@@ -191,15 +191,14 @@ const joinRuns = (runs: TimeOffRun[]): TimeOffBand[] => {
 
 /**
  * The weight chart's sick, injured and pain marks: each run covers its days (start of the first to
- * the end of the last, `until` when known), and runs less than a week apart join into one band,
- * injured if any part was. Many short runs read as a few soft bands instead of a wall of lines.
- * Short pain joins only other short pain, so it never hides in a sick or injured band.
+ * the end of the last, `until` when known), and runs of the same kind less than a week apart join
+ * into one band. Many short runs read as a few soft bands instead of a wall of lines. Sick,
+ * injured and short pain never join each other, so each keeps its own colour.
  */
 export const timeOffBands = (runs: TimeOffRun[]): TimeOffBand[] =>
-  [
-    ...joinRuns(runs.filter(r => r.status !== "pain")),
-    ...joinRuns(runs.filter(r => r.status === "pain")),
-  ].sort((a, b) => a.from.getTime() - b.from.getTime());
+  (["sick", "injured", "pain"] as const)
+    .flatMap(status => joinRuns(runs.filter(r => r.status === status)))
+    .sort((a, b) => a.from.getTime() - b.from.getTime());
 
 /** A first-to-last day range, as short as reads clearly: 3–21 Dec 2024, 28 Nov–3 Dec 2024 */
 export const dayRange = (from: Date, last: Date) => {
@@ -215,13 +214,7 @@ export const dayRange = (from: Date, last: Date) => {
 
 /** A held band read out: "Sick · 3–21 Dec 2024 · 17 days", a joined one with its stretches */
 export const bandLabel = (b: TimeOffBand) => {
-  const what = b.pain
-    ? "Pain or off"
-    : b.sick && b.injured
-      ? "Sick & injured"
-      : b.injured
-        ? "Injured"
-        : "Sick";
+  const what = b.pain ? "Pain or off" : b.injured ? "Injured" : "Sick";
   const parts = [what, dayRange(b.from, addDays(b.to, -1))];
   if (b.runs > 1) parts.push(`${b.runs} stretches`);
   parts.push(`${b.days} day${b.days === 1 ? "" : "s"}`);
