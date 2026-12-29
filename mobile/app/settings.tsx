@@ -49,6 +49,10 @@ import {
 } from "../src/settings/overlayBubblePref";
 import { Divider, Row, Section } from "../src/settings/SettingsRows";
 import { ClockSheet } from "../src/components/ui/ClockSheet";
+import { Sheet } from "../src/components/ui/Sheet";
+import { LevelOptions } from "../src/components/onboarding/LevelOptions";
+import { PlaceSheet } from "../src/components/onboarding/PlaceSheet";
+import { levelText, placeText, setLevel, useLevel, usePlace } from "../src/settings/profile";
 import { RealChip } from "../src/components/ui/RealChip";
 import { markRestoredFromServer } from "../src/sync/upload";
 import { startRestTimer } from "../src/workout/restTimerStore";
@@ -87,6 +91,10 @@ export default function SettingsScreen() {
   };
   const overlayPref = useOverlayPref();
   const overlayAllowed = useOverlayAllowed();
+  const level = useLevel();
+  const place = usePlace();
+  /** The Training section's level or place sheet */
+  const [profileSheet, setProfileSheet] = useState<"level" | "place" | null>(null);
 
   const toggleOverlay = (on: boolean) => {
     setOverlayPref(on ? "on" : "off");
@@ -399,6 +407,20 @@ export default function SettingsScreen() {
 
         <Section title="Training">
           <Row
+            icon="stats"
+            title="Your level"
+            subtitle={levelText(level)}
+            onPress={() => setProfileSheet("level")}
+          />
+          <Divider />
+          <Row
+            icon="marker"
+            title="Where you train"
+            subtitle={placeText(place)}
+            onPress={() => setProfileSheet("place")}
+          />
+          <Divider />
+          <Row
             icon="commit"
             title="Equipment"
             subtitle="Your bands"
@@ -541,6 +563,23 @@ export default function SettingsScreen() {
         <AskSheet title={notice.title} body={notice.body} onCancel={() => setNotice(null)}>
           <RealButton variant="neutral" title="OK" onPress={() => setNotice(null)} />
         </AskSheet>
+      )}
+      {profileSheet === "level" && (
+        <Sheet visible onClose={() => setProfileSheet(null)}>
+          <P className="text-xl" fontFamily="Rubik-SemiBold">
+            Your level
+          </P>
+          <LevelOptions
+            value={level}
+            onPick={l => {
+              setLevel(l);
+              setProfileSheet(null);
+            }}
+          />
+        </Sheet>
+      )}
+      {profileSheet === "place" && (
+        <PlaceSheet place={place} onClose={() => setProfileSheet(null)} />
       )}
     </SafeAreaView>
   );
