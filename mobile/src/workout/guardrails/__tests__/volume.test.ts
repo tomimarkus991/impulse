@@ -93,6 +93,25 @@ describe("volumeWarnings", () => {
     );
     expect(volumeWarnings(input({ sets: [...few, ...thisWeek(6)] }))).toEqual([]);
   });
+  it("stays quiet for a new user without 4 full weeks before this week", () => {
+    // Started Mon 24 Nov with 8 a week: its third week of 8 read as up 100% on 16 / 4 weeks
+    const eight = (id: string, m: number, d: number) =>
+      Array.from({ length: 8 }, () => set(id, "pull", 2025, m, d));
+    const third = [...eight("n24", 11, 24), ...eight("d1", 12, 1), ...thisWeek(8)];
+    expect(volumeWarnings(input({ sets: third }))).toEqual([]);
+    // Started Mon 17 Nov: 3 weeks of 10 before this one are still too few to compare against
+    const steady = [...tenSets("n17", 11, 17), ...tenSets("n24", 11, 24), ...tenSets("d1", 12, 1)];
+    expect(volumeWarnings(input({ sets: [...steady, ...thisWeek(14)] }))).toEqual([]);
+  });
+  it("counts a first week that started mid-week as one of the 4", () => {
+    const late = [...tenSets("n12", 11, 12), ...base.slice(10)];
+    expect(volumeWarnings(input({ sets: [...late, ...thisWeek(14)] }))).toHaveLength(1);
+  });
+  it("doesn't count log results as history", () => {
+    const logged = set("old", "pull", 2025, 10, 1, { source: "log" });
+    const steady = [...tenSets("n17", 11, 17), ...tenSets("n24", 11, 24), ...tenSets("d1", 12, 1)];
+    expect(volumeWarnings(input({ sets: [logged, ...steady, ...thisWeek(14)] }))).toEqual([]);
+  });
   it("stays quiet after a sick or injured day in the 4 weeks before", () => {
     const outcomes = [ill(new Date(2025, 10, 20, 12))];
     expect(volumeWarnings(input({ outcomes }))).toEqual([]);
