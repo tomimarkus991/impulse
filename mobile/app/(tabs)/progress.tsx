@@ -15,15 +15,12 @@ import { StreakCard } from "../../src/components/progress/StreakCard";
 import { RecordCards } from "../../src/components/progress/RecordCards";
 import { NextWorkoutCard } from "../../src/components/progress/NextWorkoutCard";
 import { WeekVolumeCard } from "../../src/components/progress/WeekVolumeCard";
-import { ensureNoActiveWorkout } from "../../src/components/workout/useStartWorkout";
 import { type Toast, UNDO_MS, WorkoutToast } from "../../src/components/workout/WorkoutToast";
 import {
   addSuggestedSets,
   removeSuggestedSets,
   undoSuggestedSets,
 } from "../../src/db/weekSuggestions";
-import { startNextWorkout } from "../../src/db/nextWorkout";
-import { useEvent } from "../../src/hooks/EventContext";
 import { useBodyRows } from "../../src/hooks/useBodyRows";
 import { useGuardrails } from "../../src/hooks/useGuardrails";
 import { useNewPrContext } from "../../src/hooks/useNewPr";
@@ -31,13 +28,13 @@ import { useNextNudgeContext } from "../../src/hooks/useNextNudge";
 import { useGoalRows } from "../../src/hooks/useGoalProgress";
 import { useLoadPlans } from "../../src/hooks/useLoadPlans";
 import { useProgress } from "../../src/hooks/useProgress";
+import { useStartNextWorkout } from "../../src/hooks/useStartNextWorkout";
 import { libraryLoadStep } from "../../src/db/seed/library";
 import { loadStepFor } from "../../src/workout/loadCard";
 import { lastWorkoutKg } from "../../src/workout/loadPlan";
 import type { GoalRow } from "../../src/workout/goalProgress";
 import { ymd } from "../../src/workout/guardrails/history";
 import { mainLifts } from "../../src/workout/progress/mainLifts";
-import type { NextWorkout } from "../../src/workout/progress/nextWorkout";
 import type { Suggestion } from "../../src/workout/progress/weekSuggestions";
 
 export default function ProgressScreen() {
@@ -66,7 +63,8 @@ export default function ProgressScreen() {
   // The exercise whose plan sheet is open
   const [planFor, setPlanFor] = useState<string | null>(null);
   const openGoal = (row: GoalRow) => {
-    if (row.kind === "goal") router.push({ pathname: "/achievements/[id]", params: { id: row.key } });
+    if (row.kind === "goal")
+      router.push({ pathname: "/achievements/[id]", params: { id: row.key } });
     // A reached plan is archived, so its sheet would offer a new one: its history is on the exercise's page
     else if (row.reachedAt) open(row.exerciseId);
     else setPlanFor(row.exerciseId);
@@ -133,27 +131,8 @@ export default function ProgressScreen() {
       },
     });
   }, []);
-  const { reloadEvents, reloadWorkoutStatus } = useEvent();
-  // A second tap before the workout is made would start two
-  const starting = useRef(false);
-  const startNext = useCallback(
-    async (w: NextWorkout) => {
-      if (!w.routine || starting.current) return;
-      starting.current = true;
-      try {
-        if (!(await ensureNoActiveWorkout(reloadWorkoutStatus))) return;
-        const id = await startNextWorkout(w.routine.id, w.exercises);
-        reloadEvents();
-        reloadWorkoutStatus();
-        if (id) router.push(`/workout/${id}`);
-        else setToast({ id: toastId.current++, title: "Couldn't start", detail: "Try again" });
-      } catch {
-        setToast({ id: toastId.current++, title: "Couldn't start", detail: "Try again" });
-      } finally {
-        starting.current = false;
-      }
-    },
-    [reloadEvents, reloadWorkoutStatus]
+  const startNext = useStartNextWorkout(() =>
+    setToast({ id: toastId.current++, title: "Couldn't start", detail: "Try again" })
   );
   useEffect(() => {
     if (focus !== "next" || nextY == null) return;
