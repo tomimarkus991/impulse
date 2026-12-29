@@ -94,6 +94,7 @@ export default function OnboardingScreen() {
         <View className="flex-row items-center justify-center px-5 min-h-[48px]">
           <View
             className="flex-row gap-2"
+            accessible
             accessibilityLabel={`Question ${q + 1} of ${QUESTIONS.length}`}
           >
             {QUESTIONS.map((s, i) => (
