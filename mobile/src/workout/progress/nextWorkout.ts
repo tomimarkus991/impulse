@@ -71,8 +71,9 @@ const patternsOf = (family: Family) =>
  * is left to recover. The routine it starts as counts too: only the gap it leaves is added, at most
  * 10 sets for the group and 6 per pattern in the session, and never so many that a pattern goes
  * past its range or sets off the volume warning (guardrails/volume). The exercises done most
- * recently come first, then the library's easiest. Among those never done, the ones nearer the user's `level` come first (levelRank). `picked` is the routine the user chose. Null
- * when no group is short, or nothing can be added without junk volume.
+ * recently come first, then the library's easiest. Among those never done, the ones nearer the
+ * user's `level` come first (levelRank). `picked` is the routine the user chose. Null when no group
+ * is short, or nothing can be added without junk volume.
  */
 export const nextWorkout = ({
   sets,

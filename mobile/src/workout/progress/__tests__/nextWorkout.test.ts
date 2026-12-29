@@ -353,11 +353,15 @@ describe("isEmptyWeek", () => {
   });
 
   it("isn't once anything is finished", () => {
-    expect(isEmptyWeek({ sets: [set("pullup", "2026-12-20T10:00:00Z")], planned: [], now })).toBe(false);
+    expect(isEmptyWeek({ sets: [set("pullup", "2026-12-20T10:00:00Z")], planned: [], now })).toBe(
+      false
+    );
   });
 
   it("isn't with a session planned from today to the week's end", () => {
-    expect(isEmptyWeek({ sets: [], planned: [event("2026-12-26T10:00:00Z", [])], now })).toBe(false);
+    expect(isEmptyWeek({ sets: [], planned: [event("2026-12-26T10:00:00Z", [])], now })).toBe(
+      false
+    );
   });
 
   it("is with only past, skipped or next week's sessions", () => {
