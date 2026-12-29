@@ -1,21 +1,21 @@
 {
   "planPath": "docs/superpowers/plans/2026-12-29-feature-hints.md",
   "tasks": [
-    {"id": 1, "subject": "Task 1: Hint ids and copy", "status": "pending"},
-    {"id": 2, "subject": "Task 2: Seen hints in the kv store", "status": "pending", "blockedBy": [1]},
-    {"id": 3, "subject": "Task 3: The one-at-a-time slot", "status": "pending"},
-    {"id": 4, "subject": "Task 4: Where a coach mark sits", "status": "pending"},
-    {"id": 5, "subject": "Task 5: Hint controller and useHint", "status": "pending", "blockedBy": [2, 3, 4]},
-    {"id": 6, "subject": "Task 6: Scrolling hides hints; Modals wait for their slide-in", "status": "pending"},
-    {"id": 7, "subject": "Task 7: The tour", "status": "pending", "blockedBy": [5]},
-    {"id": 8, "subject": "Task 8: The coach mark", "status": "pending", "blockedBy": [4]},
-    {"id": 9, "subject": "Task 9: Reset hints in Settings", "status": "pending", "blockedBy": [2]},
-    {"id": 10, "subject": "Task 10: Workout screen: reserve, rest, readiness", "status": "pending", "blockedBy": [5, 6, 8]},
-    {"id": 11, "subject": "Task 11: Sheets: steps and changeStep", "status": "pending", "blockedBy": [5, 6, 8]},
-    {"id": 12, "subject": "Task 12: Finish page: effort and badge", "status": "pending", "blockedBy": [5, 6, 8]},
-    {"id": 13, "subject": "Task 13: Progress tour", "status": "pending", "blockedBy": [7, 8]},
-    {"id": 14, "subject": "Task 14: Training tab: Add from code", "status": "pending", "blockedBy": [5, 6, 8]},
-    {"id": 15, "subject": "Task 15: Full check and the emulator", "status": "pending", "blockedBy": [9, 10, 11, 12, 13, 14]}
+    {"id": 1, "subject": "Task 1: Hint ids and copy", "status": "completed"},
+    {"id": 2, "subject": "Task 2: Seen hints in the kv store", "status": "completed", "blockedBy": [1]},
+    {"id": 3, "subject": "Task 3: The one-at-a-time slot", "status": "completed"},
+    {"id": 4, "subject": "Task 4: Where a coach mark sits", "status": "completed"},
+    {"id": 5, "subject": "Task 5: Hint controller and useHint", "status": "completed", "blockedBy": [2, 3, 4]},
+    {"id": 6, "subject": "Task 6: Scrolling hides hints; Modals wait for their slide-in", "status": "completed"},
+    {"id": 7, "subject": "Task 7: The tour", "status": "completed", "blockedBy": [5]},
+    {"id": 8, "subject": "Task 8: The coach mark", "status": "completed", "blockedBy": [4]},
+    {"id": 9, "subject": "Task 9: Reset hints in Settings", "status": "completed", "blockedBy": [2]},
+    {"id": 10, "subject": "Task 10: Workout screen: reserve, rest, readiness", "status": "completed", "blockedBy": [5, 6, 8]},
+    {"id": 11, "subject": "Task 11: Sheets: steps and changeStep", "status": "completed", "blockedBy": [5, 6, 8]},
+    {"id": 12, "subject": "Task 12: Finish page: effort and badge", "status": "completed", "blockedBy": [5, 6, 8]},
+    {"id": 13, "subject": "Task 13: Progress tour", "status": "completed", "blockedBy": [7, 8]},
+    {"id": 14, "subject": "Task 14: Training tab: Add from code", "status": "completed", "blockedBy": [5, 6, 8]},
+    {"id": 15, "subject": "Task 15: Full check and the emulator", "status": "completed", "blockedBy": [9, 10, 11, 12, 13, 14]}
   ],
-  "lastUpdated": "2026-12-29T18:00:00Z"
+  "lastUpdated": "2026-12-29T23:35:00Z"
 }
