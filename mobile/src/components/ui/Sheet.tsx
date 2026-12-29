@@ -236,6 +236,7 @@ export const Sheet = ({
   stepBack,
   overlay,
   front,
+  onScrollStart,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -251,6 +252,8 @@ export const Sheet = ({
   dragToClose?: boolean;
   /** No scroll bar down the side while the content scrolls */
   hideScrollbar?: boolean;
+  /** A finger starts scrolling the content: a coach mark in `front` hides (roadmap 9 ②) */
+  onScrollStart?: () => void;
 }) => {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
@@ -294,8 +297,13 @@ export const Sheet = ({
     });
   }, [closeFromDrag, settle, translateY]);
 
-  const onScroll = useAnimatedScrollHandler(e => {
-    scrollY.value = e.contentOffset.y;
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: e => {
+      scrollY.value = e.contentOffset.y;
+    },
+    onBeginDrag: () => {
+      if (onScrollStart) runOnJS(onScrollStart)();
+    },
   });
 
   const drag = useMemo(

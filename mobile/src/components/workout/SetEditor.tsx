@@ -53,6 +53,10 @@ import { Sheet } from "../ui/Sheet";
 import { StepButton } from "../ui/StepButton";
 import { stepLoad, TIME_STEPS, timeStepLabel } from "../../workout/loadCard";
 import { StepChips } from "../ui/StepChips";
+import { HINTS } from "../../workout/hints";
+import { useHint } from "../hints/useHint";
+import { SLIDE_IN_MS, useAfter } from "../hints/useAfter";
+import { HintMark } from "../hints/CoachMark";
 import { LoadCard } from "./LoadCard";
 import { LoadPanel } from "./LoadPanel";
 
@@ -472,6 +476,10 @@ export const SetEditor = ({
   const [loadTarget, setLoadTarget] = useState<LoadTarget | null>(null);
   const [step, setStep] = useState(loadStepKg);
   const [timeStep, setTimeStep] = useState(timeStepSec);
+  // The steps coach mark (roadmap 9 ②): a hold's step chips, once the sheet has slid in
+  const slidIn = useAfter(SLIDE_IN_MS);
+  const stepsHint = useHint("steps", kind === "time" && slidIn);
+  const { targetRef: stepsRef } = stepsHint;
   // Per-side exercises show one side at a time; Save waits until the last side has been seen
   const sides = state.groups.length > 1;
   const [side, setSide] = useState<Side>(() => state.groups[0].side);
@@ -586,7 +594,14 @@ export const SetEditor = ({
 
   return (
     // As tall as what's in it: a plain set is one big stepper, the add-ons and Save
-    <Sheet visible onClose={dismiss}>
+    <Sheet
+      visible
+      onClose={dismiss}
+      onScrollStart={stepsHint.dismiss}
+      front={
+        <HintMark id="steps" hint={stepsHint} title={HINTS.steps.title} body={HINTS.steps.body} />
+      }
+    >
       <View className="flex-row items-center justify-between gap-3">
         <P className="flex-1 text-xl" fontFamily="Rubik-SemiBold" numberOfLines={1}>
           {title}
@@ -609,7 +624,7 @@ export const SetEditor = ({
 
       {state.groups
         .filter(g => !sides || g.side === side)
-        .map(g => (
+        .map((g, gi) => (
           <View key={g.side} className="gap-2">
             {g.blocks.map((b, i) => (
               <View key={b.key} className="gap-2">
@@ -633,16 +648,19 @@ export const SetEditor = ({
                       }}
                     />
                     {kind === "time" && (
-                      <StepChips
-                        steps={TIME_STEPS}
-                        value={timeStep}
-                        label={timeStepLabel}
-                        color="#64D2FF"
-                        onChange={n => {
-                          setTimeStep(n);
-                          onTimeStep(n);
-                        }}
-                      />
+                      <View ref={gi === 0 ? stepsRef : undefined} collapsable={false}>
+                        <StepChips
+                          steps={TIME_STEPS}
+                          value={timeStep}
+                          label={timeStepLabel}
+                          color="#64D2FF"
+                          onChange={n => {
+                            stepsHint.close();
+                            setTimeStep(n);
+                            onTimeStep(n);
+                          }}
+                        />
+                      </View>
                     )}
                     {startCard(g)}
                   </>
