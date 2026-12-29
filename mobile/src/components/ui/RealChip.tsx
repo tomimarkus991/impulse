@@ -42,7 +42,8 @@ export const RealChip = ({
         sink={2}
         color={selected ? "#0A84FF" : "#3a3a39"}
         lipColor={selected ? "#0060c0" : "#1f1f1e"}
-        radius={20}
+        // Chips sharing a row are nearly square, so a pill radius would make circles
+        radius={fill ? 12 : 20}
         height={40}
         style={{
           shadowColor: selected ? "#0A84FF" : "#000",
