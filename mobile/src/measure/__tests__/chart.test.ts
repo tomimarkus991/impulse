@@ -7,6 +7,8 @@ import {
   weighInYears,
   yearSpan,
   timeOffBands,
+  bodyLogRuns,
+  type TimeOffLog,
   bandLabel,
   dayRange,
   weighInStats,
@@ -162,6 +164,7 @@ describe("timeOffBands", () => {
         to: new Date("2025-06-12T00:00:00"),
         injured: false,
         sick: true,
+        pain: false,
         runs: 1,
         days: 10,
       },
@@ -180,6 +183,7 @@ describe("timeOffBands", () => {
       to: new Date("2025-08-17T00:00:00"),
       injured: true,
       sick: false,
+      pain: false,
       runs: 2,
       days: 7,
     });
@@ -197,10 +201,56 @@ describe("timeOffBands", () => {
         to: new Date("2025-10-21T00:00:00"),
         injured: true,
         sick: true,
+        pain: false,
         runs: 2,
         days: 37,
       },
     ]);
+  });
+
+  it("keeps short pain in its own band, apart from time off next to it", () => {
+    const bands = timeOffBands([
+      run("2025-08-06", "sick", 4),
+      { ...run("2025-08-08", "sick", 2), status: "pain" as const },
+    ]);
+    expect(bands.map(b => [b.sick, b.pain, b.days])).toEqual([
+      [true, false, 4],
+      [false, true, 2],
+    ]);
+    expect(bandLabel(bands[1])).toBe("Pain or off · 8–9 Aug 2025 · 2 days");
+  });
+});
+
+describe("bodyLogRuns", () => {
+  const today = new Date(2026, 11, 29, 12);
+  const log = (o: Partial<TimeOffLog>): TimeOffLog => ({
+    date: "2026-08-12",
+    kind: "pain",
+    status: "gone",
+    lasted: null,
+    goneOn: null,
+    ...o,
+  });
+  const runs = (o: Partial<TimeOffLog>) =>
+    bodyLogRuns([log(o)], today).map(r => [r.status, r.days]);
+
+  it("makes Unwell sick until the day it went, or today while still there", () => {
+    expect(runs({ kind: "unwell", date: "2026-08-03", goneOn: "2026-08-11" })).toEqual([
+      ["sick", 9],
+    ]);
+    expect(runs({ kind: "unwell", date: "2026-12-27", status: "ongoing" })).toEqual([["sick", 3]]);
+  });
+  it("makes pain of a week or more an injury, shorter pain or feels off pain", () => {
+    // goneOn is the day it went: 12 Aug to 8 Sep went on the 9th
+    expect(runs({ lasted: "days", goneOn: "2026-09-09" })).toEqual([["injured", 28]]);
+    expect(runs({ kind: "off", lasted: "days", goneOn: "2026-08-18" })).toEqual([["pain", 6]]);
+    expect(runs({ lasted: "days" })).toEqual([["pain", 2]]);
+    expect(runs({ lasted: "days", goneOn: "2026-08-12" })).toEqual([["pain", 1]]);
+    expect(runs({ lasted: "hours", goneOn: "2026-12-01" })).toEqual([["pain", 1]]);
+    expect(runs({ date: "2026-12-20", status: "ongoing" })).toEqual([["injured", 10]]);
+  });
+  it("leaves massages out", () => {
+    expect(runs({ kind: "massage" })).toEqual([]);
   });
 });
 
@@ -210,6 +260,7 @@ describe("bandLabel", () => {
     to: new Date(`${to}T00:00:00`),
     injured: false,
     sick: true,
+    pain: false,
     runs: 1,
     days: 19,
     ...more,

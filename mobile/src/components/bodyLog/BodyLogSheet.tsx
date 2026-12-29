@@ -1,3 +1,4 @@
+import { addDays, differenceInCalendarDays, max, min } from "date-fns";
 import React, { useState } from "react";
 import { TextInput, View } from "react-native";
 import { deleteBodyLog, saveBodyLog, saveUnwell, type LoggedBody } from "../../db/bodyLog";
@@ -12,11 +13,12 @@ import {
   type Cause,
   type Lasted,
 } from "../../workout/bodyLog";
-import { ymd } from "../../workout/guardrails/history";
+import { fromYmd, ymd } from "../../workout/guardrails/history";
 import { DEFAULT_INTENSITY, type MassageType } from "../../workout/massage";
 import { withScore, type PainEntry } from "../../workout/pain";
 import { togglePainSpot } from "../../workout/setTags";
 import { inputTextStyle } from "../calendar/addSheet/ColorSwatches";
+import { EndsRow } from "../calendar/EndsRow";
 import { P } from "../P";
 import { RealButton } from "../ui/RealButton";
 import { Sheet } from "../ui/Sheet";
@@ -62,6 +64,14 @@ export const BodyLogSheet = ({
     (log?.status as BodyLogStatus) ?? (date < ymd(new Date()) ? "gone" : "ongoing")
   );
   const [lasted, setLasted] = useState<Lasted | null>((log?.lasted as Lasted | null) ?? null);
+  const start = log?.date ?? date;
+  // The last day it hurt. A pain log keeps the day it went (the day after); one without it yet
+  // starts at its second day after, since Days is two or more, but not past today
+  const [ended, setEnded] = useState(() =>
+    log?.goneOn
+      ? ymd(max([addDays(fromYmd(log.goneOn), -1), fromYmd(start)]))
+      : ymd(min([addDays(fromYmd(start), 2), new Date()]))
+  );
   const [massageType, setMassageType] = useState<MassageType | null>(
     (log?.massageType as MassageType | null) ?? null
   );
@@ -84,13 +94,15 @@ export const BodyLogSheet = ({
     }
     saveBodyLog(
       {
-        date: log?.date ?? date,
+        date: start,
         kind,
         spots,
         cause,
         note,
         status,
         lasted,
+        // Only an end the row showed; without the month to pick on, editing keeps the saved one
+        goneOn: lasted === "days" && endPick ? ymd(addDays(fromYmd(ended), 1)) : null,
         massageType,
         intensity,
       },
@@ -104,7 +116,7 @@ export const BodyLogSheet = ({
     // Steps aside while Ended's day is tapped on the month
     <Sheet visible={!endPick?.pick} onClose={onClose}>
       <P className="text-xl" fontFamily="Rubik-SemiBold" accessibilityRole="header">
-        {bodyLogTitle(kind, log?.date ?? date, new Date())}
+        {bodyLogTitle(kind, start, new Date())}
       </P>
 
       {isUnwell ? (
@@ -169,6 +181,17 @@ export const BodyLogSheet = ({
               <Label>How long did it last?</Label>
               <Chips options={LASTED} labels={LASTED_LABEL} value={lasted} onChange={setLasted} />
             </View>
+          )}
+          {status === "gone" && lasted === "days" && endPick && (
+            <EndsRow
+              label="Ended"
+              start={fromYmd(start)}
+              days={differenceInCalendarDays(fromYmd(ended), fromYmd(start)) + 1}
+              onChange={days => setEnded(ymd(addDays(fromYmd(start), days - 1)))}
+              mark={{ kind: "plaster" }}
+              maxDays={Infinity}
+              maxDate={new Date()}
+            />
           )}
         </>
       )}

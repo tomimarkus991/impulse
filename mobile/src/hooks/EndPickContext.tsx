@@ -5,7 +5,9 @@ export type EndPickMark =
   /** A multi-day event's bar; `eventId` is the event being edited, whose own bar it replaces */
   | { kind: "bar"; title: string; color: string; eventId?: number }
   /** An Unwell log's blankets, one per day */
-  | { kind: "blanket" };
+  | { kind: "blanket" }
+  /** A pain or feels-off log's plasters, one per day while picking */
+  | { kind: "plaster" };
 
 /**
  * Picking a period's last day on the month calendar: the sheets step aside, a tap on a day from

@@ -1,4 +1,5 @@
 import { Icon, type IconName } from "../../ui/Icon";
+import type { LoggedBody } from "../../../db/bodyLog";
 import { format } from "date-fns";
 import React, { ReactNode, useState } from "react";
 import { Keyboard, Pressable, TextInput, View } from "react-native";
@@ -51,6 +52,8 @@ interface Props {
   onOpenEdit: () => void;
   /** Opens the body log for pain, feels off, massage or unwell */
   onLogBody: (kind: BodyLogKind) => void;
+  /** A logged body log was tapped, to edit it */
+  onEditLog: (logged: LoggedBody) => void;
 }
 
 const BODY_TILES: { kind: BodyLogKind; icon: IconName; label: string }[] = [
@@ -129,6 +132,7 @@ export const AddView = ({
   onOpenAll,
   onOpenEdit,
   onLogBody,
+  onEditLog,
 }: Props) => {
   const [isPickingColor, setIsPickingColor] = useState(false);
   const pinned = pinnedPresets(presets);
@@ -345,7 +349,7 @@ export const AddView = ({
           ))}
         </TileGrid>
       </View>
-      <DayLogList date={ymd(date)} />
+      <DayLogList date={ymd(date)} onEdit={onEditLog} />
     </View>
   );
 };

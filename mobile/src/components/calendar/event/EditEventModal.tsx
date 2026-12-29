@@ -1,4 +1,5 @@
 import { Icon, type IconName } from "../../ui/Icon";
+import type { LoggedBody } from "../../../db/bodyLog";
 import { format, isToday } from "date-fns";
 import { eq } from "drizzle-orm";
 import { router } from "expo-router";
@@ -133,6 +134,8 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
   const [painFor, setPainFor] = useState<"injured" | "log" | "body" | null>(null);
   // The kind a "Log your body" chip opens the body log on
   const [bodyKind, setBodyKind] = useState<BodyLogKind>("pain");
+  // A logged body log being edited
+  const [editingLog, setEditingLog] = useState<LoggedBody | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [askDelete, setAskDelete] = useState(false);
   // A past day's "Log workout": when it started and how long it took
@@ -248,258 +251,205 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
   const onColor = event.color === "#eab308" ? "#121212" : "#FFFFFF";
 
   return (
-    <Sheet
-      // Steps aside while the last day is tapped on the month
-      visible={isEditEventModalVisible && !endPick?.pick}
-      onClose={closeModal}
-      // Only mounted while open: an empty overlay would still swallow taps on the sheet
-      overlay={
-        menuOpen ? (
-          <PopoverMenu
-            visible
-            onClose={() => setMenuOpen(false)}
-            // Under the ··· button: the grab handle (34) + the header's top padding (16) + the button (44)
-            top={100}
-            safeArea={false}
-            items={[
-              {
-                key: "colour",
-                label: "Colour",
-                icon: "palette",
-                swatch: event.color,
-                onPress: () => setIsColorPickerModalVisible(true),
-              },
-              {
-                key: "delete",
-                label: "Delete event",
-                icon: "trash",
-                destructive: true,
-                onPress: () => setAskDelete(true),
-              },
-            ]}
-          />
-        ) : undefined
-      }
-    >
-      {/* Header in the event's colour with the preset page's drifting bubbles */}
-      <Lip
-        lip={5}
-        color={event.color}
-        lipColor="rgba(0,0,0,0.35)"
-        radius={22}
-        faceClassName="overflow-hidden px-5 pt-4 pb-5"
+    <>
+      <Sheet
+        // Steps aside while the last day is tapped on the month
+        visible={isEditEventModalVisible && !endPick?.pick}
+        onClose={closeModal}
+        // Only mounted while open: an empty overlay would still swallow taps on the sheet
+        overlay={
+          menuOpen ? (
+            <PopoverMenu
+              visible
+              onClose={() => setMenuOpen(false)}
+              // Under the ··· button: the grab handle (34) + the header's top padding (16) + the button (44)
+              top={100}
+              safeArea={false}
+              items={[
+                {
+                  key: "colour",
+                  label: "Colour",
+                  icon: "palette",
+                  swatch: event.color,
+                  onPress: () => setIsColorPickerModalVisible(true),
+                },
+                {
+                  key: "delete",
+                  label: "Delete event",
+                  icon: "trash",
+                  destructive: true,
+                  onPress: () => setAskDelete(true),
+                },
+              ]}
+            />
+          ) : undefined
+        }
       >
-        <HeroBackdrop />
-        <View className="absolute top-4 right-4" style={{ zIndex: 1 }}>
-          <HeroIconButton icon="more" label="More options" onPress={() => setMenuOpen(true)} />
-        </View>
-        {/* Right padding keeps the date and title clear of the ··· button */}
-        <P
-          className="pr-12 text-[13px]"
-          fontFamily="Rubik-Medium"
-          style={{ color: onColor, opacity: 0.8 }}
+        {/* Header in the event's colour with the preset page's drifting bubbles */}
+        <Lip
+          lip={5}
+          color={event.color}
+          lipColor="rgba(0,0,0,0.35)"
+          radius={22}
+          faceClassName="overflow-hidden px-5 pt-4 pb-5"
         >
-          {dateLabel}
-        </P>
-        <P
-          className="mt-0.5 pr-12 text-[34px] leading-[40px]"
-          style={{ color: onColor }}
-          fontFamily="Rubik-ExtraBold"
-          numberOfLines={2}
-          accessibilityRole="header"
-        >
-          {event.trip ? `✈ ${event.title}` : event.title}
-        </P>
-        <P
-          className="text-[14px]"
-          fontFamily="Rubik-Medium"
-          style={{ color: onColor, opacity: 0.8 }}
-        >
-          {subtitle}
-        </P>
-      </Lip>
+          <HeroBackdrop />
+          <View className="absolute top-4 right-4" style={{ zIndex: 1 }}>
+            <HeroIconButton icon="more" label="More options" onPress={() => setMenuOpen(true)} />
+          </View>
+          {/* Right padding keeps the date and title clear of the ··· button */}
+          <P
+            className="pr-12 text-[13px]"
+            fontFamily="Rubik-Medium"
+            style={{ color: onColor, opacity: 0.8 }}
+          >
+            {dateLabel}
+          </P>
+          <P
+            className="mt-0.5 pr-12 text-[34px] leading-[40px]"
+            style={{ color: onColor }}
+            fontFamily="Rubik-ExtraBold"
+            numberOfLines={2}
+            accessibilityRole="header"
+          >
+            {event.trip ? `✈ ${event.title}` : event.title}
+          </P>
+          <P
+            className="text-[14px]"
+            fontFamily="Rubik-Medium"
+            style={{ color: onColor, opacity: 0.8 }}
+          >
+            {subtitle}
+          </P>
+        </Lip>
 
-      {startable && items.length > 0 && (
-        <RoutinePreview items={items} exercises={exercises} folded={false} />
-      )}
-      <View className="gap-2.5">
-        {startable && past && logTimes && (
-          <>
-            <PastLogFields times={logTimes} onChange={setLogTimes} />
+        {startable && items.length > 0 && (
+          <RoutinePreview items={items} exercises={exercises} folded={false} />
+        )}
+        <View className="gap-2.5">
+          {startable && past && logTimes && (
+            <>
+              <PastLogFields times={logTimes} onChange={setLogTimes} />
+              <RealButton
+                title="Log workout"
+                color={event.color}
+                onPress={() => {
+                  if (!preset || workout) return; // double tap: the first one already created it
+                  const id = logPastWorkout({
+                    eventId: event.id,
+                    presetId: preset.id,
+                    startedAt: logTimes.start,
+                    finishedAt: logEnd(logTimes.start, logTimes.minutes),
+                  });
+                  setWorkout({ id } as SelectWorkout);
+                  closeModal();
+                  reloadWorkoutStatus();
+                  router.push({ pathname: "/workout/[id]", params: { id, log: "1" } });
+                }}
+              />
+            </>
+          )}
+          {startable && !past && (
             <RealButton
-              title="Log workout"
+              title="Start workout"
               color={event.color}
-              onPress={() => {
-                if (!preset || workout) return; // double tap: the first one already created it
-                const id = logPastWorkout({
-                  eventId: event.id,
-                  presetId: preset.id,
-                  startedAt: logTimes.start,
-                  finishedAt: logEnd(logTimes.start, logTimes.minutes),
-                });
+              onPress={async () => {
+                if (!preset || !(await ensureNoActiveWorkout(reloadWorkoutStatus, closeModal)))
+                  return;
+                if (workout) return; // double tap: the first start already created it
+                const id = startWorkout({ eventId: event.id, presetId: preset.id });
                 setWorkout({ id } as SelectWorkout);
                 closeModal();
                 reloadWorkoutStatus();
-                router.push({ pathname: "/workout/[id]", params: { id, log: "1" } });
+                router.push(`/workout/${id}`);
               }}
             />
-          </>
-        )}
-        {startable && !past && (
-          <RealButton
-            title="Start workout"
-            color={event.color}
-            onPress={async () => {
-              if (!preset || !(await ensureNoActiveWorkout(reloadWorkoutStatus, closeModal)))
-                return;
-              if (workout) return; // double tap: the first start already created it
-              const id = startWorkout({ eventId: event.id, presetId: preset.id });
-              setWorkout({ id } as SelectWorkout);
-              closeModal();
-              reloadWorkoutStatus();
-              router.push(`/workout/${id}`);
-            }}
-          />
-        )}
-        {workout?.status === "active" && (
-          <RealButton
-            title="Resume"
-            color={event.color}
-            onPress={() => {
-              closeModal();
-              router.push(`/workout/${workout.id}`);
-            }}
-          />
-        )}
-        {workout?.status === "finished" && workout.source === "app" && (
-          <RealButton
-            title="See results"
-            color={event.color}
-            onPress={() => {
-              closeModal();
-              // Opens the workout with its finish page already up
-              router.push({ pathname: "/workout/[id]", params: { id: workout.id, results: "1" } });
-            }}
-          />
-        )}
-        {workout?.status === "finished" && (
-          <RealButton
-            variant="neutral"
-            title="View workout"
-            onPress={() => {
-              closeModal();
-              router.push(`/workout/${workout.id}`);
-            }}
-          />
-        )}
-        {workout && isOutcome(workout.status) && (
-          <View className="items-center gap-1">
-            <View className="flex-row items-center gap-1.5">
-              {outcomeIcon(workout.status) && (
-                <Icon name={outcomeIcon(workout.status)!} size={16} />
-              )}
-              <P className="flex-shrink text-center text-[#a1a1a6]">
-                {outcomeText(workout.status, workout.note)}
-              </P>
-            </View>
-            {/* Outcomes save on one tap, so a mis-tap needs an easy way back */}
-            <Pressable
-              accessibilityRole="button"
-              onPress={async () => {
-                deleteWorkout(workout.id);
-                setWorkout(null);
-                reloadWorkoutStatus();
+          )}
+          {workout?.status === "active" && (
+            <RealButton
+              title="Resume"
+              color={event.color}
+              onPress={() => {
+                closeModal();
+                router.push(`/workout/${workout.id}`);
               }}
-              hitSlop={8}
-            >
-              <P className="text-[15px] text-primary">Undo</P>
-            </Pressable>
-          </View>
-        )}
-        {!preset && !workout && (
-          <>
-            <EndsRow
-              start={new Date(event.start)}
-              days={days}
-              onChange={changeDays}
-              mark={{ kind: "bar", title: event.title, color: event.color, eventId: id }}
             />
-            <DayOffToggles value={dayOffOf(event)} days={days} onChange={changeDayOff} />
-          </>
-        )}
-        {!workout && rest && !multiDay && (
-          // A rest day can't be "not trained": it went as planned, you trained anyway, or you were sick
-          <View className="gap-2.5">
-            <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">How did it go?</P>
-            <RealButton variant="success" title="Rested" onPress={() => outcome("rested")} />
-            <View className="flex-row gap-2.5">
-              <View className="flex-1">
-                <RealButton
-                  variant="neutral"
-                  title="Didn't rest"
-                  onPress={() => outcome("didnt_rest")}
-                />
+          )}
+          {workout?.status === "finished" && workout.source === "app" && (
+            <RealButton
+              title="See results"
+              color={event.color}
+              onPress={() => {
+                closeModal();
+                // Opens the workout with its finish page already up
+                router.push({
+                  pathname: "/workout/[id]",
+                  params: { id: workout.id, results: "1" },
+                });
+              }}
+            />
+          )}
+          {workout?.status === "finished" && (
+            <RealButton
+              variant="neutral"
+              title="View workout"
+              onPress={() => {
+                closeModal();
+                router.push(`/workout/${workout.id}`);
+              }}
+            />
+          )}
+          {workout && isOutcome(workout.status) && (
+            <View className="items-center gap-1">
+              <View className="flex-row items-center gap-1.5">
+                {outcomeIcon(workout.status) && (
+                  <Icon name={outcomeIcon(workout.status)!} size={16} />
+                )}
+                <P className="flex-shrink text-center text-[#a1a1a6]">
+                  {outcomeText(workout.status, workout.note)}
+                </P>
               </View>
-              <View className="flex-1">
-                <RealButton
-                  variant="neutral"
-                  icon="thermometer"
-                  title="Sick"
-                  onPress={() => outcome("sick")}
-                />
-              </View>
-            </View>
-            <View className="flex-row gap-2.5">
-              <View className="flex-1">
-                <RealButton
-                  variant="neutral"
-                  icon="bandage"
-                  title="Injured"
-                  onPress={() => setPainFor("injured")}
-                />
-              </View>
-              <View className="flex-1" />
-            </View>
-          </View>
-        )}
-        {!workout &&
-          !rest &&
-          !multiDay &&
-          (cancelling ? (
-            <View className="gap-2">
-              <Field
-                label="Why? (optional)"
-                value={cancelNote}
-                onChangeText={setCancelNote}
-                placeholder="e.g. knee pain"
-                autoFocus
-              />
-              <RealButton
-                variant="danger"
-                title="Save as not trained"
+              {/* Outcomes save on one tap, so a mis-tap needs an easy way back */}
+              <Pressable
+                accessibilityRole="button"
                 onPress={async () => {
-                  await outcome("cancelled", cancelNote);
-                  setCancelling(false);
-                  setCancelNote("");
+                  deleteWorkout(workout.id);
+                  setWorkout(null);
+                  reloadWorkoutStatus();
                 }}
-              />
+                hitSlop={8}
+              >
+                <P className="text-[15px] text-primary">Undo</P>
+              </Pressable>
             </View>
-          ) : (
+          )}
+          {!preset && !workout && (
+            <>
+              <EndsRow
+                start={new Date(event.start)}
+                days={days}
+                onChange={changeDays}
+                mark={{ kind: "bar", title: event.title, color: event.color, eventId: id }}
+              />
+              <DayOffToggles value={dayOffOf(event)} days={days} onChange={changeDayOff} />
+            </>
+          )}
+          {!workout && rest && !multiDay && (
+            // A rest day can't be "not trained": it went as planned, you trained anyway, or you were sick
             <View className="gap-2.5">
+              <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">How did it go?</P>
+              <RealButton variant="success" title="Rested" onPress={() => outcome("rested")} />
               <View className="flex-row gap-2.5">
                 <View className="flex-1">
                   <RealButton
                     variant="neutral"
-                    size="pill"
-                    icon="moon"
-                    title="Didn't train"
-                    onPress={() => setCancelling(true)}
+                    title="Didn't rest"
+                    onPress={() => outcome("didnt_rest")}
                   />
                 </View>
                 <View className="flex-1">
                   <RealButton
                     variant="neutral"
-                    size="pill"
                     icon="thermometer"
                     title="Sick"
                     onPress={() => outcome("sick")}
@@ -510,7 +460,6 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
                 <View className="flex-1">
                   <RealButton
                     variant="neutral"
-                    size="pill"
                     icon="bandage"
                     title="Injured"
                     onPress={() => setPainFor("injured")}
@@ -519,102 +468,169 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
                 <View className="flex-1" />
               </View>
             </View>
+          )}
+          {!workout &&
+            !rest &&
+            !multiDay &&
+            (cancelling ? (
+              <View className="gap-2">
+                <Field
+                  label="Why? (optional)"
+                  value={cancelNote}
+                  onChangeText={setCancelNote}
+                  placeholder="e.g. knee pain"
+                  autoFocus
+                />
+                <RealButton
+                  variant="danger"
+                  title="Save as not trained"
+                  onPress={async () => {
+                    await outcome("cancelled", cancelNote);
+                    setCancelling(false);
+                    setCancelNote("");
+                  }}
+                />
+              </View>
+            ) : (
+              <View className="gap-2.5">
+                <View className="flex-row gap-2.5">
+                  <View className="flex-1">
+                    <RealButton
+                      variant="neutral"
+                      size="pill"
+                      icon="moon"
+                      title="Didn't train"
+                      onPress={() => setCancelling(true)}
+                    />
+                  </View>
+                  <View className="flex-1">
+                    <RealButton
+                      variant="neutral"
+                      size="pill"
+                      icon="thermometer"
+                      title="Sick"
+                      onPress={() => outcome("sick")}
+                    />
+                  </View>
+                </View>
+                <View className="flex-row gap-2.5">
+                  <View className="flex-1">
+                    <RealButton
+                      variant="neutral"
+                      size="pill"
+                      icon="bandage"
+                      title="Injured"
+                      onPress={() => setPainFor("injured")}
+                    />
+                  </View>
+                  <View className="flex-1" />
+                </View>
+              </View>
+            ))}
+        </View>
+        {/* After the day is settled the routine folds away until you want it */}
+        {!rest && !startable && items.length > 0 && (
+          <RoutinePreview items={items} exercises={exercises} />
+        )}
+        <View className="flex-row gap-2">
+          {preset && !rest && (
+            <ActionChip
+              label="Edit routine"
+              icon="edit"
+              tile="#4f8cff33"
+              iconColor="#6fa0ff"
+              onPress={() => {
+                closeModal();
+                router.push(`/presets/${preset.id}`);
+              }}
+            />
+          )}
+        </View>
+        <View className="gap-2">
+          <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">Log your body</P>
+          {[BODY_CHIPS.slice(0, 2), BODY_CHIPS.slice(2)].map((row, i) => (
+            <View key={i} className="flex-row gap-2">
+              {row.map(chip => (
+                <ActionChip
+                  key={chip.kind}
+                  label={chip.label}
+                  icon={chip.kind}
+                  tile={chip.tile}
+                  onPress={() => {
+                    // An injured day keeps editing the injury's spots; other days get a body log
+                    if (chip.kind === "pain" && workout?.status === "injured") {
+                      setPainFor("log");
+                      return;
+                    }
+                    setBodyKind(chip.kind);
+                    setPainFor("body");
+                  }}
+                />
+              ))}
+            </View>
           ))}
-      </View>
-      {/* After the day is settled the routine folds away until you want it */}
-      {!rest && !startable && items.length > 0 && (
-        <RoutinePreview items={items} exercises={exercises} />
-      )}
-      <View className="flex-row gap-2">
-        {preset && !rest && (
-          <ActionChip
-            label="Edit routine"
-            icon="edit"
-            tile="#4f8cff33"
-            iconColor="#6fa0ff"
-            onPress={() => {
-              closeModal();
-              router.push(`/presets/${preset.id}`);
+        </View>
+        <DayLogList date={day} onEdit={setEditingLog} />
+        {painFor === "injured" && (
+          <DayPainSheet
+            date={day}
+            workoutId={null}
+            fresh
+            onClose={() => setPainFor(null)}
+            onSave={async entries => {
+              setPainFor(null);
+              const workoutId = await saveOutcome(event, preset?.id ?? null, "injured");
+              saveDayPain(day, workoutId, entries);
+              setWorkout(await getWorkoutForEvent(event.id));
+              reloadWorkoutStatus();
             }}
           />
         )}
-      </View>
-      <View className="gap-2">
-        <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">Log your body</P>
-        {[BODY_CHIPS.slice(0, 2), BODY_CHIPS.slice(2)].map((row, i) => (
-          <View key={i} className="flex-row gap-2">
-            {row.map(chip => (
-              <ActionChip
-                key={chip.kind}
-                label={chip.label}
-                icon={chip.kind}
-                tile={chip.tile}
-                onPress={() => {
-                  // An injured day keeps editing the injury's spots; other days get a body log
-                  if (chip.kind === "pain" && workout?.status === "injured") {
-                    setPainFor("log");
-                    return;
-                  }
-                  setBodyKind(chip.kind);
-                  setPainFor("body");
-                }}
-              />
-            ))}
-          </View>
-        ))}
-      </View>
-      <DayLogList date={day} />
-      {painFor === "injured" && (
-        <DayPainSheet
-          date={day}
-          workoutId={null}
-          fresh
-          onClose={() => setPainFor(null)}
-          onSave={async entries => {
-            setPainFor(null);
-            const workoutId = await saveOutcome(event, preset?.id ?? null, "injured");
-            saveDayPain(day, workoutId, entries);
-            setWorkout(await getWorkoutForEvent(event.id));
-            reloadWorkoutStatus();
+        {painFor === "log" && (
+          // On an injured day this edits the injury's spots, so the same pain isn't stored twice
+          <DayPainSheet
+            date={day}
+            workoutId={workout?.status === "injured" ? workout.id : null}
+            onClose={() => setPainFor(null)}
+            onSave={entries => {
+              saveDayPain(day, workout?.status === "injured" ? workout.id : null, entries);
+              setPainFor(null);
+            }}
+          />
+        )}
+        {askDelete && (
+          // A logged workout is kept and only loses its link to the day (deleteEvent)
+          <AskSheet
+            title="Delete this event?"
+            body={
+              multiDay
+                ? `All ${days} days leave the calendar. Workouts on those days are kept.`
+                : "It leaves the calendar. A workout you logged on it is kept."
+            }
+            onCancel={() => setAskDelete(false)}
+          >
+            <RealButton variant="danger" icon="trash" title="Delete" onPress={removeEvent} />
+          </AskSheet>
+        )}
+        <ColorPicker
+          onPick={async color => {
+            await db.update(eventsTable).set({ color }).where(eq(eventsTable.id, id));
+            updateEvent({ color });
+            onDataChanged();
           }}
         />
-      )}
-      {painFor === "log" && (
-        // On an injured day this edits the injury's spots, so the same pain isn't stored twice
-        <DayPainSheet
-          date={day}
-          workoutId={workout?.status === "injured" ? workout.id : null}
-          onClose={() => setPainFor(null)}
-          onSave={entries => {
-            saveDayPain(day, workout?.status === "injured" ? workout.id : null, entries);
-            setPainFor(null);
-          }}
-        />
-      )}
+      </Sheet>
+      {/* Body log sheets sit outside the sheet: it unmounts while an end is picked on the month */}
       {painFor === "body" && (
         <BodyLogSheet date={day} initialKind={bodyKind} onClose={() => setPainFor(null)} />
       )}
-      {askDelete && (
-        // A logged workout is kept and only loses its link to the day (deleteEvent)
-        <AskSheet
-          title="Delete this event?"
-          body={
-            multiDay
-              ? `All ${days} days leave the calendar. Workouts on those days are kept.`
-              : "It leaves the calendar. A workout you logged on it is kept."
-          }
-          onCancel={() => setAskDelete(false)}
-        >
-          <RealButton variant="danger" icon="trash" title="Delete" onPress={removeEvent} />
-        </AskSheet>
+      {editingLog && (
+        <BodyLogSheet
+          date={editingLog.log.date}
+          editing={editingLog}
+          onClose={() => setEditingLog(null)}
+        />
       )}
-      <ColorPicker
-        onPick={async color => {
-          await db.update(eventsTable).set({ color }).where(eq(eventsTable.id, id));
-          updateEvent({ color });
-          onDataChanged();
-        }}
-      />
-    </Sheet>
+    </>
   );
 };

@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Directions, Gesture, GestureDetector } from "react-native-gesture-handler";
 import Svg, { Circle, Line, Polyline, Rect, Text as SvgText } from "react-native-svg";
+import { loadTimeOffLogs, onBodyLogChange } from "../../db/bodyLog";
 import { loadIllness } from "../../db/progressHistory";
 import type { SelectWeighIn } from "../../db/types";
 import {
@@ -16,6 +17,8 @@ import {
   weighInYears,
   yearSpan,
   timeOffBands,
+  bodyLogRuns,
+  type TimeOffRun,
   WEIGHT_RANGES,
   weightAverageLine,
   weightRangeChange,
@@ -33,13 +36,7 @@ import {
   setWeightYear,
 } from "../../settings/chartRange";
 import { Icon } from "../ui/Icon";
-import {
-  dateTicks,
-  gridLines,
-  illnessStarts,
-  nearestIndex,
-  type IllnessRun,
-} from "../../workout/progress/chart";
+import { dateTicks, gridLines, illnessStarts, nearestIndex } from "../../workout/progress/chart";
 import { P } from "../P";
 
 const BLUE = "#0A84FF";
@@ -50,6 +47,8 @@ const DOT_GAP = 10;
 const SICK_TEXT = "#FFB340";
 const INJURED_TEXT = "#FF6961";
 const RED = "#FF453A";
+/** Short pain or feels off from the body log */
+const PINK = "#FF6FB5";
 const ORANGE = "#FF9F0A";
 const H = 170;
 const TOP = 10;
@@ -303,17 +302,27 @@ export const WeightChart = ({
   // A held weigh-in (index into points), time-off band (index into bands), or a day on the line
   // (its start, in ms) where no weigh-in is near the finger
   const [held, setHeld] = useState<{ kind: "point" | "band" | "day"; i: number } | null>(null);
-  // Sick and injured days, drawn as on the exercise charts
-  const [illness, setIllness] = useState<IllnessRun[]>([]);
+  // Sick and injured workouts, drawn as on the exercise charts, plus Unwell, pain and feels-off
+  // body logs; reloads when a log changes
+  const [illness, setIllness] = useState<TimeOffRun[]>([]);
+  const [logVersion, setLogVersion] = useState(0);
+  useEffect(() => {
+    const off = onBodyLogChange(() => setLogVersion(v => v + 1));
+    return () => {
+      off();
+    };
+  }, []);
   useEffect(() => {
     let live = true;
-    loadIllness()
-      .then(o => live && setIllness(illnessStarts(o)))
+    Promise.all([loadIllness(), loadTimeOffLogs()])
+      .then(
+        ([o, logs]) => live && setIllness([...illnessStarts(o), ...bodyLogRuns(logs, new Date())])
+      )
       .catch(() => {});
     return () => {
       live = false;
     };
-  }, []);
+  }, [logVersion]);
 
   const latest = weighIns[0];
   const change = weightRangeChange(points);
@@ -346,6 +355,7 @@ export const WeightChart = ({
       : [];
   const anySick = bands.some(b => b.band.sick);
   const anyInjured = bands.some(b => b.band.injured);
+  const anyPain = bands.some(b => b.band.pain);
 
   // Hold targets: the drawn weigh-ins, then the middle of each band
   const targets = [...dots.map(i => xs[i]), ...bands.map(b => b.mid)];
@@ -435,7 +445,7 @@ export const WeightChart = ({
           <P
             className="text-[13px] ml-1.5 flex-1"
             fontFamily="Rubik-Medium"
-            style={{ color: hb.injured ? INJURED_TEXT : SICK_TEXT }}
+            style={{ color: hb.pain ? PINK : hb.injured ? INJURED_TEXT : SICK_TEXT }}
             numberOfLines={2}
           >
             {bandLabel(hb)}
@@ -505,7 +515,7 @@ export const WeightChart = ({
                   </SvgText>
                 </React.Fragment>
               ))}
-              {/* Under the line: orange for sick, red when an injury is part of it */}
+              {/* Under the line: orange for sick, red when an injury is part of it, pink for pain */}
               {bands.map((b, n) => {
                 const on = held?.kind === "band" && held.i === n;
                 return (
@@ -515,7 +525,7 @@ export const WeightChart = ({
                       y={TOP}
                       width={b.w}
                       height={plotBottom - TOP}
-                      fill={b.band.injured ? RED : ORANGE}
+                      fill={b.band.pain ? PINK : b.band.injured ? RED : ORANGE}
                       fillOpacity={on ? 0.35 : 0.13}
                     />
                     {on && <Line x1={b.mid} x2={b.mid} y1={0} y2={plotBottom} stroke="#E5E5E7" />}
@@ -630,6 +640,7 @@ export const WeightChart = ({
           )}
           {anySick && <Swatch color={ORANGE} label="Sick" />}
           {anyInjured && <Swatch color={RED} label="Injured" />}
+          {anyPain && <Swatch color={PINK} label="Pain or off" />}
           <P className="ml-auto text-[12px] text-[#6b6b6e]">Hold to read</P>
         </View>
         {year != null && prevYear != null && vsPrev != null && (
