@@ -76,6 +76,9 @@ import m0071 from './0071_left_right_third_pass.sql';
 import m0072 from './0072_exercise_settings.sql';
 import m0073 from './0073_load_plan.sql';
 import m0074 from './0074_set_reserve.sql';
+import m0075 from './0075_notion_hold_seconds.sql';
+import m0076 from './0076_front_lever_band_wraps.sql';
+import m0077 from './0077_notion_band_wraps.sql';
 
   export default {
     journal,
@@ -154,7 +157,10 @@ m0070,
 m0071,
 m0072,
 m0073,
-m0074
+m0074,
+m0075,
+m0076,
+m0077
     }
   }
   
