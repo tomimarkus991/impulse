@@ -270,10 +270,10 @@ export const buildCatalogue = (exercises: SelectExercise[]): Badge[] => [
   {
     id: "deload-taken",
     kind: "smart",
-    name: "Deload taken",
+    name: "Lighter week taken",
     rule: "Finish a lighter week of training with no sick or injured days",
     level: "beginner",
-    mark: { glyph: "smart", main: "Deload taken", sub: "Smart training" },
+    mark: { glyph: "smart", main: "Lighter week", sub: "Smart training" },
     quiet: true,
     source: { type: "deload" },
   },

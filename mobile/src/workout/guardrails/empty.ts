@@ -22,14 +22,15 @@ export const emptyWarnings = ({ sets }: GuardrailInput): Warning[] => {
     ? // The words the user tapped (workout/readiness): "Tired, Wrecked, Tired"
       `${last3.map(w => readinessLevel(w.readiness)?.label).join(", ")} over your last 3 workouts`
     : last3.every(w => w.rpe != null && w.rpe >= 9)
-      ? `Effort ${last3.map(w => w.rpe).join(", ")} over your last 3 workouts`
-      : "Low readiness or very hard workouts in your last 3";
+      ? // The effort words from the finish page: "Very hard, Max effort, Very hard"
+        `${last3.map(w => rpeInfo(w.rpe!).word).join(", ")} over your last 3 workouts`
+      : "Tired or very hard workouts in your last 3";
   return [
     {
       rule: "empty",
       key: `empty:${ws.at(-1)!.id}`,
       severity: "amber",
-      subject: "Readiness",
+      subject: "Energy",
       title: "Running on empty",
       reason,
       level: n,

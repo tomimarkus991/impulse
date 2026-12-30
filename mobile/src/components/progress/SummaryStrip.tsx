@@ -65,7 +65,7 @@ export const SummaryStrip = ({
   );
   return (
     <View className="flex-row gap-2">
-      <Cell value={`${streak} wk`} label="streak" />
+      <Cell value={num(streak)} label="weeks in a row" />
       <Cell value={num(weekSets)} label="sets this week" />
       {next ? (
         <Cell value={dayWord(new Date(next.start))} label={`${next.title ?? "Routine"} next`} />
