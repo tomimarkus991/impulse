@@ -7,6 +7,8 @@ import {
   weighInYears,
   yearSpan,
   timeOffBands,
+  isTickBand,
+  bandOpacity,
   bodyLogRuns,
   type TimeOffLog,
   bandLabel,
@@ -227,6 +229,45 @@ describe("timeOffBands", () => {
       [false, true, 2],
     ]);
     expect(bandLabel(bands[1])).toBe("Pain or off · 8–9 Aug 2025 · 2 days");
+  });
+
+  it("keeps pain runs a few days apart as separate bands, joining only those that touch", () => {
+    const pain = (at: string, days: number) => ({
+      ...run(at, "sick", days),
+      status: "pain" as const,
+    });
+    const bands = timeOffBands([
+      pain("2025-08-01", 2),
+      pain("2025-08-05", 1),
+      pain("2025-08-06", 2),
+    ]);
+    expect(bands.map(b => [b.from.getDate(), b.days, b.runs])).toEqual([
+      [1, 2, 1],
+      [5, 3, 2],
+    ]);
+  });
+});
+
+describe("isTickBand", () => {
+  const band = (from: string, to: string, days: number) => ({
+    from: new Date(`${from}T00:00:00`),
+    to: new Date(`${to}T00:00:00`),
+    injured: false,
+    sick: false,
+    pain: true,
+    runs: 1,
+    days,
+  });
+  it("is a tick for one or two days, a band from three", () => {
+    expect(isTickBand(band("2025-08-01", "2025-08-02", 1))).toBe(true);
+    expect(isTickBand(band("2025-08-01", "2025-08-03", 2))).toBe(true);
+    expect(isTickBand(band("2025-08-01", "2025-08-04", 3))).toBe(false);
+  });
+  it("grows stronger with length, from 0.1 at three days to 0.3 at two weeks", () => {
+    expect(bandOpacity(band("2025-08-01", "2025-08-04", 3))).toBe(0.1);
+    expect(bandOpacity(band("2025-08-01", "2025-08-09", 8.5))).toBe(0.2);
+    expect(bandOpacity(band("2025-08-01", "2025-08-15", 14))).toBe(0.3);
+    expect(bandOpacity(band("2025-08-01", "2025-09-15", 45))).toBe(0.3);
   });
 });
 

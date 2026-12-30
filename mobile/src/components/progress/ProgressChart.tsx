@@ -3,8 +3,8 @@ import * as Haptics from "expo-haptics";
 import React, { useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Svg, { Circle, Line, Path, Polyline, Text as SvgText, Rect } from "react-native-svg";
-import { timeOffBands } from "../../measure/chart";
+import Svg, { Circle, Line, Path, Polyline, Text as SvgText } from "react-native-svg";
+import { bandLabel } from "../../measure/chart";
 import { getAverageOnly, setAverageOnly } from "../../settings/chartRange";
 import { outcomeText } from "../../workout/eventOutcome";
 import {
@@ -22,6 +22,13 @@ import {
   type Range,
 } from "../../workout/progress/chart";
 import { P } from "../P";
+import {
+  bandTextColor,
+  placeBands,
+  TimeOffKey,
+  TimeOffMarks,
+  useTimeOffRuns,
+} from "./TimeOffMarks";
 
 export type ChartPoint = {
   at: string;
@@ -42,8 +49,6 @@ const BOTTOM = 20;
 /** Keeps the end dots inside the edges */
 const SIDE = 6;
 const FLAG = 26;
-const SICK = "#FF9F0A";
-const INJURED = "#FF453A";
 /** A date label this close to an edge is anchored to it, so it isn't cut off */
 const EDGE = 24;
 /** Width of one character of the 10 px axis numbers, for the gutter they sit in */
@@ -51,7 +56,8 @@ const CHAR_W = 5.6;
 /** How long a finger rests before the readout starts; a quicker move scrolls the page */
 const HOLD_MS = 200;
 
-type Held = { kind: "point"; i: number } | { kind: "illness"; i: number };
+type Held =
+  { kind: "point"; i: number } | { kind: "illness"; i: number } | { kind: "band"; i: number };
 
 /** "Injured next day": a sick or injured run beside the held session */
 const nearText = (status: IllnessRun["status"], days: number) => {
@@ -101,8 +107,8 @@ const RangeRow = ({
 );
 
 /**
- * One exercise's sessions over time: a blue line, yellow PR dots, purple flags, red illness lines
- * and red bands over long injuries.
+ * One exercise's sessions over time: a blue line, yellow PR dots, purple flags, and sick, injured
+ * and pain or feels-off marks under it (see TimeOffMarks).
  * Range buttons pick how far back it shows; holding a finger on it reads out the nearest session or
  * sick/injured run in place of the buttons.
  */
@@ -141,6 +147,8 @@ export const ProgressChart = ({
   now?: Date;
 }) => {
   const [now] = useState(() => nowProp ?? new Date());
+  // Unwell, pain and feels-off body logs, drawn as on the weight chart
+  const logRuns = useTimeOffRuns(false);
   const [held, setHeld] = useState<Held | null>(null);
   // Only the 4-week average: the session-to-session jumps hidden
   const [averageOnly, setAverageOnlyState] = useState(getAverageOnly);
@@ -191,17 +199,12 @@ export const ProgressChart = ({
       // The hold snaps to a band's middle, so anywhere across it finds it
       return { ...r, lx, rx, startShown: from >= t0, hx: rx == null ? lx : (lx + rx) / 2 };
     });
-  // What's drawn: soft bands over the time off, runs less than a week apart joined, so many short
-  // runs don't stack into a wall of lines. The hold still reads each run (lines above)
-  const bands =
-    t1 > t0
-      ? timeOffBands(allIllness)
-          .filter(b => b.from.getTime() <= t1 && b.to.getTime() >= t0)
-          .map(b => {
-            const lx = x(Math.max(b.from.getTime(), t0));
-            return { lx, w: Math.max(x(Math.min(b.to.getTime(), t1)) - lx, 2), injured: b.injured };
-          })
-      : [];
+  // What's drawn: soft bands over the time off (ticks for a day or two), sick and injured runs less
+  // than a week apart joined, so many short runs don't stack into a wall of lines. The hold still
+  // reads each sick or injured run (lines above); a body log's band is held as a whole
+  const bands = placeBands([...allIllness, ...logRuns], t0, t1, x);
+  // Body logs held on their own, as their bands may join a workout's
+  const logBands = placeBands(logRuns, t0, t1, x);
 
   // Hold: snap to the nearest session or illness line, with a tick on each new one. The gesture is
   // made once, so it reads the current targets through a ref
@@ -211,6 +214,7 @@ export const ProgressChart = ({
   targetsRef.current = [
     ...xy.map(p => ({ kind: "point" as const, i: p.i, x: p.cx })),
     ...lines.map((l, i) => ({ kind: "illness" as const, i, x: l.hx })),
+    ...logBands.map((b, i) => ({ kind: "band" as const, i, x: b.mid })),
   ];
   const heldRef = useRef<Held | null>(null);
   const pressRef = useRef(onPointPress);
@@ -302,18 +306,6 @@ export const ProgressChart = ({
       onPress: toggleAverage,
       on: averageOnly,
     },
-    bands.some(b => !b.injured) && {
-      label: "Sick",
-      mark: (
-        <View className="w-3 h-2.5 rounded-sm" style={{ backgroundColor: SICK, opacity: 0.5 }} />
-      ),
-    },
-    bands.some(b => b.injured) && {
-      label: "Injured",
-      mark: (
-        <View className="w-3 h-2.5 rounded-sm" style={{ backgroundColor: INJURED, opacity: 0.5 }} />
-      ),
-    },
   ].filter(Boolean) as {
     label: string;
     mark: React.ReactNode;
@@ -324,7 +316,8 @@ export const ProgressChart = ({
   // The held target, if it's still on the chart
   const heldPoint = held?.kind === "point" ? xy[held.i] : undefined;
   const heldLine = held?.kind === "illness" ? lines[held.i] : undefined;
-  const heldX = heldPoint?.cx ?? heldLine?.hx;
+  const heldBand = held?.kind === "band" ? logBands[held.i] : undefined;
+  const heldX = heldPoint?.cx ?? heldLine?.hx ?? heldBand?.mid;
 
   const readout = () => {
     if (heldPoint) {
@@ -377,6 +370,18 @@ export const ProgressChart = ({
         </>
       );
     }
+    if (heldBand) {
+      return (
+        <P
+          className="text-[13px] shrink"
+          style={{ color: bandTextColor(heldBand.band) }}
+          fontFamily="Rubik-SemiBold"
+          numberOfLines={2}
+        >
+          {bandLabel(heldBand.band)}
+        </P>
+      );
+    }
     return null;
   };
 
@@ -424,18 +429,8 @@ export const ProgressChart = ({
                 </SvgText>
               );
             })}
-            {/* Orange for sick, red when an injury is part of it; under the line */}
-            {bands.map((b, n) => (
-              <Rect
-                key={n}
-                x={b.lx}
-                y={TOP}
-                width={b.w}
-                height={plotBottom - TOP}
-                fill={b.injured ? INJURED : SICK}
-                fillOpacity={0.13}
-              />
-            ))}
+            {/* Orange for sick, red for injured, pink for pain or feeling off; under the line */}
+            <TimeOffMarks bands={bands} top={TOP} bottom={plotBottom} />
             {trend && (
               <Polyline
                 points={xy.map((p, i) => `${p.cx},${y(trend[i])}`).join(" ")}
@@ -533,7 +528,7 @@ export const ProgressChart = ({
           </Svg>
         </View>
       </GestureDetector>
-      {(key.length > 0 || changeText) && (
+      {(key.length > 0 || bands.length > 0 || changeText) && (
         <View className="flex-row items-start gap-3 mt-2">
           <View className="flex-1 flex-row flex-wrap gap-x-3.5 gap-y-1">
             {key.map(k =>
@@ -563,6 +558,7 @@ export const ProgressChart = ({
                 </View>
               )
             )}
+            <TimeOffKey bands={bands} />
           </View>
           {changeText && (
             <P className="text-[12px]" fontFamily="Rubik-Medium">

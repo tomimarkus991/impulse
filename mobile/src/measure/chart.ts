@@ -165,8 +165,8 @@ export const bodyLogRuns = (logs: TimeOffLog[], today: Date): TimeOffRun[] =>
     return [{ at: first.toISOString(), until: fromYmd(last).toISOString(), days, status }];
   });
 
-/** Runs of one kind (sick, injured or pain) joined into bands */
-const joinRuns = (runs: TimeOffRun[]): TimeOffBand[] => {
+/** Runs of one kind (sick, injured or pain) joined into bands when less than `gap` days apart */
+const joinRuns = (runs: TimeOffRun[], gap: number): TimeOffBand[] => {
   const sorted = [...runs].sort((a, b) => a.at.localeCompare(b.at));
   const bands: TimeOffBand[] = [];
   for (const r of sorted) {
@@ -177,7 +177,7 @@ const joinRuns = (runs: TimeOffRun[]): TimeOffBand[] => {
     const pain = r.status === "pain";
     const prev = bands.at(-1);
     const days = differenceInCalendarDays(to, from);
-    if (prev && differenceInCalendarDays(from, prev.to) < BAND_GAP_DAYS) {
+    if (prev && differenceInCalendarDays(from, prev.to) < gap) {
       // Days that overlap the band so far count once
       prev.days += Math.max(0, differenceInCalendarDays(to, from < prev.to ? prev.to : from));
       if (to > prev.to) prev.to = to;
@@ -190,15 +190,33 @@ const joinRuns = (runs: TimeOffRun[]): TimeOffBand[] => {
 };
 
 /**
- * The weight chart's sick, injured and pain marks: each run covers its days (start of the first to
- * the end of the last, `until` when known), and runs of the same kind less than a week apart join
- * into one band. Many short runs read as a few soft bands instead of a wall of lines. Sick,
- * injured and short pain never join each other, so each keeps its own colour.
+ * The charts' sick, injured and pain marks: each run covers its days (start of the first to the
+ * end of the last, `until` when known). Sick and injured runs less than a week apart join into
+ * one band, so many short runs read as a few soft bands instead of a wall of lines. Pain joins
+ * only runs that touch or overlap: a few short niggles stay short. Sick, injured and pain never
+ * join each other, so each keeps its own colour.
  */
 export const timeOffBands = (runs: TimeOffRun[]): TimeOffBand[] =>
   (["sick", "injured", "pain"] as const)
-    .flatMap(status => joinRuns(runs.filter(r => r.status === status)))
+    .flatMap(status =>
+      joinRuns(
+        runs.filter(r => r.status === status),
+        status === "pain" ? 1 : BAND_GAP_DAYS
+      )
+    )
     .sort((a, b) => a.from.getTime() - b.from.getTime());
+
+/** A band spanning this many days or fewer is drawn as a small tick on the chart's bottom edge */
+export const TICK_DAYS = 2;
+
+/** Whether a band is short enough to draw as a tick instead of a full-height band */
+export const isTickBand = (b: TimeOffBand) => differenceInCalendarDays(b.to, b.from) <= TICK_DAYS;
+
+/** A band's fill: faint at 3 days, growing to its strongest at 2 weeks or more */
+export const bandOpacity = (b: TimeOffBand) => {
+  const share = (Math.min(Math.max(b.days, 3), 14) - 3) / 11;
+  return Math.round((0.1 + share * 0.2) * 100) / 100;
+};
 
 /** A first-to-last day range, as short as reads clearly: 3–21 Dec 2024, 28 Nov–3 Dec 2024 */
 export const dayRange = (from: Date, last: Date) => {
