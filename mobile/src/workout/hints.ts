@@ -80,7 +80,7 @@ export const HINTS: Record<HintId, HintText> = {
   },
   firstStart: {
     title: "Ready to go",
-    body: "Start when you're set up. Tick each set as you finish it; swipe a set left to skip it.",
+    body: "Start when you're set up. Tick each set as you finish it.",
     icon: "barbell",
   },
 };
