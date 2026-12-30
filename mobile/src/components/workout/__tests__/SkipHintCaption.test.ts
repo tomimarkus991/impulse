@@ -7,7 +7,7 @@ type Props = {
   children?: ReactNode;
   onPress?: () => void;
   accessibilityLabel?: string;
-  className?: string;
+  style?: { color?: string };
 };
 const elements = (node: ReactNode): ReactElement<Props>[] => {
   if (Array.isArray(node)) return node.flatMap(elements);
@@ -18,9 +18,9 @@ const elements = (node: ReactNode): ReactElement<Props>[] => {
 const own = (e: ReactElement<Props>) =>
   [e.props.children].flat().filter((c): c is string => typeof c === "string");
 const texts = (node: ReactNode) => elements(node).flatMap(own);
-/** The className of the element whose own text is `text` */
-const classOf = (node: ReactNode, text: string) =>
-  elements(node).find(e => own(e).includes(text))?.props.className ?? "";
+/** The colour of the element whose own text is `text` */
+const colorOf = (node: ReactNode, text: string) =>
+  elements(node).find(e => own(e).includes(text))?.props.style?.color;
 
 describe("SkipHintCaption", () => {
   it("says how to skip, and ✕ closes it", () => {
@@ -33,9 +33,9 @@ describe("SkipHintCaption", () => {
 
   it("uses the coach marks' colours: blue arrow and ✕, light grey text, no yellow", () => {
     const tree = SkipHintCaption({ onClose: () => {} });
-    expect(classOf(tree, "← ")).toContain("text-[#0A84FF]");
-    expect(classOf(tree, "✕")).toContain("text-[#0A84FF]");
-    expect(classOf(tree, SKIP_HINT_TEXT)).toContain("text-[#c7c7cc]");
-    expect(JSON.stringify(elements(tree).map(e => e.props.className))).not.toMatch(/FFD60A/i);
+    expect(colorOf(tree, "← ")).toBe("#0A84FF");
+    expect(colorOf(tree, "✕")).toBe("#0A84FF");
+    expect(colorOf(tree, SKIP_HINT_TEXT)).toBe("#c7c7cc");
+    expect(JSON.stringify(elements(tree).map(e => e.props.style))).not.toMatch(/FFD60A/i);
   });
 });
