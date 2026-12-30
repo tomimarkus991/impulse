@@ -3127,7 +3127,20 @@ const Loaded = ({
           }}
           keyboardShouldPersistTaps="handled"
         >
-          <View onLayout={e => setHeroHeight(e.nativeEvent.layout.height)}>
+          <View
+            onLayout={e => {
+              const height = e.nativeEvent.layout.height;
+              // The rest card comes and goes inside the hero. Scrolled down, the list would jump by
+              // its height (away from a set's reps-in-reserve chips), so the scroll follows it
+              const grew = heroHeight ? height - heroHeight : 0;
+              if (grew && scrollY.value > 0)
+                scrollRef.current?.scrollTo({
+                  y: Math.max(0, scrollY.value + grew),
+                  animated: false,
+                });
+              setHeroHeight(height);
+            }}
+          >
             <WorkoutHero
               paused={paused}
               onResume={resume}
