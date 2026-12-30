@@ -131,10 +131,15 @@ export const matchExercise = <E extends { id: string; name: string; archived?: b
   return bestScore >= MIN_SCORE ? best : null;
 };
 
-/** "Set for all": null sets or reps keep what was pasted; rest is for every row. */
-export type ForAll = { sets: number | null; reps: number | null; restSec: number | null };
+/** "Set for all": null sets, reps or seconds keep what was pasted; rest is for every row. */
+export type ForAll = {
+  sets: number | null;
+  reps: number | null;
+  seconds: number | null;
+  restSec: number | null;
+};
 
-export const DEFAULT_FOR_ALL: ForAll = { sets: null, reps: null, restSec: 60 };
+export const DEFAULT_FOR_ALL: ForAll = { sets: null, reps: null, seconds: null, restSec: 60 };
 
 /** Sets when none were pasted and none set for all, as an exercise added from the picker */
 const START_SETS = 3;
@@ -165,7 +170,7 @@ const pastedAmount = (r: PlanRow) =>
 /**
  * The single source for a pasted row: the review screen shows it and the routine gets it.
  * Sets: set for all, else pasted, else 3. Target: a rep exercise takes reps set for all, else the
- * pasted reps, else 8–12; a timed one takes the pasted seconds. An amount in the other unit, and
+ * pasted reps, else 8–12; a timed one takes seconds set for all, else the pasted seconds, else none. An amount in the other unit, and
  * "each side" on an exercise that isn't done per side, are named as not used. A run or a sport
  * in minutes is one block with no target and no rest, as when added from the picker.
  */
@@ -195,11 +200,13 @@ export const planRow = (exercise: PlanExercise, row: PlanRow, forAll: ForAll): R
   const target =
     reps && forAll.reps != null
       ? { targetMin: forAll.reps, targetMax: forAll.reps }
-      : fits
-        ? { targetMin: row.min, targetMax: row.max ?? row.min }
-        : reps
-          ? { targetMin: 8, targetMax: 12 }
-          : { targetMin: null, targetMax: null };
+      : !reps && forAll.seconds != null
+        ? { targetMin: forAll.seconds, targetMax: forAll.seconds }
+        : fits
+          ? { targetMin: row.min, targetMax: row.max ?? row.min }
+          : reps
+            ? { targetMin: 8, targetMax: 12 }
+            : { targetMin: null, targetMax: null };
   const amount = pastedAmount(row);
   const unused =
     amount && !fits

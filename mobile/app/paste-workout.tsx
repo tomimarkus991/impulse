@@ -47,8 +47,10 @@ const REST_CHOICES = [30, 60, 90, 120, 180] as const;
 const restText = (sec: number) => (sec < 120 ? `${sec} s` : `${sec / 60} min`);
 
 /** Stepping from "as pasted" starts here, so − gives 2 and + gives 4 */
-const FROM = { sets: 3, reps: 10 } as const;
-const LIMITS = { sets: [1, 10], reps: [1, 50] } as const;
+const FROM = { sets: 3, reps: 10, seconds: 30 } as const;
+const LIMITS = { sets: [1, 10], reps: [1, 50], seconds: [5, 600] } as const;
+/** How much one − / + moves each: seconds in fives */
+const BY = { sets: 1, reps: 1, seconds: 5 } as const;
 
 const PLACEHOLDER =
   "1. Glute bridge 10 reps\n2. Side plank 30 seconds each side\n3. Push-ups 3x8-12";
@@ -109,12 +111,18 @@ export default function PasteWorkoutScreen() {
   const left = rows.length - ready.length;
   const hasReps = planned.some(p => p.exercise.kind === "reps");
   const hasTimed = planned.some(p => p.exercise.kind === "time");
-  const step = (key: "sets" | "reps", by: number) =>
+  const step = (key: keyof typeof FROM, dir: number) =>
     setForAll(f => {
       const [lo, hi] = LIMITS[key];
-      return { ...f, [key]: Math.max(lo, Math.min(hi, (f[key] ?? FROM[key]) + by)) };
+      return { ...f, [key]: Math.max(lo, Math.min(hi, (f[key] ?? FROM[key]) + dir * BY[key])) };
     });
-  const overridden = forAll.sets != null || forAll.reps != null;
+  const overridden = forAll.sets != null || forAll.reps != null || forAll.seconds != null;
+  /** Whether Set for all changes this exercise's row, so its label turns blue */
+  const changed = (kind: string) =>
+    (kind === "reps" || kind === "time") &&
+    (forAll.sets != null ||
+      (kind === "reps" && forAll.reps != null) ||
+      (kind === "time" && forAll.seconds != null));
   const routines = presets.filter(p => !p.archived && !isRestPreset(p));
 
   const pickedIds = (line: number | typeof EXTRA) => {
@@ -219,7 +227,10 @@ export default function PasteWorkoutScreen() {
                       )}
                     </View>
                     {plan && (
-                      <P className="text-[14px]" style={{ color: overridden ? ACCENT : "#c7c7cc" }}>
+                      <P
+                        className="text-[14px]"
+                        style={{ color: changed(r.exercise!.kind) ? ACCENT : "#c7c7cc" }}
+                      >
                         {planLabel(plan)}
                       </P>
                     )}
@@ -245,7 +256,7 @@ export default function PasteWorkoutScreen() {
                     Added by you
                   </P>
                 </View>
-                <P className="text-[14px]" style={{ color: overridden ? ACCENT : "#c7c7cc" }}>
+                <P className="text-[14px]" style={{ color: changed(e.kind) ? ACCENT : "#c7c7cc" }}>
                   {planLabel(planRow(e, NOTHING_PASTED, forAll))}
                 </P>
                 <Pressable
@@ -309,6 +320,14 @@ export default function PasteWorkoutScreen() {
                 {hasReps && (
                   <ForAllStepper label="Reps" value={forAll.reps} onStep={by => step("reps", by)} />
                 )}
+                {hasTimed && (
+                  <ForAllStepper
+                    label="Seconds"
+                    value={forAll.seconds}
+                    unit="s"
+                    onStep={by => step("seconds", by)}
+                  />
+                )}
                 <View className="gap-2">
                   <P className="text-[15px]" style={{ color: "#e5e5ea" }}>
                     Rest
@@ -335,14 +354,15 @@ export default function PasteWorkoutScreen() {
                 </View>
                 <View className="flex-row items-center justify-between gap-3">
                   <P className="flex-1 text-[12px]" style={{ color: MUTED }}>
-                    {hasTimed ? "Timed moves keep their seconds. " : ""}Each row can still be edited
-                    in the routine.
+                    Each row can still be edited in the routine.
                   </P>
                   {overridden && (
                     <Pressable
                       accessibilityRole="button"
                       hitSlop={8}
-                      onPress={() => setForAll(f => ({ ...f, sets: null, reps: null }))}
+                      onPress={() =>
+                        setForAll(f => ({ ...f, sets: null, reps: null, seconds: null }))
+                      }
                     >
                       <P className="text-[13px]" style={{ color: ACCENT }}>
                         Use pasted
@@ -358,13 +378,19 @@ export default function PasteWorkoutScreen() {
                 className="px-4 py-3 rounded-2xl bg-[#1c1c1b] active:opacity-70"
               >
                 <P className="text-[15px]" style={{ color: "#e5e5ea" }}>
+                  {/* Only what was set for all; the rest reads "As pasted" */}
                   {[
-                    forAll.sets == null ? "Sets as pasted" : `${forAll.sets} sets`,
-                    hasReps && (forAll.reps == null ? "reps as pasted" : `${forAll.reps} reps`),
+                    overridden
+                      ? [
+                          forAll.sets != null && `${forAll.sets} sets`,
+                          hasReps && forAll.reps != null && `${forAll.reps} reps`,
+                          hasTimed && forAll.seconds != null && `${forAll.seconds} s holds`,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")
+                      : "As pasted",
                     forAll.restSec == null ? "no rest" : `rest ${restText(forAll.restSec)}`,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
+                  ].join(" · ")}
                 </P>
               </Pressable>
             )}
@@ -472,11 +498,14 @@ export default function PasteWorkoutScreen() {
 const ForAllStepper = ({
   label,
   value,
+  unit = "",
   onStep,
 }: {
   label: string;
   value: number | null;
-  onStep: (by: number) => void;
+  /** After the value: "s" for seconds */
+  unit?: string;
+  onStep: (dir: number) => void;
 }) => (
   <View className="flex-row items-center justify-between">
     <P className="text-[15px]" style={{ color: "#e5e5ea" }}>
@@ -498,7 +527,7 @@ const ForAllStepper = ({
           color: value == null ? MUTED : "#ffffff",
         }}
       >
-        {value == null ? "As pasted" : value}
+        {value == null ? "As pasted" : `${value}${unit && ` ${unit}`}`}
       </P>
       <StepButton
         icon="add"

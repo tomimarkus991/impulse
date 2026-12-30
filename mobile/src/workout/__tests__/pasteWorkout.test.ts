@@ -117,8 +117,8 @@ describe("planRow", () => {
     expect(planLabel(planRow(reps, row, DEFAULT_FOR_ALL))).toBe("3 × 8–12 reps");
   });
 
-  it("lets Set for all replace the sets and reps, but a hold keeps its seconds", () => {
-    const forAll = { sets: 2, reps: 12, restSec: 30 };
+  it("lets Set for all replace the sets and reps, and a hold keeps its pasted seconds", () => {
+    const forAll = { sets: 2, reps: 12, seconds: null, restSec: 30 };
     expect(planLabel(planRow(reps, { ...row, unit: "reps", min: 10, max: 10 }, forAll))).toBe(
       "2 × 12 reps"
     );
@@ -129,6 +129,16 @@ describe("planRow", () => {
     );
     expect(planLabel(held)).toBe("2 × 30 s · each side");
     expect(held.restSec).toBe(30);
+  });
+
+  it("gives timed moves the seconds set for all, pasted or not", () => {
+    const forAll = { ...DEFAULT_FOR_ALL, seconds: 45 };
+    expect(planLabel(planRow(hold, row, DEFAULT_FOR_ALL))).toBe("3 sets · each side");
+    expect(planLabel(planRow(hold, row, forAll))).toBe("3 × 45 s · each side");
+    expect(planLabel(planRow(hold, { ...row, unit: "seconds", min: 30, max: 30 }, forAll))).toBe(
+      "3 × 45 s · each side"
+    );
+    expect(planLabel(planRow(reps, row, forAll))).toBe("3 × 8–12 reps");
   });
 
   it("names what isn't used: reps on a hold, each side on a two-sided move, sets on a run", () => {
