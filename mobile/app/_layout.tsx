@@ -228,6 +228,7 @@ function RootLayoutNav() {
                     <Stack.Screen name="presets/[id]" options={{ headerShown: false }} />
                     <Stack.Screen name="groups/[id]" options={{ headerShown: false }} />
                     <Stack.Screen name="share/[code]" options={{ headerShown: false }} />
+                    <Stack.Screen name="paste-workout" options={{ headerShown: false }} />
                     <Stack.Screen
                       name="workout/[id]"
                       options={{ headerShown: false, gestureEnabled: false }}

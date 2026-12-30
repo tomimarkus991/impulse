@@ -326,11 +326,22 @@ export default function PresetsScreen() {
               fromCodeHint.close();
               setAddingFromCode(true);
             }}
-            className="flex-row items-center h-[60px] gap-3 mb-6 active:opacity-60"
+            className="flex-row items-center h-[60px] gap-3 active:opacity-60"
           >
             <Icon name="download" size={20} color="#0A84FF" />
             <P className="text-[17px] text-[#0A84FF]" fontFamily="Rubik-Medium">
               Add from code
+            </P>
+          </Pressable>
+          {/* A list copied from a post or a note, read into a routine */}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/paste-workout")}
+            className="flex-row items-center h-[60px] gap-3 mb-6 active:opacity-60"
+          >
+            <Icon name="copy" size={20} color="#0A84FF" />
+            <P className="text-[17px] text-[#0A84FF]" fontFamily="Rubik-Medium">
+              Paste a workout
             </P>
           </Pressable>
         </ScrollView>
