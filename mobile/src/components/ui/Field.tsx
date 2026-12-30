@@ -64,7 +64,8 @@ export const Field = ({
               fontFamily: "Rubik-Regular",
               // With no font padding, Android can trim the tops of Rubik's letters (and the
               // placeholder's) unless the line is given room
-              lineHeight: 20,
+              fontSize: 17,
+              lineHeight: 23,
               borderWidth: 1,
               borderBottomWidth: 4,
               shadowOffset: { width: 0, height: 4 },
