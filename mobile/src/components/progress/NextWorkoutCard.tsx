@@ -6,6 +6,7 @@ import { useLevel } from "../../settings/profile";
 import { useTrainingGoal } from "../../settings/trainingGoal";
 import { SEED_ORDER } from "../../workout/exerciseSuggestions";
 import { PATTERN_LABEL } from "../../workout/labels";
+import { missedFamilies } from "../../workout/progress/missedFamilies";
 import {
   coveredText,
   FAMILY_LABEL,
@@ -66,6 +67,8 @@ export const NextWorkoutCard = ({
         credits,
         planned,
         picked,
+        // Same rule as the nudge: a session missed this week stays skipped
+        leaveOut: missedFamilies(planned, exercises, now),
         level,
       }),
     [sets, exercises, routines, now, modes, credits, planned, picked, level]

@@ -74,6 +74,7 @@ const patternsOf = (family: Family) =>
  * recently come first, then the library's easiest. Among those never done, the ones nearer the
  * user's `level` come first (levelRank). `picked` is the routine the user chose. Null when no group
  * is short, or nothing can be added without junk volume.
+ * `leaveOut` holds families it may not pick: this week's missed sessions (missedFamilies).
  */
 export const nextWorkout = ({
   sets,
@@ -85,6 +86,7 @@ export const nextWorkout = ({
   credits = [],
   planned = [],
   picked,
+  leaveOut,
   level,
 }: {
   sets: ProgressSet[];
@@ -96,6 +98,7 @@ export const nextWorkout = ({
   credits?: TimerCredit[];
   planned?: PlannedSession[];
   picked?: number | null;
+  leaveOut?: ReadonlySet<Family>;
   /** The user's level: reorders exercises never done, never hides one */
   level?: Level | null;
 }): NextWorkout | null => {
@@ -156,7 +159,11 @@ export const nextWorkout = ({
       daysSince: last ? Math.floor((now.getTime() - Date.parse(last)) / DAY) : null,
     };
   }).filter(
-    g => g.need > 0 && g.target > 0 && !(g.daysSince != null && g.daysSince < RECOVER_DAYS)
+    g =>
+      !leaveOut?.has(g.family) &&
+      g.need > 0 &&
+      g.target > 0 &&
+      !(g.daysSince != null && g.daysSince < RECOVER_DAYS)
   );
   const [group] = groups.sort(
     (a, b) =>
