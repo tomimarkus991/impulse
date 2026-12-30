@@ -15,7 +15,7 @@ const LOOK: Record<GoalPick, { icon: IconName; color: string; hint?: string }> =
   glutes: {
     icon: "glute",
     color: "#FF375F",
-    hint: "Stronger glutes. Your Legs day gets beginner glute moves.",
+    hint: "Beginner glute moves on Legs day",
   },
 };
 
