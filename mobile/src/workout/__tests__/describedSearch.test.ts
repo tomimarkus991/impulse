@@ -21,6 +21,11 @@ const real: Item[] = (
 const top = (query: string, n = 6) => describedMatches(real, query, describe_, n).map(e => e.name);
 
 describe("describedMatches", () => {
+  it("finds Prone press-up by its other name, McKenzie", () => {
+    expect(top("mckenzie")[0]).toBe("Prone press-up");
+    expect(top("mckenzie press up")[0]).toBe("Prone press-up");
+  });
+
   it("finds side bends from bending left and right", () => {
     const names = top("bending to left and right");
     expect(names.length).toBeGreaterThan(0);
