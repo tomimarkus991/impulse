@@ -9,7 +9,7 @@
     {"id": 6, "subject": "Task 6: Training tab note while every workout is empty", "status": "completed", "blockedBy": [4]},
     {"id": 7, "subject": "Task 7: Slim add rows until the guide is done", "status": "completed", "blockedBy": [5]},
     {"id": 8, "subject": "Task 8: The first-Start coach mark", "status": "completed", "blockedBy": [7]},
-    {"id": 9, "subject": "Task 9: Full check and emulator", "status": "pending", "blockedBy": [1, 2, 3, 4, 5, 6, 7, 8]}
+    {"id": 9, "subject": "Task 9: Full check and emulator", "status": "completed", "blockedBy": [1, 2, 3, 4, 5, 6, 7, 8]}
   ],
-  "lastUpdated": "2026-12-29T22:21:17Z"
+  "lastUpdated": "2026-12-30T09:13:09Z"
 }
