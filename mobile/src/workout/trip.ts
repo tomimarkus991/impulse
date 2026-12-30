@@ -49,6 +49,8 @@ export const dayOffFlags = (d: DayOff) => ({ trip: d === "trip", busy: d === "bu
 export const tripCaption = (days: number) =>
   days === 1 ? "This day doesn't count as missed." : `These ${days} days don't count as missed.`;
 
-/** The day-off toggles' caption; busy days also get no workout reminders */
+/** The day-off toggles' caption; away days keep the weekly ranges, busy days get no workout reminders */
 export const dayOffCaption = (d: Exclude<DayOff, null>, days: number) =>
-  d === "trip" ? tripCaption(days) : `${tripCaption(days)} No workout reminders.`;
+  d === "trip"
+    ? `${tripCaption(days)} Weekly ranges stay the same.`
+    : `${tripCaption(days)} No workout reminders.`;

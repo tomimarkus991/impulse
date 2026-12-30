@@ -133,13 +133,15 @@ export const WeekPager = ({
 
   // An arrow starts the slide first and updates React after, like a swipe does. The next week is
   // already mounted, so it slides in at once while React mounts the week after it.
-  useImperativeHandle(controlRef, () => ({
-    goTo: target => {
+  const goTo = useCallback(
+    (target: number) => {
       if (target === index.value) return;
       slideTo(index, offset, target, width, reduceMotion);
       setWeekIndex(target);
     },
-  }));
+    [index, offset, width, reduceMotion, setWeekIndex]
+  );
+  useImperativeHandle(controlRef, () => ({ goTo }));
 
   // Other week changes from outside (none today) still slide to it
   useEffect(() => {
@@ -166,6 +168,7 @@ export const WeekPager = ({
               distances={distances}
               notes={notes}
               goalPills={goalPills}
+              onGoTo={goTo}
             />
           </Page>
         ))}

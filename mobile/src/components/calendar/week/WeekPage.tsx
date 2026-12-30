@@ -20,7 +20,7 @@ import { Icon } from "../../ui/Icon";
 import { MissedDayNote } from "./MissedDayNote";
 import { WeekEventCard } from "./WeekEventCard";
 import { TravelDayHint } from "./TravelDayHint";
-import { DraftBanner, DraftCard, DraftSheet, useDraftActions } from "./NextWeekDrafts";
+import { DraftBanner, DraftCard, DraftSheet, useDraftActions, useWeekDrafts } from "./NextWeekDrafts";
 import { useTravelSuggestions } from "../../../hooks/useTravelSuggestions";
 import { onCalendarScroll, resetCalendarScroll } from "../calendarScroll";
 
@@ -39,6 +39,8 @@ interface Props {
   notes: Map<number, string>;
   /** Goal pills: coming sessions by routine id, done ones by event id */
   goalPills: { coming: Map<number, GoalPill>; done: Map<number, GoalPill> };
+  /** Pages the pager to a week index: the "Next week is drafted" row */
+  onGoTo: (weekIndex: number) => void;
 }
 
 /** One week as seven day rows, Monday to Sunday. Taps behave like the month grid's days. */
@@ -53,6 +55,7 @@ export const WeekPage = React.memo(
     distances,
     notes,
     goalPills,
+    onGoTo,
   }: Props) => {
     const { events: byStart, presets, workoutStatus } = useEvent();
     // A multi-day event shows on each of its days, above that day's other events
@@ -67,6 +70,15 @@ export const WeekPage = React.memo(
     const logDays = useBodyLogDays(days[0], days[6]);
     // Next week, from Friday on: last week's sessions as drafts to accept (roadmap 29)
     const drafts = useDraftActions(days[0]);
+    // This week's page, Friday to Sunday: a row to next week's drafts, which only that page shows.
+    // Next week's drafts are on (showsDrafts) only when this is the current week
+    const nextMonday = useMemo(() => addWeeks(days[0], 1), [days]);
+    const nextDrafts = useWeekDrafts(nextMonday);
+    // Dismiss or a dropped draft on next week's page is stored, not shared: read it again on paging back
+    useEffect(() => {
+      if (active) nextDrafts.reload();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [active]);
     // A trip day with nothing else on it suggests something short that needs no gear
     const isTravelDay = (dayEvents: SelectEvent[]) =>
       dayEvents.length > 0 && dayEvents.every(e => e.trip);
@@ -225,8 +237,12 @@ export const WeekPage = React.memo(
                     />
                   ))
                 ) : dayDrafts.length ? null : (
-                  <View className="justify-center flex-1">
-                    <View style={{ height: 1, backgroundColor: "#262625" }} />
+                  // The row's tap opens the add sheet; "+ Add" says so
+                  <View className="flex-1 flex-row items-center gap-2">
+                    <P className="text-[13px]" style={{ color: "#636366" }}>
+                      + Add
+                    </P>
+                    <View className="flex-1" style={{ height: 1, backgroundColor: "#262625" }} />
                   </View>
                 )}
                 {missedNote && eventsForDay.some(e => e.id === missedNote.id) && (
@@ -237,6 +253,18 @@ export const WeekPage = React.memo(
             </Pressable>
           );
         })}
+        {nextDrafts.drafts.length > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Next week is drafted. Show next week"
+            onPress={() => onGoTo(weekIndex + 1)}
+            className="mt-2 px-3.5 py-3 rounded-[16px] bg-[#1d2a3d] active:opacity-70"
+          >
+            <P className="text-[15px] text-white" fontFamily="Rubik-Medium">
+              Next week is drafted →
+            </P>
+          </Pressable>
+        )}
         {drafts.open && (
           <DraftSheet
             draft={drafts.open}

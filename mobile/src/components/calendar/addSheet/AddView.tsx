@@ -236,7 +236,7 @@ export const AddView = ({
         <View className="flex-row gap-2.5">
           <TextInput
             accessibilityLabel="Custom title"
-            placeholder="Type your own…"
+            placeholder="Type your own… e.g. Run, Trip"
             placeholderTextColor="#8e8e93"
             cursorColor="#fff"
             value={customTitle}
@@ -267,16 +267,25 @@ export const AddView = ({
           />
         )}
         {customTitle.trim() !== "" && (
-          <>
-            <EndsRow
-              start={date}
-              days={spanDays}
-              onChange={onChangeSpanDays}
-              mark={{ kind: "bar", title: customTitle.trim(), color: customColor }}
-            />
-            <DayOffToggles value={dayOff} days={spanDays} onChange={onChangeDayOff} />
-          </>
+          <EndsRow
+            start={date}
+            days={spanDays}
+            onChange={onChangeSpanDays}
+            mark={{ kind: "bar", title: customTitle.trim(), color: customColor }}
+          />
         )}
+        {/* Always shown, so Away and Busy are found without typing first. Turned on with an empty
+            field, a toggle names the event: Add needs a title */}
+        <DayOffToggles
+          value={dayOff}
+          days={spanDays}
+          onChange={next => {
+            if (next && customTitle.trim() === "") {
+              onChangeCustomTitle(next === "trip" ? "Trip" : "Busy");
+            }
+            onChangeDayOff(next);
+          }}
+        />
       </View>
 
       {pastLog ? (
