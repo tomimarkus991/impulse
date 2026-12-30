@@ -71,6 +71,16 @@ describe("modesOf", () => {
     ["front_lever", { straight_arm: "focus", horizontal_pull: "focus", core: "focus" }],
     ["pull_up", { vertical_pull: "focus", legs: "maintain" }],
     ["legs", { legs: "focus", vertical_push: "maintain", horizontal_push: "maintain" }],
+    [
+      "glutes",
+      {
+        legs: "focus",
+        vertical_push: "maintain",
+        horizontal_push: "maintain",
+        vertical_pull: "maintain",
+        horizontal_pull: "maintain",
+      },
+    ],
   ] as const)("sets %s's modes and leaves the rest normal", (goal, changed) => {
     expect(modesOf({ goals: [goal] })).toEqual({ ...allNormal, ...changed });
   });
@@ -228,6 +238,7 @@ describe("goalLabel", () => {
     expect(goalLabel({ goals: ["hspu"] })).toBe("Handstand push-up");
     expect(goalLabel({ goals: ["hspu", "front_lever"] })).toBe("Handstand push-up + Front lever");
     expect(goalLabel({ goals: [] })).toBe("Full body");
+    expect(goalLabel({ goals: ["pull_up", "glutes"] })).toBe("Pull-up strength + Glutes");
   });
 
   it("names a custom mix by its focus patterns, not the goals it began as", () => {

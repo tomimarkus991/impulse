@@ -12,6 +12,11 @@ const LOOK: Record<GoalPick, { icon: IconName; color: string; hint?: string }> =
   front_lever: { icon: "flag", color: "#FF453A" },
   pull_up: { icon: "bicep", color: "#FFC83D" },
   legs: { icon: "bolt", color: "#FF9F0A" },
+  glutes: {
+    icon: "glute",
+    color: "#FF375F",
+    hint: "Stronger glutes. Your Legs day gets beginner glute moves.",
+  },
 };
 
 // The Progress tab goal sheet's goals without Custom, whose switches don't fit a first question

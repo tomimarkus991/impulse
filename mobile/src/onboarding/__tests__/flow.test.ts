@@ -101,6 +101,7 @@ describe("Goal", () => {
     expect(toggleGoalPick(["pull_up"], "hspu")).toEqual(["hspu", "pull_up"]);
     expect(toggleGoalPick(["hspu", "pull_up"], "hspu")).toEqual(["pull_up"]);
     expect(toggleGoalPick(["balanced"], "balanced")).toEqual([]);
+    expect(toggleGoalPick(["glutes"], "hspu")).toEqual(["hspu", "glutes"]);
   });
 
   it("saves the picks on Next, Balanced as no goals", () => {

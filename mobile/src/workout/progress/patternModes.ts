@@ -25,7 +25,14 @@ export const WEEK_TARGET: Record<Pattern, WeekTarget | null> = {
 export type Mode = "focus" | "normal" | "maintain";
 export const MODES: Mode[] = ["focus", "normal", "maintain"];
 
-export type GoalId = "balanced" | "hspu" | "front_lever" | "pull_up" | "legs" | "custom";
+export type GoalId =
+  | "balanced"
+  | "hspu"
+  | "front_lever"
+  | "pull_up"
+  | "legs"
+  | "glutes"
+  | "custom";
 /**
  * A goal that can be picked along with others; Full body (stored as `balanced`) is picking none,
  * and Custom is its own.
@@ -64,6 +71,12 @@ export const GOALS: { id: GoalId; label: string; focus: Pattern[]; maintain: Pat
     label: "Legs / running",
     focus: ["legs"],
     maintain: ["vertical_push", "horizontal_push"],
+  },
+  {
+    id: "glutes",
+    label: "Glutes",
+    focus: ["legs"],
+    maintain: ["vertical_push", "horizontal_push", "vertical_pull", "horizontal_pull"],
   },
   { id: "custom", label: "Custom", focus: [], maintain: [] },
 ];
