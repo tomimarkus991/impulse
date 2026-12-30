@@ -225,12 +225,19 @@ describe("progression ladders", () => {
 
     it("come in a new batch so phones that have the app receive them", () => {
       const batch = seed.find(x => x.name === "Wall push-up")!.batch;
-      expect(Math.max(...seed.map(x => x.batch))).toBe(batch);
+      expect(batch).toBe(12);
       expect(seed.filter(e => e.batch === batch).map(e => e.name)).toEqual([
         "Wall push-up",
         "Archer push-up",
       ]);
     });
+  });
+
+  it("brings Prone press-up in the newest batch, as a gentle back mobility move", () => {
+    const e = seed.find(x => x.name === "Prone press-up")!;
+    expect(Math.max(...seed.map(x => x.batch))).toBe(e.batch);
+    expect(e.batch).toBe(13);
+    expect([e.kind, e.pattern, e.level]).toEqual(["reps", "mobility", "beginner"]);
   });
 
   it("no longer lists Handstand Push-Ups, merged into Freestanding HSPU by migration 0026", () => {

@@ -59124,5 +59124,51 @@
         "step": 5
       }
     ]
+  },
+  {
+    "id": "9faa0535-17a5-47f2-a4bc-04834519f4f3",
+    "name": "Prone press-up",
+    "kind": "reps",
+    "perSide": false,
+    "loadStyle": "bodyweight",
+    "pattern": "mobility",
+    "areas": [
+      "lower_back"
+    ],
+    "muscles": {
+      "primary": [
+        "lower_back"
+      ],
+      "secondary": [
+        "chest",
+        "shoulders",
+        "triceps"
+      ]
+    },
+    "instructions": [
+      "Lie face down on a mat with your legs straight and your hands flat under or just in front of your shoulders.",
+      "Let your bottom, hips and legs relax so your hips stay on the floor.",
+      "Straighten your arms slowly to lift your head and chest only as far as is comfortable. Staying on your forearms at first is fine.",
+      "Pause for 1 to 5 seconds at the top and breathe. Don't force the arch.",
+      "Lower yourself slowly back to the floor and repeat.",
+      "Stop if pain spreads further down a leg, or if numbness, tingling or weakness gets worse. Ask a doctor first if you have spinal stenosis, a recent back injury or surgery, or are late in pregnancy."
+    ],
+    "equipment": "none",
+    "level": "beginner",
+    "source": null,
+    "batch": 13,
+    "priority": null,
+    "checked": true,
+    "mistakes": [
+      "Lifting the hips off the floor instead of keeping them down",
+      "Tensing the bottom and legs instead of letting them relax",
+      "Pushing higher than is comfortable instead of stopping at a gentle stretch",
+      "Dropping down fast instead of lowering slowly"
+    ],
+    "benefits": [
+      "Eases a stiff lower back",
+      "Moves the back the opposite way to sitting",
+      "Gentle enough to do a few times a day"
+    ]
   }
 ]
