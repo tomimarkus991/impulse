@@ -108,6 +108,12 @@ describe("nextWorkout", () => {
     expect(nextWorkout({ ...base, sets: s })?.family).toBe("legs");
   });
 
+  it("on a fresh start picks Pull, or the group the goal focuses on", () => {
+    // Every group is all short and never trained: the tie goes to the goal's focus first
+    expect(nextWorkout({ ...base, sets: [] })?.family).toBe("pull");
+    expect(nextWorkout({ ...base, sets: [], modes: { legs: "focus" } })?.family).toBe("legs");
+  });
+
   it("leaves a group trained in the last 2 days to recover, even when it's the only one behind", () => {
     // Pull is further behind but was trained yesterday, so core goes first
     const s = full(["vertical_pull", "horizontal_pull", "straight_arm", "core"]).concat(

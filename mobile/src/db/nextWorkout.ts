@@ -122,7 +122,7 @@ export const loadNextNudge = async (
 
 /**
  * The empty week card's ready workout: the next workout on any day, while nothing is finished yet.
- * Null once something is. On a fresh install it is Pull, on the starter Pull preset (families order).
+ * Null once something is. On a fresh install it is the goal's focus group (Legs for Glutes), else Pull.
  */
 export const loadFirstWorkout = async (
   now: Date,
