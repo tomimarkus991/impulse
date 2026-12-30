@@ -8,7 +8,7 @@
     {"id": 5, "subject": "Task 5: Peek and caption on the hint row", "status": "completed", "blockedBy": [2, 4]},
     {"id": 6, "subject": "Task 6: The useSkipHint hook", "status": "completed", "blockedBy": [2, 3]},
     {"id": 7, "subject": "Task 7: Show the hint on the workout screen", "status": "completed", "blockedBy": [5, 6]},
-    {"id": 8, "subject": "Task 8: Full check and emulator", "status": "pending", "blockedBy": [7]}
+    {"id": 8, "subject": "Task 8: Full check and emulator", "status": "completed", "blockedBy": [7]}
   ],
-  "lastUpdated": "2026-12-30T09:23:34Z"
+  "lastUpdated": "2026-12-30T09:32:46Z"
 }
