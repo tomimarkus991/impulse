@@ -6,6 +6,7 @@ import {
   nextWhy,
   nextWorkout,
   nudgeContent,
+  type Family,
   type NextWorkout,
 } from "../nextWorkout";
 import type { PlannedSession } from "../plannedVolume";
@@ -106,6 +107,17 @@ describe("nextWorkout", () => {
       sets("pullup", "2026-12-20T10:00:00Z", 6)
     );
     expect(nextWorkout({ ...base, sets: s })?.family).toBe("legs");
+  });
+
+  it("leaves out the families in leaveOut", () => {
+    // Legs would win (0 of 8); left out, pull is next (6 of 15 short)
+    const s = full(["legs", "vertical_pull", "horizontal_pull"]).concat(
+      sets("pullup", "2026-12-20T10:00:00Z", 6)
+    );
+    expect(nextWorkout({ ...base, sets: s, leaveOut: new Set<Family>(["legs"]) })?.family).toBe(
+      "pull"
+    );
+    expect(nextWorkout({ ...base, sets: s, leaveOut: new Set<Family>(["legs", "pull"]) })).toBeNull();
   });
 
   it("leaves a group trained in the last 2 days to recover, even when it's the only one behind", () => {

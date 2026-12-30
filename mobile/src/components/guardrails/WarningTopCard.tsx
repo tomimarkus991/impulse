@@ -1,21 +1,21 @@
 import { format } from "date-fns";
 import React from "react";
 import { Pressable, View } from "react-native";
-import { fixLabel, headline, numbers, why } from "../../workout/guardrails/copy";
+import { fixLabel, headline, LIGHTER_WEEK_EFFECT, numbers, why } from "../../workout/guardrails/copy";
 import type { Watched } from "../../workout/guardrails/index";
 import { EASE_STEPS } from "../../workout/guardrails/types";
 import { P } from "../P";
 import { RealButton } from "../ui/RealButton";
 import { SEVERITY_COLOR } from "./colors";
 
-/** A fix already running: "Easing in · next workout at 80%", "Deload until 15 Dec" */
+/** A fix already running: "Easing in · next workout at 80%", "Lighter week until 15 Dec" */
 const activeLine = (w: Watched) => {
   const fix = w.action?.fix;
   if (fix?.kind === "easeIn") {
     const pct = fix.step < EASE_STEPS.length ? EASE_STEPS[fix.step] * 100 : 100;
     return `Easing in · next workout at ${pct}%`;
   }
-  if (fix?.kind === "deload") return `Deload until ${format(new Date(fix.until), "d MMM")}`;
+  if (fix?.kind === "deload") return `Lighter week until ${format(new Date(fix.until), "d MMM")}`;
   return "Applied to your workout";
 };
 
@@ -79,6 +79,9 @@ export const WarningTopCard = ({
       ) : (
         <View className="gap-1 mt-2">
           {label && <RealButton variant="success" title={label} onPress={onFix} />}
+          {w.rule === "deload" && (
+            <P className="text-[13px] text-[#8e8e93] text-center">{LIGHTER_WEEK_EFFECT}</P>
+          )}
           <Pressable
             accessibilityRole="button"
             onPress={onDismiss}

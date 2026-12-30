@@ -27,9 +27,9 @@ describe("emptyWarnings", () => {
         rule: "empty",
         key: "empty:w3",
         severity: "amber",
-        subject: "Readiness",
+        subject: "Energy",
         title: "Running on empty",
-        reason: "Readiness 2, 1, 2 over your last 3 workouts",
+        reason: "Tired, Wrecked, Tired over your last 3 workouts",
         level: 3,
         fix: { kind: "lighter" },
         runs: [
@@ -55,13 +55,13 @@ describe("emptyWarnings", () => {
 
   it("names RPE when all three were very hard", () => {
     expect(emptyWarnings(inp([rpe(9), rpe(9), rpe(10)]))[0].reason).toBe(
-      "Effort 9, 9, 10 over your last 3 workouts"
+      "Very hard, Very hard, Max effort over your last 3 workouts"
     );
   });
 
   it("fires on a mix of low readiness and very hard RPE", () => {
     expect(emptyWarnings(inp([r(2), rpe(9), r(1)]))[0].reason).toBe(
-      "Low readiness or very hard workouts in your last 3"
+      "Tired or very hard workouts in your last 3"
     );
   });
 

@@ -12,7 +12,7 @@ import { onDay } from "./planDays";
 import { firstSentence } from "./startCards";
 import { EASE_STEPS, type Rule } from "./types";
 
-/** The part of a reason before " over your last 3 …": "3 → 4 → 6", "Readiness 2, 1, 2" */
+/** The part of a reason before " over your last 3 …": "3 → 4 → 6", "Tired, Wrecked, Tired" */
 const lead = (reason: string) => reason.split(" over ")[0];
 
 /** "Back after being sick": the sick or injured day a short break had in it, else null */
@@ -155,7 +155,7 @@ export const fixLabel = (
       return name ? `Add ${name} ${to}` : `Add ${to}`;
     }
     case "deload":
-      return "Make this week a deload";
+      return "Make this a lighter week";
     case "lighter":
       return on ? `Go lighter ${on}` : `Make ${when} workout lighter`;
   }
@@ -175,7 +175,7 @@ const INSTEAD: Record<Rule, string> = {
   pain: "Skip them instead",
   rampUp: "Ease in instead",
   droppedOut: "Add it instead",
-  deload: "Deload instead",
+  deload: "Lighter week instead",
   empty: "Go lighter instead",
   massage: "Skip them instead",
   // No fix, so the override sheet never opens for it
@@ -275,13 +275,13 @@ export const pastLine = (w: Watched, past: PastTimes): string => {
 export const noPastLine = (w: Watched): string =>
   `You have no ${NONE[w.rule]} of your own yet to compare with.`;
 
-/** The Watch out row's suffix: "Queued", or the running fix ("Easing in", "Deload", "Lighter") */
+/** The Watch out row's suffix: "Queued", or the running fix ("Easing in", "Lighter week", "Lighter") */
 export const stateLabel = (w: Watched): string | null => {
   if (w.state === "queued") return "Queued";
   if (w.state !== "active") return null;
   const kind = w.action?.fix?.kind;
   if (kind === "easeSpot") return "Easing back in";
-  return kind === "easeIn" ? "Easing in" : kind === "deload" ? "Deload" : "Lighter";
+  return kind === "easeIn" ? "Easing in" : kind === "deload" ? "Lighter week" : "Lighter";
 };
 
 /** A workout-start card's title: short, the fact itself ("Knee hurt 7/10", "Pull sets up 50% this week") */
@@ -301,6 +301,12 @@ export const cardTitle = (w: Watched): string => {
       return w.title;
   }
 };
+
+/**
+ * What a lighter week does (applyFix): each exercise's sets halved, rounded up and at least one
+ * fewer, for 7 days from its first workout
+ */
+export const LIGHTER_WEEK_EFFECT = "About half the sets for 7 days, same exercises";
 
 /** A start card's green button and the line under it saying what it does; null with no fix */
 export const fixButton = (
@@ -325,7 +331,7 @@ export const fixButton = (
       };
     }
     case "deload":
-      return { label: "Deload this week", effect: "Half the sets for a week" };
+      return { label: "Make this a lighter week", effect: LIGHTER_WEEK_EFFECT };
     case "lighter":
       return { label: "Go lighter", effect: "Fewer sets today" };
     case "skip":

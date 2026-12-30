@@ -10,7 +10,7 @@ export const MissedDayNote = ({ title, onDismiss }: { title: string; onDismiss: 
   <View className="px-3 py-2.5 rounded-[14px] bg-[#2c2c2b]" onStartShouldSetResponder={() => true}>
     <View className="flex-row items-start gap-2">
       <P className="flex-1 text-[14px] text-[#E5E5E7]" fontFamily="Rubik-Medium" numberOfLines={2}>
-        {`Missed ${title}? Leave it skipped`}
+        {`Missed ${title}? It's fine to leave it skipped`}
       </P>
       <Pressable accessibilityRole="button" accessibilityLabel="Hide note" hitSlop={12} onPress={onDismiss}>
         <P className="text-[14px] text-[#8e8e93]">✕</P>

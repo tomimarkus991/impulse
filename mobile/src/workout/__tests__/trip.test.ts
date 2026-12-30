@@ -73,10 +73,12 @@ describe("day off", () => {
     expect(dayOffFlags("busy")).toEqual({ trip: false, busy: true });
     expect(dayOffFlags(null)).toEqual({ trip: false, busy: false });
   });
-  it("tells a busy day gets no reminders", () => {
+  it("tells a busy day gets no reminders and an away day keeps the ranges", () => {
     expect(dayOffCaption("busy", 5)).toBe(
       "These 5 days don't count as missed. No workout reminders."
     );
-    expect(dayOffCaption("trip", 1)).toBe("This day doesn't count as missed.");
+    expect(dayOffCaption("trip", 1)).toBe(
+      "This day doesn't count as missed. Weekly ranges stay the same."
+    );
   });
 });

@@ -3170,7 +3170,7 @@ const Loaded = ({
                     });
                     setToast({
                       id: toastId.current++,
-                      title: "RPE saved",
+                      title: "Effort saved",
                       detail: "Tap Undo to put it back",
                       ms: UNDO_MS,
                       action: {
@@ -3183,7 +3183,7 @@ const Loaded = ({
                           setToast({
                             id: toastId.current++,
                             title: "Undone",
-                            detail: "RPE is back as it was",
+                            detail: "Effort is back as it was",
                           });
                         },
                       },

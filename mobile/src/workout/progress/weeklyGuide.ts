@@ -50,6 +50,12 @@ export const statusWord = (sets: number, t: WeekTarget | null, mode?: Mode) => {
 
 export const rangeText = (t: WeekTarget) => (t.max == null ? `${t.min}+` : `${t.min}–${t.max}`);
 
+/** A pattern's weekly range in `mode`, for the goal and mode sheets: "6–10 sets a week"; null without one */
+export const weekRangeText = (pattern: Pattern, mode: Mode) => {
+  const t = WEEK_TARGET[pattern];
+  return t ? `${rangeText(modeRange(t, mode))} sets a week` : null;
+};
+
 /** The week's rows plus a 0 row for every pattern with a target, in PATTERNS order. */
 export const withTargets = (rows: PatternRow[]): PatternRow[] =>
   PATTERNS.flatMap(p => {

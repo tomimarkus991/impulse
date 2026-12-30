@@ -344,7 +344,7 @@ describe("workoutLines", () => {
     const d = action({ id: "d", fix: { kind: "deload", until: "2026-12-15T00:00:00.000Z" } });
     const l = action({ id: "l", fix: { kind: "lighter" } });
     expect(workoutLines([d, l], [g({ actionIds: ["d", "l"], noBump: true })])).toEqual([
-      { actionId: "d", text: "Deload week · half the sets", hero: null },
+      { actionId: "d", text: "Lighter week · half the sets", hero: null },
       { actionId: "l", text: "Lighter day · 70% of sets", hero: null },
     ]);
   });
@@ -416,7 +416,7 @@ describe("exerciseLine", () => {
     });
     expect(exerciseLine(g({}), byId(cap), 2, null)).toBe("Capped · 2 sets");
     const d = action({ id: "a", fix: { kind: "deload", until: "2026-12-15T00:00:00Z" } });
-    expect(exerciseLine(g({ noBump: true }), byId(d), 2, null)).toBe("Deload · 2 sets");
+    expect(exerciseLine(g({ noBump: true }), byId(d), 2, null)).toBe("Lighter week · 2 sets");
     const l = action({ id: "a", fix: { kind: "lighter" } });
     expect(exerciseLine(g({ noBump: true }), byId(l), 3, null)).toBe("Lighter · 3 sets");
   });

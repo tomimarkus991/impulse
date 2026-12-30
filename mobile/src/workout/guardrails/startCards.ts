@@ -158,7 +158,7 @@ export const workoutLines = (
         ];
       }
       case "deload":
-        return [{ actionId: a.id, text: "Deload week · half the sets", hero: null }];
+        return [{ actionId: a.id, text: "Lighter week · half the sets", hero: null }];
       case "lighter":
         return [{ actionId: a.id, text: "Lighter day · 70% of sets", hero: null }];
       case "easeSpot": {
@@ -230,7 +230,7 @@ const fixLine = (
   const name = kinds.has("cap")
     ? "Capped"
     : kinds.has("deload")
-      ? "Deload"
+      ? "Lighter week"
       : kinds.has("lighter")
         ? "Lighter"
         : "Fewer sets";

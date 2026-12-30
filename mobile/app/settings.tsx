@@ -317,7 +317,7 @@ export default function SettingsScreen() {
           <Row
             icon="battery"
             title="Light version offers"
-            subtitle="When a planned workout hasn't started"
+            subtitle="A shorter version when a planned workout hasn't started, and ideas on travel or busy days"
             right={
               <Switch
                 value={settings.lightOffer}

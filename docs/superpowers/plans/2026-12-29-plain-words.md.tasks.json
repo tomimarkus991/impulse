@@ -1,12 +1,12 @@
 {
   "planPath": "docs/superpowers/plans/2026-12-29-plain-words.md",
   "tasks": [
-    {"id": 1, "subject": "Task 1: The nudge leaves out a missed session's family", "status": "pending"},
-    {"id": 2, "subject": "Task 2: Progress tab wording, mode ranges and the Measure link", "status": "pending"},
-    {"id": 3, "subject": "Task 3: Warnings say \"lighter week\" and the readiness words", "status": "pending"},
-    {"id": 4, "subject": "Task 4: Workout, badge and settings copy", "status": "pending"},
-    {"id": 5, "subject": "Task 5: Calendar: away caption, days off, \"+ Add\", drafts row, missed note", "status": "pending"},
-    {"id": 6, "subject": "Task 6: Full check and emulator", "status": "pending", "blockedBy": [1, 2, 3, 4, 5]}
+    {"id": 1, "subject": "Task 1: The nudge leaves out a missed session's family", "status": "completed"},
+    {"id": 2, "subject": "Task 2: Progress tab wording, mode ranges and the Measure link", "status": "completed"},
+    {"id": 3, "subject": "Task 3: Warnings say \"lighter week\" and the readiness words", "status": "completed"},
+    {"id": 4, "subject": "Task 4: Workout, badge and settings copy", "status": "completed"},
+    {"id": 5, "subject": "Task 5: Calendar: away caption, days off, \"+ Add\", drafts row, missed note", "status": "completed"},
+    {"id": 6, "subject": "Task 6: Full check and emulator", "status": "completed", "blockedBy": [1, 2, 3, 4, 5]}
   ],
-  "lastUpdated": "2026-12-29T12:00:00Z"
+  "lastUpdated": "2026-12-30T09:56:14Z"
 }

@@ -239,10 +239,11 @@ export const buildCatalogue = (exercises: SelectExercise[]): Badge[] => [
   ...NO_GAP.map(([value, level]): Badge => ({
     id: `no-gap-${value}`,
     kind: "consistency",
-    name: `${value}-week streak`,
-    rule: `${value} weeks in a row without missing a planned training day`,
+    name: `${value} weeks on plan`,
+    // weeks.ts noGapWeeks: sick, injured, trip and busy days pass; weeks with nothing planned are skipped
+    rule: `Every planned session done, ${value} weeks in a row. Sick and away days don't break it`,
     level,
-    mark: { glyph: "streaks", main: `${value}`, sub: "week streak" },
+    mark: { glyph: "streaks", main: `${value}`, sub: "weeks on plan" },
     group: "no-gap",
     quiet: true,
     source: { type: "no_gap", value },
@@ -269,10 +270,10 @@ export const buildCatalogue = (exercises: SelectExercise[]): Badge[] => [
   {
     id: "deload-taken",
     kind: "smart",
-    name: "Deload taken",
+    name: "Lighter week taken",
     rule: "Finish a lighter week of training with no sick or injured days",
     level: "beginner",
-    mark: { glyph: "smart", main: "Deload taken", sub: "Smart training" },
+    mark: { glyph: "smart", main: "Lighter week", sub: "Smart training" },
     quiet: true,
     source: { type: "deload" },
   },

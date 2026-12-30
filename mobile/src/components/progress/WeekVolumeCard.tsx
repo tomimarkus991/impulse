@@ -208,13 +208,13 @@ export const WeekVolumeCard = ({
           </P>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Goal: ${goalLabel(goal)}. Change`}
+            accessibilityLabel={`Training for: ${goalLabel(goal)}. Change`}
             onPress={() => setGoalOpen(true)}
             hitSlop={6}
             className="shrink active:opacity-70"
           >
             <P className="text-[12px]" style={{ color: "#64D2FF" }} numberOfLines={1}>
-              Goal: {goalLabel(goal)} ›
+              Training for: {goalLabel(goal)} ›
             </P>
           </Pressable>
         </View>
@@ -246,14 +246,14 @@ export const WeekVolumeCard = ({
       {details && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Goal: ${goalLabel(goal)}. Change`}
+          accessibilityLabel={`Training for: ${goalLabel(goal)}. Change`}
           onPress={() => setGoalOpen(true)}
           hitSlop={6}
           className="self-center -mt-1 mb-2.5 active:opacity-70"
         >
           {/* Several goals can wrap, so a second line stays centred under the first */}
           <P className="text-[12px] text-center" style={{ color: "#8E8E93" }}>
-            Goal:{" "}
+            Training for:{" "}
             <P className="text-[12px]" style={{ color: "#64D2FF" }}>
               {goalLabel(goal)}
             </P>{" "}

@@ -152,12 +152,20 @@ describe("buildCatalogue", () => {
       sub: "Pull-ups",
     });
     expect(mark("workouts-25")).toEqual({ glyph: "workouts", main: "25", sub: "workouts" });
-    expect(mark("no-gap-12")).toEqual({ glyph: "streaks", main: "12", sub: "week streak" });
+    expect(mark("no-gap-12")).toEqual({ glyph: "streaks", main: "12", sub: "weeks on plan" });
     expect(mark("balanced-month")).toEqual({
       glyph: "smart",
       main: "Balanced month",
       sub: "Smart training",
     });
+  });
+
+  it("names the no-gap badges by the plan, not as a streak", () => {
+    const badge = buildCatalogue([]).find(b => b.id === "no-gap-12")!;
+    expect(badge.name).toBe("12 weeks on plan");
+    expect(badge.rule).toBe(
+      "Every planned session done, 12 weeks in a row. Sick and away days don't break it"
+    );
   });
   it("always has counts, streaks and the smart badges, streaks quiet", () => {
     const all = buildCatalogue([]);

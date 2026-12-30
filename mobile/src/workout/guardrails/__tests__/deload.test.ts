@@ -30,7 +30,7 @@ describe("deloadWarnings", () => {
         rule: "deload",
         key: "deload",
         severity: "amber",
-        subject: "Deload",
+        subject: "Lighter week",
         title: "Time for a lighter week",
         reason: "9 weeks in a row with no lighter week",
         level: 9,

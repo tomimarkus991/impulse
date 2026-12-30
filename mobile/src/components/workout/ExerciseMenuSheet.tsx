@@ -776,7 +776,7 @@ export const ExerciseMenuSheet = ({
               <Group>
                 <Row
                   icon="step"
-                  label={kgGoal.text ? "Kg goal" : "Work up to a kg goal"}
+                  label={kgGoal.text ? "Kg plan" : "Plan a steady kg increase"}
                   description={kgGoal.text ?? "Slow steps: tendons adapt slower than muscle"}
                   right={<Icon name="chevron-right" size={18} color="#8e8e93" />}
                   onPress={() => onKgGoal(planChanges())}

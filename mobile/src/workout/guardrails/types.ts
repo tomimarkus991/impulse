@@ -92,7 +92,7 @@ export type Warning = {
   rule: Rule;
   key: string;
   severity: Severity;
-  /** Page title: the pattern, spot, exercise or "Comeback" / "Deload" / "Readiness" */
+  /** Page title: the pattern, spot, exercise or "Comeback" / "Lighter week" / "Readiness" */
   subject: string;
   title: string;
   reason: string;

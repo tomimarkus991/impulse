@@ -92,7 +92,7 @@ export const RecordCards = ({
                     style={{ backgroundColor: "#3a3a39", borderRadius: 6 }}
                   >
                     <P className="text-[11px]" style={{ color: "#c8c8c6" }} numberOfLines={1}>
-                      1RM ≈{" "}
+                      Max for 1 rep ≈{" "}
                       {oneRmText(
                         estimates.get(e.exerciseId)!,
                         exercises.get(e.exerciseId)!.loadStyle

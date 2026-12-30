@@ -9,6 +9,7 @@ import {
   type NextWorkout,
 } from "../workout/progress/nextWorkout";
 import type { Level } from "../workout/levelRank";
+import { missedFamilies } from "../workout/progress/missedFamilies";
 import type { PatternModes } from "../workout/progress/weeklyGuide";
 import type { ProgressExercise } from "../workout/progress/types";
 import {
@@ -89,7 +90,8 @@ const toExercises = (rows: SelectExercise[]) =>
 /**
  * The nudge for the calendar banner, the Progress tab dot and the notification: the next workout
  * on a free day at `now`, else null. Null too before the first finished workout: nothing can be
- * behind yet, and the calendar's empty week card speaks instead. Reads the Progress tab's cached history.
+ * behind yet, and the calendar's empty week card speaks instead. A family missed this week isn't
+ * asked for (missedFamilies). Reads the Progress tab's cached history.
  */
 export const loadNextNudge = async (
   now: Date,
@@ -107,15 +109,17 @@ export const loadNextNudge = async (
   ]);
   if (!sets.length) return null;
   if (!isFreeDay({ planned, sets, away, events, now })) return null;
+  const exercises = toExercises(rows);
   return nextWorkout({
     sets,
-    exercises: toExercises(rows),
+    exercises,
     routines,
     seedOrder: SEED_ORDER,
     now,
     modes,
     credits,
     planned,
+    leaveOut: missedFamilies(planned, exercises, now),
     level,
   });
 };
