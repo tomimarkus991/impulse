@@ -5,13 +5,18 @@ import { GOALS } from "../../workout/progress/patternModes";
 import type { IconName } from "../ui/Icon";
 import { OptionCard } from "./OptionCard";
 
-// Each card takes its icon's own hue
-const LOOK: Record<GoalPick, { icon: IconName; color: string }> = {
-  balanced: { icon: "stats", color: "#30D158" },
+// Each card takes its icon's own hue; a hint says more where the label alone doesn't
+const LOOK: Record<GoalPick, { icon: IconName; color: string; hint?: string }> = {
+  balanced: { icon: "stats", color: "#30D158", hint: "Everything evenly, the best start" },
   hspu: { icon: "hand", color: "#30B0C7" },
   front_lever: { icon: "flag", color: "#FF453A" },
   pull_up: { icon: "bicep", color: "#FFC83D" },
   legs: { icon: "bolt", color: "#FF9F0A" },
+  glutes: {
+    icon: "glute",
+    color: "#FF375F",
+    hint: "Beginner glute moves on Legs day",
+  },
 };
 
 // The Progress tab goal sheet's goals without Custom, whose switches don't fit a first question

@@ -165,10 +165,14 @@ export const nextWorkout = ({
       g.target > 0 &&
       !(g.daysSince != null && g.daysSince < RECOVER_DAYS)
   );
+  // On a tie (a fresh start: every group all short, none trained) the goal's focus goes first
+  const focused = (family: Family) =>
+    patternsOf(family).some(p => modes?.[p] === "focus") ? 1 : 0;
   const [group] = groups.sort(
     (a, b) =>
       b.need / b.target - a.need / a.target ||
       (b.daysSince ?? Infinity) - (a.daysSince ?? Infinity) ||
+      focused(b.family) - focused(a.family) ||
       FAMILIES.indexOf(a.family) - FAMILIES.indexOf(b.family)
   );
   if (!group) return null;

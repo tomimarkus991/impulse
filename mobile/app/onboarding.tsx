@@ -23,9 +23,10 @@ import {
   type FlowAction,
   type Save,
 } from "../src/onboarding/flow";
+import { addGlutesStarter } from "../src/db/glutesStarter";
 import { markOnboardingDone } from "../src/settings/onboarding";
-import { setLevel, setPlace } from "../src/settings/profile";
-import { setTrainingGoal } from "../src/settings/trainingGoal";
+import { getPlace, setLevel, setPlace } from "../src/settings/profile";
+import { getTrainingGoal, setTrainingGoal } from "../src/settings/trainingGoal";
 
 // What the app sends, as Settings' Notifications section lists them
 const NUDGES: { text: string; icon: IconName; color: string }[] = [
@@ -102,6 +103,11 @@ export default function OnboardingScreen() {
   useEffect(() => {
     if (flow.step !== "done") return;
     markOnboardingDone();
+    // A saved Glutes pick (not a Skip) fills the empty Legs workout; the goal sheet later never does
+    if (getTrainingGoal().goals.includes("glutes"))
+      addGlutesStarter(getPlace()?.place ?? null).catch(e =>
+        console.warn("Onboarding: glutes starter failed", e)
+      );
     router.replace("/");
   }, [flow.step]);
 

@@ -39,7 +39,7 @@ export const MATERIALS: Material[] = [
   { name: "Ice", ink: "#16344A", light: "#FFFFFF88", plate: "#FFFFFF40" },
   { name: "Aurora", ink: "#FFFFFF", light: "#00000066", plate: "#00000055" },
   { name: "Pool", ink: "#FFFFFF", light: "#00305066", plate: "#00203055" },
-  { name: "Damascus", ink: "#1E2024", light: "#FFFFFF55", plate: "#FFFFFF33" },
+  { name: "Damascus", ink: "#FFFFFF", light: "#000000AA", plate: "#00000066" },
 ];
 
 /** FNV-1a: a small, stable string hash. */

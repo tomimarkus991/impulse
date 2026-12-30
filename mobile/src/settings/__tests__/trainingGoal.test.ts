@@ -23,6 +23,7 @@ describe("parseTrainingGoal", () => {
       goals: ["hspu"],
     });
     expect(parse({ goals: "hspu" })).toEqual({ goals: [] });
+    expect(parse({ goals: ["glutes", "legs"] })).toEqual({ goals: ["legs", "glutes"] });
   });
 
   it("drops an unknown mode on custom", () => {

@@ -1006,6 +1006,19 @@ const OBJECTS = {
       </G>
     ),
   },
+  /** A peach, two round halves and a leaf: the glutes goal */
+  glute: {
+    tones: ["#FF375F", "#ff9bb0"],
+    draw: ({ a, b, ink }) => (
+      <G>
+        <Circle cx={11.5} cy={19} r={8.5} fill={a} />
+        <Circle cx={20.5} cy={19} r={8.5} fill={a} />
+        <Path d="M16 12.5c-1.3 3.6-1.3 7.6 0 11" stroke={ink} strokeWidth={1.8} {...S} />
+        <Path d="M6.8 17.5a5 5 0 0 1 3.7-3.8" stroke={b} strokeWidth={2} {...S} />
+        <Path d="M16 11c.3-3.6 2.8-6.3 6.8-7-.5 3.8-3 6.4-6.8 7z" fill={b} />
+      </G>
+    ),
+  },
   /** Hourglass: the long hold goal */
   hourglass: {
     tones: [GREEN[0], GREEN[1]],
