@@ -29,7 +29,7 @@ describe("emptyWarnings", () => {
         severity: "amber",
         subject: "Readiness",
         title: "Running on empty",
-        reason: "Readiness 2, 1, 2 over your last 3 workouts",
+        reason: "Tired, Wrecked, Tired over your last 3 workouts",
         level: 3,
         fix: { kind: "lighter" },
         runs: [

@@ -19,7 +19,8 @@ export const emptyWarnings = ({ sets }: GuardrailInput): Warning[] => {
   if (n < RUN) return [];
   const last3 = ws.slice(-3);
   const reason = last3.every(w => w.readiness != null && w.readiness <= 2)
-    ? `Readiness ${last3.map(w => w.readiness).join(", ")} over your last 3 workouts`
+    ? // The words the user tapped (workout/readiness): "Tired, Wrecked, Tired"
+      `${last3.map(w => readinessLevel(w.readiness)?.label).join(", ")} over your last 3 workouts`
     : last3.every(w => w.rpe != null && w.rpe >= 9)
       ? `Effort ${last3.map(w => w.rpe).join(", ")} over your last 3 workouts`
       : "Low readiness or very hard workouts in your last 3";

@@ -4,12 +4,14 @@ import {
   anywayLabel,
   cardWhy,
   EASE_INSTEAD,
+  fixButton,
   fixChips,
   fixLabel,
   headline,
   illBreak,
   insteadLabel,
   keepLabel,
+  LIGHTER_WEEK_EFFECT,
   noPastLine,
   numbers,
   painSource,
@@ -90,7 +92,7 @@ const dropped = watched({
 const deload = watched({
   rule: "deload",
   key: "deload",
-  subject: "Deload",
+  subject: "Lighter week",
   title: "Time for a lighter week",
   reason: "5 weeks in a row with no lighter week",
   level: 5,
@@ -101,7 +103,7 @@ const empty = watched({
   key: "empty:w9",
   subject: "Readiness",
   title: "Running on empty",
-  reason: "Readiness 2, 1, 2 over your last 3 workouts",
+  reason: "Tired, Wrecked, Tired over your last 3 workouts",
   level: 3,
   fix: { kind: "lighter" },
 });
@@ -116,7 +118,7 @@ describe("headline", () => {
     expect(headline(rampUpSick)).toBe("Sick since your last workout");
     expect(headline(dropped)).toBe("Last done 24 days ago");
     expect(headline(deload)).toBe("5 weeks without a lighter week");
-    expect(headline(empty)).toBe("Readiness 2, 1, 2");
+    expect(headline(empty)).toBe("Tired, Wrecked, Tired");
   });
 
   it("falls back to the run length when readiness and RPE are mixed", () => {
@@ -178,7 +180,7 @@ describe("headline over the rules' own warnings", () => {
         ],
       })
     );
-    expect(headline(open(e))).toBe("Readiness 2, 1, 2");
+    expect(headline(open(e))).toBe("Tired, Wrecked, Tired");
 
     const [r] = rampUpWarnings(input({ sets: [set("w1", "pull", 2025, 11, 28)] }));
     expect(headline(open(r))).toBe("12 days off");
@@ -217,12 +219,20 @@ describe("why", () => {
 });
 
 describe("fixLabel", () => {
+  it("says what a lighter week does on the start card", () => {
+    expect(fixButton(deload, names)).toEqual({
+      label: "Make this a lighter week",
+      effect: LIGHTER_WEEK_EFFECT,
+    });
+    expect(LIGHTER_WEEK_EFFECT).toBe("About half the sets for 7 days, same exercises");
+  });
+
   it("names each fix", () => {
     expect(fixLabel(volume, names)).toBe("Cut next vertical pull day to 1 set per exercise");
     expect(fixLabel(painRising, names)).toBe("Skip elbow exercises next workout");
     expect(fixLabel(rampUp, names)).toBe("Ease in next workout");
     expect(fixLabel(dropped, names)).toBe("Add Weighted dip to next workout");
-    expect(fixLabel(deload, names)).toBe("Make this week a deload");
+    expect(fixLabel(deload, names)).toBe("Make this a lighter week");
     expect(fixLabel(empty, names)).toBe("Make next workout lighter");
   });
 
@@ -238,7 +248,7 @@ describe("fixLabel", () => {
     expect(fixLabel(painRising, names, true)).toBe("Skip elbow exercises this workout");
     expect(fixLabel(rampUp, names, true)).toBe("Ease in this workout");
     expect(fixLabel(dropped, names, true)).toBe("Add Weighted dip to this workout");
-    expect(fixLabel(deload, names, true)).toBe("Make this week a deload");
+    expect(fixLabel(deload, names, true)).toBe("Make this a lighter week");
     expect(fixLabel(empty, names, true)).toBe("Make this workout lighter");
   });
 
@@ -250,7 +260,7 @@ describe("fixLabel", () => {
     expect(fixLabel(painRising, names, false, "today")).toBe("Skip elbow exercises today");
     expect(fixLabel(rampUp, names, false, "tomorrow")).toBe("Ease in tomorrow");
     expect(fixLabel(dropped, names, false, "22 Dec")).toBe("Add Weighted dip on 22 Dec");
-    expect(fixLabel(deload, names, false, "Tuesday")).toBe("Make this week a deload");
+    expect(fixLabel(deload, names, false, "Tuesday")).toBe("Make this a lighter week");
     expect(fixLabel(empty, names, false, "Tuesday")).toBe("Go lighter on Tuesday");
   });
 
@@ -280,7 +290,7 @@ describe("keepLabel and the sheet's buttons", () => {
     expect(insteadLabel(rampUp)).toBe("Ease in instead");
     expect(insteadLabel(volume)).toBe("Cap sets instead");
     expect(insteadLabel(painRising)).toBe("Skip them instead");
-    expect(insteadLabel(deload)).toBe("Deload instead");
+    expect(insteadLabel(deload)).toBe("Lighter week instead");
     expect(insteadLabel(empty)).toBe("Go lighter instead");
     expect(anywayLabel(rampUp)).toBe("Train at 100% anyway");
     expect(anywayLabel(volume)).toBe("Keep anyway");
@@ -340,7 +350,7 @@ describe("stateLabel", () => {
     ).toBe("Easing in");
     expect(
       stateLabel({ ...deload, state: "active", action: action({ kind: "deload", until: "" }) })
-    ).toBe("Deload");
+    ).toBe("Lighter week");
     expect(stateLabel({ ...empty, state: "active", action: action({ kind: "lighter" }) })).toBe(
       "Lighter"
     );
