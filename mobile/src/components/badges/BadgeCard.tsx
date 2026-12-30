@@ -10,7 +10,13 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import React, { type RefObject } from "react";
 import { Image, View, type TextStyle } from "react-native";
-import { materialOf, previewMaterialOf, type Material } from "../../achievements/material";
+import {
+  materialNamed,
+  materialOf,
+  previewMaterialOf,
+  type Material,
+  type MaterialName,
+} from "../../achievements/material";
 import { isStarted, toGo } from "../../achievements/toGo";
 import type { BadgeState } from "../../achievements/types";
 import { P } from "../P";
@@ -169,30 +175,43 @@ const UnlockedCard = ({
               light={mat.light}
               halo={mat.halo}
             />
-            <P
-              className="text-center"
-              fontFamily="Rubik-Black"
-              numberOfLines={2}
-              adjustsFontSizeToFit
-              style={{
-                color: mat.ink,
-                ...titleStyle(width, badge.mark.main),
-                ...engrave,
-              }}
+            <View
+              style={
+                mat.backing
+                  ? {
+                      backgroundColor: mat.backing,
+                      borderRadius: width * 0.04,
+                      paddingHorizontal: width * 0.04,
+                      paddingVertical: width * 0.015,
+                    }
+                  : undefined
+              }
             >
-              {badge.mark.main}
-            </P>
-            {size === "large" && (
               <P
                 className="text-center"
-                fontFamily="Rubik-Bold"
-                numberOfLines={1}
+                fontFamily="Rubik-Black"
+                numberOfLines={2}
                 adjustsFontSizeToFit
-                style={{ color: mat.ink, fontSize: width * 0.07, ...engrave }}
+                style={{
+                  color: mat.ink,
+                  ...titleStyle(width, badge.mark.main),
+                  ...engrave,
+                }}
               >
-                {badge.mark.sub}
+                {badge.mark.main}
               </P>
-            )}
+              {size === "large" && !!badge.mark.sub && (
+                <P
+                  className="text-center"
+                  fontFamily="Rubik-Bold"
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  style={{ color: mat.ink, fontSize: width * 0.07, ...engrave }}
+                >
+                  {badge.mark.sub}
+                </P>
+              )}
+            </View>
           </>
         )}
       </View>
@@ -366,14 +385,18 @@ export const BadgeCard = ({
   state,
   size,
   width,
+  material,
   ...shot
 }: {
   state: BadgeState;
   size: BadgeSize;
   width: number;
+  /** Shows an unlocked badge in this material, in place of its own (Welcome's show cards) */
+  material?: MaterialName;
 } & ShotProps) => {
   const { badge } = state;
-  const mat = materialOf(state);
+  const own = materialOf(state);
+  const mat = own && material ? materialNamed(material) : own;
   const shiny = mat != null && state.shinyAt != null;
   const height = Math.round(width * RATIO);
   const started = !mat && isStarted(state);

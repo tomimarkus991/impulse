@@ -30,7 +30,7 @@ export const WELCOME_CARDS: [BadgeState, BadgeState, BadgeState] = [
     name: "Handstand push-up",
     rule: "Do a working set of Handstand push-up",
     level: "elite",
-    mark: { glyph: "vertical_push", main: "Handstand push-up", sub: "Skill" },
+    mark: { glyph: "vertical_push", main: "Handstand push-up", sub: "" },
     source: { type: "skill", exerciseId: "welcome" },
   }),
   unlocked({

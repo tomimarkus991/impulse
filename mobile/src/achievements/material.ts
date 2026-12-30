@@ -24,6 +24,8 @@ export type Material = {
   plate: string;
   /** A glow behind the mark, for materials that go both light and dark (Gold) */
   halo?: string;
+  /** A dark panel behind the text, for patterns too busy to read text on (Damascus) */
+  backing?: string;
 };
 
 /** Spec 3: the 12 materials, in the prototype's order. */
@@ -39,7 +41,13 @@ export const MATERIALS: Material[] = [
   { name: "Ice", ink: "#16344A", light: "#FFFFFF88", plate: "#FFFFFF40" },
   { name: "Aurora", ink: "#FFFFFF", light: "#00000066", plate: "#00000055" },
   { name: "Pool", ink: "#FFFFFF", light: "#00305066", plate: "#00203055" },
-  { name: "Damascus", ink: "#FFFFFF", light: "#000000AA", plate: "#00000066" },
+  {
+    name: "Damascus",
+    ink: "#FFFFFF",
+    light: "#00000000",
+    plate: "#000000AA",
+    backing: "#000000B3",
+  },
 ];
 
 /** FNV-1a: a small, stable string hash. */
@@ -61,6 +69,10 @@ export const materialOf = (s: BadgeState): Material | null => {
   const seed = `${s.badge.id}|${s.earnedBy?.workoutId ?? s.unlockedAt}`;
   return MATERIALS[hash(seed) % MATERIALS.length];
 };
+
+/** The material with this name. */
+export const materialNamed = (name: MaterialName): Material =>
+  MATERIALS.find(m => m.name === name)!;
 
 /**
  * A started badge's faded preview: fixed per badge. The material it unlocks with can differ,

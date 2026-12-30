@@ -80,7 +80,7 @@ export const WelcomeCards = ({ width }: { width: number }) => {
         <BadgeCard state={right} size="grid" width={side} />
       </Dealt>
       <Dealt delay={DELAYS[1]} rotate={0} style={{ top: 0, left: (width - centre) / 2, zIndex: 2 }}>
-        <BadgeCard state={middle} size="large" width={centre} />
+        <BadgeCard state={middle} size="large" width={centre} material="Gold" />
       </Dealt>
     </View>
   );
