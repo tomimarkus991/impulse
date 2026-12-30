@@ -377,18 +377,16 @@ export default function PasteWorkoutScreen() {
                 onPress={() => setForAllOpen(true)}
                 className="px-4 py-3 rounded-2xl bg-[#1c1c1b] active:opacity-70"
               >
-                <P className="text-[15px]" style={{ color: "#e5e5ea" }}>
-                  {/* Only what was set for all; the rest reads "As pasted" */}
+                <P className="text-[15px]" style={{ color: "#e5e5ea", lineHeight: 21 }}>
+                  {/* Only what was set for all and touches a row here; else "As pasted" */}
                   {[
-                    overridden
-                      ? [
-                          forAll.sets != null && `${forAll.sets} sets`,
-                          hasReps && forAll.reps != null && `${forAll.reps} reps`,
-                          hasTimed && forAll.seconds != null && `${forAll.seconds} s holds`,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")
-                      : "As pasted",
+                    [
+                      forAll.sets != null && `${forAll.sets} sets`,
+                      hasReps && forAll.reps != null && `${forAll.reps} reps`,
+                      hasTimed && forAll.seconds != null && `${forAll.seconds} s holds`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || "As pasted",
                     forAll.restSec == null ? "no rest" : `rest ${restText(forAll.restSec)}`,
                   ].join(" · ")}
                 </P>
