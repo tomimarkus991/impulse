@@ -1,27 +1,20 @@
 import { eq, max } from "drizzle-orm";
 import { db } from "../../app/_layout";
 import { startSetup } from "../workout/addSetup";
-import type { PastedRow } from "../workout/pasteWorkout";
+import type { RowPlan } from "../workout/pasteWorkout";
 import { exercisesTable, templateItemsTable } from "./schema";
 import { insertTemplateItems, loadRoutineSetups, type TemplateItemInput } from "./templates";
 import type { ExerciseKind } from "./types";
 import { lastEntry } from "./workoutSession";
 
-export type PastedPick = Pick<PastedRow, "sets" | "unit" | "min" | "max"> & { exerciseId: string };
+/** A row to add, as the review screen planned and showed it (workout/pasteWorkout planRow) */
+export type PastedPick = Pick<RowPlan, "sets" | "targetMin" | "targetMax" | "restSec"> & {
+  exerciseId: string;
+};
 
 /**
- * The pasted amount, when it fits the exercise: reps for a reps exercise, seconds for a timed
- * one. Anything else keeps what a picker add would start with.
- */
-const pastedTarget = (kind: ExerciseKind, p: PastedPick) =>
-  p.min != null &&
-  ((kind === "reps" && p.unit === "reps") || (kind === "time" && p.unit === "seconds"))
-    ? { targetMin: p.min, targetMax: p.max ?? p.min }
-    : null;
-
-/**
- * Adds the picked exercises to the end of the routine's Main, in order. Each row starts as one
- * added from the picker does, with the pasted sets and amount in place of its own where given.
+ * Adds the picked exercises to the end of the routine's Main, in order, with the sets, target
+ * and rest the review screen showed. Kg and bands start as a picker add would.
  * Returns how many rows were added.
  */
 export const addPastedWorkout = async (presetId: number, picks: PastedPick[]) => {
@@ -57,8 +50,10 @@ export const addPastedWorkout = async (presetId: number, picks: PastedPick[]) =>
       note: null,
       timed: false,
       ...setup,
-      ...(p.sets ? { sets: Math.min(p.sets, 10) } : {}),
-      ...pastedTarget(kind, p),
+      sets: p.sets,
+      targetMin: p.targetMin,
+      targetMax: p.targetMax,
+      restSec: p.restSec,
     });
   }
   return insertTemplateItems(rows).length;

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "@jest/globals";
-import { amountLabel, matchExercise, parsePastedWorkout } from "../pasteWorkout";
+import {
+  DEFAULT_FOR_ALL,
+  matchExercise,
+  parsePastedWorkout,
+  planLabel,
+  planRow,
+} from "../pasteWorkout";
 
 const ex = (id: string, name: string, archived = false) => ({ id, name, archived });
 const library = [
@@ -94,13 +100,49 @@ describe("matchExercise", () => {
   });
 });
 
-describe("amountLabel", () => {
+describe("planRow", () => {
   const row = { sets: null, unit: null, min: null, max: null, perSide: false } as const;
-  it("says the sets, the amount and each side", () => {
-    expect(amountLabel({ ...row, sets: 3, unit: "reps", min: 8, max: 12 })).toBe("3 × 8–12 reps");
-    expect(amountLabel({ ...row, unit: "seconds", min: 30, max: 30, perSide: true })).toBe(
-      "30 s · each side"
+  const reps = { name: "Glute bridge", kind: "reps", perSide: false };
+  const hold = { name: "Side plank", kind: "time", perSide: true };
+  const run = { name: "Running", kind: "distance", perSide: false };
+
+  it("keeps the pasted sets and reps, and starts at 3 × 8–12 without them", () => {
+    const pasted = planRow(
+      reps,
+      { ...row, sets: 4, unit: "reps", min: 10, max: 10 },
+      DEFAULT_FOR_ALL
     );
-    expect(amountLabel(row)).toBeNull();
+    expect(planLabel(pasted)).toBe("4 × 10 reps");
+    expect(pasted.restSec).toBe(60);
+    expect(planLabel(planRow(reps, row, DEFAULT_FOR_ALL))).toBe("3 × 8–12 reps");
+  });
+
+  it("lets Set for all replace the sets and reps, but a hold keeps its seconds", () => {
+    const forAll = { sets: 2, reps: 12, restSec: 30 };
+    expect(planLabel(planRow(reps, { ...row, unit: "reps", min: 10, max: 10 }, forAll))).toBe(
+      "2 × 12 reps"
+    );
+    const held = planRow(
+      hold,
+      { ...row, unit: "seconds", min: 30, max: 30, perSide: true },
+      forAll
+    );
+    expect(planLabel(held)).toBe("2 × 30 s · each side");
+    expect(held.restSec).toBe(30);
+  });
+
+  it("names what isn't used: reps on a hold, each side on a two-sided move, sets on a run", () => {
+    const held = planRow(hold, { ...row, unit: "reps", min: 10, max: 10 }, DEFAULT_FOR_ALL);
+    expect(planLabel(held)).toBe("3 sets · each side");
+    expect(held.unused).toBe("10 reps isn't used: Side plank counts seconds");
+    expect(planRow(reps, { ...row, perSide: true }, DEFAULT_FOR_ALL).unused).toMatch(/each side/);
+    const ran = planRow(
+      run,
+      { ...row, sets: 3, unit: "seconds", min: 600, max: 600 },
+      DEFAULT_FOR_ALL
+    );
+    expect(planLabel(ran)).toBe("1 block");
+    expect(ran.restSec).toBeNull();
+    expect(ran.unused).toMatch(/one block/);
   });
 });

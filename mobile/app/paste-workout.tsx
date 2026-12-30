@@ -16,11 +16,39 @@ import { createPreset, loadPresets } from "../src/db/presets";
 import type { SelectExercise, SelectPreset } from "../src/db/types";
 import { useEvent } from "../src/hooks/EventContext";
 import { isRestPreset } from "../src/utils/presets";
-import { amountLabel, matchExercise, parsePastedWorkout } from "../src/workout/pasteWorkout";
+import { Icon } from "../src/components/ui/Icon";
+import { StepButton } from "../src/components/ui/StepButton";
+import {
+  DEFAULT_FOR_ALL,
+  matchExercise,
+  parsePastedWorkout,
+  planLabel,
+  planRow,
+  type ForAll,
+  type PastedRow,
+} from "../src/workout/pasteWorkout";
 
 const ACCENT = "#0A84FF";
 const WARN = "#FF9F0A";
 const NEW = "new";
+const EXTRA = "extra";
+const MUTED = "#8e8e93";
+
+/** What an exercise added by hand from "+ Add exercise" starts as: nothing pasted */
+const NOTHING_PASTED: Omit<PastedRow, "line" | "name"> = {
+  sets: null,
+  unit: null,
+  min: null,
+  max: null,
+  perSide: false,
+};
+
+const REST_CHOICES = [30, 60, 90, 120, 180] as const;
+const restText = (sec: number) => (sec < 120 ? `${sec} s` : `${sec / 60} min`);
+
+/** Stepping from "as pasted" starts here, so − gives 2 and + gives 4 */
+const FROM = { sets: 3, reps: 10 } as const;
+const LIMITS = { sets: [1, 10], reps: [1, 50] } as const;
 
 const PLACEHOLDER =
   "1. Glute bridge 10 reps\n2. Side plank 30 seconds each side\n3. Push-ups 3x8-12";
@@ -37,7 +65,12 @@ export default function PasteWorkoutScreen() {
   const [presets, setLocalPresets] = useState<SelectPreset[]>([]);
   // Picks the user made by hand, by line; null drops the line
   const [chosen, setChosen] = useState<Record<number, string | null>>({});
-  const [picking, setPicking] = useState<number | null>(null);
+  // A pasted line to pick for, or EXTRA for "+ Add exercise"
+  const [picking, setPicking] = useState<number | typeof EXTRA | null>(null);
+  // Exercises added by hand, below the pasted ones
+  const [extra, setExtra] = useState<string[]>([]);
+  const [forAll, setForAll] = useState<ForAll>(DEFAULT_FOR_ALL);
+  const [forAllOpen, setForAllOpen] = useState(false);
   // The new exercise form, opened from the picker's search, with the name typed
   const [creatingName, setCreatingName] = useState<string | null>(null);
   const formBack = useRef<(() => boolean) | null>(null);
@@ -64,17 +97,42 @@ export default function PasteWorkoutScreen() {
       }),
     [text, chosen, exercises, byId]
   );
+  const extras = extra.flatMap(id => byId.get(id) ?? []);
+  // What each row goes in with: shown on the row, and what the routine gets
+  const planned = [
+    ...rows.flatMap(r =>
+      r.exercise ? [{ exercise: r.exercise, plan: planRow(r.exercise, r, forAll) }] : []
+    ),
+    ...extras.map(e => ({ exercise: e, plan: planRow(e, NOTHING_PASTED, forAll) })),
+  ];
   const ready = rows.filter(r => r.exercise);
   const left = rows.length - ready.length;
+  const hasReps = planned.some(p => p.exercise.kind === "reps");
+  const hasTimed = planned.some(p => p.exercise.kind === "time");
+  const step = (key: "sets" | "reps", by: number) =>
+    setForAll(f => {
+      const [lo, hi] = LIMITS[key];
+      return { ...f, [key]: Math.max(lo, Math.min(hi, (f[key] ?? FROM[key]) + by)) };
+    });
+  const overridden = forAll.sets != null || forAll.reps != null;
   const routines = presets.filter(p => !p.archived && !isRestPreset(p));
 
-  const pickedIds = (line: number) => {
+  const pickedIds = (line: number | typeof EXTRA) => {
+    if (line === EXTRA) return extra;
     const r = rows.find(x => x.line === line);
     return r?.exercise ? [r.exercise.id] : [];
   };
+  const pick = (id: string | null) => {
+    if (picking === EXTRA) {
+      if (id) setExtra(x => [...x, id]);
+    } else if (picking != null) {
+      setChosen(c => ({ ...c, [picking]: id }));
+      setPicking(null);
+    }
+  };
 
   const add = async () => {
-    if (!ready.length || adding) return;
+    if (!planned.length || adding) return;
     setAdding(true);
     const presetId =
       target === NEW
@@ -87,12 +145,12 @@ export default function PasteWorkoutScreen() {
         : target;
     await addPastedWorkout(
       presetId,
-      ready.map(r => ({
-        exerciseId: r.exercise!.id,
-        sets: r.sets,
-        unit: r.unit,
-        min: r.min,
-        max: r.max,
+      planned.map(({ exercise, plan }) => ({
+        exerciseId: exercise.id,
+        sets: plan.sets,
+        targetMin: plan.targetMin,
+        targetMax: plan.targetMax,
+        restSec: plan.restSec,
       }))
     );
     setPresets(await loadPresets());
@@ -123,16 +181,18 @@ export default function PasteWorkoutScreen() {
           />
         </View>
 
-        {rows.length > 0 && (
+        {(rows.length > 0 || extras.length > 0) && (
           <View className="gap-2">
-            <P
-              className="text-xs tracking-wider uppercase text-[#8e8e93]"
-              fontFamily="Rubik-SemiBold"
-            >
-              {ready.length} of {rows.length} matched
-            </P>
+            {rows.length > 0 && (
+              <P
+                className="text-xs tracking-wider uppercase text-[#8e8e93]"
+                fontFamily="Rubik-SemiBold"
+              >
+                {ready.length} of {rows.length} matched
+              </P>
+            )}
             {rows.map(r => {
-              const amount = amountLabel(r);
+              const plan = r.exercise ? planRow(r.exercise, r, forAll) : null;
               const differs = r.exercise && r.exercise.name.toLowerCase() !== r.name.toLowerCase();
               return (
                 <Pressable
@@ -140,40 +200,178 @@ export default function PasteWorkoutScreen() {
                   accessibilityRole="button"
                   accessibilityHint="Pick the exercise for this line"
                   onPress={() => setPicking(r.line)}
-                  className="flex-row items-center gap-3 px-4 py-3 rounded-2xl bg-[#1c1c1b] active:opacity-70"
+                  className="px-4 py-3 rounded-2xl bg-[#1c1c1b] active:opacity-70"
                   style={!r.exercise ? { borderLeftWidth: 3, borderLeftColor: WARN } : undefined}
                 >
-                  <View className="flex-1">
-                    <P className="text-[17px]" style={{ color: r.exercise ? "#ffffff" : WARN }}>
-                      {r.exercise
-                        ? r.exercise.name
-                        : r.dropped
-                          ? "Left out"
-                          : "No match, tap to pick"}
-                    </P>
-                    {(differs || !r.exercise) && (
-                      <P className="text-[13px]" style={{ color: "#8e8e93" }}>
-                        “{r.name}”
+                  <View className="flex-row items-center gap-3">
+                    <View className="flex-1">
+                      <P className="text-[17px]" style={{ color: r.exercise ? "#ffffff" : WARN }}>
+                        {r.exercise
+                          ? r.exercise.name
+                          : r.dropped
+                            ? "Left out"
+                            : "No match, tap to pick"}
+                      </P>
+                      {(differs || !r.exercise) && (
+                        <P className="text-[13px]" style={{ color: MUTED }}>
+                          “{r.name}”
+                        </P>
+                      )}
+                    </View>
+                    {plan && (
+                      <P className="text-[14px]" style={{ color: overridden ? ACCENT : "#c7c7cc" }}>
+                        {planLabel(plan)}
                       </P>
                     )}
                   </View>
-                  {amount && (
-                    <P className="text-[14px]" style={{ color: "#c7c7cc" }}>
-                      {amount}
+                  {plan?.unused && (
+                    <P className="text-[12px] mt-1" style={{ color: WARN }}>
+                      {plan.unused}
                     </P>
                   )}
                 </Pressable>
               );
             })}
+            {extras.map(e => (
+              <View
+                key={e.id}
+                className="flex-row items-center gap-3 pl-4 pr-2 py-3 rounded-2xl bg-[#1c1c1b]"
+              >
+                <View className="flex-1">
+                  <P className="text-[17px]" style={{ color: "#ffffff" }}>
+                    {e.name}
+                  </P>
+                  <P className="text-[13px]" style={{ color: MUTED }}>
+                    Added by you
+                  </P>
+                </View>
+                <P className="text-[14px]" style={{ color: overridden ? ACCENT : "#c7c7cc" }}>
+                  {planLabel(planRow(e, NOTHING_PASTED, forAll))}
+                </P>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${e.name}`}
+                  hitSlop={8}
+                  onPress={() => setExtra(x => x.filter(id => id !== e.id))}
+                  className="p-2 active:opacity-60"
+                >
+                  <Icon name="close" size={18} color={MUTED} />
+                </Pressable>
+              </View>
+            ))}
             {left > 0 && (
-              <P className="text-[13px]" style={{ color: "#8e8e93" }}>
+              <P className="text-[13px]" style={{ color: MUTED }}>
                 {left === 1 ? "1 line" : `${left} lines`} without an exercise won&apos;t be added.
               </P>
             )}
           </View>
         )}
 
-        {ready.length > 0 && (
+        {text.trim().length > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setPicking(EXTRA)}
+            className="flex-row items-center justify-center gap-2 py-3 rounded-2xl active:opacity-70"
+            style={{ borderWidth: 1.5, borderStyle: "dashed", borderColor: ACCENT }}
+          >
+            <Icon name="add" size={18} color={ACCENT} />
+            <P className="text-[16px]" fontFamily="Rubik-SemiBold" style={{ color: ACCENT }}>
+              Add exercise
+            </P>
+          </Pressable>
+        )}
+
+        {planned.length > 0 && (
+          <View className="gap-2">
+            <View className="flex-row items-center justify-between">
+              <P
+                className="text-xs tracking-wider uppercase text-[#8e8e93]"
+                fontFamily="Rubik-SemiBold"
+              >
+                Set for all
+              </P>
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={8}
+                onPress={() => setForAllOpen(o => !o)}
+              >
+                <P className="text-[14px]" fontFamily="Rubik-SemiBold" style={{ color: ACCENT }}>
+                  {forAllOpen ? "Done" : "Change"}
+                </P>
+              </Pressable>
+            </View>
+            {forAllOpen ? (
+              <View
+                className="gap-3 p-4 rounded-2xl bg-[#1c1c1b]"
+                style={{ borderLeftWidth: 3, borderLeftColor: ACCENT }}
+              >
+                <ForAllStepper label="Sets" value={forAll.sets} onStep={by => step("sets", by)} />
+                {hasReps && (
+                  <ForAllStepper label="Reps" value={forAll.reps} onStep={by => step("reps", by)} />
+                )}
+                <View className="gap-2">
+                  <P className="text-[15px]" style={{ color: "#e5e5ea" }}>
+                    Rest
+                  </P>
+                  <View className="flex-row flex-wrap gap-2">
+                    {REST_CHOICES.map(sec => {
+                      const on = forAll.restSec === sec;
+                      return (
+                        <Pressable
+                          key={sec}
+                          accessibilityRole="radio"
+                          accessibilityState={{ checked: on }}
+                          onPress={() => setForAll(f => ({ ...f, restSec: sec }))}
+                          className="px-3 py-1.5 rounded-lg active:opacity-70"
+                          style={{ backgroundColor: on ? ACCENT : "#2c2c2e" }}
+                        >
+                          <P className="text-[14px]" style={{ color: "#ffffff" }}>
+                            {restText(sec)}
+                          </P>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+                <View className="flex-row items-center justify-between gap-3">
+                  <P className="flex-1 text-[12px]" style={{ color: MUTED }}>
+                    {hasTimed ? "Timed moves keep their seconds. " : ""}Each row can still be edited
+                    in the routine.
+                  </P>
+                  {overridden && (
+                    <Pressable
+                      accessibilityRole="button"
+                      hitSlop={8}
+                      onPress={() => setForAll(f => ({ ...f, sets: null, reps: null }))}
+                    >
+                      <P className="text-[13px]" style={{ color: ACCENT }}>
+                        Use pasted
+                      </P>
+                    </Pressable>
+                  )}
+                </View>
+              </View>
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setForAllOpen(true)}
+                className="px-4 py-3 rounded-2xl bg-[#1c1c1b] active:opacity-70"
+              >
+                <P className="text-[15px]" style={{ color: "#e5e5ea" }}>
+                  {[
+                    forAll.sets == null ? "Sets as pasted" : `${forAll.sets} sets`,
+                    hasReps && (forAll.reps == null ? "reps as pasted" : `${forAll.reps} reps`),
+                    forAll.restSec == null ? "no rest" : `rest ${restText(forAll.restSec)}`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </P>
+              </Pressable>
+            )}
+          </View>
+        )}
+
+        {planned.length > 0 && (
           <View className="gap-2">
             <P
               className="text-xs tracking-wider uppercase text-[#8e8e93]"
@@ -214,13 +412,13 @@ export default function PasteWorkoutScreen() {
       <View className="px-5 pt-2 pb-4">
         <RealButton
           title={
-            ready.length
-              ? `Add ${ready.length} ${ready.length === 1 ? "exercise" : "exercises"}`
+            planned.length
+              ? `Add ${planned.length} ${planned.length === 1 ? "exercise" : "exercises"}`
               : "Add exercises"
           }
           icon="add"
           onPress={add}
-          disabled={!ready.length || adding}
+          disabled={!planned.length || adding}
         />
       </View>
 
@@ -247,7 +445,7 @@ export default function PasteWorkoutScreen() {
               onSave={async (input, image) => {
                 const created = await createExercise(input, image);
                 setExercises(await loadExercises());
-                setChosen(c => ({ ...c, [picking]: created.id }));
+                pick(created.id);
                 setCreatingName(null);
                 setPicking(null);
               }}
@@ -257,10 +455,11 @@ export default function PasteWorkoutScreen() {
               exercises={exercises}
               backRef={pickerBack}
               addedIds={pickedIds(picking)}
-              onToggle={(e, on) => {
-                setChosen(c => ({ ...c, [picking]: on ? e.id : null }));
-                setPicking(null);
-              }}
+              onToggle={(e, on) =>
+                picking === EXTRA
+                  ? setExtra(x => (on ? [...x, e.id] : x.filter(id => id !== e.id)))
+                  : pick(on ? e.id : null)
+              }
               onCreate={setCreatingName}
             />
           ))}
@@ -268,3 +467,45 @@ export default function PasteWorkoutScreen() {
     </SafeAreaView>
   );
 }
+
+/** A Set for all row: − value +, where no value yet reads "As pasted" */
+const ForAllStepper = ({
+  label,
+  value,
+  onStep,
+}: {
+  label: string;
+  value: number | null;
+  onStep: (by: number) => void;
+}) => (
+  <View className="flex-row items-center justify-between">
+    <P className="text-[15px]" style={{ color: "#e5e5ea" }}>
+      {label}
+    </P>
+    <View className="flex-row items-center gap-3">
+      <StepButton
+        icon="remove"
+        label={`Fewer ${label.toLowerCase()}`}
+        onStep={() => onStep(-1)}
+        size={36}
+      />
+      <P
+        className="text-center"
+        fontFamily={value == null ? "Rubik-Medium" : "Rubik-Bold"}
+        style={{
+          minWidth: 72,
+          fontSize: value == null ? 13 : 18,
+          color: value == null ? MUTED : "#ffffff",
+        }}
+      >
+        {value == null ? "As pasted" : value}
+      </P>
+      <StepButton
+        icon="add"
+        label={`More ${label.toLowerCase()}`}
+        onStep={() => onStep(1)}
+        size={36}
+      />
+    </View>
+  </View>
+);

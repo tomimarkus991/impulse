@@ -24,6 +24,7 @@ const rows = () =>
       sets: templateItemsTable.sets,
       targetMin: templateItemsTable.targetMin,
       targetMax: templateItemsTable.targetMax,
+      restSec: templateItemsTable.restSec,
     })
     .from(templateItemsTable)
     .innerJoin(exercisesTable, eq(exercisesTable.id, templateItemsTable.exerciseId))
@@ -41,33 +42,59 @@ beforeEach(() => {
   db.insert(presetsTable).values({ id: CORE, title: "Core", color: "#123456" }).run();
 });
 
+const plan = (name: string, sets: number, min: number | null, max = min, restSec = 60) => ({
+  exerciseId: idOf(name),
+  sets,
+  targetMin: min,
+  targetMax: max,
+  restSec,
+});
+
 describe("addPastedWorkout", () => {
-  it("adds the rows to Main in order, with the pasted sets and amounts", async () => {
+  it("adds the rows to Main in order, with the planned sets, target and rest", async () => {
     const added = await addPastedWorkout(CORE, [
-      { exerciseId: idOf("Dead Bug"), sets: null, unit: "reps", min: 10, max: 10 },
-      { exerciseId: idOf("Side plank"), sets: 2, unit: "seconds", min: 30, max: 30 },
-      { exerciseId: idOf("Glute bridge"), sets: null, unit: "reps", min: 8, max: 12 },
+      plan("Dead Bug", 3, 10),
+      plan("Side plank", 2, 30, 30, 30),
+      plan("Glute bridge", 3, 8, 12),
     ]);
     expect(added).toBe(3);
     expect(rows()).toEqual([
-      { name: "Dead Bug", position: 0, section: "main", sets: 3, targetMin: 10, targetMax: 10 },
-      { name: "Side plank", position: 1, section: "main", sets: 2, targetMin: 30, targetMax: 30 },
-      { name: "Glute bridge", position: 2, section: "main", sets: 3, targetMin: 8, targetMax: 12 },
+      {
+        name: "Dead Bug",
+        position: 0,
+        section: "main",
+        sets: 3,
+        targetMin: 10,
+        targetMax: 10,
+        restSec: 60,
+      },
+      {
+        name: "Side plank",
+        position: 1,
+        section: "main",
+        sets: 2,
+        targetMin: 30,
+        targetMax: 30,
+        restSec: 30,
+      },
+      {
+        name: "Glute bridge",
+        position: 2,
+        section: "main",
+        sets: 3,
+        targetMin: 8,
+        targetMax: 12,
+        restSec: 60,
+      },
     ]);
   });
 
-  it("goes after the routine's own rows, and keeps the picker's target when the unit doesn't fit", async () => {
-    await addPastedWorkout(CORE, [
-      { exerciseId: idOf("Dead Bug"), sets: null, unit: null, min: null, max: null },
-    ]);
+  it("goes after the routine's own rows", async () => {
+    await addPastedWorkout(CORE, [plan("Dead Bug", 3, 8, 12)]);
     const before = rows()[0];
-    await addPastedWorkout(CORE, [
-      // Seconds for a reps exercise: not its unit, so the start target stays
-      { exerciseId: idOf("Glute bridge"), sets: null, unit: "seconds", min: 30, max: 30 },
-    ]);
+    await addPastedWorkout(CORE, [plan("Glute bridge", 2, 15)]);
     const [first, second] = rows();
     expect(first).toEqual(before);
-    expect(second.position).toBe(1);
-    expect(second.targetMin).not.toBe(30);
+    expect(second).toMatchObject({ position: 1, sets: 2, targetMin: 15 });
   });
 });

@@ -131,12 +131,102 @@ export const matchExercise = <E extends { id: string; name: string; archived?: b
   return bestScore >= MIN_SCORE ? best : null;
 };
 
-/** The review row's amount: "3 × 8–12 reps · each side", "30 s", or null when none was read. */
-export const amountLabel = (r: Pick<PastedRow, "sets" | "unit" | "min" | "max" | "perSide">) => {
-  if (r.min == null && r.sets == null) return r.perSide ? "each side" : null;
+/** "Set for all": null sets or reps keep what was pasted; rest is for every row. */
+export type ForAll = { sets: number | null; reps: number | null; restSec: number | null };
+
+export const DEFAULT_FOR_ALL: ForAll = { sets: null, reps: null, restSec: 60 };
+
+/** Sets when none were pasted and none set for all, as an exercise added from the picker */
+const START_SETS = 3;
+
+/** What a row is added with, and what of the pasted line isn't used and why. */
+export type RowPlan = {
+  sets: number;
+  targetMin: number | null;
+  targetMax: number | null;
+  restSec: number | null;
+  /** "reps" or "seconds": what the target counts */
+  unit: "reps" | "seconds";
+  perSide: boolean;
+  /** A run or a sport in minutes: one block, no target or rest */
+  block: boolean;
+  /** The pasted part that isn't used: "10 reps isn't used: this one is timed" */
+  unused: string | null;
+};
+
+type PlanExercise = { name: string; kind: string; perSide: boolean | null };
+type PlanRow = Pick<PastedRow, "sets" | "unit" | "min" | "max" | "perSide">;
+
+const pastedAmount = (r: PlanRow) =>
+  r.min == null
+    ? null
+    : `${r.max != null && r.max !== r.min ? `${r.min}–${r.max}` : r.min} ${r.unit === "seconds" ? "s" : "reps"}`;
+
+/**
+ * The single source for a pasted row: the review screen shows it and the routine gets it.
+ * Sets: set for all, else pasted, else 3. Target: a rep exercise takes reps set for all, else the
+ * pasted reps, else 8–12; a timed one takes the pasted seconds. An amount in the other unit, and
+ * "each side" on an exercise that isn't done per side, are named as not used. A run or a sport
+ * in minutes is one block with no target and no rest, as when added from the picker.
+ */
+export const planRow = (exercise: PlanExercise, row: PlanRow, forAll: ForAll): RowPlan => {
+  const perSide = !!exercise.perSide;
+  const sideNote =
+    row.perSide && !perSide
+      ? `"each side" isn't used: ${exercise.name} counts both sides together`
+      : null;
+  if (exercise.kind !== "reps" && exercise.kind !== "time") {
+    const amount = pastedAmount(row);
+    return {
+      sets: 1,
+      targetMin: null,
+      targetMax: null,
+      restSec: null,
+      unit: "seconds",
+      perSide,
+      block: true,
+      unused:
+        amount || row.sets ? "Sets and amounts aren't used: it's done as one block" : sideNote,
+    };
+  }
+  const sets = Math.min(forAll.sets ?? row.sets ?? START_SETS, 10);
+  const reps = exercise.kind === "reps";
+  const fits = row.min != null && row.unit === (reps ? "reps" : "seconds");
+  const target =
+    reps && forAll.reps != null
+      ? { targetMin: forAll.reps, targetMax: forAll.reps }
+      : fits
+        ? { targetMin: row.min, targetMax: row.max ?? row.min }
+        : reps
+          ? { targetMin: 8, targetMax: 12 }
+          : { targetMin: null, targetMax: null };
+  const amount = pastedAmount(row);
+  const unused =
+    amount && !fits
+      ? `${amount} isn't used: ${exercise.name} counts ${reps ? "reps" : "seconds"}`
+      : sideNote;
+  return {
+    sets,
+    ...target,
+    restSec: forAll.restSec,
+    unit: reps ? "reps" : "seconds",
+    perSide,
+    block: false,
+    unused,
+  };
+};
+
+/** The row's label as it goes in: "3 × 8–12 reps · each side", "2 × 30 s", "3 sets", "1 block". */
+export const planLabel = (p: RowPlan) => {
+  if (p.block) return "1 block";
   const range =
-    r.min == null ? null : r.max != null && r.max !== r.min ? `${r.min}–${r.max}` : `${r.min}`;
-  const amount = range && (r.unit === "seconds" ? `${range} s` : `${range} reps`);
-  const main = r.sets ? (amount ? `${r.sets} × ${amount}` : `${r.sets} sets`) : amount;
-  return [main, r.perSide && "each side"].filter(Boolean).join(" · ");
+    p.targetMin == null
+      ? null
+      : p.targetMax != null && p.targetMax !== p.targetMin
+        ? `${p.targetMin}–${p.targetMax}`
+        : `${p.targetMin}`;
+  const main = range
+    ? `${p.sets} × ${range} ${p.unit === "seconds" ? "s" : "reps"}`
+    : `${p.sets} sets`;
+  return [main, p.perSide && "each side"].filter(Boolean).join(" · ");
 };
