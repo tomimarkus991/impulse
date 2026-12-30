@@ -79,6 +79,11 @@ import { NewPresetForm } from "../../src/components/calendar/addSheet/AllPresets
 import { copyItems } from "../../src/workout/copyItems";
 import { isMobilityPreset } from "../../src/workout/mobilityRoutines";
 import { PresetCopyCard } from "../../src/components/presets/PresetCopyCard";
+import { StarterNote } from "../../src/components/presets/StarterNote";
+import {
+  clearGlutesStarterNote,
+  glutesStarterNotePreset,
+} from "../../src/settings/glutesStarterNote";
 import { formatTarget } from "../../src/workout/formatTarget";
 import { keepTargetHint, loadTargetHints } from "../../src/db/targetHints";
 import { shortTarget, targetHintLine } from "../../src/workout/targetHint";
@@ -302,6 +307,12 @@ export default function TemplateEditorScreen() {
   };
   const toggleOpen = (id: string) => (openIds.includes(id) ? setOpenIds([]) : open(id));
   const [picking, setPicking] = useState(false);
+  // The first-launch Glutes starter filled this workout, and its note isn't closed yet
+  const [starterNote, setStarterNote] = useState(() => glutesStarterNotePreset() === presetId);
+  const closeStarterNote = () => {
+    clearGlutesStarterNote();
+    setStarterNote(false);
+  };
   const overlapAsk = useGroupOverlapAsk();
   /** The section the picker adds to: Warm-up from its own add button, else the usual one */
   const [pickTo, setPickTo] = useState<Section | null>(null);
@@ -1244,6 +1255,7 @@ export default function TemplateEditorScreen() {
           contentContainerStyle={{ paddingTop: (heroHeight || barHeight) + 16 }}
           keyboardShouldPersistTaps="handled"
         >
+          {starterNote && <StarterNote onClose={closeStarterNote} />}
           {sorted.length >= 2 && (
             <View className="flex-row justify-end">
               <RealButton
