@@ -14,7 +14,7 @@ import {
   upcomingRoutines,
   type PlannedSession,
 } from "../../workout/progress/plannedVolume";
-import { weeklyVolume } from "../../workout/progress/weeklyVolume";
+import { weeklyVolume, weekTotals } from "../../workout/progress/weeklyVolume";
 import {
   removableRoutines,
   weekSuggestions,
@@ -57,6 +57,9 @@ const Arrow = ({
     <Icon name={icon} size={16} color="#E5E5E7" />
   </Pressable>
 );
+
+/** "35.5": an accessory set counts half, so the total can end in .5 */
+const setCount = (n: number) => (Number.isInteger(n) ? `${n}` : n.toFixed(1));
 
 const weekTitle = (offset: number, start: Date) =>
   offset === 0
@@ -195,25 +198,27 @@ export const WeekVolumeCard = ({
     1
   );
   const anyPlanned = rows.some(r => plannedOf(r.pattern) > 0);
+  // Counted as the rows count them: done + planned, so the header and push / pull add up to them
+  const totals = weekTotals(week.rows, toCome);
   return (
     <View className="bg-[#2c2c2b] rounded-2xl p-3.5">
+      {/* A long goal drops "Training for" to a second line instead of cutting it */}
       {!details && (
-        <View className="flex-row items-center gap-2 mb-2.5">
-          <P
-            className="flex-1 text-[13px] text-[#8e8e93] uppercase"
-            style={{ letterSpacing: 0.8 }}
-            numberOfLines={1}
-          >
-            This week · sets
+        <View className="flex-row flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-2.5">
+          <P className="text-[13px] text-[#8e8e93] uppercase" style={{ letterSpacing: 0.8 }}>
+            This week ·{" "}
+            {totals.planned > 0
+              ? `${setCount(totals.done)} done + ${setCount(totals.planned)} planned`
+              : `${setCount(totals.done)} sets`}
           </P>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Training for: ${goalLabel(goal)}. Change`}
             onPress={() => setGoalOpen(true)}
             hitSlop={6}
-            className="shrink active:opacity-70"
+            className="active:opacity-70"
           >
-            <P className="text-[12px]" style={{ color: "#64D2FF" }} numberOfLines={1}>
+            <P className="text-[12px]" style={{ color: "#64D2FF" }}>
               Training for: {goalLabel(goal)} ›
             </P>
           </Pressable>
@@ -343,7 +348,12 @@ export const WeekVolumeCard = ({
           )}
       {rows.length > 0 && (
         <View ref={balanceRef} collapsable={false}>
-          <BalanceBar push={push} pull={pull} past={offset < 0} />
+          <BalanceBar
+            push={totals.push}
+            pull={totals.pull}
+            past={offset < 0}
+            withPlanned={totals.push + totals.pull > push + pull}
+          />
         </View>
       )}
       <Pressable

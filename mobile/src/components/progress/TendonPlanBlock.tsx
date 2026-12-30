@@ -62,10 +62,10 @@ export const TendonPlanBlock = ({
 
   const today = ymd(new Date());
   const status = plan && sessions ? planStatus(plan, sessions, pain, regions, today) : null;
-  const history = planHistory(events);
+  const history = planHistory(events, exercise.loadStyle);
   const canSetUp = canPlanLoad(exercise.loadStyle, sets);
   if (!plan && !canSetUp && !history.length) return null;
-  const text = plan && status ? planBlockText(plan, status, today) : null;
+  const text = plan && status ? planBlockText(plan, status, today, exercise.loadStyle) : null;
   const held = status?.kind === "held";
 
   return (

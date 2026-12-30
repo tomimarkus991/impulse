@@ -30,7 +30,8 @@ per-side set asks once, for the weaker side, the side the Plan already checks.
 
 Right after a set is confirmed in the card (✓, or saving the editor of a set not yet done; `confirmSet` in
 `mobile/src/db/workoutSession.ts:580`), a chip row opens under that set inside the card. Editing a done set
-(`updateSet`, `workoutSession.ts:678`) does not ask again; the label tap covers changes. Sets the guided timer logs
+(`updateSet`, `workoutSession.ts:678`) does not open the row again; the label tap covers changes, and since
+2026-12-30 the set editor shows the same chips under How it felt (saved with the set). Sets the guided timer logs
 (`warmupTimer.ts:258`) do not open the row:
 
 - **Reps:** "How many more could you have done?" `0` `1` `2` `3+`.
@@ -56,7 +57,7 @@ too, not seconds; the seconds shown are worked out from the set's held time each
 
 - A done set row shows the answer after its values: "2 left", "3+ left", "10 s left", "0 left". Nothing when
   unanswered.
-- Tapping that label opens the chip row again; tapping the picked chip clears it.
+- Tapping that label opens the chip row again; tapping the picked chip keeps it and closes the row (changed 2026-12-30: clearing it there left no way back). The long-press sheet can still clear it.
 - The long-press sheet (`SetNoteSheet.tsx`) gets the same row under "How it felt", so an unanswered set can be answered
   later, also in history.
 - The progress context line (`mobile/src/workout/progress/context.ts`) adds the best set's answer:

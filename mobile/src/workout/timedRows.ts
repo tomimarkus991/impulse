@@ -1,5 +1,5 @@
 import type { ExerciseKind } from "../db/types";
-import { MAX_TARGET } from "./formatTarget";
+import { eachSideSeconds, MAX_TARGET } from "./formatTarget";
 import type { SetDraft } from "./types";
 
 /**
@@ -14,6 +14,19 @@ export const repsToSeconds = (reps: number) => Math.max(5, Math.round((reps * 3)
 
 /** A row with no target, or an "as many as you can" one, gets this long */
 export const DEFAULT_TIMED_SEC = 30;
+
+/**
+ * One −/+ on a timed row's seconds stepper: the stored seconds after it. A per-side row shows and
+ * steps each side's seconds (5 s each side) while it stores both sides together, so 60 (30 s each
+ * side) steps to 70 or 50. An empty row starts at DEFAULT_TIMED_SEC.
+ */
+export const stepTimedSeconds = (secs: number | null, dir: 1 | -1, perSide: boolean) => {
+  if (secs == null) return DEFAULT_TIMED_SEC;
+  const sides = perSide ? 2 : 1;
+  const shown = perSide ? eachSideSeconds(secs) : secs;
+  const max = Math.floor((MAX_TARGET - 1) / sides);
+  return Math.min(max, Math.max(5, shown + dir * 5)) * sides;
+};
 
 const toSeconds = (kind: string, value: number) =>
   kind === "reps" ? repsToSeconds(value) : kind === "duration" ? value * 60 : value;

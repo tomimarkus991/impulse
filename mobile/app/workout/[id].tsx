@@ -2,6 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -29,7 +30,7 @@ import { ExerciseForm } from "../../src/components/exercises/ExerciseForm";
 import { ExercisePicker } from "../../src/components/exercises/ExercisePicker";
 import { P } from "../../src/components/P";
 import { Field } from "../../src/components/ui/Field";
-import { PopoverMenu, PopoverMenuItem } from "../../src/components/ui/PopoverMenu";
+import { MENU_TINT, PopoverMenu, PopoverMenuItem } from "../../src/components/ui/PopoverMenu";
 import { AskSheet } from "../../src/components/ui/AskSheet";
 import { RealButton } from "../../src/components/ui/RealButton";
 import { useAnySheetOpen } from "../../src/components/ui/openSheets";
@@ -165,6 +166,7 @@ import {
 } from "../../src/workout/guardrails/startCards";
 import { easierSteps } from "../../src/workout/guardrails/easeSpot";
 import { RpePicker } from "../../src/components/workout/RpePicker";
+import { RpeAimSheet } from "../../src/components/workout/RpeAimSheet";
 import { isMediaMuted } from "../../modules/workout-notification";
 import { ExerciseInfoSheet } from "../../src/components/workout/ExerciseInfoSheet";
 import { ExerciseProgressSheet } from "../../src/components/progress/ExerciseProgressSheet";
@@ -257,7 +259,7 @@ import {
 } from "../../src/workout/nextTarget";
 import { fillRows, setsLabel } from "../../src/workout/fillSets";
 import { draftWithLoad, pickLastEntry } from "../../src/workout/ghostValues";
-import { stepSuggestion, type BumpKind } from "../../src/workout/progression";
+import { heldReason, stepSuggestion, type BumpKind } from "../../src/workout/progression";
 import {
   applyAddedWeight,
   applyHarderStep,
@@ -288,9 +290,10 @@ import {
 } from "../../src/components/workout/LightVersionOffer";
 import { SlidingTabs } from "../../src/components/ui/SlidingTabs";
 import { drillSeconds, rowKind, toTimedTarget, untimedHistory } from "../../src/workout/timedRows";
-import { asksReserve, heldSeconds, reserveLabel } from "../../src/workout/reserve";
-import { fillHint, HINTS } from "../../src/workout/hints";
-import { isHintSeen, useHintSeen } from "../../src/settings/hintsSeen";
+import { asksReserve, heldSeconds } from "../../src/workout/reserve";
+import { HINTS } from "../../src/workout/hints";
+import { isHintSeen, markHintSeen, useHintSeen } from "../../src/settings/hintsSeen";
+import { TutorialDot } from "../../src/components/ui/TutorialDot";
 import { useHint } from "../../src/components/hints/useHint";
 import { useHintScroll } from "../../src/components/hints/hintScroll";
 import { SLIDE_IN_MS } from "../../src/components/hints/useAfter";
@@ -335,6 +338,7 @@ import {
   warmupStep,
   warmupSteps,
   warmupSets,
+  type StepChoice,
   type WarmupBox,
   type WarmupInput,
 } from "../../src/workout/warmup";
@@ -386,6 +390,7 @@ import { spotLabel } from "../../src/workout/guardrails/pain";
 import { exerciseRegions, regionOf } from "../../src/workout/guardrails/regions";
 import type { Fix, Warning } from "../../src/workout/guardrails/types";
 import type { HistoryEntry, SetDraft } from "../../src/workout/types";
+import { sameData } from "../../src/workout/sameData";
 
 /**
  * The set editor's target: a logged set (`setId`), a planned row not logged yet (`ghostIndex`;
@@ -397,6 +402,8 @@ type Editing = {
   ghostIndex?: number;
   /** A warm-up set still to do, by its place in the warm-up box: Save changes today's plan */
   warmupIndex?: number;
+  /** That warm-up's easier ladder step (Tuck FL before Advanced Tuck FL): edited in its units */
+  step?: StepChoice;
   draft: SetDraft | null;
 };
 
@@ -467,16 +474,113 @@ const SectionHeader = ({ section, onFold }: { section: Section; onFold?: () => v
 /** A long pause the focus effect just closed: the screen shows the welcome-back sheet for it */
 type ComeBack = { ms: number; at: number };
 
+/** The session's exercise ids, sorted and joined: history loads once per set of them */
+const exerciseIdsKey = (exercises: SessionExercise[]) =>
+  [...new Set(exercises.map(e => e.exerciseId))].sort().join(",");
+
+/**
+ * What the screen loads with the session on its first open, so the cards' first draw already has
+ * last time's sets and the bands (no rows changing a moment later, no redraw of every card)
+ */
+type Preload = {
+  workoutId: string;
+  exerciseIds: string;
+  history: Map<string, HistoryEntry[]>;
+  bands: SelectEquipment[];
+  exercises: SelectExercise[];
+};
+
+const preloadFor = async (session: SessionDetail): Promise<Preload> => {
+  const exerciseIds = exerciseIdsKey(session.exercises);
+  const [history, bands, exercises] = await Promise.all([
+    loadHistory(exerciseIds ? exerciseIds.split(",") : [], session.workout.id),
+    loadEquipment(),
+    loadExercises(),
+  ]);
+  return { workoutId: session.workout.id, exerciseIds, history, bands, exercises };
+};
+
+/** Each card's last time: the entry its ghosts come from, its work sets and its rests */
+const lastTimeOf = (
+  history: Map<string, HistoryEntry[]>,
+  exercises: SessionExercise[],
+  presetId: number | null
+) => {
+  const last = exercises.map(
+    we => [we.id, pickLastEntry(history.get(we.exerciseId) ?? [], presetId)] as const
+  );
+  return {
+    // Ghosts follow last time's work sets, each with its style tags; warm-ups get their own rows
+    // when logged
+    lastByWe: new Map(last.map(([id, e]) => [id, lastWorkSets(e)])),
+    lastRestsByWe: new Map(last.map(([id, e]) => [id, e?.rests ?? []])),
+    lastEntryByWe: new Map(last),
+  };
+};
+
+/** Every card handler's name: the type makes sure none is missing */
+const CARD_HANDLER_KEYS = Object.keys({
+  onActivityEnd: true,
+  onActivityPause: true,
+  onActivityResume: true,
+  onActivityStart: true,
+  onAddRound: true,
+  onAddSet: true,
+  onAddWarmups: true,
+  onAskReserve: true,
+  onConfirmGhost: true,
+  onConfirmWarmup: true,
+  onDeleteSet: true,
+  onEditRest: true,
+  onEditWarmup: true,
+  onInfo: true,
+  onKeepTarget: true,
+  onLocked: true,
+  onMenu: true,
+  onNote: true,
+  onNotePlanned: true,
+  onOpenRow: true,
+  onPlanChip: true,
+  onPlanLater: true,
+  onPlanUse: true,
+  onProgress: true,
+  onRemoveRound: true,
+  onRemoveSet: true,
+  onReserve: true,
+  onSettings: true,
+  onShiftSeconds: true,
+  onSkipSet: true,
+  onStepNotYet: true,
+  onUndoBump: true,
+  onUndoGuardrail: true,
+  onUndoSet: true,
+  onUndoTarget: true,
+  onUseStep: true,
+  onUseTarget: true,
+  onWarmupMenu: true,
+  onWarmupSkip: true,
+  onWarmupStep: true,
+} satisfies Record<keyof CardHandlers, true>) as (keyof CardHandlers)[];
+
+/** Keeps the old value when the new one holds the same data, so what depends on it stays put */
+const keepIfSame =
+  <T,>(next: T) =>
+  (prev: T) =>
+    sameData(prev, next) ? prev : next;
+
 const Loaded = ({
   detail,
   reload,
   comeBack,
   onComeBackSeen,
+  initial,
 }: {
   detail: SessionDetail;
   reload: () => Promise<void>;
   comeBack: ComeBack | null;
   onComeBackSeen: () => void;
+  /** Loaded with the session, for this workout and its exercises; null when it isn't */
+  initial: Preload | null;
 }) => {
   const { presets, reloadWorkoutStatus } = useEvent();
   const insets = useSafeAreaInsets();
@@ -507,6 +611,7 @@ const Loaded = ({
     hidden: new Set<string>(),
     reached: new Map<string, number>(),
     stepped: new Map<string, PlanStepHere>(),
+    testing: new Map<string, number>(),
   }));
   const planHere = useMemo(
     () =>
@@ -517,6 +622,7 @@ const Loaded = ({
             hidden: new Set<string>(),
             reached: new Map<string, number>(),
             stepped: new Map<string, PlanStepHere>(),
+            testing: new Map<string, number>(),
           },
     [planSeen, workout.id]
   );
@@ -530,28 +636,52 @@ const Loaded = ({
   );
   // A Use on its way: a second tap doesn't step the plan again
   const planStepping = useRef(false);
+  /** The work set index Test now planned as this card's max test, while that set is still open */
+  const maxTestPending = (we: SessionExercise) => {
+    const index = planHere.testing.get(we.exerciseId);
+    return index != null && we.sets.filter(s => !s.warmup).length <= index ? index : null;
+  };
   const hidePlanBanner = (exerciseId: string) =>
     setPlanSeen({ ...planHere, hidden: new Set(planHere.hidden).add(exerciseId) });
   // The exercise the tendon plan setup sheet is open for
   const [planSheetFor, setPlanSheetFor] = useState<SessionExercise | null>(null);
 
-  const [lastByWe, setLastByWe] = useState<Map<string, SetDraft[]>>(new Map());
+  // The preload, when it was made for this workout and these exercises
+  const [preloaded] = useState(() =>
+    initial &&
+    initial.workoutId === workout.id &&
+    initial.exerciseIds === exerciseIdsKey(detail.exercises)
+      ? initial
+      : null
+  );
+  const [firstLast] = useState(() =>
+    preloaded ? lastTimeOf(preloaded.history, detail.exercises, workout.presetId) : null
+  );
+  const [lastByWe, setLastByWe] = useState<Map<string, SetDraft[]>>(
+    () => firstLast?.lastByWe ?? new Map()
+  );
   // The entry ghosts come from, for the progression bump's trigger (targets and every set)
-  const [lastEntryByWe, setLastEntryByWe] = useState<Map<string, HistoryEntry | null>>(new Map());
+  const [lastEntryByWe, setLastEntryByWe] = useState<Map<string, HistoryEntry | null>>(
+    () => firstLast?.lastEntryByWe ?? new Map()
+  );
   /** Last time's sets have loaded, so each card's rows are final (the warm-up timer waits for it) */
-  const [historyReady, setHistoryReady] = useState(false);
+  const [historyReady, setHistoryReady] = useState(preloaded != null);
   // Last time's rest before each work set, to colour today's rest against
-  const [lastRestsByWe, setLastRestsByWe] = useState<Map<string, (number | null)[]>>(new Map());
+  const [lastRestsByWe, setLastRestsByWe] = useState<Map<string, (number | null)[]>>(
+    () => firstLast?.lastRestsByWe ?? new Map()
+  );
   // Each exercise's history, newest first, for the progression suggestion (spec 22)
-  const [historyByEx, setHistoryByEx] = useState<Map<string, HistoryEntry[]>>(new Map());
+  const [historyByEx, setHistoryByEx] = useState<Map<string, HistoryEntry[]>>(
+    () => preloaded?.history ?? new Map()
+  );
   // The cards a suggestion may show on, with their routine row's stepSeenAt (Not yet's mark): per
   // exercise and section only the first card, and only when the routine has that row, since Use
   // and Not yet write to it (stepSuggestions.ts)
   const [seenByWe, setSeenByWe] = useState<Map<string, string | null>>(new Map());
   // Use on a suggestion with several ladders: which step
   const [stepMenuFor, setStepMenuFor] = useState<SessionExercise | null>(null);
-  const [bands, setBands] = useState<SelectEquipment[]>([]);
-  const [exercises, setExercises] = useState<SelectExercise[]>([]);
+  const [bands, setBands] = useState<SelectEquipment[]>(() => preloaded?.bands ?? []);
+  const [exercises, setExercises] = useState<SelectExercise[]>(() => preloaded?.exercises ?? []);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [addingBands, setAddingBands] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -610,6 +740,11 @@ const Loaded = ({
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuFor, setMenuFor] = useState<SessionExercise | null>(null);
+  // "What to aim for", from the finished workout's "How hard was it?"
+  const [aimOpen, setAimOpen] = useState(false);
+  // The tutorial dot after "How hard was it?", until the title is first tapped, here or on the
+  // finish page
+  const aimSeen = useHintSeen("rpeAim");
   // A logged set whose rest is being changed by hand
   const [restEdit, setRestEdit] = useState<{
     id: string;
@@ -767,20 +902,20 @@ const Loaded = ({
     });
   };
 
-  const exerciseIds = useMemo(
-    () => [...new Set(detail.exercises.map(e => e.exerciseId))].sort().join(","),
-    [detail.exercises]
+  const exerciseIds = useMemo(() => exerciseIdsKey(detail.exercises), [detail.exercises]);
+  // The history the state holds: the preload's, until the exercises or the workout change
+  const historyFor = useRef(
+    preloaded ? `${preloaded.exerciseIds}|${preloaded.workoutId}|${workout.presetId}` : null
   );
   useEffect(() => {
+    const key = `${exerciseIds}|${workout.id}|${workout.presetId}`;
+    if (historyFor.current === key) return;
+    historyFor.current = key;
     loadHistory(exerciseIds ? exerciseIds.split(",") : [], workout.id).then(history => {
-      const last = detail.exercises.map(
-        we => [we.id, pickLastEntry(history.get(we.exerciseId) ?? [], workout.presetId)] as const
-      );
-      // Ghosts follow last time's work sets, each with its style tags; warm-ups get their own rows
-      // when logged
-      setLastByWe(new Map(last.map(([id, e]) => [id, lastWorkSets(e)])));
-      setLastRestsByWe(new Map(last.map(([id, e]) => [id, e?.rests ?? []])));
-      setLastEntryByWe(new Map(last));
+      const last = lastTimeOf(history, detail.exercises, workout.presetId);
+      setLastByWe(last.lastByWe);
+      setLastRestsByWe(last.lastRestsByWe);
+      setLastEntryByWe(last.lastEntryByWe);
       setHistoryByEx(history);
       setHistoryReady(true);
     });
@@ -839,11 +974,18 @@ const Loaded = ({
     // Once per set of cards, as above
   }, [cardKeys, workout.presetId]);
 
-  // On focus: bands or exercises may have changed on another screen
+  // On focus: bands or exercises may have changed on another screen. The first focus has them
+  // fresh from the preload
+  const listsFresh = useRef(preloaded != null);
   useFocusEffect(
     useCallback(() => {
-      loadEquipment().then(setBands);
-      loadExercises().then(setExercises);
+      if (listsFresh.current) {
+        listsFresh.current = false;
+        return;
+      }
+      // Unchanged lists keep their old arrays, so the cards don't all draw again
+      loadEquipment().then(b => setBands(keepIfSame(b)));
+      loadExercises().then(e => setExercises(keepIfSame(e)));
     }, [])
   );
 
@@ -908,7 +1050,7 @@ const Loaded = ({
           const started = startAt(
             planned ? (plans.get(we.exerciseId)?.loadKg ?? planReached.get(we.exerciseId)) : null
           );
-          const { last, bump, reason, loadStepKg } = started;
+          const { last, bump, reason, held, loadStepKg } = started;
           // A step taken here: the sets logged before it keep the old kg as their target
           const step = planned ? planHere.stepped.get(we.exerciseId) : undefined;
           const rows = step
@@ -932,6 +1074,7 @@ const Loaded = ({
               plain: rows,
               bump,
               reason,
+              held,
               g,
               lastCount: last.length,
             },
@@ -995,6 +1138,7 @@ const Loaded = ({
               sets: we.sets.filter(s => !s.skipped).map(toDraft),
               targetMax: we.targetMax,
               plannedSets: we.plannedSets,
+              reserves: we.sets.filter(s => !s.skipped && !s.warmup).map(s => s.reserve ?? null),
             },
           });
           return suggestion ? [[we.id, suggestion] as const] : [];
@@ -1051,6 +1195,9 @@ const Loaded = ({
         continue;
       }
       if (planHere.hidden.has(we.exerciseId)) continue;
+      // The max test Test now planned is still to do: the offer comes back after it
+      const test = planHere.testing.get(we.exerciseId);
+      if (test != null && we.sets.filter(s => !s.warmup).length <= test) continue;
       const regions = exercisePlanRegions(we.exercise);
       const plan = plans.get(we.exerciseId);
       if (plan) {
@@ -1466,6 +1613,23 @@ const Loaded = ({
       ),
     [detail.exercises, startByWe, activeBumpByWe]
   );
+  /**
+   * The held line per workout_exercise (roadmap 35): last time reached the top, but a set with
+   * nothing left held the bump back. Only while the workout is on, and not where a guardrail or
+   * the light version blocks the bump anyway
+   */
+  const heldByWe = useMemo(
+    () =>
+      new Map(
+        detail.exercises.flatMap(we => {
+          const s = startByWe.get(we.id)!;
+          return isActive && s.held != null && !bumpBlocked(s)
+            ? [[we.id, heldReason(s.held)] as const]
+            : [];
+        })
+      ),
+    [detail.exercises, startByWe, isActive]
+  );
   /** Full, Lighter or Minimum (workout/lightVersion), kept on the exercises */
   const version = useMemo(() => workoutVersion(detail.exercises), [detail.exercises]);
   const versionInput = useMemo(
@@ -1828,11 +1992,17 @@ const Loaded = ({
             setCount: work.setCount,
             // Last time's set tells an eased row's aim from the goal's (the line shows no history)
             last: (lastToCompare.get(we.id) ?? [])[work.setNo - 1] ?? null,
-            prevToday: null,
           })
         : null;
     return t ? nextLine(we.exercise.name, t) : null;
   })();
+  // The max test rows still to do, blue on their cards
+  const maxTestByWe = new Map(
+    detail.exercises.flatMap(we => {
+      const index = isActive ? maxTestPending(we) : null;
+      return index != null ? [[we.id, index] as const] : [];
+    })
+  );
   // An offer shows once a work set with kg is logged, or as its exercise comes up next
   const shownPlanBanners = new Map(
     [...planBannerByWe].filter(([weId, banner]) => {
@@ -2061,7 +2231,7 @@ const Loaded = ({
   // never hold the slot behind it (the sheets have their own)
   const anySheetOpen = useAnySheetOpen();
   const sheetOpen = anySheetOpen || menuOpen || stepMenuFor !== null;
-  // reserve: the first "N left" answer, once its card has glided into place
+  // reserve: the first time the chips open under a ticked set, once its card has glided into place
   const [reserveHintSet, setReserveHintSet] = useState<string | null>(null);
   const [reserveHintReady, setReserveHintReady] = useState(false);
   useEffect(() => {
@@ -2071,18 +2241,21 @@ const Loaded = ({
   }, [reserveHintSet]);
   const reserveHint = useHint("reserve", isActive && !sheetOpen && reserveHintReady, hintEdges);
   const { targetRef: reserveRef } = reserveHint;
-  // The chip's own text, for the title
-  let reserveChip = "";
-  for (const we of detail.exercises) {
-    const s = we.sets.find(x => x.id === reserveHintSet);
-    if (s?.reserve == null) continue;
-    const kind = rowKind(we.exercise.kind as ExerciseKind, we.timed);
-    reserveChip = reserveLabel(
-      kind,
-      kind === "time" ? heldSeconds(toDraft(s).segments) : 0,
-      s.reserve
-    );
-  }
+  // The chips under a set open (an id) or close (null). Leaving the chips the coach mark points at
+  // (a pick, another set ticked, an undo) closes it for good once it showed; answered before it
+  // showed, it waits for the next set's chips
+  const { show: reserveShown, close: closeReserve, dismiss: dismissReserve } = reserveHint;
+  const askReserveFor = (id: string | null) => {
+    if (reserveHintSet && id !== reserveHintSet) {
+      if (reserveShown) closeReserve();
+      else {
+        dismissReserve();
+        setReserveHintSet(null);
+        setReserveHintReady(false);
+      }
+    }
+    setAskingSetId(id);
+  };
   // rest: the first countdown, after the reserve hint so the two come in the order they matter
   const resting = useSyncExternalStore(subscribeRestTimer, () => getStoredRestTimer() !== null);
   const reserveSeen = useHintSeen("reserve");
@@ -2305,9 +2478,10 @@ const Loaded = ({
       const restSec = restForSet(takeLastRest(), we.id, detail.exercises);
       newId = confirmSet(we.id, draft, loadStyle, workout.bodyweightKg, restSec);
       const kind = rowKind(we.exercise.kind, we.timed);
-      setAskingSetId(
-        asksReserve({ ...draft, skipped: false }, kind, we.section, we.timed) ? newId : null
-      );
+      const asks = asksReserve({ ...draft, skipped: false }, kind, we.section, we.timed);
+      askReserveFor(asks ? newId! : null);
+      // The first time the chips open, the coach mark explains them before any pick
+      if (asks && newId && !isHintSeen("reserve")) setReserveHintSet(s => s ?? newId!);
       // A ✓ in another card folds the cards held open since they turned done
       const cardId = cards.find(c => c.some(m => m.id === we.id))?.[0].id;
       setHeldOpen(h => (cardId && h.has(cardId) ? new Set([cardId]) : new Set()));
@@ -2345,11 +2519,16 @@ const Loaded = ({
     if (plan.restSec !== undefined && restTarget)
       setSessionExerciseRest(restTarget, plan.restSec, routine);
   };
-  /** "15 → 20 kg · +1 kg every 4 weeks": a tendon plan on the plan page; null with none */
-  const planLine = (plan: ReturnType<typeof plans.get>) =>
-    plan
-      ? `${kgText(plan.loadKg)} → ${kgText(plan.targetKg)} kg · +${kgText(plan.stepKg)} kg every ${plan.weeksPerStep} ${plan.weeksPerStep === 1 ? "week" : "weeks"}`
-      : null;
+  /**
+   * "15 → 20 kg · +1 kg every 4 weeks": a tendon plan on the plan page; null with none. Added
+   * weight on bodyweight reads "+10 → +25 kg", as on the calendar chip.
+   */
+  const planLine = (plan: ReturnType<typeof plans.get>, loadStyle: string) => {
+    if (!plan) return null;
+    const plus = loadStyle === "bodyweight" ? "+" : "";
+    const every = `every ${plan.weeksPerStep} ${plan.weeksPerStep === 1 ? "week" : "weeks"}`;
+    return `${plus}${kgText(plan.loadKg)} → ${plus}${kgText(plan.targetKg)} kg · +${kgText(plan.stepKg)} kg ${every}`;
+  };
 
   const addPlannedSet = async (we: SessionExercise) => {
     const work = we.sets.filter(s => !s.warmup).length;
@@ -2714,7 +2893,7 @@ const Loaded = ({
 
   const progressWe = progressFor ? detail.exercises.find(e => e.id === progressFor) : undefined;
 
-  const handlers: CardHandlers = {
+  const liveHandlers: CardHandlers = {
     onLocked: askSkipWarmup,
     onActivityStart: whenOpen((we, startedAt?: number) =>
       guard(() => {
@@ -2762,8 +2941,15 @@ const Loaded = ({
     onWarmupStep: we => guard(() => setWarmupStepFor(we)),
     onEditWarmup: (we, index) =>
       guard(() => {
-        const s = warmupByWe.get(we.id)?.sets[index];
-        if (s) setEditing({ we, warmupIndex: index, draft: { ...s, warmup: true } });
+        const box = warmupByWe.get(we.id);
+        const s = box?.sets[index];
+        if (s)
+          setEditing({
+            we,
+            warmupIndex: index,
+            step: box?.step?.exercise,
+            draft: { ...s, warmup: true },
+          });
       }),
     onConfirmWarmup: whenOpen((we, draft: SetDraft, last: boolean) =>
       guard(() =>
@@ -2829,14 +3015,11 @@ const Loaded = ({
     onEditRest: set => setRestEdit(set),
     onReserve: (setId, reserve) => {
       setSetReserve(setId, reserve);
-      setAskingSetId(null);
-      if (!isHintSeen("reserve")) setReserveHintSet(s => s ?? setId);
+      askReserveFor(null);
       reload();
     },
     onAskReserve: setId => {
-      // Tapping the chip the coach mark explains closes it for good
-      if (setId === reserveHintSet) reserveHint.close();
-      setAskingSetId(setId);
+      askReserveFor(setId);
     },
     onSkipSet: whenOpen(we =>
       guard(() => {
@@ -2848,7 +3031,7 @@ const Loaded = ({
     onUndoSet: (we, setId) =>
       guard(async () => {
         deleteSet(setId);
-        setAskingSetId(a => (a === setId ? null : a));
+        if (askingSetId === setId) askReserveFor(null);
         // The rest it started goes too
         if (getStoredRestTimer()?.workoutExerciseId === we.id) await clearRestTimer();
         reload();
@@ -2984,6 +3167,23 @@ const Loaded = ({
         reload();
       }),
   };
+  // The cards get handlers that stay the same object and call this render's ones, so a memoized
+  // card doesn't draw again for new handlers alone
+  const handlersRef = useRef(liveHandlers);
+  useLayoutEffect(() => {
+    handlersRef.current = liveHandlers;
+  });
+  const handlers = useMemo(
+    () =>
+      Object.fromEntries(
+        CARD_HANDLER_KEYS.map(key => [
+          key,
+          (...args: unknown[]) =>
+            (handlersRef.current[key] as (...a: unknown[]) => unknown)(...args),
+        ])
+      ) as CardHandlers,
+    []
+  );
 
   // The editor's Delete: the set goes, and so does the rest it started when it was the latest
   /** A warm-up set still to do changed (or deleted with null) in today's plan; nothing is logged */
@@ -2992,9 +3192,12 @@ const Loaded = ({
     const box = warmupByWe.get(we.id);
     if (!box) return;
     const done = we.sets.filter(s => s.warmup).length;
+    // A set done as an easier step stays on it: the editor's draft doesn't carry the step
+    const asExerciseId = box.sets[index]?.asExerciseId;
+    const edited = draft && asExerciseId ? { ...draft, asExerciseId } : draft;
     setWarmupPlan(
       we.id,
-      editWarmupPlan(parseWarmupPlan(we.warmupPlan), done, box.sets, index, draft)
+      editWarmupPlan(parseWarmupPlan(we.warmupPlan), done, box.sets, index, edited)
     );
     reload();
   };
@@ -3076,6 +3279,30 @@ const Loaded = ({
       return next;
     });
   };
+  const toggleRef = useRef(toggle);
+  useLayoutEffect(() => {
+    toggleRef.current = toggle;
+  });
+  // Each card's fold and confetti-done callbacks, the same functions while the cards stay the same
+  const cardIds = cards.map(c => c[0].id).join(",");
+  const cardCallbacks = useMemo(
+    () =>
+      new Map(
+        cardIds.split(",").map(id => [
+          id,
+          {
+            onToggle: () => toggleRef.current(id),
+            onCelebrated: () =>
+              setCelebrating(c => {
+                const next = new Set(c);
+                next.delete(id);
+                return next;
+              }),
+          },
+        ])
+      ),
+    [cardIds]
+  );
 
   let lastSection: string | null = null;
   let readyShown = false;
@@ -3168,9 +3395,28 @@ const Loaded = ({
           <Animated.View layout={GLIDE} className="px-4 pt-5">
             {workout.status === "finished" && workout.source === "app" && (
               <View className="gap-2 mb-6">
-                <P className="text-[13px] uppercase tracking-wider text-[#a1a1a6]">
-                  How hard was it?
-                </P>
+                {/* Tappable, as on the finish page: what to aim for. The tutorial dot sits outside
+                    the button: beside the text, taking it out dropped the underline on Android */}
+                <View className="self-start flex-row items-center gap-2">
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityHint="Explains what to aim for"
+                    onPress={() => {
+                      markHintSeen("rpeAim");
+                      setAimOpen(true);
+                    }}
+                    hitSlop={8}
+                    className="active:opacity-70"
+                  >
+                    <P
+                      className="text-[13px] uppercase tracking-wider text-[#a1a1a6]"
+                      style={{ textDecorationLine: "underline", textDecorationStyle: "dashed" }}
+                    >
+                      How hard was it?
+                    </P>
+                  </Pressable>
+                  {!aimSeen && <TutorialDot />}
+                </View>
                 <RpePicker
                   value={workout.rpe}
                   // Saves straight away, without "This workout is finished": Undo puts it back
@@ -3441,8 +3687,10 @@ const Loaded = ({
                       ghostsByExercise={ghostsByExercise}
                       settingsByExercise={settingsByExercise}
                       bumpByExercise={bumpByWe}
+                      heldByExercise={heldByWe}
                       stepByExercise={stepByWe}
                       planBannerByExercise={shownPlanBanners}
+                      maxTestByExercise={maxTestByWe}
                       planIds={planIds}
                       bumpedByExercise={bumpedByWe}
                       guardLineByExercise={guardLineByWe}
@@ -3456,7 +3704,7 @@ const Loaded = ({
                       exerciseNames={exerciseNames}
                       editable={editable}
                       handlers={handlers}
-                      onToggle={() => toggle(id)}
+                      onToggle={cardCallbacks.get(id)!.onToggle}
                       freshId={freshId}
                       activityClock={activityClock}
                       exerciseGroup={groupByCard.get(id)}
@@ -3465,13 +3713,7 @@ const Loaded = ({
                       skipHint={
                         members.some(m => m.id === skipHint.target?.weId) ? skipHint.target : null
                       }
-                      onCelebrated={() =>
-                        setCelebrating(c => {
-                          const next = new Set(c);
-                          next.delete(id);
-                          return next;
-                        })
-                      }
+                      onCelebrated={cardCallbacks.get(id)!.onCelebrated}
                     />
                   )}
                   {editable &&
@@ -3570,7 +3812,7 @@ const Loaded = ({
       <HintMark
         id="reserve"
         hint={reserveHint}
-        title={fillHint(HINTS.reserve.title, { chip: reserveChip })}
+        title={HINTS.reserve.title}
         body={HINTS.reserve.body}
       />
       <HintMark id="rest" hint={restHint} title={HINTS.rest.title} body={HINTS.rest.body} />
@@ -3613,6 +3855,7 @@ const Loaded = ({
                 : "Bodyweight",
             description: "Change the bodyweight logged with this workout.",
             icon: "scale" as const,
+            tint: MENU_TINT.cyan,
             onPress: () => setWeighing(true),
           },
           // A finished workout only gets Bodyweight
@@ -3626,12 +3869,14 @@ const Loaded = ({
                         label: "Resume workout",
                         description: "Starts the clock again where it stopped.",
                         icon: "play" as const,
+                        tint: MENU_TINT.green,
                         onPress: resume,
                       }
                     : {
                         label: "Pause workout",
                         description: "Stops the clock. Resume when you're back.",
                         icon: "pause" as const,
+                        tint: MENU_TINT.orange,
                         onPress: pause,
                       }),
                 },
@@ -3640,6 +3885,7 @@ const Loaded = ({
                   label: "Workout version",
                   description: VERSIONS.find(v => v.value === version)!.rule,
                   icon: "filters",
+                  tint: MENU_TINT.purple,
                   onPress: () => {},
                   control: (
                     <SlidingTabs
@@ -3655,6 +3901,7 @@ const Loaded = ({
                   label: "How ready are you?",
                   description: "Rate how ready you feel, or change your answer.",
                   icon: "battery",
+                  tint: MENU_TINT.yellow,
                   onPress: () => setReadinessReopened(true),
                 },
                 {
@@ -3662,6 +3909,7 @@ const Loaded = ({
                   label: discardMenu.action,
                   description: discardMenu.hint,
                   icon: "trash",
+                  tint: MENU_TINT.red,
                   destructive: true,
                   onPress: () => setConfirmingDiscard(true),
                 },
@@ -3700,10 +3948,14 @@ const Loaded = ({
       )}
       {editing && editing.we.exercise.kind !== "distance" && (
         <SetEditor
-          title={editing.we.exercise.name}
-          kind={editing.we.exercise.kind as ExerciseKind}
+          title={editing.step?.name ?? editing.we.exercise.name}
+          // A timed row is a hold whatever its exercise: a reps drill on the timer edits seconds
+          kind={rowKind(
+            (editing.step?.kind ?? editing.we.exercise.kind) as ExerciseKind,
+            editing.we.timed
+          )}
           perSide={editing.we.exercise.perSide}
-          loadStyle={editing.we.exercise.loadStyle as LoadStyle}
+          loadStyle={(editing.step?.loadStyle ?? editing.we.exercise.loadStyle) as LoadStyle}
           onBar={usesBar(
             editing.we.exercise.loadStyle as LoadStyle,
             exerciseInfo(editing.we.exercise).equipment
@@ -3747,9 +3999,14 @@ const Loaded = ({
             }
             offerFill(we, before, draft, planned ? { ghostIndex } : setId ? { setId } : "new");
           }}
-          // A planned row can be logged right here, like its ✓; its tags and note go with it
+          // The next planned row can be logged right here, like its ✓; its tags and note go with
+          // it. A later row only saves its plan: logging adds the next set, so set 3's values
+          // would land as set 1 (the ✓ shows on the next row only, too)
           onLog={
-            !editing.setId && editing.ghostIndex != null && editing.warmupIndex == null
+            !editing.setId &&
+            editing.ghostIndex != null &&
+            editing.ghostIndex === editing.we.sets.filter(s => !s.warmup).length &&
+            editing.warmupIndex == null
               ? async draft => {
                   const { we, draft: before } = editing;
                   await save(we, { ...draft, pending: draft.pending ?? before?.pending });
@@ -3779,6 +4036,24 @@ const Loaded = ({
                 ? () => deleteEditing(editing.we, editing.setId!)
                 : undefined
           }
+          // A logged work set: its reps-in-reserve answer under How it felt, as in the tag sheet
+          reserve={(() => {
+            const set = editing.setId
+              ? editing.we.sets.find(x => x.id === editing.setId)
+              : undefined;
+            const kind = rowKind(editing.we.exercise.kind, editing.we.timed);
+            if (!set || !asksReserve(set, kind, editing.we.section, editing.we.timed))
+              return undefined;
+            return {
+              kind,
+              held: kind === "time" ? heldSeconds(toDraft(set).segments) : 0,
+              value: set.reserve ?? null,
+              onChange: (v: number | null) => {
+                setSetReserve(set.id, v);
+                reload();
+              },
+            };
+          })()}
         />
       )}
 
@@ -4043,6 +4318,8 @@ const Loaded = ({
         />
       )}
 
+      {aimOpen && <RpeAimSheet onClose={() => setAimOpen(false)} />}
+
       {planSheetFor && (
         <TendonPlanSheet
           exercise={planSheetFor.exercise}
@@ -4076,7 +4353,11 @@ const Loaded = ({
             setPlanSheetFor(null);
             reloadPlans();
           }}
-          onTested={() => {
+          onTested={index => {
+            setPlanSeen({
+              ...planHere,
+              testing: new Map(planHere.testing).set(planSheetFor.exerciseId, index),
+            });
             setPlanSheetFor(null);
             reload();
           }}
@@ -4181,7 +4462,7 @@ const Loaded = ({
             isActive &&
             menuFor.section !== "warmup" &&
             (menuFor.exercise.kind === "reps" || menuFor.exercise.kind === "time")
-              ? { text: planLine(plans.get(menuFor.exerciseId)) }
+              ? { text: planLine(plans.get(menuFor.exerciseId), menuFor.exercise.loadStyle) }
               : undefined
           }
           onKgGoal={async plan => {
@@ -4642,6 +4923,9 @@ export default function WorkoutScreen() {
   const reload = useCallback(async () => {
     setDetail(await loadSession(id));
   }, [id]);
+  /** Last time's sets, bands and exercises, loaded with the session on the first open */
+  const [preload, setPreload] = useState<Preload | null>(null);
+  const preloading = useRef<string | null>(null);
 
   // Made by "Log workout" on a past day: leaving with nothing filled in leaves no workout behind
   const { log } = useLocalSearchParams<{ log?: string }>();
@@ -4657,6 +4941,11 @@ export default function WorkoutScreen() {
     useCallback(() => {
       (async () => {
         const session = await loadSession(id);
+        // The first open loads what the cards' first draw needs along with the session
+        if (session && preloading.current !== id) {
+          preloading.current = id;
+          setPreload(await preloadFor(session));
+        }
         const closed =
           session?.workout.status === "active" ? await resumeWorkout(session.workout) : null;
         if (closed != null) {
@@ -4676,6 +4965,7 @@ export default function WorkoutScreen() {
       reload={reload}
       comeBack={comeBack}
       onComeBackSeen={() => setComeBack(null)}
+      initial={preload}
     />
   );
 }

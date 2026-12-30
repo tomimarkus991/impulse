@@ -55,7 +55,7 @@ From top to bottom:
 - Big controls: **⏮**, **❚❚ / ▶**, **⏭**.
 - A Next card: the next exercise's picture, name and side or set, and "break 5 s".
 
-The last 3 seconds of a step, of a left side and of the switch play the rest timer's countdown sound (`playRestCountdown`, the same `startsCountdown` timing) with a haptic tap. The switch starts with a warning haptic. The screen stays on while the player runs or is in a break (`expo-keep-awake`).
+The last 3 seconds of a step and of a left side play the rest timer's countdown sound (the switch's own countdown stays quiet since 2026-12-30) (`playRestCountdown`, the same `startsCountdown` timing) with a haptic tap. The switch starts with a warning haptic. The screen stays on while the player runs or is in a break (`expo-keep-awake`).
 
 Back (the button or the gesture) does nothing while the player is full screen, so a stray swipe can't close it.
 
@@ -86,7 +86,7 @@ Back (the button or the gesture) does nothing while the player is full screen, s
 
 ### Get ready
 
-Every resume starts with a big orange "Get ready" 3 · 2 · 1 over the player: after ❚❚, after closing ⓘ, and from the bar. Each number has a haptic tap and the countdown beeps. Then the clock runs on from where it was. Pausing, shrinking or stopping during it calls it off.
+Every resume starts with a big orange "Get ready" 3 · 2 · 1 over the player: after ❚❚, after closing ⓘ, and from the bar. Each number has a haptic tap, without beeps (changed 2026-12-30: the beeps belong to the step's own countdown). Then the clock runs on from where it was. Pausing, shrinking or stopping during it calls it off.
 
 ### Paused bar
 

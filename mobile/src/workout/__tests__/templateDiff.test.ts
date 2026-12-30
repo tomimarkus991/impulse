@@ -1,5 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import {
+  checklistGroups,
+  type DiffLine,
   type DiffRowText,
   diffRowText,
   savedChangesText,
@@ -250,5 +252,49 @@ describe("the ready warm-up line", () => {
       action: { text: "Add", at: "start" },
     });
     expect(savedChangesText([row])).toBe("Legs warm-up added");
+  });
+});
+
+describe("checklistGroups", () => {
+  const rows: Record<string, string> = { "we-drill": "warmup", "we-rdl": "accessory" };
+  const items: Record<string, string> = { t1: "main", t2: "main" };
+  const sections = { row: (id: string) => rows[id], item: (id: string) => items[id] };
+
+  it("puts the lines in Warm-up, Main and Accessory, with order lines last", () => {
+    const lines: DiffLine[] = [
+      { type: "add", workoutExerciseId: "we-rdl", exerciseId: "rdl", sets: 3, checked: false },
+      { type: "order", moves: [], changes: [], checked: false },
+      { type: "remove", templateItemId: "t1", exerciseId: "face", checked: false },
+      { type: "add", workoutExerciseId: "we-drill", exerciseId: "drill", sets: 1, checked: false },
+      { type: "sets", templateItemId: "t2", exerciseId: "fl", from: 3, to: 4, checked: false },
+    ];
+    expect(
+      checklistGroups(lines, sections).map(g => [g.section, g.items.map(i => i.index)])
+    ).toEqual([
+      ["warmup", [3]],
+      ["main", [2, 4]],
+      ["accessory", [0]],
+      [null, [1]],
+    ]);
+  });
+
+  it("puts a ready warm-up in Warm-up and leaves empty sections out", () => {
+    const lines: DiffLine[] = [
+      { type: "warmup", key: "push", workoutExerciseIds: ["a"], checked: true },
+    ];
+    expect(checklistGroups(lines, sections).map(g => g.section)).toEqual(["warmup"]);
+  });
+});
+
+describe("templateDiff on a sore spot's drill", () => {
+  it("offers to add a drill done today in Warm-up", () => {
+    expect(
+      templateDiff(
+        [item("t1", "fl", 3)],
+        [done("fl", "planned", 3, 3), done("drill", "added", 1, 1)]
+      )
+    ).toEqual([
+      { type: "add", workoutExerciseId: "we-drill", exerciseId: "drill", sets: 1, checked: false },
+    ]);
   });
 });

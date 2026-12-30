@@ -7,6 +7,7 @@ import { formatLoad } from "../../workout/formatSet";
 import { formatSeconds } from "../../workout/formatTarget";
 import {
   addBlock,
+  addOnTypes,
   Block,
   BlockSet,
   blockLoadChange,
@@ -59,6 +60,7 @@ import { SLIDE_IN_MS, useAfter } from "../hints/useAfter";
 import { HintMark } from "../hints/CoachMark";
 import { LoadCard } from "./LoadCard";
 import { LoadPanel } from "./LoadPanel";
+import { ReserveChips } from "./ReserveChips";
 
 export const BLOCK_COLOR: Record<BlockType, string> = {
   full: "#0A84FF",
@@ -432,6 +434,7 @@ export const SetEditor = ({
   timeStepSec,
   onTimeStep,
   onDelete,
+  reserve,
 }: {
   title: string;
   kind: ExerciseKind;
@@ -468,6 +471,16 @@ export const SetEditor = ({
   onTimeStep: (step: number) => void;
   /** A logged set only: deletes it */
   onDelete?: () => void;
+  /**
+   * A logged work set's reps-in-reserve answer (spec 33): the chips show under How it felt, and a
+   * changed answer is saved with the set (any exit that keeps changes)
+   */
+  reserve?: {
+    kind: ExerciseKind;
+    held: number;
+    value: number | null;
+    onChange: (value: number | null) => void;
+  };
 }) => {
   // The screen mounts a fresh editor per edit, so the initial state is read once here
   const [state, setState] = useState<BlockSet>(() =>
@@ -520,7 +533,19 @@ export const SetEditor = ({
   });
   // Swiping the sheet away keeps what was changed, even with a side not viewed yet
   const [opened] = useState(() => draftSnapshot(draft()));
-  const dismiss = () => (isChanged(opened, draft()) ? onSave(draft()) : onClose());
+  const [res, setRes] = useState(reserve?.value ?? null);
+  /** Keeps a changed reps-in-reserve answer; the set's own changes go through onSave */
+  const keepReserve = () => {
+    if (reserve && res !== reserve.value) reserve.onChange(res);
+  };
+  const save = () => {
+    keepReserve();
+    onSave(draft());
+  };
+  const dismiss = () => {
+    keepReserve();
+    return isChanged(opened, draft()) ? onSave(draft()) : onClose();
+  };
   // No rest follows the last set, or any set while the workout isn't running: then it just logs
   const rests = !!onLog && !!logRests?.(draft());
   const logButton = (size?: "pillSm") =>
@@ -692,23 +717,38 @@ export const SetEditor = ({
                 {isTarget(g.side, b.key) && loadTarget && panel(loadTarget)}
               </View>
             ))}
-            <View className="gap-2">
-              <P
-                className="text-[12px] uppercase tracking-wider text-[#8e8e93]"
-                fontFamily="Rubik-Bold"
-              >
-                Keep going with
-              </P>
-              <View className="flex-row gap-2">
-                <AddTile type="partial" kind={kind} onPress={() => add(g.side, "partial")} />
-                <AddTile type="negative" kind={kind} onPress={() => add(g.side, "negative")} />
-                <AddTile type="drop" kind={kind} onPress={() => add(g.side, "drop")} />
+            {/* A hold has no lowering to slow and no drop: only what fits its kind (addOnTypes) */}
+            {addOnTypes(kind).length > 0 && (
+              <View className="gap-2">
+                <P
+                  className="text-[12px] uppercase tracking-wider text-[#8e8e93]"
+                  fontFamily="Rubik-Bold"
+                >
+                  Keep going with
+                </P>
+                <View className="flex-row gap-2">
+                  {addOnTypes(kind).map(type => (
+                    <AddTile key={type} type={type} kind={kind} onPress={() => add(g.side, type)} />
+                  ))}
+                </View>
               </View>
-            </View>
+            )}
           </View>
         ))}
 
       <FeltFields value={felt} onChange={setFelt} />
+
+      {reserve && (
+        // As in the long-press sheet: under How it felt, and the picked chip clears it here
+        <ReserveChips
+          kind={reserve.kind}
+          held={reserve.held}
+          value={res}
+          onPick={setRes}
+          clearable
+          question={text => <TagHeading>{text}</TagHeading>}
+        />
+      )}
 
       {kind === "reps" && (
         <View className="gap-2">
@@ -757,7 +797,7 @@ export const SetEditor = ({
           {logButton()}
           <Pressable
             accessibilityRole="button"
-            onPress={() => onSave(draft())}
+            onPress={save}
             hitSlop={8}
             className="items-center py-2 active:opacity-60"
           >
@@ -765,7 +805,7 @@ export const SetEditor = ({
           </Pressable>
         </>
       ) : (
-        <RealButton title="Save set" onPress={() => onSave(draft())} />
+        <RealButton title="Save set" onPress={save} />
       )}
       {onDelete && (
         <RealButton variant="danger" icon="trash" title="Delete set" onPress={onDelete} />

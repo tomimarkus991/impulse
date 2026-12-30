@@ -54,6 +54,11 @@ export type HistoryEntry = {
   plannedSets?: number;
   /** The workout's source (workout/source.ts); progression suggestions count only "app". Missing in fixtures */
   source?: string;
+  /**
+   * Each work set's reps in reserve (spec 33), in order, null where not answered; a 0 holds the
+   * bump and 3+ on all counts alone for a step (roadmap 35). Missing in fixtures
+   */
+  reserves?: (number | null)[];
 };
 
 export type ExerciseShape = { kind: ExerciseKind; perSide: boolean; loadStyle: LoadStyle };

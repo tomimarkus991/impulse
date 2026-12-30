@@ -128,12 +128,13 @@ export const useNextTime = (detail: SessionDetail, tick = 0) => {
             section: we.section,
             kind: we.exercise.kind,
             bump,
+            held: start.held != null ? `Set ${start.held} had nothing left` : null,
             plan: (() => {
               const p = planned.get(we.exerciseId);
               if (!p) return null;
               const sessions = planSessions.get(we.exerciseId) ?? [];
               const status = planStatus(p, sessions, pain, exercisePlanRegions(we.exercise), today);
-              return planNextTime(p, status, sessions, workout.id, today);
+              return planNextTime(p, status, sessions, workout.id, today, we.exercise.loadStyle);
             })(),
             // No row in the routine: Use would have nothing to change; a tendon plan paces it
             suggestion:

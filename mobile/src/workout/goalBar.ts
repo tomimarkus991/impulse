@@ -1,5 +1,5 @@
 import type { ExerciseKind } from "../db/types";
-import { formatSeconds, MAX_TARGET, timeRange } from "./formatTarget";
+import { formatSeconds, formatSecondsPlus, MAX_TARGET, timeRange } from "./formatTarget";
 import { reached } from "./progression";
 import type { SetDraft } from "./types";
 
@@ -18,13 +18,13 @@ const hasGoal = (kind: ExerciseKind, min: number | null, max: number | null) =>
 const barTop = (min: number, max: number) => (max === MAX_TARGET ? min * 2 : max);
 
 /**
- * "Goal 10–30 s", "Goal 8–12 reps", "Goal 13 s+" or "Goal 8+ reps" above an exercise's sets, or
+ * "Goal 10–30 s", "Goal 8–12 reps", "Goal 13s+" or "Goal 8+ reps" above an exercise's sets, or
  * null without a goal range.
  */
 export const goalText = (kind: ExerciseKind, min: number | null, max: number | null) => {
   if (!hasGoal(kind, min, max)) return null;
   if (max === MAX_TARGET)
-    return `Goal ${kind === "time" ? `${formatSeconds(min!)}+` : `${min}+ reps`}`;
+    return `Goal ${kind === "time" ? formatSecondsPlus(min!) : `${min}+ reps`}`;
   return `Goal ${kind === "time" ? timeRange(min, max) : `${min}–${max} reps`}`;
 };
 

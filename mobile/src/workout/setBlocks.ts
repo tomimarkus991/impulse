@@ -30,6 +30,13 @@ export type BlockSet = {
 
 export type BlockType = "full" | "partial" | "negative" | "drop";
 
+/**
+ * What "Keep going with" offers. A hold (or any timed set) has no lowering to slow and keeps its
+ * load, so only a shorter-range finish fits it; reps get all three.
+ */
+export const addOnTypes = (kind: ExerciseKind): Exclude<BlockType, "full">[] =>
+  kind === "reps" ? ["partial", "negative", "drop"] : ["partial"];
+
 export const NO_LOAD: Load = { loadKg: null, bands: [] };
 
 const bandKey = (bands: BandUse[]) =>

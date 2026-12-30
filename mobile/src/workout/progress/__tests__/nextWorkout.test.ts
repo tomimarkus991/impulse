@@ -3,6 +3,7 @@ import {
   coveredText,
   isEmptyWeek,
   isFreeDay,
+  nextTitle,
   nextWhy,
   nextWorkout,
   nudgeContent,
@@ -242,10 +243,46 @@ describe("nextWorkout", () => {
   });
 });
 
+describe("the short patterns", () => {
+  it("counts only the pattern that is short, not the whole group", () => {
+    // Push is picked for horizontal push (0 of 6) while vertical push is far over (20)
+    const s = full(["vertical_push", "horizontal_push"]).concat(
+      sets("dip", "2026-12-20T10:00:00Z", 20)
+    );
+    const w = nextWorkout({ ...base, sets: s })!;
+    expect(w.family).toBe("push");
+    expect(w.short).toEqual(["horizontal_push"]);
+    expect([w.done, w.target]).toEqual([0, 6]);
+    expect(w.daysSince).toBeNull();
+    expect(nextTitle(w)).toBe("Horizontal push is behind");
+    expect(nextWhy(w)).toEqual({
+      count: "0 of 6",
+      rest: " horizontal push sets in the last 7 days. No horizontal push sets logged yet.",
+    });
+    expect(nudgeContent(w).body).toMatch(/^0 of 6 sets in the last 7 days\./);
+  });
+
+  it("names the group when every pattern of it is short", () => {
+    const w = nextWorkout({ ...base, sets: full(["vertical_push", "horizontal_push"]) })!;
+    expect(w.short).toEqual(["vertical_push", "horizontal_push"]);
+    expect(nextTitle(w)).toBe("Push is behind");
+  });
+
+  it("names two short patterns of three", () => {
+    const s = full(["vertical_pull", "straight_arm"]);
+    const w = nextWorkout({ ...base, sets: s })!;
+    expect(w.family).toBe("pull");
+    expect([w.done, w.target]).toEqual([0, 9]);
+    expect(nextTitle(w)).toBe("Vertical pull and straight arm are behind");
+    expect(nextWhy(w).rest).toContain(" vertical pull and straight arm sets in the last 7 days");
+  });
+});
+
 describe("nextWhy", () => {
   it("names the count and when the group was last trained", () => {
     const w: NextWorkout = {
       family: "pull",
+      short: ["vertical_pull", "horizontal_pull", "straight_arm"],
       done: 5,
       target: 15,
       planned: 0,
@@ -312,6 +349,7 @@ describe("nudgeContent", () => {
   it("names the group, the count and the exercises", () => {
     const w: NextWorkout = {
       family: "pull",
+      short: ["vertical_pull", "horizontal_pull", "straight_arm"],
       done: 5,
       target: 15,
       planned: 0,

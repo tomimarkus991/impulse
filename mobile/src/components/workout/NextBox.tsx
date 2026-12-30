@@ -10,17 +10,20 @@ import { RealButton } from "../ui/RealButton";
 /**
  * The frame round the workout's next set: what's next, the one target to follow in big type, the
  * rule behind it and what the same set did before, then `children` (the row with its ✓). Green
- * for a work set, the warm-up colour for a warm-up. The plan's rule says why on a tap.
+ * for a work set, the warm-up colour for a warm-up. The plan's rule says why on a tap. `aimColor`
+ * tints the big target: a work set's is the card's Goal blue, so the two read as the same thing.
  */
 export const NextBox = ({
   target,
   color,
   fill,
+  aimColor = "#FFFFFF",
   children,
 }: {
   target: NextTarget;
   color: string;
   fill: string;
+  aimColor?: string;
   children?: React.ReactNode;
 }) => {
   const [why, setWhy] = useState(false);
@@ -33,7 +36,7 @@ export const NextBox = ({
       <P className="text-[12px] uppercase tracking-wide" fontFamily="Rubik-Bold" style={{ color }}>
         {target.head}
       </P>
-      <P className="text-[26px] leading-[30px] text-white" fontFamily="Rubik-Bold">
+      <P className="text-[26px] leading-[30px]" fontFamily="Rubik-Bold" style={{ color: aimColor }}>
         {target.aim}
       </P>
       {target.rule && (

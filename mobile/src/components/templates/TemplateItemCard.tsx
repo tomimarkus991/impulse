@@ -13,12 +13,12 @@ import type {
 import Animated from "react-native-reanimated";
 import { exerciseInfo } from "../../db/exerciseInfo";
 import { plansLoad } from "../../workout/addSetup";
-import { formatTarget, MAX_TARGET } from "../../workout/formatTarget";
+import { eachSideSeconds, formatTarget, MAX_TARGET } from "../../workout/formatTarget";
 import { SECTION_LABEL } from "../../workout/labels";
 import { KG_STEP, usesBar } from "../../workout/plates";
 import { SETS_MAX, stepTargets, type TargetField, type Targets } from "../../workout/targetStep";
 import { goalOf, GOALS, type Goal } from "../../workout/repGoal";
-import { DEFAULT_TIMED_SEC, toTimedTarget } from "../../workout/timedRows";
+import { stepTimedSeconds, toTimedTarget } from "../../workout/timedRows";
 import { loadsFor, parseSetLoads, setLoadsChanges } from "../../workout/setLoads";
 import { bandsFor, parseSetBands, setBandsText } from "../../workout/setBands";
 import type { Load } from "../../workout/setBlocks";
@@ -475,9 +475,12 @@ const SetsRepsFields = ({
         ? null
         : (shown.max ?? shown.min)
       : toTimedTarget(kind, shown.min, shown.max, perSide).targetMax;
+    // A timed per-side row stores both sides' seconds together; it shows and steps each side's,
+    // as its set rows in the workout show them ("30 s each side" for 60)
+    const bothSides = perSide && (item.timed || !asTime);
+    const shownSecs = bothSides && secs != null ? eachSideSeconds(secs) : secs;
     const stepSecs = (dir: 1 | -1) => {
-      const base = secs ?? DEFAULT_TIMED_SEC;
-      const next = Math.min(MAX_TARGET - 1, Math.max(5, secs == null ? base : base + dir * 5));
+      const next = stepTimedSeconds(secs, dir, bothSides);
       if (next === secs) return;
       Haptics.selectionAsync().catch(() => {});
       if (asTime) set({ ...latest.current, min: next, max: next });
@@ -485,19 +488,12 @@ const SetsRepsFields = ({
     };
     const secondsRow = (
       <StepRow
-        // A timed row's seconds cover both sides; a plain time exercise's are each side
-        label={
-          !perSide
-            ? "Seconds"
-            : item.timed || !asTime
-              ? "Seconds, both sides"
-              : "Seconds, each side"
-        }
-        text={text(secs)}
+        label={perSide ? "Seconds, each side" : "Seconds"}
+        text={text(shownSecs)}
         empty={secs == null}
         onStep={stepSecs}
-        canLess={secs == null || secs > 5}
-        canMore={secs == null || secs < MAX_TARGET - 1}
+        canLess={shownSecs == null || shownSecs > 5}
+        canMore={secs == null || stepTimedSeconds(secs, 1, bothSides) !== secs}
         right={hasMax ? null : undefined}
       />
     );

@@ -25,6 +25,7 @@ import { P } from "../../src/components/P";
 import { HERO_BAR, PresetHero, useHeroCollapse } from "../../src/components/presets/PresetHero";
 import { PresetEditForm } from "../../src/components/presets/PresetEditForm";
 import {
+  MENU_TINT,
   type MenuAnchor,
   PopoverMenu,
   type PopoverMenuItem,
@@ -983,7 +984,8 @@ export default function TemplateEditorScreen() {
   const targetHintFor = (item: SelectTemplateItem) => {
     const hint = targetHints.get(item.id);
     if (!hint) return undefined;
-    const kind = (byId.get(item.exerciseId)?.kind ?? "reps") as ExerciseKind;
+    // A timed row (warm-up timer) plans seconds whatever its exercise's kind
+    const kind = kindOf(item);
     return {
       text: targetHintLine(kind, hint),
       use: `Use ${shortTarget(kind, hint.targetMin, hint.targetMax)}`,
@@ -1123,6 +1125,7 @@ export default function TemplateEditorScreen() {
       key: "edit",
       label: isRestPreset(preset) ? "Edit colour" : "Edit name and colour",
       icon: "palette",
+      tint: MENU_TINT.pink,
       onPress: () => setEditing(true),
     });
   if (resting.length)
@@ -1130,6 +1133,7 @@ export default function TemplateEditorScreen() {
       key: "rest",
       label: "Rest for all exercises",
       icon: "timer",
+      tint: MENU_TINT.blue,
       onPress: () => {
         setSheetOpens(n => n + 1);
         setRestForAll(true);
@@ -1141,6 +1145,7 @@ export default function TemplateEditorScreen() {
       key: "send",
       label: "Send to someone",
       icon: "send",
+      tint: MENU_TINT.green,
       onPress: () => sender.send(preset),
     });
   // Rest is built in and can't be archived
@@ -1149,6 +1154,7 @@ export default function TemplateEditorScreen() {
       key: "archive",
       label: "Archive preset",
       icon: "archive",
+      tint: MENU_TINT.red,
       destructive: true,
       onPress: () => setAskArchive(true),
     });
@@ -1939,12 +1945,14 @@ export default function TemplateEditorScreen() {
                   key: "edit",
                   label: "Edit group",
                   icon: "edit",
+                  tint: MENU_TINT.blue,
                   onPress: () => router.push(`/groups/${groupMenuFor.id}`),
                 },
                 {
                   key: "remove",
                   label: "Remove from routine",
                   icon: "trash",
+                  tint: MENU_TINT.red,
                   destructive: true,
                   onPress: () => removeGroup(groupMenuFor.id),
                 },

@@ -128,3 +128,20 @@ describe("tendon plan lines", () => {
     ).toEqual([{ kind: "plan", weId: ex().weId, name: ex().name, ...plan }]);
   });
 });
+
+describe("nextTimeLines: a held load (roadmap 35)", () => {
+  it("gives a held line", () => {
+    expect(
+      nextTimeLines({ exercises: [ex({ held: "Set 3 had nothing left" })], guarded: new Set() })
+    ).toEqual([
+      { kind: "held", weId: "we1", name: "Pike push-up", reason: "Set 3 had nothing left" },
+    ]);
+  });
+  it("a step still wins over a held load", () => {
+    const lines = nextTimeLines({
+      exercises: [ex({ held: "Set 3 had nothing left", suggestion: step })],
+      guarded: new Set(),
+    });
+    expect(lines.map(l => l.kind)).toEqual(["step"]);
+  });
+});

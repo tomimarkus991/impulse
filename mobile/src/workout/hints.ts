@@ -19,13 +19,19 @@ export type HintId =
   | "readiness"
   | "firstStart";
 
+/**
+ * Tutorial dots: a blinking yellow dot beside a control (TutorialDot) until it is tapped once.
+ * They share the hints' seen list, so Reset hints brings them back.
+ */
+export type TutorialDotId = "rpeAim";
+
 /** A hint's copy, and the icon in its bubble's header */
 export type HintText = { title: string; body: string; icon: IconName };
 
 export const HINTS: Record<HintId, HintText> = {
   reserve: {
-    title: "“{chip}” = what you had left",
-    body: "How many more reps (or seconds) you could have done. Most working sets end with 1–3 left. Tap to change.",
+    title: "How much was left?",
+    body: "Tap how many more reps (or seconds) you could have done. Most working sets end with 1–3 left. It shows on the set after, tap it to change.",
     icon: "battery",
   },
   rest: {
@@ -40,7 +46,7 @@ export const HINTS: Record<HintId, HintText> = {
   },
   effort: {
     title: "We guessed {n}",
-    body: "From your “left” answers. Tap a number if it felt different.",
+    body: "Your sets ended with about {left} more reps in you, from the “left” you tapped after each one. Tap another number if the whole workout felt different.",
     icon: "flame",
   },
   badge: {

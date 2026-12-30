@@ -1,5 +1,10 @@
 import { describe, expect, it } from "@jest/globals";
-import { canSaveAsGroup, groupChangeText, groupOverlapText } from "../groupSelection";
+import {
+  canSaveAsGroup,
+  groupChangeText,
+  groupOverlapText,
+  removeFromGroupText,
+} from "../groupSelection";
 
 const r = (id: string, section = "accessory", groupId: string | null = null, presetId = 1) => ({
   id,
@@ -54,5 +59,20 @@ describe("groupOverlapText", () => {
         "Push has Curl. Pull has Curl and Dips. Your rows will take the group's sets and targets, " +
         "and leave a routine if you remove the group from it.",
     });
+  });
+});
+
+describe("removeFromGroupText", () => {
+  it("names the routines the exercise also leaves", () => {
+    expect(removeFromGroupText("Pull warm-up", ["Pull day", "Upper body", "Full body"])).toBe(
+      "It leaves Pull warm-up, so it's gone from all 3 routines that use it: Pull day, Upper body and Full body."
+    );
+    expect(removeFromGroupText("Pull warm-up", ["Pull day"])).toBe(
+      "It leaves Pull warm-up, so it's gone from Pull day too."
+    );
+  });
+
+  it("asks nothing for a group in no routine", () => {
+    expect(removeFromGroupText("Pull warm-up", [])).toBeNull();
   });
 });

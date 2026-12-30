@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, View } from "react-native";
 import type { GoalRow } from "../../workout/goalProgress";
+import { goalBestLabel } from "../../workout/progress/format";
 import { P } from "../P";
 import { Chevron } from "./parts";
 
@@ -46,7 +47,7 @@ const Row = ({ row, onPress }: { row: GoalRow; onPress: () => void }) => (
       )}
       {row.best && !row.reachedAt && (
         <P className="text-[12px] mt-0.5" style={{ color: GREY }}>
-          best ever {row.best.text} · {row.best.date}
+          {goalBestLabel(row.kind)} {row.best.text} · {row.best.date}
         </P>
       )}
       <View className="h-1.5 mt-2 rounded-full bg-[#3a3a39]">

@@ -3,8 +3,21 @@ import { View } from "react-native";
 import { balanceAdvice } from "../../workout/progress/weeklyGuide";
 import { P } from "../P";
 
-/** The shown week's push sets against pull sets, as the week card's last part */
-export const BalanceBar = ({ push, pull, past }: { push: number; pull: number; past: boolean }) => {
+/**
+ * The shown week's push sets against pull sets, as the week card's last part. `withPlanned`: the
+ * counts hold sets still planned, as the rows above do, and the line says so.
+ */
+export const BalanceBar = ({
+  push,
+  pull,
+  past,
+  withPlanned = false,
+}: {
+  push: number;
+  pull: number;
+  past: boolean;
+  withPlanned?: boolean;
+}) => {
   const total = push + pull;
   const advice = balanceAdvice(push, pull, past);
   const pushPct = total ? Math.round((push / total) * 100) : 0;
@@ -35,7 +48,7 @@ export const BalanceBar = ({ push, pull, past }: { push: number; pull: number; p
           </View>
           {advice && (
             <P className="text-[12px] text-[#6b6b6e] mt-1.5">
-              | = aim: at least as much pull as push.{" "}
+              | = aim: at least as much pull as push.{withPlanned ? " Planned sets count too." : ""}{" "}
               <P style={{ color: advice.even ? "#30D158" : "#FF9F0A" }}>{advice.text}</P>
             </P>
           )}

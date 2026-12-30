@@ -3,7 +3,7 @@ import React from "react";
 import { Pressable, View } from "react-native";
 import Animated, { Easing, FadeIn } from "react-native-reanimated";
 import { useNextNudgeContext } from "../../hooks/useNextNudge";
-import { FAMILY_LABEL } from "../../workout/progress/nextWorkout";
+import { nextTitle } from "../../workout/progress/nextWorkout";
 import { P } from "../P";
 import { Icon } from "../ui/Icon";
 
@@ -15,6 +15,7 @@ export const NextNudgeBanner = () => {
   const w = useNextNudgeContext()?.workout;
   if (!w) return null;
   const n = w.exercises.length;
+  const title = nextTitle(w);
   return (
     <Animated.View
       entering={FadeIn.duration(250).easing(Easing.out(Easing.cubic))}
@@ -22,7 +23,7 @@ export const NextNudgeBanner = () => {
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Nothing planned today. ${FAMILY_LABEL[w.family]} is behind. See the next workout`}
+        accessibilityLabel={`Nothing planned today. ${title}. See the next workout`}
         onPress={() => router.navigate({ pathname: "/progress", params: { focus: "next" } })}
         className="flex-row items-center gap-2.5 rounded-xl bg-[#2c2c2b] px-3 py-2.5 active:opacity-70"
       >
@@ -32,7 +33,7 @@ export const NextNudgeBanner = () => {
             Nothing planned today
           </P>
           <P className="text-[12px] text-[#a1a1a6] mt-0.5" numberOfLines={1}>
-            {`${FAMILY_LABEL[w.family]} is behind · ${
+            {`${title} · ${
               n
                 ? `${n} ${n === 1 ? "exercise" : "exercises"} ready`
                 : `${w.routine?.title} covers it`

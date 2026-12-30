@@ -21,17 +21,20 @@ const LOOK: Record<PlanBanner["kind"], { color: string; bg: string; icon: IconNa
  */
 export const TendonPlanBanner = ({
   banner,
+  loadStyle,
   onUse,
   onLater,
 }: {
   banner: PlanBanner;
+  /** The exercise's: added weight on bodyweight reads "+9 kg" */
+  loadStyle: string;
   /** "Set up plan" or "Use 9 kg"; absent on a card that can't be changed */
   onUse?: () => void;
   /** "Not now" or "Not yet" */
   onLater?: () => void;
 }) => {
   const { color, bg, icon, ink } = LOOK[banner.kind];
-  const text = planBannerText(banner);
+  const text = planBannerText(banner, loadStyle);
   const later = text.later && onLater ? text.later : undefined;
   const use = text.use && onUse ? text.use : undefined;
   return (

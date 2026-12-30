@@ -11,12 +11,13 @@ export const stepTarget = (
 
 /**
  * Why it shows: "Every set hit 12 twice", a hold "Every set hit 45 s twice"; after one workout
- * clearly past the top "Every set went past 12", and today's alone at the top "Every set hit 12
- * today"
+ * clearly past the top "Every set went past 12", with 3+ left on every set "Every set hit 12 with
+ * 3+ left", and today's alone at the top "Every set hit 12 today"
  */
 export const stepReason = (kind: string, targetMax: number, once?: OnceReason) => {
   const top = kind === "time" ? formatSeconds(targetMax) : targetMax;
   if (once === "past") return `Every set went past ${top}`;
+  if (once === "easy") return `Every set hit ${top} with 3+ left`;
   if (once === "today") return `Every set hit ${top} today`;
   return `Every set hit ${top} twice`;
 };

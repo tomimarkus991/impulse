@@ -16,6 +16,11 @@ export type PopoverMenuItem = {
   /** A rounded square in this colour drawn in place of the icon (e.g. an event's colour) */
   swatch?: string;
   /**
+   * The icon's own colour: it draws in it, on a rounded tile tinted with it (the ⋯ menus). Without
+   * it the icon draws bare, as before
+   */
+  tint?: string;
+  /**
    * A control under the label (e.g. SlidingTabs). The row then isn't a button: the control does
    * the work, and the menu stays open so its change shows.
    */
@@ -28,6 +33,40 @@ export type MenuAnchor = { x: number; y: number; width: number; height: number }
 
 const GAP = 6;
 const EDGE = 8;
+
+/** The ⋯ menus' icon colours (`tint`) */
+export const MENU_TINT = {
+  red: "#FF453A",
+  orange: "#FF9F0A",
+  yellow: "#FFD60A",
+  green: "#30D158",
+  cyan: "#64D2FF",
+  blue: "#0A84FF",
+  purple: "#BF5AF2",
+  pink: "#FF375F",
+} as const;
+
+/** The item's icon: on a tinted tile with `tint`, a swatch (tile-sized in a tinted menu), or bare */
+const ItemIcon = ({ item, color }: { item: PopoverMenuItem; color: string }) => {
+  if (item.swatch)
+    return (
+      <View
+        className={item.tint === undefined ? "size-[19px] rounded-[6px]" : "size-7 rounded-[8px]"}
+        style={{ backgroundColor: item.swatch }}
+      />
+    );
+  if (item.tint)
+    return (
+      <View
+        className="items-center justify-center size-7 rounded-[8px]"
+        // About 18% of the colour behind it
+        style={{ backgroundColor: `${item.tint}2e` }}
+      >
+        <Icon name={item.icon} size={17} color={item.tint} />
+      </View>
+    );
+  return <Icon name={item.icon} size={19} color={isControlIcon(item.icon) ? color : undefined} />;
+};
 
 /** Rough card height, to tell whether it fits under its button: rows plus the padding */
 const cardHeight = (items: PopoverMenuItem[]) =>
@@ -121,11 +160,7 @@ export const PopoverMenu = ({
                 }}
               >
                 <View className="flex-row items-center gap-3">
-                  <Icon
-                    name={item.icon}
-                    size={19}
-                    color={isControlIcon(item.icon) ? color : undefined}
-                  />
+                  <ItemIcon item={item} color={color} />
                   <View className="shrink">
                     <P className="text-base" fontFamily="Rubik-Medium" style={{ color }}>
                       {item.label}
@@ -155,18 +190,7 @@ export const PopoverMenu = ({
                 borderTopColor: "#3a3a39",
               })}
             >
-              {item.swatch ? (
-                <View
-                  className="size-[19px] rounded-[6px]"
-                  style={{ backgroundColor: item.swatch }}
-                />
-              ) : (
-                <Icon
-                  name={item.icon}
-                  size={19}
-                  color={isControlIcon(item.icon) ? color : undefined}
-                />
-              )}
+              <ItemIcon item={item} color={color} />
               <View className="shrink">
                 <P className="text-base" fontFamily="Rubik-Medium" style={{ color }}>
                   {item.label}

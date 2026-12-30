@@ -15,6 +15,15 @@ export const MAX_TARGET = 999;
 /** A hold: "45 s" under a minute, then "5 min" or "1:30". */
 export const formatSeconds = (sec: number) => (sec < 60 ? `${sec} s` : formatRest(sec));
 
+/** "This or more": "13s+" under a minute (the + reads with the number), then "1:30+". */
+export const formatSecondsPlus = (sec: number) => (sec < 60 ? `${sec}s+` : `${formatRest(sec)}+`);
+
+/**
+ * A timed per-side row's seconds as each side does them: its stored total is both sides
+ * together, so half, the left side taking the odd second as the warm-up timer splits it.
+ */
+export const eachSideSeconds = (total: number) => Math.ceil(total / 2);
+
 /** "20–30 s" for short holds, "1:00–1:30" once the top end reaches a minute. */
 export const timeRange = (min: number | null, max: number | null) => {
   if (max === MAX_TARGET) return min == null || min === max ? "max" : `${formatSeconds(min)}–max`;
@@ -51,9 +60,14 @@ export const formatTarget = (
     bands?: string | null;
     bandNames?: Map<string, string>;
   },
-  /** A timed per-side row: its seconds are both sides' total (the timer splits them) */
+  /**
+   * A timed per-side row: its seconds are both sides' total (the timer splits them), shown as
+   * each side's, as its set rows show them: 60 → "30 s each side"
+   */
   eachSide = false
 ) => {
+  if (eachSide && kind === "time")
+    [min, max] = [min, max].map(v => (v == null || v === MAX_TARGET ? v : eachSideSeconds(v)));
   // A distance target is kept in metres
   if (kind === "distance") {
     [min, max] = [min, max].map(m => (m == null ? null : Math.round(m / 10) / 100));
@@ -73,7 +87,7 @@ export const formatTarget = (
 
   const unit = kind === "time" ? "" : UNIT[kind];
   // One run reads "5 km", not "1 × 5 km"
-  const side = eachSide && range ? " both sides" : "";
+  const side = eachSide && range ? " each side" : "";
   const main = range
     ? kind === "distance" && sets === 1
       ? `${range}${unit}`

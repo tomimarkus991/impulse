@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { type PlannedLoad, stepSuggestion } from "../progression";
+import { stepReason } from "../stepText";
 import type { HistoryEntry, SegmentDraft, SetDraft } from "../types";
 
 const ex = (id: string, links: [string, number][] | null = null, archived = false) => ({
@@ -15,7 +16,9 @@ const lone = ex("lone");
 
 const row = (p: Partial<SegmentDraft>): SetDraft => ({
   warmup: false,
-  segments: [{ kind: "full", side: "both", reps: null, seconds: null, loadKg: null, bands: [], ...p }],
+  segments: [
+    { kind: "full", side: "both", reps: null, seconds: null, loadKg: null, bands: [], ...p },
+  ],
 });
 const hit = (n = 12) => [row({ reps: n }), row({ reps: n }), row({ reps: n })];
 let day = 30;
@@ -95,12 +98,19 @@ describe("stepSuggestion", () => {
 
   it("skips archived steps", () => {
     const archivedWall = ex("wall-hspu", [["hspu", 2]], true);
-    const out = stepSuggestion({ ...base, all: [pike, archivedWall, hspu], history: history(hit(), hit()) });
+    const out = stepSuggestion({
+      ...base,
+      all: [pike, archivedWall, hspu],
+      history: history(hit(), hit()),
+    });
     expect(out).toMatchObject({ kind: "step", steps: [hspu] });
   });
 
   it("gives one step per ladder", () => {
-    const pushUp = ex("push-up", [["hspu", 1], ["one-arm", 1]]);
+    const pushUp = ex("push-up", [
+      ["hspu", 1],
+      ["one-arm", 1],
+    ]);
     const archer = ex("archer", [["one-arm", 2]]);
     const oneArm = ex("one-arm");
     const list = [pushUp, ex("pike", [["hspu", 2]]), hspu, archer, oneArm];
@@ -114,10 +124,16 @@ describe("stepSuggestion", () => {
   });
 
   it("a harder step beats add weight; with none, reps get + the kg step", () => {
-    const top = { ...base, exercise: { ...hspu, kind: "reps" as const }, history: history(hit(), hit()) };
+    const top = {
+      ...base,
+      exercise: { ...hspu, kind: "reps" as const },
+      history: history(hit(), hit()),
+    };
     expect(stepSuggestion(top)).toMatchObject({ kind: "weight", kg: 1 });
     expect(stepSuggestion({ ...top, loadStepKg: 2.5 })).toMatchObject({ kind: "weight", kg: 2.5 });
-    expect(stepSuggestion({ ...top, exercise: { ...lone, kind: "reps" }, all: [lone] })?.kind).toBe("weight");
+    expect(stepSuggestion({ ...top, exercise: { ...lone, kind: "reps" }, all: [lone] })?.kind).toBe(
+      "weight"
+    );
   });
 
   it("a hold with a harder step gets it; with none, nothing", () => {
@@ -125,24 +141,38 @@ describe("stepSuggestion", () => {
     const h = { ...base, history: history(hold(30), hold(30)) };
     day = 30;
     const holdHistory = [entry(hold(30), { targetMax: 30 }), entry(hold(30), { targetMax: 30 })];
-    expect(stepSuggestion({ ...h, history: holdHistory, exercise: { ...pike, kind: "time" } })?.kind).toBe("step");
-    expect(stepSuggestion({ ...h, history: holdHistory, exercise: { ...hspu, kind: "time" } })).toBeNull();
+    expect(
+      stepSuggestion({ ...h, history: holdHistory, exercise: { ...pike, kind: "time" } })?.kind
+    ).toBe("step");
+    expect(
+      stepSuggestion({ ...h, history: holdHistory, exercise: { ...hspu, kind: "time" } })
+    ).toBeNull();
   });
 
   it("is never for runs or durations", () => {
     expect(
-      stepSuggestion({ ...base, exercise: { ...pike, kind: "duration" }, history: history(hit(), hit()) })
+      stepSuggestion({
+        ...base,
+        exercise: { ...pike, kind: "duration" },
+        history: history(hit(), hit()),
+      })
     ).toBeNull();
   });
 
   it("is gone once the plan has kg or a band (Use on add weight was pressed)", () => {
     const h = history(hit(), hit());
-    const plan = (p: Partial<PlannedLoad>) => ({ ...base, history: h, planned: { ...base.planned, ...p } });
+    const plan = (p: Partial<PlannedLoad>) => ({
+      ...base,
+      history: h,
+      planned: { ...base.planned, ...p },
+    });
     expect(stepSuggestion(plan({ loadKg: 1 }))).toBeNull();
     expect(stepSuggestion(plan({ setLoadsKg: "[null,2.5]" }))).toBeNull();
     expect(stepSuggestion(plan({ bands: '[["red"]]' }))).toBeNull();
     // A zero kg and empty band lists still suggest
-    expect(stepSuggestion(plan({ loadKg: 0, setLoadsKg: "[null]", bands: "[[]]" }))?.kind).toBe("step");
+    expect(stepSuggestion(plan({ loadKg: 0, setLoadsKg: "[null]", bands: "[[]]" }))?.kind).toBe(
+      "step"
+    );
   });
 
   it("is blocked by the same guardrail check that blocks the bump", () => {
@@ -193,7 +223,10 @@ describe("stepSuggestion: one workout clearly past the top", () => {
 
 describe("stepSuggestion: today's sets count", () => {
   const startedAt = "2026-12-10T08:00:00.000Z";
-  const today = (sets: SetDraft[], p: { targetMax?: number | null; plannedSets?: number } = {}) => ({
+  const today = (
+    sets: SetDraft[],
+    p: { targetMax?: number | null; plannedSets?: number } = {}
+  ) => ({
     startedAt,
     sets,
     targetMax: 12,
@@ -220,14 +253,18 @@ describe("stepSuggestion: today's sets count", () => {
 
   it("today at the top counts even after a short last time", () => {
     const short = [row({ reps: 9 }), row({ reps: 8 }), row({ reps: 8 })];
-    expect(stepSuggestion({ ...base, history: history(short), today: today(hit()) })).toMatchObject({
-      kind: "step",
-      once: "today",
-    });
+    expect(stepSuggestion({ ...base, history: history(short), today: today(hit()) })).toMatchObject(
+      {
+        kind: "step",
+        once: "today",
+      }
+    );
   });
 
   it("waits for today's planned count", () => {
-    expect(stepSuggestion({ ...base, history: history(hit()), today: today(hit().slice(0, 2)) })).toBeNull();
+    expect(
+      stepSuggestion({ ...base, history: history(hit()), today: today(hit().slice(0, 2)) })
+    ).toBeNull();
   });
 
   it("a set under the top today hides what past workouts suggested", () => {
@@ -239,7 +276,9 @@ describe("stepSuggestion: today's sets count", () => {
 
   it("warm-ups don't count today; a kg set does block", () => {
     const warm = { ...row({ reps: 5 }), warmup: true };
-    expect(stepSuggestion({ ...base, history: history(hit()), today: today([warm, ...hit()]) })?.kind).toBe("step");
+    expect(
+      stepSuggestion({ ...base, history: history(hit()), today: today([warm, ...hit()]) })?.kind
+    ).toBe("step");
     const kg = [row({ reps: 12, loadKg: 5 }), ...hit().slice(1)];
     expect(stepSuggestion({ ...base, history: history(hit()), today: today(kg) })).toBeNull();
   });
@@ -252,12 +291,82 @@ describe("stepSuggestion: today's sets count", () => {
 
   it("Not yet pressed today hides it for the rest of today", () => {
     expect(
-      stepSuggestion({ ...base, history: history(hit()), stepSeenAt: startedAt, today: today(hit()) })
+      stepSuggestion({
+        ...base,
+        history: history(hit()),
+        stepSeenAt: startedAt,
+        today: today(hit()),
+      })
     ).toBeNull();
   });
 
   it("the user's case: goal 8–12, last time 15 suggests before today's first set", () => {
     const out = stepSuggestion({ ...base, history: history(hit(15)), today: today([]) });
     expect(out).toMatchObject({ kind: "step", once: "past" });
+  });
+});
+
+describe("stepSuggestion: reps in reserve (roadmap 35)", () => {
+  const all3 = { reserves: [3, 3, 3] };
+
+  it("one workout at the top with 3+ left on every set is enough", () => {
+    day = 30;
+    const out = stepSuggestion({ ...base, history: [entry(hit(), all3)] });
+    expect(out).toMatchObject({ kind: "step", steps: [wall], once: "easy" });
+  });
+
+  it("an unanswered set still needs a second workout", () => {
+    day = 30;
+    const h = [entry(hit(), { reserves: [3, 3, null] })];
+    expect(stepSuggestion({ ...base, history: h })).toBeNull();
+  });
+
+  it("3+ left under the top changes nothing", () => {
+    day = 30;
+    expect(stepSuggestion({ ...base, history: [entry(hit(11), all3)] })).toBeNull();
+  });
+
+  it("clearly past the top says past, not easy", () => {
+    day = 30;
+    expect(stepSuggestion({ ...base, history: [entry(hit(14), all3)] })?.once).toBe("past");
+  });
+
+  it("a set with 0 left in the newest workout holds it", () => {
+    day = 30;
+    const h = [entry(hit(), { reserves: [2, 1, 0] }), entry(hit())];
+    expect(stepSuggestion({ ...base, history: h })).toBeNull();
+  });
+
+  it("a set with 0 left in the older workout breaks the run", () => {
+    day = 30;
+    const h = [entry(hit()), entry(hit(), { reserves: [0, 1, 1] })];
+    expect(stepSuggestion({ ...base, history: h })).toBeNull();
+  });
+
+  it("1 or 2 left count as before", () => {
+    day = 30;
+    const h = [entry(hit(), { reserves: [1, 2, 1] }), entry(hit())];
+    expect(stepSuggestion({ ...base, history: h })?.kind).toBe("step");
+  });
+
+  it("today with a 0 hides it; today with 3+ everywhere says easy", () => {
+    const today = (reserves: (number | null)[]) => ({
+      startedAt: "2026-12-10T08:00:00.000Z",
+      sets: hit(),
+      targetMax: 12,
+      plannedSets: 3,
+      reserves,
+    });
+    expect(
+      stepSuggestion({ ...base, history: history(hit()), today: today([3, 3, 0]) })
+    ).toBeNull();
+    expect(stepSuggestion({ ...base, history: [], today: today([3, 3, 3]) })?.once).toBe("easy");
+  });
+});
+
+describe("stepReason", () => {
+  it("says 3+ left for one easy workout", () => {
+    expect(stepReason("reps", 12, "easy")).toBe("Every set hit 12 with 3+ left");
+    expect(stepReason("time", 45, "easy")).toBe("Every set hit 45 s with 3+ left");
   });
 });

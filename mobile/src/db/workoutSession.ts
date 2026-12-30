@@ -306,6 +306,7 @@ export const loadHistory = async (exerciseIds: string[], excludeWorkoutId: strin
       sets: done.map(toDraft),
       rests: restsBefore(done),
       styles: workStyles(done),
+      reserves: done.filter(s => !s.warmup).map(s => s.reserve ?? null),
       targetMax: r.targetMax,
       plannedSets: r.plannedSets,
       source: r.source,

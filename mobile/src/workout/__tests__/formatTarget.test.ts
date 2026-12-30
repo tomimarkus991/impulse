@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { formatRest, formatSeconds, formatTarget } from "../formatTarget";
+import { eachSideSeconds, formatRest, formatSeconds, formatTarget } from "../formatTarget";
 
 describe("formatTarget", () => {
   it("formats a rep range with rest", () => {
@@ -112,8 +112,19 @@ describe("formatTarget with bands", () => {
     ).toBe("3 × 5");
   });
 
-  it("a timed per-side row reads both sides: its seconds are the total", () => {
-    expect(formatTarget("time", 1, 60, 60, null, undefined, true)).toBe("1 × 1 min both sides");
+  it("a timed per-side row reads each side, as its set rows do: its seconds are the total", () => {
+    expect(formatTarget("time", 1, 60, 60, null, undefined, true)).toBe("1 × 30 s each side");
+    expect(formatTarget("time", 2, 60, 90, null, undefined, true)).toBe("2 × 30–45 s each side");
     expect(formatTarget("time", 3, 40, 40, null, undefined, false)).toBe("3 × 40 s");
+  });
+
+  it("gives an odd total's extra second to the left side, as the timer splits it", () =>
+    expect(formatTarget("time", 1, 45, 45, null, undefined, true)).toBe("1 × 23 s each side"));
+});
+
+describe("eachSideSeconds", () => {
+  it("halves a timed per-side row's total, the left side taking the odd second", () => {
+    expect(eachSideSeconds(60)).toBe(30);
+    expect(eachSideSeconds(45)).toBe(23);
   });
 });

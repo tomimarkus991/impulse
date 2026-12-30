@@ -1,4 +1,4 @@
-import { addDays, differenceInCalendarDays } from "date-fns";
+import { addDays, differenceInCalendarDays, format } from "date-fns";
 import React, { useState } from "react";
 import { View } from "react-native";
 import type { UnwellInput } from "../../db/bodyLog";
@@ -140,10 +140,7 @@ export const UnwellForm = ({ draft }: { draft: UnwellDraft }) => {
             ...sinceLabels(draft.day, new Date()),
             earlier:
               draft.since === "earlier"
-                ? fromYmd(draft.earlier).toLocaleDateString(undefined, {
-                    day: "numeric",
-                    month: "short",
-                  })
+                ? format(fromYmd(draft.earlier), "d MMM")
                 : SINCE_LABEL.earlier,
           }}
           value={draft.since}

@@ -12,12 +12,14 @@ import { ModeTag } from "./SuggestionCard";
 const patternName = (p: string) =>
   PATTERN_LABEL[p as Pattern] ?? p.charAt(0).toUpperCase() + p.slice(1).replace(/_/g, " ");
 
-// The compact row's shorter names, so the bar keeps its room
+// The compact row's shorter names, so the bar keeps its room; "Straight arm" has no short form and
+// takes two lines
 const SHORT_LABEL: Partial<Record<Pattern, string>> = {
-  vertical_pull: "V. pull",
-  horizontal_pull: "H. pull",
-  vertical_push: "V. push",
-  horizontal_push: "H. push",
+  vertical_pull: "Vert. pull",
+  horizontal_pull: "Horiz. pull",
+  vertical_push: "Vert. push",
+  horizontal_push: "Horiz. push",
+  straight_arm: "Straight\narm",
   wrist_forearm: "Wrist",
 };
 
@@ -64,7 +66,7 @@ export const PatternRow = ({
   return (
     <View className="flex-row items-center gap-2">
       {compact ? (
-        <P className="w-[64px] text-[14px] text-[#c7c7cc]" numberOfLines={1}>
+        <P className="w-[78px] text-[14px] leading-[17px] text-[#c7c7cc]" numberOfLines={2}>
           {SHORT_LABEL[row.pattern as Pattern] ?? patternName(row.pattern)}
         </P>
       ) : (

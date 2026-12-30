@@ -18,7 +18,6 @@ import { WeekVolumeCard } from "../../src/components/progress/WeekVolumeCard";
 import { CoachMark } from "../../src/components/hints/CoachMark";
 import { useTour } from "../../src/components/hints/useTour";
 import { HINTS, PROGRESS_TOUR } from "../../src/workout/hints";
-import { SummaryStrip } from "../../src/components/progress/SummaryStrip";
 import { SlidingTabs } from "../../src/components/ui/SlidingTabs";
 import { type Toast, UNDO_MS, WorkoutToast } from "../../src/components/workout/WorkoutToast";
 import {
@@ -223,16 +222,6 @@ export default function ProgressScreen() {
         <BelowPlaceholder />
       ) : (
         <>
-          <SummaryStrip
-            workoutStarts={data.workoutStarts}
-            illness={data.illness}
-            away={data.away}
-            sets={data.sets}
-            exercises={data.exercises}
-            credits={data.credits}
-            planned={data.planned}
-            now={now}
-          />
           <WeekVolumeCard
             sets={data.sets}
             exercises={data.exercises}
@@ -428,5 +417,5 @@ const BelowPlaceholder = () => (
   </View>
 );
 
-// Estimated: the summary strip, the week card in its short form, the next workout
-const PLACEHOLDER_HEIGHTS = [56, 420, 220];
+// Estimated: the week card in its short form, the next workout
+const PLACEHOLDER_HEIGHTS = [420, 220];

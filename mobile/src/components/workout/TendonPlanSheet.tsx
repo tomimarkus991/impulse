@@ -287,8 +287,8 @@ export const TendonPlanSheet = ({
   card?: { weId: string; sets: { warmup: boolean }[]; rowCount: number };
   onClose: () => void;
   onSaved: () => void;
-  /** After Test now planned the test rows */
-  onTested?: () => void;
+  /** After Test now planned the test rows; `index` is the test's work set (0-based) */
+  onTested?: (index: number) => void;
 }) => {
   const today = ymd(new Date());
   const loadStyle = exercise.loadStyle as LoadStyle;
@@ -355,7 +355,7 @@ export const TendonPlanSheet = ({
   const climb = planClimb(form, today);
   const climbEnd = format(
     fromYmd(climb.at(-1)!.date),
-    climb.at(-1)!.date.slice(0, 4) === today.slice(0, 4) ? "MMM d" : "MMM d yyyy"
+    climb.at(-1)!.date.slice(0, 4) === today.slice(0, 4) ? "d MMM" : "d MMM yyyy"
   );
 
   const run = async (action: () => Promise<unknown>) => {
@@ -382,7 +382,8 @@ export const TendonPlanSheet = ({
       if (d.warmups.length) setWarmupPlan(card.weId, d.warmups);
       if (index >= card.rowCount) await setSessionExerciseSets(card.weId, index + 1);
       setSessionPlannedRows(card.weId, [{ index, draft: d.test }]);
-      (onTested ?? onSaved)();
+      if (onTested) onTested(index);
+      else onSaved();
     })().catch(e => {
       console.warn("Failed to plan the test set", e);
       setBusy(false);

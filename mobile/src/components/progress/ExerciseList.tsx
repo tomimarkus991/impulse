@@ -2,7 +2,7 @@ import { Icon } from "../ui/Icon";
 import React, { useEffect, useState } from "react";
 import { Pressable, TextInput, useWindowDimensions, View } from "react-native";
 import { scoredMatches } from "../../workout/exerciseSearch";
-import { bestText, headlineBest, when } from "../../workout/progress/format";
+import { bestLine } from "../../workout/progress/format";
 import type { Best } from "../../workout/progress/records";
 import type { ProgressExercise } from "../../workout/progress/types";
 import { P } from "../P";
@@ -86,8 +86,6 @@ export const ExerciseList = ({
         </View>
       </View>
       {visible.map(({ exercise, b }) => {
-        const kind = headlineBest(b);
-        const last = when(b.lastTrained, now);
         const recentPr = b.lastPrAt != null && now.getTime() - Date.parse(b.lastPrAt) < WEEK_MS;
         return (
           <Pressable
@@ -100,8 +98,8 @@ export const ExerciseList = ({
               <P className="text-[16px]" fontFamily="Rubik-Medium" numberOfLines={1}>
                 {exercise.name}
               </P>
-              <P className="text-[13px] text-[#8e8e93] mt-0.5" numberOfLines={1}>
-                {kind ? `Best ${bestText(kind, b, bandNames, exercise.settings ?? [])} · ${last}` : last}
+              <P className="text-[13px] text-[#8e8e93] mt-0.5" numberOfLines={2}>
+                {bestLine(b, bandNames, exercise.settings ?? [], now)}
               </P>
             </View>
             {recentPr && (

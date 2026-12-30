@@ -107,14 +107,25 @@ export type Bump = {
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
+/** Last time's work sets all reached targetMax, with at least the planned count */
+const allAtTop = (last: HistoryEntry, kind: ExerciseKind) => {
+  const work = last.sets.filter(s => !s.warmup);
+  return (
+    last.targetMax != null &&
+    work.length > 0 &&
+    work.length >= (last.plannedSets ?? 0) &&
+    work.every(s => reached(s, kind) >= last.targetMax!)
+  );
+};
+
 /**
- * The bump (spec 2.5): when last time's every work set reached its targetMax, with at least its
- * planned count, the starting rows go one step on. Each row steps by its own kind: a kg row gets
- * heavier, a band row a lighter band, a hold with neither more seconds; a kg or band bump sets reps
+ * The step up before reps in reserve: when last time's every work set reached its targetMax, with
+ * at least its planned count, the starting rows go one step on. Each row steps by its own kind: a
+ * kg row gets heavier, a band row a lighter band, a hold with neither more seconds; a kg or band bump sets reps
  * (seconds for a hold) to targetMin; a kg or band row only when last time's set had that load too.
  * Null when no row can step up.
  */
-export const bumpRows = ({
+const stepRows = ({
   last,
   rows,
   kind,
@@ -135,11 +146,8 @@ export const bumpRows = ({
   /** A timed warm-up row: its seconds are set by the timer, never bumped */
   timed?: boolean;
 }): Bump | null => {
-  if (timed || !last || last.targetMax == null) return null;
-  if (kind !== "reps" && kind !== "time") return null;
+  if (timed || !last || (kind !== "reps" && kind !== "time") || !allAtTop(last, kind)) return null;
   const work = last.sets.filter(s => !s.warmup);
-  if (!work.length || work.length < (last.plannedSets ?? 0)) return null;
-  if (!work.every(s => reached(s, kind) >= last.targetMax!)) return null;
 
   /**
    * How a row steps up, or null when it can't. A kg or band row steps only when last time's set
@@ -216,6 +224,38 @@ export const bumpRows = ({
   };
 };
 
+/**
+ * Reps in reserve holds the load (roadmap 35): when last time reached the top on every work set
+ * but some work set had nothing left (reserve 0), the number of the first such work set, from 1.
+ * Null otherwise, or when the sets weren't answered.
+ */
+export const heldSet = (last: HistoryEntry | null, kind: ExerciseKind): number | null => {
+  if (!last || (kind !== "reps" && kind !== "time") || !allAtTop(last, kind)) return null;
+  const i = (last.reserves ?? []).findIndex(r => r === 0);
+  return i >= 0 ? i + 1 : null;
+};
+
+/** The grey line where the bump line goes: "= Same as last time — set 3 had nothing left" */
+export const heldReason = (set: number) => `= Same as last time — set ${set} had nothing left`;
+
+type BumpInput = Parameters<typeof stepRows>[0];
+
+/**
+ * The bump (spec 2.5): stepRows, unless a work set had nothing left last time (heldSet,
+ * roadmap 35): then the load holds and there is no bump.
+ */
+export const bumpRows = (input: BumpInput): Bump | null =>
+  heldSet(input.last, input.kind) != null ? null : stepRows(input);
+
+/**
+ * The work set heldSet names when a 0 held back a bump that would have come; null when there was
+ * no bump to hold (a plain bodyweight reps exercise has none), so the held line shows only then
+ */
+export const heldBump = (input: BumpInput): number | null => {
+  const set = heldSet(input.last, input.kind);
+  return set != null && stepRows(input) != null ? set : null;
+};
+
 /** The line under the exercise header: "▲ +2.5 kg — you hit 10, 10, 10 last time". */
 export const bumpReason = (
   kinds: BumpKind[],
@@ -257,8 +297,11 @@ export type StepSuggestion<T extends Laddered = Laddered> =
     }
   | { kind: "weight"; kg: number; targetMax: number; seenAt: string; once?: OnceReason };
 
-/** Why one workout was enough for a step suggestion */
-export type OnceReason = "past" | "today";
+/**
+ * Why one workout was enough for a step suggestion: clearly past the top, 3+ left on every work
+ * set at the top (roadmap 35), or today's at the top
+ */
+export type OnceReason = "past" | "easy" | "today";
 
 /** What a routine row or a card plans: its kg (one for all, or per set) and its bands */
 export type PlannedLoad = {
@@ -287,6 +330,8 @@ export type TodayRun = {
   sets: SetDraft[];
   targetMax: number | null;
   plannedSets: number;
+  /** Each logged work set's reps in reserve (spec 33), in order; null where not answered */
+  reserves?: (number | null)[];
 };
 
 /**
@@ -294,7 +339,8 @@ export type TodayRun = {
  * are today's (once it has work sets) and the finished app workouts of this routine where it has
  * work sets, newest first. A workout is at the top when every work set reached targetMax or more,
  * with at least the planned count, and no kg or band. The newest 2 must both be at the top, or the
- * newest alone with every work set at targetMax + 2 or more. While today has work sets, today must
+ * newest alone with every work set at targetMax + 2 or more, or at the top with 3+ left on every
+ * work set; a work set with nothing left (reserve 0) keeps a workout from being at the top. While today has work sets, today must
  * be at the top, and that alone is enough: a set under the top, or fewer sets than planned yet,
  * hides it. Then: the next
  * harder step on each of its ladders (archived steps skipped), else + the kg step for reps. A hold
@@ -335,7 +381,7 @@ export const stepSuggestion = <T extends Laddered>({
   const kind = exercise.kind;
   if (blocked || plansLoad(planned) || presetId == null || (kind !== "reps" && kind !== "time"))
     return null;
-  type Run = Pick<HistoryEntry, "startedAt" | "sets" | "targetMax" | "plannedSets">;
+  type Run = Pick<HistoryEntry, "startedAt" | "sets" | "targetMax" | "plannedSets" | "reserves">;
   const now: Run[] = today && today.sets.some(s => !s.warmup) ? [today] : [];
   // A skipped card has no work sets: it neither counts nor resets the run
   const past = history
@@ -343,21 +389,31 @@ export const stepSuggestion = <T extends Laddered>({
     .filter(e => e.sets.some(s => !s.warmup))
     .filter(e => !now.length || e.startedAt < now[0].startedAt);
   const runs = [...now, ...past].slice(0, 2);
-  /** Every work set at the top plus `margin`, with at least the planned count, none loaded */
+  /**
+   * Every work set at the top plus `margin`, with at least the planned count, none loaded, and no
+   * work set with nothing left: a 0 holds the load (roadmap 35)
+   */
   const atTop = (e: Run, margin = 0) => {
     const work = e.sets.filter(s => !s.warmup);
     return (
       e.targetMax != null &&
       work.length >= (e.plannedSets ?? 0) &&
-      work.every(s => plain(s) && reached(s, kind) >= e.targetMax! + margin)
+      work.every(s => plain(s) && reached(s, kind) >= e.targetMax! + margin) &&
+      !(e.reserves ?? []).includes(0)
     );
+  };
+  /** At the top with 3+ left on every work set (roadmap 35): enough alone, like clearly past it */
+  const easy = (e: Run) => {
+    const work = e.sets.filter(s => !s.warmup);
+    const answers = e.reserves ?? [];
+    return atTop(e) && answers.length >= work.length && work.every((_, i) => answers[i] === 3);
   };
   if (!runs.length || (now.length && !atTop(now[0]))) return null;
   const counted =
     runs.length === 2 && runs.every(e => atTop(e))
       ? runs
       : // Today at the top counts alone: the set in front of you shows you're ready
-        now.length || atTop(runs[0], CLEAR_MARGIN)
+        now.length || atTop(runs[0], CLEAR_MARGIN) || easy(runs[0])
         ? runs.slice(0, 1)
         : null;
   if (!counted) return null;
@@ -366,7 +422,9 @@ export const stepSuggestion = <T extends Laddered>({
   const targetMax = runs[0].targetMax!;
   const seenAt = runs[0].startedAt;
   const once: { once?: OnceReason } =
-    counted.length === 2 ? {} : { once: atTop(runs[0], CLEAR_MARGIN) ? "past" : "today" };
+    counted.length === 2
+      ? {}
+      : { once: atTop(runs[0], CLEAR_MARGIN) ? "past" : easy(runs[0]) ? "easy" : "today" };
   const steps = laddersFor(exercise, all)
     .map(l => l.steps.slice(l.index + 1).find(e => !e.archived))
     .filter((e): e is T => e != null)

@@ -2,6 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   asksReserve,
   holdStep,
+  averageReserveText,
   reserveChip,
   reserveLabel,
   reserveQuestion,
@@ -43,12 +44,12 @@ describe("reserveChip and reserveLabel", () => {
     expect(reserveLabel("reps", 0, 2)).toBe("2 left");
   });
   it("scales a hold's chips to the time held", () => {
-    expect([0, 1, 2, 3].map(v => reserveChip("time", 5, v))).toEqual(["0 s", "1 s", "2 s", "3 s+"]);
+    expect([0, 1, 2, 3].map(v => reserveChip("time", 5, v))).toEqual(["0 s", "1 s", "2 s", "3s+"]);
     expect([0, 1, 2, 3].map(v => reserveChip("time", 30, v))).toEqual([
       "0 s",
       "5 s",
       "10 s",
-      "15 s+",
+      "15s+",
     ]);
     expect(reserveLabel("time", 60, 1)).toBe("10 s left");
   });
@@ -76,5 +77,17 @@ describe("rpeFromReserve", () => {
     expect(rpeFromReserve([1, 2])).toBe(8);
     expect(rpeFromReserve([1, 1, 0])).toBe(9);
     expect(rpeFromReserve([0, 0])).toBe(10);
+  });
+});
+
+describe("averageReserveText", () => {
+  it("rounds the answers' average, with 3+ at the top", () => {
+    expect(averageReserveText([2, 2, 1, 3])).toBe("2");
+    expect(averageReserveText([3, 3, 2])).toBe("3+");
+    expect(averageReserveText([0, null, 1])).toBe("1");
+  });
+
+  it("is null with no answers", () => {
+    expect(averageReserveText([null, undefined])).toBeNull();
   });
 });

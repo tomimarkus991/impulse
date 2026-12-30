@@ -130,7 +130,7 @@ describe("planStatus", () => {
   it("holds and restarts the count on matching pain", () => {
     const s = planStatus(plan(), six, [pain("2026-12-20")], regions, "2026-12-29");
     expect(s).toMatchObject({ kind: "held", countFrom: "2026-12-21", cleanSessions: 2 });
-    expect(s.reason).toBe("Left elbow pain logged on Dec 20");
+    expect(s.reason).toBe("Left elbow pain logged on 20 Dec");
   });
   it("holds while a matching body log is ongoing", () => {
     const s = planStatus(plan(), six, [pain("2026-12-10", { ongoing: true })], regions, "2026-12-29");
@@ -230,7 +230,7 @@ describe("planNextTime", () => {
     expect(next(plan(), [session(today)], [pain("2026-12-07")])).toEqual({
       tone: "held",
       change: "stays at 8 kg",
-      reason: "Plan · Left elbow pain logged on Dec 7. Counting starts again once it's clean",
+      reason: "Plan · Left elbow pain logged on 7 Dec. Counting starts again once it's clean",
     });
   });
   it("says a reached target brings normal progression back", () => {
@@ -239,5 +239,23 @@ describe("planNextTime", () => {
       change: "target reached",
       reason: "Plan done at 10 kg · normal progression from next time",
     });
+  });
+  it("writes added weight on a bodyweight exercise with a +, as the set line does", () => {
+    const added = (p: LoadPlan, sessions: PlanSession[], pain: PainRow[] = []) =>
+      planNextTime(p, planStatus(p, sessions, pain, regions, today), sessions, "w-2026-12-15", today, "bodyweight");
+    expect(added(plan(), [session(today)], [pain("2026-12-07")])).toMatchObject({
+      change: "stays at +8 kg",
+    });
+    expect(added(plan(), [session("2026-12-15")]).reason).toBe(
+      "Plan · this workout was clean · step to +9 kg: week 2 of 4, 1 of 6 clean sessions"
+    );
+    const sessions = ["11-05", "11-10", "11-15", "11-20", "11-25", "12-15"].map(d => session(`2026-${d}`));
+    expect(added(plan({ loadSince: "2026-11-01" }), sessions)).toMatchObject({
+      change: "ready for +9 kg",
+      reason: "Plan · +8 kg clean for 4 weeks. Step up on its card next workout",
+    });
+    expect(added(plan({ loadKg: 10 }), []).reason).toBe(
+      "Plan done at +10 kg · normal progression from next time"
+    );
   });
 });

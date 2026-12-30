@@ -67,6 +67,26 @@ export const weeklyVolume = (
 };
 
 /**
+ * The week card's totals with planned sets counted as its rows count them (done + planned), so
+ * the header and the push / pull bar add up to the rows: sets done, sets still planned, and push
+ * and pull with their planned sets. `planned` is by pattern (plannedByPattern); a pattern planned
+ * but not done yet gets its own row on the card, so its sets count too.
+ */
+export const weekTotals = (rows: PatternRow[], planned: ReadonlyMap<string, number>) => {
+  const sum = (ps: string[]) =>
+    ps.reduce(
+      (n, p) => n + (rows.find(r => r.pattern === p)?.thisWeek ?? 0) + (planned.get(p) ?? 0),
+      0
+    );
+  return {
+    done: rows.reduce((n, r) => n + r.thisWeek, 0),
+    planned: [...planned.values()].reduce((n, v) => n + v, 0),
+    push: sum(PUSH),
+    pull: sum(PULL),
+  };
+};
+
+/**
  * One exercise's working sets per Monday week, oldest first, without log results (chart "Volume").
  * Weeks without sets between the first and the last count 0, so the chart doesn't skip them.
  */

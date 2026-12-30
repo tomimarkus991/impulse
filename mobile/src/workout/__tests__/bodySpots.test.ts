@@ -70,7 +70,7 @@ describe("bodySpots", () => {
       row({ part: "wrist", side: "right", date: "2026-12-05" }),
     ];
     expect(bodySpots(rows, now).map(s => [s.label, s.ongoing])).toEqual([
-      ["Trapezius / neck", true],
+      ["Neck", true],
       ["Left elbow", false],
       ["Right wrist", false],
     ]);

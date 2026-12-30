@@ -1,14 +1,7 @@
 import { isOutcome, outcomeText } from "../workout/eventOutcome";
+import { formatPause } from "../workout/pauseSummary";
 import { formatKm } from "../workout/run";
-import {
-  addDays,
-  differenceInMinutes,
-  format,
-  isSameMonth,
-  isSameWeek,
-  startOfMonth,
-  startOfWeek,
-} from "date-fns";
+import { addDays, format, isSameMonth, isSameWeek, startOfMonth, startOfWeek } from "date-fns";
 
 // Explicit, so the helpers don't depend on the app-wide date-fns defaults (tests don't set them)
 const WEEK_STARTS_ON = 1;
@@ -66,8 +59,9 @@ export const weekTitle = (date: Date) => {
 };
 
 /**
- * Whole minutes a finished session took (at least 1), less any time it was paused, or null when
- * either time is missing.
+ * Minutes a finished session took (at least 1), less any time it was paused, or null when either
+ * time is missing. Rounded to the nearest minute, as the finish page's "2 h 28 min" is, so 2:27:58
+ * trained reads 148 on both.
  */
 export const workoutMinutes = (
   startedAt: string | null,
@@ -75,11 +69,21 @@ export const workoutMinutes = (
   pausedMs = 0
 ) =>
   startedAt && finishedAt
-    ? Math.max(
-        1,
-        differenceInMinutes(new Date(Date.parse(finishedAt) - pausedMs), new Date(startedAt))
-      )
+    ? Math.max(1, Math.round((Date.parse(finishedAt) - pausedMs - Date.parse(startedAt)) / 60_000))
     : null;
+
+/**
+ * A finished app workout's clock span on its event sheet, "13:03–15:43", and the time paused in
+ * it, "13:03–15:43 · paused 11 min": the span holds the pause, while the minutes elsewhere
+ * (workoutMinutes, the finish page) leave it out.
+ */
+export const workoutSpan = (startedAt: string, finishedAt: string, pausedMs = 0) =>
+  [
+    `${format(new Date(startedAt), "HH:mm")}–${format(new Date(finishedAt), "HH:mm")}`,
+    pausedMs >= 60_000 ? `paused ${formatPause(pausedMs)}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
 /** The grey line under an event card's title in the week view, or null for nothing. */
 export const eventSubline = ({

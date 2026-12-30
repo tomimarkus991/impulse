@@ -141,7 +141,7 @@ export const planStatus = (
     const spot = cap(painLabel(latest));
     const reason = latest.ongoing
       ? `${spot} pain is ongoing`
-      : `${spot} pain logged on ${format(fromYmd(lastPain!), "MMM d")}`;
+      : `${spot} pain logged on ${format(fromYmd(lastPain!), "d MMM")}`;
     return { kind: "held", ...base, reason };
   }
   const due = since >= plan.weeksPerStep * 7 && cleanSessions >= CLEAN_SESSIONS;
@@ -209,6 +209,12 @@ export type PlanBanner =
 
 /** "8", "8.5", "1.25": kg without float noise */
 export const kgText = (kg: number) => String(Math.round(kg * 100) / 100);
+/**
+ * A plan's kg in words: "12.5 kg" for an external load, "+12.5 kg" for weight added on a
+ * bodyweight exercise (a belt or vest), as the set lines and the plan sheet write it
+ */
+export const planKgText = (kg: number, loadStyle = "external") =>
+  `${loadStyle === "bodyweight" ? "+" : ""}${kgText(kg)} kg`;
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** A plan's banner for its status: due and held show one, waiting and done none */
@@ -237,8 +243,11 @@ export const planBanner = (
 
 /** The banner's words: title, grey line and the two buttons (none on held and reached) */
 export const planBannerText = (
-  b: PlanBanner
+  b: PlanBanner,
+  /** The exercise's: added weight on bodyweight reads "+9 kg" */
+  loadStyle = "external"
 ): { title: string; line?: string; use?: string; later?: string } => {
+  const kg = (n: number) => planKgText(n, loadStyle);
   switch (b.kind) {
     case "offer":
       return b.offer.kind === "pain"
@@ -255,18 +264,18 @@ export const planBannerText = (
           };
     case "due":
       return {
-        title: `Step up to ${kgText(b.nextKg)} kg?`,
-        line: `${kgText(b.loadKg)} kg has been clean for ${plural(b.weeksDone, "week")}, ${plural(b.cleanSessions, "session")}.`,
-        use: `Use ${kgText(b.nextKg)} kg`,
+        title: `Step up to ${kg(b.nextKg)}?`,
+        line: `${kg(b.loadKg)} has been clean for ${plural(b.weeksDone, "week")}, ${plural(b.cleanSessions, "session")}.`,
+        use: `Use ${kg(b.nextKg)}`,
         later: "Not yet",
       };
     case "held":
       return {
-        title: `Staying at ${kgText(b.loadKg)} kg`,
-        line: `${b.reason}. Next step once ${kgText(b.loadKg)} kg is clean again: ${Math.min(b.cleanSessions, CLEAN_SESSIONS)} of ${CLEAN_SESSIONS} sessions so far.`,
+        title: `Staying at ${kg(b.loadKg)}`,
+        line: `${b.reason}. Next step once ${kg(b.loadKg)} is clean again: ${Math.min(b.cleanSessions, CLEAN_SESSIONS)} of ${CLEAN_SESSIONS} sessions so far.`,
       };
     case "reached":
-      return { title: `Target reached: ${kgText(b.targetKg)} kg` };
+      return { title: `Target reached: ${kg(b.targetKg)}` };
   }
 };
 
@@ -452,16 +461,24 @@ export const planProgress = (plan: Pick<LoadPlan, "weeksPerStep">, status: PlanS
     )
   );
 
-/** The block's words: "8 kg → 10 kg", "step every 4 wk" and the next-step line (held: the reason) */
-export const planBlockText = (plan: LoadPlan, status: PlanStatus, today: string) => ({
-  range: `${kgText(plan.loadKg)} kg → ${kgText(plan.targetKg)} kg`,
+/**
+ * The block's words: "8 kg → 10 kg" ("+10 kg → +25 kg" for added weight, `loadStyle`), "step
+ * every 4 wk" and the next-step line (held: the reason)
+ */
+export const planBlockText = (
+  plan: LoadPlan,
+  status: PlanStatus,
+  today: string,
+  loadStyle = "external"
+) => ({
+  range: `${planKgText(plan.loadKg, loadStyle)} → ${planKgText(plan.targetKg, loadStyle)}`,
   pace: `step every ${plan.weeksPerStep} wk`,
   next:
     status.kind === "held"
       ? (status.reason ?? "")
       : status.kind === "done"
-        ? `Target reached: ${kgText(plan.targetKg)} kg`
-        : `Next step ${kgText(stepUp(plan, today).loadKg)} kg: week ${status.weeksDone} of ${plan.weeksPerStep} · ` +
+        ? `Target reached: ${planKgText(plan.targetKg, loadStyle)}`
+        : `Next step ${planKgText(stepUp(plan, today).loadKg, loadStyle)}: week ${status.weeksDone} of ${plan.weeksPerStep} · ` +
           `${Math.min(status.cleanSessions, CLEAN_SESSIONS)} of ${CLEAN_SESSIONS} clean sessions`,
 });
 
@@ -476,23 +493,24 @@ export type PlanNextTime = {
  * A plan's "Next time" line after a workout (`workoutId`), its status counting that workout. The
  * workout is named clean or not only when it counts (on or after countFrom, not on the day the load
  * changed, as a step taken in it leaves its sets at the old kg). A reached plan says so: normal
- * progression comes back.
+ * progression comes back. Added weight on a bodyweight exercise (`loadStyle`) reads "+25 kg".
  */
 export const planNextTime = (
   plan: LoadPlan,
   status: PlanStatus,
   sessions: PlanSession[],
   workoutId: string,
-  today: string
+  today: string,
+  loadStyle = "external"
 ): PlanNextTime => {
-  const load = `${kgText(plan.loadKg)} kg`;
+  const load = planKgText(plan.loadKg, loadStyle);
   if (status.kind === "done" || plan.loadKg >= plan.targetKg)
     return {
       tone: "done",
       change: "target reached",
       reason: `Plan done at ${load} · normal progression from next time`,
     };
-  const next = `${kgText(stepUp(plan, today).loadKg)} kg`;
+  const next = planKgText(stepUp(plan, today).loadKg, loadStyle);
   if (status.kind === "due")
     return {
       tone: "due",
@@ -525,8 +543,11 @@ export const planNextTime = (
 export type PlanEventRow = { id: string; date: string; kind: string; loadKg: number | null };
 
 /** A history event's words; null for dismissed offers and unknown kinds, which aren't shown */
-export const planEventText = (e: Pick<PlanEventRow, "kind" | "loadKg">): string | null => {
-  const kg = `${kgText(e.loadKg ?? 0)} kg`;
+export const planEventText = (
+  e: Pick<PlanEventRow, "kind" | "loadKg">,
+  loadStyle = "external"
+): string | null => {
+  const kg = planKgText(e.loadKg ?? 0, loadStyle);
   switch (e.kind) {
     case "started":
       return `Started at ${kg}`;
@@ -544,9 +565,9 @@ export const planEventText = (e: Pick<PlanEventRow, "kind" | "loadKg">): string 
 };
 
 /** The history lines in the order given, dismissed offers left out: "20 Dec 2026" + text */
-export const planHistory = (events: PlanEventRow[]) =>
+export const planHistory = (events: PlanEventRow[], loadStyle = "external") =>
   events.flatMap(e => {
-    const text = planEventText(e);
+    const text = planEventText(e, loadStyle);
     return text == null ? [] : [{ id: e.id, date: format(fromYmd(e.date), "d MMM yyyy"), text }];
   });
 

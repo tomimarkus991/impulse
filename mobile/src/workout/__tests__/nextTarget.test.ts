@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import {
+  maxTestTarget,
   nextLine,
   nextSetTarget,
   PLAN_RULE,
@@ -25,19 +26,26 @@ const base = {
   setNo: 2,
   setCount: 3,
   last: null,
-  prevToday: null,
 };
 
 describe("nextSetTarget", () => {
   it("aims a plan at the goal's bottom to two above, stopping short", () => {
-    expect(
-      nextSetTarget({ ...base, plan: true, ghost: set(10, 10), last: set(9), prevToday: set(10) })
-    ).toEqual({
+    expect(nextSetTarget({ ...base, plan: true, ghost: set(10, 10), last: set(9) })).toEqual({
       head: "Next · Set 2 of 3 · +10 kg",
       aim: "8–10 reps",
       rule: PLAN_RULE,
-      history: "Last time set 2: 9 · Set 1 today: 10",
+      history: "Last time set 2: 9",
     });
+  });
+
+  it("writes a hold's open aim with the + on the number (13s+)", () => {
+    const hold = {
+      warmup: false,
+      segments: [{ kind: "full", side: "both", reps: null, loadKg: null, seconds: 13 }],
+    } as unknown as SetDraft;
+    expect(
+      nextSetTarget({ ...base, kind: "time", targetMin: 10, targetMax: 999, ghost: hold })?.aim
+    ).toBe("13s+");
   });
 
   it("aims at an eased row as it is, with last time under it", () => {
@@ -49,9 +57,6 @@ describe("nextSetTarget", () => {
 
   it("leaves out last time when the row is already prefilled with it", () => {
     expect(nextSetTarget({ ...base, ghost: set(9), last: set(9) })?.history).toBeNull();
-    expect(
-      nextSetTarget({ ...base, ghost: set(9), last: set(9), prevToday: set(10) })?.history
-    ).toBe("Set 1 today: 10");
   });
 
   it("keeps a plan's aim under the goal's top", () => {
@@ -150,5 +155,24 @@ describe("planGhostRows", () => {
     const t = set(5);
     expect(planGhostRows([t], "time", 8, 12)[0]).toBe(t);
     expect(planGhostRows([t], "reps", null, null)[0]).toBe(t);
+  });
+});
+
+describe("maxTestTarget", () => {
+  it("turns the next-set box into the max test", () => {
+    expect(
+      maxTestTarget({
+        head: "Next · Set 1 of 3 · +12.5 kg",
+        aim: "8–10 reps",
+        rule: PLAN_RULE,
+        history: "Last time set 1: 9",
+      })
+    ).toEqual({
+      head: "Max test · Set 1 of 3 · +12.5 kg",
+      aim: "Max reps",
+      rule: null,
+      history:
+        "As many clean reps, stop 1 before failing. The plan setup comes back after this set.",
+    });
   });
 });

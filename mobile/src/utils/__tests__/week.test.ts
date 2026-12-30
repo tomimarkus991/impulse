@@ -6,6 +6,7 @@ import {
   weekStartOf,
   weekTitle,
   workoutMinutes,
+  workoutSpan,
   monthOfWeek,
   monthChips,
   weekForMonth,
@@ -67,8 +68,16 @@ describe("weekTitle", () => {
 });
 
 describe("workoutMinutes", () => {
-  it("is the whole minutes between start and finish", () => {
-    expect(workoutMinutes("2026-12-02T10:00:00.000Z", "2026-12-02T10:52:40.000Z")).toBe(52);
+  it("is the minutes between start and finish, rounded as the finish page rounds them", () => {
+    expect(workoutMinutes("2026-12-02T10:00:00.000Z", "2026-12-02T10:52:40.000Z")).toBe(53);
+    expect(workoutMinutes("2026-12-02T10:00:00.000Z", "2026-12-02T10:52:20.000Z")).toBe(52);
+  });
+
+  it("matches the finish page's 2 h 28 min for 2:27:58 trained", () => {
+    // 13:03:00 to 15:41:58 with 11 min paused: 2:27:58 trained
+    expect(
+      workoutMinutes("2026-12-28T11:03:00.000Z", "2026-12-28T13:41:58.000Z", 11 * 60_000)
+    ).toBe(148);
   });
 
   it("is at least one minute", () => {
@@ -84,6 +93,18 @@ describe("workoutMinutes", () => {
       workoutMinutes("2026-12-02T10:00:00.000Z", "2026-12-02T11:00:00.000Z", 20 * 60_000)
     ).toBe(40);
   });
+});
+
+describe("workoutSpan", () => {
+  const t = (h: number, m: number) => new Date(2026, 11, 28, h, m).toISOString();
+  it("is the clock span from start to finish", () =>
+    expect(workoutSpan(t(13, 3), t(14, 15))).toBe("13:03–14:15"));
+  it("says the span holds a pause, which the minutes leave out", () =>
+    expect(workoutSpan(t(13, 3), t(15, 43), 11 * 60_000 + 20_000)).toBe(
+      "13:03–15:43 · paused 11 min"
+    ));
+  it("leaves out a pause under a minute, as the finish page does", () =>
+    expect(workoutSpan(t(13, 3), t(14, 15), 40_000)).toBe("13:03–14:15"));
 });
 
 describe("eventSubline", () => {

@@ -29,7 +29,6 @@ describe("hints", () => {
 
   it("fills placeholders and leaves unknown ones", () => {
     expect(fillHint(HINTS.effort.title, { n: 9 })).toBe("We guessed 9");
-    expect(fillHint(HINTS.reserve.title, { chip: "2 left" })).toBe("“2 left” = what you had left");
     expect(fillHint("{a} and {b}", { a: 1 })).toBe("1 and {b}");
   });
 });

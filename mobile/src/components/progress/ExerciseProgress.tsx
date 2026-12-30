@@ -36,8 +36,8 @@ import {
   type Range,
 } from "../../workout/progress/chart";
 import { sessionContext, stalledWeeks } from "../../workout/progress/context";
-import { bestText, oneRmText, PR_LABEL, when } from "../../workout/progress/format";
-import { PR_ORDER, type Best, type PrKind } from "../../workout/progress/records";
+import { bestAt, bestText, oneRmText, PR_LABEL, when } from "../../workout/progress/format";
+import { PR_ORDER } from "../../workout/progress/records";
 import { settingsGrid } from "../../workout/progress/settingsGrid";
 import { publishedToday, sessionValue, todayValues } from "../../workout/progress/todayEstimate";
 import { changeOf } from "../../workout/progress/weeklyBars";
@@ -75,14 +75,6 @@ const CHANGE_FORMAT: Record<Metric, (d: number) => string> = {
 const WEEK_MS = 7 * 86_400_000;
 
 /** When a best was set; a "no band" best counts from when it began. */
-const bestAt = (kind: PrKind, b: Best) => {
-  if (kind === "load") return b.load?.at;
-  if (kind === "setting") return b.setting?.at;
-  if (kind === "reps") return b.reps?.at;
-  if (kind === "hold") return b.hold?.at;
-  return b.band && ("none" in b.band ? b.band.since : b.band.at);
-};
-
 const Card = ({
   label,
   value,

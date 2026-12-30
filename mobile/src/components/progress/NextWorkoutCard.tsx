@@ -9,7 +9,7 @@ import { PATTERN_LABEL } from "../../workout/labels";
 import { missedFamilies } from "../../workout/progress/missedFamilies";
 import {
   coveredText,
-  FAMILY_LABEL,
+  nextTitle,
   nextWhy,
   nextWorkout,
   type NextWorkout,
@@ -90,7 +90,7 @@ export const NextWorkoutCard = ({
         Next workout
       </P>
       <P className="text-[18px] mt-1" fontFamily="Rubik-SemiBold">
-        {FAMILY_LABEL[w.family]} is behind
+        {nextTitle(w)}
       </P>
       <P className="text-[13px] text-[#a1a1a6] mt-1">
         <P className="text-[13px]" style={{ color: "#FF9F0A" }} fontFamily="Rubik-SemiBold">

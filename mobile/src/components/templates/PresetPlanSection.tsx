@@ -18,7 +18,7 @@ const PLAN_GREEN = "#1f2a22";
 const PLAN_BORDER = "#3a5a42";
 
 /**
- * "12.5 → 25 kg" and "+2.5 kg every week · 25 kg by Feb 8"; a bodyweight exercise's kg is added
+ * "12.5 → 25 kg" and "+2.5 kg every week · 25 kg by 8 Feb"; a bodyweight exercise's kg is added
  * kg, as the plan sheet writes it: "+10 → +25 kg"
  */
 const planLines = (plan: LoadPlan, today: string, added: boolean) => {
@@ -27,7 +27,7 @@ const planLines = (plan: LoadPlan, today: string, added: boolean) => {
   const endDate = fromYmd(end);
   const when = format(
     endDate,
-    endDate.getFullYear() === new Date().getFullYear() ? "MMM d" : "MMM d yyyy"
+    endDate.getFullYear() === new Date().getFullYear() ? "d MMM" : "d MMM yyyy"
   );
   const every = plan.weeksPerStep === 1 ? "every week" : `every ${plan.weeksPerStep} weeks`;
   return {

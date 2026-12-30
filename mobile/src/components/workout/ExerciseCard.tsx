@@ -55,7 +55,13 @@ import { toDraft } from "../../db/workoutSession";
 import { formatSet, splitLeadingReps, splitSideReps, splitSideTime } from "../../workout/formatSet";
 import { formatSeconds, formatTarget } from "../../workout/formatTarget";
 import { goalBar, goalText, nextSetGoal } from "../../workout/goalBar";
-import { nextSetTarget, planRange, warmupTarget, workRowOf } from "../../workout/nextTarget";
+import {
+  maxTestTarget,
+  nextSetTarget,
+  planRange,
+  warmupTarget,
+  workRowOf,
+} from "../../workout/nextTarget";
 import { parsePlannedDrafts } from "../../workout/plannedDrafts";
 import type { CardGroup } from "../../workout/groupRuns";
 import { skipLabel, type SkipLabel } from "../../workout/pain";
@@ -119,6 +125,7 @@ import { Confetti } from "./Confetti";
 import { ReserveChips } from "./ReserveChips";
 import { asksReserve, heldSeconds, RESERVE_COLORS, reserveLabel } from "../../workout/reserve";
 import { rowKind } from "../../workout/timedRows";
+import { cardPropsEqual } from "../../workout/cardPropsEqual";
 
 export type CardHandlers = {
   /** ✓ on an unconfirmed row: the ghost, or the target when there is no history */
@@ -215,6 +222,9 @@ const NEXT_GREEN = "#4ADE80";
 const NEXT_FILL = "#2f3a31";
 /** The next box round the next set: a darker green than the row, so the row stands out in it */
 const NEXT_BOX_FILL = "#0f2a17";
+/** The tendon plan's max test set: blue, so it reads apart from a usual next set */
+const TEST_BLUE = "#0A84FF";
+const TEST_BOX_FILL = "#0b1f38";
 const NEXT_CHECK = "#22C55E";
 
 /**
@@ -274,6 +284,12 @@ const splitKg = (text: string) => {
     kg: m[0],
     after: text.slice(m.index + m[0].length),
   };
+};
+
+/** "25 s · +5 kg" → its time and the rest, for a hold's text; null when it starts with no time */
+const splitLeadingTime = (text: string) => {
+  const m = text.match(/^(\d+(?::\d{2})?(?: s| min)?)(.*)$/);
+  return m ? { time: m[1], rest: m[2] } : null;
 };
 
 const KgText = ({
@@ -568,6 +584,7 @@ const SetRow = ({
   bandsById,
   exerciseNames,
   editable,
+  checkable = true,
   bumped = null,
   target = null,
   settings = [],
@@ -604,11 +621,16 @@ const SetRow = ({
   /** Exercise names by id, for a warm-up done as an easier ladder step */
   exerciseNames: Map<string, string>;
   editable: boolean;
+  /**
+   * The exercise's first open row: only it gets a ✓, so a later row can't be logged ahead of it
+   * (a ✓ always adds the next set, which would log set 3's values as set 1)
+   */
+  checkable?: boolean;
   /** What the progression bump stepped up on this row, if it did: that value shows green */
   bumped?: BumpKind | null;
   /** A plan exercise's rep range ("8–10"): an open row not changed by hand shows it for its count */
   planRange?: string | null;
-  /** The reserve coach mark's target (roadmap 9 ②): set on the row whose "N left" chip it explains */
+  /** The reserve coach mark's target (roadmap 9 ②): set on the row whose chips it explains */
   reserveRef?: HintRef;
   /** The set was just ticked: its reps-in-reserve chips show under it */
   asking?: boolean;
@@ -669,6 +691,8 @@ const SetRow = ({
   const sideReps = kind === "reps" && !reps ? splitSideReps(text) : null;
   // A per-side time ("2 min each side", "L 30 s · R 45 s") greys its side words, like "reps"
   const sideTime = !reps && !sideReps ? splitSideTime(text) : null;
+  // A hold's text split at its time ("25 s" · "+5 kg"), so the time alone can be coloured
+  const heldText = !reps && !sideReps && !sideTime ? splitLeadingTime(text) : null;
   const warmupRow = row.label === "W";
   // What screen readers call the row: in a lane "Chin-up round 2", since R2 alone names no exercise
   const who = tag ?? (round ? `${we.exercise.name} round ${row.label}` : `set ${row.label}`);
@@ -688,7 +712,16 @@ const SetRow = ({
   const comparedStyle = set ? parseSetTags(set.tags).tags : (compared?.style ?? []);
   // Done another way than last time (Slow, Paused...): the numbers don't compare, so no colours
   const otherStyle = !!compared && !!lastSet && !sameStyle(comparedStyle, lastSet.style);
-  const trend = compared && lastSet && !otherStyle ? compareSet(compared, lastSet, kind) : null;
+  const trend =
+    compared && lastSet && !otherStyle
+      ? compareSet(compared, lastSet, kind, bandsById, we.timed)
+      : null;
+  // Less band help than last time: today's chips go green, or with no band left the main number
+  const lessBand = trend?.band === "better";
+  const bandGreenNumber = lessBand && chips.length === 0;
+  // The main count's colour: reps, or a hold's seconds (a timed row of a reps exercise too)
+  const countTrend =
+    (trend?.time !== undefined ? trend.time : trend?.reps) ?? (bandGreenNumber ? "better" : null);
   const sideTrend =
     sideReps && compared && lastSet && !otherStyle ? compareSides(compared, lastSet, kind) : null;
   // All the kg came off: no kg in the text to colour red, so say how much is gone
@@ -698,7 +731,7 @@ const SetRow = ({
   // the band chips (with no band left after the lightest, the main number instead)
   const bump = set ? null : bumped;
   const loadTrend = bump === "kg" ? "better" : trend?.load;
-  const greenChips = bump === "band" && chips.length > 0;
+  const greenChips = (bump === "band" || lessBand) && chips.length > 0;
   const greenNumber = bump === "time" || (bump === "band" && chips.length === 0);
   const restToday = workIndex != null ? (restsBefore(we.sets)[workIndex] ?? null) : null;
   // Fell short of what the row showed before ✓ (last time's set is the red above, not this);
@@ -711,7 +744,9 @@ const SetRow = ({
           kind,
           loadStyle,
           bandNames,
-          we.timed ? null : goalTop(kind, we.targetMin, we.targetMax)
+          we.timed ? null : goalTop(kind, we.targetMin, we.targetMax),
+          // Inside a closed goal range (8–12) isn't a miss
+          we.timed || goalTop(kind, we.targetMin, we.targetMax) == null ? null : we.targetMin
         )
       : null;
   const restLast = workIndex != null ? (lastRests[workIndex] ?? null) : null;
@@ -922,7 +957,7 @@ const SetRow = ({
                         ? { color: PR_GOLD }
                         : greenNumber
                           ? { color: GREEN }
-                          : trendStyle(trend?.reps)
+                          : trendStyle(countTrend)
                     }
                     fontFamily="Arimo-Bold"
                   >
@@ -952,7 +987,7 @@ const SetRow = ({
                   ) : (
                     <P
                       key={i}
-                      style={greenNumber ? { color: GREEN } : undefined}
+                      style={greenNumber ? { color: GREEN } : trendStyle(countTrend)}
                       fontFamily="Arimo-Bold"
                     >
                       {p.text}
@@ -963,6 +998,14 @@ const SetRow = ({
                 <P style={{ color: GREEN }} fontFamily="Arimo-Bold">
                   {text}
                 </P>
+              ) : countTrend && heldText ? (
+                // A hold that beat (or missed) last time: its time coloured, then the kg as usual
+                <>
+                  <P style={trendStyle(countTrend)} fontFamily="Arimo-Bold">
+                    {heldText.time}
+                  </P>
+                  <KgText text={heldText.rest} trend={loadTrend} />
+                </>
               ) : (
                 <KgText text={text} trend={loadTrend} />
               )}
@@ -1033,13 +1076,18 @@ const SetRow = ({
           </View>
         ) : editable ? (
           // Grey until done: only a confirmed set turns green. The set to ✓ next gets a bigger green
-          // ✓ in a light ring, so it is the one button to press
+          // ✓ in a light ring, so it is the one button to press. A later row keeps the ✓'s room,
+          // hidden, so its numbers line up with the rows above
           <View
-            style={
+            pointerEvents={checkable ? "auto" : "none"}
+            accessibilityElementsHidden={!checkable}
+            importantForAccessibility={checkable ? "auto" : "no-hide-descendants"}
+            style={[
               outlined
                 ? { borderWidth: 2, borderColor: "#86EFAC", borderRadius: 15, padding: 2 }
-                : undefined
-            }
+                : undefined,
+              !checkable && { opacity: 0 },
+            ]}
           >
             <RealButton
               variant="neutral"
@@ -1079,7 +1127,6 @@ const SetRow = ({
         >
           {reserveText ? (
             <Pressable
-              ref={reserveRef}
               accessibilityRole="button"
               accessibilityLabel={`${reserveText}, change`}
               disabled={!editable}
@@ -1111,8 +1158,9 @@ const SetRow = ({
         </Pressable>
       ) : null}
       {asking && asksHere && editable && (
-        // Under the set just ticked: one tap, or nothing; it closes on the next ✓
-        <View className="pb-2.5 pl-11 pr-1">
+        // Under the set just ticked: one tap, or nothing; it closes on the next ✓. The first time,
+        // the coach mark explains them here, before any pick
+        <View ref={reserveRef} collapsable={false} className="pb-2.5 pl-11 pr-1">
           <ReserveChips
             kind={reserveKind}
             held={held}
@@ -1205,6 +1253,7 @@ const WarmupBoxView = ({
   we,
   box,
   bandNames,
+  bandsById,
   h,
   next = false,
   then,
@@ -1212,16 +1261,34 @@ const WarmupBoxView = ({
   we: SessionExercise;
   box: WarmupBox;
   bandNames: Map<string, string>;
+  bandsById: Map<string, SelectEquipment>;
   h: CardHandlers;
   /** The workout's next set is this exercise's: its first warm-up set gets the next box */
   next?: boolean;
-  /** "Then: Set 1 · 8–10 reps · +10 kg", under the box while it holds the next set */
-  then?: string | null;
+  /**
+   * "Then: Set 1 · 8–10 reps · +10 kg", under the box while it holds the next set; the aim is in
+   * the Goal blue, like the next box's
+   */
+  then?: { set: string; aim: string; kg?: string } | null;
 }) => {
   // Done as an easier ladder step, the sets read in that step's units
   const as = box.step?.exercise ?? we.exercise;
-  const text = (s: SetDraft) =>
+  // The whole set in words, for screen readers; on screen the bands show as chips after the text
+  const label = (s: SetDraft) =>
     formatSet(s.segments, as.kind as ExerciseKind, as.loadStyle as LoadStyle, bandNames);
+  const text = (s: SetDraft) =>
+    formatSet(
+      s.segments.map(g => ({ ...g, bands: [] })),
+      as.kind as ExerciseKind,
+      as.loadStyle as LoadStyle,
+      bandNames
+    );
+  // The first segment's bands as chips, as on a working set's row
+  const chipsOf = (s: SetDraft) =>
+    (s.segments[0]?.bands ?? []).flatMap((b, j) => {
+      const band = bandsById.get(b.equipmentId);
+      return band ? [<BandChip key={`${band.id}-${j}`} band={band} wraps={b.wraps} />] : [];
+    });
   const planned = box.kind === "planned";
   // A small grey "reps" after the count, as on the set rows, so "8" reads as 8 reps
   const shown = (s: SetDraft) => {
@@ -1315,11 +1382,11 @@ const WarmupBoxView = ({
                   : "flex-row items-center gap-3 h-10"
               }
             >
-              {/* A tap changes the set (or deletes it) for today; done as a step it stays as is */}
+              {/* A tap changes the set (or deletes it) for today, in an easier step's units too */}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Change warm-up ${text(s)}`}
-                disabled={!!box.step || we.exercise.kind === "distance"}
+                accessibilityLabel={`Change warm-up ${label(s)}`}
+                disabled={as.kind === "distance"}
                 onPress={() => h.onEditWarmup(we, i)}
                 className="flex-1 flex-row items-center gap-3 self-stretch active:opacity-60"
               >
@@ -1329,14 +1396,25 @@ const WarmupBoxView = ({
                     <P className="text-[26px] leading-[30px] text-white" fontFamily="Rubik-Bold">
                       {glowTarget!.aim}
                     </P>
+                    {chipsOf(s).length > 0 && (
+                      <View className="flex-row flex-wrap items-center gap-1 mt-0.5 mb-0.5">
+                        {chipsOf(s)}
+                      </View>
+                    )}
                     <P className="text-[14px] text-[#d1d1d6]">{glowTarget!.rule}</P>
                   </View>
                 ) : (
                   <>
                     <Icon name="flame" size={18} color={WARMUP_COLOR} />
-                    <P className="flex-1 text-[17px]" fontFamily="Arimo-Bold" numberOfLines={1}>
+                    <P
+                      className="flex-shrink text-[17px]"
+                      fontFamily="Arimo-Bold"
+                      numberOfLines={1}
+                    >
                       {shown(s)}
                     </P>
+                    {chipsOf(s)}
+                    <View className="flex-1" />
                   </>
                 )}
               </Pressable>
@@ -1355,7 +1433,7 @@ const WarmupBoxView = ({
                     color={glow ? NEXT_CHECK : undefined}
                     textColor={glow ? "#FFFFFF" : undefined}
                     icon="check"
-                    accessibilityLabel={`Confirm warm-up ${text(s)}`}
+                    accessibilityLabel={`Confirm warm-up ${label(s)}`}
                     onPress={() => h.onConfirmWarmup(we, s, box.sets.length === 1)}
                   />
                 </View>
@@ -1382,13 +1460,25 @@ const WarmupBoxView = ({
       ) : (
         <View className="flex-row flex-wrap gap-1.5">
           {box.sets.map((s, i) => (
-            <View key={i} className="px-2.5 py-1 rounded-[9px] bg-[#2c2c2e]">
+            <View
+              key={i}
+              className="flex-row items-center gap-1.5 px-2.5 py-1 rounded-[9px] bg-[#2c2c2e]"
+            >
               <P className="text-[14px]">{shown(s)}</P>
+              {chipsOf(s)}
             </View>
           ))}
         </View>
       )}
-      {next && then ? <P className="text-[13px] text-[#a1a1a6] pl-1">{then}</P> : null}
+      {next && then ? (
+        <P className="text-[13px] text-[#a1a1a6] pl-1">
+          {`Then: ${then.set} · `}
+          <P className="text-[13px]" fontFamily="Rubik-SemiBold" style={{ color: GOAL_BLUE }}>
+            {then.aim}
+          </P>
+          {then.kg ? ` · ${then.kg}` : ""}
+        </P>
+      ) : null}
     </View>
   );
 };
@@ -1401,6 +1491,7 @@ const MemberHeader = ({
   h,
   onCollapse,
   bump,
+  held,
   step,
   plan,
   planChip = false,
@@ -1413,8 +1504,12 @@ const MemberHeader = ({
   strip,
   lastSettings = null,
   drill,
+  restSec = we.restSec,
 }: {
   we: SessionExercise;
+  /** The rest its target line shows: a superset's is its last member's, which the rest timer and
+   * the ⋯ plan page use, so every member shows that one */
+  restSec?: number | null;
   /** A sore spot's drill: "Another", or the card with no drills left */
   drill?: DrillSwap;
   /** The settings strip (spec 26): the exercise's settings and the values it shows */
@@ -1432,6 +1527,8 @@ const MemberHeader = ({
   going?: boolean | "paused";
   /** The progression bump line, while it applies and wasn't undone */
   bump?: string;
+  /** The grey line where the bump would go, when a set with nothing left held it back (roadmap 35) */
+  held?: string;
   /** A progression suggestion (spec 22): the green strip above the bump line */
   step?: StepStripData;
   /** The tendon plan banner, where the step strip sits (a plan's exercise never gets a step) */
@@ -1540,7 +1637,7 @@ const MemberHeader = ({
             <P className="text-[15px]" fontFamily="Rubik-SemiBold" style={{ color: GOAL_BLUE }}>
               {goalText(we.exercise.kind as ExerciseKind, we.targetMin, we.targetMax)}
             </P>
-            {` · ${formatTarget(we.exercise.kind as ExerciseKind, we.plannedSets, null, null, we.restSec, undefined, we.timed && we.exercise.perSide)}`}
+            {` · ${formatTarget(we.exercise.kind as ExerciseKind, we.plannedSets, null, null, restSec, undefined, we.timed && we.exercise.perSide)}`}
           </>
         ) : (
           formatTarget(
@@ -1548,7 +1645,7 @@ const MemberHeader = ({
             we.plannedSets,
             we.targetMin,
             we.targetMax,
-            we.restSec,
+            restSec,
             undefined,
             we.timed && we.exercise.perSide
           )
@@ -1574,6 +1671,7 @@ const MemberHeader = ({
     {plan && (
       <TendonPlanBanner
         banner={plan}
+        loadStyle={we.exercise.loadStyle}
         onUse={editable && h.onPlanUse ? () => h.onPlanUse?.(we) : undefined}
         onLater={editable && h.onPlanLater ? () => h.onPlanLater?.(we) : undefined}
       />
@@ -1597,6 +1695,7 @@ const MemberHeader = ({
         )}
       </View>
     )}
+    {held && <P className="text-sm text-[#8e8e93]">{held}</P>}
     {guard && (
       <GuardrailLine text={guard} onUndo={editable ? () => h.onUndoGuardrail(we) : undefined} />
     )}
@@ -1783,7 +1882,7 @@ const TargetBox = ({
   </View>
 );
 
-export const ExerciseCard = ({
+const ExerciseCardView = ({
   members,
   state,
   nextSet,
@@ -1796,9 +1895,11 @@ export const ExerciseCard = ({
   ghostsByExercise,
   settingsByExercise,
   bumpByExercise,
+  heldByExercise,
   stepByExercise,
   planBannerByExercise,
   planIds,
+  maxTestByExercise,
   bumpedByExercise,
   guardLineByExercise,
   lockLineByExercise,
@@ -1840,12 +1941,16 @@ export const ExerciseCard = ({
   settingsByExercise: Map<string, { settings: ExerciseSetting[]; values: SetSettings }>;
   /** The bump line per workout_exercise id */
   bumpByExercise: Map<string, string>;
+  /** The held line per workout_exercise id: a set with nothing left held the bump back (roadmap 35) */
+  heldByExercise?: Map<string, string>;
   /** The step strip per workout_exercise id, while a progression suggestion stands (spec 22) */
   stepByExercise?: Map<string, StepStripData>;
   /** The tendon plan banner per workout_exercise id: an offer, a due or held step, a reached target */
   planBannerByExercise?: Map<string, PlanBanner>;
   /** Exercise ids with an active tendon plan: their headers get the "Plan" chip */
   planIds?: ReadonlySet<string>;
+  /** Per workout_exercise id, the work set index (0-based) Test now planned as the max test */
+  maxTestByExercise?: Map<string, number>;
   /** Per workout_exercise id and planned row, the bump's kind on a row it stepped up, else null */
   bumpedByExercise: Map<string, (BumpKind | null)[]>;
   /** A guardrail fix's line per workout_exercise id, while it applies */
@@ -1915,6 +2020,11 @@ export const ExerciseCard = ({
   };
 
   const rowsCache = new Map(members.map(m => [m.id, rowsOf(m)]));
+  // A superset rests after its last member, which keeps the group's rest (as the workout screen's
+  // restTarget): undefined outside a superset
+  const groupRest = group
+    ? [...members].sort((a, b) => a.position - b.position).at(-1)?.restSec
+    : undefined;
 
   const order = group
     ? supersetOrder(
@@ -2012,11 +2122,13 @@ export const ExerciseCard = ({
   const header = (we: SessionExercise, i: number, lane?: LaneColor) => (
     <MemberHeader
       we={we}
+      restSec={groupRest !== undefined ? groupRest : we.restSec}
       tag={tagOf(we)}
       lane={lane}
       editable={editable}
       h={handlers}
       bump={bumpByExercise.get(we.id)}
+      held={heldByExercise?.get(we.id)}
       step={stepByExercise?.get(we.id)}
       plan={planBannerByExercise?.get(we.id)}
       planChip={!!planIds?.has(we.exerciseId)}
@@ -2044,6 +2156,7 @@ export const ExerciseCard = ({
         we={we}
         box={box}
         bandNames={bandNames}
+        bandsById={bandsById}
         h={handlers}
         next={warmupNext(we)}
         then={thenLineFor(we)}
@@ -2055,8 +2168,6 @@ export const ExerciseCard = ({
     if (activity || we.timed) return null;
     const work = workRowOf(we.sets, ghostsOf(we), rowIndex);
     if (!work) return null;
-    const logged = we.sets.filter(s => !s.warmup);
-    const prev = work.setNo > 1 ? logged[work.setNo - 2] : undefined;
     return nextSetTarget({
       kind: we.exercise.kind as ExerciseKind,
       targetMin: we.targetMin,
@@ -2067,7 +2178,6 @@ export const ExerciseCard = ({
       setNo: work.setNo,
       setCount: work.setCount,
       last: (lastByExercise.get(we.id) ?? [])[work.setNo - 1] ?? null,
-      prevToday: prev ? toDraft(prev) : null,
     });
   };
   /** Under the warm-up box: the first work set after it ("Then: Set 1 · 8–10 reps · +10 kg") */
@@ -2077,7 +2187,7 @@ export const ExerciseCard = ({
     if (!t) return null;
     // "Next · Set 1 of 3 · +10 kg" → "Then: Set 1 · 8–10 reps · +10 kg"
     const [, setPart, kgPart] = t.head.split(" · ");
-    return ["Then: " + setPart.replace(/ of \d+$/, ""), t.aim, kgPart].filter(Boolean).join(" · ");
+    return { set: setPart.replace(/ of \d+$/, ""), aim: t.aim, kg: kgPart || undefined };
   };
   /** An open plan row's rep range ("8–10"), past the next set (whose box says it already) */
   const planRangeFor = (we: SessionExercise, row: CardRow) =>
@@ -2126,9 +2236,18 @@ export const ExerciseCard = ({
     // Rows already there when the card opens or closes don't animate; added and removed ones do
     <LayoutAnimationConfig skipEntering skipExiting>
       <View className="gap-1.5">
-        {rowsCache.get(we.id)!.map(row => {
-          const next =
-            isNextRow(we, row) && row.label !== "W" ? nextTargetFor(we, row.index) : null;
+        {rowsCache.get(we.id)!.map((row, _, all) => {
+          const test =
+            !row.confirmed &&
+            row.label !== "W" &&
+            maxTestByExercise?.get(we.id) === Number(row.label) - 1
+              ? nextTargetFor(we, row.index)
+              : null;
+          const next = test
+            ? null
+            : isNextRow(we, row) && row.label !== "W"
+              ? nextTargetFor(we, row.index)
+              : null;
           const motion = (
             <RowMotion fresh={isFresh(we, row)} leaving={isLeaving(we, row)}>
               <SetRow
@@ -2151,6 +2270,7 @@ export const ExerciseCard = ({
                 bandsById={bandsById}
                 exerciseNames={exerciseNames}
                 editable={editable && we.status !== "skipped"}
+                checkable={row.index === all.find(r => !r.confirmed)?.index}
                 bumped={bumpedFor(we, row)}
                 planRange={planRangeFor(we, row)}
                 reserveRef={
@@ -2169,8 +2289,23 @@ export const ExerciseCard = ({
             </RowMotion>
           );
           // The next set sits in its box: the target to follow above its row and ✓
-          return next ? (
-            <NextBox key={row.index} target={next} color={NEXT_GREEN} fill={NEXT_BOX_FILL}>
+          return test ? (
+            <NextBox
+              key={row.index}
+              target={maxTestTarget(test)}
+              color={TEST_BLUE}
+              fill={TEST_BOX_FILL}
+            >
+              {motion}
+            </NextBox>
+          ) : next ? (
+            <NextBox
+              key={row.index}
+              target={next}
+              color={NEXT_GREEN}
+              fill={NEXT_BOX_FILL}
+              aimColor={GOAL_BLUE}
+            >
               {motion}
             </NextBox>
           ) : (
@@ -2364,6 +2499,13 @@ export const ExerciseCard = ({
     </View>
   );
 };
+
+/**
+ * Memoized: the workout screen draws again on every reload and tap, and with every card's rows
+ * that took seconds. A card draws again only when what it shows changes (cardPropsEqual), so the
+ * screen hands it stable handlers.
+ */
+export const ExerciseCard = React.memo(ExerciseCardView, cardPropsEqual);
 
 const GROUP_BORDER = "rgba(191,90,242,0.45)";
 const GROUP_TINT = "rgba(191,90,242,0.07)";

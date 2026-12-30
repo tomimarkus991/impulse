@@ -1,6 +1,9 @@
 import { useSyncExternalStore } from "react";
 import { Storage } from "expo-sqlite/kv-store";
-import type { HintId } from "../workout/hints";
+import type { HintId as CoachMarkId, TutorialDotId } from "../workout/hints";
+
+/** A coach mark or a tutorial dot: both are kept in one seen list */
+type HintId = CoachMarkId | TutorialDotId;
 
 const KEY = "hints.seen";
 /** Piece ③'s swipe-to-skip hint keeps its own state; Reset hints clears it too */
@@ -47,7 +50,7 @@ export const markHintsSeen = (ids: readonly HintId[]) => {
 
 export const markHintSeen = (id: HintId) => markHintsSeen([id]);
 
-/** Settings' Reset hints: every coach mark, and piece ③'s skip hint, show again */
+/** Settings' Reset hints: every coach mark and tutorial dot, and piece ③'s skip hint, show again */
 export const resetHints = () => {
   current = [];
   // One try each, so a failed first key still clears the second

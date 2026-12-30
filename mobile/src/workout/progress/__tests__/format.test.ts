@@ -1,5 +1,13 @@
 import { describe, expect, it } from "@jest/globals";
-import { bestText, eventDetail, eventValue, headlineBest, oneRmText } from "../format";
+import {
+  bestLine,
+  bestText,
+  eventDetail,
+  eventValue,
+  goalBestLabel,
+  headlineBest,
+  oneRmText,
+} from "../format";
 import type { Best } from "../records";
 import type { ExerciseSetting } from "../../settings";
 
@@ -78,5 +86,63 @@ describe("oneRmText", () => {
   });
   it("gives the total for a weighted exercise", () => {
     expect(oneRmText(99.6, "external")).toBe("100 kg");
+  });
+});
+
+describe("seconds of a minute or more", () => {
+  it("read in minutes, as everywhere else", () => {
+    expect(bestText("hold", { hold: { seconds: 720, at: "" } } as Best, names, [])).toBe("12 min");
+    expect(bestText("hold", { hold: { seconds: 90, at: "" } } as Best, names, [])).toBe("1:30");
+    expect(bestText("hold", { hold: { seconds: 59, at: "" } } as Best, names, [])).toBe("59 s");
+    expect(
+      bestText("load", { load: { kg: 10, reps: null, seconds: 60, at: "" } } as Best, names, [])
+    ).toBe("+10 kg × 1 min");
+    expect(
+      eventValue(
+        { type: "pr", kind: "hold", values: { seconds: 120 }, segments: [] } as never,
+        names,
+        []
+      )
+    ).toBe("2 min");
+    const first = {
+      type: "first",
+      values: {},
+      segments: [{ kind: "full", side: "both", reps: null, seconds: 75, loadKg: null, bands: [] }],
+    };
+    expect(eventValue(first as never, names, [])).toBe("1:15");
+  });
+});
+
+describe("bestLine", () => {
+  const today = "2025-12-10T08:00:00.000Z";
+  it("gives the best its own date when it isn't from the last workout", () => {
+    const b = {
+      load: { kg: 30, reps: 5, seconds: null, at: "2024-08-20T08:00:00.000Z" },
+      lastTrained: today,
+    } as Best;
+    expect(bestLine(b, names, [], NOW)).toBe("Best +30 kg × 5, 20 Aug 2024 · trained today");
+  });
+  it("says the day once when the best is from the last workout", () => {
+    const b = { reps: { reps: 14, at: today }, lastTrained: today } as Best;
+    expect(bestLine(b, names, [], NOW)).toBe("Best 14 reps · today");
+  });
+  it("dates No band from when it began", () => {
+    const b = {
+      band: { none: true, since: "2025-10-27T08:00:00.000Z" },
+      lastTrained: today,
+    } as Best;
+    expect(bestLine(b, names, [], NOW)).toBe("Best No band since 27 Oct · trained today");
+  });
+  it("is the last trained day alone with no best", () => {
+    expect(bestLine({ lastTrained: "2025-12-08T08:00:00.000Z" }, names, [], NOW)).toBe(
+      "2 days ago"
+    );
+  });
+});
+
+describe("goalBestLabel", () => {
+  it("says a plan's best is picked by estimated max, not by heaviest load", () => {
+    expect(goalBestLabel("plan")).toBe("best by est. max");
+    expect(goalBestLabel("goal")).toBe("best ever");
   });
 });

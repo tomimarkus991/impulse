@@ -15,3 +15,12 @@ export const sheetFollows = ({
   "worklet";
   return !fromList || (scrollY <= 0 && innerY <= 0.5);
 };
+
+/**
+ * Whether the sheet's content moved between two scroll events: a coach mark drawn over the sheet
+ * no longer points at its target then. Half a pixel absorbs float rounding.
+ */
+export const scrollMoved = (prevY: number, y: number) => {
+  "worklet";
+  return Math.abs(y - prevY) > 0.5;
+};

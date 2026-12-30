@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import {
   addBlock,
+  addOnTypes,
   blockLoadChange,
   blockType,
   confirmDraft,
@@ -277,5 +278,16 @@ describe("per side", () => {
     const right = state.groups[1];
     expect(blockLoadChange(state, "right", right.blocks[0].key)).toBeNull();
     expect(blockLoadChange(state, "right", right.blocks[1].key)?.loadKg).toBe(10);
+  });
+});
+
+describe("addOnTypes", () => {
+  it("offers reps every way to keep going", () => {
+    expect(addOnTypes("reps")).toEqual(["partial", "negative", "drop"]);
+  });
+
+  it("offers a hold no slow lowering and no drop", () => {
+    expect(addOnTypes("time")).toEqual(["partial"]);
+    expect(addOnTypes("duration")).toEqual(["partial"]);
   });
 });

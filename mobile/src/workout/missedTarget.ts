@@ -28,29 +28,34 @@ const short = (target: number, done: number) =>
 /**
  * A logged set against what its row showed before ✓ (the planned ghost): fewer reps (both sides
  * added up), less kg, or for a timed set fewer seconds. Bands aren't compared. `top` is the goal's
- * top (goalTop): reaching it reaches the target, so a row planned past it counts as the top. Null
- * when nothing fell short, and for runs and rides.
+ * top (goalTop): reaching it reaches the target, so a row planned past it counts as the top.
+ * `bottom` is that goal's bottom: a count from it up is inside the goal, never a miss (goal 8–12,
+ * last time 12, today 10 with reps left is fine); the kg still counts. Null when nothing fell
+ * short, and for runs and rides.
  */
 export const missedTarget = (
   target: SetDraft,
   done: SetDraft,
   kind: ExerciseKind,
-  top: number | null = null
+  top: number | null = null,
+  bottom: number | null = null
 ): Miss | null => {
   if (kind === "distance") return null;
   const aim = capped(target, kind, top);
+  const inGoal = (key: "reps" | "seconds") =>
+    bottom != null && kind === (key === "reps" ? "reps" : "time") && sum(done, key) >= bottom;
   const miss = {
-    reps: kind === "reps" ? short(sum(aim, "reps"), sum(done, "reps")) : 0,
+    reps: kind === "reps" && !inGoal("reps") ? short(sum(aim, "reps"), sum(done, "reps")) : 0,
     kg: short(loadOf(aim), loadOf(done)),
     // A timed set, or a reps exercise done on the timer
-    seconds: short(sum(aim, "seconds"), sum(done, "seconds")),
+    seconds: inGoal("seconds") ? 0 : short(sum(aim, "seconds"), sum(done, "seconds")),
   };
   return miss.reps || miss.kg || miss.seconds ? miss : null;
 };
 
 /**
  * "Target was 12 × 6 kg · −2 kg", "… · −3 reps", "… · −3 min", "… · missed both"; null when
- * nothing was missed. `top` as in missedTarget.
+ * nothing was missed. `top` and `bottom` as in missedTarget.
  */
 export const missedTargetText = (
   target: SetDraft,
@@ -58,9 +63,10 @@ export const missedTargetText = (
   kind: ExerciseKind,
   loadStyle: LoadStyle,
   bandNames: Map<string, string>,
-  top: number | null = null
+  top: number | null = null,
+  bottom: number | null = null
 ) => {
-  const miss = missedTarget(target, done, kind, top);
+  const miss = missedTarget(target, done, kind, top, bottom);
   if (!miss) return null;
   const { what, load } = formatSetParts(
     capped(target, kind, top).segments,

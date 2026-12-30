@@ -125,7 +125,7 @@ describe("isPainLit", () => {
 describe("labels", () => {
   it("names a spot with its side", () => {
     expect(painSpotLabel(leftTrap)).toBe("left traps");
-    expect(painSpotLabel(neck)).toBe("trapezius / neck");
+    expect(painSpotLabel(neck)).toBe("neck");
   });
 
   it("puts each spot right after Pain", () => {

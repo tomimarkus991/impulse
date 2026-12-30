@@ -395,6 +395,7 @@ export const WarmupPlayer = ({
 
               <RollingClock
                 seconds={shownLeft}
+                part={[phase, shown?.exerciseId, shown?.setNumber, part?.part, way?.way].join(":")}
                 format={switching ? String : clockText}
                 color={switching ? WARMUP_ORANGE : "#fff"}
                 className="text-center text-[88px] leading-[100px]"

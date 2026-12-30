@@ -10,14 +10,12 @@ import {
   playRestCountdown,
   prepareRestCountdown,
   startsCountdown,
-  stopRestCountdown,
 } from "../../workout/restSound";
 import {
   adjust as adjustClock,
   back as backClock,
   elapsedMs,
   getReadyLeft,
-  GET_READY_SEC,
   partAt,
   pause as pauseClock,
   resume as resumeClock,
@@ -216,7 +214,8 @@ export const useWarmupTimer = ({
     const t = tick(c, stepsRef.current, breakSec, Date.now());
     writeLogs(t.logs);
     // The 3·2·1 leads into what comes next: the end of the break before a step, a per-side step's
-    // switch, and a step's own end only when no break (or one too short for it) follows
+    // left side (the switch's own countdown stays quiet), and a step's own end only when no break
+    // (or one too short for it) follows
     const part = partAt(t.state, t.elapsed);
     const at = stepsRef.current.findIndex(s => stepKey(s) === t.state.key);
     const noBreakAfter = breakSec <= COUNTDOWN_LEAD_SEC || at === stepsRef.current.length - 1;
@@ -225,7 +224,7 @@ export const useWarmupTimer = ({
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
     if (
       (part.part === "rest" ||
-        part.part === "switch" ||
+        part.part === "left" ||
         ((part.part === "both" || part.part === "right") && noBreakAfter)) &&
       startsCountdown(prev, part.left)
     ) {
@@ -350,30 +349,23 @@ export const useWarmupTimer = ({
     prevPart.current = null;
     commit(resumeClock(c, Date.now()));
   };
-  /** Get ready's Skip: plays straight away, without the rest of the 3 · 2 · 1 or its beeps */
+  /** Get ready's Skip: plays straight away, without the rest of the 3 · 2 · 1 */
   const skipGetReady = () => {
     if (readyFrom == null) return;
-    stopRestCountdown();
     playNow();
   };
-  // The Get ready countdown: a tap and its number each second, the beeps landing on 2 · 1 · go
-  // (playRestCountdown's lead), then the clock runs from where it was
+  // The Get ready countdown: a tap and its number each second, without beeps (the step's own
+  // countdown beeps are the ones that mean something), then the clock runs from where it was
   useEffect(() => {
     if (readyFrom == null) {
       setGetReady(null);
       return;
     }
     let shown: number | null = null;
-    // Once, from the second the beeps lead in at; a busy frame that skips that second still beeps
-    let beeped = false;
     const step = () => {
       const n = getReadyLeft(readyFrom, Date.now());
       if (n === shown) return;
       shown = n;
-      if (!beeped && n > 0 && n <= GET_READY_SEC - COUNTDOWN_LEAD_SEC + 1) {
-        beeped = true;
-        playRestCountdown();
-      }
       if (n > 0) {
         setGetReady(n);
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});

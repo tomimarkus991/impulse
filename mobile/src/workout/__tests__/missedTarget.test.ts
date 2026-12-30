@@ -31,6 +31,20 @@ describe("missedTarget", () => {
     expect(missedTarget(set(15), set(12), "reps")).toEqual({ reps: 3, kg: 0, seconds: 0 });
   });
 
+  it("a set inside the goal range isn't a miss, even below last time's number", () => {
+    // Goal 8–12, last time 12, today 10: inside the goal
+    expect(missedTarget(set(12), set(10), "reps", 12, 8)).toBeNull();
+    expect(missedTarget(timed(40), timed(35), "time", 45, 30)).toBeNull();
+    // Below the goal's bottom it still is
+    expect(missedTarget(set(12), set(7), "reps", 12, 8)).toEqual({ reps: 5, kg: 0, seconds: 0 });
+    // Inside the goal, less kg is still a miss
+    expect(missedTarget(set(12, 20), set(10, 15), "reps", 12, 8)).toEqual({
+      reps: 0,
+      kg: 5,
+      seconds: 0,
+    });
+  });
+
   it("a reps goal doesn't cap a timed reps set's seconds", () => {
     expect(missedTarget(timed(60), timed(40), "reps", 12)).toEqual({ reps: 0, kg: 0, seconds: 20 });
   });

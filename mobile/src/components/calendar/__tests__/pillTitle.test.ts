@@ -1,17 +1,21 @@
 import { describe, expect, it } from "@jest/globals";
-import { fitTitle } from "../PillTitle";
+import { pillLines } from "../PillTitle";
 
-describe("fitTitle", () => {
-  it("leaves a title whose words fit alone", () => {
-    expect(fitTitle(40, 48)).toEqual({ scale: 1, hyphens: false });
+describe("pillLines", () => {
+  it("puts each word on its own line, so a line can only break inside a word if it's too wide", () => {
+    expect(pillLines("main stretch")).toEqual({ text: "main\nstretch", lines: 2 });
   });
-  it("shrinks when the widest word is a letter or so too wide", () => {
-    expect(fitTitle(52, 48)).toEqual({ scale: 48 / 52, hyphens: false });
+  it("keeps a one-word title on one line", () => {
+    expect(pillLines("handstand")).toEqual({ text: "handstand", lines: 1 });
   });
-  it("shrinks a long word like handstand whole instead of breaking it", () => {
-    expect(fitTitle(70, 48)).toEqual({ scale: 48 / 70, hyphens: false });
+  it("squeezes extra spaces", () => {
+    expect(pillLines("  Push   day ")).toEqual({ text: "Push\nday", lines: 2 });
   });
-  it("hyphenates only a word too wide even at the smallest size", () => {
-    expect(fitTitle(100, 48)).toEqual({ scale: 0.5, hyphens: true });
+  it("keeps a short word or mark with the word after it", () => {
+    expect(pillLines("✈ Tallinn trip")).toEqual({ text: "✈ Tallinn\ntrip", lines: 2 });
+    expect(pillLines("5 km run")).toEqual({ text: "5 km\nrun", lines: 2 });
+  });
+  it("leaves a short last word on its own line", () => {
+    expect(pillLines("Leg day B")).toEqual({ text: "Leg\nday\nB", lines: 3 });
   });
 });

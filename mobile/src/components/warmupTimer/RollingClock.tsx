@@ -79,16 +79,20 @@ const Slot = ({
 /**
  * The timer's big countdown. Each second only the digits that change roll up (0:12 → 0:11 moves
  * just the "2"). A − / + 5 s change counts through every second between, rolling down going up.
- * A new step or half goes straight to its time. Reanimated skips the motion with Reduce Motion.
+ * A new `part` (step, break, side) goes straight to its time: a step ending on 0:01 into a 5 s
+ * break counted up 1 · 2 · 3 · 4 · 5 like a + 5 s. Reanimated skips the motion with Reduce Motion.
  */
 export const RollingClock = ({
   seconds,
+  part,
   format,
   color,
   className,
   distance = 55,
 }: {
   seconds: number;
+  /** What the seconds count down: a change of it is a jump, never a count through */
+  part: string;
   /** How the seconds read, e.g. "0:12", or "3" in the switch */
   format: (s: number) => string;
   color: string;
@@ -96,21 +100,23 @@ export const RollingClock = ({
   /** How far a digit travels, in points (about half the line height) */
   distance?: number;
 }) => {
-  const [shown, setShown] = useState(seconds);
+  /** The seconds on screen, and the part they belong to */
+  const [shown, setShown] = useState({ s: seconds, part });
   const [motion, setMotion] = useState<{ dir: 1 | -1; duration: number }>({
     dir: -1,
     duration: TICK_MS,
   });
-  const shownRef = useRef(seconds);
+  const shownRef = useRef({ s: seconds, part });
 
   useEffect(() => {
-    const path = tallyPath(shownRef.current, seconds);
+    const from = shownRef.current;
+    const path = from.part !== part ? [seconds] : tallyPath(from.s, seconds);
     if (!path.length) return;
-    const dir: 1 | -1 = seconds > shownRef.current ? 1 : -1;
+    const dir: 1 | -1 = seconds > from.s ? 1 : -1;
     const show = (s: number, duration: number) => {
-      shownRef.current = s;
+      shownRef.current = { s, part };
       setMotion({ dir, duration });
-      setShown(s);
+      setShown({ s, part });
     };
     if (path.length === 1) {
       show(path[0], TICK_MS);
@@ -125,11 +131,12 @@ export const RollingClock = ({
     }, TALLY_STEP_MS);
     // A new target (a tick, another press) stops this count and starts from where it got to
     return () => clearInterval(id);
-  }, [seconds]);
+  }, [seconds, part]);
 
   // A jump (a new step, a tick) shows at once, in the render that brought it: waiting for the
   // effect showed the old step's last second on the new step while its set was being logged
-  const text = format(tallyPath(shown, seconds).length === 1 ? seconds : shown);
+  const jump = shown.part !== part || tallyPath(shown.s, seconds).length === 1;
+  const text = format(jump ? seconds : shown.s);
   const render = (c: string) => (
     <P
       className={className}

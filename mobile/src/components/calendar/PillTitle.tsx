@@ -1,55 +1,46 @@
-import React, { useState } from "react";
-import { Text, View, type TextStyle } from "react-native";
+import React from "react";
+import { View, type TextStyle } from "react-native";
 import { P } from "../P";
 
 const SIZE = 14;
 const LINE = 20;
-/** A too-wide word shrinks the title down to this scale (7 px) before it breaks */
+/** A too-wide word shrinks the title down to this scale (7 px) */
 const MIN_SCALE = 0.5;
 
-/** How a title whose widest word is `widest` px sits in `room` px: its scale and hyphens. */
-export const fitTitle = (widest: number, room: number) => {
-  if (widest <= room) return { scale: 1, hyphens: false };
-  const scale = room / widest;
-  if (scale >= MIN_SCALE) return { scale, hyphens: false };
-  return { scale: MIN_SCALE, hyphens: true };
+/**
+ * A month pill's title, one word a line: "main stretch" is "main" over "stretch". A short word
+ * or mark ("✈", "5") stays with the word after it. With every line set, a word too wide for the
+ * pill would wrap onto an extra line, so the text shrinks instead (see PillTitle).
+ */
+export const pillLines = (title: string) => {
+  const words = title.trim().split(/\s+/).filter(Boolean);
+  const rows: string[] = [];
+  for (let i = 0; i < words.length; i++) {
+    const short = words[i].length <= 2 && i + 1 < words.length;
+    rows.push(short ? `${words[i]} ${words[++i]}` : words[i]);
+  }
+  return { text: rows.join("\n"), lines: Math.max(1, rows.length) };
 };
 
 /**
- * A month pill's title. It wraps between words; a word too wide for the pill shrinks the title
- * until it fits ("handstand" whole, never "ha-nd-stand"), and only one too long even at the
- * smallest size breaks with a hyphen (Android only).
+ * A month pill's title. It wraps only between words and never breaks one ("Ronimine" whole,
+ * never "Ronimi / ne"): each word gets its own line and the line count is fixed, so a word too
+ * wide for the narrow cell shrinks the whole title until it fits. A word too long even at half
+ * size ends in "…" rather than breaking.
  */
 export const PillTitle = ({ text, style }: { text: string; style: TextStyle }) => {
-  const [room, setRoom] = useState(0);
-  const [widest, setWidest] = useState(0);
-  // A little slack: small text renders slightly wider than measured and would drop a letter
-  const { scale, hyphens } = fitTitle(widest, room ? room - 3 : Infinity);
-
+  const { text: shown, lines } = pillLines(text);
   return (
-    <View className="flex-1" onLayout={e => setRoom(e.nativeEvent.layout.width)}>
-      {/* Every word on its own unwrapped line, to read the widest word's width */}
-      <Text
-        accessible={false}
-        importantForAccessibility="no-hide-descendants"
-        pointerEvents="none"
-        onTextLayout={e => setWidest(Math.max(0, ...e.nativeEvent.lines.map(l => l.width)))}
-        style={{
-          position: "absolute",
-          opacity: 0,
-          width: 2000,
-          fontFamily: "Rubik-Medium",
-          fontSize: SIZE,
-        }}
-      >
-        {text.split(/\s+/).join("\n")}
-      </Text>
+    <View className="flex-1">
       <P
         fontFamily="Rubik-Medium"
-        android_hyphenationFrequency={hyphens ? "normal" : "none"}
-        style={[style, { fontSize: SIZE * scale, lineHeight: LINE * scale, textAlign: "center" }]}
+        numberOfLines={lines}
+        adjustsFontSizeToFit
+        minimumFontScale={MIN_SCALE}
+        android_hyphenationFrequency="none"
+        style={[style, { fontSize: SIZE, lineHeight: LINE, textAlign: "center" }]}
       >
-        {text}
+        {shown}
       </P>
     </View>
   );

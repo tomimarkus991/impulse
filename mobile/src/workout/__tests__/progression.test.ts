@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { bumpReason, bumpRows, capRows, goalTop, startingRows } from "../progression";
+import { bumpReason, bumpRows, capRows, goalTop, heldBump, heldReason, heldSet, startingRows } from "../progression";
 import type { BandInfo } from "../progress/types";
 import type { HistoryEntry, SegmentDraft, SetDraft } from "../types";
 
@@ -178,6 +178,48 @@ describe("bumpReason", () => {
   it("names every change when rows stepped up in different ways", () => {
     const hit = [row({ reps: 15, bands: band("mid") }), row({ reps: 20, loadKg: 10 })];
     expect(bumpReason(["band", "kg"], hit, "reps", 2.5, 5)).toBe("▲ Lighter band, +2.5 kg — you hit 15, 20 last time");
+  });
+});
+
+describe("reps in reserve holds the load (roadmap 35)", () => {
+  const hit = [row({ reps: 10, loadKg: 15 }), row({ reps: 10, loadKg: 15 }), row({ reps: 10, loadKg: 15 })];
+  const base = { kind: "reps" as const, targetMin: 6, ...step, bands };
+  const withReserves = (reserves: (number | null)[], sets = hit) => ({ ...entry(sets), reserves });
+
+  it("a set with 0 left at the top holds: no bump, and the first such set's number", () => {
+    const last = withReserves([2, 0, 0]);
+    expect(bumpRows({ ...base, last, rows: hit })).toBeNull();
+    expect(heldSet(last, "reps")).toBe(2);
+  });
+  it("1–3 left or unanswered bump as before", () => {
+    for (const r of [[1, 2, 3], [null, null, null], [3, 3, 3]]) {
+      const last = withReserves(r);
+      expect(bumpRows({ ...base, last, rows: hit })?.kinds).toEqual(["kg"]);
+      expect(heldSet(last, "reps")).toBeNull();
+    }
+  });
+  it("isn't held when the top wasn't reached: there was no bump to hold", () => {
+    const missed = [...hit.slice(0, 2), row({ reps: 9, loadKg: 15 })];
+    expect(heldSet(withReserves([0, 0, 0], missed), "reps")).toBeNull();
+  });
+  it("counts work sets only: a warm-up doesn't shift the number", () => {
+    const sets = [{ ...row({ reps: 5, loadKg: 5 }), warmup: true }, ...hit];
+    expect(heldSet(withReserves([1, 1, 0], sets), "reps")).toBe(3);
+  });
+  it("holds a hold too", () => {
+    const holds = [row({ seconds: 30 }), row({ seconds: 30 }), row({ seconds: 30 })];
+    const last = { ...entry(holds, 30), reserves: [0, 1, 1] };
+    expect(bumpRows({ ...base, kind: "time", last, rows: holds })).toBeNull();
+    expect(heldSet(last, "time")).toBe(1);
+  });
+  it("shows held only where a bump was coming: plain bodyweight reps have none", () => {
+    expect(heldBump({ ...base, last: withReserves([1, 0, 1]), rows: hit })).toBe(2);
+    const plain = [row({ reps: 10 }), row({ reps: 10 }), row({ reps: 10 })];
+    expect(heldBump({ ...base, last: withReserves([1, 0, 1], plain), rows: plain })).toBeNull();
+    expect(heldBump({ ...base, last: withReserves([1, 1, 1]), rows: hit })).toBeNull();
+  });
+  it("says why on the card", () => {
+    expect(heldReason(3)).toBe("= Same as last time — set 3 had nothing left");
   });
 });
 

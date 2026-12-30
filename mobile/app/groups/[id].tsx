@@ -12,7 +12,7 @@ import { BulkEditSheet } from "../../src/components/templates/BulkEditSheet";
 import { TemplateItemCard } from "../../src/components/templates/TemplateItemCard";
 import { AskSheet } from "../../src/components/ui/AskSheet";
 import { Icon } from "../../src/components/ui/Icon";
-import { PopoverMenu } from "../../src/components/ui/PopoverMenu";
+import { MENU_TINT, PopoverMenu } from "../../src/components/ui/PopoverMenu";
 import { RealButton } from "../../src/components/ui/RealButton";
 import { ScreenHeader } from "../../src/components/ui/ScreenHeader";
 import { Sheet } from "../../src/components/ui/Sheet";
@@ -43,6 +43,7 @@ import type {
 import { isRestPreset, otherPresets, pinnedPresets, visiblePresets } from "../../src/utils/presets";
 import { bulkPatch, type BulkFields } from "../../src/workout/bulkEdit";
 import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
+import { removeFromGroupText } from "../../src/workout/groupSelection";
 import { rowKind } from "../../src/workout/timedRows";
 
 const PURPLE = "#BF5AF2";
@@ -108,6 +109,8 @@ export default function GroupScreen() {
   const [sectionMenu, setSectionMenu] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [askDelete, setAskDelete] = useState(false);
+  // The group row whose Remove waits on the "gone from every routine" question
+  const [askRemove, setAskRemove] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [creatingName, setCreatingName] = useState<string | null>(null);
   const pickerBack = useRef<(() => boolean) | null>(null);
@@ -189,11 +192,13 @@ export default function GroupScreen() {
     });
   };
 
-  const remove = (itemId: string) => {
+  const removeNow = (itemId: string) => {
     removeGroupItem(itemId);
     setOpenId(null);
     reload();
   };
+  // It leaves every routine using the group, so a group in routines asks first
+  const remove = (itemId: string) => (routines.length ? setAskRemove(itemId) : removeNow(itemId));
 
   /** Fixed defaults: a group has no routine or kg to set up from; its card opens to set targets */
   const add = (exercise: SelectExercise) => {
@@ -507,6 +512,29 @@ export default function GroupScreen() {
         )}
       </Sheet>
 
+      {askRemove && (
+        <AskSheet
+          title={`Remove ${byId.get(items.find(i => i.id === askRemove)?.exerciseId ?? "")?.name ?? "exercise"}?`}
+          body={
+            removeFromGroupText(
+              group.name,
+              routines.map(r => r.title)
+            ) ?? ""
+          }
+          onCancel={() => setAskRemove(null)}
+        >
+          <RealButton
+            variant="danger"
+            icon="trash"
+            title="Remove"
+            onPress={() => {
+              setAskRemove(null);
+              removeNow(askRemove);
+            }}
+          />
+        </AskSheet>
+      )}
+
       {askDelete && (
         <AskSheet
           title={`Delete ${group.name}?`}
@@ -546,11 +574,18 @@ export default function GroupScreen() {
         visible={menuOpen}
         onClose={() => setMenuOpen(false)}
         items={[
-          { key: "rename", label: "Rename", icon: "edit", onPress: () => setRenaming(true) },
+          {
+            key: "rename",
+            label: "Rename",
+            icon: "edit",
+            tint: MENU_TINT.blue,
+            onPress: () => setRenaming(true),
+          },
           {
             key: "delete",
             label: "Delete group",
             icon: "trash",
+            tint: MENU_TINT.red,
             destructive: true,
             onPress: () => setAskDelete(true),
           },

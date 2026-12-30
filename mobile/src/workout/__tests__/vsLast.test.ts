@@ -62,8 +62,49 @@ describe("compareSet", () => {
     expect(compareSet(sides(5, 6), sides(5, 5), "reps").reps).toBe("better");
   });
 
-  it("compares only the kg of a timed hold", () => {
-    expect(compareSet(set(0, 10), set(0, 5), "time")).toEqual({ reps: null, load: "better" });
+  it("compares a timed hold's kg", () => {
+    expect(compareSet(set(0, 10), set(0, 5), "time")).toMatchObject({ reps: null, load: "better" });
+  });
+
+  const hold = (seconds: number, band: string | null = null): SetDraft => ({
+    warmup: false,
+    segments: [
+      {
+        kind: "full",
+        side: "both",
+        reps: null,
+        seconds,
+        loadKg: null,
+        bands: band ? [{ equipmentId: band, wraps: 1 }] : [],
+      },
+    ],
+  });
+  const bands = new Map([
+    ["red", { id: "red", name: "Red", assistKg: 15, strength: "medium" }],
+    ["black", { id: "black", name: "Black", assistKg: 25, strength: "heavy" }],
+  ]);
+
+  it("is green for a longer hold, red for a shorter one", () => {
+    expect(compareSet(hold(25), hold(20), "time").time).toBe("better");
+    expect(compareSet(hold(15), hold(20), "time").time).toBe("worse");
+    expect(compareSet(hold(20), hold(20), "time").time).toBeNull();
+  });
+
+  it("is green for less band help, and a longer hold without the band is green too", () => {
+    const t = compareSet(hold(25), hold(20, "red"), "time", bands);
+    expect(t.band).toBe("better");
+    expect(t.time).toBe("better");
+    expect(compareSet(hold(20, "red"), hold(20, "black"), "time", bands).band).toBe("better");
+  });
+
+  it("calls a shorter hold with less band a trade, and a longer one with more band too", () => {
+    expect(compareSet(hold(15), hold(20, "red"), "time", bands).time).toBe("traded");
+    const more = compareSet(hold(25, "black"), hold(20, "red"), "time", bands);
+    expect(more).toMatchObject({ time: "traded", band: "worse" });
+  });
+
+  it("counts a hold done on the timer by a reps exercise in seconds", () => {
+    expect(compareSet(hold(25), hold(20), "reps", undefined, true).time).toBe("better");
   });
 });
 

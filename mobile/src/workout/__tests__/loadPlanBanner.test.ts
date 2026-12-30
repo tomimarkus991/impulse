@@ -5,6 +5,7 @@ import {
   nudgePlan,
   planBanner,
   planBannerText,
+  planKgText,
   isLightTendonLift,
   planDefaults,
   tendonWork,
@@ -54,13 +55,13 @@ describe("planBanner", () => {
     expect(
       planBanner(
         plan(),
-        status({ kind: "held", reason: "Left elbow pain logged on Jan 14", cleanSessions: 0 }),
+        status({ kind: "held", reason: "Left elbow pain logged on 14 Jan", cleanSessions: 0 }),
         "2027-01-20"
       )
     ).toEqual({
       kind: "held",
       loadKg: 8,
-      reason: "Left elbow pain logged on Jan 14",
+      reason: "Left elbow pain logged on 14 Jan",
       cleanSessions: 0,
     });
   });
@@ -119,12 +120,12 @@ describe("planBannerText", () => {
       planBannerText({
         kind: "held",
         loadKg: 8,
-        reason: "Left elbow pain logged on Jan 14",
+        reason: "Left elbow pain logged on 14 Jan",
         cleanSessions,
       });
     expect(held(0)).toEqual({
       title: "Staying at 8 kg",
-      line: "Left elbow pain logged on Jan 14. Next step once 8 kg is clean again: 0 of 6 sessions so far.",
+      line: "Left elbow pain logged on 14 Jan. Next step once 8 kg is clean again: 0 of 6 sessions so far.",
     });
     expect(held(9).line).toContain("6 of 6 sessions so far.");
   });
@@ -134,6 +135,38 @@ describe("planBannerText", () => {
       title: "Target reached: 10 kg",
     });
   });
+
+  it("writes added weight on a bodyweight exercise with a +", () => {
+    expect(
+      planBannerText(
+        { kind: "due", loadKg: 10, nextKg: 12.5, weeksDone: 1, cleanSessions: 6 },
+        "bodyweight"
+      )
+    ).toEqual({
+      title: "Step up to +12.5 kg?",
+      line: "+10 kg has been clean for 1 week, 6 sessions.",
+      use: "Use +12.5 kg",
+      later: "Not yet",
+    });
+    expect(
+      planBannerText(
+        { kind: "held", loadKg: 25, reason: "Left chest pain logged on 25 Dec", cleanSessions: 0 },
+        "bodyweight"
+      )
+    ).toEqual({
+      title: "Staying at +25 kg",
+      line: "Left chest pain logged on 25 Dec. Next step once +25 kg is clean again: 0 of 6 sessions so far.",
+    });
+    expect(planBannerText({ kind: "reached", targetKg: 25 }, "bodyweight").title).toBe(
+      "Target reached: +25 kg"
+    );
+  });
+});
+
+describe("planKgText", () => {
+  it("writes an external load plain", () => expect(planKgText(12.5, "external")).toBe("12.5 kg"));
+  it("writes weight added on bodyweight with a +", () =>
+    expect(planKgText(12.5, "bodyweight")).toBe("+12.5 kg"));
 });
 
 describe("kgText", () => {

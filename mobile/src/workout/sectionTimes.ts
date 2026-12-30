@@ -106,6 +106,32 @@ export const usualTimes = (past: SectionTimes[], n = 5, min = 2): UsualTimes => 
 /** Whole minutes, at least 1 once there is any time */
 export const minutes = (ms: number) => (ms <= 0 ? 0 : Math.max(1, Math.round(ms / 60_000)));
 
+/**
+ * Whole minutes for each part that add up to the whole's `minutes`: each part's minutes rounded
+ * down, then the minutes left over go to the parts with the biggest remainders. A part with any
+ * time shows at least 1, taken from the biggest part. Rounding each part alone can add up to more
+ * than the total (26 + 68 + 54 + 1 = 149 under a 2 h 28 min total).
+ */
+export const splitMinutes = (parts: number[]) => {
+  const total = minutes(parts.reduce((a, b) => a + Math.max(0, b), 0));
+  const exact = parts.map(p => Math.max(0, p) / 60_000);
+  const out = exact.map(Math.floor);
+  let left = total - out.reduce((a, b) => a + b, 0);
+  const byRemainder = exact.map((_, i) => i).sort((a, b) => (exact[b] % 1) - (exact[a] % 1));
+  for (const i of byRemainder) {
+    if (left <= 0) break;
+    out[i]++;
+    left--;
+  }
+  parts.forEach((p, i) => {
+    if (p <= 0 || out[i] > 0) return;
+    out[i] = 1;
+    const biggest = out.reduce((best, m, j) => (m > out[best] ? j : best), 0);
+    if (out[biggest] > 1) out[biggest]--;
+  });
+  return out;
+};
+
 /** "45 min", "1 h 10 min", "2 h" */
 export const formatDuration = (ms: number) => {
   const m = minutes(ms);

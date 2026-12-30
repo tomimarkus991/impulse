@@ -1,5 +1,7 @@
 import type { ExerciseKind } from "../db/types";
 import { isStyleTag, parseSetTags, type StyleTag, type Tag } from "./setTags";
+import { bandAssist } from "./progress/assist";
+import type { BandInfo } from "./progress/types";
 import type { HistoryEntry, SetDraft } from "./types";
 
 /**
@@ -9,38 +11,71 @@ import type { HistoryEntry, SetDraft } from "./types";
  */
 export type Trend = "better" | "traded" | "worse";
 
-export type SetTrend = { reps: Trend | null; load: Trend | null };
+export type SetTrend = {
+  reps: Trend | null;
+  load: Trend | null;
+  /** A hold's seconds (a timed exercise, or a timed row): absent for other sets */
+  time?: Trend | null;
+  /** The band help, when bands are known: less help is better. Absent when no band was used */
+  band?: Trend | null;
+};
 
 /** Rest within this many seconds of last time counts as the same. */
 export const REST_SLACK_SEC = 10;
 
 const repsOf = (s: SetDraft) => s.segments.reduce((sum, seg) => sum + (seg.reps ?? 0), 0);
+const secondsOf = (s: SetDraft) => s.segments.reduce((sum, seg) => sum + (seg.seconds ?? 0), 0);
 const loadOf = (s: SetDraft) => s.segments[0]?.loadKg ?? 0;
+/** The first segment's band help in kg (bandAssist); 0 without a band */
+const assistOf = (s: SetDraft, bands: Map<string, BandInfo>) =>
+  bandAssist(s.segments[0]?.bands ?? [], bands) ?? 0;
 
 /**
  * Today's set against last time's set with the same number. More reps is better, but a trade when
- * the kg went down; fewer reps is a trade when the kg went up and worse otherwise. Heavier is
- * better, lighter is worse.
- * Only reps exercises get a reps trend.
+ * the set got easier; fewer reps is a trade when it got harder and worse otherwise. Heavier is
+ * better, lighter is worse. With `bands`, less band help is better and more is worse, and it
+ * makes the set harder or easier like kg does (the kg decides when both changed).
+ * Only reps exercises get a reps trend; a hold (kind time, or `timed` on the timer) gets a time
+ * trend by the same rule, so 20 s with a band to 25 s without is green.
  */
 export const compareSet = (
   today: SetDraft,
   last: SetDraft | undefined,
-  kind: ExerciseKind
+  kind: ExerciseKind,
+  bands?: Map<string, BandInfo>,
+  timed = false
 ): SetTrend => {
   if (!last || kind === "distance") return { reps: null, load: null };
   const kg = loadOf(today) - loadOf(last);
   const load: Trend | null = kg > 0 ? "better" : kg < 0 ? "worse" : null;
-  if (kind !== "reps") return { reps: null, load };
-  const reps = repsOf(today) - repsOf(last);
-  return {
-    reps: repTrend(reps, kg),
-    load,
-  };
+  const usesBand = !!bands && (assistOf(today, bands) > 0 || assistOf(last, bands) > 0);
+  const help = usesBand ? assistOf(last, bands!) - assistOf(today, bands!) : 0;
+  const band: Trend | null = help > 0 ? "better" : help < 0 ? "worse" : null;
+  // Harder (> 0) or easier (< 0) than last time: the kg first, then the band help
+  const harder = kg || help;
+  const extra = usesBand ? { band } : {};
+  if (kind === "time" || timed)
+    return {
+      reps: null,
+      load,
+      time: repTrend(secondsOf(today) - secondsOf(last), harder),
+      ...extra,
+    };
+  if (kind !== "reps") return { reps: null, load, ...extra };
+  return { reps: repTrend(repsOf(today) - repsOf(last), harder), load, ...extra };
 };
 
-const repTrend = (reps: number, kg: number): Trend | null =>
-  reps > 0 ? (kg < 0 ? "traded" : "better") : reps < 0 ? (kg > 0 ? "traded" : "worse") : null;
+/** More of the count is better, a trade when the set got easier; less is worse, a trade if harder */
+const repTrend = (count: number, harder: number): Trend | null =>
+  count > 0
+    ? harder < 0
+      ? "traded"
+      : "better"
+    : count < 0
+      ? harder > 0
+        ? "traded"
+        : "worse"
+      : null;
 
 /**
  * A per-side set's reps, each side against the same side last time, by the same rule as

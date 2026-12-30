@@ -32,10 +32,11 @@ import {
 import { routineOrder, routineSupersets } from "../../workout/routineOrder";
 import { addedWarmup } from "../../workout/readyWarmups";
 import { skipLabel } from "../../workout/pain";
-import { rpeFromReserve } from "../../workout/reserve";
+import { averageReserveText, rpeFromReserve } from "../../workout/reserve";
 import { sectionTimes, UsualTimes } from "../../workout/sectionTimes";
 import { loadUsualTimes } from "../../db/sectionTimes";
 import {
+  checklistGroups,
   DiffLine,
   DiffRowText,
   diffRowText,
@@ -59,7 +60,8 @@ import { RealButton } from "../ui/RealButton";
 import { ReadinessBadge } from "./Battery";
 import { Confetti } from "./Confetti";
 import { RpePicker } from "./RpePicker";
-import { SectionTimesCard } from "./SectionTimesCard";
+import { RpeAimSheet } from "./RpeAimSheet";
+import { SECTION_COLOR, SectionTimesCard } from "./SectionTimesCard";
 import { useWorkoutClock } from "./WorkoutHero";
 import {
   formatPause,
@@ -76,6 +78,8 @@ import type { PlanNextTime } from "../../workout/loadPlan";
 import type { NextTimeLine } from "../../workout/nextTime";
 import { PopoverMenu } from "../ui/PopoverMenu";
 import { LivingFace } from "../ui/LivingFace";
+import { TutorialDot } from "../ui/TutorialDot";
+import { markHintSeen, useHintSeen } from "../../settings/hintsSeen";
 
 const GREEN = "#30D158";
 const RED = "#FF6961";
@@ -88,6 +92,8 @@ const PLAN_LOOK: Record<PlanNextTime["tone"], { icon: IconName; color: string; b
   held: { icon: "pause", color: "#FF9F0A", bg: "rgba(255,159,10,0.15)" },
   done: { icon: "check", color: GREEN, bg: GREEN_BG },
 };
+/** A bump a set with nothing left held back (roadmap 35): grey, nothing changes */
+const HELD_LOOK = { icon: "pause" as IconName, color: "#8e8e93", bg: "rgba(142,142,147,0.15)" };
 const CARD = "#2c2c2b";
 
 /** The checklist's icon tile per line kind: what it shows, in which colour, on which tint */
@@ -127,19 +133,65 @@ const RowIcon = ({ kind }: { kind: DiffRowText["kind"] }) => {
   );
 };
 
-/** One block of the page. A section with no body is left out, title and all. */
-type Section = { key: string; title?: string; body: React.ReactNode | null };
+/**
+ * One block of the page. A section with no body is left out, title and all. `onTitle`: the title
+ * is tappable (dashed underline), e.g. "How hard was it?" opens what to aim for. `dot`: a tutorial
+ * dot after the tappable title, until it is first tapped
+ */
+type Section = {
+  key: string;
+  title?: string;
+  onTitle?: () => void;
+  dot?: boolean;
+  body: React.ReactNode | null;
+};
 
-const SectionView = ({ title, children }: { title?: string; children: React.ReactNode }) => (
-  <View className="gap-2">
-    {title ? (
-      <P className="text-[13px] uppercase tracking-wider text-[#8e8e93]" fontFamily="Rubik-Bold">
-        {title}
-      </P>
-    ) : null}
-    {children}
-  </View>
-);
+const SectionView = ({
+  title,
+  onTitle,
+  dot = false,
+  children,
+}: {
+  title?: string;
+  onTitle?: () => void;
+  dot?: boolean;
+  children: React.ReactNode;
+}) => {
+  const text = title ? (
+    <P
+      className="text-[13px] uppercase tracking-wider text-[#8e8e93]"
+      fontFamily="Rubik-Bold"
+      style={
+        onTitle ? { textDecorationLine: "underline", textDecorationStyle: "dashed" } : undefined
+      }
+    >
+      {title}
+    </P>
+  ) : null;
+  return (
+    <View className="gap-2">
+      {text && onTitle ? (
+        // The dot sits outside the button: beside the text, taking it out dropped the underline
+        // on Android
+        <View className="self-start flex-row items-center gap-2">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint="Explains what to aim for"
+            onPress={onTitle}
+            hitSlop={8}
+            className="active:opacity-70"
+          >
+            {text}
+          </Pressable>
+          {dot && <TutorialDot />}
+        </View>
+      ) : (
+        text
+      )}
+      {children}
+    </View>
+  );
+};
 
 const Tile = ({ value, label }: { value: string; label: string }) => (
   <View className="flex-1 gap-0.5 p-3 rounded-[16px]" style={{ backgroundColor: CARD }}>
@@ -207,6 +259,8 @@ export const FinishPage = ({
   const clock = useWorkoutClock(workout);
   const [lines, setLines] = useState<DiffLine[]>([]);
   const [templateNames, setTemplateNames] = useState<Map<string, string>>(new Map());
+  // templateItemId → its routine section, for the checklist's section headings
+  const [itemSections, setItemSections] = useState<Map<string, string>>(new Map());
   const [pastAdds, setPastAdds] = useState<Map<string, number>>(new Map());
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -222,6 +276,19 @@ export const FinishPage = ({
             .flatMap(e => e.sets.filter(s => !s.warmup && !s.skipped).map(s => s.reserve))
         )
   );
+  // The effort hint's "about 2 more reps": the same answers, averaged
+  const [guessLeft] = useState(() =>
+    prefill == null
+      ? null
+      : averageReserveText(
+          detail.exercises
+            .filter(e => e.section !== "warmup")
+            .flatMap(e => e.sets.filter(s => !s.warmup && !s.skipped).map(s => s.reserve))
+        )
+  );
+  const [aimOpen, setAimOpen] = useState(false);
+  // The tutorial dot after "How hard was it?", until the title is first tapped
+  const aimSeen = useHintSeen("rpeAim");
   const [rpe, setRpe] = useState(workout.rpe ?? prefill);
   const [savedRpe, setSavedRpe] = useState(workout.rpe);
   // As the picker does: write, then the calendar's effort and the badges re-read it
@@ -351,6 +418,7 @@ export const FinishPage = ({
           setTemplateNames(
             new Map(template.flatMap(t => (t.name ? [[t.exerciseId, t.name]] : [])))
           );
+          setItemSections(new Map(template.map(t => [t.id, t.section])));
           setLines(diff);
         } catch (e) {
           console.warn("Finish page: template checklist failed to load", e);
@@ -517,7 +585,8 @@ export const FinishPage = ({
 
   /** Use: the routine only (the workout is done); before Head back applies the ticked lines */
   const takeNext = (line: NextTimeLine, stepId?: string) => {
-    if (workout.presetId == null || line.kind === "bump" || line.kind === "plan") return;
+    if (workout.presetId == null || line.kind === "bump" || line.kind === "held") return;
+    if (line.kind === "plan") return;
     const routine = {
       presetId: workout.presetId,
       exerciseId: line.exerciseId,
@@ -545,15 +614,23 @@ export const FinishPage = ({
         const change =
           line.kind === "bump"
             ? ` next time ${line.text}`
-            : line.kind === "plan"
-              ? ` ${line.change}`
-              : line.kind === "weight"
-                ? ` ready for +${line.kg} kg`
-                : ` ready for ${line.steps.map(x => x.name).join(" or ")}`;
+            : line.kind === "held"
+              ? " same load next time"
+              : line.kind === "plan"
+                ? ` ${line.change}`
+                : line.kind === "weight"
+                  ? ` ready for +${line.kg} kg`
+                  : ` ready for ${line.steps.map(x => x.name).join(" or ")}`;
         const look =
           line.kind === "plan"
             ? PLAN_LOOK[line.tone]
-            : { icon: (line.kind === "bump" ? "add" : "arrow-up") as IconName, color: GREEN, bg: GREEN_BG };
+            : line.kind === "held"
+              ? HELD_LOOK
+              : {
+                  icon: (line.kind === "bump" ? "add" : "arrow-up") as IconName,
+                  color: GREEN,
+                  bg: GREEN_BG,
+                };
         return (
           <View
             key={line.weId}
@@ -577,7 +654,7 @@ export const FinishPage = ({
                 {used ? `✓ ${used}` : line.reason}
               </P>
             </View>
-            {line.kind !== "bump" && line.kind !== "plan" && !used && (
+            {line.kind !== "bump" && line.kind !== "held" && line.kind !== "plan" && !used && (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Use${change} in ${title}`}
@@ -621,50 +698,73 @@ export const FinishPage = ({
       <P className="text-[13px] text-[#a1a1a6]">
         Tick what should change next time. Unticked stays as it is.
       </P>
-      <View className="overflow-hidden rounded-[14px]" style={{ backgroundColor: "#2a2a29" }}>
-        {lines.map((line, i) => {
-          const row = rowText(line);
-          return (
-            <Pressable
-              key={i}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: line.checked }}
-              accessibilityLabel={row.label}
-              onPress={() =>
-                setLines(ls => ls.map((l, j) => (j === i ? { ...l, checked: !l.checked } : l)))
-              }
-              className="flex-row items-center gap-3 px-3 py-2.5 min-h-[52px]"
-              style={i > 0 ? { borderTopWidth: 1, borderTopColor: "#353534" } : undefined}
-            >
-              <RowIcon kind={row.kind} />
-              <View className="flex-1 gap-0.5">
-                <P className="text-[15px] text-white" fontFamily="Rubik-Medium" numberOfLines={2}>
-                  {row.action?.at === "start" && (
-                    <P fontFamily="Rubik-Bold" style={{ color: ROW_ICON[row.kind].color }}>
-                      {`${row.action.text} `}
+      {checklistGroups(lines, {
+        row: id => detail.exercises.find(e => e.id === id)?.section,
+        item: id => itemSections.get(id),
+      }).map(({ section, items }) => (
+        <View key={section ?? "layout"} className="gap-1.5">
+          {section && (
+            <View className="flex-row items-center gap-1.5 px-0.5 mt-1">
+              {section === "warmup" && <Icon name="flame" size={14} color={SECTION_COLOR.warmup} />}
+              <P
+                className="text-[12px] uppercase tracking-[0.7px]"
+                fontFamily="Rubik-Bold"
+                style={{ color: SECTION_COLOR[section] }}
+              >
+                {SECTION_LABEL[section]}
+              </P>
+            </View>
+          )}
+          <View className="overflow-hidden rounded-[14px]" style={{ backgroundColor: "#2a2a29" }}>
+            {items.map(({ line, index: i }, n) => {
+              const row = rowText(line);
+              return (
+                <Pressable
+                  key={i}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: line.checked }}
+                  accessibilityLabel={row.label}
+                  onPress={() =>
+                    setLines(ls => ls.map((l, j) => (j === i ? { ...l, checked: !l.checked } : l)))
+                  }
+                  className="flex-row items-center gap-3 px-3 py-2.5 min-h-[52px]"
+                  style={n > 0 ? { borderTopWidth: 1, borderTopColor: "#353534" } : undefined}
+                >
+                  <RowIcon kind={row.kind} />
+                  <View className="flex-1 gap-0.5">
+                    <P
+                      className="text-[15px] text-white"
+                      fontFamily="Rubik-Medium"
+                      numberOfLines={2}
+                    >
+                      {row.action?.at === "start" && (
+                        <P fontFamily="Rubik-Bold" style={{ color: ROW_ICON[row.kind].color }}>
+                          {`${row.action.text} `}
+                        </P>
+                      )}
+                      {row.title}
+                      {row.action?.at === "end" && (
+                        <P fontFamily="Rubik-Bold" style={{ color: ROW_ICON[row.kind].color }}>
+                          {` ${row.action.text}`}
+                        </P>
+                      )}
                     </P>
-                  )}
-                  {row.title}
-                  {row.action?.at === "end" && (
-                    <P fontFamily="Rubik-Bold" style={{ color: ROW_ICON[row.kind].color }}>
-                      {` ${row.action.text}`}
-                    </P>
-                  )}
-                </P>
-                <View className="flex-row items-center gap-1">
-                  {row.reasonIcon && <Icon name={row.reasonIcon} size={13} />}
-                  <P className="flex-shrink text-[12px] text-[#8e8e93]">{row.reason}</P>
-                </View>
-              </View>
-              <Icon
-                name={line.checked ? "checkbox" : "checkbox-empty"}
-                size={24}
-                color={line.checked ? "#0A84FF" : MUTED}
-              />
-            </Pressable>
-          );
-        })}
-      </View>
+                    <View className="flex-row items-center gap-1">
+                      {row.reasonIcon && <Icon name={row.reasonIcon} size={13} />}
+                      <P className="flex-shrink text-[12px] text-[#8e8e93]">{row.reason}</P>
+                    </View>
+                  </View>
+                  <Icon
+                    name={line.checked ? "checkbox" : "checkbox-empty"}
+                    size={24}
+                    color={line.checked ? "#0A84FF" : MUTED}
+                  />
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      ))}
     </View>
   );
 
@@ -685,6 +785,11 @@ export const FinishPage = ({
     {
       key: "rpe",
       title: "How hard was it?",
+      onTitle: () => {
+        markHintSeen("rpeAim");
+        setAimOpen(true);
+      },
+      dot: !aimSeen,
       body: (
         <View ref={effortRef} collapsable={false}>
           <RpePicker
@@ -852,7 +957,7 @@ export const FinishPage = ({
               {sections
                 .filter(s => s.body != null)
                 .map(s => (
-                  <SectionView key={s.key} title={s.title}>
+                  <SectionView key={s.key} title={s.title} onTitle={s.onTitle} dot={s.dot}>
                     {s.body}
                   </SectionView>
                 ))}
@@ -894,8 +999,9 @@ export const FinishPage = ({
             id="effort"
             hint={effortHint}
             title={fillHint(HINTS.effort.title, { n: prefill ?? "" })}
-            body={HINTS.effort.body}
+            body={fillHint(HINTS.effort.body, { left: guessLeft ?? "" })}
           />
+          {aimOpen && <RpeAimSheet onClose={() => setAimOpen(false)} />}
           <HintMark id="badge" hint={badgeHint} title={HINTS.badge.title} body={HINTS.badge.body} />
         </View>
         {/* Its own popup: the Progress route would open behind this one */}

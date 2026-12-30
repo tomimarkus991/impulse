@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
+import { headlineBest } from "../format";
 import { records, sharedRecords } from "../records";
 import type { BandInfo, ProgressSet } from "../types";
 import type { SegmentDraft } from "../../types";
@@ -76,6 +77,18 @@ describe("records", () => {
       bands, START
     );
     expect(events.map(e => e.type)).toEqual(["pr", "first"]);
+  });
+  it("makes the band best No band once sets without a band come back after banded ones", () => {
+    // No band at first, then bands, then no band again: the best is No band, with no NO BAND event
+    const { events, best } = records(
+      [set("2025-03-01", [{ seconds: 5 }]), set("2025-03-04", [{ seconds: 8, bands: band("green") }]),
+       set("2025-03-08", [{ seconds: 8, bands: band("red") }]), set("2025-03-12", [{ seconds: 4 }]),
+       set("2025-03-15", [{ seconds: 9, bands: band("red") }])],
+      bands, START
+    );
+    expect(best.get("pull")?.band).toEqual({ none: true, since: "2025-03-12T08:00:00.000Z" });
+    expect(events.map(e => e.type)).not.toContain("no_band");
+    expect(events.filter(e => e.kinds?.includes("band")).map(e => e.startedAt.slice(0, 10))).toEqual(["2025-03-08"]);
   });
   it("finds a longest hold", () => {
     const { events } = records(
@@ -226,6 +239,50 @@ describe("records with settings", () => {
     const sets = [at("2025-12-01", 7, 8), { ...at("2025-12-01", 8, 8), workoutId: "w-2025-12-01" }];
     const first = records(sets, bands, null, settingsOf).events.find(e => e.type === "first")!;
     expect(first.settings).toEqual({ notch: 8 });
+  });
+
+  it("counts holds from sets without values, so the exercise still has a best", () => {
+    const feet = { ...notch, id: "feet", name: "Feet" };
+    const hold = (day: string, seconds: number) => set(day, [{ seconds }]);
+    const { best } = records(
+      [hold("2025-12-01", 20), hold("2025-12-03", 35), hold("2025-12-05", 30)],
+      bands, null, new Map([["pull", [notch, feet]]])
+    );
+    const b = best.get("pull")!;
+    expect(b.hold).toEqual({ seconds: 35, at: "2025-12-03T08:00:00.000Z" });
+    expect(b.setting).toBeUndefined();
+    expect(headlineBest(b)).toBe("hold");
+  });
+
+  it("takes reps and holds only from sets without values when they're mixed", () => {
+    const sets = [
+      at("2025-12-01", null, 5),
+      at("2025-12-03", 3, 12),
+      at("2025-12-05", null, 6),
+      set("2025-12-07", [{ seconds: 20 }]),
+      set("2025-12-09", [{ seconds: 50 }], { settings: { notch: 4 } }),
+    ];
+    const { events, best } = records(sets, bands, null, settingsOf);
+    const b = best.get("pull")!;
+    expect(b.reps).toEqual({ reps: 6, at: "2025-12-05T08:00:00.000Z" });
+    expect(b.hold).toEqual({ seconds: 20, at: "2025-12-07T08:00:00.000Z" });
+    expect(b.setting?.values).toEqual({ notch: 4 });
+    expect(events.filter(e => e.type === "pr").map(e => [e.startedAt.slice(0, 10), e.kind])).toEqual([
+      ["2025-12-09", "setting"],
+      ["2025-12-05", "reps"],
+    ]);
+  });
+
+  it("gives no reps or hold best when every set has values", () => {
+    const sets = [
+      set("2025-12-01", [{ seconds: 20 }], { settings: { notch: 2 } }),
+      set("2025-12-03", [{ seconds: 40 }], { settings: { notch: 2 } }),
+      at("2025-12-05", 3, 8),
+    ];
+    const b = records(sets, bands, null, settingsOf).best.get("pull")!;
+    expect(b.hold).toBeUndefined();
+    expect(b.reps).toBeUndefined();
+    expect(headlineBest(b)).toBe("setting");
   });
 
   it("still gives load PRs", () => {

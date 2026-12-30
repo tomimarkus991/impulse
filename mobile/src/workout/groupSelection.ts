@@ -1,3 +1,5 @@
+import { joinNames } from "./easeOff";
+
 type SelectableRow = {
   id: string;
   section: string;
@@ -51,4 +53,16 @@ export const groupOverlapText = (overlaps: { title: string; exercises: string[] 
       " Your rows will take the group's sets and targets, and leave a routine if you remove the" +
       " group from it.",
   };
+};
+
+/**
+ * The group page's Remove question body: removing an exercise from a group takes it out of every
+ * routine using the group (removeGroupItem). Null for a group in no routine: nothing to warn about.
+ */
+export const removeFromGroupText = (group: string, routines: string[]) => {
+  if (!routines.length) return null;
+  const n = routines.length;
+  return n === 1
+    ? `It leaves ${group}, so it's gone from ${routines[0]} too.`
+    : `It leaves ${group}, so it's gone from all ${n} routines that use it: ${joinNames(routines)}.`;
 };

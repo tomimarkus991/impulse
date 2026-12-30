@@ -2,6 +2,8 @@ import type { IconName } from "../components/ui/Icon";
 import type { OrderMove, SupersetChange } from "./routineOrder";
 import type { LayoutChange } from "./templateLayout";
 import { readyWarmup, type ReadyWarmupKey } from "./readyWarmups";
+import type { Section } from "../db/types";
+import { SECTIONS } from "./labels";
 
 type TemplateRef = { id: string; exerciseId: string; sets: number };
 /** workSets = confirmed non-warm-up sets; confirmedSets (optional) = all confirmed sets. */
@@ -249,4 +251,36 @@ export const savedChangesText = (rows: DiffRowText[]): string | null => {
   const text = named.join(", ");
   const rest = rows.length - named.length;
   return rest > 0 ? `${text} +${rest} more` : text;
+};
+
+/**
+ * The checklist in the routine's sections: Warm-up, Main, Accessory, then the order and superset
+ * lines, which span sections (`section` null). An add's section is today's row's, a remove's or
+ * sets line's the routine row's. Empty groups are left out; `index` is the line's place in `lines`.
+ */
+export const checklistGroups = (
+  lines: DiffLine[],
+  sections: {
+    row: (workoutExerciseId: string) => string | undefined;
+    item: (templateItemId: string) => string | undefined;
+  }
+): { section: Section | null; items: { line: DiffLine; index: number }[] }[] => {
+  const sectionOf = (line: DiffLine): Section | null => {
+    const s =
+      line.type === "warmup"
+        ? "warmup"
+        : line.type === "add"
+          ? sections.row(line.workoutExerciseId)
+          : line.type === "remove" || line.type === "sets"
+            ? sections.item(line.templateItemId)
+            : undefined;
+    // An unknown section (shouldn't happen) reads as Main rather than vanish
+    if (line.type === "order" || line.type === "supersets") return null;
+    return SECTIONS.includes(s as Section) ? (s as Section) : "main";
+  };
+  const items = lines.map((line, index) => ({ line, index, section: sectionOf(line) }));
+  return [...SECTIONS, null].flatMap(section => {
+    const of = items.filter(i => i.section === section).map(({ line, index }) => ({ line, index }));
+    return of.length ? [{ section, items: of }] : [];
+  });
 };

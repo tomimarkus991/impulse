@@ -39,7 +39,7 @@ How it behaves:
 
 | id | Where and when | Title | Body |
 |---|---|---|---|
-| `reserve` | Workout: the first time a logged set shows the "N left" chip (`ExerciseCard.tsx`, the `reserveText` chip, from `reserveLabel` in `reserve.ts`) | "{chip}" = what you had left | How many more reps (or seconds) you could have done. Most working sets end with 1–3 left. Tap to change. |
+| `reserve` | Workout: the first time the reps-left chips open under a ticked set, before any pick (`ExerciseCard.tsx`, the `ReserveChips` row; changed 2026-12-30, it used to wait for the first answer) | How much was left? | Tap how many more reps (or seconds) you could have done. Most working sets end with 1–3 left. It shows on the set after, tap it to change. |
 | `rest` | Workout: the first time a rest countdown shows. It points at the countdown in the hero, or in `SlimBar` when the hero is scrolled away (`WorkoutHero.tsx`). Not shown over sheets (`RestBanner`). | Rest between sets | It starts after a set. −30 s and +30 s change it, Skip ends it. |
 | `steps` | Set editor: the first time it opens on a hold. It points at the step chips under the seconds in `SetEditor`, not the kg row in `LoadCard`. Reps have no step chips. | How much − / + changes | Pick the step here, e.g. 5 s or 15 s. |
 | `effort` | Finish screen: the first time "How hard was it?" shows a prefilled value (`FinishPage`, `prefill`), after the Elite reveal (`CardMoment`) has closed | We guessed {n} | From your "left" answers. Tap a number if it felt different. |
@@ -133,7 +133,7 @@ A **Reset hints** row goes in the Training section of Settings, with the subtitl
   - ✕ marks all three seen.
 - **`src/components/hints/__tests__/CoachMark.test.tsx`**: renders the title and body; ✕ and the action call their handlers.
 - **Emulator, fresh install:**
-  - log a set with a "left" answer and see `reserve`; after closing it, see `rest`;
+  - log a set and see `reserve` over its chips; after closing it, see `rest`;
   - open the set editor and see `steps` above the sheet;
   - finish and see `effort` and `badge`;
   - open Progress and walk the tour;

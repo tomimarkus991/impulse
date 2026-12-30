@@ -1,6 +1,7 @@
 import { addWeeks, format, startOfDay, startOfWeek } from "date-fns";
 import { isWarmup } from "../../db/seed/library";
-import { PATTERNS } from "../../db/types";
+import { PATTERNS, type Pattern } from "../../db/types";
+import { PATTERN_LABEL } from "../labels";
 import type { PlannedSession } from "./plannedVolume";
 import type { TimerCredit } from "./timerCredits";
 import type { ProgressExercise, ProgressSet } from "./types";
@@ -49,13 +50,18 @@ export type NextExercise = {
 
 export type NextWorkout = {
   family: Family;
-  /** Working sets of the group in the last 7 days */
+  /**
+   * The group's patterns under their minimums, in the library's order. The counts below are theirs
+   * only, so a pattern far over its range can't make the group read as done.
+   */
+  short: string[];
+  /** Working sets of the short patterns in the last 7 days */
   done: number;
-  /** The sum of the group's range minimums */
+  /** The sum of the short patterns' range minimums */
   target: number;
-  /** The group's sets planned in the next 2 days, counted as done */
+  /** The short patterns' sets planned in the next 2 days, counted as done */
   planned: number;
-  /** Whole days since the group's latest set; null if never trained */
+  /** Whole days since the short patterns' latest set; null if never trained */
   daysSince: number | null;
   /** What to add to the routine's own rows; empty when the routine covers the gap */
   exercises: NextExercise[];
@@ -269,12 +275,18 @@ export const nextWorkout = ({
   const exercisesOut = list.slice(0, MAX_EXERCISES);
   // Nothing to add and nothing of the group in the routine: no workout to suggest
   if (!exercisesOut.length && !(chosen && ownGroup > 0)) return null;
+  const short = group.patterns.filter(p => p.gap > 0);
+  const shortLast = short.reduce((a, p) => {
+    const at = latest.get(p.pattern) ?? "";
+    return at > a ? at : a;
+  }, "");
   return {
     family: group.family,
-    done: group.done,
-    target: group.target,
-    planned: group.planned,
-    daysSince: group.daysSince,
+    short: short.map(p => p.pattern),
+    done: short.reduce((n, p) => n + p.done, 0),
+    target: short.reduce((n, p) => n + p.t.min, 0),
+    planned: short.reduce((n, p) => n + p.coming, 0),
+    daysSince: shortLast ? Math.floor((now.getTime() - Date.parse(shortLast)) / DAY) : null,
     exercises: exercisesOut,
     routine: chosen && { id: chosen.id, title: chosen.title, color: chosen.color },
   };
@@ -282,9 +294,32 @@ export const nextWorkout = ({
 
 const setWord = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)}`;
 
-/** The card's why line: the group's sets against its minimums, and when it was last trained. */
+/**
+ * What's behind: the group's name when all of its patterns are short, else the short patterns
+ * ("Horizontal push", "Vertical pull and straight arm").
+ */
+const shortName = (w: NextWorkout) => {
+  if (!w.short.length || w.short.length === patternsOf(w.family).length)
+    return FAMILY_LABEL[w.family];
+  const names = w.short.map((p, i) => {
+    const label = PATTERN_LABEL[p as Pattern] ?? p;
+    return i ? label.toLowerCase() : label;
+  });
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
+};
+
+/** The card's and notification's title: "Horizontal push is behind", "Push is behind". */
+export const nextTitle = (w: NextWorkout) => {
+  const many = w.short.length > 1 && w.short.length < patternsOf(w.family).length;
+  return `${shortName(w)} ${many ? "are" : "is"} behind`;
+};
+
+/**
+ * The card's why line: the short patterns' sets against their minimums, and when they were last
+ * trained. It names the same patterns as the title, so the count never reads over its minimum.
+ */
 export const nextWhy = (w: NextWorkout) => {
-  const name = FAMILY_LABEL[w.family].toLowerCase();
+  const name = shortName(w).toLowerCase();
   const last =
     w.daysSince == null
       ? `No ${name} sets logged yet.`
@@ -351,7 +386,7 @@ export const isEmptyWeek = ({
 
 /** The notification: "Pull is behind", with the count and how many exercises the card has. */
 export const nudgeContent = (w: NextWorkout) => ({
-  title: `${FAMILY_LABEL[w.family]} is behind`,
+  title: nextTitle(w),
   body: `${setWord(w.done)} of ${w.target} sets in the last 7 days. ${
     w.exercises.length
       ? `Tap for ${w.exercises.length === 1 ? "1 exercise" : `${w.exercises.length} exercises`} to add.`

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "@jest/globals";
-import { formatDuration, sectionTimes, usualTimes, versusUsual } from "../sectionTimes";
+import {
+  formatDuration,
+  sectionTimes,
+  splitMinutes,
+  usualTimes,
+  versusUsual,
+} from "../sectionTimes";
 
 const T0 = "2026-12-04T10:00:00.000Z";
 const at = (min: number) => new Date(Date.parse(T0) + min * 60_000).toISOString();
@@ -146,6 +152,23 @@ describe("formatDuration", () => {
     expect(formatDuration(20_000)).toBe("1 min");
     expect(formatDuration(0)).toBe("0 min");
   });
+});
+
+describe("splitMinutes", () => {
+  const sec = (s: number) => s * 1000;
+  it("adds up to the total's minutes, where rounding each part would not", () => {
+    // 26:20 + 67:40 + 53:30 + 0:28 = 2:27:58, "2 h 28 min"; rounded alone they make 149
+    const parts = [sec(26 * 60 + 20), sec(67 * 60 + 40), sec(53 * 60 + 30), sec(28)];
+    const split = splitMinutes(parts);
+    expect(split.reduce((a, b) => a + b, 0)).toBe(148);
+    expect(split).toEqual([26, 67, 54, 1]);
+  });
+  it("leaves parts that already add up as they round", () =>
+    expect(splitMinutes([ms(18), ms(71), ms(13), sec(40)])).toEqual([18, 71, 13, 1]));
+  it("gives a part with any time at least 1 min", () =>
+    expect(splitMinutes([ms(30), sec(10)])).toEqual([29, 1]));
+  it("keeps an empty part at 0", () => expect(splitMinutes([ms(5), 0])).toEqual([5, 0]));
+  it("is empty for no time", () => expect(splitMinutes([0, 0])).toEqual([0, 0]));
 });
 
 describe("versusUsual", () => {

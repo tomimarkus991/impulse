@@ -55,9 +55,19 @@ describe("planBlockText", () => {
     ).toBe("Next step 10 kg: week 4 of 4 · 6 of 6 clean sessions"));
   it("shows the held reason in place of the next step", () =>
     expect(
-      planBlockText(plan(), status({ kind: "held", reason: "Left elbow pain logged on Dec 20" }), today)
+      planBlockText(plan(), status({ kind: "held", reason: "Left elbow pain logged on 20 Dec" }), today)
         .next
-    ).toBe("Left elbow pain logged on Dec 20"));
+    ).toBe("Left elbow pain logged on 20 Dec"));
+  it("writes added weight on a bodyweight exercise with a +, as the plan sheet does", () =>
+    expect(planBlockText(plan({ loadKg: 10, targetKg: 25, stepKg: 2.5 }), status(), today, "bodyweight")).toEqual({
+      range: "+10 kg → +25 kg",
+      pace: "step every 4 wk",
+      next: "Next step +12.5 kg: week 2 of 4 · 4 of 6 clean sessions",
+    }));
+  it("says a reached added-weight target with a +", () =>
+    expect(
+      planBlockText(plan({ loadKg: 25, targetKg: 25 }), status({ kind: "done" }), today, "bodyweight").next
+    ).toBe("Target reached: +25 kg"));
   it("keeps half kilos without float noise", () =>
     expect(planBlockText(plan({ loadKg: 2.5, targetKg: 5, stepKg: 1.25 }), status(), today)).toMatchObject({
       range: "2.5 kg → 5 kg",
@@ -73,6 +83,12 @@ describe("planEventText and planHistory", () => {
     expect(planEventText({ kind: "reached", loadKg: 10 })).toBe("Reached 10 kg");
     expect(planEventText({ kind: "stopped", loadKg: null })).toBe("Stopped");
     expect(planEventText({ kind: "offer_dismissed", loadKg: null })).toBeNull();
+  });
+  it("writes added weight with a +", () => {
+    expect(planEventText({ kind: "started", loadKg: 10 }, "bodyweight")).toBe("Started at +10 kg");
+    expect(
+      planHistory([{ id: "e1", date: "2026-12-26", kind: "started", loadKg: 10 }], "bodyweight")
+    ).toEqual([{ id: "e1", date: "26 Dec 2026", text: "Started at +10 kg" }]);
   });
   it("leaves dismissed offers out and dates each line", () =>
     expect(

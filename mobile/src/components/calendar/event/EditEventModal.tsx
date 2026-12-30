@@ -30,7 +30,7 @@ import { resolveEventPreset } from "../../../workout/planWorkout";
 import { sortLayout } from "../../../workout/templateLayout";
 import { Field } from "../../ui/Field";
 import { Lip } from "../../ui/Lip";
-import { PopoverMenu } from "../../ui/PopoverMenu";
+import { MENU_TINT, PopoverMenu } from "../../ui/PopoverMenu";
 import { AskSheet } from "../../ui/AskSheet";
 import { Sheet } from "../../ui/Sheet";
 import { ensureNoActiveWorkout } from "../../workout/useStartWorkout";
@@ -44,6 +44,7 @@ import { EndsRow } from "../EndsRow";
 import { useEndPick } from "../../../hooks/EndPickContext";
 import { DayOffToggles } from "../DayOffToggles";
 import { dayOffFlags, dayOffOf, type DayOff } from "../../../workout/trip";
+import { workoutSpan } from "../../../utils/week";
 import { eventDays, spanCaption, spanEnd } from "../../../utils/eventSpan";
 import { useEvent } from "../../../hooks/EventContext";
 import { onDataChanged } from "../../../data/onDataChanged";
@@ -218,13 +219,14 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
     closeModal();
   };
 
-  // A workout logged live in the app has real times: "Today · Sun 13 Dec · 18:30–19:22"
+  // A workout logged live in the app has real times: "Today · Sun 13 Dec · 18:30–19:22", and
+  // "· paused 11 min" when the span holds a pause the workout's minutes leave out
   const done =
     workout?.status === "finished" &&
     workout.source === "app" &&
     workout.startedAt &&
     workout.finishedAt
-      ? ` · ${format(new Date(workout.startedAt), "HH:mm")}–${format(new Date(workout.finishedAt), "HH:mm")}`
+      ? ` · ${workoutSpan(workout.startedAt, workout.finishedAt, workout.pausedMs)}`
       : "";
   const dateLabel = multiDay
     ? spanCaption(new Date(start), days)
@@ -271,12 +273,15 @@ export const EditEventModal = ({ selectedEvent }: Props) => {
                   label: "Colour",
                   icon: "palette",
                   swatch: event.color,
+                  // Tile-sized, to line up with Delete's tile
+                  tint: event.color,
                   onPress: () => setIsColorPickerModalVisible(true),
                 },
                 {
                   key: "delete",
                   label: "Delete event",
                   icon: "trash",
+                  tint: MENU_TINT.red,
                   destructive: true,
                   onPress: () => setAskDelete(true),
                 },

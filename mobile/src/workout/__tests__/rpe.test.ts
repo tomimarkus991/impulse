@@ -1,5 +1,14 @@
 import { describe, expect, it } from "@jest/globals";
-import { RPE_VALUES, pillRpe, rpeByEvent, rpeInfo, withRpeLabel } from "../rpe";
+import {
+  RPE_AIMS,
+  RPE_VALUES,
+  pillRpe,
+  repsLeft,
+  repsLeftSpan,
+  rpeByEvent,
+  rpeInfo,
+  withRpeLabel,
+} from "../rpe";
 
 describe("rpeInfo", () => {
   it("matches the spec table", () => {
@@ -47,5 +56,33 @@ describe("calendar cards", () => {
     expect(pillRpe(null, 9)).toBe(9);
     expect(pillRpe("bandage", 9)).toBeNull();
     expect(pillRpe(null, undefined)).toBeNull();
+  });
+});
+
+describe("reps left", () => {
+  it("reads the scale's sentences as numbers", () => {
+    expect(repsLeft(4)).toBeNull();
+    expect(repsLeft(5)).toEqual([4, 6]);
+    expect(repsLeft(6)).toEqual([4, 6]);
+    expect(repsLeft(7)).toEqual([2, 3]);
+    expect(repsLeft(8)).toEqual([2, 2]);
+    expect(repsLeft(9)).toEqual([1, 1]);
+    expect(repsLeft(10)).toEqual([0, 0]);
+  });
+
+  it("spans every effort of a range", () => {
+    expect(repsLeftSpan(6, 8)).toBe("2–6");
+    expect(repsLeftSpan(7, 9)).toBe("1–3");
+    expect(repsLeftSpan(9, 9)).toBe("1");
+  });
+
+  it("gives What to aim for the scale's reps left", () => {
+    expect(RPE_AIMS[0].text).toBe("Hard, with 2–6 reps left on most sets");
+    for (const aim of RPE_AIMS) {
+      const counted = aim.text.match(/(\d+(?:–\d+)?) reps? left/);
+      if (!counted) continue;
+      const [from, to = from] = aim.range.split("–").map(Number);
+      expect(counted[1]).toBe(repsLeftSpan(from, to));
+    }
   });
 });

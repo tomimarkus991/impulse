@@ -7,6 +7,7 @@ import {
   targetHintText,
   type OtherTarget,
 } from "../targetHint";
+import { rowKind } from "../timedRows";
 import type { SetDraft } from "../types";
 
 const own = {
@@ -158,14 +159,14 @@ describe("wording", () => {
   };
 
   it("names the routine, the target and the day", () => {
-    expect(targetHintText("reps", hint)).toBe("You raised this to 20 reps in Push on Dec 8.");
+    expect(targetHintText("reps", hint)).toBe("You raised this to 20 reps in Push on 8 Dec.");
     expect(
       targetHintText("time", { ...hint, targetMin: 30, targetMax: 45, direction: "down" })
-    ).toBe("You lowered this to 30–45 s in Push on Dec 8.");
+    ).toBe("You lowered this to 30–45 s in Push on 8 Dec.");
   });
 
   it("has a shorter line for the routine editor", () => {
-    expect(targetHintLine("reps", hint)).toBe("↑ 20 reps in Push since Dec 8");
+    expect(targetHintLine("reps", hint)).toBe("↑ 20 reps in Push since 8 Dec");
   });
 
   it("puts the bare number on the buttons", () => {
@@ -173,5 +174,22 @@ describe("wording", () => {
     expect(shortTarget("reps", 12, 15)).toBe("12–15");
     expect(shortTarget("reps", 8, 999)).toBe("8–max");
     expect(shortTarget("time", 45, 45)).toBe("45 s");
+  });
+});
+
+describe("a timed row's hint", () => {
+  // The routine editor reads a row's kind with rowKind: a reps drill on the warm-up timer is a hold
+  const hint = {
+    presetTitle: "Push",
+    targetMin: 30,
+    targetMax: 30,
+    changedAt: "2026-12-28T10:00:00.000Z",
+    direction: "up" as const,
+  };
+
+  it("says seconds, not reps", () => {
+    const kind = rowKind("reps", true);
+    expect(targetHintLine(kind, hint)).toMatch(/^↑ 30 s in Push since /);
+    expect(shortTarget(kind, hint.targetMin, hint.targetMax)).toBe("30 s");
   });
 });

@@ -307,6 +307,7 @@ export const SetNoteSheet = ({
                 held={reserve.held}
                 value={res}
                 onPick={setRes}
+                clearable
                 question={text => <TagHeading>{text}</TagHeading>}
               />
             </View>

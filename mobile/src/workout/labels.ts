@@ -27,7 +27,7 @@ export const AREA_LABEL: Record<Area, string> = {
   fingers: "Fingers",
   elbow: "Elbow",
   shoulder: "Shoulder",
-  trapezius_neck: "Trapezius / neck",
+  trapezius_neck: "Neck",
   lower_back: "Lower back",
   knee: "Knee",
   ankle: "Ankle",
@@ -45,7 +45,8 @@ export const MUSCLE_LABEL: Record<Muscle, string> = {
   traps: "Traps",
   abs: "Abs",
   obliques: "Obliques",
-  lower_back: "Lower back",
+  // "Lower back" is the joint (AREA_LABEL): Body lists both, so the muscle says so
+  lower_back: "Lower back muscles",
   glutes: "Glutes",
   hip_flexors: "Hip flexors",
   quads: "Quads",

@@ -266,7 +266,7 @@ export const togglePainSpot = (current: SetTags, spot: PainSpot): SetTags => {
   return { ...current, pain: [...pain, newEntry(spot)] };
 };
 
-/** e.g. "left traps", "trapezius / neck" */
+/** e.g. "left traps", "neck" */
 export const painSpotLabel = (spot: PainSpot) => {
   const name = (
     spot.kind === "muscle" ? MUSCLE_LABEL[spot.part] : AREA_LABEL[spot.part]

@@ -58,7 +58,8 @@ const HIDE_MS = 14 * 24 * 60 * 60 * 1000;
  * earlier workouts, and give at most one event: its best set. Firsts within 14 days of
  * `firstWorkoutAt` (the oldest finished workout that isn't a log result) are hidden: they mark
  * when logging started. For an exercise with settings (`settingsOf`), the hardest set by its
- * settings, then reps or seconds, is the "setting" kind and replaces reps and hold (spec 26).
+ * settings, then reps or seconds, is the "setting" kind; reps and hold count only its sets without
+ * setting values (spec 26).
  */
 export const records = (
   sets: ProgressSet[],
@@ -85,12 +86,19 @@ export const records = (
     const settings = settingsOf.get(exerciseId) ?? [];
     const ranked = (x: Item) => ({ values: x.s.settings, work: x.v.anyReps ?? x.v.anySeconds });
     // The session's best set by a value: the first one that holds it
-    const top = (value: (x: Item) => number | null, better: (a: number, b: number) => boolean) =>
-      all.reduce<Item | null>((acc, x) => {
+    const top = (
+      value: (x: Item) => number | null,
+      better: (a: number, b: number) => boolean,
+      from: Item[] = all
+    ) =>
+      from.reduce<Item | null>((acc, x) => {
         const n = value(x);
         return n != null && (acc == null || better(n, value(acc)!)) ? x : acc;
       }, null);
     const more = (a: number, b: number) => a > b;
+    // Sets without setting values still count for reps and hold; sets with values only for the
+    // setting kind
+    const bare = all.filter(x => !hasAnyValue(x.s.settings, settings));
     const tops: Record<PrKind, Item | null> = {
       load: top(x => x.v.kg, more),
       setting: settings.length
@@ -99,13 +107,13 @@ export const records = (
             null
           )
         : null,
-      // With settings, more reps at an easier notch isn't a record: the setting kind replaces these
-      reps: settings.length ? null : top(x => x.v.reps, more),
+      // More reps at an easier notch isn't a record: sets with values count only for the setting kind
+      reps: top(x => x.v.reps, more, bare),
       band: top(
         x => x.v.assist,
         (a, b) => a < b
       ),
-      hold: settings.length ? null : top(x => x.v.seconds, more),
+      hold: top(x => x.v.seconds, more, bare),
     };
 
     const prev = best.get(exerciseId);
@@ -143,12 +151,13 @@ export const records = (
       if (b.reps && reps > b.reps.reps) kinds.push("reps");
       if (!b.reps || reps > b.reps.reps) b.reps = { reps, at: startedAt };
     }
-    // NO BAND: every earlier workout used a band, and this one has a set without
+    // NO BAND first: every earlier workout used a band, and this one has a set without
     const noBandSet = all.find(x => x.v.noBand) ?? null;
     const hadBandOnly = !!b.band && !("none" in b.band) && !b.hadNoBand;
     const noBandFirst = hadBandOnly && noBandSet != null;
     if (noBandSet) b.hadNoBand = true;
-    if (noBandFirst) b.band = { none: true, since: startedAt };
+    // A no-band set after banded ones makes the best No band; the event is only for noBandFirst
+    if (noBandSet && b.band && !("none" in b.band)) b.band = { none: true, since: startedAt };
     else if (tops.band && !(b.band && "none" in b.band)) {
       const { assist, bandIds } = tops.band.v;
       const cur = b.band as { assist: number } | undefined;

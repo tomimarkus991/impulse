@@ -7,6 +7,7 @@ import {
   GAP_CAP_MS,
   minutes,
   SectionTimes,
+  splitMinutes,
   UsualTimes,
   versusUsual,
 } from "../../workout/sectionTimes";
@@ -29,12 +30,15 @@ const Row = ({
   color,
   label,
   ms,
+  min,
   usual,
   dim,
 }: {
   color: string;
   label: string;
   ms: number;
+  /** Its share of the total's minutes (splitMinutes), so the rows add up to the total */
+  min: number;
   usual?: number;
   dim?: boolean;
 }) => {
@@ -53,7 +57,7 @@ const Row = ({
         fontFamily="Rubik-SemiBold"
         style={{ color: dim ? DIM : "#fff", fontVariant: ["tabular-nums"] }}
       >
-        {formatDuration(ms)}
+        {`${min} min`}
       </P>
       <P
         className="text-[12.5px] text-right"
@@ -67,7 +71,9 @@ const Row = ({
 
 /**
  * How long each section took, as a split bar and rows, with the preset's usual time beside each
- * section once two earlier workouts had it.
+ * section once two earlier workouts had it. The rows are whole minutes, like "usually 66", and
+ * add up to the total above them; the total is the time trained (the time tile less any gap cut
+ * down to GAP_CAP_MS), so pauses are in neither.
  */
 export const SectionTimesCard = ({
   times,
@@ -88,6 +94,12 @@ export const SectionTimesCard = ({
     ),
     { key: "after", ms: times.afterMs, color: AFTER },
   ].filter(p => p.ms > 0);
+  // Each section's and the after-time's minutes, split so they add up to the total
+  const keys = [...SECTIONS.filter(s => times.sections[s] != null), "after"];
+  const split = splitMinutes(
+    keys.map(k => (k === "after" ? times.afterMs : times.sections[k as Section]!))
+  );
+  const minOf = (k: string) => split[keys.indexOf(k)];
   return (
     <View className="gap-1 p-3.5 rounded-[18px]" style={{ backgroundColor: "#2c2c2b" }}>
       <P
@@ -109,11 +121,14 @@ export const SectionTimesCard = ({
             color={SECTION_COLOR[s]}
             label={SECTION_LABEL[s]}
             ms={times.sections[s]!}
+            min={minOf(s)}
             usual={usual?.sections[s]}
           />
         ) : null
       )}
-      {times.afterMs > 0 && <Row color={AFTER} label="After the last set" ms={times.afterMs} dim />}
+      {times.afterMs > 0 && (
+        <Row color={AFTER} label="After the last set" ms={times.afterMs} min={minOf("after")} dim />
+      )}
       {pauses.length > 0 && (
         <View className="mt-2 gap-1">
           <P

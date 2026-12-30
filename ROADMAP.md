@@ -1,6 +1,6 @@
 # Impulse roadmap
 
-**Updated:** 2026-12-29
+**Updated:** 2026-12-30
 
 Impulse helps calisthenics athletes and gym goers balance their plan and avoid injury while keeping training volume and progress up, through workout
 logging, check-ins, progress views, rule-based guardrails and later an AI coach. Personal first, usable by others later.
@@ -8,7 +8,7 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 ## How to use this file
 
 - Every item keeps its number forever (specs, plans and commits refer to it). The number says nothing about order.
-- A new item gets the next free number (**38**) and goes into **Ideas**, with its notes at the bottom.
+- A new item gets the next free number (**40**) and goes into **Ideas**, with its notes at the bottom.
 - Moving an item means moving its row: Ideas → Next → Now → Done. Done rows link to the spec.
 - Scope lives in the spec (`docs/superpowers/specs/`). An item without a spec keeps its notes in
   [Notes for items without a spec](#notes-for-items-without-a-spec).
@@ -18,6 +18,7 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 | # | Item | What | Status |
 |---|---|---|---|
 | 9 | Onboarding and hints | First-launch tutorial, hints when a feature first matters, swipe-to-skip hint, a guide through building the first workout (warm-up, main and accessory sections). Also picks the goals that 29 needs | In progress, built in this order: ① first-launch steps [spec](docs/superpowers/specs/2026-12-28-first-launch-design.md), ② feature hints [spec](docs/superpowers/specs/2026-12-28-feature-hints-design.md), ④ first workout guide [spec](docs/superpowers/specs/2026-12-28-first-workout-guide-design.md), ③ swipe-to-skip hint [spec](docs/superpowers/specs/2026-12-28-skip-hint-design.md), ⑤ plain words and findable features [spec](docs/superpowers/specs/2026-12-29-plain-words-design.md) |
+| 35 | Next-time suggestions from reps in reserve | Progression (22) uses the per-set answers: 3+ on every work set suggests the next step now, any 0 holds the load. Also: a set inside the goal range is no longer "missed" (done 2026-12-30) | Built 2026-12-30, [spec](docs/superpowers/specs/2026-12-30-reserve-suggestions-design.md); checked on the emulator 2026-12-30 |
 
 ## Next
 
@@ -29,9 +30,10 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 
 | # | Item | What | Depends on |
 |---|---|---|---|
+| 39 | Public roadmap | A public page of planned items that users can vote on | — |
+| 38 | Sleep | Log sleep with a nightly goal (e.g. 8 h); sleep apps feed it later | — |
 | 37 | Paid tier | Monetize the app: many features go behind a paywall | — |
 | 36 | Gym goers | Gym names and aliases in search, weighted lifts ranked first for gym training, ranges that fit a gym split, 2.5 kg barbell steps, bands only where they fit, lateral raises out of Pull, kg badges and gym goals, missing machines | ① (where you train) |
-| 35 | Next-time suggestions from reps in reserve | Progression (22) uses the per-set answers: 3+ on every work set suggests the next step now, any 0 holds the load | 33 |
 | 10 | Food and water | Calorie, protein and water logging with targets from the 7-day weight average | 8 |
 | 6 | AI coach | Questions over your data, plan changes, return-from-break plans, explaining guardrails. Server-side | 1–5 |
 | 12 | Trainer view of client workouts | A client grants a trainer read access to their logged workouts | 11, 4 |
@@ -152,6 +154,13 @@ and cable moves. Lateral raises are tagged `straight_arm`, so they count as Pull
 tag). No badge is about weighted lifts, and the goals have no "Strength" or "Build muscle". Pec deck, chest-supported
 row and assisted pull-up machines are missing, and the kg picker stops at 200 kg. Dumbbell and cable weights are drawn
 as plates, and an E-Z bar assumes 20 kg.
+
+**38 Sleep.** Raised on 2026-12-30: sleep matters for recovery when training. First manual logging (hours, maybe
+quality) with a goal like 8 h and a line on how the week went against it; later sleep apps feed it (Health Connect on
+Android, Apple Health). Open: whether short sleep feeds readiness and the guardrails, like pain and illness do.
+
+**39 Public roadmap.** Raised on 2026-12-30: a public list of planned items where users vote on what comes next.
+Open: where it lives (in the app or a web page), who can vote (signed-in users only), and how ideas from users come in.
 
 **37 Paid tier.** Raised on 2026-12-29: monetize the app by putting many features behind a paywall. Open: which
 features are paid, price and model (subscription or one-time), and what happens to data from a paid feature when a

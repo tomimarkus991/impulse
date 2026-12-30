@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { exerciseWeeks, weeklyVolume } from "../weeklyVolume";
+import { exerciseWeeks, weeklyVolume, weekTotals } from "../weeklyVolume";
 import type { ProgressExercise, ProgressSet } from "../types";
 
 const ex = (id: string, pattern: string): ProgressExercise => ({
@@ -96,5 +96,39 @@ describe("weeklyVolume timer credits", () => {
     const row = v.rows.find(r => r.pattern === "mobility");
     expect(row?.thisWeek).toBe(0.5);
     expect(row?.avg).toBe(0.125);
+  });
+});
+
+describe("weekTotals", () => {
+  const row = (pattern: string, thisWeek: number) => ({
+    pattern,
+    thisWeek,
+    avg: 0,
+    weeks: [0, 0, 0, 0],
+  });
+  it("counts planned sets the way the rows do, so the header and push / pull add up to the rows", () => {
+    const rows = [
+      row("vertical_pull", 2),
+      row("horizontal_pull", 6),
+      row("vertical_push", 9),
+      row("straight_arm", 7.5),
+    ];
+    const planned = new Map([
+      ["vertical_pull", 4],
+      ["horizontal_pull", 3],
+      ["mobility", 1],
+    ]);
+    const t = weekTotals(rows, planned);
+    expect(t).toEqual({ done: 24.5, planned: 8, push: 9, pull: 15 });
+    // The rows as the card shows them, each done + planned, sum to done + planned
+    expect(t.done + t.planned).toBe(24.5 + 8);
+  });
+  it("is the done sets alone with nothing planned", () => {
+    expect(weekTotals([row("vertical_pull", 2), row("vertical_push", 3)], new Map())).toEqual({
+      done: 5,
+      planned: 0,
+      push: 3,
+      pull: 2,
+    });
   });
 });

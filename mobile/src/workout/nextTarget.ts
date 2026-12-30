@@ -1,5 +1,5 @@
 import type { ExerciseKind } from "../db/types";
-import { formatSeconds, MAX_TARGET } from "./formatTarget";
+import { formatSeconds, formatSecondsPlus, MAX_TARGET } from "./formatTarget";
 import { goalText } from "./goalBar";
 import { reached } from "./progression";
 import { exerciseRows } from "./sessionFlow";
@@ -14,11 +14,11 @@ import type { SetDraft } from "./types";
 export type NextTarget = {
   /** "Next · Set 2 of 3 · +10 kg" */
   head: string;
-  /** "8–10 reps", "10+ reps", "45 s+" */
+  /** "8–10 reps", "10+ reps", "45s+" */
   aim: string;
   /** "Stop with 2–3 reps left in the tank" on a plan; null when nothing more to say */
   rule: string | null;
-  /** "Last time set 2: 9 · Set 1 today: 10"; last time only when the row holds another number */
+  /** "Last time set 2: 9", only when the row holds another number; today's sets sit right above */
   history: string | null;
 };
 
@@ -74,7 +74,6 @@ export const nextSetTarget = ({
   setNo,
   setCount,
   last,
-  prevToday,
 }: {
   kind: ExerciseKind;
   targetMin: number | null;
@@ -90,8 +89,6 @@ export const nextSetTarget = ({
   setCount: number;
   /** Last time's set with the same number */
   last: SetDraft | null;
-  /** Today's work set before this one */
-  prevToday: SetDraft | null;
 }): NextTarget | null => {
   if (kind !== "reps" && kind !== "time") return null;
   const fmt = (n: number) => (kind === "time" ? formatSeconds(n) : String(n));
@@ -112,24 +109,24 @@ export const nextSetTarget = ({
     aim =
       top != null && planned >= top
         ? `${fmt(top)}${unit}`
-        : `${fmt(min != null && planned < min ? min : planned)}+${unit}`;
+        : kind === "time"
+          ? formatSecondsPlus(min != null && planned < min ? min : planned)
+          : `${planned < (min ?? 0) ? min : planned}+${unit}`;
   } else {
     aim = goalText(kind, targetMin, targetMax)?.replace(/^Goal /, "") ?? null;
   }
   if (!aim) return null;
   const kg = ghost?.segments[0]?.loadKg ?? 0;
   const kgPart = kg > 0 ? ` · ${addedKg ? "+" : ""}${kg} kg` : "";
-  const prevValue = valueOf(prevToday, kind);
-  const history = [
-    // The row already shows last time's number when it's prefilled with it
-    lastValue > 0 && lastValue !== planned ? `Last time set ${setNo}: ${fmt(lastValue)}` : null,
-    prevValue > 0 && setNo > 1 ? `Set ${setNo - 1} today: ${fmt(prevValue)}` : null,
-  ].filter(Boolean);
+  // The row already shows last time's number when it's prefilled with it. Today's earlier sets
+  // aren't repeated: they're the rows right above the box
+  const history =
+    lastValue > 0 && lastValue !== planned ? `Last time set ${setNo}: ${fmt(lastValue)}` : null;
   return {
     head: `Next · Set ${setNo} of ${setCount}${kgPart}`,
     aim,
     rule: plan && kind === "reps" ? PLAN_RULE : null,
-    history: history.length ? history.join(" · ") : null,
+    history,
   };
 };
 
@@ -174,3 +171,14 @@ export const nextLine = (name: string, t: NextTarget) => {
   const [, place, kg] = t.head.split(" · ");
   return [`Next: ${name}`, place, t.aim, kg].filter(Boolean).join(" · ");
 };
+
+/**
+ * The tendon plan's max test set (TendonPlanSheet's Test now), in place of its next-set box: the
+ * same head and kg, as many clean reps, and the word that the plan setup comes back after it.
+ */
+export const maxTestTarget = (t: NextTarget): NextTarget => ({
+  head: t.head.replace(/^Next/, "Max test"),
+  aim: "Max reps",
+  rule: null,
+  history: "As many clean reps, stop 1 before failing. The plan setup comes back after this set.",
+});

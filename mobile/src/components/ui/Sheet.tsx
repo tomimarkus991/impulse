@@ -37,7 +37,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { trackOpenSheet } from "./openSheets";
-import { sheetFollows } from "./sheetDrag";
+import { scrollMoved, sheetFollows } from "./sheetDrag";
 
 /** The sheet's colour, for panels drawn over its content */
 export const SHEET_COLOR = "#222221";
@@ -253,7 +253,7 @@ export const Sheet = ({
   dragToClose?: boolean;
   /** No scroll bar down the side while the content scrolls */
   hideScrollbar?: boolean;
-  /** A finger starts scrolling the content: a coach mark in `front` hides (roadmap 9 ②) */
+  /** The content starts to scroll: a coach mark in `front` hides (roadmap 9 ②) */
   onScrollStart?: () => void;
 }) => {
   const insets = useSafeAreaInsets();
@@ -302,6 +302,9 @@ export const Sheet = ({
 
   const onScroll = useAnimatedScrollHandler({
     onScroll: e => {
+      // Any move of the content, not only a drag's start: under the GestureDetector the drag-begin
+      // event doesn't arrive on Android, and a fling or a shrinking sheet moves the content too
+      if (onScrollStart && scrollMoved(scrollY.value, e.contentOffset.y)) runOnJS(onScrollStart)();
       scrollY.value = e.contentOffset.y;
     },
     onBeginDrag: () => {

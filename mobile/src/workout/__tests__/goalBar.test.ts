@@ -20,7 +20,7 @@ describe("goalText", () => {
     expect(goalText("reps", 8, 12)).toBe("Goal 8–12 reps");
   });
   it("names an open goal by its floor", () => {
-    expect(goalText("time", 13, 999)).toBe("Goal 13 s+");
+    expect(goalText("time", 13, 999)).toBe("Goal 13s+");
     expect(goalText("time", 90, 999)).toBe("Goal 1:30+");
     expect(goalText("reps", 8, 999)).toBe("Goal 8+ reps");
   });

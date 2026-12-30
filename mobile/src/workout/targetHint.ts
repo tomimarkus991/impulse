@@ -110,16 +110,16 @@ export const shortTarget = (kind: ExerciseKind, min: number | null, max: number 
 export const targetLabel = (kind: ExerciseKind, min: number | null, max: number | null) =>
   kind === "time" ? timeRange(min, max) : `${shortTarget(kind, min, max)} reps`;
 
-/** "You raised this to 20 reps in Push on Dec 8." (local day of the change) */
+/** "You raised this to 20 reps in Push on 8 Dec." (local day of the change) */
 export const targetHintText = (kind: ExerciseKind, hint: TargetHint) =>
   `You ${hint.direction === "up" ? "raised" : "lowered"} this to ${targetLabel(
     kind,
     hint.targetMin,
     hint.targetMax
-  )} in ${hint.presetTitle} on ${format(parseISO(hint.changedAt), "MMM d")}.`;
+  )} in ${hint.presetTitle} on ${format(parseISO(hint.changedAt), "d MMM")}.`;
 
-/** The routine editor's shorter line: "↑ 20 reps in Push since Dec 8". */
+/** The routine editor's shorter line: "↑ 20 reps in Push since 8 Dec". */
 export const targetHintLine = (kind: ExerciseKind, hint: TargetHint) =>
   `${hint.direction === "up" ? "↑" : "↓"} ${targetLabel(kind, hint.targetMin, hint.targetMax)} in ${
     hint.presetTitle
-  } since ${format(parseISO(hint.changedAt), "MMM d")}`;
+  } since ${format(parseISO(hint.changedAt), "d MMM")}`;

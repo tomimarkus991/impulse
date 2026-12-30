@@ -21,8 +21,8 @@ import { BACK, FRONT } from "./bodyPaths";
 export type BodySide = "front" | "back";
 export type BodyMode = "muscles" | "joints";
 
-/** "Trapezius / neck" is too wide for a label next to the figure */
-const JOINT_SHORT: Record<Area, string> = { ...AREA_LABEL, trapezius_neck: "Neck" };
+/** The figure's labels: on the muscles view, "muscles" goes without saying */
+const MUSCLE_SHORT: Record<Muscle, string> = { ...MUSCLE_LABEL, lower_back: "Lower back" };
 const LINE = "#8e8e93";
 /** One shared empty list, so the memoised figure sees the same prop every render */
 const NONE: never[] = [];
@@ -137,13 +137,13 @@ export const LabeledBody = ({
     }
     if (joints) {
       const area = s.key as Area;
-      return { key: area, name: JOINT_SHORT[area], on: areas.includes(area), dim: false };
+      return { key: area, name: AREA_LABEL[area], on: areas.includes(area), dim: false };
     }
     const muscle = s.key as Muscle;
     const count = muscleCounts.get(muscle) ?? 0;
     const on = muscles.includes(muscle);
     // A muscle no exercise would match stays, faded, so the body keeps its shape
-    return { key: muscle, name: MUSCLE_LABEL[muscle], count, on, dim: count === 0 && !on };
+    return { key: muscle, name: MUSCLE_SHORT[muscle], count, on, dim: count === 0 && !on };
   });
 
   const box = figureBox(stageWidth);

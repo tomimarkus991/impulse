@@ -13,7 +13,8 @@ import { tint } from "../ui/tint";
 
 /**
  * "How many more could you have done?" with 0 / 1 / 2 / 3+ (a hold's in seconds). Under the set
- * just ticked, and in the long-press sheet. Tapping the picked chip clears the answer.
+ * just ticked, and in the long-press sheet. Tapping the picked chip keeps it (under the set it
+ * closes the chips, as any pick does); only with `clearable` (the sheet) it clears the answer.
  */
 export const ReserveChips = ({
   kind,
@@ -21,6 +22,7 @@ export const ReserveChips = ({
   value,
   onPick,
   question,
+  clearable = false,
 }: {
   kind: ExerciseKind;
   /** The set's time held, for a hold's chips; ignored for reps */
@@ -29,6 +31,8 @@ export const ReserveChips = ({
   onPick: (value: number | null) => void;
   /** Draws the question, so the long-press sheet can match its own headings */
   question?: (text: string) => React.ReactNode;
+  /** Tapping the picked chip clears the answer: only where the chips stay on screen after */
+  clearable?: boolean;
 }) => (
   <View className="gap-1.5">
     {question ? (
@@ -48,7 +52,7 @@ export const ReserveChips = ({
             accessibilityRole="button"
             accessibilityState={{ selected: picked }}
             accessibilityLabel={`${text} left`}
-            onPress={() => onPick(picked ? null : v)}
+            onPress={() => onPick(picked && clearable ? null : v)}
           >
             {({ pressed }) => (
               <Lip

@@ -127,7 +127,7 @@ export const DynamicHeader = ({
 }: Props) => {
   const [stripOpen, setStripOpen] = useState(false);
   const canPick = stripMonth != null && onPickMonth != null;
-  const heading = title ?? format(month, "MMMM yy");
+  const heading = title ?? format(month, "MMMM yyyy");
   // Direction of the last change: 1 forward, -1 back, 0 for a Week / Month switch (fade only)
   // (only the week view passes a title, so a change of `weekly` means the view switched)
   const weekly = title != null;

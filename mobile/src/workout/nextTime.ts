@@ -7,6 +7,8 @@ import { stepReason } from "./stepText";
 export type NextTimeLine =
   /** "Pull-up · next time +2.5 kg", "Every set hit 8": information only */
   | { kind: "bump"; weId: string; name: string; text: string; reason: string }
+  /** "Pull-up · same load next time", "Set 3 had nothing left" (roadmap 35): information only */
+  | { kind: "held"; weId: string; name: string; reason: string }
   /** "Straight-arm raise · stays at 6 kg", a tendon plan's state: information only */
   | ({ kind: "plan"; weId: string; name: string } & PlanNextTime)
   /** "Pike push-up · ready for Wall HSPU", with Use (the routine only) */
@@ -41,6 +43,8 @@ export type NextTimeExercise = {
   kind: string;
   /** The bump the next workout would start with, as "+2.5 kg" and why */
   bump: { text: string; reason: string } | null;
+  /** A bump a set with nothing left held back (roadmap 35), as "Set 3 had nothing left" */
+  held?: string | null;
   suggestion: StepSuggestion<Step> | null;
   /** On a tendon plan (or reached its target in this workout): the plan's line, which wins */
   plan?: PlanNextTime | null;
@@ -75,6 +79,7 @@ export const nextTimeLines = (input: {
         { kind: "weight", ...routine, kg: s.kg, reason: stepReason(e.kind, s.targetMax, s.once) },
       ];
     if (e.bump) return [{ kind: "bump", ...at, text: e.bump.text, reason: e.bump.reason }];
+    if (e.held) return [{ kind: "held", ...at, reason: e.held }];
     return [];
   });
 

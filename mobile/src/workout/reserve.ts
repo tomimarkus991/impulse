@@ -37,10 +37,11 @@ export const heldSeconds = (segments: SegmentDraft[]) => reached({ segments }, "
 export const reserveQuestion = (kind: ExerciseKind) =>
   kind === "time" ? "How much longer could you have held?" : "How many more could you have done?";
 
-/** One chip's text: "2", "3+", or for a hold "10 s", "15 s+" */
+/** One chip's text: "2", "3+", or for a hold "10 s", "15s+" */
 export const reserveChip = (kind: ExerciseKind, held: number, value: number) => {
-  const amount = kind === "time" ? `${value * holdStep(held)} s` : `${value}`;
-  return value === 3 ? `${amount}+` : amount;
+  if (kind !== "time") return value === 3 ? `${value}+` : `${value}`;
+  const sec = value * holdStep(held);
+  return value === 3 ? `${sec}s+` : `${sec} s`;
 };
 
 /** On a logged set: "2 left", "10 s left" */
@@ -58,4 +59,15 @@ export const rpeFromReserve = (values: (number | null | undefined)[]) => {
   if (!answered.length) return null;
   const average = Math.round(answered.reduce((sum, v) => sum + (10 - v), 0) / answered.length);
   return answered.includes(0) ? average : Math.min(average, 8);
+};
+
+/**
+ * The effort hint's "about 2": the answers' average, rounded, with "3+" when it rounds to the top
+ * chip. Null when no set was answered.
+ */
+export const averageReserveText = (values: (number | null | undefined)[]) => {
+  const answered = values.filter((v): v is number => v != null);
+  if (!answered.length) return null;
+  const average = Math.round(answered.reduce((sum, v) => sum + v, 0) / answered.length);
+  return average >= 3 ? "3+" : String(average);
 };

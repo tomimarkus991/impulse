@@ -4,6 +4,7 @@ import {
   fromTimedTarget,
   repsToSeconds,
   rowKind,
+  stepTimedSeconds,
   timedHistory,
   toTimedTarget,
   untimedHistory,
@@ -80,4 +81,19 @@ describe("timed rows", () => {
     // A hold's sets are seconds-only by nature
     expect(untimedHistory([timed], "time")).toEqual([timed]);
   });
+});
+
+describe("stepTimedSeconds", () => {
+  it("steps a plain timed row by 5 s, 5 s at the least", () => {
+    expect(stepTimedSeconds(40, 1, false)).toBe(45);
+    expect(stepTimedSeconds(5, -1, false)).toBe(5);
+  });
+  it("steps a per-side row by 5 s each side, keeping the total both sides", () => {
+    // 60 s both sides is 30 s each side: + makes 35 each side, 70 in all
+    expect(stepTimedSeconds(60, 1, true)).toBe(70);
+    expect(stepTimedSeconds(60, -1, true)).toBe(50);
+    expect(stepTimedSeconds(10, -1, true)).toBe(10);
+  });
+  it("starts an empty row at the default", () =>
+    expect(stepTimedSeconds(null, 1, true)).toBe(30));
 });
