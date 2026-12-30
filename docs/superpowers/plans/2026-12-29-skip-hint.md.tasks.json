@@ -1,14 +1,14 @@
 {
   "planPath": "docs/superpowers/plans/2026-12-29-skip-hint.md",
   "tasks": [
-    {"id": 1, "subject": "Task 1: When the hint shows", "status": "pending"},
-    {"id": 2, "subject": "Task 2: Which row gets the hint", "status": "pending", "blockedBy": [1]},
-    {"id": 3, "subject": "Task 3: Store the hint state", "status": "pending", "blockedBy": [1]},
-    {"id": 4, "subject": "Task 4: The caption", "status": "pending"},
-    {"id": 5, "subject": "Task 5: Peek and caption on the hint row", "status": "pending", "blockedBy": [2, 4]},
-    {"id": 6, "subject": "Task 6: The useSkipHint hook", "status": "pending", "blockedBy": [2, 3]},
-    {"id": 7, "subject": "Task 7: Show the hint on the workout screen", "status": "pending", "blockedBy": [5, 6]},
-    {"id": 8, "subject": "Task 8: Full check and emulator", "status": "pending", "blockedBy": [7]}
+    {"id": 1, "subject": "Task 1: When the hint shows", "status": "completed"},
+    {"id": 2, "subject": "Task 2: Which row gets the hint", "status": "completed", "blockedBy": [1]},
+    {"id": 3, "subject": "Task 3: Store the hint state", "status": "completed", "blockedBy": [1]},
+    {"id": 4, "subject": "Task 4: The caption", "status": "completed"},
+    {"id": 5, "subject": "Task 5: Peek and caption on the hint row", "status": "completed", "blockedBy": [2, 4]},
+    {"id": 6, "subject": "Task 6: The useSkipHint hook", "status": "completed", "blockedBy": [2, 3]},
+    {"id": 7, "subject": "Task 7: Show the hint on the workout screen", "status": "completed", "blockedBy": [5, 6]},
+    {"id": 8, "subject": "Task 8: Full check and emulator", "status": "completed", "blockedBy": [7]}
   ],
-  "lastUpdated": "2026-12-29T12:45:00Z"
+  "lastUpdated": "2026-12-30T09:32:46Z"
 }

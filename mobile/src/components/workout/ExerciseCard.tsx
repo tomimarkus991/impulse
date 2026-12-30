@@ -1,7 +1,9 @@
 import { Icon } from "../ui/Icon";
 import React, { Fragment, useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
-import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
+import ReanimatedSwipeable, {
+  type SwipeableMethods,
+} from "react-native-gesture-handler/ReanimatedSwipeable";
 import Animated, {
   Easing,
   FadeIn,
@@ -18,6 +20,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { SettingsStrip } from "./SettingsStrip";
+import { SkipHintCaption } from "./SkipHintCaption";
 import type { HintRef } from "../hints/hintController";
 import { NextBox } from "./NextBox";
 import {
@@ -43,6 +46,9 @@ const SWIPE = {
   dragOffsetFromRight: -30,
   dragOffsetFromLeft: 10000,
 } as const;
+/** The swipe-to-skip hint's peek: it starts once the row has settled, then holds Skip in view ~1 s */
+const PEEK_DELAY_MS = 600;
+const PEEK_HOLD_MS = 1300;
 import type { ExerciseKind, LoadStyle, SelectEquipment } from "../../db/types";
 import type { SessionExercise } from "../../db/workoutSession";
 import { toDraft } from "../../db/workoutSession";
@@ -53,6 +59,7 @@ import { nextSetTarget, planRange, warmupTarget, workRowOf } from "../../workout
 import { parsePlannedDrafts } from "../../workout/plannedDrafts";
 import type { CardGroup } from "../../workout/groupRuns";
 import { skipLabel, type SkipLabel } from "../../workout/pain";
+import type { SkipHintTarget } from "../../workout/skipHint";
 import {
   EMPTY_TAGS,
   isStyleTag,
@@ -569,6 +576,7 @@ const SetRow = ({
   reserveRef,
   planRange = null,
   asking = false,
+  skipHint = null,
   h,
 }: {
   we: SessionExercise;
@@ -604,6 +612,8 @@ const SetRow = ({
   reserveRef?: HintRef;
   /** The set was just ticked: its reps-in-reserve chips show under it */
   asking?: boolean;
+  /** The swipe-to-skip hint, when this is its row (roadmap 9 ③) */
+  skipHint?: SkipHintTarget | null;
   h: CardHandlers;
 }) => {
   const kind = we.exercise.kind as ExerciseKind;
@@ -750,6 +760,38 @@ const SetRow = ({
     loggedId.current = set?.id;
   }, [set?.id]);
 
+  // Only the next open row can be skipped: a skip takes the exercise's next set's place
+  const skippable = !set && editable && row.index === we.sets.length;
+  // The swipe-to-skip hint: its caption under the row and, once per workout, a peek at Skip
+  const hint = skippable ? skipHint : null;
+  const swipe = useRef<SwipeableMethods>(null);
+  const onPeeked = useRef(hint?.onPeeked);
+  useEffect(() => {
+    onPeeked.current = hint?.onPeeked;
+  });
+  const peek = !!hint?.peek;
+  useEffect(() => {
+    if (!peek) return;
+    // The skip swipeable is mounted whenever the row has the hint
+    const swipeable = swipe.current;
+    let open = false;
+    const show = setTimeout(() => {
+      open = true;
+      swipeable?.openRight();
+    }, PEEK_DELAY_MS);
+    const hide = setTimeout(() => {
+      open = false;
+      swipeable?.close();
+      onPeeked.current?.();
+    }, PEEK_DELAY_MS + PEEK_HOLD_MS);
+    return () => {
+      clearTimeout(show);
+      clearTimeout(hide);
+      // Cut short (the row was logged, or a coach mark took the screen): never leave it open
+      if (open) swipeable?.close();
+    };
+  }, [peek]);
+
   if (set?.skipped)
     return (
       <SkippedRow
@@ -761,9 +803,6 @@ const SetRow = ({
         onUndo={editable ? () => h.onDeleteSet(set.id) : undefined}
       />
     );
-  // Only the next open row can be skipped: a skip takes the exercise's next set's place
-  const skippable = !set && editable && row.index === we.sets.length;
-
   // The goal bar on the row's bottom edge (work sets only): a warm-up isn't aiming at the goal
   const bar = warmupRow ? null : goalBar(kind, we.targetMin, we.targetMax, set ? draft : null);
 
@@ -1088,6 +1127,7 @@ const SetRow = ({
 
   const content = skippable ? (
     <ReanimatedSwipeable
+      ref={swipe}
       {...SWIPE}
       renderRightActions={() => <SkipAction onPress={() => h.onSkipSet(we)} />}
     >
@@ -1141,6 +1181,7 @@ const SetRow = ({
         </Pressable>
       ) : null}
       {outlined ? <NextGlow>{content}</NextGlow> : content}
+      {hint && <SkipHintCaption onClose={hint.onClose} />}
       {missed && (
         <P className="pt-1 text-[12px] pl-11" style={{ color: MISSED_ORANGE }}>
           {missed}
@@ -1777,6 +1818,7 @@ export const ExerciseCard = ({
   exerciseGroup,
   progressIds,
   drillSwapByExercise,
+  skipHint = null,
 }: {
   members: SessionExercise[];
   state: CardState;
@@ -1836,6 +1878,8 @@ export const ExerciseCard = ({
   progressIds?: ReadonlySet<string>;
   /** Per workout_exercise id, a sore spot's drill with nothing logged: "Another" or none left */
   drillSwapByExercise?: Map<string, DrillSwap>;
+  /** The swipe-to-skip hint, when its row is on this card: only that member's row shows it */
+  skipHint?: SkipHintTarget | null;
 }) => {
   /** The rows − Set (or round −, one per lane) is sliding out, as "memberId:rowIndex" */
   const [leaving, setLeaving] = useState<string[]>([]);
@@ -2115,6 +2159,9 @@ export const ExerciseCard = ({
                     : undefined
                 }
                 asking={row.confirmed && !!askingSetId && we.sets[row.index]?.id === askingSetId}
+                skipHint={
+                  skipHint?.weId === we.id && skipHint.rowIndex === row.index ? skipHint : null
+                }
                 settings={settingsByExercise.get(we.id)?.settings}
                 stripValues={settingsByExercise.get(we.id)?.values}
                 h={handlers}

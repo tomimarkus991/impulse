@@ -280,6 +280,8 @@ import { setWorkoutVersion } from "../../src/db/lightVersion";
 import { saveUnwell } from "../../src/db/bodyLog";
 import { mergeOffers } from "../../src/workout/unwellOffer";
 import { useUnwellOffer } from "../../src/components/workout/useUnwellOffer";
+import { useSkipHint } from "../../src/components/workout/useSkipHint";
+import { hintRow } from "../../src/workout/skipHint";
 import {
   LightVersionOffer,
   type LightOption,
@@ -1927,6 +1929,28 @@ const Loaded = ({
   const bottomSection: Section = cards.some(c => c[0].section === "accessory")
     ? "accessory"
     : "main";
+  // A done or skipped card is collapsed, unless opened by hand or held open since it turned done
+  const isCollapsed = (id: string) =>
+    (states.get(id) ?? "open") !== "open" && !toggled.has(id) && !heldOpen.has(id);
+  // The swipe-to-skip hint (roadmap 9 ③): the first row on screen a swipe can skip
+  const skipHint = useSkipHint(
+    workout.id,
+    isActive,
+    hintRow(
+      cards.map(c => ({
+        hidden: folded(c[0].section) || isCollapsed(c[0].id),
+        members: c.map(we => ({
+          id: we.id,
+          status: we.status,
+          kind: we.exercise.kind,
+          timed: we.timed,
+          sets: we.sets,
+          rows: rowCount(we),
+          locked: locks.has(we.id),
+        })),
+      }))
+    )
+  );
 
   // Confetti when a card becomes done during this visit; it stays open (heldOpen). Cards already
   // done on open start collapsed.
@@ -2817,6 +2841,7 @@ const Loaded = ({
     onSkipSet: whenOpen(we =>
       guard(() => {
         setSkipWhy(skipSet(we.id));
+        skipHint.swiped();
         reload();
       })
     ),
@@ -3393,7 +3418,7 @@ const Loaded = ({
                       prSets={prSets}
                       // A done card stays open until a set in another card is ticked (heldOpen); its
                       // confetti bursts in the gutter
-                      collapsed={state !== "open" && !toggled.has(id) && !heldOpen.has(id)}
+                      collapsed={isCollapsed(id)}
                       askingSetId={askingSetId}
                       reserveHint={
                         reserveHintSet ? { setId: reserveHintSet, ref: reserveRef } : null
@@ -3424,6 +3449,9 @@ const Loaded = ({
                       exerciseGroup={groupByCard.get(id)}
                       progressIds={progressIds}
                       drillSwapByExercise={drillSwapByWe}
+                      skipHint={
+                        members.some(m => m.id === skipHint.target?.weId) ? skipHint.target : null
+                      }
                       onCelebrated={() =>
                         setCelebrating(c => {
                           const next = new Set(c);
