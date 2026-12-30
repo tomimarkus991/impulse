@@ -4,6 +4,7 @@
  * in one more workout, unless a set was skipped by swipe in another workout since.
  */
 import { addDays } from "date-fns";
+import { isActivity } from "./activityClock";
 
 export type SkipHintState = {
   /** Workout ids the hint showed in during the first run, at most 3 */
@@ -109,4 +110,54 @@ export const markSwipeSkip = (
 ): SkipHintState => {
   const later = s.stoppedIn != null && workoutId !== s.stoppedIn ? { ...s, swipedLater: true } : s;
   return markStopped(later, phase, workoutId, now);
+};
+
+/** The set row the hint sits on */
+export type HintRow = { weId: string; rowIndex: number };
+
+/** What the workout screen hands a card for the hint row (see ExerciseCard's `skipHint`) */
+export type SkipHintTarget = HintRow & {
+  /** Slide the row open once to show Skip, then back (once per workout, never with Reduce Motion) */
+  peek: boolean;
+  onPeeked: () => void;
+  onClose: () => void;
+};
+
+export type HintMember = {
+  id: string;
+  status: string;
+  kind: string;
+  timed: boolean;
+  /** Logged and skipped sets, warm-ups included */
+  sets: { skipped: boolean }[];
+  /** The card's rows for it: exerciseRows(sets, ghosts).length */
+  rows: number;
+  /** Locked behind a spot warm-up: its swipe asks to skip the warm-up instead */
+  locked: boolean;
+};
+
+/** One card on the workout screen, its members in lane order */
+export type HintCard = {
+  members: HintMember[];
+  /** Collapsed, or in a folded section: no rows on screen */
+  hidden: boolean;
+};
+
+/**
+ * The first row on screen a swipe can skip, once any set is logged: the next open row of an
+ * exercise that is shown, not locked and not skipped. A lone duration or distance exercise shows a
+ * clock in place of rows (a superset keeps its rows).
+ */
+export const hintRow = (cards: HintCard[]): HintRow | null => {
+  if (!cards.some(c => c.members.some(m => m.sets.some(s => !s.skipped)))) return null;
+  for (const card of cards) {
+    if (card.hidden) continue;
+    const [first] = card.members;
+    if (card.members.length === 1 && isActivity(first.kind, first.timed)) continue;
+    for (const m of card.members) {
+      if (m.locked || m.status === "skipped") continue;
+      if (m.sets.length < m.rows) return { weId: m.id, rowIndex: m.sets.length };
+    }
+  }
+  return null;
 };

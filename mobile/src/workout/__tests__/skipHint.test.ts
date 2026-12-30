@@ -1,10 +1,13 @@
 import { describe, expect, it } from "@jest/globals";
 import {
   EMPTY_SKIP_HINT,
+  hintRow,
   markShown,
   markStopped,
   markSwipeSkip,
   skipHintPhase,
+  type HintCard,
+  type HintMember,
   type SkipHintState,
 } from "../skipHint";
 
@@ -102,5 +105,67 @@ describe("skipHintPhase and the marks", () => {
     const swiped = markSwipeSkip(s, "reminder", "w2", day(31));
     expect(swiped.reminderDone).toBe(true);
     expect(skipHintPhase(swiped, "w2", day(31))).toBeNull();
+  });
+});
+
+const member = (over: Partial<HintMember> = {}): HintMember => ({
+  id: "a",
+  status: "planned",
+  kind: "reps",
+  timed: false,
+  sets: [],
+  rows: 3,
+  locked: false,
+  ...over,
+});
+const logged = { skipped: false };
+const card = (members: HintMember[], hidden = false): HintCard => ({ members, hidden });
+/** A card done before the others, so the workout has a logged set */
+const done = card([member({ id: "done", sets: [logged], rows: 1 })]);
+
+describe("hintRow", () => {
+  it("waits for a logged set: a logged warm-up counts, a skipped set doesn't", () => {
+    expect(hintRow([card([member()])])).toBeNull();
+    expect(hintRow([card([member({ sets: [{ skipped: true }] })])])).toBeNull();
+    // Any logged set, warm-ups included (a warm-up is a set with warmup: true)
+    const warmedUp = card([member({ sets: [logged], rows: 4 })]);
+    expect(hintRow([warmedUp])).toEqual({ weId: "a", rowIndex: 1 });
+  });
+
+  it("picks the next open row of the first card on screen", () => {
+    const cards = [done, card([member({ id: "b" })]), card([member({ id: "c" })])];
+    expect(hintRow(cards)).toEqual({ weId: "b", rowIndex: 0 });
+  });
+
+  it("passes over a collapsed or folded card", () => {
+    const cards = [done, card([member({ id: "b" })], true), card([member({ id: "c" })])];
+    expect(hintRow(cards)).toEqual({ weId: "c", rowIndex: 0 });
+  });
+
+  it("passes over a locked exercise", () => {
+    const cards = [done, card([member({ id: "b", locked: true })]), card([member({ id: "c" })])];
+    expect(hintRow(cards)).toEqual({ weId: "c", rowIndex: 0 });
+  });
+
+  it("goes lane by lane in a superset, past a skipped member", () => {
+    const superset = card([
+      member({ id: "a1", status: "skipped" }),
+      member({ id: "a2", sets: [logged] }),
+    ]);
+    expect(hintRow([superset])).toEqual({ weId: "a2", rowIndex: 1 });
+  });
+
+  it("passes over a lone duration or distance exercise, which shows a clock", () => {
+    const run = card([member({ id: "run", kind: "distance", rows: 1 })]);
+    expect(hintRow([done, run, card([member({ id: "c" })])])).toEqual({ weId: "c", rowIndex: 0 });
+    // A timed hold has rows, and so has a duration exercise in a superset
+    const hold = card([member({ id: "hold", kind: "duration", timed: true })]);
+    expect(hintRow([done, hold])).toEqual({ weId: "hold", rowIndex: 0 });
+    const lane = card([member({ id: "plank", kind: "duration" }), member({ id: "b" })]);
+    expect(hintRow([done, lane])).toEqual({ weId: "plank", rowIndex: 0 });
+  });
+
+  it("has no row on a fully logged card held open", () => {
+    expect(hintRow([card([member({ sets: [logged, logged], rows: 2 })])])).toBeNull();
   });
 });
