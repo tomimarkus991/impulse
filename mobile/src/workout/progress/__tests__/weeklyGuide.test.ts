@@ -6,6 +6,7 @@ import {
   targetOf,
   targetStatus,
   weekAdvice,
+  weekRangeText,
   withTargets,
 } from "../weeklyGuide";
 import type { PatternRow } from "../weeklyVolume";
@@ -133,5 +134,16 @@ describe("statusWord", () => {
   });
   it("is null without a range", () => {
     expect(statusWord(3, null)).toBeNull();
+  });
+});
+
+describe("weekRangeText", () => {
+  it("gives a pattern's weekly range in each mode", () => {
+    expect(weekRangeText("vertical_pull", "normal")).toBe("6–10 sets a week");
+    // Focus is half as much again, rounded up; maintain a third, at least 2
+    expect(weekRangeText("vertical_pull", "focus")).toBe("9–15 sets a week");
+    expect(weekRangeText("vertical_pull", "maintain")).toBe("2–4 sets a week");
+    expect(weekRangeText("mobility", "focus")).toBe("5+ sets a week");
+    expect(weekRangeText("arms", "normal")).toBeNull();
   });
 });

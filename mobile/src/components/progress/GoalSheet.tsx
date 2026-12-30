@@ -9,9 +9,11 @@ import {
   toggleGoal,
   WEEK_TARGET,
   withMode,
+  type GoalId,
   type GoalSetting,
   type Mode,
 } from "../../workout/progress/patternModes";
+import { weekRangeText } from "../../workout/progress/weeklyGuide";
 import { P } from "../P";
 import { Icon } from "../ui/Icon";
 import { RealButton } from "../ui/RealButton";
@@ -38,6 +40,11 @@ const subtitle = (g: (typeof GOALS)[number]) => {
   ]
     .filter(Boolean)
     .join(" · ");
+};
+
+// A line more where a goal's name promises something the ranges don't do
+const GOAL_NOTE: Partial<Record<GoalId, string>> = {
+  legs: "Leg sets get more room. Runs themselves aren't counted",
 };
 
 /**
@@ -84,6 +91,9 @@ export const GoalSheet = ({
                     {g.label}
                   </P>
                   <P className="text-[12px] text-[#8e8e93]">{subtitle(g)}</P>
+                  {GOAL_NOTE[g.id] && (
+                    <P className="text-[12px] text-[#8e8e93]">{GOAL_NOTE[g.id]}</P>
+                  )}
                 </View>
                 {current && <Icon name="check" size={18} color="#0A84FF" />}
               </Pressable>
@@ -100,9 +110,15 @@ export const GoalSheet = ({
           </P>
           {RANGED.map(p => (
             <View key={p} className="flex-row items-center gap-3">
-              <P className="flex-1 text-[14px] text-[#c7c7cc]" numberOfLines={1}>
-                {PATTERN_LABEL[p]}
-              </P>
+              <View className="flex-1">
+                <P className="text-[14px] text-[#c7c7cc]" numberOfLines={1}>
+                  {PATTERN_LABEL[p]}
+                </P>
+                {/* The range the switch gives, so Focus and Maintain mean a number */}
+                <P className="text-[12px] text-[#8e8e93]" numberOfLines={1}>
+                  {weekRangeText(p, modes[p] ?? "normal")}
+                </P>
+              </View>
               <View className="w-[200px]">
                 <SlidingTabs
                   options={MODE_OPTIONS}
@@ -113,6 +129,9 @@ export const GoalSheet = ({
               </View>
             </View>
           ))}
+          <P className="text-[12px] text-[#8e8e93] pt-1">
+            Focus adds sets, Maintain keeps just enough to hold your strength.
+          </P>
         </View>
       </SheetScrollView>
       <View className="pt-3">

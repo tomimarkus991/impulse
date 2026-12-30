@@ -3,6 +3,7 @@ import { Pressable, View } from "react-native";
 import type { Pattern } from "../../db/types";
 import { PATTERN_LABEL } from "../../workout/labels";
 import type { Mode } from "../../workout/progress/patternModes";
+import { weekRangeText } from "../../workout/progress/weeklyGuide";
 import { P } from "../P";
 import { Icon } from "../ui/Icon";
 import { Sheet } from "../ui/Sheet";
@@ -44,10 +45,15 @@ export const ModeSheet = ({
           accessibilityLabel={r.label}
           accessibilityState={{ selected: r.mode === mode }}
           onPress={() => onPick(r.mode)}
-          className="flex-row items-center gap-3 px-4 min-h-[52px] active:opacity-70"
+          className="flex-row items-center gap-3 px-4 py-2 min-h-[52px] active:opacity-70"
           style={i > 0 ? { borderTopWidth: 1, borderTopColor: "#3a3a39" } : undefined}
         >
-          <P className="flex-1 text-[16px]">{r.label}</P>
+          <View className="flex-1">
+            <P className="text-[16px]">{r.label}</P>
+            {pattern && (
+              <P className="text-[12px] text-[#8e8e93]">{weekRangeText(pattern, r.mode)}</P>
+            )}
+          </View>
           {r.mode === mode && <Icon name="check" size={18} color="#0A84FF" />}
         </Pressable>
       ))}

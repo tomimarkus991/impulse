@@ -93,6 +93,18 @@ export const BodyweightRow = () => {
         ) : (
           <P className="text-[15px] text-[#a1a1a6]">No weigh-ins yet</P>
         )}
+        {/* Body measurements were only behind + → Measure body; this puts them in sight */}
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel="Measure body"
+          hitSlop={8}
+          onPress={() => router.push("/measure")}
+          className="self-start mt-1 active:opacity-60"
+        >
+          <P className="text-[13px]" style={{ color: "#0A84FF" }} fontFamily="Rubik-Medium">
+            Measure
+          </P>
+        </Pressable>
       </View>
       <SquareButton label="Bodyweight chart" onPress={openChart}>
         <Icon name="graph" size={26} />
