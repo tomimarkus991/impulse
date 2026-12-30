@@ -1,6 +1,6 @@
 import { format, isToday } from "date-fns";
 import { router, useFocusEffect, useIsFocused } from "expo-router";
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -32,6 +32,7 @@ import { useEvent } from "../../src/hooks/EventContext";
 import { otherPresets, pinnedPresets, visiblePresets } from "../../src/utils/presets";
 import { DayMark, presetWeek } from "../../src/utils/presetWeek";
 import { weekDays } from "../../src/utils/week";
+import { allWorkoutsEmpty } from "../../src/workout/guideState";
 
 type Part = "presets" | "exercises" | "groups" | "mobility";
 const PARTS: { value: Part; label: string; icon: IconName }[] = [
@@ -171,6 +172,8 @@ export default function PresetsScreen() {
   // Shared with the add sheet, so a preset created here shows up there too
   const { presets, setPresets } = useEvent();
   const [counts, setCounts] = useState<Map<number, number>>(new Map());
+  // The note below waits for the first count, or it would flash for everyone at each open
+  const [countsLoaded, setCountsLoaded] = useState(false);
   const [activity, setActivity] = useState<Awaited<ReturnType<typeof loadWeekActivity>>>({
     events: [],
     workouts: [],
@@ -193,6 +196,7 @@ export default function PresetsScreen() {
     ]);
     setPresets(nextPresets);
     setCounts(nextCounts);
+    setCountsLoaded(true);
     setActivity(nextActivity);
   }, [setPresets]);
 
@@ -231,6 +235,12 @@ export default function PresetsScreen() {
   const { targetRef: fromCodeRef } = fromCodeHint;
   // A scroll hides it; once the list rests with the row fully on screen, it shows
   const fromCodeScroll = useHintScroll(fromCodeHint);
+  // The empty-workouts note sits above the From code row: when it comes or goes, the row moves
+  const emptyNote = countsLoaded && allWorkoutsEmpty(presets, counts);
+  const { relayout: relayoutFromCode } = fromCodeHint;
+  useEffect(() => {
+    relayoutFromCode();
+  }, [emptyNote, relayoutFromCode]);
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
@@ -280,6 +290,16 @@ export default function PresetsScreen() {
             </View>
           )}
 
+          {/* First workout guide: the starter presets stay empty until one is opened. Names none, so
+            renamed or new presets don't make it wrong */}
+          {emptyNote && (
+            <View className="mt-1 mb-3 rounded-xl bg-[#1c1c1e] border-l-[3px] border-l-[#0A84FF] px-3 py-2.5">
+              <P className="text-[14px] text-[#c7c7cc]">
+                Each workout starts empty. Open one to add exercises. Rest marks a rest day on the
+                calendar.
+              </P>
+            </View>
+          )}
           {ordered.length > 0 && <DayHeader days={days} todayIndex={todayIndex} />}
           {ordered.map(preset => (
             <PresetRow

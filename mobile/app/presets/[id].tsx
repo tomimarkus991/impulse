@@ -100,6 +100,13 @@ import { useEvent } from "../../src/hooks/EventContext";
 import { SECTION_LABEL, SECTIONS } from "../../src/workout/labels";
 import { SECTION_COLOR } from "../../src/components/workout/SectionTimesCard";
 import { isWarmupName } from "../../src/workout/warmupRoutine";
+import { SectionGuide, SlimAddRow } from "../../src/components/presets/SectionGuide";
+import { HintMark } from "../../src/components/hints/CoachMark";
+import { useHintScroll } from "../../src/components/hints/hintScroll";
+import { useHint } from "../../src/components/hints/useHint";
+import { isHintSeen, markHintSeen } from "../../src/settings/hintsSeen";
+import { HINTS } from "../../src/workout/hints";
+import { guideState } from "../../src/workout/guideState";
 import { drillSeconds, rowKind } from "../../src/workout/timedRows";
 import { Storage } from "expo-sqlite/kv-store";
 import { isPrepBefore, PrepSuggestion, prepSuggestions } from "../../src/workout/prepExercises";
@@ -303,7 +310,10 @@ export default function TemplateEditorScreen() {
   const toggleOpen = (id: string) => (openIds.includes(id) ? setOpenIds([]) : open(id));
   const [picking, setPicking] = useState(false);
   const overlapAsk = useGroupOverlapAsk();
-  /** The section the picker adds to: Warm-up from its own add button, else the usual one */
+  /**
+   * The section the picker adds to: from a section's own add button (Warm-up's, the guide's), else
+   * the usual one
+   */
   const [pickTo, setPickTo] = useState<Section | null>(null);
   // Closes the picker's open info or filter panel; set by the picker
   const pickerBack = useRef<(() => boolean) | null>(null);
@@ -323,8 +333,35 @@ export default function TemplateEditorScreen() {
   const [heroHeight, setHeroHeight] = useState(0);
   const barHeight = insets.top + HERO_BAR;
   const scrollY = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler(e => {
-    scrollY.value = e.contentOffset.y;
+  // The first Start (roadmap 9 ④): a coach mark on Start workout, once, on a preset with a Main
+  // exercise. Not on Rest, or a mobility routine, whose Start opens the guided timer instead; not
+  // while the picker is up (adding the first Main row from it makes the rest true)
+  const startHintReady =
+    !!preset &&
+    !isRestPreset(preset) &&
+    !isMobilityPreset(preset) &&
+    !selectMode &&
+    !placing &&
+    !picking &&
+    items.some(i => i.section === "main");
+  // The hero sits over the list's top: content never goes under its full height, only under the
+  // slim bar it collapses into
+  const firstStart = useHint("firstStart", startHintReady, { top: barHeight });
+  const { targetRef: firstStartRef, measure: measureFirstStart } = firstStart;
+  // A scroll hides it (not seen); once the list rests with Start fully on screen, it comes back
+  const {
+    moving: hintMoving,
+    endDrag: hintEndDrag,
+    settled: hintSettled,
+  } = useHintScroll(firstStart);
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: e => {
+      scrollY.value = e.contentOffset.y;
+    },
+    onBeginDrag: () => runOnJS(hintMoving)(),
+    onEndDrag: () => runOnJS(hintEndDrag)(),
+    onMomentumBegin: () => runOnJS(hintMoving)(),
+    onMomentumEnd: () => runOnJS(hintSettled)(),
   });
   const collapse = useHeroCollapse(scrollY, heroHeight, barHeight, reduceMotion);
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
@@ -1108,6 +1145,13 @@ export default function TemplateEditorScreen() {
   // Not in select mode or while placing a copy; a Warm-up routine's own Add already fills Warm-up
   const canAddWarmup =
     !selectMode && !placingItem && sorted.length > 0 && !!preset && !isWarmupName(preset.title);
+  // The first workout guide (roadmap 9 ④): section cards on an empty preset, then slim add rows in
+  // its empty sections until the firstStart hint is seen (closed, or Start workout tapped)
+  const guide = guideState(preset, items, isHintSeen("firstStart"));
+  const pickFor = (section: Section) => {
+    setPickTo(section);
+    setPicking(true);
+  };
   const prepAt = new Map(
     (selectMode || placingItem ? [] : prepSuggestions(items, hiddenPreps))
       .filter(p => byId.has(p.prepId))
@@ -1255,18 +1299,34 @@ export default function TemplateEditorScreen() {
               />
             </View>
           )}
-          {sorted.length === 0 && (
-            <P className="text-center text-[#a1a1a6]">
-              No exercises yet. Without exercises this preset stays a plain calendar event.
-            </P>
-          )}
+          {sorted.length === 0 &&
+            (guide === "cards" ? (
+              <Animated.View {...motion}>
+                <SectionGuide onAdd={pickFor} />
+              </Animated.View>
+            ) : (
+              // Rest, mobility routines and a Warm-up routine keep the plain line
+              <P className="text-center text-[#a1a1a6]">
+                No exercises yet. Without exercises this preset stays a plain calendar event.
+              </P>
+            ))}
           {/* One flat list of headers and cards, not a container per section: a card that changes
             section keeps its place in the tree, so it glides over and its picker slides with it */}
           {SECTIONS.flatMap(section => {
             const inSection = sorted.filter(i => i.section === section);
             const addWarmup = section === "warmup" && canAddWarmup;
+            // While the guide runs, an empty Main or Accessory shows a slim add row (Warm-up keeps its
+            // own button and ready warm-up); not in select mode or while placing a copy
+            const slimSection =
+              guide === "slim" &&
+              section !== "warmup" &&
+              !inSection.length &&
+              !selectMode &&
+              !placingItem
+                ? section
+                : null;
             // While placing a copy, an empty section shows too, for its slot; Warm-up for its button
-            if (!inSection.length && !placingItem && !addWarmup) return [];
+            if (!inSection.length && !placingItem && !addWarmup && !slimSection) return [];
             // Group rows can't be picked: their sets, targets and order belong to the group
             const pickable = inSection
               .filter(i => i.id !== copySource && !i.groupId)
@@ -1370,6 +1430,13 @@ export default function TemplateEditorScreen() {
                     </Animated.View>,
                   ]
                 : []),
+              ...(slimSection
+                ? [
+                    <Animated.View key={`slim-${section}`} {...motion}>
+                      <SlimAddRow section={slimSection} onPress={() => pickFor(slimSection)} />
+                    </Animated.View>,
+                  ]
+                : []),
               ...(placingItem
                 ? [
                     <Animated.View key={`slot-${section}`} {...motion}>
@@ -1398,33 +1465,40 @@ export default function TemplateEditorScreen() {
                 : []),
             ];
           })}
-          {!placingItem && addButton}
+          {/* Each guide card has its own add button */}
+          {!placingItem && guide !== "cards" && addButton}
           {/* Starting is rarely why a preset is open: the button waits at the end of the list */}
           {!selectMode && !placingItem && items.length > 0 && preset && (
-            <View className="mt-3">
-              <RealButton
-                icon="play"
-                title="Start workout"
-                color={preset?.color}
-                onPress={async () => {
-                  if (!preset || starting.current) return;
-                  starting.current = true;
-                  if (!(await ensureNoActiveWorkout(reloadWorkoutStatus))) {
-                    starting.current = false;
-                    return;
-                  }
-                  const { workoutId } = await startWorkoutNow(preset, presets);
-                  reloadEvents();
-                  reloadWorkoutStatus();
-                  // A mobility routine opens straight in the guided timer, as Play does
-                  if (isMobilityPreset(preset))
-                    router.replace({
-                      pathname: "/workout/[id]",
-                      params: { id: workoutId, play: "main" },
-                    });
-                  else router.replace(`/workout/${workoutId}`);
-                }}
-              />
+            // Measured on every move: rows added or opened above push the button around
+            <View className="mt-3" onLayout={() => measureFirstStart()}>
+              <View ref={firstStartRef} collapsable={false}>
+                <RealButton
+                  icon="play"
+                  title="Start workout"
+                  color={preset?.color}
+                  onPress={async () => {
+                    if (!preset || starting.current) return;
+                    starting.current = true;
+                    if (!(await ensureNoActiveWorkout(reloadWorkoutStatus))) {
+                      starting.current = false;
+                      return;
+                    }
+                    const { workoutId } = await startWorkoutNow(preset, presets);
+                    // Starting ends the first workout guide; marked now, as the unmount after
+                    // router.replace only dismisses the hint
+                    markHintSeen("firstStart");
+                    reloadEvents();
+                    reloadWorkoutStatus();
+                    // A mobility routine opens straight in the guided timer, as Play does
+                    if (isMobilityPreset(preset))
+                      router.replace({
+                        pathname: "/workout/[id]",
+                        params: { id: workoutId, play: "main" },
+                      });
+                    else router.replace(`/workout/${workoutId}`);
+                  }}
+                />
+              </View>
               {estimateMs != null && (
                 // Rounded to 5 min: it's a guess, not a promise
                 <P className="mt-1.5 text-center text-[13px] text-[#8e8e93]">
@@ -1648,7 +1722,10 @@ export default function TemplateEditorScreen() {
             // A routine plans bands but not style tags: only "banded …" searches offer this
             addWith={{ styles: false, bands, onAdd: (e, p) => add(e, p.bands) }}
             onCreate={setCreatingName}
-            suggestFor={pickTo === "warmup" ? "Warm-up" : preset?.title}
+            // Accessory (the guide's add) suggests core work, a name suggestedPatterns knows
+            suggestFor={
+              pickTo === "warmup" ? "Warm-up" : pickTo === "accessory" ? "Core" : preset?.title
+            }
             warmupOnly={pickTo === "warmup"}
           />
         )}
@@ -1874,6 +1951,13 @@ export default function TemplateEditorScreen() {
         />
       )}
       {!picking && toastView}
+      {/* In the screen's own tree, over the list (piece ② Hosts) */}
+      <HintMark
+        id="firstStart"
+        hint={firstStart}
+        title={HINTS.firstStart.title}
+        body={HINTS.firstStart.body}
+      />
     </SafeAreaView>
   );
 }

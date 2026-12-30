@@ -79,6 +79,17 @@ export const SECTION_LABEL: Record<Section, string> = {
   accessory: "Accessory",
 };
 
+/**
+ * What a section changes, under the item editor's section tabs. Each line follows the code:
+ * Warm-ups drop their rest and stay out of volume and the effort guess (still in sets and time);
+ * record cards are Main only; the ready warm-up weighs Main double.
+ */
+export const SECTION_HELP: Record<Section, string> = {
+  warmup: "Easy sets to get warm, no rest between them. They stay out of your volume and effort.",
+  main: "A move you're building. Its records show on Progress, and the ready warm-up is picked mostly for these.",
+  accessory: "Extra work after Main, like core, grip or arms. No record cards on Progress.",
+};
+
 export const STRENGTHS = ["light", "medium", "heavy", "extra_heavy"] as const;
 export const STRENGTH_LABEL: Record<(typeof STRENGTHS)[number], string> = {
   light: "Light",
