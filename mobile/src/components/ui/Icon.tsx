@@ -1119,6 +1119,10 @@ export const ICON_NAMES = [...Object.keys(CONTROLS), ...Object.keys(OBJECTS)] as
 
 export const isControlIcon = (name: IconName): name is keyof typeof CONTROLS => name in CONTROLS;
 
+/** An object icon's main colour ("bolt" is yellow); none for a one-colour control */
+export const iconHue = (name: IconName): string | undefined =>
+  isControlIcon(name) ? undefined : OBJECTS[name].tones[0];
+
 /** `color` at about half strength, for the second tone of a one-colour object */
 const faded = (color: string) => {
   const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color)?.[1];

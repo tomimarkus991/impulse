@@ -12,6 +12,7 @@ import { P } from "../P";
 import { Icon } from "../ui/Icon";
 import { BadgeCard } from "../badges/BadgeCard";
 import { FlipIn } from "../badges/FlipIn";
+import type { HintRef } from "../hints/hintController";
 
 /**
  * The badges this workout unlocked or made Shiny, highest level first, and each one's context
@@ -69,19 +70,26 @@ export const UnlockedSection = ({
   context,
   workoutId,
   celebrate,
+  topRef,
 }: {
   unlocks: BadgeState[];
   context: Map<string, string>;
   workoutId: string;
   /** False when the results are reopened later: no flip, no haptic */
   celebrate: boolean;
+  /** The badge coach mark's target (roadmap 9 ②): the top badge's card */
+  topRef?: HintRef;
 }) => {
   const { top, moment, rest } = finishCelebration(unlocks, workoutId);
   const line = top ? context.get(top.badge.id) : undefined;
   return (
     <View className="gap-3">
       {top && (
-        <View className="items-center bg-[#2c2c2b] rounded-xl py-4 px-3">
+        <View
+          ref={topRef}
+          collapsable={false}
+          className="items-center bg-[#2c2c2b] rounded-xl py-4 px-3"
+        >
           {/* Advanced tilts live without a flip; Elite already turned over in the reveal */}
           <FlipIn key={top.badge.id} flip={celebrate && moment === "flip"}>
             {moment === "line" ? (

@@ -24,6 +24,7 @@ import { HeroBackdrop, HeroIconButton } from "../presets/PresetHero";
 import { Lip } from "../ui/Lip";
 import { RealButton } from "../ui/RealButton";
 import { ReadinessBadge } from "./Battery";
+import type { HintRef } from "../hints/hintController";
 
 /** Time trained so far, ticking each second; it stands still while paused or once finished. */
 export const useWorkoutClock = (timing: WorkoutTiming) => {
@@ -332,6 +333,8 @@ type HeroProps = {
   note?: string | null;
   /** What comes next, on the rest panel while resting (nextLine) */
   upNext?: string | null;
+  /** The rest coach mark's target (roadmap 9 ②): the countdown while it shows here */
+  restRef?: HintRef;
 };
 
 /** The rest countdown on the routine's colour, for a sheet over the workout; nothing when not resting */
@@ -363,6 +366,7 @@ export const WorkoutHero = ({
   onRest,
   note,
   upNext,
+  restRef,
 }: HeroProps) => {
   const insets = useSafeAreaInsets();
   const clock = useClockText(workout);
@@ -485,7 +489,11 @@ export const WorkoutHero = ({
           {progress.done} / {progress.planned} sets
         </P>
       </View>
-      {active && <RestStrip color={color} upNext={upNext} />}
+      {active && (
+        <View ref={restRef} collapsable={false}>
+          <RestStrip color={color} upNext={upNext} />
+        </View>
+      )}
     </Animated.View>
   );
 };
@@ -528,6 +536,7 @@ export const SlimBar = ({
   planned,
   onRest,
   upNext,
+  restRef,
 }: {
   visible: boolean;
   title: string;
@@ -541,6 +550,8 @@ export const SlimBar = ({
   onRest?: () => void;
   /** What comes next: a line under the countdown while resting (nextLine) */
   upNext?: string | null;
+  /** The rest coach mark's target (roadmap 9 ②) while the bar is pinned */
+  restRef?: HintRef;
 }) => {
   const insets = useSafeAreaInsets();
   const clock = useClockText(workout);
@@ -567,7 +578,7 @@ export const SlimBar = ({
       >
         <View className={`flex-row items-center gap-3 ${resting ? "h-[46px]" : "h-[34px]"}`}>
           {resting ? (
-            <View className="flex-1">
+            <View ref={restRef} collapsable={false} className="flex-1">
               <RestStrip compact color={color} workoutClock={clock} />
             </View>
           ) : (

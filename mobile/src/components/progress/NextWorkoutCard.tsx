@@ -23,6 +23,7 @@ import { Icon } from "../ui/Icon";
 import { RealButton } from "../ui/RealButton";
 import { ExerciseThumb } from "./ExerciseThumb";
 import { RoutinePickSheet } from "./RoutinePickSheet";
+import type { HintRef } from "../hints/hintController";
 
 /**
  * The suggested next workout (roadmap 28): the group furthest behind over the last 7 days and 3–5
@@ -37,6 +38,7 @@ export const NextWorkoutCard = ({
   now,
   onStart,
   onLayoutY,
+  targetRef,
 }: {
   sets: ProgressSet[];
   exercises: Map<string, ProgressExercise>;
@@ -47,6 +49,8 @@ export const NextWorkoutCard = ({
   onStart: (w: NextWorkout) => void;
   /** Where the card sits in the tab's scroll, so a nudge can open the tab at it */
   onLayoutY?: (y: number) => void;
+  /** The Progress tour's next step (roadmap 9 ②): the whole card */
+  targetRef?: HintRef;
 }) => {
   const [picked, setPicked] = useState<number | null>(null);
   const [changing, setChanging] = useState(false);
@@ -74,6 +78,8 @@ export const NextWorkoutCard = ({
   const why = nextWhy(w);
   return (
     <View
+      ref={targetRef}
+      collapsable={false}
       className="bg-[#2c2c2b] rounded-2xl p-3.5"
       onLayout={e => onLayoutY?.(e.nativeEvent.layout.y)}
     >

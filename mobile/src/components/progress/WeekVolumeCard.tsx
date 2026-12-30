@@ -32,6 +32,7 @@ import { ExercisePickSheet } from "./ExercisePickSheet";
 import { useLevel } from "../../settings/profile";
 import { PATTERN_LABEL } from "../../workout/labels";
 import { SuggestionCard } from "./SuggestionCard";
+import type { HintRef } from "../hints/hintController";
 
 const Arrow = ({
   icon,
@@ -82,6 +83,7 @@ export const WeekVolumeCard = ({
   routines,
   planned,
   onAdd,
+  balanceRef,
 }: {
   sets: ProgressSet[];
   exercises: Map<string, ProgressExercise>;
@@ -90,6 +92,8 @@ export const WeekVolumeCard = ({
   routines: SuggestionRoutine[];
   planned: PlannedSession[];
   onAdd: (card: Suggestion, onUndone: () => void) => void;
+  /** The Progress tour's balance step (roadmap 9 ②): the push/pull bar */
+  balanceRef?: HintRef;
 }) => {
   const [offset, setOffset] = useState(0);
   // The routine picked with "change", by pattern; forgotten when the week is paged away
@@ -337,7 +341,11 @@ export const WeekVolumeCard = ({
               ))}
             </View>
           )}
-      {rows.length > 0 && <BalanceBar push={push} pull={pull} past={offset < 0} />}
+      {rows.length > 0 && (
+        <View ref={balanceRef} collapsable={false}>
+          <BalanceBar push={push} pull={pull} past={offset < 0} />
+        </View>
+      )}
       <Pressable
         onPress={() => {
           if (details) page(0);

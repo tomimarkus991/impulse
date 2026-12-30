@@ -18,6 +18,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { SettingsStrip } from "./SettingsStrip";
+import type { HintRef } from "../hints/hintController";
 import { NextBox } from "./NextBox";
 import {
   lastTimeText,
@@ -565,6 +566,7 @@ const SetRow = ({
   settings = [],
   stripValues,
   pr = null,
+  reserveRef,
   planRange = null,
   asking = false,
   h,
@@ -598,6 +600,8 @@ const SetRow = ({
   bumped?: BumpKind | null;
   /** A plan exercise's rep range ("8–10"): an open row not changed by hand shows it for its count */
   planRange?: string | null;
+  /** The reserve coach mark's target (roadmap 9 ②): set on the row whose "N left" chip it explains */
+  reserveRef?: HintRef;
   /** The set was just ticked: its reps-in-reserve chips show under it */
   asking?: boolean;
   h: CardHandlers;
@@ -1036,6 +1040,7 @@ const SetRow = ({
         >
           {reserveText ? (
             <Pressable
+              ref={reserveRef}
               accessibilityRole="button"
               accessibilityLabel={`${reserveText}, change`}
               disabled={!editable}
@@ -1744,6 +1749,7 @@ export const ExerciseCard = ({
   prSets,
   collapsed,
   askingSetId = null,
+  reserveHint = null,
   celebrate,
   color,
   ghostsByExercise,
@@ -1781,6 +1787,8 @@ export const ExerciseCard = ({
   collapsed: boolean;
   /** The set whose reps-in-reserve chips are open */
   askingSetId?: string | null;
+  /** The set whose "N left" chip the reserve coach mark points at, and its target (roadmap 9 ②) */
+  reserveHint?: { setId: string; ref: HintRef } | null;
   celebrate: boolean;
   color: string;
   /** The planned rows per workout_exercise id: its starting rows, or the bumped ones while the
@@ -2101,6 +2109,11 @@ export const ExerciseCard = ({
                 editable={editable && we.status !== "skipped"}
                 bumped={bumpedFor(we, row)}
                 planRange={planRangeFor(we, row)}
+                reserveRef={
+                  reserveHint && we.sets[row.index]?.id === reserveHint.setId
+                    ? reserveHint.ref
+                    : undefined
+                }
                 asking={row.confirmed && !!askingSetId && we.sets[row.index]?.id === askingSetId}
                 settings={settingsByExercise.get(we.id)?.settings}
                 stripValues={settingsByExercise.get(we.id)?.values}

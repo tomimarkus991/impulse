@@ -33,6 +33,11 @@ import { MAX_TARGET } from "../../workout/formatTarget";
 import { goalText } from "../../workout/goalBar";
 import { targetLabel } from "../../workout/targetHint";
 import { stepTargets, type Targets } from "../../workout/targetStep";
+import { HINTS } from "../../workout/hints";
+import type { HintRef } from "../hints/hintController";
+import { useHint } from "../hints/useHint";
+import { SLIDE_IN_MS, useAfter } from "../hints/useAfter";
+import { HintMark } from "../hints/CoachMark";
 
 type Mode =
   | "menu"
@@ -180,6 +185,7 @@ export const Row = ({
   destructive,
   right,
   onPress,
+  targetRef,
 }: {
   icon: IconName;
   label: string;
@@ -189,10 +195,13 @@ export const Row = ({
   description?: string;
   destructive?: boolean;
   onPress: () => void;
+  /** A coach mark's target (roadmap 9 ②) */
+  targetRef?: HintRef;
 }) => {
   const color = destructive ? "#ff6961" : "#E5E5E7";
   return (
     <Pressable
+      ref={targetRef}
       accessibilityRole="button"
       accessibilityHint={description}
       onPress={onPress}
@@ -426,6 +435,10 @@ export const ExerciseMenuSheet = ({
     () => (current ? laddersFor(current, exercises) : []),
     [current, exercises]
   );
+  // The changeStep coach mark (roadmap 9 ②), on the menu once the sheet has slid in
+  const slidIn = useAfter(SLIDE_IN_MS);
+  const changeStepHint = useHint("changeStep", slidIn && mode === "menu" && ladders.length > 0);
+  const { targetRef: changeStepRef } = changeStepHint;
 
   if (mode === "stepInfo" && preview)
     return (
@@ -461,7 +474,20 @@ export const ExerciseMenuSheet = ({
     );
 
   return (
-    <Sheet visible onClose={onClose} dragToClose={mode !== "plan"}>
+    <Sheet
+      visible
+      onClose={onClose}
+      dragToClose={mode !== "plan"}
+      onScrollStart={changeStepHint.dismiss}
+      front={
+        <HintMark
+          id="changeStep"
+          hint={changeStepHint}
+          title={HINTS.changeStep.title}
+          body={HINTS.changeStep.body}
+        />
+      }
+    >
       <View className="flex-row items-center gap-1">
         {(mode === "where" || mode === "skip") && <BackButton onPress={() => setMode("why")} />}
         {mode === "stepConfirm" && (
@@ -559,7 +585,11 @@ export const ExerciseMenuSheet = ({
                 label="Change step"
                 // Set apart from Swap: same move, other difficulty vs. a different exercise
                 description="Easier or harder version of this move"
-                onPress={() => setMode("step")}
+                targetRef={changeStepRef}
+                onPress={() => {
+                  changeStepHint.close();
+                  setMode("step");
+                }}
               />
             )}
             {onSwap && (

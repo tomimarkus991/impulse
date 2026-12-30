@@ -47,6 +47,11 @@ import { P } from "../P";
 import { finishCelebration } from "../../achievements/celebrate";
 import type { BadgeState } from "../../achievements/types";
 import { CardMoment } from "../achievements/CardMoment";
+import { fillHint, HINTS } from "../../workout/hints";
+import { useHint } from "../hints/useHint";
+import { useHintScroll } from "../hints/hintScroll";
+import { SLIDE_IN_MS, useAfter } from "../hints/useAfter";
+import { HintMark } from "../hints/CoachMark";
 import { holdCelebrations } from "../achievements/CelebrationHost";
 import { UnlockedSection, useWorkoutUnlocks } from "../achievements/UnlockedSection";
 import { HeroBackdrop, HeroIconButton } from "../presets/PresetHero";
@@ -237,6 +242,19 @@ export const FinishPage = ({
     firstLoad.current = false;
     if (celebrateOnOpen && celebration.moment === "reveal") setReveal(celebration.top);
   }, [loaded, unlocks]);
+  // Coach marks (roadmap 9 ②), once the page has slid in and the Elite reveal has closed.
+  // effort first: the guessed score, while it is still the guess
+  const slidIn = useAfter(SLIDE_IN_MS);
+  const calm = slidIn && loaded && !reveal;
+  // The Head back footer covers the window's bottom
+  const [footer, setFooter] = useState(0);
+  const effortHint = useHint("effort", calm && prefill != null && rpe === prefill, {
+    bottom: footer,
+  });
+  const { targetRef: effortRef } = effortHint;
+  const badgeHint = useHint("badge", calm && unlocks.length > 0, { bottom: footer });
+  const { targetRef: badgeRef } = badgeHint;
+  const hintScroll = useHintScroll(effortHint, badgeHint);
   // Quiet badges wait while the page is open (spec 4), then check once it closes
   useEffect(() => {
     holdCelebrations(true);
@@ -660,6 +678,7 @@ export const FinishPage = ({
           context={context}
           workoutId={workout.id}
           celebrate={celebrateOnOpen}
+          topRef={badgeRef}
         />
       ) : null,
     },
@@ -667,17 +686,20 @@ export const FinishPage = ({
       key: "rpe",
       title: "How hard was it?",
       body: (
-        <RpePicker
-          value={rpe}
-          onChange={n => {
-            setRpe(n);
-            // The calendar card's effort reads the workout status; achievements re-check after the write
-            updateWorkout(workout.id, { rpe: n }).then(() => {
-              reloadWorkoutStatus();
-              setSavedRpe(n);
-            });
-          }}
-        />
+        <View ref={effortRef} collapsable={false}>
+          <RpePicker
+            value={rpe}
+            onChange={n => {
+              effortHint.close();
+              setRpe(n);
+              // The calendar card's effort reads the workout status; achievements re-check after the write
+              updateWorkout(workout.id, { rpe: n }).then(() => {
+                reloadWorkoutStatus();
+                setSavedRpe(n);
+              });
+            }}
+          />
+        </View>
       ),
     },
     {
@@ -759,7 +781,7 @@ export const FinishPage = ({
     >
       <ReportRoot>
         <View className="flex-1 bg-background">
-          <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+          <ScrollView contentContainerStyle={{ paddingBottom: 24 }} {...hintScroll.props}>
             <View
               className="overflow-hidden rounded-b-[28px] px-5 pb-6"
               style={{ backgroundColor: color, paddingTop: insets.top + 8 }}
@@ -853,7 +875,11 @@ export const FinishPage = ({
               onPress: () => stepMenuFor && takeNext(stepMenuFor, step.id),
             }))}
           />
-          <View className="px-4 pt-3" style={{ paddingBottom: insets.bottom + 12 }}>
+          <View
+            className="px-4 pt-3"
+            style={{ paddingBottom: insets.bottom + 12 }}
+            onLayout={e => setFooter(e.nativeEvent.layout.height)}
+          >
             <RealButton
               variant="success"
               // Ticked rows save on the way out: say so
@@ -864,6 +890,13 @@ export const FinishPage = ({
             />
           </View>
           {reveal && <CardMoment state={reveal} moment="reveal" onDone={() => setReveal(null)} />}
+          <HintMark
+            id="effort"
+            hint={effortHint}
+            title={fillHint(HINTS.effort.title, { n: prefill ?? "" })}
+            body={HINTS.effort.body}
+          />
+          <HintMark id="badge" hint={badgeHint} title={HINTS.badge.title} body={HINTS.badge.body} />
         </View>
         {/* Its own popup: the Progress route would open behind this one */}
         {progressFor && (

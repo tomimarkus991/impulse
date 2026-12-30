@@ -1,6 +1,6 @@
-import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, type ScrollViewInstance, View } from "react-native";
+import { ScrollView, type ScrollViewInstance, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { P } from "../../src/components/P";
 import { WatchOutCard } from "../../src/components/guardrails/WatchOutCard";
@@ -15,6 +15,9 @@ import { StreakCard } from "../../src/components/progress/StreakCard";
 import { RecordCards } from "../../src/components/progress/RecordCards";
 import { NextWorkoutCard } from "../../src/components/progress/NextWorkoutCard";
 import { WeekVolumeCard } from "../../src/components/progress/WeekVolumeCard";
+import { CoachMark } from "../../src/components/hints/CoachMark";
+import { useTour } from "../../src/components/hints/useTour";
+import { HINTS, PROGRESS_TOUR } from "../../src/workout/hints";
 import { SummaryStrip } from "../../src/components/progress/SummaryStrip";
 import { SlidingTabs } from "../../src/components/ui/SlidingTabs";
 import { type Toast, UNDO_MS, WorkoutToast } from "../../src/components/workout/WorkoutToast";
@@ -46,6 +49,9 @@ const TABS: { value: Tab; label: string; icon: "calendar" | "barbell" | "scale" 
   { value: "lifts", label: "Lifts", icon: "barbell" },
   { value: "body", label: "Body", icon: "scale" },
 ];
+
+// The tour's achievements step points at the Body tab, above the list
+const OUTSIDE_LIST = ["achievements"] as const;
 
 // The Lifts tab's dot while a New PR card waits there, in the records' gold
 const PR_DOT = "#FFD60A";
@@ -100,6 +106,20 @@ export default function ProgressScreen() {
     const id = requestAnimationFrame(() => setReady(true));
     return () => cancelAnimationFrame(id);
   }, [data, ready]);
+  // The Progress tour (roadmap 9 ②), on the Week tab once there is a workout: balance and next
+  // workout inside the list (below the tabs, above the tab bar), then the Body tab for achievements
+  const window = useWindowDimensions();
+  const focused = useIsFocused();
+  const [listEdges, setListEdges] = useState<{ top: number; bottom: number } | null>(null);
+  const scrollY = useRef(0);
+  const tour = useTour(
+    PROGRESS_TOUR,
+    ready && focused && tab === "week" && listEdges != null && !!data && data.sets.length > 0,
+    dy => scroll.current?.scrollTo({ y: Math.max(0, scrollY.current + dy) }),
+    listEdges ?? undefined,
+    OUTSIDE_LIST
+  );
+  const { refs: tourRefs } = tour;
   const [toast, setToast] = useState<Toast | null>(null);
   const toastId = useRef(0);
   // A second tap before the first Add has written would read the same template and add twice
@@ -221,6 +241,7 @@ export default function ProgressScreen() {
             routines={data.routines}
             planned={data.planned}
             onAdd={addSuggestion}
+            balanceRef={tourRefs.balance}
           />
           <NextWorkoutCard
             sets={data.sets}
@@ -231,10 +252,11 @@ export default function ProgressScreen() {
             now={now}
             onStart={startNext}
             onLayoutY={setNextY}
+            targetRef={tourRefs.next}
           />
         </>
       ),
-    [data, now, ready, addSuggestion, startNext]
+    [data, now, ready, addSuggestion, startNext, tourRefs]
   );
   const lifts = data && (
     <>
@@ -310,15 +332,19 @@ export default function ProgressScreen() {
         <>
           <View className="px-4 pb-3">
             <SlidingTabs
-              options={
-                newPr?.card
-                  ? TABS.map(t =>
-                      t.value === "lifts" ? { ...t, dot: PR_DOT, dotLabel: "new record" } : t
-                    )
-                  : TABS
-              }
+              options={TABS.map(t =>
+                t.value === "lifts" && newPr?.card
+                  ? { ...t, dot: PR_DOT, dotLabel: "new record" }
+                  : t.value === "body"
+                    ? { ...t, targetRef: tourRefs.achievements }
+                    : t
+              )}
               value={tab}
-              onChange={setTab}
+              // Another tab ends the tour: its steps are on Week
+              onChange={t => {
+                if (t !== tab) tour.stop();
+                setTab(t);
+              }}
               fontSize={14}
             />
           </View>
@@ -328,6 +354,15 @@ export default function ProgressScreen() {
             ref={scroll}
             contentContainerClassName="px-4 pb-24 gap-3"
             keyboardShouldPersistTaps="handled"
+            onLayout={() =>
+              scroll.current?.measureInWindow((_x, y, _width, height) =>
+                setListEdges({ top: y, bottom: window.height - y - height })
+              )
+            }
+            onScroll={e => (scrollY.current = e.nativeEvent.contentOffset.y)}
+            scrollEventThrottle={16}
+            // A scroll by hand ends the tour without marking anything seen
+            onScrollBeginDrag={tour.stop}
           >
             {tab === "week" ? week : tab === "lifts" ? lifts : bodyTab}
           </ScrollView>
@@ -366,6 +401,18 @@ export default function ProgressScreen() {
           key={toast.id}
           toast={toast}
           onDone={() => setToast(t => (t?.id === toast.id ? null : t))}
+        />
+      )}
+      {tour.step && tour.anchor && (
+        <CoachMark
+          key={tour.step}
+          anchor={tour.anchor}
+          title={HINTS[tour.step].title}
+          body={HINTS[tour.step].body}
+          icon={HINTS[tour.step].icon}
+          step={{ at: PROGRESS_TOUR.indexOf(tour.step) + 1, of: PROGRESS_TOUR.length }}
+          action={{ label: tour.step === "achievements" ? "Got it" : "Next", onPress: tour.next }}
+          onClose={tour.close}
         />
       )}
     </SafeAreaView>
