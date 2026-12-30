@@ -227,7 +227,7 @@ describe("goalLabel", () => {
   it("names the picked goals, joined with +", () => {
     expect(goalLabel({ goals: ["hspu"] })).toBe("Handstand push-up");
     expect(goalLabel({ goals: ["hspu", "front_lever"] })).toBe("Handstand push-up + Front lever");
-    expect(goalLabel({ goals: [] })).toBe("Balanced");
+    expect(goalLabel({ goals: [] })).toBe("Full body");
   });
 
   it("names a custom mix by its focus patterns, not the goals it began as", () => {
