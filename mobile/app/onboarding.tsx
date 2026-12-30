@@ -160,7 +160,7 @@ export default function OnboardingScreen() {
               />
               <Animated.View entering={fadeUp(DECRYPT_AT + DECRYPT_MS)}>
                 <P className="text-[17px] text-[#a1a1a6]">
-                  Bodyweight or gym. Your first card is one workout away.
+                  Bodyweight or gym, beginner or advanced.
                 </P>
               </Animated.View>
             </View>
