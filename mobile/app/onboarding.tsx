@@ -209,10 +209,12 @@ export default function OnboardingScreen() {
                 <P className="text-[15px] text-[#8e8e93]">Pick one or more</P>
               </View>
               <GoalOptions picked={flow.goals} onToggle={goal => run({ type: "goal", goal })} />
+              {/* None fit: the same as Skip, which leaves the goal at Full body */}
               <RealButton
-                title="Next"
-                disabled={!flow.goals.length}
-                onPress={() => run({ type: "goalNext" })}
+                title={flow.goals.length ? "Next" : "Skip, train full body"}
+                variant={flow.goals.length ? "primary" : "neutral"}
+                disabled={asking || !!pending}
+                onPress={() => run({ type: flow.goals.length ? "goalNext" : "next" })}
               />
             </>
           )}
