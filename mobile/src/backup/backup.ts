@@ -15,6 +15,7 @@ import type {
   SelectPain,
   SelectPreset,
   SelectTemplateItem,
+  SelectWaterLog,
   SelectWeighIn,
   SelectWorkout,
   SelectWorkoutExercise,
@@ -28,7 +29,7 @@ import { MASSAGE_TYPES } from "../workout/massage";
 import { sourceByDate } from "../workout/source";
 
 export const BACKUP_APP = "impulse";
-export const BACKUP_VERSION = 13;
+export const BACKUP_VERSION = 14;
 
 export type WorkoutData = {
   equipment: SelectEquipment[];
@@ -50,13 +51,14 @@ export type WorkoutData = {
   loadPlans: SelectLoadPlan[];
   loadPlanEvents: SelectLoadPlanEvent[];
   foodLogs: SelectFoodLog[];
+  waterLogs: SelectWaterLog[];
 };
 
 export type Backup = WorkoutData & {
   app: typeof BACKUP_APP;
   version: typeof BACKUP_VERSION;
   /** Version of the parsed file. Restore reseeds exercises after a v1 file. Not serialised meaningfully. */
-  sourceVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
+  sourceVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
   exportedAt: string;
   events: SelectEvent[];
   presets: SelectPreset[];
@@ -82,6 +84,7 @@ export const emptyWorkoutData = (): WorkoutData => ({
   loadPlans: [],
   loadPlanEvents: [],
   foodLogs: [],
+  waterLogs: [],
 });
 
 export class BackupError extends Error {}
@@ -711,6 +714,16 @@ const parseFoodLog = (value: unknown, i: number): SelectFoodLog => {
   };
 };
 
+const parseWaterLog = (value: unknown, i: number): SelectWaterLog => {
+  const r = requireFields("Water log", value, i, { id: "string", at: "date", ml: "number" });
+  return {
+    id: r.id as string,
+    at: r.at as string,
+    ml: r.ml as number,
+    source: str(r.source) ?? "app",
+  };
+};
+
 const listOf = <T>(
   data: Record<string, unknown>,
   key: string,
@@ -745,7 +758,8 @@ export const parseBackup = (text: string): Backup => {
     data.version !== 10 &&
     data.version !== 11 &&
     data.version !== 12 &&
-    data.version !== 13
+    data.version !== 13 &&
+    data.version !== 14
   ) {
     return fail(`Unsupported backup version ${data.version}`);
   }
@@ -789,6 +803,8 @@ export const parseBackup = (text: string): Backup => {
             data.version >= 12 ? listOf(data, "loadPlanEvents", parseLoadPlanEvent) : [],
           // Absent before version 13
           foodLogs: data.version >= 13 ? listOf(data, "foodLogs", parseFoodLog) : [],
+          // Absent before version 14
+          waterLogs: data.version >= 14 ? listOf(data, "waterLogs", parseWaterLog) : [],
         };
 
   return {

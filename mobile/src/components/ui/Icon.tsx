@@ -1207,6 +1207,16 @@ const OBJECTS = {
       </G>
     ),
   },
+  /** A drop of water with a lighter wave inside, so it doesn't read as fat's yellow drop */
+  water: {
+    tones: [...BLUE],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M16 3c5 7 9 11.5 9 16.5a9 9 0 0 1-18 0C7 14.5 11 10 16 3z" fill={a} />
+        <Path d="M9.2 19.5c2.3-1.6 4.5-1.6 6.8 0s4.5 1.6 6.8 0a6.8 6.8 0 0 1-13.6 0z" fill={b} />
+      </G>
+    ),
+  },
   /** An apple: a snack */
   apple: {
     tones: [RED[0], GREEN[0]],

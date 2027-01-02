@@ -10,6 +10,7 @@ import { MACROS, MEAL_CHIPS, macroText } from "../food/macros";
 import { P } from "../P";
 import { Icon } from "../ui/Icon";
 import { RealButton } from "../ui/RealButton";
+import { WaterRow } from "./WaterRow";
 
 const MUTED = "#a1a1a6";
 
@@ -32,7 +33,8 @@ const useFoodToday = () => {
 
 /**
  * Food today, under the bodyweight row (roadmap 10 v1): the day's kcal, protein, carbs and fat,
- * and Log food. Tapping the card lists today's meals; tap one to fix it, or delete it.
+ * and Log food, then today's water. Tapping the card lists today's meals; tap one to fix it, or
+ * delete it.
  */
 export const FoodTodayCard = () => {
   const meals = useFoodToday();
@@ -87,6 +89,7 @@ export const FoodTodayCard = () => {
         </View>
         <RealButton size="pillSm" title="Log food" onPress={() => setLogging(true)} />
       </View>
+      <WaterRow onToggleCard={() => setOpen(o => !o)} />
 
       {open && meals.length > 0 && (
         <View className="gap-1.5">

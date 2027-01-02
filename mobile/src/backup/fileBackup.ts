@@ -20,6 +20,7 @@ import {
   painTable,
   presetsTable,
   templateItemsTable,
+  waterLogTable,
   weighInTable,
   workoutExercisesTable,
   workoutSetSegmentsTable,
@@ -133,6 +134,7 @@ const TABLES = [
   [loadPlanTable, "loadPlans"],
   [loadPlanEventTable, "loadPlanEvents"],
   [foodLogTable, "foodLogs"],
+  [waterLogTable, "waterLogs"],
 ] as const;
 
 /** Replaces all local data with the backup's contents in one transaction. */

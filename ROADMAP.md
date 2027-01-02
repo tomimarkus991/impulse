@@ -33,7 +33,7 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 | 38 | Sleep | Log sleep with a nightly goal (e.g. 8 h); sleep apps feed it later | — |
 | 37 | Paid tier | Monetize the app: many features go behind a paywall | — |
 | 36 | Gym goers | Gym names and aliases in search, weighted lifts ranked first for gym training, ranges that fit a gym split, 2.5 kg barbell steps, bands only where they fit, lateral raises out of Pull, kg badges and gym goals, missing machines | ① (where you train) |
-| 10 | Food and water | Calorie, protein and water logging with targets from the 7-day weight average. v1: photo logging through the user's own ChatGPT, Gemini or Claude, pasted back | 8 |
+| 10 | Food targets (rest of Food and water) | Daily calorie and protein targets from the 7-day weight average. Food logging v1 and water are done | 8 |
 | 6 | AI coach | Questions over your data, plan changes, return-from-break plans, explaining guardrails. Server-side | 1–5 |
 | 12 | Trainer view of client workouts | A client grants a trainer read access to their logged workouts | 11, 4 |
 
@@ -79,6 +79,8 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 | 9 | Onboarding and hints: first-launch steps, feature hints, the first workout guide, the swipe-to-skip hint, plain words and findable features | [first launch](docs/superpowers/specs/2026-12-28-first-launch-design.md), [feature hints](docs/superpowers/specs/2026-12-28-feature-hints-design.md), [first workout guide](docs/superpowers/specs/2026-12-28-first-workout-guide-design.md), [skip hint](docs/superpowers/specs/2026-12-28-skip-hint-design.md), [plain words](docs/superpowers/specs/2026-12-29-plain-words-design.md) |
 | 41 | Workout generator: Make a workout in the calendar add sheet picks a length and body parts, leaves out what your pain rules out (struck through, with why), Add anyway, Save as preset | no spec, notes below |
 | 40 | Preset emoji: from the system keyboard, stored apart from the name, shown left of it | no spec, notes below |
+| 10 v1 | Food logging: a chat app (ChatGPT, Gemini, Claude) reads the photo and the answer is pasted back; coloured macros, meal icons, logged from the Food today card on the Body tab or the calendar add sheet; meals can be edited and deleted | no spec, notes below |
+| 10 water | Water: a row in the Food today card, + 250 ml, long-press for undo, 330 or 500 ml; the goal is 35 ml per kg of the latest weigh-in, 2.5 L with none | no spec |
 
 ## Cross-cutting decisions
 
@@ -112,7 +114,7 @@ user's goal, which the user can override: calories = maintenance (Mifflin-St Jeo
 for fat loss, +200 to +300 kcal for muscle gain; protein 1.6–2.2 g/kg (top of the range in a deficit); fat ≥ 0.8 g/kg,
 about 25–35% of calories; carbs fill the rest.
 
-v1 logs food with no AI of our own: ChatGPT, Gemini and Claude buttons copy a prompt and open that app. The user adds
+v1 (done 2027-01-02) logs food with no AI of our own: ChatGPT, Gemini and Claude buttons copy a prompt and open that app. The user adds
 a photo of their food there, and the chat answers with a short description and its macros in a fixed format the user
 copies. Pasting it into Impulse logs the meal (like `app/paste-workout.tsx` does for workouts).
 

@@ -51,6 +51,7 @@ import {
   loadPlanEventTable,
   loadPlanTable,
   presetsTable,
+  waterLogTable,
   weighInTable,
   workoutSetSegmentsTable,
   painTable,
@@ -189,18 +190,19 @@ describe("restoreBackup", () => {
     await restoreBackup(createBackup([], [], now));
 
     const deletes = calls.filter(c => c.op === "delete").map(c => c.table);
-    expect(deletes).toHaveLength(21);
-    expect(deletes[0]).toBe(foodLogTable);
-    expect(deletes[1]).toBe(loadPlanEventTable);
-    expect(deletes[2]).toBe(loadPlanTable);
-    expect(deletes[3]).toBe(weighInTable);
-    expect(deletes[6]).toBe(guardrailActionTable);
-    expect(deletes[7]).toBe(goalTable);
-    expect(deletes[8]).toBe(painTable);
-    expect(deletes[9]).toBe(bodyLogTable);
-    expect(deletes[14]).toBe(exerciseGroupItemTable);
-    expect(deletes[15]).toBe(exerciseGroupTable);
-    expect(deletes[20]).toBe(presetsTable);
+    expect(deletes).toHaveLength(22);
+    expect(deletes[0]).toBe(waterLogTable);
+    expect(deletes[1]).toBe(foodLogTable);
+    expect(deletes[2]).toBe(loadPlanEventTable);
+    expect(deletes[3]).toBe(loadPlanTable);
+    expect(deletes[4]).toBe(weighInTable);
+    expect(deletes[7]).toBe(guardrailActionTable);
+    expect(deletes[8]).toBe(goalTable);
+    expect(deletes[9]).toBe(painTable);
+    expect(deletes[10]).toBe(bodyLogTable);
+    expect(deletes[15]).toBe(exerciseGroupItemTable);
+    expect(deletes[16]).toBe(exerciseGroupTable);
+    expect(deletes[21]).toBe(presetsTable);
   });
 
   it("inserts backup rows", async () => {
@@ -307,6 +309,13 @@ describe("restoreBackup", () => {
     await restoreBackup(createBackup([], [], now, { ...emptyWorkoutData(), foodLogs: [food] }));
 
     expect(calls.find(c => c.op === "insert" && c.table === foodLogTable)?.rows).toEqual([food]);
+  });
+
+  it("inserts a backup's water logs", async () => {
+    const water = { id: "w1", at: now.toISOString(), ml: 250, source: "app" };
+    await restoreBackup(createBackup([], [], now, { ...emptyWorkoutData(), waterLogs: [water] }));
+
+    expect(calls.find(c => c.op === "insert" && c.table === waterLogTable)?.rows).toEqual([water]);
   });
 
   it("inserts a backup's body logs and the pain row pointing at them", async () => {

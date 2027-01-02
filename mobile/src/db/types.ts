@@ -15,6 +15,7 @@ import {
   painTable,
   presetsTable,
   templateItemsTable,
+  waterLogTable,
   weighInTable,
   workoutExercisesTable,
   workoutSetSegmentsTable,
@@ -39,6 +40,7 @@ export type SelectWeighIn = typeof weighInTable.$inferSelect;
 export type SelectMeasurementSession = typeof measurementSessionTable.$inferSelect;
 export type SelectMeasurement = typeof measurementTable.$inferSelect;
 export type SelectFoodLog = typeof foodLogTable.$inferSelect;
+export type SelectWaterLog = typeof waterLogTable.$inferSelect;
 export type SelectGoal = typeof goalTable.$inferSelect;
 export type CreateGoal = typeof goalTable.$inferInsert;
 export type SelectLoadPlan = typeof loadPlanTable.$inferSelect;

@@ -397,3 +397,11 @@ export const foodLogTable = sqliteTable("food_log", {
   fat: real().notNull(),
   source: text().notNull(), // chatgpt | gemini | claude | manual
 });
+
+/** One drink of water: the Food today card adds a 250 ml glass, a long press 330 or 500 ml */
+export const waterLogTable = sqliteTable("water_log", {
+  id: text().primaryKey(),
+  at: text().notNull(),
+  ml: int().notNull(),
+  source: text().notNull().default("app"),
+});

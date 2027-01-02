@@ -24,6 +24,7 @@ import type { Outcome } from "../../workout/progress/chart";
 import { awayWeeks, illWeeks, weekCounts, weekStreaks } from "../../workout/progress/overview";
 import { MILESTONES, milestoneProgress } from "../../workout/progress/streakMilestones";
 import { P } from "../P";
+import { Icon } from "../ui/Icon";
 import { Chevron } from "./parts";
 
 /** Workouts a week that keep a streak going */
@@ -34,17 +35,16 @@ const PINK = "#FF2E7E";
 /** A sick or injured week: the streak pauses there */
 const PAUSED = "rgba(255,69,58,0.55)";
 
-/** Room around the number for the glow, which the canvas would clip */
-const GLOW = 8;
-const STAGGER = 45;
+/** Room around the number for the glow, which the canvas would clip into a hard-edged box */
+const GLOW = 30;
+const STAGGER = 70;
 const RISE = 400;
 const COUNT = 1200;
 
-/** Rows of the week grid: 1, 2 and 3+ workouts */
-const ROWS = 3;
-const CELL_GAP = 3;
+const CELL_GAP = 4;
+/** A week's box is a little taller than wide */
+const CELL_TALL = 1.35;
 const EMPTY = "#3a3a39";
-const FAINT = "rgba(255,138,31,0.35)";
 const GOLD = "#FFD60A";
 
 const NUMBER_SIZE = 64;
@@ -55,33 +55,49 @@ const easeOut = (k: number) => {
   return 1 - (1 - k) ** 3;
 };
 
-/** A cell's colour: red for a paused week short of the minimum, faint below it, solid in a streak. */
-const cellColor = (row: number, count: number, paused: boolean) => {
-  if (count < STREAK_MIN) return paused ? PAUSED : FAINT;
-  return row === ROWS - 1 ? PINK : ORANGE;
-};
+/**
+ * How strong a week's box is: faint for 1 workout (short of the streak), strong for 2, full for 3+.
+ * One colour throughout, so more training simply reads as brighter.
+ */
+export const weekStrength = (count: number) =>
+  count <= 0 ? 0 : count < STREAK_MIN ? 0.3 : count === STREAK_MIN ? 0.65 : 1;
 
-/** One filled cell, fading and rising into place in turn, week by week. */
+/** One week's box, fading and rising into place in turn: the gradient, or red when paused. */
 const Cell = ({
   order,
   x,
-  y,
-  size,
-  color,
+  w,
+  h,
+  strength,
+  paused,
   t,
 }: {
   order: number;
   x: number;
-  y: number;
-  size: number;
-  color: string;
+  w: number;
+  h: number;
+  strength: number;
+  paused: boolean;
   t: SharedValue<number>;
 }) => {
   const k = useDerivedValue(() =>
     easeOut(Math.min(Math.max((t.value - order * STAGGER) / RISE, 0), 1))
   );
-  const top = useDerivedValue(() => y + (1 - k.value) * 6);
-  return <RoundedRect x={x} y={top} width={size} height={size} r={3} color={color} opacity={k} />;
+  const top = useDerivedValue(() => (1 - k.value) * 6);
+  const opacity = useDerivedValue(() => k.value * strength);
+  return (
+    <RoundedRect
+      x={x}
+      y={top}
+      width={w}
+      height={h}
+      r={4}
+      color={paused ? PAUSED : "#fff"}
+      opacity={opacity}
+    >
+      {!paused && <LinearGradient start={vec(x, 0)} end={vec(x + w, h)} colors={[ORANGE, PINK]} />}
+    </RoundedRect>
+  );
 };
 
 /** The streak number in the gradient, counting up from 0, with a glow behind it (brighter on a record). */
@@ -97,10 +113,10 @@ const StreakNumber = ({
   const font = useFont(require("../../../assets/fonts/Rubik-Bold.ttf"), NUMBER_SIZE);
   const text = useDerivedValue(() => String(Math.round(value * easeOut(c.value))));
   const width = font ? font.measureText(String(value)).width + 2 * GLOW : 0;
-  const baseline = NUMBER_H - 12;
+  const baseline = GLOW + NUMBER_H - 12;
   return (
     <Canvas
-      style={{ width: Math.max(width, 60), height: NUMBER_H }}
+      style={{ width: Math.max(width, 60), height: NUMBER_H + 2 * GLOW }}
       accessibilityLabel={`${value} weeks`}
     >
       {font && (
@@ -117,8 +133,8 @@ const StreakNumber = ({
           </SkiaText>
           <SkiaText x={GLOW} y={baseline} text={text} font={font}>
             <LinearGradient
-              start={vec(GLOW, 0)}
-              end={vec(width - GLOW, NUMBER_H)}
+              start={vec(GLOW, GLOW)}
+              end={vec(width - GLOW, GLOW + NUMBER_H)}
               colors={[ORANGE, PINK]}
             />
           </SkiaText>
@@ -154,12 +170,16 @@ const ThisWeek = ({ count }: { count: number }) => {
               colors={[ORANGE, PINK]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
-              style={{ width: 22, height: 22, borderRadius: 7 }}
-              className="items-center justify-center"
+              // Inline: the gradient view ignores NativeWind's centring classes
+              style={{
+                width: 22,
+                height: 22,
+                borderRadius: 7,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
             >
-              <P className="text-[13px] text-white" fontFamily="Rubik-Bold">
-                ✓
-              </P>
+              <Icon name="check" size={16} color="#fff" />
             </Gradient>
           ) : (
             <View
@@ -274,7 +294,7 @@ export const StreakCard = ({
   const t = useSharedValue(0);
   const c = useSharedValue(0);
   useEffect(() => {
-    const end = (WEEKS * ROWS - 1) * STAGGER + RISE;
+    const end = (WEEKS - 1) * STAGGER + RISE;
     if (reduceMotion) {
       t.value = end;
       c.value = 1;
@@ -287,14 +307,15 @@ export const StreakCard = ({
   }, [current, reduceMotion, t, c]);
 
   const cell = width > 0 ? (width - CELL_GAP * (WEEKS - 1)) / WEEKS : 0;
-  const gridH = cell * ROWS + CELL_GAP * (ROWS - 1);
+  const cellH = cell * CELL_TALL;
 
   return (
     <View className="bg-[#2c2c2b] rounded-2xl p-3.5">
       <View className="flex-row items-start justify-between">
         <View>
           <Label>Streak</Label>
-          <View style={{ marginLeft: -GLOW }}>
+          {/* The canvas spills past the number on every side, so the glow fades out to nothing */}
+          <View style={{ marginLeft: -GLOW, marginVertical: -GLOW }} pointerEvents="none">
             <StreakNumber value={current} record={record} c={c} />
           </View>
           <P className="text-[13px] text-[#8e8e93]">weeks with {STREAK_MIN}+ workouts</P>
@@ -305,36 +326,54 @@ export const StreakCard = ({
       <View className="mt-4" onLayout={e => setWidth(e.nativeEvent.layout.width)}>
         {cell > 0 && (
           <Canvas
-            style={{ width, height: gridH }}
+            style={{ width, height: cellH }}
             accessibilityLabel="Workouts per week, last 12 weeks"
           >
             {counts.map((n, week) => {
               const x = week * (cell + CELL_GAP);
-              // A paused week short of the minimum shows at least one cell, so the pause shows
-              const filled = paused[week] && n < STREAK_MIN ? Math.max(n, 1) : n;
-              return Array.from({ length: ROWS }, (_, row) => {
-                const y = row * (cell + CELL_GAP);
-                return (
-                  <Group key={`${week}-${row}`}>
-                    <RoundedRect x={x} y={y} width={cell} height={cell} r={3} color={EMPTY} />
-                    {filled > row && (
-                      <Cell
-                        order={week * ROWS + row}
-                        x={x}
-                        y={y}
-                        size={cell}
-                        color={cellColor(row, n, paused[week])}
-                        t={t}
-                      />
-                    )}
-                  </Group>
-                );
-              });
+              // A paused week short of the minimum shows red at full strength, so the pause shows
+              const pausedShort = paused[week] && n < STREAK_MIN;
+              const strength = pausedShort ? 1 : weekStrength(n);
+              return (
+                <Group key={week}>
+                  <RoundedRect x={x} y={0} width={cell} height={cellH} r={4} color={EMPTY} />
+                  {strength > 0 && (
+                    <Cell
+                      order={week}
+                      x={x}
+                      w={cell}
+                      h={cellH}
+                      strength={strength}
+                      paused={pausedShort}
+                      t={t}
+                    />
+                  )}
+                </Group>
+              );
             })}
           </Canvas>
         )}
       </View>
-      <P className="text-[12px] text-[#6b6b6e] mt-1.5">Last 12 weeks</P>
+      <View className="flex-row items-center mt-1.5">
+        <P className="flex-1 text-[12px] text-[#6b6b6e]">Last 12 weeks</P>
+        {/* The key: how strong a box is for 1, 2 and 3+ workouts */}
+        <P className="text-[12px] text-[#6b6b6e] mr-1.5">1</P>
+        {[1, 2, 3].map(n => (
+          <View
+            key={n}
+            className="ml-1"
+            style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: EMPTY }}
+          >
+            <Gradient
+              colors={[ORANGE, PINK]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={{ flex: 1, borderRadius: 3, opacity: weekStrength(n) }}
+            />
+          </View>
+        ))}
+        <P className="text-[12px] text-[#6b6b6e] ml-1.5">3+</P>
+      </View>
       {paused.some((p, i) => p && counts[i] < STREAK_MIN) && (
         <View className="flex-row items-center gap-1.5 mt-1">
           <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: PAUSED }} />

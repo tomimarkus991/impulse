@@ -126,6 +126,9 @@ public class SnapshotService {
         if (snapshot.version() >= 13 && !body.path("foodLogs").isArray()) {
             throw new SnapshotValidationException("foodLogs must be an array");
         }
+        if (snapshot.version() >= 14 && !body.path("waterLogs").isArray()) {
+            throw new SnapshotValidationException("waterLogs must be an array");
+        }
         return snapshot;
     }
 

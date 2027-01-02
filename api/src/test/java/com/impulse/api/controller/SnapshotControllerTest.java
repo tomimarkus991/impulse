@@ -362,6 +362,26 @@ class SnapshotControllerTest extends IntegrationTest {
                 .andExpect(jsonPath("$.error").value("foodLogs must be an array"));
     }
 
+    private static final String V13_LISTS = V12_LISTS + ", \"foodLogs\": []";
+
+    @Test
+    void putV14_isAcceptedWithWaterLogs() throws Exception {
+        putSnapshot(token, SNAPSHOT_V2.replace("\"version\": 2", "\"version\": 14, " + V13_LISTS
+                + ", \"waterLogs\": [{\"id\": \"w1\", \"at\": \"2027-01-02T09:15:00.000Z\", \"ml\": 250, \"source\": \"app\"}]"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get(PATH).header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.version").value(14))
+                .andExpect(jsonPath("$.waterLogs[0].ml").value(250));
+    }
+
+    @Test
+    void put_rejectsAV14BodyWithoutWaterLogs() throws Exception {
+        putSnapshot(token, SNAPSHOT_V2.replace("\"version\": 2", "\"version\": 14, " + V13_LISTS))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("waterLogs must be an array"));
+    }
+
     @Test
     void put_rejectsAV6BodyWithoutBodyLogs() throws Exception {
         putSnapshot(token, SNAPSHOT_V2.replace("\"version\": 2", "\"version\": 6, \"pain\": [], \"goals\": [], \"guardrailActions\": []"))
@@ -418,9 +438,9 @@ class SnapshotControllerTest extends IntegrationTest {
 
     @Test
     void put_rejectsAWrongVersion() throws Exception {
-        putSnapshot(token, SNAPSHOT.replace("\"version\": 1", "\"version\": 14"))
+        putSnapshot(token, SNAPSHOT.replace("\"version\": 1", "\"version\": 15"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("version must be between 1 and 13"));
+                .andExpect(jsonPath("$.error").value("version must be between 1 and 14"));
     }
 
     @Test
