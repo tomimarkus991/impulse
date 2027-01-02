@@ -455,12 +455,7 @@ export const ExerciseMenuSheet = ({
           style={{ flex: 1 }}
           contentContainerStyle={{ gap: 14, paddingBottom: 24 }}
         >
-          <ExerciseDetails
-            exercise={preview}
-            all={exercises}
-            onOpen={setPreview}
-            onClose={() => setMode("step")}
-          />
+          <ExerciseDetails exercise={preview} all={exercises} onOpen={setPreview} />
         </SheetScrollView>
         {/* Pinned under the info, so switching needs no scroll to the bottom */}
         <View className="pt-3">

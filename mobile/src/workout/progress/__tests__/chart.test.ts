@@ -129,6 +129,19 @@ describe("gridLines", () => {
   it("allows 2.5 kg steps", () => {
     expect(gridLines(2, 9.5, false)).toEqual([7.5, 5, 2.5]);
   });
+  it("uses a finer step to put a line over the highest value", () => {
+    // 0 to 28 kg with 10 % padding: +30 kg over the PR, not a top line at +20
+    expect(gridLines(-2.8, 30.8, false)).toEqual([20, 0]);
+    expect(gridLines(-2.8, 30.8, false, 28)).toEqual([30, 20, 10, 0]);
+  });
+  it("adds a line above the highest value when no step inside the range reaches it", () => {
+    // 10 to 28 kg with 10 % padding ends at 29.8: the chart grows to +30 kg rather than topping at +20
+    expect(gridLines(8.2, 29.8, false, 28)).toEqual([30, 20, 10]);
+  });
+  it("keeps the round step when no finer one reaches the top", () => {
+    expect(gridLines(0.1 - 6, 60 + 6, false, 60)).toEqual([60, 40, 20, 0]);
+    expect(gridLines(0.1 - 6, 60 + 6, false, 50)).toEqual([50, 25, 0]);
+  });
 });
 
 describe("ranges", () => {

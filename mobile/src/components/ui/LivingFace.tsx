@@ -20,9 +20,9 @@ type Spot = {
 type Circle = { size: number; alpha: number; at: Spot };
 
 /**
- * Hand-placed circle layouts that all look right on a wide button and a small chip. One is picked
- * when the app starts (the module loads once per launch or reload), so faces look a little
- * different each time without any work while the app runs. Every face uses the same one.
+ * Hand-placed circle layouts that all look right on a wide button and a small chip. Each face
+ * picks one (maybe mirrored) when it mounts and keeps it, so buttons on the same screen differ
+ * and the app looks a little different each launch.
  */
 export const LAYOUTS: readonly (readonly Circle[])[] = [
   [
@@ -49,9 +49,25 @@ export const LAYOUTS: readonly (readonly Circle[])[] = [
 
 // From the start time, not Math.random: the first random number after a cold start can repeat
 const STARTED = Date.now();
-const LAYOUT = LAYOUTS[STARTED % LAYOUTS.length];
 /** Half the launches draw tilted squares with small rounded corners in place of circles */
-const SQUARES = Math.floor(STARTED / LAYOUTS.length) % 2 === 1;
+const SQUARES = Math.floor(STARTED / 1000) % 2 === 1;
+
+/** Every layout, plain and mirrored left to right */
+const VARIANTS = LAYOUTS.length * 2;
+let mounted = 0;
+
+/**
+ * The next face's layout. Steps by 3 through the 8 variants (3 and 8 share no factor), so faces
+ * mounted one after another never repeat their neighbour, and the start time shifts where a
+ * launch begins.
+ */
+export const nextLayout = (): readonly Circle[] => {
+  const k = (STARTED + mounted++ * 3) % VARIANTS;
+  const layout = LAYOUTS[k % LAYOUTS.length];
+  return k < LAYOUTS.length ? layout : layout.map(c => ({ ...c, at: mirrored(c.at) }));
+};
+
+const mirrored = ({ left, right, ...rest }: Spot): Spot => ({ ...rest, left: right, right: left });
 
 /** A spot at `scale`: pixel offsets shrink with the circles, percentages stay */
 const scaled = (at: Spot, scale: number) =>
@@ -82,31 +98,34 @@ export const LivingFace = ({
   scale?: number;
   /** The two bigger circles, for a face too small for three (an icon-only button) */
   few?: boolean;
-}) => (
-  <LinearGradient
-    pointerEvents="none"
-    colors={colors}
-    start={{ x: 0, y: 0 }}
-    end={{ x: 1, y: 1 }}
-    style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: "hidden" }]}
-  >
-    {(few ? LAYOUT.slice(0, 2) : LAYOUT).map((c, i) => {
-      // A square a little smaller than its circle, so it covers about as much of the face
-      const size = c.size * scale * (SQUARES ? 0.9 : 1);
-      return (
-        <View
-          key={i}
-          style={{
-            position: "absolute",
-            width: size,
-            height: size,
-            borderRadius: SQUARES ? size / 4 : size / 2,
-            backgroundColor: `rgba(${tint},${c.alpha * circles})`,
-            ...scaled(c.at, scale),
-            ...(SQUARES && { transform: [{ rotate: "20deg" }] }),
-          }}
-        />
-      );
-    })}
-  </LinearGradient>
-);
+}) => {
+  const [layout] = React.useState(nextLayout);
+  return (
+    <LinearGradient
+      pointerEvents="none"
+      colors={colors}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: "hidden" }]}
+    >
+      {(few ? layout.slice(0, 2) : layout).map((c, i) => {
+        // A square a little smaller than its circle, so it covers about as much of the face
+        const size = c.size * scale * (SQUARES ? 0.9 : 1);
+        return (
+          <View
+            key={i}
+            style={{
+              position: "absolute",
+              width: size,
+              height: size,
+              borderRadius: SQUARES ? size / 4 : size / 2,
+              backgroundColor: `rgba(${tint},${c.alpha * circles})`,
+              ...scaled(c.at, scale),
+              ...(SQUARES && { transform: [{ rotate: "20deg" }] }),
+            }}
+          />
+        );
+      })}
+    </LinearGradient>
+  );
+};

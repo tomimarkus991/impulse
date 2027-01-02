@@ -5,6 +5,7 @@ import type {
   SelectExercise,
   SelectExerciseGroup,
   SelectExerciseGroupItem,
+  SelectFoodLog,
   SelectGoal,
   SelectGuardrailAction,
   SelectLoadPlan,
@@ -20,13 +21,14 @@ import type {
   SelectWorkoutSet,
   SelectWorkoutSetSegment,
 } from "../db/types";
+import { FOOD_SOURCES, MEALS } from "../food/meals";
 import { SITE_KEYS } from "../measure/sites";
 import { SEVERITIES } from "../workout/bodyLog";
 import { MASSAGE_TYPES } from "../workout/massage";
 import { sourceByDate } from "../workout/source";
 
 export const BACKUP_APP = "impulse";
-export const BACKUP_VERSION = 12;
+export const BACKUP_VERSION = 13;
 
 export type WorkoutData = {
   equipment: SelectEquipment[];
@@ -47,13 +49,14 @@ export type WorkoutData = {
   exerciseGroupItems: SelectExerciseGroupItem[];
   loadPlans: SelectLoadPlan[];
   loadPlanEvents: SelectLoadPlanEvent[];
+  foodLogs: SelectFoodLog[];
 };
 
 export type Backup = WorkoutData & {
   app: typeof BACKUP_APP;
   version: typeof BACKUP_VERSION;
   /** Version of the parsed file. Restore reseeds exercises after a v1 file. Not serialised meaningfully. */
-  sourceVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+  sourceVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
   exportedAt: string;
   events: SelectEvent[];
   presets: SelectPreset[];
@@ -78,6 +81,7 @@ export const emptyWorkoutData = (): WorkoutData => ({
   exerciseGroupItems: [],
   loadPlans: [],
   loadPlanEvents: [],
+  foodLogs: [],
 });
 
 export class BackupError extends Error {}
@@ -161,7 +165,7 @@ const parseEvent = (value: unknown, index: number): SelectEvent => {
 const parsePreset = (value: unknown, index: number): SelectPreset => {
   if (!isRecord(value)) return fail(`Preset ${index + 1} is not an object`);
 
-  const { id, title, color, locked, pinned, position, archived } = value;
+  const { id, title, color, locked, pinned, position, archived, emoji } = value;
 
   if (typeof id !== "number") return fail(`Preset ${index + 1} has no id`);
   if (typeof title !== "string") return fail(`Preset ${index + 1} has no title`);
@@ -175,6 +179,8 @@ const parsePreset = (value: unknown, index: number): SelectPreset => {
     pinned: pinned === true,
     position: typeof position === "number" ? position : 0,
     archived: archived === true,
+    // Absent in backups made before presets had one
+    emoji: typeof emoji === "string" && emoji ? emoji : null,
   };
 };
 
@@ -462,6 +468,8 @@ const parsePain = (value: unknown, i: number): SelectPain => {
     workoutExerciseId: str(r.workoutExerciseId),
     // Absent before version 6
     logId: str(r.logId),
+    // Absent in backups made before the finger picker: all fingers
+    digits: str(r.digits),
   };
 };
 
@@ -674,6 +682,35 @@ const parseLoadPlanEvent = (value: unknown, i: number): SelectLoadPlanEvent => {
   };
 };
 
+const parseFoodLog = (value: unknown, i: number): SelectFoodLog => {
+  const r = requireFields("Food log", value, i, {
+    id: "string",
+    at: "date",
+    meal: "string",
+    description: "string",
+    kcal: "number",
+    protein: "number",
+    carbs: "number",
+    fat: "number",
+    source: "string",
+  });
+  if (!(MEALS as readonly string[]).includes(r.meal as string))
+    return fail(`Food log ${i + 1} has an unknown meal`);
+  if (!(FOOD_SOURCES as readonly string[]).includes(r.source as string))
+    return fail(`Food log ${i + 1} has an unknown source`);
+  return {
+    id: r.id as string,
+    at: r.at as string,
+    meal: r.meal as string,
+    description: r.description as string,
+    kcal: r.kcal as number,
+    protein: r.protein as number,
+    carbs: r.carbs as number,
+    fat: r.fat as number,
+    source: r.source as string,
+  };
+};
+
 const listOf = <T>(
   data: Record<string, unknown>,
   key: string,
@@ -707,7 +744,8 @@ export const parseBackup = (text: string): Backup => {
     data.version !== 9 &&
     data.version !== 10 &&
     data.version !== 11 &&
-    data.version !== 12
+    data.version !== 12 &&
+    data.version !== 13
   ) {
     return fail(`Unsupported backup version ${data.version}`);
   }
@@ -749,6 +787,8 @@ export const parseBackup = (text: string): Backup => {
           loadPlans: data.version >= 12 ? listOf(data, "loadPlans", parseLoadPlan) : [],
           loadPlanEvents:
             data.version >= 12 ? listOf(data, "loadPlanEvents", parseLoadPlanEvent) : [],
+          // Absent before version 13
+          foodLogs: data.version >= 13 ? listOf(data, "foodLogs", parseFoodLog) : [],
         };
 
   return {

@@ -5,6 +5,7 @@ const preset = (id: number, title: string, archived = false) => ({
   id,
   title,
   archived,
+  emoji: null,
   color: "#000",
   locked: false,
   pinned: false,

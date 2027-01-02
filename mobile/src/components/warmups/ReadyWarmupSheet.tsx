@@ -11,7 +11,7 @@ import {
   type ReadyWarmupKey,
   type WarmupDrill,
 } from "../../workout/readyWarmups";
-import { ExerciseDetails } from "../exercises/ExerciseInfo";
+import { ExercisePages } from "../exercises/ExerciseSheet";
 import { Picture } from "../exercises/ExercisePicture";
 import { P } from "../P";
 import { Icon } from "../ui/Icon";
@@ -29,7 +29,7 @@ export const drillTarget = (
     exercise?.perSide ? " each side" : ""
   }`;
 
-/** A drill's how-to over the list; a drag down or ✕ slides it away (like the picker's info) */
+/** A drill's About and Progress pages over the list; a drag down or Close slides it away (like the picker's info) */
 export const DrillInfo = ({
   exercise,
   all,
@@ -56,9 +56,14 @@ export const DrillInfo = ({
       accessibilityViewIsModal
       style={[{ zIndex: 10, backgroundColor: SHEET_COLOR }, style]}
     >
-      <SheetScrollView contentContainerStyle={{ gap: 14, paddingBottom: 24 }}>
-        <ExerciseDetails exercise={exercise} all={all} onOpen={onOpen} onClose={dismiss} />
-      </SheetScrollView>
+      {/* Always in a sheet, where the full progress page would open behind it: no link */}
+      <ExercisePages
+        exercise={exercise}
+        all={all}
+        initialTab="about"
+        onOpen={onOpen}
+        onClose={dismiss}
+      />
     </Animated.View>
   );
 };
@@ -180,8 +185,8 @@ export const ReadyWarmupSheet = ({
           />
         </SheetScrollView>
         {info && (
+          // Not keyed by the exercise: a step tapped on it swaps in place and keeps the page
           <DrillInfo
-            key={info.id}
             exercise={info}
             all={exercises}
             onOpen={e => setInfoId(e.id)}

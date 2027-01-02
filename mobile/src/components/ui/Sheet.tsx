@@ -119,6 +119,9 @@ export const useSheetLayer = (onClose: () => void) => {
   return { style, dismiss };
 };
 
+/** True inside a Sheet, where a pushed route would open behind the sheet's Modal */
+export const useInSheet = () => useContext(SheetScrollContext) != null;
+
 /** Far enough down to be off screen on any phone */
 const LAYER_OUT = 1000;
 

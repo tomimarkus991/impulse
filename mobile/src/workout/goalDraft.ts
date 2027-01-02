@@ -1,15 +1,17 @@
 /**
  * Drafts from goals (roadmap 29): next to next week's copied drafts, at most one extra draft for the
  * training goal's focus pattern furthest below its weekly range: the user's routine with the most
- * sets of it, on a free day away from other sessions of it, at the routine's usual time. It never
- * shows alone, and once accepted, moved or dropped its one key keeps it away for the week.
+ * sets of it, on a free day away from other sessions of it or of the routine's family, at the
+ * routine's usual time. With no such day it isn't added: a session next to one of its kind leaves
+ * no time to recover. It never shows alone, and once accepted, moved or dropped its one key keeps
+ * it away for the week.
  */
 import { addDays, addWeeks, format, set, startOfDay } from "date-fns";
 import { PATTERNS, type Pattern, type SelectEvent, type SelectPreset } from "../db/types";
 import { eventDays } from "../utils/eventSpan";
 import { isRestPreset } from "../utils/presets";
 import { PATTERN_LABEL } from "./labels";
-import type { WeekDraft } from "./nextWeekDraft";
+import type { RoutineFamilies, WeekDraft } from "./nextWeekDraft";
 import { resolveEventPreset } from "./planWorkout";
 import { modeRange, modesOf, WEEK_TARGET, type GoalSetting, type WeekTarget } from "./progress/patternModes";
 
@@ -39,6 +41,7 @@ export const goalDraft = ({
   presetSets,
   goal,
   dropped,
+  families = new Map(),
 }: {
   weekStart: Date;
   /** The copied drafts */
@@ -50,6 +53,8 @@ export const goalDraft = ({
   presetSets: PresetSets;
   goal: GoalSetting;
   dropped: Set<string>;
+  /** Each routine's push, pull or legs family, as routineFamilies gives them */
+  families?: RoutineFamilies;
 }): WeekDraft | null => {
   if (!drafts.length || dropped.has(GOAL_DRAFT_KEY)) return null;
   const modes = modesOf(goal);
@@ -96,9 +101,14 @@ export const goalDraft = ({
   ]);
   const free = Array.from({ length: 7 }, (_, i) => addDays(from, i)).filter(d => !taken.has(dayKey(d)));
   if (!free.length) return null;
-  const trains = new Set(sessions.filter(s => setsOf(s.presetId, pattern) > 0).map(s => s.day));
-  const day =
-    free.find(d => !trains.has(dayKey(addDays(d, -1))) && !trains.has(dayKey(addDays(d, 1)))) ?? free[0];
+  const kin = families.get(routine.id);
+  const sameFamily = (presetId: number) =>
+    !!kin && [...(families.get(presetId) ?? [])].some(f => kin.has(f));
+  const trains = new Set(
+    sessions.filter(s => setsOf(s.presetId, pattern) > 0 || sameFamily(s.presetId)).map(s => s.day)
+  );
+  const day = free.find(d => !trains.has(dayKey(addDays(d, -1))) && !trains.has(dayKey(addDays(d, 1))));
+  if (!day) return null;
 
   const last = lastEvents.get(routine.id);
   const lastStart = last ? new Date(last.start) : null;

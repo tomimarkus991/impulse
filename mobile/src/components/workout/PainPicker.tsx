@@ -2,11 +2,18 @@ import React, { useState } from "react";
 import { Icon } from "../ui/Icon";
 import { Pressable, View } from "react-native";
 import { painInfo, type PainEntry } from "../../workout/pain";
-import { painSpotLabel, type PainSpot } from "../../workout/setTags";
+import {
+  digitsOf,
+  painSpotLabel,
+  type PainPick,
+  type PainSide,
+  type PainSpot,
+} from "../../workout/setTags";
 import { BODY_HEIGHT, BODY_WIDTH, BACK, FRONT } from "../exercises/bodyPaths";
 import { Figure } from "../exercises/BodyMap";
 import { P } from "../P";
 import { SlidingTabs } from "../ui/SlidingTabs";
+import { FingerSheet } from "./FingerSheet";
 
 type Mode = "muscles" | "joints";
 
@@ -101,7 +108,8 @@ const ScoreRow = ({ value, onChange }: { value: number; onChange: (n: number) =>
 /**
  * Where it hurt, picked on the body: front and back side by side, muscles or joints. Each side of
  * a muscle or joint is its own spot; the picked spots show under the body and tap off there too.
- * Without scores it picks spots that don't hurt (protecting one, one that feels off).
+ * Without scores it picks spots that don't hurt (protecting one, one that feels off). A hand's
+ * Fingers dot asks which fingers (FingerSheet) instead of marking all five.
  */
 export const PainPicker = ({
   spots,
@@ -113,7 +121,7 @@ export const PainPicker = ({
   list = true,
 }: {
   spots: PainEntry[];
-  onPick: (spot: PainSpot) => void;
+  onPick: (pick: PainPick) => void;
   onScore: (spot: PainSpot, score: number) => void;
   /** Whether each picked spot gets a 1–10 row; off for spots that don't hurt */
   scores?: boolean;
@@ -128,7 +136,19 @@ export const PainPicker = ({
   const [width, setWidth] = useState(0);
   const figureWidth = (width - GAP) / 2;
   const height = Math.min(MAX_HEIGHT, (figureWidth * BODY_HEIGHT) / BODY_WIDTH);
-  const pain = { spots, joints: mode === "joints", onPick };
+  // The hand whose Fingers dot was tapped, while the finger sheet is open
+  const [fingersOf, setFingersOf] = useState<PainSide | null>(null);
+  const pick = (spot: PainSpot) =>
+    spot.kind === "joint" && spot.part === "fingers" && spot.side
+      ? setFingersOf(spot.side)
+      : onPick(spot);
+  const pain = { spots, joints: mode === "joints", onPick: pick };
+  const fingersPicked = (side: PainSide) => {
+    const hand = spots.find(
+      s => s.kind === "joint" && s.part === "fingers" && (s.side === side || s.side === null)
+    );
+    return hand ? digitsOf(hand) : [];
+  };
 
   return (
     <View className="gap-3">
@@ -204,6 +224,17 @@ export const PainPicker = ({
         <P className="text-[13px] text-[#8e8e93]">
           {hint ?? (mode === "muscles" ? "Tap the muscles that hurt" : "Tap the joints that hurt")}
         </P>
+      )}
+      {fingersOf && (
+        <FingerSheet
+          side={fingersOf}
+          initial={{ left: fingersPicked("left"), right: fingersPicked("right") }}
+          onDone={picks => {
+            if (picks.length) onPick(picks);
+            setFingersOf(null);
+          }}
+          onClose={() => setFingersOf(null)}
+        />
       )}
     </View>
   );

@@ -3,8 +3,10 @@ package com.impulse.api.controller;
 import com.impulse.api.IntegrationTest;
 import com.impulse.api.model.AppUser;
 import com.impulse.api.model.Event;
+import com.impulse.api.model.Preset;
 import com.impulse.api.repository.AppUserRepository;
 import com.impulse.api.repository.EventRepository;
+import com.impulse.api.repository.PresetRepository;
 import com.impulse.api.service.TokenService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -79,6 +81,9 @@ class SnapshotControllerTest extends IntegrationTest {
     private EventRepository eventRepository;
 
     @Autowired
+    private PresetRepository presetRepository;
+
+    @Autowired
     private AppUserRepository userRepository;
 
     @Autowired
@@ -137,6 +142,21 @@ class SnapshotControllerTest extends IntegrationTest {
                 .containsExactly(
                         tuple(3, true),
                         tuple(7, false));
+    }
+
+    @Test
+    void put_storesThePresetEmoji_nullWhenAnOlderPhoneLeavesItOut() throws Exception {
+        AppUser user = newUser();
+        putSnapshot(tokenFor(user), SNAPSHOT).andExpect(status().isOk());
+        assertThat(presetRepository.findByUserIdOrderByLocalId(user.getId()))
+                .extracting(Preset::getEmoji)
+                .containsExactly((String) null);
+
+        String emoji = SNAPSHOT.replace("\"pinned\": true }", "\"pinned\": true, \"emoji\": \"🦵\" }");
+        putSnapshot(tokenFor(user), emoji).andExpect(status().isOk());
+        assertThat(presetRepository.findByUserIdOrderByLocalId(user.getId()))
+                .extracting(Preset::getTitle, Preset::getEmoji)
+                .containsExactly(tuple("Push", "🦵"));
     }
 
     @Test
@@ -322,6 +342,26 @@ class SnapshotControllerTest extends IntegrationTest {
                 .andExpect(jsonPath("$.error").value("loadPlanEvents must be an array"));
     }
 
+    private static final String V12_LISTS = V11_LISTS + ", \"loadPlans\": [], \"loadPlanEvents\": []";
+
+    @Test
+    void putV13_isAcceptedWithFoodLogs() throws Exception {
+        putSnapshot(token, SNAPSHOT_V2.replace("\"version\": 2", "\"version\": 13, " + V12_LISTS
+                + ", \"foodLogs\": [{\"id\": \"f1\", \"at\": \"2027-01-02T12:30:00.000Z\", \"meal\": \"lunch\", \"description\": \"Chicken and rice\", \"kcal\": 640, \"protein\": 45, \"carbs\": 70, \"fat\": 18, \"source\": \"chatgpt\"}]"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get(PATH).header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.version").value(13))
+                .andExpect(jsonPath("$.foodLogs[0].kcal").value(640));
+    }
+
+    @Test
+    void put_rejectsAV13BodyWithoutFoodLogs() throws Exception {
+        putSnapshot(token, SNAPSHOT_V2.replace("\"version\": 2", "\"version\": 13, " + V12_LISTS))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("foodLogs must be an array"));
+    }
+
     @Test
     void put_rejectsAV6BodyWithoutBodyLogs() throws Exception {
         putSnapshot(token, SNAPSHOT_V2.replace("\"version\": 2", "\"version\": 6, \"pain\": [], \"goals\": [], \"guardrailActions\": []"))
@@ -378,9 +418,9 @@ class SnapshotControllerTest extends IntegrationTest {
 
     @Test
     void put_rejectsAWrongVersion() throws Exception {
-        putSnapshot(token, SNAPSHOT.replace("\"version\": 1", "\"version\": 13"))
+        putSnapshot(token, SNAPSHOT.replace("\"version\": 1", "\"version\": 14"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("version must be between 1 and 12"));
+                .andExpect(jsonPath("$.error").value("version must be between 1 and 13"));
     }
 
     @Test

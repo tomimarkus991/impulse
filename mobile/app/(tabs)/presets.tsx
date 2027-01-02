@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { NewPresetForm } from "../../src/components/calendar/addSheet/AllPresetsView";
+import { PresetName } from "../../src/components/presets/PresetEmoji";
 import { AddFromCodeSheet } from "../../src/components/presets/AddFromCodeSheet";
 import { HintMark } from "../../src/components/hints/CoachMark";
 import { useHintScroll } from "../../src/components/hints/hintScroll";
@@ -109,9 +110,14 @@ const PresetRow = ({
     >
       <View className="w-1.5 h-8 rounded-full" style={{ backgroundColor: preset.color }} />
       <View className="flex-1 min-w-0">
-        <P className="text-[17px]" fontFamily="Rubik-Medium" numberOfLines={1}>
-          {preset.title}
-        </P>
+        <PresetName
+          title={preset.title}
+          emoji={preset.emoji}
+          inline
+          className="text-[17px]"
+          fontFamily="Rubik-Medium"
+          numberOfLines={1}
+        />
         {total ? (
           <P className="text-[12px] text-[#8e8e93]">{exerciseCount(total)}</P>
         ) : (
@@ -279,9 +285,9 @@ export default function PresetsScreen() {
               <NewPresetForm
                 initialTitle=""
                 onCancel={() => setIsCreating(false)}
-                onCreate={async (title, color) => {
+                onCreate={async (title, color, emoji) => {
                   // All presets, archived too, so the new id never reuses an archived one
-                  const preset = await createPreset(presets, { title, color });
+                  const preset = await createPreset(presets, { title, color, emoji });
                   setIsCreating(false);
                   await reload();
                   router.push(`/presets/${preset.id}`);

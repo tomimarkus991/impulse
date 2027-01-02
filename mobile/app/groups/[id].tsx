@@ -3,7 +3,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { KeyboardAvoidingView, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { ExerciseForm } from "../../src/components/exercises/ExerciseForm";
-import { ExerciseInfoSheet } from "../../src/components/workout/ExerciseInfoSheet";
+import { ExerciseSheet } from "../../src/components/exercises/ExerciseSheet";
+import { RestBanner } from "../../src/components/workout/WorkoutHero";
 import { ExercisePicker } from "../../src/components/exercises/ExercisePicker";
 import { AddToRoutinesSheet } from "../../src/components/groups/AddToRoutinesSheet";
 import { NameSheet } from "../../src/components/groups/NameSheet";
@@ -593,10 +594,11 @@ export default function GroupScreen() {
       />
 
       {infoFor && (
-        <ExerciseInfoSheet
+        <ExerciseSheet
           exercise={infoFor}
           all={exercises}
-          color={PURPLE}
+          entry="group"
+          top={<RestBanner color={PURPLE} />}
           onClose={() => setInfoFor(null)}
         />
       )}

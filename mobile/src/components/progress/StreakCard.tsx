@@ -19,26 +19,33 @@ import {
   withTiming,
 } from "react-native-reanimated";
 import { addDays, format as fmt, startOfWeek, subWeeks } from "date-fns";
+import { LinearGradient as Gradient } from "expo-linear-gradient";
 import type { Outcome } from "../../workout/progress/chart";
 import { awayWeeks, illWeeks, weekCounts, weekStreaks } from "../../workout/progress/overview";
+import { MILESTONES, milestoneProgress } from "../../workout/progress/streakMilestones";
 import { P } from "../P";
 import { Chevron } from "./parts";
 
 /** Workouts a week that keep a streak going */
 export const STREAK_MIN = 2;
-const WEEKS = 26;
+const WEEKS = 12;
 const ORANGE = "#FF8A1F";
 const PINK = "#FF2E7E";
 /** A sick or injured week: the streak pauses there */
 const PAUSED = "rgba(255,69,58,0.55)";
 
-const BAR_H = 70;
-/** Room around the bars for the glow, which the canvas would clip */
+/** Room around the number for the glow, which the canvas would clip */
 const GLOW = 8;
-const BAR_GAP = 4;
-const STAGGER = 35;
-const RISE = 600;
+const STAGGER = 45;
+const RISE = 400;
 const COUNT = 1200;
+
+/** Rows of the week grid: 1, 2 and 3+ workouts */
+const ROWS = 3;
+const CELL_GAP = 3;
+const EMPTY = "#3a3a39";
+const FAINT = "rgba(255,138,31,0.35)";
+const GOLD = "#FFD60A";
 
 const NUMBER_SIZE = 64;
 const NUMBER_H = 70;
@@ -48,50 +55,33 @@ const easeOut = (k: number) => {
   return 1 - (1 - k) ** 3;
 };
 
-/** One week's bar, rising in turn; a week with 2+ workouts glows in the streak gradient. */
-const Bar = ({
-  index,
-  count,
-  paused,
+/** A cell's colour: red for a paused week short of the minimum, faint below it, solid in a streak. */
+const cellColor = (row: number, count: number, paused: boolean) => {
+  if (count < STREAK_MIN) return paused ? PAUSED : FAINT;
+  return row === ROWS - 1 ? PINK : ORANGE;
+};
+
+/** One filled cell, fading and rising into place in turn, week by week. */
+const Cell = ({
+  order,
   x,
-  width,
+  y,
+  size,
+  color,
   t,
 }: {
-  index: number;
-  count: number;
-  paused: boolean;
+  order: number;
   x: number;
-  width: number;
+  y: number;
+  size: number;
+  color: string;
   t: SharedValue<number>;
 }) => {
-  const full = Math.max(6, (Math.min(count, 6) / 6) * BAR_H);
-  const lit = count >= STREAK_MIN;
-  const height = useDerivedValue(() => {
-    const k = Math.min(Math.max((t.value - index * STAGGER) / RISE, 0), 1);
-    return full * easeOut(k);
-  });
-  const y = useDerivedValue(() => GLOW + BAR_H - height.value);
-  return (
-    <Group>
-      {lit && (
-        <RoundedRect x={x} y={y} width={width} height={height} r={4} color={PINK} opacity={0.55}>
-          <BlurMask blur={6} style="normal" />
-        </RoundedRect>
-      )}
-      <RoundedRect
-        x={x}
-        y={y}
-        width={width}
-        height={height}
-        r={4}
-        color={lit ? PINK : paused ? PAUSED : "#3a3a39"}
-      >
-        {lit && (
-          <LinearGradient start={vec(0, GLOW)} end={vec(0, GLOW + BAR_H)} colors={[PINK, ORANGE]} />
-        )}
-      </RoundedRect>
-    </Group>
+  const k = useDerivedValue(() =>
+    easeOut(Math.min(Math.max((t.value - order * STAGGER) / RISE, 0), 1))
   );
+  const top = useDerivedValue(() => y + (1 - k.value) * 6);
+  return <RoundedRect x={x} y={top} width={size} height={size} r={3} color={color} opacity={k} />;
 };
 
 /** The streak number in the gradient, counting up from 0, with a glow behind it (brighter on a record). */
@@ -140,9 +130,109 @@ const StreakNumber = ({
 
 const weeksText = (n: number) => `${n} ${n === 1 ? "week" : "weeks"}`;
 
+const Label = ({ children }: { children: string }) => (
+  <P className="text-[13px] text-[#8e8e93] uppercase" style={{ letterSpacing: 0.8 }}>
+    {children}
+  </P>
+);
+
+/** This week's workouts toward the minimum: a gradient box with a tick for each one done. */
+const ThisWeek = ({ count }: { count: number }) => {
+  const done = Math.min(count, STREAK_MIN);
+  const left = STREAK_MIN - done;
+  return (
+    <View
+      className="items-center"
+      accessibilityLabel={`This week ${done} of ${STREAK_MIN} workouts`}
+    >
+      <Label>This week</Label>
+      <View className="flex-row gap-1.5 mt-1.5">
+        {Array.from({ length: STREAK_MIN }, (_, i) =>
+          i < done ? (
+            <Gradient
+              key={i}
+              colors={[ORANGE, PINK]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={{ width: 22, height: 22, borderRadius: 7 }}
+              className="items-center justify-center"
+            >
+              <P className="text-[13px] text-white" fontFamily="Rubik-Bold">
+                ✓
+              </P>
+            </Gradient>
+          ) : (
+            <View
+              key={i}
+              style={{ width: 22, height: 22, borderRadius: 7, backgroundColor: EMPTY }}
+            />
+          )
+        )}
+      </View>
+      <P className="text-[12px] mt-1.5" style={{ color: left === 0 ? ORANGE : "#8e8e93" }}>
+        {left === 0 ? "Done this week" : `${left} more by Sun`}
+      </P>
+    </View>
+  );
+};
+
+/** The next milestone with a bar from the previous one, and a badge for each milestone. */
+const Milestones = ({ current }: { current: number }) => {
+  const { next, toGo, progress, reached } = milestoneProgress(current);
+  return (
+    <View className="mt-4">
+      <View className="flex-row justify-between items-baseline">
+        {next === null ? (
+          <P className="text-[14px]">Past every milestone</P>
+        ) : (
+          <P className="text-[14px] text-[#a1a1a6]">
+            Next:{" "}
+            <P className="text-[14px]" fontFamily="Rubik-Bold">
+              {weeksText(next)}
+            </P>
+          </P>
+        )}
+        {next !== null && <P className="text-[13px] text-[#8e8e93]">{toGo} to go</P>}
+      </View>
+      <View className="mt-2 h-2 rounded-full overflow-hidden" style={{ backgroundColor: EMPTY }}>
+        {progress > 0 && (
+          <Gradient
+            colors={[ORANGE, PINK]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={{ width: `${progress * 100}%`, height: "100%", borderRadius: 4 }}
+          />
+        )}
+      </View>
+      <View className="flex-row gap-1.5 mt-2.5">
+        {MILESTONES.map(m => {
+          const got = reached.includes(m);
+          return (
+            <View
+              key={m}
+              className="flex-1 items-center rounded-lg py-1"
+              style={{ backgroundColor: got ? "rgba(255,214,10,0.1)" : "#232322" }}
+              accessibilityLabel={`${weeksText(m)}${got ? ", reached" : ""}`}
+            >
+              <P
+                className="text-[12px]"
+                fontFamily="Rubik-SemiBold"
+                style={{ color: got ? GOLD : "#636366" }}
+              >
+                {got ? `${m} ✓` : m}
+              </P>
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+};
+
 /**
- * The weekly streak: the current run counting up in a glowing gradient beside the record, and the
- * last 26 weeks as bars that rise one after another, streak weeks lit as one chain.
+ * The weekly streak: the current run counting up in a glowing gradient beside this week's
+ * workouts, the last 12 weeks as a grid that fills in week by week, the next milestone, and the
+ * record.
  */
 export const StreakCard = ({
   workoutStarts,
@@ -184,7 +274,7 @@ export const StreakCard = ({
   const t = useSharedValue(0);
   const c = useSharedValue(0);
   useEffect(() => {
-    const end = (WEEKS - 1) * STAGGER + RISE;
+    const end = (WEEKS * ROWS - 1) * STAGGER + RISE;
     if (reduceMotion) {
       t.value = end;
       c.value = 1;
@@ -196,84 +286,83 @@ export const StreakCard = ({
     c.value = withTiming(1, { duration: COUNT, easing: Easing.linear });
   }, [current, reduceMotion, t, c]);
 
-  const inner = width - 2 * GLOW;
-  const barW = inner > 0 ? (inner - BAR_GAP * (WEEKS - 1)) / WEEKS : 0;
+  const cell = width > 0 ? (width - CELL_GAP * (WEEKS - 1)) / WEEKS : 0;
+  const gridH = cell * ROWS + CELL_GAP * (ROWS - 1);
 
   return (
     <View className="bg-[#2c2c2b] rounded-2xl p-3.5">
-      <View className="flex-row items-end justify-between">
+      <View className="flex-row items-start justify-between">
         <View>
-          <P className="text-[13px] text-[#8e8e93] uppercase" style={{ letterSpacing: 0.8 }}>
-            Streak
-          </P>
+          <Label>Streak</Label>
           <View style={{ marginLeft: -GLOW }}>
             <StreakNumber value={current} record={record} c={c} />
           </View>
           <P className="text-[13px] text-[#8e8e93]">weeks with {STREAK_MIN}+ workouts</P>
         </View>
-        <Pressable
-          className="items-end rounded-xl px-2 py-1 -mr-2 -mb-1 active:bg-[#3a3a39]"
-          disabled={!longestFrom || !longestTo || !onRecordPress}
-          onPress={() => longestFrom && longestTo && onRecordPress?.(longestFrom, longestTo)}
-          accessibilityRole="button"
-          accessibilityLabel={`Record ${longest} weeks. Show it in your training days`}
-        >
-          <P className="text-[13px] text-[#8e8e93] uppercase" style={{ letterSpacing: 0.8 }}>
-            Record
-          </P>
-          <P className="text-[28px]" fontFamily="Rubik-Bold">
-            {longest}
-          </P>
-          <P className="text-[13px] text-[#8e8e93]">
-            {longestFrom ? `weeks · ${fmt(longestFrom, "MMM yyyy")} ›` : "weeks"}
-          </P>
-        </Pressable>
+        <ThisWeek count={thisWeek} />
       </View>
 
-      <View
-        className="mt-3"
-        style={{ marginHorizontal: -GLOW }}
-        onLayout={e => setWidth(e.nativeEvent.layout.width)}
-      >
-        {barW > 0 && (
+      <View className="mt-4" onLayout={e => setWidth(e.nativeEvent.layout.width)}>
+        {cell > 0 && (
           <Canvas
-            style={{ width, height: BAR_H + 2 * GLOW }}
-            accessibilityLabel="Workouts per week, last 26 weeks"
+            style={{ width, height: gridH }}
+            accessibilityLabel="Workouts per week, last 12 weeks"
           >
-            {counts.map((n, i) => (
-              <Bar
-                key={i}
-                index={i}
-                count={n}
-                paused={paused[i]}
-                x={GLOW + i * (barW + BAR_GAP)}
-                width={barW}
-                t={t}
-              />
-            ))}
+            {counts.map((n, week) => {
+              const x = week * (cell + CELL_GAP);
+              // A paused week short of the minimum shows at least one cell, so the pause shows
+              const filled = paused[week] && n < STREAK_MIN ? Math.max(n, 1) : n;
+              return Array.from({ length: ROWS }, (_, row) => {
+                const y = row * (cell + CELL_GAP);
+                return (
+                  <Group key={`${week}-${row}`}>
+                    <RoundedRect x={x} y={y} width={cell} height={cell} r={3} color={EMPTY} />
+                    {filled > row && (
+                      <Cell
+                        order={week * ROWS + row}
+                        x={x}
+                        y={y}
+                        size={cell}
+                        color={cellColor(row, n, paused[week])}
+                        t={t}
+                      />
+                    )}
+                  </Group>
+                );
+              });
+            })}
           </Canvas>
         )}
       </View>
-
-      <View className="flex-row justify-between mt-1.5">
-        <P className="text-[12px] text-[#6b6b6e]">Last 26 weeks</P>
-        <P className="text-[12px]" style={{ color: thisWeek >= STREAK_MIN ? ORANGE : "#8e8e93" }}>
-          This week {Math.min(thisWeek, STREAK_MIN)}/{STREAK_MIN}
-        </P>
-      </View>
+      <P className="text-[12px] text-[#6b6b6e] mt-1.5">Last 12 weeks</P>
       {paused.some((p, i) => p && counts[i] < STREAK_MIN) && (
         <View className="flex-row items-center gap-1.5 mt-1">
           <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: PAUSED }} />
           <P className="text-[12px] text-[#6b6b6e]">Sick or injured: streak paused</P>
         </View>
       )}
-      {current > 0 && (
-        <P className="text-[13px] mt-2" style={{ color: record ? ORANGE : "#a1a1a6" }}>
-          {record
-            ? "Your longest streak yet"
-            : `${weeksText(longest - current)} to go to beat your record`}
-        </P>
-      )}
+
+      <Milestones current={current} />
+
+      <Pressable
+        className="self-start rounded-xl px-2 py-1 -ml-2 mt-3 active:bg-[#3a3a39]"
+        disabled={!longestFrom || !longestTo || !onRecordPress}
+        onPress={() => longestFrom && longestTo && onRecordPress?.(longestFrom, longestTo)}
+        accessibilityRole="button"
+        accessibilityLabel={`Record ${weeksText(longest)}. Show it in your training days`}
+      >
+        {record ? (
+          <P className="text-[13px]" style={{ color: ORANGE }}>
+            Your longest streak yet{longestFrom ? " ›" : ""}
+          </P>
+        ) : (
+          <P className="text-[13px] text-[#a1a1a6]">
+            Record {weeksText(longest)}
+            {longestFrom ? ` · ${fmt(longestFrom, "MMM yyyy")} ›` : ""}
+          </P>
+        )}
+      </Pressable>
+
       {onYear && (
         <Pressable
           accessibilityRole="button"

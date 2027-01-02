@@ -11,6 +11,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { P } from "../P";
+import { PresetName } from "./PresetEmoji";
 
 // Darkens toward the bottom. A real gradient: the old stack of thin bands showed lines at the joins
 const SHADE = "linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.22) 100%)";
@@ -137,6 +138,7 @@ export const useHeroCollapse = (
  */
 export const PresetHero = ({
   title,
+  emoji,
   subtitle,
   color,
   onMenu,
@@ -145,6 +147,7 @@ export const PresetHero = ({
   onMeasure,
 }: {
   title: string;
+  emoji: string | null;
   subtitle: string;
   color: string;
   onMenu?: () => void;
@@ -178,26 +181,30 @@ export const PresetHero = ({
         <View className="flex-row items-center gap-3">
           <HeroIconButton icon="chevron-left" label="Back" onPress={() => router.back()} />
           <Animated.View className="flex-1" style={slim} importantForAccessibility="no">
-            <P
+            <PresetName
+              title={title}
+              emoji={emoji}
+              inline
               className="text-[17px] text-white"
               fontFamily="Rubik-Bold"
               numberOfLines={1}
               accessibilityElementsHidden
-            >
-              {title}
-            </P>
+            />
           </Animated.View>
           {onMenu && <HeroIconButton icon="more" label="More options" onPress={onMenu} />}
         </View>
         <Animated.View style={[{ transformOrigin: "left top" }, big]}>
-          <P
-            className="mt-5 text-[34px] leading-[40px] text-white"
-            fontFamily="Rubik-ExtraBold"
-            numberOfLines={2}
-            accessibilityRole="header"
-          >
-            {title}
-          </P>
+          <View className="mt-5">
+            <PresetName
+              title={title}
+              emoji={emoji}
+              emojiSize={30}
+              className="text-[34px] leading-[40px] text-white"
+              fontFamily="Rubik-ExtraBold"
+              numberOfLines={2}
+              accessibilityRole="header"
+            />
+          </View>
           <P className="mt-0.5 text-[15px] text-white/75" fontFamily="Rubik-Medium">
             {subtitle}
           </P>

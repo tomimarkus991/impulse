@@ -21,6 +21,7 @@ const preset = (id: number, title: string, pinned = false, position = 0): Select
   pinned,
   position,
   archived: false,
+  emoji: null,
 });
 
 const presets = [
@@ -107,6 +108,7 @@ describe("visiblePresets", () => {
         pinned: true,
         position: 1,
         archived: false,
+        emoji: null,
       },
       {
         id: 9,
@@ -116,6 +118,7 @@ describe("visiblePresets", () => {
         pinned: false,
         position: 0,
         archived: true,
+        emoji: null,
       },
     ];
 

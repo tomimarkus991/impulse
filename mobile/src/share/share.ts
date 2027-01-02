@@ -45,7 +45,8 @@ export type ShareItem = Pick<
 export type SharePackage = {
   app: typeof SHARE_APP;
   version: typeof SHARE_VERSION;
-  preset: Pick<SelectPreset, "title" | "color">;
+  /** emoji is optional: packages sent before presets had one leave it out */
+  preset: Pick<SelectPreset, "title" | "color"> & { emoji?: string | null };
   items: ShareItem[];
   exercises: ShareExercise[];
   bands: ShareBand[];
@@ -86,7 +87,7 @@ export const buildShareSnapshot = (
   return {
     app: SHARE_APP,
     version: SHARE_VERSION,
-    preset: { title: preset.title, color: preset.color },
+    preset: { title: preset.title, color: preset.color, emoji: preset.emoji },
     items: sorted.map(i => ({
       exerciseId: i.exerciseId,
       section: i.section,
@@ -212,7 +213,7 @@ export const parseSharePackage = (text: string): SharePackage => {
   return {
     app: SHARE_APP,
     version: SHARE_VERSION,
-    preset: { title: preset.title, color: preset.color },
+    preset: { title: preset.title, color: preset.color, emoji: str(preset.emoji) || null },
     items: list(data, "items").map((item, i) => parseItem(item, i, exerciseIds, refs)),
     exercises: exercises.map(({ image: _image, video: _video, ...rest }) => rest),
     bands,
@@ -283,6 +284,7 @@ export const planShareImport = (
       id: presetId,
       title: pkg.preset.title,
       color: pkg.preset.color,
+      emoji: pkg.preset.emoji ?? null,
       locked: false,
       pinned: false,
       position: 0,

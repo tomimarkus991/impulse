@@ -10,6 +10,7 @@ const push: SelectPreset = {
   pinned: false,
   position: 0,
   archived: false,
+  emoji: null,
 };
 const pull: SelectPreset = { ...push, id: 2, title: "Pull" };
 const presets = [push, pull];

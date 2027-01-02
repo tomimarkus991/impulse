@@ -34,10 +34,10 @@ public class DataSeeder implements CommandLineRunner {
     private static final int DAYS = 90;
 
     private static final List<SnapshotPresetDto> PRESETS = List.of(
-            new SnapshotPresetDto(1, "Push", "#1e3a8a", false, true, 1),
-            new SnapshotPresetDto(2, "Pull", "#d6470e", false, true, 2),
-            new SnapshotPresetDto(3, "Legs", "#4c1d95", false, true, 3),
-            new SnapshotPresetDto(4, "Rest", "#14532d", false, true, 4)
+            new SnapshotPresetDto(1, "Push", "#1e3a8a", false, true, 1, null),
+            new SnapshotPresetDto(2, "Pull", "#d6470e", false, true, 2, null),
+            new SnapshotPresetDto(3, "Legs", "#4c1d95", false, true, 3, null),
+            new SnapshotPresetDto(4, "Rest", "#14532d", false, true, 4, null)
     );
 
     private final AuthService authService;

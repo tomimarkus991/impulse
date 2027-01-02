@@ -5,6 +5,7 @@ import {
   exerciseGroupItemTable,
   exerciseGroupTable,
   exercisesTable,
+  foodLogTable,
   goalTable,
   guardrailActionTable,
   loadPlanEventTable,
@@ -37,6 +38,7 @@ export type SelectBodyLog = typeof bodyLogTable.$inferSelect;
 export type SelectWeighIn = typeof weighInTable.$inferSelect;
 export type SelectMeasurementSession = typeof measurementSessionTable.$inferSelect;
 export type SelectMeasurement = typeof measurementTable.$inferSelect;
+export type SelectFoodLog = typeof foodLogTable.$inferSelect;
 export type SelectGoal = typeof goalTable.$inferSelect;
 export type CreateGoal = typeof goalTable.$inferInsert;
 export type SelectLoadPlan = typeof loadPlanTable.$inferSelect;
@@ -88,6 +90,10 @@ export const AREAS = [
   "head",
 ] as const;
 export type Area = (typeof AREAS)[number];
+
+/** The fingers of a hand, thumb first: which ones a fingers pain spot names (pain.digits) */
+export const DIGITS = ["thumb", "index", "middle", "ring", "little"] as const;
+export type Digit = (typeof DIGITS)[number];
 
 /** Muscle groups of the library and the body map, front to back and top to bottom. */
 export const MUSCLES = [

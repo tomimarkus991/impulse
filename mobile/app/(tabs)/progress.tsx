@@ -7,6 +7,7 @@ import { WatchOutCard } from "../../src/components/guardrails/WatchOutCard";
 import { ProgressTabCard } from "../../src/components/achievements/ProgressTabCard";
 import { ExerciseList } from "../../src/components/progress/ExerciseList";
 import { BodyweightRow } from "../../src/components/progress/BodyweightRow";
+import { FoodTodayCard } from "../../src/components/progress/FoodTodayCard";
 import { GoalsCard } from "../../src/components/progress/GoalsCard";
 import { GoalSheet as AchievementGoalSheet } from "../../src/components/achievements/GoalSheet";
 import { TendonPlanSheet } from "../../src/components/workout/TendonPlanSheet";
@@ -282,6 +283,7 @@ export default function ProgressScreen() {
   const bodyTab = data && (
     <>
       <BodyweightRow />
+      <FoodTodayCard />
       {watchOut}
       <StreakCard
         workoutStarts={data.workoutStarts}
@@ -311,6 +313,7 @@ export default function ProgressScreen() {
         // Weigh-ins and body logs need no workout, so their sections show here too
         <View className="px-4 gap-3">
           <BodyweightRow />
+          <FoodTodayCard />
           {goals.rows && (
             <GoalsCard rows={goals.rows} onOpen={openGoal} onAdd={() => setAddingGoal(true)} />
           )}

@@ -1,5 +1,6 @@
 import type {
   Area,
+  Digit,
   ExerciseKind,
   GlutePart,
   LoadStyle,
@@ -32,6 +33,14 @@ export const AREA_LABEL: Record<Area, string> = {
   knee: "Knee",
   ankle: "Ankle",
   head: "Head",
+};
+
+export const DIGIT_LABEL: Record<Digit, string> = {
+  thumb: "Thumb",
+  index: "Index",
+  middle: "Middle",
+  ring: "Ring",
+  little: "Little",
 };
 
 export const MUSCLE_LABEL: Record<Muscle, string> = {

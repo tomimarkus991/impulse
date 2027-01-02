@@ -136,12 +136,16 @@ export const NextWorkoutCard = ({
             onPress={() => setChanging(true)}
             hitSlop={6}
             accessibilityRole="button"
-            accessibilityLabel={`Starts as ${w.routine.title}. Change routine`}
+            accessibilityLabel={`Added to your ${w.routine.title} workout. Change routine`}
             className="flex-1 flex-row items-center gap-1.5 active:opacity-70"
           >
             <View className="size-2 rounded-sm" style={{ backgroundColor: w.routine.color }} />
             <P className="text-[13px] text-[#a1a1a6] shrink" numberOfLines={1}>
-              Starts as {w.routine.title}
+              {w.exercises.length ? "Added to your " : "Your "}
+              <P className="text-[13px] text-[#f2f2f7]" fontFamily="Rubik-Medium">
+                {w.routine.title}
+              </P>
+              {" workout"}
             </P>
             <Icon name="chevron-down" size={12} color="#A1A1A6" />
           </Pressable>
@@ -158,7 +162,7 @@ export const NextWorkoutCard = ({
       )}
       <RoutinePickSheet
         visible={changing}
-        title="Start as which routine?"
+        title="Add them to which routine?"
         routines={routines}
         onPick={id => {
           setPicked(id);

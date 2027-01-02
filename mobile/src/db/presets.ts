@@ -11,7 +11,8 @@ import {
   REST_TITLE,
 } from "../utils/presets";
 import { markDataChanged } from "../sync/upload";
-import { eventsTable, presetsTable } from "./schema";
+import { newId } from "./ids";
+import { eventsTable, presetsTable, templateItemsTable } from "./schema";
 import { SelectPreset } from "./types";
 
 export const loadPresets = () => db.select().from(presetsTable);
@@ -19,7 +20,12 @@ export const loadPresets = () => db.select().from(presetsTable);
 /** Creates a preset, pinned when there's room (unless `pin` is false), and returns it. */
 export const createPreset = async (
   presets: SelectPreset[],
-  { title, color, pin = true }: { title: string; color: string; pin?: boolean }
+  {
+    title,
+    color,
+    emoji = null,
+    pin = true,
+  }: { title: string; color: string; emoji?: string | null; pin?: boolean }
 ) => {
   const pinned = pin && canPin(presets);
 
@@ -29,6 +35,7 @@ export const createPreset = async (
       id: nextPresetId(presets),
       title,
       color,
+      emoji,
       pinned,
       position: pinned ? nextPinnedPosition(presets) : 0,
     })
@@ -38,8 +45,41 @@ export const createPreset = async (
   return preset;
 };
 
+/**
+ * A copy of a preset and its exercises, named "<title> copy", with the same colour and emoji. Rows keep
+ * their group links (a group syncs every routine it is in); hint and change stamps start fresh.
+ */
+export const duplicatePreset = async (presets: SelectPreset[], source: SelectPreset) => {
+  const copy = await createPreset(presets, {
+    title: `${source.title} copy`,
+    color: source.color,
+    emoji: source.emoji,
+  });
+  const rows = await db
+    .select()
+    .from(templateItemsTable)
+    .where(eq(templateItemsTable.presetId, source.id));
+  db.transaction(tx => {
+    for (const {
+      id: _id,
+      targetChangedAt: _t,
+      targetHintSeenAt: _h,
+      stepSeenAt: _s,
+      ...row
+    } of rows)
+      tx.insert(templateItemsTable)
+        .values({ ...row, id: newId(), presetId: copy.id })
+        .run();
+  });
+  markDataChanged();
+  return copy;
+};
+
 /** A new colour also recolours every calendar event made from the preset, past and future. */
-export const updatePreset = async (id: number, changes: { title?: string; color?: string }) => {
+export const updatePreset = async (
+  id: number,
+  changes: { title?: string; color?: string; emoji?: string | null }
+) => {
   await db.update(presetsTable).set(changes).where(eq(presetsTable.id, id));
   if (changes.color) {
     await db.update(eventsTable).set({ color: changes.color }).where(eq(eventsTable.presetId, id));

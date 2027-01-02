@@ -66,6 +66,7 @@ const plan = (presetId: number, exerciseId = "custom-nordic"): ShareImportPlan =
     pinned: false,
     position: 0,
     archived: false,
+    emoji: null,
   },
   templateItems: [item(`item-${presetId}`, presetId, exerciseId)],
   newExercises: [exercise(exerciseId)],

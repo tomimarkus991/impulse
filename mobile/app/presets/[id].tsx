@@ -19,7 +19,8 @@ import Animated, {
 } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { ExerciseForm } from "../../src/components/exercises/ExerciseForm";
-import { ExerciseInfoSheet } from "../../src/components/workout/ExerciseInfoSheet";
+import { ExerciseSheet } from "../../src/components/exercises/ExerciseSheet";
+import { RestBanner } from "../../src/components/workout/WorkoutHero";
 import { ExercisePicker } from "../../src/components/exercises/ExercisePicker";
 import { P } from "../../src/components/P";
 import { HERO_BAR, PresetHero, useHeroCollapse } from "../../src/components/presets/PresetHero";
@@ -75,7 +76,13 @@ import { KG_MAX } from "../../src/workout/plates";
 import { setBandsText } from "../../src/workout/setBands";
 import { createEquipment, loadEquipment } from "../../src/db/equipment";
 import { EquipmentForm } from "../../src/components/equipment/EquipmentForm";
-import { archivePreset, createPreset, loadPresets, updatePreset } from "../../src/db/presets";
+import {
+  archivePreset,
+  createPreset,
+  duplicatePreset,
+  loadPresets,
+  updatePreset,
+} from "../../src/db/presets";
 import { NewPresetForm } from "../../src/components/calendar/addSheet/AllPresetsView";
 import { copyItems } from "../../src/workout/copyItems";
 import { isMobilityPreset } from "../../src/workout/mobilityRoutines";
@@ -1110,10 +1117,10 @@ export default function TemplateEditorScreen() {
     router.back();
   };
 
-  const saveEdit = async (title: string, color: string) => {
+  const saveEdit = async (title: string, color: string, emoji: string | null) => {
     if (!preset) return;
-    await updatePreset(preset.id, { title, color });
-    setPresets(all => all.map(p => (p.id === preset.id ? { ...p, title, color } : p)));
+    await updatePreset(preset.id, { title, color, emoji });
+    setPresets(all => all.map(p => (p.id === preset.id ? { ...p, title, color, emoji } : p)));
     // Its calendar events were recoloured too
     reloadEvents();
     setEditing(false);
@@ -1147,6 +1154,19 @@ export default function TemplateEditorScreen() {
       icon: "send",
       tint: MENU_TINT.green,
       onPress: () => sender.send(preset),
+    });
+  if (preset && !preset.archived && !isRestPreset(preset))
+    menuItems.push({
+      key: "duplicate",
+      label: "Duplicate preset",
+      icon: "copy",
+      tint: MENU_TINT.purple,
+      onPress: async () => {
+        // All presets, archived too, so the new id never reuses an archived one
+        const copy = await duplicatePreset(presets, preset);
+        setPresets(await loadPresets());
+        router.push(`/presets/${copy.id}`);
+      },
     });
   // Rest is built in and can't be archived
   if (preset && !preset.archived && !isRestPreset(preset))
@@ -1683,6 +1703,7 @@ export default function TemplateEditorScreen() {
 
       <PresetHero
         title={preset?.title ?? "Template"}
+        emoji={preset?.emoji ?? null}
         subtitle={`${items.length} ${items.length === 1 ? "exercise" : "exercises"}`}
         color={preset?.color ?? "#3a3a39"}
         onMenu={menuItems.length ? () => setMenuOpen(true) : undefined}
@@ -1751,7 +1772,14 @@ export default function TemplateEditorScreen() {
       </Sheet>
 
       <Sheet visible={editing} onClose={() => setEditing(false)}>
-        {preset && <PresetEditForm title={preset.title} color={preset.color} onSave={saveEdit} />}
+        {preset && (
+          <PresetEditForm
+            title={preset.title}
+            emoji={preset.emoji}
+            color={preset.color}
+            onSave={saveEdit}
+          />
+        )}
       </Sheet>
 
       <Sheet visible={addingBands} onClose={() => setAddingBands(false)}>
@@ -1811,9 +1839,9 @@ export default function TemplateEditorScreen() {
           <NewPresetForm
             initialTitle=""
             onCancel={() => setNewRoutine(false)}
-            onCreate={async (title, color) => {
+            onCreate={async (title, color, emoji) => {
               // All presets, archived too, so the new id never reuses an archived one
-              const created = await createPreset(presets, { title, color });
+              const created = await createPreset(presets, { title, color, emoji });
               setPresets(await loadPresets());
               await copyToRoutine(created, true);
             }}
@@ -1963,10 +1991,11 @@ export default function TemplateEditorScreen() {
 
       {/* While the picker is open the toast goes inside its sheet, or the sheet would cover it */}
       {infoFor && (
-        <ExerciseInfoSheet
+        <ExerciseSheet
           exercise={infoFor}
           all={exercises}
-          color={preset?.color ?? "#0A84FF"}
+          entry="preset"
+          top={<RestBanner color={preset?.color ?? "#0A84FF"} />}
           onClose={() => setInfoFor(null)}
         />
       )}

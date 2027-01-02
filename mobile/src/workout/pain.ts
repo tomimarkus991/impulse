@@ -1,7 +1,7 @@
 import type { IconName } from "../components/ui/Icon";
 import type { SelectPain } from "../db/types";
-import { AREAS, MUSCLES, type Area, type Muscle } from "../db/types";
-import { painSpotLabel, type PainSpot } from "./setTags";
+import { AREAS, DIGITS, MUSCLES, type Area, type Digit, type Muscle } from "../db/types";
+import { digitsOf, normalDigits, painSpotLabel, type PainSide, type PainSpot } from "./setTags";
 
 /**
  * A spot that hurt with how much, 1–10. Stored one row per spot in the pain table: a set's pain,
@@ -95,6 +95,27 @@ export const todaySpots = (
   return out;
 };
 
+/** A fingers spot's digits column: its fingers as JSON, or null for all five and every other spot */
+const digitsColumn = (spot: PainSpot) => {
+  if (spot.kind !== "joint" || spot.part !== "fingers" || !spot.digits?.length) return null;
+  const digits = normalDigits(spot.digits);
+  return digits?.length ? JSON.stringify(digits) : null;
+};
+
+/** The digits column read back: known fingers only; null, unreadable or all five is null (all) */
+export const parseDigits = (raw: string | null | undefined): Digit[] | null => {
+  if (!raw) return null;
+  let list: unknown;
+  try {
+    list = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(list)) return null;
+  const digits = normalDigits(DIGITS.filter(d => list.includes(d)));
+  return digits?.length ? digits : null;
+};
+
 /**
  * Rows to insert for these entries on `date`, linked to a set and/or workout when given, or to a
  * skipped exercise (workoutExerciseId) with its reason. Protect and off spots store score 0.
@@ -125,6 +146,7 @@ export const painRows = (
     reason: link.reason ?? null,
     workoutExerciseId: link.workoutExerciseId ?? null,
     logId: link.logId ?? null,
+    digits: digitsColumn(e),
   }));
 
 const isMuscle = (s: string): s is Muscle => (MUSCLES as readonly string[]).includes(s);
@@ -135,7 +157,10 @@ const entryOf = (r: SelectPain, score: number): PainEntry | null => {
   const side = r.side === "left" || r.side === "right" ? r.side : null;
   if (r.side != null && side === null) return null;
   if (r.kind === "muscle" && isMuscle(r.part)) return { kind: "muscle", part: r.part, side, score };
-  if (r.kind === "joint" && isArea(r.part)) return { kind: "joint", part: r.part, side, score };
+  if (r.kind === "joint" && isArea(r.part)) {
+    const digits = r.part === "fingers" ? parseDigits(r.digits) : null;
+    return { kind: "joint", part: r.part, side, ...(digits ? { digits } : null), score };
+  }
   return null;
 };
 
@@ -190,6 +215,37 @@ export const skipLabel = (skip: SkipPain | null | undefined): SkipLabel | null =
   return {
     icon: REASON_ICON[skip.reason],
     text: `${REASON_WORD[skip.reason]}: ${spots.join(", ")}`,
+  };
+};
+
+/**
+ * The fingers that hurt or are being protected on `date`, per hand, in DIGITS order: from every
+ * fingers row that day (a set's, a skip's, the day's, a body log's). A row without digits is all
+ * five, one without a side both hands. Feels off and massage rows don't count. For a guardrail
+ * such as skipping grip-heavy exercises while the thumb hurts.
+ */
+export const injuredDigits = (
+  rows: Pick<SelectPain, "date" | "kind" | "part" | "side" | "score" | "reason" | "digits">[],
+  date: string
+): Record<PainSide, Digit[]> => {
+  const hurt = { left: new Set<Digit>(), right: new Set<Digit>() };
+  for (const r of rows) {
+    if (r.date !== date || r.kind !== "joint" || r.part !== "fingers") continue;
+    const hurts = r.reason !== "massage" && reasonOf(r) === "pain" && r.score > 0;
+    if (!hurts && r.reason !== "protect") continue;
+    const digits = digitsOf({
+      kind: "joint",
+      part: "fingers",
+      side: null,
+      digits: parseDigits(r.digits),
+    });
+    const sides: PainSide[] =
+      r.side === "left" || r.side === "right" ? [r.side] : ["left", "right"];
+    for (const side of sides) digits.forEach(d => hurt[side].add(d));
+  }
+  return {
+    left: DIGITS.filter(d => hurt.left.has(d)),
+    right: DIGITS.filter(d => hurt.right.has(d)),
   };
 };
 

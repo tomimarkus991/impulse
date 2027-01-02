@@ -1,7 +1,7 @@
 import { Icon } from "../../ui/Icon";
 import { ReactNode } from "react";
 import { Pressable, View } from "react-native";
-import { P } from "../../P";
+import { PresetName } from "../../presets/PresetEmoji";
 import { HeroBackdrop } from "../../presets/PresetHero";
 import { Lip } from "../../ui/Lip";
 import { textColorOn } from "../../../utils/presets";
@@ -16,6 +16,7 @@ export const TILE_LIP = 5;
 
 interface Props {
   title: string;
+  emoji?: string | null;
   color: string;
   selected?: boolean;
   dimmed?: boolean;
@@ -26,7 +27,16 @@ interface Props {
   corner?: ReactNode;
 }
 
-export const PresetTile = ({ title, color, selected, dimmed, seed, onPress, corner }: Props) => {
+export const PresetTile = ({
+  title,
+  emoji,
+  color,
+  selected,
+  dimmed,
+  seed,
+  onPress,
+  corner,
+}: Props) => {
   const textColor = textColorOn(color);
 
   return (
@@ -54,14 +64,14 @@ export const PresetTile = ({ title, color, selected, dimmed, seed, onPress, corn
             faceClassName="px-4 pb-3 justify-end overflow-hidden"
           >
             <HeroBackdrop seed={seed ?? 0} bubbles={TILE_BUBBLES} />
-            <P
+            <PresetName
+              title={title}
+              emoji={emoji}
               className="text-xl"
               fontFamily="Rubik-SemiBold"
               numberOfLines={1}
               style={{ color: textColor }}
-            >
-              {title}
-            </P>
+            />
             {selected && !corner && (
               <View className="absolute items-center justify-center bg-white rounded-full top-2.5 right-2.5 size-[26px]">
                 <Icon name="check" size={16} color={color} />

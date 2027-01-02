@@ -1,6 +1,6 @@
 import type { IconName } from "../components/ui/Icon";
-import type { Area, Muscle } from "../db/types";
-import { AREA_LABEL, MUSCLE_LABEL } from "./labels";
+import { DIGITS, type Area, type Digit, type Muscle } from "../db/types";
+import { AREA_LABEL, DIGIT_LABEL, MUSCLE_LABEL } from "./labels";
 import { DEFAULT_PAIN_SCORE, type PainEntry } from "./pain";
 
 /**
@@ -39,7 +39,19 @@ export type PainSide = "left" | "right";
  */
 export type PainSpot =
   | { kind: "muscle"; part: Muscle; side: PainSide | null }
-  | { kind: "joint"; part: Area; side: PainSide | null };
+  | {
+      kind: "joint";
+      part: Area;
+      side: PainSide | null;
+      /** Only on fingers: which ones, in DIGITS order; absent or null is all five */
+      digits?: Digit[] | null;
+    };
+
+/** One hand's fingers picked in the finger sheet; none clears that hand */
+export type FingerPick = { side: PainSide; digits: Digit[] };
+
+/** A tap on the body (one spot) or the finger sheet's Done (each hand it changed) */
+export type PainPick = PainSpot | FingerPick[];
 
 export type SetTags = { tags: Tag[]; pain: PainEntry[] };
 
@@ -240,11 +252,53 @@ export const isPainLit = (pain: PainSpot[], spot: PainSpot) =>
 
 const newEntry = (spot: PainSpot) => ({ ...spot, score: DEFAULT_PAIN_SCORE }) as PainEntry;
 
+/** The fingers in DIGITS order, once each; all five is null (the whole hand) */
+export const normalDigits = (digits: readonly Digit[]): Digit[] | null => {
+  const picked = DIGITS.filter(d => digits.includes(d));
+  return picked.length === DIGITS.length ? null : picked;
+};
+
+/** The fingers a spot names: all five when it names none */
+export const digitsOf = (spot: PainSpot): Digit[] =>
+  spot.kind === "joint" &&
+  spot.part === "fingers" &&
+  Array.isArray(spot.digits) &&
+  spot.digits.length
+    ? (normalDigits(spot.digits) ?? [...DIGITS])
+    : [...DIGITS];
+
+/**
+ * One hand's fingers set to `pick.digits`, keeping the hand's score; none removes the hand. A
+ * fingers spot picked with no side keeps its score on the other hand.
+ */
+const setFingers = (pain: PainEntry[], pick: FingerPick): PainEntry[] => {
+  const isHand = (p: PainEntry) => p.kind === "joint" && p.part === "fingers";
+  const had = pain.find(p => isHand(p) && (p.side === pick.side || p.side === null));
+  const other: PainSide = pick.side === "left" ? "right" : "left";
+  const rest = pain.flatMap(p => {
+    if (!isHand(p) || (p.side !== pick.side && p.side !== null)) return [p];
+    return p.side === null ? [{ ...p, side: other }] : [];
+  });
+  if (!pick.digits.length) return rest;
+  const digits = normalDigits(pick.digits);
+  return [
+    ...rest,
+    {
+      kind: "joint",
+      part: "fingers",
+      side: pick.side,
+      ...(digits ? { digits } : null),
+      score: had?.score ?? DEFAULT_PAIN_SCORE,
+    },
+  ];
+};
+
 /**
  * A tap on the body. A part with no side turns off every side of it, or turns itself on. One side
- * of a part picked as a whole leaves the other side.
+ * of a part picked as a whole leaves the other side. The finger sheet sets each hand it changed.
  */
-export const togglePainSpot = (current: SetTags, spot: PainSpot): SetTags => {
+export const togglePainSpot = (current: SetTags, spot: PainPick): SetTags => {
+  if (Array.isArray(spot)) return { ...current, pain: spot.reduce(setFingers, current.pain) };
   const { pain } = current;
   if (spot.side === null) {
     const rest = pain.filter(p => !samePart(p, spot));
@@ -266,11 +320,22 @@ export const togglePainSpot = (current: SetTags, spot: PainSpot): SetTags => {
   return { ...current, pain: [...pain, newEntry(spot)] };
 };
 
-/** e.g. "left traps", "neck" */
+/** "thumb", "index and middle", "index, middle and ring" */
+const digitsLabel = (digits: Digit[]) => {
+  const names = digits.map(d => DIGIT_LABEL[d].toLowerCase());
+  return names.length < 2
+    ? names.join("")
+    : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+};
+
+/** e.g. "left traps", "neck", "right thumb", "left index and middle" ("right fingers" for all five) */
 export const painSpotLabel = (spot: PainSpot) => {
-  const name = (
-    spot.kind === "muscle" ? MUSCLE_LABEL[spot.part] : AREA_LABEL[spot.part]
-  ).toLowerCase();
+  // Raw pain rows cast to a spot carry the JSON text: those read as the whole hand
+  const digits =
+    spot.kind === "joint" && Array.isArray(spot.digits) ? normalDigits(spot.digits) : null;
+  const name = digits?.length
+    ? digitsLabel(digits)
+    : (spot.kind === "muscle" ? MUSCLE_LABEL[spot.part] : AREA_LABEL[spot.part]).toLowerCase();
   return spot.side ? `${spot.side} ${name}` : name;
 };
 

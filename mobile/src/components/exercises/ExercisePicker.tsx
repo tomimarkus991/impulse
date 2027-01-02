@@ -49,7 +49,7 @@ import { Field } from "../ui/Field";
 import { Lip } from "../ui/Lip";
 import { AskSheet } from "../ui/AskSheet";
 import { cardLift, RealButton } from "../ui/RealButton";
-import { SHEET_COLOR, SheetFlatList, SheetScrollView, useSheetLayer } from "../ui/Sheet";
+import { SHEET_COLOR, SheetFlatList, useInSheet, useSheetLayer } from "../ui/Sheet";
 import { RECENT_FOLDED, recentExercises } from "../../workout/recents";
 import type { GroupSummary } from "../../db/exerciseGroups";
 import { GroupList } from "../groups/GroupList";
@@ -61,7 +61,8 @@ import {
   rememberSearch,
 } from "../../settings/pickerRecents";
 import { ActiveFilters, ExerciseFilterPanel } from "./ExerciseFilterPanel";
-import { CornerButton, ExerciseDetails, metaOf } from "./ExerciseInfo";
+import { CornerButton, metaOf } from "./ExerciseInfo";
+import { ExercisePages, openFullProgress } from "./ExerciseSheet";
 import { Picture } from "./ExercisePicture";
 import { toFilm } from "./toFilm";
 
@@ -306,7 +307,7 @@ const ExerciseCard = React.memo(function ExerciseCard({
 });
 
 /** A heading with a swatch in the colour its items have on the body, so the body reads as a key */
-/** The exercise's details: what tapping a card opens. */
+/** The exercise's About and Progress pages, over the list: what tapping a card opens. */
 const ExerciseInfo = ({
   exercise,
   all,
@@ -335,6 +336,8 @@ const ExerciseInfo = ({
 }) => {
   // In a sheet, a drag down slides this page off the list instead of closing the whole sheet
   const { style: slide, dismiss } = useSheetLayer(onClose);
+  // In a sheet the full progress page would open behind it, so it gets no link there
+  const inSheet = useInSheet();
   useEffect(() => {
     dismissRef.current = dismiss;
     return () => {
@@ -347,20 +350,29 @@ const ExerciseInfo = ({
       accessibilityViewIsModal
       style={[{ zIndex: 10, backgroundColor: background }, slide]}
     >
-      <SheetScrollView contentContainerStyle={{ gap: 14, paddingBottom: 24 }}>
-        <ExerciseDetails exercise={exercise} all={all} onOpen={onOpen} onClose={dismiss} />
-        {onToggle && added && onAddAnother && (
-          <RealButton variant="primary" icon="add" title="Add another" onPress={onAddAnother} />
-        )}
-        {onToggle && (
-          <RealButton
-            variant={added ? "neutral" : "primary"}
-            icon={added ? "remove" : "add"}
-            title={added ? "Remove" : "Add"}
-            onPress={onToggle}
-          />
-        )}
-      </SheetScrollView>
+      <ExercisePages
+        exercise={exercise}
+        all={all}
+        initialTab="about"
+        onOpen={onOpen}
+        onClose={dismiss}
+        onFullPage={inSheet ? undefined : openFullProgress}
+        aboutFooter={
+          <>
+            {onToggle && added && onAddAnother && (
+              <RealButton variant="primary" icon="add" title="Add another" onPress={onAddAnother} />
+            )}
+            {onToggle && (
+              <RealButton
+                variant={added ? "neutral" : "primary"}
+                icon={added ? "remove" : "add"}
+                title={added ? "Remove" : "Add"}
+                onPress={onToggle}
+              />
+            )}
+          </>
+        }
+      />
     </Animated.View>
   );
 };
@@ -1040,8 +1052,8 @@ const ExerciseList = ({
         />
       )}
       {info && (
+        // Not keyed by the exercise: a step tapped on it swaps in place and keeps the page
         <ExerciseInfo
-          key={info.id}
           exercise={info}
           all={exercises}
           onOpen={e => setInfoId(e.id)}

@@ -37,4 +37,7 @@ public class Preset {
 
     @Column(nullable = false)
     private int position;
+
+    // One emoji shown beside the title; null when the preset has none
+    private String emoji;
 }

@@ -10,6 +10,7 @@ import {
   exerciseGroupItemTable,
   exerciseGroupTable,
   exercisesTable,
+  foodLogTable,
   goalTable,
   guardrailActionTable,
   loadPlanEventTable,
@@ -131,6 +132,7 @@ const TABLES = [
   [weighInTable, "weighIns"],
   [loadPlanTable, "loadPlans"],
   [loadPlanEventTable, "loadPlanEvents"],
+  [foodLogTable, "foodLogs"],
 ] as const;
 
 /** Replaces all local data with the backup's contents in one transaction. */

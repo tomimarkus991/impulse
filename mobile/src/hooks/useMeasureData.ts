@@ -14,18 +14,22 @@ export type MeasureData = {
   now: Date;
 };
 
-/** Weigh-ins, sessions and readings, reloaded on focus and whenever one is saved or deleted */
+const loadAll = (): MeasureData => ({
+  weighIns: loadWeighIns(),
+  sessions: loadSessions(),
+  entries: loadSiteEntries(),
+  now: new Date(),
+});
+
+/**
+ * Weigh-ins, sessions and readings, reloaded on focus and whenever one is saved or deleted. The
+ * reads are synchronous, so the first render already has them and the row doesn't pop in.
+ */
 export const useMeasureData = () => {
-  const [data, setData] = useState<MeasureData | null>(null);
+  const [data, setData] = useState<MeasureData | null>(loadAll);
   useFocusEffect(
     useCallback(() => {
-      const load = () =>
-        setData({
-          weighIns: loadWeighIns(),
-          sessions: loadSessions(),
-          entries: loadSiteEntries(),
-          now: new Date(),
-        });
+      const load = () => setData(loadAll());
       load();
       const off = onMeasureChange(load);
       return () => {

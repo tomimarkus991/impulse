@@ -79,6 +79,9 @@ import m0074 from './0074_set_reserve.sql';
 import m0075 from './0075_notion_hold_seconds.sql';
 import m0076 from './0076_front_lever_band_wraps.sql';
 import m0077 from './0077_notion_band_wraps.sql';
+import m0078 from './0078_pain_digits.sql';
+import m0079 from './0079_preset_emoji.sql';
+import m0080 from './0080_food_log.sql';
 
   export default {
     journal,
@@ -160,7 +163,10 @@ m0073,
 m0074,
 m0075,
 m0076,
-m0077
+m0077,
+m0078,
+m0079,
+m0080
     }
   }
   

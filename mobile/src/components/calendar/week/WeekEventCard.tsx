@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import { SelectEvent } from "../../../db/types";
 import { useEvent } from "../../../hooks/EventContext";
+import { withEmoji } from "../../../utils/presetEmoji";
 import { isRestPreset } from "../../../utils/presets";
 import { eventSubline } from "../../../utils/week";
 import { endedBeforeToday, isMissed, outcomeIcon } from "../../../workout/eventOutcome";
@@ -134,7 +135,7 @@ export const WeekEventCard = ({
               numberOfLines={1}
               style={{ color: onColor, textDecorationLine: missed ? "line-through" : "none" }}
             >
-              {event.trip ? `✈ ${event.title}` : event.title}
+              {event.trip ? `✈ ${event.title}` : withEmoji(event.title, preset?.emoji)}
             </P>
             {subline && (
               <View className="flex-row items-center gap-1 mt-0.5">

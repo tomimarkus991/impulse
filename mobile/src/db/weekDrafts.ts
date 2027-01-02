@@ -6,9 +6,9 @@ import type { SelectPreset } from "./types";
 import { eventsTable } from "./schema";
 
 /**
- * The events a week's drafts are made from (the week before) and checked against (the week
- * itself). A multi-day event that started earlier still covers the week's first days, so the
- * target reaches back a week too.
+ * The events a week's drafts are made from (the 4 weeks before, for the user's usual days) and
+ * checked against (the week itself). A multi-day event that started earlier still covers the
+ * week's first days, so the target reaches back a week too.
  */
 export const loadDraftWeeks = async (weekStart: Date) => {
   const rows = await db
@@ -16,7 +16,7 @@ export const loadDraftWeeks = async (weekStart: Date) => {
     .from(eventsTable)
     .where(
       and(
-        gte(eventsTable.start, addWeeks(weekStart, -1).toISOString()),
+        gte(eventsTable.start, addWeeks(weekStart, -4).toISOString()),
         lt(eventsTable.start, addWeeks(weekStart, 1).toISOString())
       )
     );

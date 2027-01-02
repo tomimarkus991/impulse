@@ -30,14 +30,22 @@ import { Sheet } from "../../ui/Sheet";
 import { AddedToast } from "./AddedToast";
 import { AddView } from "./AddView";
 import { BodyLogSheet } from "../../bodyLog/BodyLogSheet";
+import { FoodLogSheet } from "../../food/FoodLogSheet";
 import { useEndPick } from "../../../hooks/EndPickContext";
 import type { BodyLogKind } from "../../../workout/bodyLog";
 import { ymd } from "../../../workout/guardrails/history";
 import { dayOffFlags, type DayOff } from "../../../workout/trip";
 import { spanEnd } from "../../../utils/eventSpan";
 import { AllPresetsView, PresetMenu } from "./AllPresetsView";
+import { MakeWorkoutView } from "./MakeWorkoutView";
+import { MadeWorkoutView } from "./MadeWorkoutView";
+import { useWorkoutMaker } from "./useWorkoutMaker";
+import { ensureNoActiveWorkout } from "../../workout/useStartWorkout";
+import { saveGeneratedPreset, startGeneratedWorkout } from "../../../db/generatedWorkout";
+import { presetTitle } from "../../../workout/generate";
 
-type SheetView = "add" | "all";
+/** "make" and "made" are Make a workout's picks and the workout it made */
+type SheetView = "add" | "all" | "make" | "made";
 
 const DEFAULT_COLOR = colors.events.kuldne;
 const DAY_KEY = "dd-MM-yyyy";
@@ -66,6 +74,8 @@ export const AddSheet = () => {
   const [logging, setLogging] = useState<BodyLogKind | null>(null);
   // A logged body log being edited; kept out here, as the sheet unmounts while an end is picked
   const [editingLog, setEditingLog] = useState<LoggedBody | null>(null);
+  // Log food is open, for the picked day
+  const [loggingFood, setLoggingFood] = useState(false);
   // A routine picked on a day gone by: when it was done, to log it straight away
   // Tagged with the routine and day they were loaded for, so a stale pick never shows
   const [loggedTimes, setLoggedTimes] = useState<{ key: string; times: LogTimes } | null>(null);
@@ -73,6 +83,7 @@ export const AddSheet = () => {
   const [loggedRpe, setLoggedRpe] = useState<{ key: string; rpe: number } | null>(null);
 
   const date = selectedDate ?? new Date();
+  const maker = useWorkoutMaker();
 
   const refreshPresets = async () => setPresets(await loadPresets());
 
@@ -262,7 +273,49 @@ export const AddSheet = () => {
 
   const goBack = () => {
     if (view === "all") setView(allReturnsTo);
+    else if (view === "make") setView("add");
+    else if (view === "made") setView("make");
     else close();
+  };
+
+  const openMaker = () => {
+    maker.reset();
+    setView("make");
+  };
+
+  // A second tap before the preset or workout is made would make two
+  const makerBusy = useRef(false);
+  const saveMade = async () => {
+    const made = maker.made;
+    if (!made || maker.saved || makerBusy.current) return;
+    makerBusy.current = true;
+    try {
+      maker.setSaved(await saveGeneratedPreset(presets, presetTitle(made.groups), made.rows));
+      refreshPresets();
+    } finally {
+      makerBusy.current = false;
+    }
+  };
+  const startMade = async () => {
+    const made = maker.made;
+    if (!made || makerBusy.current) return;
+    makerBusy.current = true;
+    try {
+      if (!(await ensureNoActiveWorkout(reloadWorkoutStatus))) return;
+      const id = await startGeneratedWorkout(
+        presets,
+        presetTitle(made.groups),
+        made.rows,
+        maker.saved
+      );
+      close();
+      refreshPresets();
+      reloadEvents();
+      reloadWorkoutStatus();
+      router.push(`/workout/${id}`);
+    } finally {
+      makerBusy.current = false;
+    }
   };
 
   return (
@@ -281,9 +334,9 @@ export const AddSheet = () => {
               preset={menuPreset}
               canPinMore={pinnedPresets(visiblePresets(presets)).length < MAX_PINNED}
               onClose={() => setMenuId(null)}
-              onEdit={async (title, color) => {
+              onEdit={async (title, color, emoji) => {
                 setMenuId(null);
-                await updatePreset(menuPreset.id, { title, color });
+                await updatePreset(menuPreset.id, { title, color, emoji });
                 refreshPresets();
                 // Its calendar events were recoloured too
                 reloadEvents();
@@ -351,8 +404,30 @@ export const AddSheet = () => {
             }
             onOpenAll={() => openAll("add")}
             onOpenEdit={() => openAll("add")}
+            onMakeWorkout={openMaker}
             onLogBody={setLogging}
             onEditLog={setEditingLog}
+            onLogFood={() => setLoggingFood(true)}
+          />
+        )}
+
+        {view === "make" && (
+          <MakeWorkoutView
+            maker={maker}
+            onBack={goBack}
+            onMake={() => maker.make() && setView("made")}
+          />
+        )}
+
+        {view === "made" && maker.made && (
+          <MadeWorkoutView
+            made={maker.made}
+            saved={maker.saved != null}
+            onBack={goBack}
+            onSwap={maker.swap}
+            onAddBack={maker.addBack}
+            onSave={saveMade}
+            onStart={startMade}
           />
         )}
 
@@ -367,8 +442,8 @@ export const AddSheet = () => {
               setCustomTitle("");
               setView("add");
             }}
-            onCreate={async (title, color) => {
-              const preset = await createPreset(presets, { title, color });
+            onCreate={async (title, color, emoji) => {
+              const preset = await createPreset(presets, { title, color, emoji });
               await refreshPresets();
               setSelectedPresetId(preset.id);
               setCustomTitle("");
@@ -394,6 +469,8 @@ export const AddSheet = () => {
           onClose={() => setEditingLog(null)}
         />
       )}
+
+      {loggingFood && <FoodLogSheet day={date} onClose={() => setLoggingFood(false)} />}
 
       {addedEvent && (
         <AddedToast

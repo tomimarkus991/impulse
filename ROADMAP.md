@@ -1,6 +1,6 @@
 # Impulse roadmap
 
-**Updated:** 2026-12-30
+**Updated:** 2027-01-02
 
 Impulse helps calisthenics athletes and gym goers balance their plan and avoid injury while keeping training volume and progress up, through workout
 logging, check-ins, progress views, rule-based guardrails and later an AI coach. Personal first, usable by others later.
@@ -8,7 +8,7 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 ## How to use this file
 
 - Every item keeps its number forever (specs, plans and commits refer to it). The number says nothing about order.
-- A new item gets the next free number (**40**) and goes into **Ideas**, with its notes at the bottom.
+- A new item gets the next free number (**42**) and goes into **Ideas**, with its notes at the bottom.
 - Moving an item means moving its row: Ideas → Next → Now → Done. Done rows link to the spec.
 - Scope lives in the spec (`docs/superpowers/specs/`). An item without a spec keeps its notes in
   [Notes for items without a spec](#notes-for-items-without-a-spec).
@@ -17,7 +17,6 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 
 | # | Item | What | Status |
 |---|---|---|---|
-| 9 | Onboarding and hints | First-launch tutorial, hints when a feature first matters, swipe-to-skip hint, a guide through building the first workout (warm-up, main and accessory sections). Also picks the goals that 29 needs | In progress, built in this order: ① first-launch steps [spec](docs/superpowers/specs/2026-12-28-first-launch-design.md), ② feature hints [spec](docs/superpowers/specs/2026-12-28-feature-hints-design.md), ④ first workout guide [spec](docs/superpowers/specs/2026-12-28-first-workout-guide-design.md), ③ swipe-to-skip hint [spec](docs/superpowers/specs/2026-12-28-skip-hint-design.md), ⑤ plain words and findable features [spec](docs/superpowers/specs/2026-12-29-plain-words-design.md) |
 | 35 | Next-time suggestions from reps in reserve | Progression (22) uses the per-set answers: 3+ on every work set suggests the next step now, any 0 holds the load. Also: a set inside the goal range is no longer "missed" (done 2026-12-30) | Built 2026-12-30, [spec](docs/superpowers/specs/2026-12-30-reserve-suggestions-design.md); checked on the emulator 2026-12-30 |
 
 ## Next
@@ -34,7 +33,7 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 | 38 | Sleep | Log sleep with a nightly goal (e.g. 8 h); sleep apps feed it later | — |
 | 37 | Paid tier | Monetize the app: many features go behind a paywall | — |
 | 36 | Gym goers | Gym names and aliases in search, weighted lifts ranked first for gym training, ranges that fit a gym split, 2.5 kg barbell steps, bands only where they fit, lateral raises out of Pull, kg badges and gym goals, missing machines | ① (where you train) |
-| 10 | Food and water | Calorie, protein and water logging with targets from the 7-day weight average | 8 |
+| 10 | Food and water | Calorie, protein and water logging with targets from the 7-day weight average. v1: photo logging through the user's own ChatGPT, Gemini or Claude, pasted back | 8 |
 | 6 | AI coach | Questions over your data, plan changes, return-from-break plans, explaining guardrails. Server-side | 1–5 |
 | 12 | Trainer view of client workouts | A client grants a trainer read access to their logged workouts | 11, 4 |
 
@@ -77,6 +76,9 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 | 30 | Plan: slow load steps for an exercise, with a safety check before each step (was Tendon-paced load plan) | [spec](docs/superpowers/specs/2026-12-22-tendon-load-plan-design.md) |
 | 33 | Reps in reserve per set: after each work set, how many more reps (or seconds of hold) were left; prefills the finish page's effort; a done card stays open until another card's set is ticked | [spec](docs/superpowers/specs/2026-12-28-reps-in-reserve-design.md) |
 | 29 | Suggested next week and goal progress: next week drafted from last week, goal progress lines, the missed-session note, one extra draft for the goal | [goal progress](docs/superpowers/specs/2026-12-28-goal-progress-design.md), [missed day](docs/superpowers/specs/2026-12-28-missed-day-note-design.md), [goal draft](docs/superpowers/specs/2026-12-28-goal-draft-design.md) |
+| 9 | Onboarding and hints: first-launch steps, feature hints, the first workout guide, the swipe-to-skip hint, plain words and findable features | [first launch](docs/superpowers/specs/2026-12-28-first-launch-design.md), [feature hints](docs/superpowers/specs/2026-12-28-feature-hints-design.md), [first workout guide](docs/superpowers/specs/2026-12-28-first-workout-guide-design.md), [skip hint](docs/superpowers/specs/2026-12-28-skip-hint-design.md), [plain words](docs/superpowers/specs/2026-12-29-plain-words-design.md) |
+| 41 | Workout generator: Make a workout in the calendar add sheet picks a length and body parts, leaves out what your pain rules out (struck through, with why), Add anyway, Save as preset | no spec, notes below |
+| 40 | Preset emoji: from the system keyboard, stored apart from the name, shown left of it | no spec, notes below |
 
 ## Cross-cutting decisions
 
@@ -109,6 +111,19 @@ lever, general balance) drive 29.
 user's goal, which the user can override: calories = maintenance (Mifflin-St Jeor × activity factor), −300 to −500 kcal
 for fat loss, +200 to +300 kcal for muscle gain; protein 1.6–2.2 g/kg (top of the range in a deficit); fat ≥ 0.8 g/kg,
 about 25–35% of calories; carbs fill the rest.
+
+v1 logs food with no AI of our own: ChatGPT, Gemini and Claude buttons copy a prompt and open that app. The user adds
+a photo of their food there, and the chat answers with a short description and its macros in a fixed format the user
+copies. Pasting it into Impulse logs the meal (like `app/paste-workout.tsx` does for workouts).
+
+**40 Preset emoji (done 2027-01-02).** The user types an emoji with the phone's own emoji keyboard, no custom picker.
+It is stored apart from the title, so anything that reads the name (matching, sharing, search, Warm-up and Rest checks)
+keeps working. It sits left of the name; placement is automatic, with no setting and no preview.
+
+**41 Workout generator.** The user picks a length (e.g. 30, 45, 60 min) and the body parts to train. The generator
+builds a workout from the library and the user's history, leaving out exercises that load an injured or painful part
+(a thumb leaves out grip-heavy pulls and hangs). The screen says what it left out and why, and the user can add any of
+them back. Done 2027-01-02: any hand or wrist pain rules out grip work; a user who disagrees turns the pain box off.
 
 **12 Trainer view.** A client grants a trainer read access (invite, accept, revoke), and the trainer sees the client's
 logged workouts read-only, from the client's uploaded snapshot. The send-workouts spec's Further Notes sizes it.

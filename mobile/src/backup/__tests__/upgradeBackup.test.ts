@@ -46,6 +46,7 @@ const backupWith = (exerciseIds: string[], titles = ["Push"]): Backup => ({
       pinned: false,
       position: i,
       archived: false,
+      emoji: null,
     })),
     new Date("2026-12-01T10:00:00.000Z"),
     {

@@ -9,5 +9,7 @@ public record SnapshotPresetDto(
         @NotBlank String color,
         Boolean locked,
         Boolean pinned,
-        Integer position
+        Integer position,
+        // Optional: phones from before preset emoji leave it out
+        String emoji
 ) {}

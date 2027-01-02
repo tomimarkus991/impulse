@@ -176,8 +176,9 @@ export const ProgressChart = ({
   // 10 % padding; a flat line gets room around it too
   const pad = (max - min) * 0.1 || Math.max(Math.abs(max) * 0.1, 1);
   const lo = min - pad;
-  const hi = max + pad;
-  const grid = gridLines(lo, hi, whole);
+  const grid = gridLines(lo, max + pad, whole, values.length ? max : undefined);
+  // The top line can sit above the padding, so the peak's label has a line to read off
+  const hi = Math.max(max + pad, grid[0]);
   // The axis numbers get their own strip on the left, so no line is drawn over them
   const gutter = Math.ceil(Math.max(0, ...grid.map(v => format(v).length)) * CHAR_W) + 6;
   const x = (t: number) =>
@@ -456,10 +457,12 @@ export const ProgressChart = ({
               .map(p => {
                 const cy = y(p.value);
                 const top = Math.max(cy - FLAG, 2);
+                // Near the right edge the flag waves left, so it isn't cut off
+                const wave = p.cx + 11 > width ? -10 : 10;
                 return (
                   <React.Fragment key={`f${p.i}`}>
                     <Line x1={p.cx} y1={top} x2={p.cx} y2={cy} stroke="#BF5AF2" strokeWidth={2} />
-                    <Path d={`M${p.cx} ${top} l10 4 l-10 4z`} fill="#BF5AF2" />
+                    <Path d={`M${p.cx} ${top} l${wave} 4 l${-wave} 4z`} fill="#BF5AF2" />
                   </React.Fragment>
                 );
               })}

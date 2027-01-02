@@ -273,6 +273,29 @@ const OBJECTS = {
       </G>
     ),
   },
+  /** A clipboard being written on: making a new workout */
+  "make-workout": {
+    tones: [...PURPLE, "#f3e3fc", "#2c2c2b"],
+    draw: ({ a, b, c, ink }) => {
+      // In one colour the lines would vanish into the board, so they take the ink instead
+      const line = c === a ? ink : c;
+      return (
+        <G>
+          <Rect x={4} y={6} width={19} height={23} rx={3.5} fill={a} />
+          <Rect x={8.5} y={3.5} width={10} height={5} rx={2} fill={b} />
+          <Rect x={8} y={13} width={11} height={2.6} rx={1.3} fill={line} />
+          <Rect x={8} y={18} width={7} height={2.6} rx={1.3} fill={line} />
+          <Path
+            d="M27.5 12.5l2.5 2.5-10 10-4 1.2 1.2-4z"
+            fill={b}
+            stroke={ink}
+            strokeWidth={1.4}
+            strokeLinejoin="round"
+          />
+        </G>
+      );
+    },
+  },
   sparkles: {
     tones: [...PURPLE],
     draw: ({ a, b }) => (
@@ -1097,6 +1120,104 @@ const OBJECTS = {
       <G>
         <Circle cx={16} cy={16} r={11} stroke={a} strokeWidth={3.2} fill="none" />
         <Path d="M8.5 23.5l15-15" stroke={b} strokeWidth={3.2} {...S} />
+      </G>
+    ),
+  },
+  /** A steaming bowl: food logging */
+  food: {
+    tones: [...ORANGE],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M4 15h24a12 12 0 0 1-24 0z" fill={a} />
+        <Path
+          d="M11 11c0-2 2-2.5 2-4.5M16 11c0-2 2-2.5 2-4.5M21 11c0-2 2-2.5 2-4.5"
+          stroke={b}
+          strokeWidth={2.4}
+          {...S}
+        />
+      </G>
+    ),
+  },
+  /** A drumstick: protein */
+  protein: {
+    tones: ["#FF375F", "#ffb0bf"],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M13 19l-6 6" stroke={b} strokeWidth={3.4} {...S} />
+        <Circle cx={5.5} cy={24.5} r={2.4} fill={b} />
+        <Circle cx={7.5} cy={26.5} r={2.4} fill={b} />
+        <Circle cx={19} cy={13} r={9} fill={a} />
+      </G>
+    ),
+  },
+  /** An ear of wheat: carbs */
+  carbs: {
+    tones: ["#64D2FF", "#b5e9ff"],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M16 29V9" stroke={b} strokeWidth={2.4} {...S} />
+        {[8, 14, 20].map(y => (
+          <G key={y}>
+            <Path d={`M16 ${y + 4}c-4.5 0-7-3-7-6.5 4.5 0 7 3 7 6.5z`} fill={a} />
+            <Path d={`M16 ${y + 4}c4.5 0 7-3 7-6.5-4.5 0-7 3-7 6.5z`} fill={a} />
+          </G>
+        ))}
+        <Path d="M16 9c-2-2-2-4 0-6 2 2 2 4 0 6z" fill={a} />
+      </G>
+    ),
+  },
+  /** A drop of oil: fat */
+  fat: {
+    tones: ["#FFD60A", "#fff0a0"],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M16 3c5 7 9 11.5 9 16.5a9 9 0 0 1-18 0C7 14.5 11 10 16 3z" fill={a} />
+        <Path d="M11.5 20a4.5 4.5 0 0 0 4.5 4.5" stroke={b} strokeWidth={2.4} {...S} />
+      </G>
+    ),
+  },
+  /** The sun over the horizon: breakfast */
+  sunrise: {
+    tones: [ORANGE[0], YELLOW[0]],
+    draw: ({ a, b }) => (
+      <G>
+        <Path d="M8 22a8 8 0 0 1 16 0z" fill={b} />
+        <Path d="M3 25h26" stroke={a} strokeWidth={3} {...S} />
+        <Path
+          d="M16 5v4M6 11l2.8 2.8M26 11l-2.8 2.8M2.5 19h3M26.5 19h3"
+          stroke={a}
+          strokeWidth={2.6}
+          {...S}
+        />
+      </G>
+    ),
+  },
+  /** The sun: lunch */
+  sun: {
+    tones: [YELLOW[0], ORANGE[0]],
+    draw: ({ a, b }) => (
+      <G>
+        <Circle cx={16} cy={16} r={6.5} fill={a} />
+        <Path
+          d="M16 3v4M16 25v4M3 16h4M25 16h4M6.8 6.8l2.8 2.8M22.4 22.4l2.8 2.8M25.2 6.8l-2.8 2.8M9.6 22.4l-2.8 2.8"
+          stroke={b}
+          strokeWidth={2.6}
+          {...S}
+        />
+      </G>
+    ),
+  },
+  /** An apple: a snack */
+  apple: {
+    tones: [RED[0], GREEN[0]],
+    draw: ({ a, b }) => (
+      <G>
+        <Path
+          d="M16 10c-3-2-10-2-10 7 0 6 4 12 7 12 1.5 0 2-1 3-1s1.5 1 3 1c3 0 7-6 7-12 0-9-7-9-10-7z"
+          fill={a}
+        />
+        <Path d="M16 10c0-3 1-5 3-6" stroke={b} strokeWidth={2.4} {...S} />
+        <Path d="M17 7c2-3 5-3 7-2-1 3-4 4-7 2z" fill={b} />
       </G>
     ),
   },

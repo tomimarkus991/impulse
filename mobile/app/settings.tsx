@@ -49,6 +49,7 @@ import {
 } from "../src/settings/overlayBubblePref";
 import { Divider, Row, Section } from "../src/settings/SettingsRows";
 import { resetHints } from "../src/settings/hintsSeen";
+import { setWeekSuggestions, useWeekSuggestions } from "../src/settings/weekSuggestionsPref";
 import { type Toast, WorkoutToast } from "../src/components/workout/WorkoutToast";
 import { ClockSheet } from "../src/components/ui/ClockSheet";
 import { Sheet } from "../src/components/ui/Sheet";
@@ -94,6 +95,7 @@ export default function SettingsScreen() {
     setBreakSec(loadBreakSec());
   };
   const overlayPref = useOverlayPref();
+  const weekSuggestions = useWeekSuggestions();
   const overlayAllowed = useOverlayAllowed();
   const level = useLevel();
   const place = usePlace();
@@ -482,6 +484,20 @@ export default function SettingsScreen() {
               />
             </>
           )}
+          <Divider />
+          <Row
+            icon="calendar"
+            title="Week plan suggestions"
+            subtitle="Draft next week from your usual days, from Friday"
+            right={
+              <Switch
+                value={weekSuggestions}
+                onValueChange={setWeekSuggestions}
+                trackColor={{ true: "#0A84FF", false: "#48484a" }}
+                thumbColor="#FFFFFF"
+              />
+            }
+          />
           <Divider />
           <Row
             icon="refresh"

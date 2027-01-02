@@ -168,8 +168,7 @@ import { easierSteps } from "../../src/workout/guardrails/easeSpot";
 import { RpePicker } from "../../src/components/workout/RpePicker";
 import { RpeAimSheet } from "../../src/components/workout/RpeAimSheet";
 import { isMediaMuted } from "../../modules/workout-notification";
-import { ExerciseInfoSheet } from "../../src/components/workout/ExerciseInfoSheet";
-import { ExerciseProgressSheet } from "../../src/components/progress/ExerciseProgressSheet";
+import { ExerciseSheet } from "../../src/components/exercises/ExerciseSheet";
 import { nextRowKg, openRows, rowsAtKg } from "../../src/workout/menuLoad";
 import {
   asProgress,
@@ -182,7 +181,12 @@ import * as Haptics from "expo-haptics";
 import { livePr, livePrText } from "../../src/workout/progress/livePr";
 import type { PrKind } from "../../src/workout/progress/records";
 import type { ProgressSet } from "../../src/workout/progress/types";
-import { SLIM_BAR_HEIGHT, SlimBar, WorkoutHero } from "../../src/components/workout/WorkoutHero";
+import {
+  RestBanner,
+  SLIM_BAR_HEIGHT,
+  SlimBar,
+  WorkoutHero,
+} from "../../src/components/workout/WorkoutHero";
 import { createEquipment, loadEquipment } from "../../src/db/equipment";
 import {
   createExercise,
@@ -785,13 +789,11 @@ const Loaded = ({
     };
   }, [menuFor?.exerciseId, menuFor?.section, workout.presetId]);
   const [weighing, setWeighing] = useState(false);
-  /** The exercise whose info page is open (its name was tapped) */
-  const [infoFor, setInfoFor] = useState<SelectExercise | null>(null);
   /**
-   * The workout_exercise whose progress sheet is open (its chart button was tapped). An id, so
-   * the sheet's Today row follows the sets logged while it's open
+   * The workout_exercise whose exercise sheet is open: on About from its name, on Progress from
+   * its chart button. An id, so the Progress page's Today row follows the sets logged while open
    */
-  const [progressFor, setProgressFor] = useState<string | null>(null);
+  const [sheetFor, setSheetFor] = useState<{ weId: string; entry: "name" | "chart" } | null>(null);
   /** Exercise ids with an earlier logged session; only those get the chart button */
   const [progressIds, setProgressIds] = useState<ReadonlySet<string>>(new Set());
   const [notingSetId, setNotingSetId] = useState<string | null>(null);
@@ -2891,7 +2893,7 @@ const Loaded = ({
     (we: SessionExercise, ...args: A) =>
       locks.has(we.id) ? askSkipWarmup(we) : run(we, ...args);
 
-  const progressWe = progressFor ? detail.exercises.find(e => e.id === progressFor) : undefined;
+  const sheetWe = sheetFor ? detail.exercises.find(e => e.id === sheetFor.weId) : undefined;
 
   const liveHandlers: CardHandlers = {
     onLocked: askSkipWarmup,
@@ -2923,9 +2925,9 @@ const Loaded = ({
       guard(() => activityClock && setActivityClock(resumeClock(activityClock, Date.now()))),
     onActivityEnd: we => guard(() => activityClock && endActivity(we, activityClock)),
     // Read only, so no guard: it works on a finished or paused workout as is
-    onInfo: we => setInfoFor(we.exercise),
-    // Read only too, like the info page
-    onProgress: we => setProgressFor(we.id),
+    onInfo: we => setSheetFor({ weId: we.id, entry: "name" }),
+    // Read only too: the same sheet, on its Progress page
+    onProgress: we => setSheetFor({ weId: we.id, entry: "chart" }),
     onConfirmGhost: whenOpen((we, ghost: SetDraft) => guard(() => save(we, ghost))),
     onAddWarmups: (we, sets) =>
       guard(() => {
@@ -3372,6 +3374,7 @@ const Loaded = ({
               paused={paused}
               onResume={resume}
               title={title}
+              emoji={preset?.emoji}
               color={color}
               workout={workout}
               active={isActive}
@@ -3798,6 +3801,7 @@ const Loaded = ({
       <SlimBar
         visible={pinned}
         title={title}
+        emoji={preset?.emoji}
         color={color}
         workout={workout}
         active={isActive}
@@ -4300,21 +4304,15 @@ const Loaded = ({
         />
       )}
 
-      {infoFor && (
-        <ExerciseInfoSheet
-          exercise={infoFor}
+      {sheetFor && sheetWe && (
+        <ExerciseSheet
+          exercise={sheetWe.exercise}
           all={exercises}
-          color={color}
-          onClose={() => setInfoFor(null)}
-        />
-      )}
-
-      {progressWe && (
-        <ExerciseProgressSheet
-          we={progressWe}
-          today={todayByWe.get(progressWe.id)!}
-          color={color}
-          onClose={() => setProgressFor(null)}
+          entry={sheetFor.entry}
+          top={<RestBanner color={color} />}
+          today={todayByWe.get(sheetWe.id)}
+          goal={sheetWe.targetMax}
+          onClose={() => setSheetFor(null)}
         />
       )}
 

@@ -18,6 +18,7 @@ import {
 import { P } from "../../P";
 import { HeroBackdrop } from "../../presets/PresetHero";
 import { PresetEditForm } from "../../presets/PresetEditForm";
+import { EmojiBox, PresetName } from "../../presets/PresetEmoji";
 import { RealButton, cardLift } from "../../ui/RealButton";
 import { Lip } from "../../ui/Lip";
 import { TILE_HEIGHT as LIPPED_HEIGHT, TILE_LIP } from "./PresetTile";
@@ -32,7 +33,7 @@ interface Props {
   startCreating?: boolean;
   onBack: () => void;
   onSelect: (id: number) => void;
-  onCreate: (title: string, color: string) => void;
+  onCreate: (title: string, color: string, emoji: string | null) => void;
   /** Ids in their new order with the OTHERS divider among them (see pinUpdates) */
   onReorder: (order: Order) => void;
   /** True while a tile is being dragged, so the sheet doesn't also take the drag */
@@ -83,14 +84,14 @@ const Tile = ({
             faceClassName="justify-end px-4 pb-3 overflow-hidden"
           >
             <HeroBackdrop seed={preset.id} bubbles={4} />
-            <P
+            <PresetName
+              title={preset.title}
+              emoji={preset.emoji}
               className="pr-8 text-xl"
               fontFamily="Rubik-SemiBold"
               numberOfLines={1}
               style={{ color: text }}
-            >
-              {preset.title}
-            </P>
+            />
           </Lip>
         </View>
       </Sortable.Touchable>
@@ -137,10 +138,11 @@ export const NewPresetForm = ({
 }: {
   initialTitle: string;
   onCancel: () => void;
-  onCreate: (title: string, color: string) => void;
+  onCreate: (title: string, color: string, emoji: string | null) => void;
 }) => {
   const [title, setTitle] = useState(initialTitle);
   const [color, setColor] = useState(colors.events.kollane);
+  const [emoji, setEmoji] = useState<string | null>(null);
   const trimmed = title.trim();
   const text = textColorOn(color);
 
@@ -168,18 +170,23 @@ export const NewPresetForm = ({
             <Icon name="close" size={18} color={text} />
           </Pressable>
         </View>
-        <TextInput
-          accessibilityLabel="New preset name"
-          placeholder="Name it"
-          placeholderTextColor={text === "#FFFFFF" ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.45)"}
-          cursorColor={text}
-          autoFocus
-          value={title}
-          onChangeText={setTitle}
-          onSubmitEditing={() => trimmed && onCreate(trimmed, color)}
-          className="h-[48px] text-[30px]"
-          style={[inputTextStyle, { color: text, fontFamily: "Rubik-Bold" }]}
-        />
+        <View className="flex-row items-center gap-3">
+          <EmojiBox emoji={emoji} onChange={setEmoji} />
+          <TextInput
+            accessibilityLabel="New preset name"
+            placeholder="Name it"
+            placeholderTextColor={
+              text === "#FFFFFF" ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.45)"
+            }
+            cursorColor={text}
+            autoFocus
+            value={title}
+            onChangeText={setTitle}
+            onSubmitEditing={() => trimmed && onCreate(trimmed, color, emoji)}
+            className="flex-1 h-[48px] text-[30px]"
+            style={[inputTextStyle, { color: text, fontFamily: "Rubik-Bold" }]}
+          />
+        </View>
       </View>
       <View className="flex-row flex-wrap gap-1.5">
         {SUGGESTIONS.map(s => {
@@ -211,7 +218,7 @@ export const NewPresetForm = ({
         title={trimmed ? `Create ${trimmed}` : "Name it first"}
         color={trimmed ? color : undefined}
         disabled={!trimmed}
-        onPress={() => onCreate(trimmed, color)}
+        onPress={() => onCreate(trimmed, color, emoji)}
       />
     </View>
   );
@@ -230,7 +237,7 @@ export const PresetMenu = ({
   preset: SelectPreset;
   canPinMore: boolean;
   onClose: () => void;
-  onEdit: (title: string, color: string) => void;
+  onEdit: (title: string, color: string, emoji: string | null) => void;
   onOpenTemplate: () => void;
   onTogglePin: () => void;
   onDelete: () => void;
@@ -248,6 +255,7 @@ export const PresetMenu = ({
         {editing ? (
           <PresetEditForm
             title={preset.title}
+            emoji={preset.emoji}
             color={preset.color}
             onSave={onEdit}
             onCancel={() => setEditing(false)}
@@ -256,9 +264,14 @@ export const PresetMenu = ({
           <>
             <View className="flex-row items-center gap-2.5 pb-1">
               <View className="rounded-full size-4" style={{ backgroundColor: preset.color }} />
-              <P className="flex-1 text-xl" fontFamily="Rubik-SemiBold" numberOfLines={1}>
-                {preset.title}
-              </P>
+              <PresetName
+                title={preset.title}
+                emoji={preset.emoji}
+                inline
+                className="flex-1 text-xl"
+                fontFamily="Rubik-SemiBold"
+                numberOfLines={1}
+              />
             </View>
             <RealButton
               variant="neutral"
@@ -414,9 +427,13 @@ export const AllPresetsView = ({
                     className="rounded-full size-3.5"
                     style={{ backgroundColor: preset.color }}
                   />
-                  <P className="flex-1 text-[17px]" numberOfLines={1}>
-                    {preset.title}
-                  </P>
+                  <PresetName
+                    title={preset.title}
+                    emoji={preset.emoji}
+                    inline
+                    className="flex-1 text-[17px]"
+                    numberOfLines={1}
+                  />
                 </Pressable>
               ))}
             </>

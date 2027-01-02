@@ -91,6 +91,7 @@ export const upgradeBackup = (
     pinned: false,
     position: 0,
     archived: false,
+    emoji: null,
   };
 
   return {

@@ -1,14 +1,28 @@
 import {
-  addMonths, addWeeks, differenceInCalendarDays, format, startOfMonth, startOfWeek, subDays, subMonths,
+  addMonths,
+  addWeeks,
+  differenceInCalendarDays,
+  format,
+  startOfMonth,
+  startOfWeek,
+  subDays,
+  subMonths,
 } from "date-fns";
 import { settingRank, type ExerciseSetting } from "../settings";
 import { setValues } from "./assist";
 import { setOneRm, setScore } from "./strength";
 import type { BandInfo, ProgressExercise, ProgressSet } from "./types";
 
-export type Metric = "setting" | "strength" | "load" | "reps" | "total" | "time" | "band" | "volume";
+export type Metric =
+  "setting" | "strength" | "load" | "reps" | "total" | "time" | "band" | "volume";
 export const METRIC_LABEL: Record<Metric, string> = {
-  setting: "Setting", strength: "Est. 1RM", load: "Added load", reps: "Reps", total: "Total reps", time: "Time", band: "Band",
+  setting: "Setting",
+  strength: "Est. 1RM",
+  load: "Added load",
+  reps: "Reps",
+  total: "Total reps",
+  time: "Time",
+  band: "Band",
   volume: "Volume",
 };
 
@@ -22,10 +36,15 @@ export const metricsFor = (exercise: ProgressExercise, sets: ProgressSet[]): Met
   const out: Metric[] = [];
   // Spec 26: the first setting's hardest value per workout, opened first
   const first = exercise.settings?.[0];
-  if (first && sets.some(s => settingRank(first, s.settings?.[first.id]) != null)) out.push("setting");
+  if (first && sets.some(s => settingRank(first, s.settings?.[first.id]) != null))
+    out.push("setting");
   // First, so the page opens on it: one number for reps, kg and bands together. Not with
   // settings: a notch or a height doesn't turn into kg
-  if (exercise.kind === "reps" && !exercise.settings?.length && sets.some(s => setScore(s, exercise.loadStyle, new Map()) != null))
+  if (
+    exercise.kind === "reps" &&
+    !exercise.settings?.length &&
+    sets.some(s => setScore(s, exercise.loadStyle, new Map()) != null)
+  )
     out.push("strength");
   if (exercise.loadStyle === "external" || segs.some(g => (g.loadKg ?? 0) > 0)) out.push("load");
   // Total reps: the session's work, which often still grows while the best set stalls
@@ -37,7 +56,11 @@ export const metricsFor = (exercise: ProgressExercise, sets: ProgressSet[]): Met
 };
 
 export type Point = {
-  at: string; workoutId: string; value: number; pr: boolean; flag: boolean;
+  at: string;
+  workoutId: string;
+  value: number;
+  pr: boolean;
+  flag: boolean;
   /** The set that gave the value, for the hold readout */
   setId: string;
 };
@@ -91,10 +114,16 @@ export const sessionPoints = (
 
 /** A sick or injured day; a long injury (a broken bone) is one row whose finishedAt is the last day off. */
 export type Outcome = {
-  startedAt: string; status: "sick" | "injured"; note?: string | null; finishedAt?: string | null;
+  startedAt: string;
+  status: "sick" | "injured";
+  note?: string | null;
+  finishedAt?: string | null;
 };
 export type IllnessRun = {
-  at: string; status: Outcome["status"]; note: string | null; days: number;
+  at: string;
+  status: Outcome["status"];
+  note: string | null;
+  days: number;
   /** The last day off, for a long injury saved as one row; drawn as a band instead of a line */
   until: string | null;
 };
@@ -113,7 +142,13 @@ export const illnessStarts = (outcomes: Outcome[]): IllnessRun[] => {
     const note = o.note?.trim() || null;
     // A long injury stands on its own; single days next to it don't join it
     if (span(o) >= 1) {
-      runs.push({ at: o.startedAt, status: o.status, note, days: span(o) + 1, until: o.finishedAt! });
+      runs.push({
+        at: o.startedAt,
+        status: o.status,
+        note,
+        days: span(o) + 1,
+        until: o.finishedAt!,
+      });
       return;
     }
     const continues =
@@ -175,7 +210,8 @@ export const dateTicks = (t0: number, t1: number): DateTick[] => {
     ticks.push({ t: d.getTime(), label: format(d, weeks ? "d MMM" : year ? "MMM yyyy" : "MMM") });
   }
   if (!weeks) ticks.unshift({ t: t0, label: format(new Date(t0), "MMM yyyy") });
-  else if (ticks.length) ticks[0] = { ...ticks[0], label: format(new Date(ticks[0].t), "d MMM yyyy") };
+  else if (ticks.length)
+    ticks[0] = { ...ticks[0], label: format(new Date(ticks[0].t), "d MMM yyyy") };
   return thin(ticks);
 };
 
@@ -205,17 +241,36 @@ export const historySessions = (sets: ProgressSet[]) => {
 /**
  * Grid line values for a chart spanning lo–hi, highest first: about 3 on a round step
  * (1, 2, 2.5 or 5 × a power of ten), so labels read "+25 kg", never "+30.1 kg". Counts use whole steps.
+ * With `top` (the highest value drawn), a finer step (up to about 5 lines) is used when it puts a
+ * line at or above it, so the peak can be read off a label ("+30 kg" over a 28 kg PR). When no
+ * step has a line in range that high, one is added above `hi`: the caller stretches the chart to it.
  */
-export const gridLines = (lo: number, hi: number, whole: boolean) => {
+export const gridLines = (lo: number, hi: number, whole: boolean, top?: number) => {
   const raw = (hi - lo) / 3;
   if (!(raw > 0)) return [Math.round(lo * 10) / 10];
+  const lines = (step: number) => {
+    const out: number[] = [];
+    for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-9; v += step)
+      out.push(Math.round(v * 1e6) / 1e6 + 0);
+    return out.reverse();
+  };
+  const fits = (v: number) => !whole || (v >= 1 && Number.isInteger(v));
   const mag = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10]
+  const step =
+    [1, 2, 2.5, 5, 10].map(c => c * mag).find(v => v >= raw - 1e-9 && fits(v)) ??
+    Math.max(1, Math.ceil(raw));
+  const out = lines(step);
+  if (top == null || out[0] >= top - 1e-9) return out;
+  // Coarsest finer step that still reaches the top, no finer than 5 lines' worth
+  const finest = (hi - lo) / 5;
+  const finer = [10, 5, 2.5, 2, 1, 0.5, 0.25, 0.2, 0.1]
     .map(c => c * mag)
-    .find(v => v >= raw - 1e-9 && (!whole || (v >= 1 && Number.isInteger(v)))) ?? Math.max(1, Math.ceil(raw));
-  const out: number[] = [];
-  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-9; v += step) out.push(Math.round(v * 1e6) / 1e6 + 0);
-  return out.reverse();
+    .filter(v => v < step && v >= finest - 1e-9 && fits(v))
+    .map(lines)
+    .find(l => l[0] >= top - 1e-9);
+  if (finer) return finer;
+  // None fits inside the range: one more round line above the top, and the chart grows to it
+  return [Math.round(Math.ceil(top / step - 1e-9) * step * 1e6) / 1e6, ...out];
 };
 
 /**
@@ -237,14 +292,18 @@ export const rangeChange = (points: { value: number }[]) =>
  * A sick or injured run near a session, for the readout: the session falls inside it (days 0) or
  * it starts or ends up to two days away (days > 0 after the session, < 0 before it).
  */
-export const illnessNear = (at: string, runs: IllnessRun[]): { run: IllnessRun; days: number } | null => {
+export const illnessNear = (
+  at: string,
+  runs: IllnessRun[]
+): { run: IllnessRun; days: number } | null => {
   const day = new Date(at);
   let best: { run: IllnessRun; days: number } | null = null;
   for (const run of runs) {
     const toStart = differenceInCalendarDays(new Date(run.at), day);
     const toEnd = toStart + run.days - 1;
     const days = toStart <= 0 && toEnd >= 0 ? 0 : toStart > 0 ? toStart : toEnd;
-    if (Math.abs(days) <= 2 && (!best || Math.abs(days) < Math.abs(best.days))) best = { run, days };
+    if (Math.abs(days) <= 2 && (!best || Math.abs(days) < Math.abs(best.days)))
+      best = { run, days };
   }
   return best;
 };

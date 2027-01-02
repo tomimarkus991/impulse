@@ -26,6 +26,8 @@ export const presetsTable = sqliteTable("preset", {
   position: int().notNull().default(0),
   // Presets with workout history are archived instead of deleted
   archived: int({ mode: "boolean" }).notNull().default(false),
+  // One emoji shown beside the name (utils/presetEmoji); never part of the title
+  emoji: text(),
 });
 
 export const equipmentTable = sqliteTable("equipment", {
@@ -262,6 +264,8 @@ export const painTable = sqliteTable("pain", {
   workoutExerciseId: text(),
   /** The body log this spot belongs to (Log pain or a feeling); null for every other row */
   logId: text(),
+  /** A fingers spot's fingers, JSON ["thumb", "index", ...]; null is all five (and every other part) */
+  digits: text(),
 });
 
 /** The user's own achievement goals (achievements spec 3.5); deleting one sets archivedAt. */
@@ -380,3 +384,16 @@ export const measurementTable = sqliteTable(
   },
   t => [uniqueIndex("measurement_session_site_side").on(t.sessionId, t.site, t.side)]
 );
+
+/** One logged meal (roadmap 10): macros read from the user's own AI chat, or typed in */
+export const foodLogTable = sqliteTable("food_log", {
+  id: text().primaryKey(),
+  at: text().notNull(),
+  meal: text().notNull(), // breakfast | lunch | dinner | snack
+  description: text().notNull(),
+  kcal: real().notNull(),
+  protein: real().notNull(),
+  carbs: real().notNull(),
+  fat: real().notNull(),
+  source: text().notNull(), // chatgpt | gemini | claude | manual
+});

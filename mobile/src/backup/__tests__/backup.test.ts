@@ -6,6 +6,7 @@ import type {
   SelectExercise,
   SelectExerciseGroup,
   SelectExerciseGroupItem,
+  SelectFoodLog,
   SelectGoal,
   SelectGuardrailAction,
   SelectLoadPlan,
@@ -44,6 +45,7 @@ const preset: SelectPreset = {
   pinned: true,
   position: 1,
   archived: false,
+  emoji: null,
 };
 
 const now = new Date("2026-10-09T12:00:00.000Z");
@@ -53,6 +55,12 @@ describe("createBackup / parseBackup", () => {
     const backup = createBackup([event], [preset], now);
 
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
+  });
+
+  it("keeps a preset's emoji", () => {
+    const backup = createBackup([event], [{ ...preset, emoji: "🇪🇪" }], now);
+
+    expect(parseBackup(JSON.stringify(backup)).presets[0].emoji).toBe("🇪🇪");
   });
 
   it("fills defaults for optional fields", () => {
@@ -74,6 +82,7 @@ describe("createBackup / parseBackup", () => {
       pinned: false,
       position: 0,
       archived: false,
+      emoji: null,
     });
   });
 
@@ -258,13 +267,14 @@ const workoutData = {
   exerciseGroupItems: [] as SelectExerciseGroupItem[],
   loadPlans: [] as SelectLoadPlan[],
   loadPlanEvents: [] as SelectLoadPlanEvent[],
+  foodLogs: [] as SelectFoodLog[],
 };
 
 describe("backup v2", () => {
   it("round-trips all workout tables", () => {
     const backup = createBackup([event], [preset], now, workoutData);
 
-    expect(backup.version).toBe(12);
+    expect(backup.version).toBe(13);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -486,6 +496,7 @@ describe("backup v3", () => {
           reason: null,
           workoutExerciseId: null,
           logId: null,
+          digits: null,
         },
         {
           id: "p2",
@@ -500,11 +511,12 @@ describe("backup v3", () => {
           reason: "protect",
           workoutExerciseId: "we1",
           logId: null,
+          digits: null,
         },
       ],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(12);
+    expect(backup.version).toBe(13);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -527,6 +539,7 @@ describe("backup v3", () => {
               reason: null,
               workoutExerciseId: null,
               logId: null,
+              digits: null,
             },
           ],
         })
@@ -566,7 +579,7 @@ describe("backup v4", () => {
       goals: [goalRow, { ...goalRow, id: "g2", archivedAt: "2026-12-08T10:00:00.000Z" }],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(12);
+    expect(backup.version).toBe(13);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -600,6 +613,7 @@ describe("backup v4", () => {
       reason: null,
       workoutExerciseId: null,
       logId: null,
+      digits: null,
     };
     const v3 = {
       ...createBackup([event], [preset], now, { ...emptyWorkoutData(), pain: [pain] }),
@@ -671,7 +685,7 @@ describe("backup v5", () => {
       ],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(12);
+    expect(backup.version).toBe(13);
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed).toEqual(backup);
     expect(parsed.workoutExercises[0].guardrail).toBe('{"key":"k"}');
@@ -736,6 +750,7 @@ const logPain = {
   reason: null,
   workoutExerciseId: null,
   logId: "bl1",
+  digits: null,
 };
 
 describe("backup v6", () => {
@@ -756,10 +771,19 @@ describe("backup v6", () => {
       pain: [logPain],
     };
     const backup = createBackup([event], [preset], now, data);
-    expect(backup.version).toBe(12);
+    expect(backup.version).toBe(13);
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed).toEqual(backup);
     expect(parsed.pain[0].logId).toBe("bl1");
+  });
+
+  it("round-trips a fingers row's digits and reads an older row without them as null", () => {
+    const thumb = { ...logPain, part: "fingers", digits: '["thumb"]' };
+    const backup = createBackup([event], [preset], now, { ...emptyWorkoutData(), pain: [thumb] });
+    expect(parseBackup(JSON.stringify(backup)).pain[0].digits).toBe('["thumb"]');
+    const older = JSON.parse(JSON.stringify(backup));
+    delete older.pain[0].digits;
+    expect(parseBackup(JSON.stringify(older)).pain[0].digits).toBeNull();
   });
 
   it("reads a v5 backup with no body logs and no logId", () => {
@@ -823,7 +847,7 @@ describe("backup v7", () => {
       bodyLogs: [logRow, massage],
       pain: [logPain, massaged],
     });
-    expect(backup.version).toBe(12);
+    expect(backup.version).toBe(13);
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed).toEqual(backup);
     expect(parsed.bodyLogs[1]).toMatchObject({ massageType: "deep_tissue", intensity: 4 });
@@ -871,7 +895,7 @@ describe("backup v8", () => {
       bodyLogs: [logRow, unwell],
       pain: [logPain],
     });
-    expect(backup.version).toBe(12);
+    expect(backup.version).toBe(13);
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed).toEqual(backup);
     expect(parsed.bodyLogs[1]).toMatchObject({ kind: "unwell", severity: "coming_down" });
@@ -931,7 +955,7 @@ describe("backup v9", () => {
       measurementSessions: [session],
       measurements: [girth],
     });
-    expect(backup.version).toBe(12);
+    expect(backup.version).toBe(13);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -1000,7 +1024,7 @@ describe("backup v10", () => {
 
   it("round-trips exercise groups and the routine rows' links", () => {
     const backup = withGroups();
-    expect(backup.version).toBe(12);
+    expect(backup.version).toBe(13);
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
@@ -1103,7 +1127,7 @@ describe("backup v12", () => {
 
   it("round-trips load plans and their events", () => {
     const backup = withPlans();
-    expect(backup.version).toBe(12);
+    expect(backup.version).toBe(13);
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed).toEqual(backup);
     expect(parsed.loadPlans).toEqual([plan]);
@@ -1135,6 +1159,55 @@ describe("backup v12", () => {
     ["an event with no date", { loadPlanEvents: [{ ...planEvent, date: undefined }] }],
   ])("rejects a plan with %s", (_, change) => {
     const backup = { ...withPlans(), ...change };
+    expect(() => parseBackup(JSON.stringify(backup))).toThrow(BackupError);
+  });
+});
+
+describe("backup v13", () => {
+  const food: SelectFoodLog = {
+    id: "f1",
+    at: "2027-01-02T12:30:00.000Z",
+    meal: "lunch",
+    description: "Chicken, rice and salad",
+    kcal: 640,
+    protein: 45,
+    carbs: 70,
+    fat: 18.5,
+    source: "chatgpt",
+  };
+  const withFood = () => createBackup([event], [preset], now, { ...workoutData, foodLogs: [food] });
+
+  it("round-trips food logs", () => {
+    const backup = withFood();
+    expect(backup.version).toBe(13);
+    const parsed = parseBackup(JSON.stringify(backup));
+    expect(parsed).toEqual(backup);
+    expect(parsed.foodLogs).toEqual([food]);
+  });
+
+  it("reads a v12 backup with no food logs", () => {
+    const v12 = JSON.parse(
+      JSON.stringify({ ...createBackup([event], [preset], now, workoutData), version: 12 })
+    );
+    delete v12.foodLogs;
+    const parsed = parseBackup(JSON.stringify(v12));
+    expect(parsed.sourceVersion).toBe(12);
+    expect(parsed.foodLogs).toEqual([]);
+  });
+
+  it("rejects a v13 backup without foodLogs", () => {
+    const backup = withFood() as Record<string, unknown>;
+    delete backup.foodLogs;
+    expect(() => parseBackup(JSON.stringify(backup))).toThrow("The backup is missing foodLogs");
+  });
+
+  it.each([
+    ["an unknown meal", { ...food, meal: "brunch" }],
+    ["an unknown source", { ...food, source: "copilot" }],
+    ["no kcal", { ...food, kcal: undefined }],
+    ["no date", { ...food, at: "yesterday" }],
+  ])("rejects a food log with %s", (_, row) => {
+    const backup = { ...withFood(), foodLogs: [row] };
     expect(() => parseBackup(JSON.stringify(backup))).toThrow(BackupError);
   });
 });

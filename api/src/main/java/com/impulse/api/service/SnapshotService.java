@@ -123,6 +123,9 @@ public class SnapshotService {
                 }
             }
         }
+        if (snapshot.version() >= 13 && !body.path("foodLogs").isArray()) {
+            throw new SnapshotValidationException("foodLogs must be an array");
+        }
         return snapshot;
     }
 
@@ -146,7 +149,7 @@ public class SnapshotService {
                 .toList();
         List<SnapshotPresetDto> presets = presetRepository.findByUserIdOrderByLocalId(userId).stream()
                 .map(preset -> new SnapshotPresetDto(preset.getLocalId(), preset.getTitle(), preset.getColor(),
-                        preset.isLocked(), preset.isPinned(), preset.getPosition()))
+                        preset.isLocked(), preset.isPinned(), preset.getPosition(), preset.getEmoji()))
                 .toList();
 
         return new SnapshotDto(APP, 1, JS_ISO.format(Instant.now()), events, presets);
@@ -198,6 +201,7 @@ public class SnapshotService {
                 .locked(Boolean.TRUE.equals(preset.locked()))
                 .pinned(Boolean.TRUE.equals(preset.pinned()))
                 .position(preset.position() != null ? preset.position() : 0)
+                .emoji(preset.emoji())
                 .build();
     }
 

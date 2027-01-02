@@ -172,8 +172,8 @@ const MobilitySheet = ({
           )}
         </SheetScrollView>
         {info && (
+          // Not keyed by the exercise: a step tapped on it swaps in place and keeps the page
           <DrillInfo
-            key={info.id}
             exercise={info}
             all={exercises}
             onOpen={e => setInfoId(e.id)}

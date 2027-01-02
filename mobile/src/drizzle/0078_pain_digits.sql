@@ -1,0 +1,1 @@
+ALTER TABLE `pain` ADD `digits` text;

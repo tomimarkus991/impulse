@@ -86,6 +86,7 @@ const preset: SelectPreset = {
   pinned: true,
   position: 2,
   archived: false,
+  emoji: null,
 };
 
 const ids = () => {
@@ -109,7 +110,7 @@ describe("buildShareSnapshot", () => {
     const pkg = buildShareSnapshot(preset, [], [], []);
     expect(pkg.app).toBe(SHARE_APP);
     expect(pkg.version).toBe(SHARE_VERSION);
-    expect(pkg.preset).toEqual({ title: "Upper A", color: "#312e81" });
+    expect(pkg.preset).toEqual({ title: "Upper A", color: "#312e81", emoji: null });
   });
 
   it("puts items in position order", () => {
@@ -202,6 +203,7 @@ describe("build then plan", () => {
       pinned: false,
       position: 0,
       archived: false,
+      emoji: null,
     });
     expect(plan.templateItems).toEqual(
       items.map((it, i) => ({
@@ -227,6 +229,20 @@ describe("build then plan", () => {
     );
     expect(plan.templateItems[0].groupId).toBeNull();
     expect(plan.templateItems[0].groupItemId).toBeNull();
+  });
+
+  it("keeps the preset's emoji", () => {
+    const plan = planShareImport(send({ ...preset, emoji: "🦵" }, [], [], []), receiver(), ids());
+    expect(plan.preset.emoji).toBe("🦵");
+    expect(plan.preset.title).toBe("Upper A");
+  });
+
+  it("reads a package sent before presets had an emoji", () => {
+    const { emoji: _emoji, ...old } = buildShareSnapshot(preset, [], [], []).preset;
+    const pkg = parseSharePackage(
+      JSON.stringify({ ...buildShareSnapshot(preset, [], [], []), preset: old })
+    );
+    expect(planShareImport(pkg, receiver(), ids()).preset.emoji).toBeNull();
   });
 
   it("gives the first preset id 1 on an empty phone", () => {

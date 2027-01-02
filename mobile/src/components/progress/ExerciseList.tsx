@@ -5,6 +5,7 @@ import { scoredMatches } from "../../workout/exerciseSearch";
 import { bestLine } from "../../workout/progress/format";
 import type { Best } from "../../workout/progress/records";
 import type { ProgressExercise } from "../../workout/progress/types";
+import { inputTextStyle } from "../calendar/addSheet/ColorSwatches";
 import { P } from "../P";
 import { Chevron, Label } from "./parts";
 
@@ -65,6 +66,7 @@ export const ExerciseList = ({
     // While searching, the list keeps a screen of height, so few results don't pull the field down
     <View style={searching ? { minHeight: height } : undefined}>
       <Label left="Exercises" right="last trained" />
+      {/* Same field as the presets search: text centred on Android, a clear button, blue while typing */}
       <View className="justify-center mb-1">
         <TextInput
           accessibilityLabel="Search exercises"
@@ -78,12 +80,30 @@ export const ExerciseList = ({
             onSearchFocus?.();
           }}
           onBlur={() => setSearching(false)}
-          className="h-11 rounded-[10px] pl-10 pr-3 text-[15px] text-white bg-[#2c2c2b]"
-          style={{ fontFamily: "Rubik-Regular" }}
+          className="h-12 rounded-[14px] pl-[42px] pr-11 text-base text-white bg-[#2c2c2b]"
+          style={[
+            inputTextStyle,
+            {
+              fontFamily: "Rubik-Regular",
+              borderWidth: 1,
+              borderColor: searching ? "#0A84FF" : "#3a3a39",
+            },
+          ]}
         />
-        <View className="absolute left-3" pointerEvents="none">
-          <Icon name="search" size={17} color="#8e8e93" />
+        <View className="absolute left-3.5" pointerEvents="none">
+          <Icon name="search" size={18} color="#8e8e93" />
         </View>
+        {query.length > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Clear search"
+            onPress={() => setQuery("")}
+            hitSlop={8}
+            className="absolute right-1.5 w-9 h-9 items-center justify-center"
+          >
+            <Icon name="clear" size={20} color="#8e8e93" />
+          </Pressable>
+        )}
       </View>
       {visible.map(({ exercise, b }) => {
         const recentPr = b.lastPrAt != null && now.getTime() - Date.parse(b.lastPrAt) < WEEK_MS;

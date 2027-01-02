@@ -220,23 +220,20 @@ const TermSheet = ({
 };
 
 /**
- * An exercise's details: picture, mistakes to watch out for, muscles, how to, benefits and progression. The library
- * shows them when a card is tapped, the workout when an exercise's name is tapped. Lay them out
- * in a column with a gap; they're a fragment so the caller's scroll view spaces them.
+ * An exercise's details: picture, mistakes to watch out for, muscles, how to, benefits and progression. The
+ * exercise sheet's About page, and the step preview of a card's menu. Lay them out in a column
+ * with a gap; they're a fragment so the caller's scroll view spaces them.
  */
 export const ExerciseDetails = ({
   exercise,
   all,
   onOpen,
-  onClose,
 }: {
   exercise: SelectExercise;
   /** Every exercise, to find the steps it belongs to */
   all: SelectExercise[];
   /** Shows another exercise's details in place (a step on its progression) */
   onOpen: (exercise: SelectExercise) => void;
-  /** The close button on the picture */
-  onClose: () => void;
 }) => {
   const areas = parseAreas(exercise);
   const { muscles, instructions, mistakes, benefits, level } = exerciseInfo(exercise);
@@ -258,13 +255,6 @@ export const ExerciseDetails = ({
     <>
       <View className="overflow-hidden rounded-2xl">
         <Picture exercise={exercise} shape="square" />
-        <CornerButton
-          icon="close"
-          label="Close"
-          onPress={onClose}
-          variant="neutral"
-          style={{ top: 10, right: 10 }}
-        />
       </View>
       <P className="text-2xl" fontFamily="Rubik-SemiBold" accessibilityRole="header">
         {exercise.name}

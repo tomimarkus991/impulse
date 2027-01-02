@@ -154,9 +154,11 @@ export const WeekPage = React.memo(
         {drafts.drafts.length > 0 && (
           <DraftBanner
             count={drafts.drafts.filter(d => !d.goal).length}
+            usual={drafts.drafts.every(d => d.goal || d.usual)}
             goalName={drafts.drafts.some(d => d.goal) ? drafts.goalName : null}
             onAcceptAll={drafts.acceptAll}
             onDismiss={drafts.dismissAll}
+            onTurnOff={drafts.turnOff}
           />
         )}
         {days.map(day => {

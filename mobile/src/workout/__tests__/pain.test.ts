@@ -41,6 +41,7 @@ describe("painRows", () => {
         reason: null,
         workoutExerciseId: null,
         logId: null,
+        digits: null,
       },
       {
         id: "id2",
@@ -55,6 +56,7 @@ describe("painRows", () => {
         reason: null,
         workoutExerciseId: null,
         logId: null,
+        digits: null,
       },
     ]);
   });
@@ -79,6 +81,7 @@ const row = (over: Partial<SelectPain>): SelectPain => ({
   reason: null,
   workoutExerciseId: null,
   logId: null,
+  digits: null,
   ...over,
 });
 

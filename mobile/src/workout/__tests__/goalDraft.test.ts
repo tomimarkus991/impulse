@@ -3,7 +3,7 @@ process.env.TZ = "Europe/Tallinn";
 import { describe, expect, it } from "@jest/globals";
 import type { Pattern, SelectEvent, SelectPreset } from "../../db/types";
 import { GOAL_DRAFT_KEY, goalDraft, goalLine, type LastEvents, type PresetSets } from "../goalDraft";
-import { draftWeek, type WeekDraft } from "../nextWeekDraft";
+import { draftWeek, routineFamilies, type WeekDraft } from "../nextWeekDraft";
 import type { GoalSetting } from "../progress/patternModes";
 
 const local = (y: number, m: number, d: number, h = 0, min = 0) => new Date(y, m - 1, d, h, min);
@@ -122,7 +122,7 @@ describe("goalDraft", () => {
     expect(d?.preset).toBe(PULL);
   });
 
-  it("falls back to the first free day when every free day sits next to the pattern", () => {
+  it("adds none when every free day sits next to the pattern", () => {
     const pulls = [4, 6, 8, 10].map(d => draft(BACK, local(2027, 1, d, 18)));
     // Back on Mon and Wed: 8 sets, short. Tue and Thu sit next to it → Friday
     const two = [draft(BACK, local(2027, 1, 4, 18)), draft(BACK, local(2027, 1, 6, 18))];
@@ -130,8 +130,18 @@ describe("goalDraft", () => {
     // Back on all four days: 16 sets, not short
     expect(goalDraft(input({ drafts: pulls }))).toBeNull();
     const short = sets({ 2: { vertical_pull: 6 }, 3: { vertical_pull: 1 } });
-    // Back Mon, Wed, Fri, Sun (4 sets): Tue, Thu and Sat all sit next to it → Tuesday
-    expect(goalDraft(input({ drafts: pulls, presetSets: short }))?.start).toEqual(local(2027, 1, 5, 18));
+    // Back Mon, Wed, Fri, Sun (4 sets): Tue, Thu and Sat all sit next to it → none
+    expect(goalDraft(input({ drafts: pulls, presetSets: short }))).toBeNull();
+  });
+
+  it("keeps away from sessions of the routine's family too", () => {
+    const ROWS = preset(6, "Rows");
+    const withRows = new Map([...SETS, [6, new Map<Pattern, number>([["horizontal_pull", 8]])]]);
+    // Push Mon, Pull Wed, Push Fri, Rows Sat: Tue and Thu sit next to Pull, Sunday next to Rows
+    const drafts = [...WEEK, draft(ROWS, local(2027, 1, 9, 18))];
+    const over = { drafts, presets: [...presets, ROWS], presetSets: withRows };
+    expect(goalDraft(input(over))?.start).toEqual(local(2027, 1, 10, 18));
+    expect(goalDraft(input({ ...over, families: routineFamilies(withRows) }))).toBeNull();
   });
 
   it("doesn't count a multi-day event's days as free", () => {

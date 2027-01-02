@@ -1,16 +1,15 @@
-import React, { useState } from "react";
+import React from "react";
 import { View } from "react-native";
 import type { SelectExercise } from "../../db/types";
-import { ExerciseDetails } from "../exercises/ExerciseInfo";
+import { ExerciseSheet } from "../exercises/ExerciseSheet";
 import { P } from "../P";
 import { RealButton } from "../ui/RealButton";
-import { Sheet, SheetScrollView } from "../ui/Sheet";
 import { WARMUP_ORANGE } from "../warmups/ReadyWarmupCard";
 import { clockText } from "./text";
 
 /**
  * ⓘ on the player: the exercise's info over the paused timer, with "Paused · 0:19 left" and
- * Resume. Closing it any way (✕ on the picture, a drag, back) resumes too. In a running break it
+ * Resume. Closing it any way (Close, a drag, back) resumes too. In a running break it
  * shows the next exercise with "Break · 0:12 left" and Back, as the break goes on.
  */
 export const TimerInfoSheet = ({
@@ -28,36 +27,40 @@ export const TimerInfoSheet = ({
   inBreak?: boolean;
   onResume: () => void;
 }) => {
-  const [shown, setShown] = useState(exercise);
-  return (
-    <Sheet visible onClose={onResume} tall fill>
-      <View className="flex-row items-center gap-3 pb-3">
-        <View
-          className="flex-row items-center gap-2 rounded-xl px-3 py-1.5"
-          style={{ backgroundColor: `${WARMUP_ORANGE}26` }}
+  const top = (
+    <View className="flex-row items-center gap-3 pb-3">
+      <View
+        className="flex-row items-center gap-2 rounded-xl px-3 py-1.5"
+        style={{ backgroundColor: `${WARMUP_ORANGE}26` }}
+      >
+        <View className="h-2 w-2 rounded-sm" style={{ backgroundColor: WARMUP_ORANGE }} />
+        <P
+          className="text-[14px]"
+          fontFamily="Rubik-SemiBold"
+          style={{ color: WARMUP_ORANGE, fontVariant: ["tabular-nums"] }}
         >
-          <View className="h-2 w-2 rounded-sm" style={{ backgroundColor: WARMUP_ORANGE }} />
-          <P
-            className="text-[14px]"
-            fontFamily="Rubik-SemiBold"
-            style={{ color: WARMUP_ORANGE, fontVariant: ["tabular-nums"] }}
-          >
-            {`${inBreak ? "Break" : "Paused"} · ${clockText(left)} left`}
-          </P>
-        </View>
-        <View className="flex-1" />
-        <RealButton
-          size="pillSm"
-          color={WARMUP_ORANGE}
-          icon={inBreak ? undefined : "play"}
-          title={inBreak ? "Back" : "Resume"}
-          onPress={onResume}
-        />
+          {`${inBreak ? "Break" : "Paused"} · ${clockText(left)} left`}
+        </P>
       </View>
-      {/* Keyed, so another exercise starts at the top */}
-      <SheetScrollView key={shown.id} contentContainerStyle={{ gap: 14, paddingBottom: 24 }}>
-        <ExerciseDetails exercise={shown} all={all} onOpen={setShown} onClose={onResume} />
-      </SheetScrollView>
-    </Sheet>
+      <View className="flex-1" />
+      <RealButton
+        size="pillSm"
+        color={WARMUP_ORANGE}
+        icon={inBreak ? undefined : "play"}
+        title={inBreak ? "Back" : "Resume"}
+        onPress={onResume}
+      />
+    </View>
+  );
+  return (
+    <ExerciseSheet
+      exercise={exercise}
+      all={all}
+      entry="warmup"
+      top={top}
+      // A route would leave the timer behind
+      fullPage={false}
+      onClose={onResume}
+    />
   );
 };

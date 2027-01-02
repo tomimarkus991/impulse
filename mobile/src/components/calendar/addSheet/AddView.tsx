@@ -50,10 +50,14 @@ interface Props {
   } | null;
   onOpenAll: () => void;
   onOpenEdit: () => void;
+  /** Opens "Make a workout": a workout made from a length and the groups to train */
+  onMakeWorkout: () => void;
   /** Opens the body log for pain, feels off, massage or unwell */
   onLogBody: (kind: BodyLogKind) => void;
   /** A logged body log was tapped, to edit it */
   onEditLog: (logged: LoggedBody) => void;
+  /** Opens Log food for the day */
+  onLogFood: () => void;
 }
 
 const BODY_TILES: { kind: BodyLogKind; icon: IconName; label: string }[] = [
@@ -131,8 +135,10 @@ export const AddView = ({
   pastLog,
   onOpenAll,
   onOpenEdit,
+  onMakeWorkout,
   onLogBody,
   onEditLog,
+  onLogFood,
 }: Props) => {
   const [isPickingColor, setIsPickingColor] = useState(false);
   const pinned = pinnedPresets(presets);
@@ -178,6 +184,7 @@ export const AddView = ({
                 key={preset.id}
                 seed={preset.id}
                 title={preset.title}
+                emoji={preset.emoji}
                 color={preset.color}
                 selected={preset.id === selectedPresetId}
                 dimmed={selectedPresetId !== null && preset.id !== selectedPresetId}
@@ -224,6 +231,36 @@ export const AddView = ({
             </View>,
           ]}
         </TileGrid>
+
+        {/* Next to the presets: a workout made on the spot, in the tiles' lipped look */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Make a workout"
+          onPress={onMakeWorkout}
+          className="px-[5px]"
+        >
+          {({ pressed }) => (
+            <Lip
+              pressed={pressed}
+              lip={TILE_LIP}
+              sink={3}
+              color="#2c2c2b"
+              lipColor="#1a1a19"
+              radius={18}
+              height={64}
+              faceClassName="flex-row items-center gap-3 px-4"
+            >
+              <Icon name="make-workout" size={24} />
+              <View className="flex-1">
+                <P className="text-[17px]" fontFamily="Rubik-SemiBold">
+                  Make a workout
+                </P>
+                <P className="text-[13px] text-[#a1a1a6]">Pick how long and what to train</P>
+              </View>
+              <Icon name="chevron-right" size={18} color="#8e8e93" />
+            </Lip>
+          )}
+        </Pressable>
       </View>
 
       <View className="flex-row items-center gap-3">
@@ -357,6 +394,31 @@ export const AddView = ({
             <BodyTile key={t.kind} {...t} onPress={() => onLogBody(t.kind)} />
           ))}
         </TileGrid>
+        <Pressable accessibilityRole="button" onPress={onLogFood}>
+          {({ pressed }) => (
+            <Lip
+              pressed={pressed}
+              lip={4}
+              sink={2}
+              color="#2c2c2b"
+              lipColor="#1a1a19"
+              radius={14}
+              height={60}
+              faceStyle={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 12,
+                paddingHorizontal: 16,
+              }}
+            >
+              <Icon name="food" size={28} />
+              <P className="flex-1 text-[15px]" fontFamily="Rubik-Medium">
+                Log food
+              </P>
+              <Icon name="chevron-right" size={18} color="#8e8e93" />
+            </Lip>
+          )}
+        </Pressable>
       </View>
       <DayLogList date={ymd(date)} onEdit={onEditLog} />
     </View>

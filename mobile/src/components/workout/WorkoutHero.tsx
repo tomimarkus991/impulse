@@ -20,6 +20,8 @@ import { activeMs, isPaused, WorkoutTiming } from "../../workout/pause";
 import { endRestTimer, extendRestTimer } from "../../workout/restTimerStore";
 import { useRestTimer } from "../../workout/useRestTimer";
 import { P } from "../P";
+import { PresetName } from "../presets/PresetEmoji";
+import { withEmoji } from "../../utils/presetEmoji";
 import { HeroBackdrop, HeroIconButton } from "../presets/PresetHero";
 import { Lip } from "../ui/Lip";
 import { RealButton } from "../ui/RealButton";
@@ -309,6 +311,8 @@ const RestStrip = ({
 
 type HeroProps = {
   title: string;
+  /** The preset's emoji, beside or above the title */
+  emoji?: string | null;
   color: string;
   /** Its clock ticks in the header */
   workout: ClockSource;
@@ -351,6 +355,7 @@ export const RestBanner = ({ color }: { color: string }) => {
 /** The workout header in the preset colour; it scrolls away and the slim bar takes over. */
 export const WorkoutHero = ({
   title,
+  emoji,
   color,
   workout,
   active,
@@ -423,14 +428,17 @@ export const WorkoutHero = ({
           />
         )}
       </View>
-      <P
-        className="mt-4 text-[32px] leading-[38px] text-white"
-        fontFamily="Rubik-ExtraBold"
-        numberOfLines={2}
-        accessibilityRole="header"
-      >
-        {title}
-      </P>
+      <View className="mt-4">
+        <PresetName
+          title={title}
+          emoji={emoji}
+          emojiSize={30}
+          className="text-[32px] leading-[38px] text-white"
+          fontFamily="Rubik-ExtraBold"
+          numberOfLines={2}
+          accessibilityRole="header"
+        />
+      </View>
       {finishedAt && (
         <View
           className="flex-row items-center self-start gap-1.5 px-2.5 mt-2 h-8 rounded-[10px]"
@@ -528,6 +536,7 @@ const SetTicks = ({ done, planned }: { done: number; planned: number }) => (
 export const SlimBar = ({
   visible,
   title,
+  emoji,
   color,
   workout,
   active,
@@ -540,6 +549,7 @@ export const SlimBar = ({
 }: {
   visible: boolean;
   title: string;
+  emoji?: string | null;
   color: string;
   workout: ClockSource;
   active: boolean;
@@ -587,7 +597,7 @@ export const SlimBar = ({
               fontFamily="Rubik-SemiBold"
               numberOfLines={1}
             >
-              {title}
+              {withEmoji(title, emoji)}
             </P>
           )}
           {!resting && onRest && (
