@@ -13,10 +13,12 @@ describe("waterGoalMl", () => {
 });
 
 describe("litres", () => {
-  it("shows one decimal", () => {
-    expect(litres(1250)).toBe("1.3");
+  it("shows a second decimal only when there is one, so each glass shows", () => {
+    expect(litres(1250)).toBe("1.25");
+    expect(litres(750)).toBe("0.75");
     expect(litres(0)).toBe("0.0");
     expect(litres(2700)).toBe("2.7");
+    expect(litres(333)).toBe("0.33");
   });
 });
 

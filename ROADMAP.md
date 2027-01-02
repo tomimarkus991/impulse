@@ -17,13 +17,12 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 
 | # | Item | What | Status |
 |---|---|---|---|
-| 35 | Next-time suggestions from reps in reserve | Progression (22) uses the per-set answers: 3+ on every work set suggests the next step now, any 0 holds the load. Also: a set inside the goal range is no longer "missed" (done 2026-12-30) | Built 2026-12-30, [spec](docs/superpowers/specs/2026-12-30-reserve-suggestions-design.md); checked on the emulator 2026-12-30 |
 
 ## Next
 
 | # | Item | What | Status |
 |---|---|---|---|
-| 18 | Period tracking | Log the cycle and use the phase in readiness and guardrails. Onboarding gets a step for it once built | Needs a spec. After 9 |
+| 18 | Period tracking | Log the cycle and use the phase in readiness and guardrails. Onboarding gets a step for it once built | Needs a spec |
 
 ## Ideas
 
@@ -81,6 +80,7 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 | 40 | Preset emoji: from the system keyboard, stored apart from the name, shown left of it | no spec, notes below |
 | 10 v1 | Food logging: a chat app (ChatGPT, Gemini, Claude) reads the photo and the answer is pasted back; coloured macros, meal icons, logged from the Food today card on the Body tab or the calendar add sheet; meals can be edited and deleted | no spec, notes below |
 | 10 water | Water: a row in the Food today card, + 250 ml, long-press for undo, 330 or 500 ml; the goal is 35 ml per kg of the latest weigh-in, 2.5 L with none | no spec |
+| 35 | Next-time suggestions from reps in reserve: 3+ in reserve on every work set suggests the next step now, any 0 holds the load; a set inside the goal range is no longer "missed" | [spec](docs/superpowers/specs/2026-12-30-reserve-suggestions-design.md) |
 
 ## Cross-cutting decisions
 

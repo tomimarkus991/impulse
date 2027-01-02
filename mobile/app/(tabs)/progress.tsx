@@ -16,7 +16,9 @@ import { StreakCard } from "../../src/components/progress/StreakCard";
 import { RecordCards } from "../../src/components/progress/RecordCards";
 import { NextWorkoutCard } from "../../src/components/progress/NextWorkoutCard";
 import { WeekVolumeCard } from "../../src/components/progress/WeekVolumeCard";
-import { CoachMark } from "../../src/components/hints/CoachMark";
+import { CoachMark, HintMark } from "../../src/components/hints/CoachMark";
+import { useHint } from "../../src/components/hints/useHint";
+import { useHintScroll } from "../../src/components/hints/hintScroll";
 import { useTour } from "../../src/components/hints/useTour";
 import { HINTS, PROGRESS_TOUR } from "../../src/workout/hints";
 import { SlidingTabs } from "../../src/components/ui/SlidingTabs";
@@ -120,6 +122,19 @@ export default function ProgressScreen() {
     OUTSIDE_LIST
   );
   const { refs: tourRefs } = tour;
+  // The water row's long-press hint, once there is a glass today to undo (on the Body tab)
+  const [waterGlass, setWaterGlass] = useState(false);
+  const waterHint = useHint(
+    "waterHold",
+    ready && focused && tab === "body" && waterGlass && listEdges != null,
+    listEdges ?? undefined
+  );
+  const { targetRef: waterRef, close: closeWaterHint } = waterHint;
+  const waterScroll = useHintScroll(waterHint);
+  const water = useMemo(
+    () => ({ targetRef: waterRef, onHasGlass: setWaterGlass, onHold: closeWaterHint }),
+    [waterRef, closeWaterHint]
+  );
   const [toast, setToast] = useState<Toast | null>(null);
   const toastId = useRef(0);
   // A second tap before the first Add has written would read the same template and add twice
@@ -283,7 +298,7 @@ export default function ProgressScreen() {
   const bodyTab = data && (
     <>
       <BodyweightRow />
-      <FoodTodayCard />
+      <FoodTodayCard waterHint={water} />
       {watchOut}
       <StreakCard
         workoutStarts={data.workoutStarts}
@@ -353,8 +368,15 @@ export default function ProgressScreen() {
             }
             onScroll={e => (scrollY.current = e.nativeEvent.contentOffset.y)}
             scrollEventThrottle={16}
-            // A scroll by hand ends the tour without marking anything seen
-            onScrollBeginDrag={tour.stop}
+            // A scroll by hand ends the tour without marking anything seen, and hides the water
+            // hint until the list rests again
+            onScrollBeginDrag={() => {
+              tour.stop();
+              waterScroll.moving();
+            }}
+            onScrollEndDrag={waterScroll.endDrag}
+            onMomentumScrollBegin={waterScroll.moving}
+            onMomentumScrollEnd={waterScroll.settled}
           >
             {tab === "week" ? week : tab === "lifts" ? lifts : bodyTab}
           </ScrollView>
@@ -395,6 +417,12 @@ export default function ProgressScreen() {
           onDone={() => setToast(t => (t?.id === toast.id ? null : t))}
         />
       )}
+      <HintMark
+        id="waterHold"
+        hint={waterHint}
+        title={HINTS.waterHold.title}
+        body={HINTS.waterHold.body}
+      />
       {tour.step && tour.anchor && (
         <CoachMark
           key={tour.step}

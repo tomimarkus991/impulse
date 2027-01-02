@@ -11,8 +11,11 @@ const DEFAULT_GOAL_ML = 2500;
 export const waterGoalMl = (kg: number | null): number =>
   kg == null ? DEFAULT_GOAL_ML : Math.round((kg * ML_PER_KG) / 100) * 100;
 
-/** ml as litres with one decimal ("1.3") */
-export const litres = (ml: number) => (ml / 1000).toFixed(1);
+/** ml as litres, with a second decimal only when there is one ("1.25", "2.7", "0.0") */
+export const litres = (ml: number) => {
+  const two = (ml / 1000).toFixed(2);
+  return two.endsWith("0") ? two.slice(0, -1) : two;
+};
 
 /** How full the bar is, 0 to 1; drinking past the goal keeps it full */
 export const waterFill = (totalMl: number, goalMl: number) =>

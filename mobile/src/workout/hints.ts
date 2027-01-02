@@ -17,7 +17,8 @@ export type HintId =
   | "changeStep"
   | "fromCode"
   | "readiness"
-  | "firstStart";
+  | "firstStart"
+  | "waterHold";
 
 /**
  * Tutorial dots: a blinking yellow dot beside a control (TutorialDot) until it is tapped once.
@@ -88,6 +89,11 @@ export const HINTS: Record<HintId, HintText> = {
     title: "Ready to go",
     body: "Start when you're set up. Tick each set as you finish it.",
     icon: "barbell",
+  },
+  waterHold: {
+    title: "Hold for more",
+    body: "Press and hold the water row to undo a glass or add 330 or 500 ml.",
+    icon: "water",
   },
 };
 

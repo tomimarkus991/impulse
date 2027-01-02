@@ -36,7 +36,12 @@ const useFoodToday = () => {
  * and Log food, then today's water. Tapping the card lists today's meals; tap one to fix it, or
  * delete it.
  */
-export const FoodTodayCard = () => {
+export const FoodTodayCard = ({
+  waterHint,
+}: {
+  /** The water row's long-press coach mark, hosted by the Progress screen */
+  waterHint?: React.ComponentProps<typeof WaterRow>["hint"];
+}) => {
   const meals = useFoodToday();
   const [open, setOpen] = useState(false);
   const [logging, setLogging] = useState(false);
@@ -89,7 +94,7 @@ export const FoodTodayCard = () => {
         </View>
         <RealButton size="pillSm" title="Log food" onPress={() => setLogging(true)} />
       </View>
-      <WaterRow onToggleCard={() => setOpen(o => !o)} />
+      <WaterRow onToggleCard={() => setOpen(o => !o)} hint={waterHint} />
 
       {open && meals.length > 0 && (
         <View className="gap-1.5">
