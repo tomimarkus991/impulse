@@ -32,7 +32,6 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 | 38 | Sleep | Log sleep with a nightly goal (e.g. 8 h); sleep apps feed it later | — |
 | 37 | Paid tier | Monetize the app: many features go behind a paywall | — |
 | 36 | Gym goers | Gym names and aliases in search, weighted lifts ranked first for gym training, ranges that fit a gym split, 2.5 kg barbell steps, bands only where they fit, lateral raises out of Pull, kg badges and gym goals, missing machines | ① (where you train) |
-| 10 | Food targets (rest of Food and water) | Daily calorie and protein targets from the 7-day weight average. Food logging v1 and water are done | 8 |
 | 6 | AI coach | Questions over your data, plan changes, return-from-break plans, explaining guardrails. Server-side | 1–5 |
 | 12 | Trainer view of client workouts | A client grants a trainer read access to their logged workouts | 11, 4 |
 
@@ -80,6 +79,7 @@ logging, check-ins, progress views, rule-based guardrails and later an AI coach.
 | 40 | Preset emoji: from the system keyboard, stored apart from the name, shown left of it | no spec, notes below |
 | 10 v1 | Food logging: a chat app (ChatGPT, Gemini, Claude) reads the photo and the answer is pasted back; coloured macros, meal icons, logged from the Food today card on the Body tab or the calendar add sheet; meals can be edited and deleted | no spec, notes below |
 | 10 water | Water: a row in the Food today card, + 250 ml, long-press for undo, 330 or 500 ml; the goal is 35 ml per kg of the latest weigh-in, 2.5 L with none | no spec |
+| 10 targets | Food targets: kcal and protein against daily targets in the Food today card, from the 7-day weight average (else the latest weigh-in); Lose fat, Keep or Build muscle chips in the opened card | no spec |
 | 35 | Next-time suggestions from reps in reserve: 3+ in reserve on every work set suggests the next step now, any 0 holds the load; a set inside the goal range is no longer "missed" | [spec](docs/superpowers/specs/2026-12-30-reserve-suggestions-design.md) |
 
 ## Cross-cutting decisions
@@ -117,6 +117,10 @@ about 25–35% of calories; carbs fill the rest.
 v1 (done 2027-01-02) logs food with no AI of our own: ChatGPT, Gemini and Claude buttons copy a prompt and open that app. The user adds
 a photo of their food there, and the chat answers with a short description and its macros in a fixed format the user
 copies. Pasting it into Impulse logs the meal (like `app/paste-workout.tsx` does for workouts).
+
+Targets (done 2027-01-02) come from bodyweight only: maintenance is 32 kcal per kg, −400 kcal to lose fat and +250 kcal
+to build muscle; protein is 2.0 g/kg to lose fat, else 1.8 g/kg. Mifflin-St Jeor was not used because the app has no
+age, sex or height. The aim is a phone-only setting (Keep by default), not synced or backed up.
 
 **40 Preset emoji (done 2027-01-02).** The user types an emoji with the phone's own emoji keyboard, no custom picker.
 It is stored apart from the title, so anything that reads the name (matching, sharing, search, Warm-up and Rest checks)

@@ -1,5 +1,5 @@
 import { colors } from "../config";
-import { getPlace } from "../settings/profile";
+import { getLevel, getPlace } from "../settings/profile";
 import { SEED_ORDER } from "../workout/exerciseSuggestions";
 import { activeSpots, type GenExercise, type GenInput, type GenRow } from "../workout/generate";
 import { parseAreas } from "../workout/guardrails/regions";
@@ -38,7 +38,8 @@ const toGen = (e: SelectExercise): GenExercise => {
 
 /**
  * What the generator reads, without the user's picks: the exercises, the history, the spots to go
- * easy on and, for a home user, the gear they own. The Progress tab's cached history.
+ * easy on, the profile's level (exercises nearest it first) and, for a home user, the gear they
+ * own. The Progress tab's cached history.
  */
 export const loadGeneratorData = async (
   now = new Date()
@@ -54,6 +55,7 @@ export const loadGeneratorData = async (
     sets,
     spots: activeSpots(pain, now),
     now,
+    level: getLevel(),
     // Only home limits the list: a gym has everything, and "both" can go to one
     gear: place?.place === "home" ? place.gear : null,
   };

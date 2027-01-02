@@ -92,7 +92,7 @@ export const HINTS: Record<HintId, HintText> = {
   },
   waterHold: {
     title: "Hold for more",
-    body: "Press and hold the water row to undo a glass or add 330 or 500 ml.",
+    body: "Press and hold the water row to see today's glasses, add another amount or undo one.",
     icon: "water",
   },
 };

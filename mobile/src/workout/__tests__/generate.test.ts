@@ -10,6 +10,7 @@ import {
   isGripHeavy,
   needsGear,
   pickGroups,
+  typedMinutes,
   rowLine,
   ruledOutGroups,
   swapRow,
@@ -194,6 +195,21 @@ describe("exerciseCount", () => {
     // Longer exercises: fewer fit in an hour
     expect(exerciseCount(60, 9.5 * 60)).toBe(6);
   });
+  it("fits a longer length the user typed, up to 10 exercises", () => {
+    expect(exerciseCount(75, 7 * 60)).toBe(8);
+    expect(exerciseCount(90, 7 * 60)).toBe(10);
+    expect(exerciseCount(180, 7 * 60)).toBe(10);
+  });
+});
+
+describe("typedMinutes", () => {
+  it("reads a typed length, kept between 10 and 180 minutes", () => {
+    expect(typedMinutes("90")).toBe(90);
+    expect(typedMinutes("5")).toBe(10);
+    expect(typedMinutes("400")).toBe(180);
+    expect(typedMinutes("")).toBeNull();
+    expect(typedMinutes("abc")).toBeNull();
+  });
 });
 
 describe("pickGroups", () => {
@@ -223,6 +239,18 @@ describe("generateWorkout", () => {
     expect(w.leftOut.map(l => l.row.name)).toEqual(expect.arrayContaining(["Pull-up"]));
     expect(w.leftOut.length).toBeLessThanOrEqual(4);
     expect(w.grip).toBe(true);
+  });
+
+  it("picks exercises nearest the user's level first", () => {
+    const exercises = [
+      own("easy", "core", { level: "beginner" }),
+      own("middle", "core", { level: "intermediate" }),
+      own("hard", "core", { level: "expert" }),
+    ];
+    const first = (level: GenInput["level"]) =>
+      generateWorkout(base({ exercises, groups: ["core"], minutes: 20, level })).rows[0].id;
+    expect(first("new")).toBe("easy");
+    expect(first("advanced")).toBe("hard");
   });
 
   it("includes everything with the switch off", () => {

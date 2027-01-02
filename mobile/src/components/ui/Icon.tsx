@@ -48,6 +48,10 @@ const CONTROLS = {
   "arrow-left": (c: string) => (
     <Path d="M26 16H7M14 8l-8 8 8 8" stroke={c} strokeWidth={3.4} {...S} />
   ),
+  // A hook back to the left: take the last one away
+  undo: (c: string) => (
+    <Path d="M12 7l-6 6 6 6M6 13h13a6.5 6.5 0 0 1 0 13h-6" stroke={c} strokeWidth={3.4} {...S} />
+  ),
   "trend-down": (c: string) => (
     <Path d="M4 9l8 9 6-6 9 11M21 23h6v-6" stroke={c} strokeWidth={3.2} {...S} />
   ),

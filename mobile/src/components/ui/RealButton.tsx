@@ -95,6 +95,7 @@ export const RealButton = ({
   onPress,
   onPressIn,
   onPressOut,
+  onLongPress,
   variant = "primary",
   size = "lg",
   disabled,
@@ -111,6 +112,8 @@ export const RealButton = ({
   /** For hold-to-repeat (see useRepeatPress) */
   onPressIn?: () => void;
   onPressOut?: () => void;
+  /** A hold, in place of the press (e.g. the water button opens the water sheet) */
+  onLongPress?: () => void;
   variant?: RealButtonVariant;
   size?: RealButtonSize;
   disabled?: boolean;
@@ -162,6 +165,7 @@ export const RealButton = ({
       onPress={onPress}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
+      onLongPress={onLongPress}
       className={className}
     >
       {({ pressed }) => {

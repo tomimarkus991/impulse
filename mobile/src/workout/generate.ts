@@ -363,9 +363,27 @@ export const exerciseCount = (minutes: number, eachSec: number) => {
   return n;
 };
 
+/** The most exercises a made workout gets, however long: past it, a long list gets tiring */
+const MOST_EXERCISES = 10;
+
 const countRange = (minutes: number): [number, number] => {
+  // Past an hour, about one exercise per 9–10 minutes
+  if (minutes > 64) {
+    const most = (per: number) => Math.min(MOST_EXERCISES, Math.round(minutes / per));
+    return [most(10), most(9)];
+  }
   const known = LENGTHS.reduce((a, b) => (Math.abs(b - minutes) < Math.abs(a - minutes) ? b : a));
   return COUNTS[known];
+};
+
+/** The shortest and longest length the user can type */
+export const TYPED_MIN = 10;
+export const TYPED_MAX = 180;
+
+/** A typed length in minutes, kept between 10 and 180; null while nothing usable is typed */
+export const typedMinutes = (text: string): number | null => {
+  const n = parseInt(text, 10);
+  return Number.isFinite(n) ? Math.min(TYPED_MAX, Math.max(TYPED_MIN, n)) : null;
 };
 
 type Candidate = { e: GenExercise; group: Group; spot: ActiveSpot | null; row: GenRow };

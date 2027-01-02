@@ -1,5 +1,5 @@
-import React from "react";
-import { Pressable, Switch, View } from "react-native";
+import React, { useRef, useState } from "react";
+import { Pressable, Switch, TextInput, type TextInputInstance, View } from "react-native";
 import {
   GROUP_LABEL,
   LENGTHS,
@@ -8,7 +8,11 @@ import {
   spotsLine,
   spotsTitle,
   type TrainChoice,
+  TYPED_MAX,
+  TYPED_MIN,
+  typedMinutes,
 } from "../../../workout/generate";
+import { inputTextStyle } from "./ColorSwatches";
 import { P } from "../../P";
 import { RealButton } from "../../ui/RealButton";
 import { RealChip } from "../../ui/RealChip";
@@ -51,7 +55,7 @@ const Label = ({ children }: { children: string }) => (
 
 /**
  * "Make a workout", first view: how long, what to train and, with a painful spot, whether to go
- * easy on it. A group the pain rules out is struck through, with why.
+ * easy on it. A group the pain rules out is struck through and named in the pain card.
  */
 export const MakeWorkoutView = ({
   maker,
@@ -63,6 +67,11 @@ export const MakeWorkoutView = ({
   onMake: () => void;
 }) => {
   const { spots, ruledOut } = maker;
+  // Other: a length typed with the phone's number keyboard, for anything the quick chips miss
+  const quick = (LENGTHS as readonly number[]).includes(maker.minutes);
+  const [typing, setTyping] = useState(!quick);
+  const [typed, setTyped] = useState(quick ? "" : String(maker.minutes));
+  const input = useRef<TextInputInstance>(null);
   return (
     <View className="gap-5">
       <MakerHeader title="Make a workout" onBack={onBack} />
@@ -74,12 +83,52 @@ export const MakeWorkoutView = ({
             <RealChip
               key={m}
               fill
-              label={`${m} min`}
-              selected={maker.minutes === m}
-              onPress={() => maker.setMinutes(m)}
+              label={String(m)}
+              accessibilityLabel={`${m} minutes`}
+              selected={!typing && maker.minutes === m}
+              onPress={() => {
+                setTyping(false);
+                maker.setMinutes(m);
+              }}
             />
           ))}
+          <RealChip
+            fill
+            label={typing && !quick ? `${maker.minutes} min` : "Other"}
+            accessibilityLabel="Other length"
+            selected={typing}
+            onPress={() => {
+              setTyping(true);
+              requestAnimationFrame(() => input.current?.focus());
+            }}
+          />
         </View>
+        {typing && (
+          <View className="flex-row items-center gap-2.5">
+            <TextInput
+              ref={input}
+              accessibilityLabel="Minutes"
+              keyboardType="number-pad"
+              maxLength={3}
+              cursorColor="#fff"
+              placeholder="90"
+              placeholderTextColor="#8e8e93"
+              value={typed}
+              onChangeText={t => {
+                setTyped(t);
+                const m = typedMinutes(t);
+                if (m != null) maker.setMinutes(m);
+              }}
+              // Out of range snaps to the nearest length it allows, so the box says what is used
+              onBlur={() => typedMinutes(typed) != null && setTyped(String(maker.minutes))}
+              className="w-[76px] h-[46px] rounded-[12px] text-center text-[18px] text-white bg-[#1c1c1e] border-[1.5px] border-[#0A84FF]"
+              style={[inputTextStyle, { fontFamily: "Rubik-SemiBold" }]}
+            />
+            <P className="text-[13px] text-[#a1a1a6]">
+              minutes, {TYPED_MIN} to {TYPED_MAX}
+            </P>
+          </View>
+        )}
       </View>
 
       <View className="gap-2">
@@ -95,11 +144,6 @@ export const MakeWorkoutView = ({
             />
           ))}
         </View>
-        {[...ruledOut].map(([group, why]) => (
-          <P key={group} className="text-[13px] text-[#8e8e93]">
-            {`${GROUP_LABEL[group as keyof typeof GROUP_LABEL]}: ${why}`}
-          </P>
-        ))}
       </View>
 
       {spots.length > 0 && (
@@ -118,6 +162,25 @@ export const MakeWorkoutView = ({
           <P className="text-[15px] text-[#d1d1d6]">
             {maker.goEasy ? spotsLine(spots) : "Nothing is left out."}
           </P>
+          {/* The struck TRAIN chips, named here beside why, not in a line each under the chips */}
+          {ruledOut.size > 0 && (
+            <View className="gap-1">
+              <View className="flex-row flex-wrap gap-1.5">
+                {[...ruledOut.keys()].map(group => (
+                  <View
+                    key={group}
+                    className="px-2 py-[3px] rounded-[7px]"
+                    style={{ backgroundColor: "rgba(255,69,58,0.18)" }}
+                  >
+                    <P className="text-[13px] text-[#ffb1ab]">
+                      {GROUP_LABEL[group as keyof typeof GROUP_LABEL]}
+                    </P>
+                  </View>
+                ))}
+              </View>
+              <P className="text-[12.5px] text-[#8e8e93]">off for now</P>
+            </View>
+          )}
           <Pressable
             accessibilityRole="switch"
             accessibilityState={{ checked: maker.goEasy }}

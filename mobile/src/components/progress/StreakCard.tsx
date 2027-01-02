@@ -22,7 +22,7 @@ import { addDays, format as fmt, startOfWeek, subWeeks } from "date-fns";
 import { LinearGradient as Gradient } from "expo-linear-gradient";
 import type { Outcome } from "../../workout/progress/chart";
 import { awayWeeks, illWeeks, weekCounts, weekStreaks } from "../../workout/progress/overview";
-import { MILESTONES, milestoneProgress } from "../../workout/progress/streakMilestones";
+import { milestoneProgress } from "../../workout/progress/streakMilestones";
 import { P } from "../P";
 import { Icon } from "../ui/Icon";
 import { Chevron } from "./parts";
@@ -196,23 +196,19 @@ const ThisWeek = ({ count }: { count: number }) => {
   );
 };
 
-/** The next milestone with a bar from the previous one, and a badge for each milestone. */
+/** The next milestone with a bar from the previous one, and badges for five milestones at a time. */
 const Milestones = ({ current }: { current: number }) => {
-  const { next, toGo, progress, reached } = milestoneProgress(current);
+  const { next, toGo, progress, reached, shown } = milestoneProgress(current);
   return (
     <View className="mt-4">
       <View className="flex-row justify-between items-baseline">
-        {next === null ? (
-          <P className="text-[14px]">Past every milestone</P>
-        ) : (
-          <P className="text-[14px] text-[#a1a1a6]">
-            Next:{" "}
-            <P className="text-[14px]" fontFamily="Rubik-Bold">
-              {weeksText(next)}
-            </P>
+        <P className="text-[14px] text-[#a1a1a6]">
+          Next:{" "}
+          <P className="text-[14px]" fontFamily="Rubik-Bold">
+            {weeksText(next)}
           </P>
-        )}
-        {next !== null && <P className="text-[13px] text-[#8e8e93]">{toGo} to go</P>}
+        </P>
+        <P className="text-[13px] text-[#8e8e93]">{toGo} to go</P>
       </View>
       <View className="mt-2 h-2 rounded-full overflow-hidden" style={{ backgroundColor: EMPTY }}>
         {progress > 0 && (
@@ -225,7 +221,7 @@ const Milestones = ({ current }: { current: number }) => {
         )}
       </View>
       <View className="flex-row gap-1.5 mt-2.5">
-        {MILESTONES.map(m => {
+        {shown.map(m => {
           const got = reached.includes(m);
           return (
             <View

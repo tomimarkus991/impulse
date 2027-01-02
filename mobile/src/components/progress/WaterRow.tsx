@@ -14,26 +14,28 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { loadLatestWeighIn, onMeasureChange } from "../../db/measurements";
-import { addWater, loadDayWater, onWaterChange, undoLastWater } from "../../db/waterLog";
-import { GLASS_ML, litres, OTHER_GLASSES_ML, waterFill, waterGoalMl } from "../../food/water";
+import { addWater, loadDayWater, onWaterChange } from "../../db/waterLog";
+import type { SelectWaterLog } from "../../db/types";
+import { GLASS_ML, litres, waterFill, waterGoalMl } from "../../food/water";
+import { useWaterGoal } from "../../settings/waterGoal";
 import type { HintRef } from "../hints/hintController";
 import { P } from "../P";
-import { AskSheet } from "../ui/AskSheet";
 import { Icon } from "../ui/Icon";
 import { RealButton } from "../ui/RealButton";
+import { WaterSheet } from "./WaterSheet";
 
 const MUTED = "#a1a1a6";
 const LIGHT_BLUE = "#64D2FF";
 const ICON = 24;
-/** The drop's fall from the icon, then the bar filling and the number counting up as it lands */
+/** The drop's fall from the icon, and the number counting and bar filling meanwhile */
 const FALL_MS = 260;
 const FILL_MS = 340;
 const Bar = Animated.createAnimatedComponent(LinearGradient);
 
 /**
- * The add effect: a drop falls out of the icon, the bar fills with a splash where the water lands,
- * and the number counts up with a pop. Taking water away only runs the bar and number back, and
- * Reduce Motion jumps straight to the new amount.
+ * The add effect, all from the tap: the number counts up with a pop and the bar fills while a drop
+ * falls out of the icon, then a splash shows where the water lands. Taking water away only runs
+ * the bar and number back, and Reduce Motion jumps straight to the new amount.
  */
 const useWaterMotion = (totalMl: number, fill: number) => {
   const reduceMotion = useReducedMotion();
@@ -55,21 +57,15 @@ const useWaterMotion = (totalMl: number, fill: number) => {
       return;
     }
     const ease = Easing.out(Easing.cubic);
-    if (totalMl < before) {
-      ml.value = withTiming(totalMl, { duration: FILL_MS, easing: ease });
-      bar.value = withTiming(fill, { duration: FILL_MS, easing: ease });
-      return;
-    }
+    // The number counts and the bar fills from the tap, while the drop falls
+    ml.value = withTiming(totalMl, { duration: FILL_MS, easing: ease });
+    bar.value = withTiming(fill, { duration: FILL_MS, easing: ease });
+    if (totalMl < before) return;
+    pop.value = withSequence(withTiming(1.25, { duration: 120 }), withTiming(1, { duration: 220 }));
     drop.value = 0;
     drop.value = withTiming(1, { duration: FALL_MS, easing: Easing.in(Easing.quad) });
-    ml.value = withDelay(FALL_MS, withTiming(totalMl, { duration: FILL_MS, easing: ease }));
-    bar.value = withDelay(FALL_MS, withTiming(fill, { duration: FILL_MS, easing: ease }));
     splash.value = 0;
     splash.value = withDelay(FALL_MS, withTiming(1, { duration: 420, easing: ease }));
-    pop.value = withDelay(
-      FALL_MS,
-      withSequence(withTiming(1.25, { duration: 120 }), withTiming(1, { duration: 220 }))
-    );
   }, [totalMl, fill, reduceMotion, ml, bar, drop, splash, pop]);
 
   // The number follows the count in 10 ml steps, so it doesn't re-render every frame
@@ -96,18 +92,14 @@ const useWaterMotion = (totalMl: number, fill: number) => {
   return { shown, barStyle, numberStyle, dropStyle, splashStyle };
 };
 
-type WaterToday = { totalMl: number; goalMl: number; hasGlass: boolean };
+type WaterToday = { entries: SelectWaterLog[]; totalMl: number; kg: number | null };
 
-const load = (): WaterToday => {
-  const { entries, totalMl } = loadDayWater();
-  return {
-    totalMl,
-    goalMl: waterGoalMl(loadLatestWeighIn()?.kg ?? null),
-    hasGlass: entries.length > 0,
-  };
-};
+const load = (): WaterToday => ({
+  ...loadDayWater(),
+  kg: loadLatestWeighIn()?.kg ?? null,
+});
 
-/** Today's water and goal, reloaded on focus, on a drink and on a new weigh-in */
+/** Today's drinks and the latest weigh-in, reloaded on focus, on a drink and on a new weigh-in */
 const useWaterToday = () => {
   // Read on the first render too (the reads are synchronous), so the row never flashes empty
   const [water, setWater] = useState<WaterToday>(() => load());
@@ -128,7 +120,7 @@ const useWaterToday = () => {
 
 /**
  * The Food today card's water row: today's litres against a goal from bodyweight, and + 250 ml.
- * A long press offers a can or a bottle, and takes back the last glass.
+ * A long press opens the water sheet: today's drinks, another amount, the goal and Undo.
  */
 export const WaterRow = ({
   onToggleCard,
@@ -142,16 +134,19 @@ export const WaterRow = ({
     onHold: () => void;
   };
 }) => {
-  const { totalMl, goalMl, hasGlass } = useWaterToday();
+  const { entries, totalMl, kg } = useWaterToday();
+  const ownGoal = useWaterGoal();
+  const goalMl = ownGoal ?? waterGoalMl(kg);
+  const hasGlass = entries.length > 0;
   const [asking, setAsking] = useState(false);
   const fill = waterFill(totalMl, goalMl);
   const { shown, barStyle, numberStyle, dropStyle, splashStyle } = useWaterMotion(totalMl, fill);
   const onHasGlass = hint?.onHasGlass;
   useEffect(() => onHasGlass?.(hasGlass), [onHasGlass, hasGlass]);
 
-  const pick = (action: () => void) => {
-    setAsking(false);
-    action();
+  const openSheet = () => {
+    hint?.onHold();
+    setAsking(true);
   };
 
   return (
@@ -160,12 +155,9 @@ export const WaterRow = ({
       {/* The row takes the touch from the card, so a tap still opens or closes the meals */}
       <Pressable
         accessibilityLabel={`${litres(totalMl)} of ${litres(goalMl)} litres of water today`}
-        accessibilityHint="Long press for other amounts"
+        accessibilityHint="Long press for today's glasses, another amount, the goal and undo"
         onPress={onToggleCard}
-        onLongPress={() => {
-          hint?.onHold();
-          setAsking(true);
-        }}
+        onLongPress={openSheet}
         className="flex-row items-center gap-2.5"
       >
         <View
@@ -240,6 +232,8 @@ export const WaterRow = ({
           variant="neutral"
           accessibilityLabel={`Add ${GLASS_ML} ml of water`}
           onPress={() => addWater(GLASS_ML)}
+          // Held, the button opens the sheet like the rest of the row
+          onLongPress={openSheet}
         >
           <P className="text-[15px]" fontFamily="Rubik-SemiBold" style={{ color: LIGHT_BLUE }}>
             {`+ ${GLASS_ML} ml`}
@@ -247,28 +241,14 @@ export const WaterRow = ({
         </RealButton>
       </Pressable>
       {asking && (
-        <AskSheet
-          title="Water"
-          body={`${litres(totalMl)} of ${litres(goalMl)} L today`}
-          onCancel={() => setAsking(false)}
-        >
-          {hasGlass && (
-            <RealButton
-              variant="neutral"
-              title="Undo last glass"
-              onPress={() => pick(() => undoLastWater())}
-            />
-          )}
-          {OTHER_GLASSES_ML.map(ml => (
-            <RealButton
-              key={ml}
-              variant="neutral"
-              title={`${ml} ml`}
-              onPress={() => pick(() => addWater(ml))}
-            />
-          ))}
-          <RealButton variant="neutral" title="Cancel" onPress={() => setAsking(false)} />
-        </AskSheet>
+        <WaterSheet
+          entries={entries}
+          totalMl={totalMl}
+          goalMl={goalMl}
+          ownGoal={ownGoal}
+          kg={kg}
+          onClose={() => setAsking(false)}
+        />
       )}
     </View>
   );
